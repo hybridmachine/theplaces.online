@@ -50,8 +50,9 @@ export function buildFittings(THREE, {interior: I, light, field, tints, material
     const [axis, line] = nearestWall(f.at, r);
     return Math.min(HALO.radius, HALO.reach - (Math.abs(f.at[axis] - line) - I.wall / 2));
   };
+  const ironTint = tints.iron ?? (p => tints.boards(p).map(v => v * IRON));
   const dark = list => {
-    for (const g of list) { const p = g.getAttribute('position'), c = g.getAttribute('color'); for (let i = 0; i < c.count; i++) c.setXYZ(i, ...tints.boards([p.getX(i), -p.getZ(i), p.getY(i)]).map(v => v * IRON)); }
+    for (const g of list) { const p = g.getAttribute('position'), c = g.getAttribute('color'); for (let i = 0; i < c.count; i++) c.setXYZ(i, ...ironTint([p.getX(i), -p.getZ(i), p.getY(i)])); }
     return list;
   };
   // Each vertex's light: the field at the glass (inside the room) and the vertex's own normal.
@@ -61,11 +62,12 @@ export function buildFittings(THREE, {interior: I, light, field, tints, material
     g.setAttribute('light', new THREE.Float32BufferAttribute(out, 4)); g.setAttribute('spill', new THREE.Float32BufferAttribute(spill, 2));
     return g;
   };
+  const ironMaterial = materials.metal ?? materials.surface;
   for (const f of I.fittings) {
     const r = I.rooms.find(x => x.id === f.room), group = new THREE.Group(); group.name = `lamp-${f.room}`;
     const geometry = merged(dark((f.kind === 'hanging' ? hanging : wall)(f.at, r)));
     if (light) weighed(geometry, f.at);
-    const m = new THREE.Mesh(geometry, materials.surface); m.name = 'ironwork'; group.add(m); object.add(group);
+    const m = new THREE.Mesh(geometry, ironMaterial); m.name = 'ironwork'; group.add(m); object.add(group);
   }
 
   // ── the glasses: one instanced mesh, each instance's colour its room's level ──
@@ -135,8 +137,8 @@ attribute float lampRoom; uniform float levels[${levels.length}];`),
     setLamps(dials?.lamps);
   }
   setLamps();
-  // The lit surfaces given up (buildInterior's fallBack): the ironwork takes the shell's flat surface; glasses and halos carry on.
-  function fallBack(flat) { object.traverse(o => { if (o.name === 'ironwork') o.material = flat.surface; }); }
+  // The lit surfaces given up (buildInterior's fallBack): the ironwork takes the shell's flat metal (or surface); glasses and halos carry on.
+  function fallBack(flat) { object.traverse(o => { if (o.name === 'ironwork') o.material = flat.metal ?? flat.surface; }); }
   // The lit halos' bounding spheres (three's frame), each passed to `fn`; for the view to tell where on screen the overlay lies.
   const haloSpheres = I.fittings.map(f => new THREE.Sphere(new THREE.Vector3(...toThree(f.at)), HALO.radius)), haloRoom = I.fittings.map(f => roomIndex.get(f.room));
   const eachShown = fn => { if (halos.visible) for (let k = 0; k < n; k++) if (levels[haloRoom[k]] > 0) fn(haloSpheres[k]); };

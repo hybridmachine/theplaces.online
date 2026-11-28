@@ -84,3 +84,23 @@ test('a material with a pale base adds it under the light, in a program of its o
   assert.equal(s.uniforms.lamps, light.uniforms.lamps);
   light.dispose();
 });
+
+test('a glossy or metallic material adds view-dependent sheen modulated by vLight, shares uniforms, and strips finish options', () => {
+  const light = createInteriorLight(THREE, {rooms: I.rooms.length});
+  const matte = light.material({});
+  const porcelain = light.material({sheen: .38, gloss: 48});
+  const metal = light.material({sheen: .28, gloss: 24, metallic: .65});
+  const sPorc = compile(porcelain), sMetal = compile(metal);
+  assert.ok(sPorc.vertexShader.includes('varying vec3 vSheenNormal;') && sPorc.vertexShader.includes('vSheenView = cameraPosition'));
+  assert.ok(sPorc.fragmentShader.includes('sheenFres') && sPorc.fragmentShader.includes('48.0') && sPorc.fragmentShader.includes('0.3800'));
+  assert.ok(sMetal.fragmentShader.includes('0.6500') && sMetal.fragmentShader.includes('24.0'));
+  assert.notEqual(porcelain.customProgramCacheKey(), matte.customProgramCacheKey());
+  assert.notEqual(porcelain.customProgramCacheKey(), metal.customProgramCacheKey());
+  assert.match(porcelain.customProgramCacheKey(), /^interior-light-/);
+  assert.equal(porcelain.sheen, undefined);
+  assert.equal(porcelain.gloss, undefined);
+  assert.equal(metal.metallic, undefined);
+  assert.equal(sPorc.uniforms.lamps, light.uniforms.lamps);
+  assert.equal(sMetal.uniforms.lamps, light.uniforms.lamps);
+  light.dispose();
+});

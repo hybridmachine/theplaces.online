@@ -29,19 +29,21 @@ function geometryFrom(THREE, attributes, index) {
 }
 
 // A grid surface over (s, t) ∈ [0, 1]², `f(s, t)` → world point. UVs are metres along the surface (s across, t up) over `tile`,
-// so a texture keeps its world scale however the sheet bends. Triangles face the side `outward` names: a world vector, or a
-// function of the world point. Vertex colours are white unless `colour(point)` gives a linear [r, g, b].
-export function sheet(THREE, f, {ns = 1, nt = 1, tile = 1, outward = [0, 0, 1], colour} = {}) {
+// optionally shifted by `uvOffset` (for world-anchored planks/plaster) or transposed by `swapUv` (for vertical wood grain).
+// Triangles face the side `outward` names: a world vector, or a function of the world point. Vertex colours are white unless
+// `colour(point)` gives a linear [r, g, b].
+export function sheet(THREE, f, {ns = 1, nt = 1, tile = 1, uvOffset = [0, 0], swapUv = false, outward = [0, 0, 1], colour} = {}) {
   const pts = [];
   for (let j = 0; j <= nt; j++) for (let i = 0; i <= ns; i++) pts.push(f(i / ns, j / nt));
   const at = (i, j) => pts[j * (ns + 1) + i], uv = [], position = [], color = [];
   // u accumulates along each row, v along each column, both in metres.
   const along = Array(nt + 1).fill(0), up = Array(ns + 1).fill(0);
+  const [ou, ov] = uvOffset;
   for (let j = 0; j <= nt; j++) for (let i = 0; i <= ns; i++) {
     if (i) along[j] += V.len(V.sub(at(i, j), at(i - 1, j)));
     if (j) up[i] += V.len(V.sub(at(i, j), at(i, j - 1)));
-    const p = at(i, j);
-    position.push(...toThree(p)); uv.push(along[j] / tile, up[i] / tile); color.push(...(colour ? colour(p) : [1, 1, 1]));
+    const p = at(i, j), u = ou + along[j] / tile, v = ov + up[i] / tile;
+    position.push(...toThree(p)); uv.push(swapUv ? v : u, swapUv ? u : v); color.push(...(colour ? colour(p) : [1, 1, 1]));
   }
   // Which way the sheet faces, judged at its middle cell.
   const ci = Math.floor(ns / 2), cj = Math.floor(nt / 2), a = at(ci, cj), n = V.cross(V.sub(at(ci + 1, cj), a), V.sub(at(ci, cj + 1), a));

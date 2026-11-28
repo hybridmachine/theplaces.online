@@ -304,18 +304,18 @@ test('outdoors nothing is live and the pass is given no views', async t => {
   assert.ok(view.life.frames.every(f => f.rainAt === null));
 });
 
-test('indoors facing the living room window, its pane is live and the yard is drawn once more', async () => {
+test('indoors facing the living room window, its pane is live and renders straight to the canvas without PainterlyPass', async () => {
   const {view, frame, yardDraws, log} = await rig();
   frame();
   assert.deepEqual(view.liveViews, ['living']); assert.equal(view.inside.stencilOf('living'), 1);
   const draws = yardDraws();
   assert.equal(draws.length, 1, 'the yard, through the one pane');
   assert.notEqual(draws[0][2], view.camera); assert.deepEqual([draws[0][3].locked, draws[0][3].test, draws[0][3].func], [true, true, 1]);
-  // Drawn into the pass's scene target after the rooms, and before the filter's first pass.
-  const roomsAt = log.findIndex(e => e[0] === 'render' && e[1] === view.inside.scene), filterAt = log.findIndex(e => e[0] === 'target' && e[1] !== view.pass.sceneTarget);
-  assert.deepEqual(log[roomsAt - 1], ['target', view.pass.sceneTarget]);
-  assert.ok(roomsAt < log.indexOf(draws[0]) && log.indexOf(draws[0]) < filterAt);
-  assert.equal(view.pass.canvas.uniforms.viewCount.value, 1);
+  // Indoors bypasses PainterlyPass completely: rooms and live window views draw straight to the canvas target (null).
+  const roomsAt = log.findIndex(e => e[0] === 'render' && e[1] === view.inside.scene);
+  assert.deepEqual(log[roomsAt - 1], ['target', null]);
+  assert.ok(!log.some(e => e[0] === 'target' && e[1] === view.pass.sceneTarget), 'PainterlyPass is skipped indoors');
+  assert.ok(roomsAt < log.indexOf(draws[0]));
   // The casement follows the world's, and on plain the same pane is live, drawn straight after the rooms.
   assert.ok(Math.abs(view.inside.scene.getObjectByName('casement').rotation.y) > .1);
   const plain = await rig({tier: 'plain'}); plain.frame();
@@ -324,7 +324,7 @@ test('indoors facing the living room window, its pane is live and the yard is dr
   assert.equal(plainLog.indexOf(plain.yardDraws()[0]), plainLog.findIndex((e, i) => i > at && e[0] === 'render'));
 });
 
-test('the rooms\' added light (halos, flames, the fire\'s glow) is drawn over the views, before the filter, with no stencil and no clear', async () => {
+test('the rooms\' added light (halos, flames, the fire\'s glow) is drawn over the views straight to the canvas, with no stencil and no clear', async () => {
   const overlaid = ['halos', 'flames', 'fire-glow'];
   // at night (every lamp lit), from the back of the third bedroom looking up at its roof window, the lit lamp's halo in front of the live pane
   const past = {place: 'cabin', floor: 1, position: [14.5, 6.6], yaw: Math.PI, pitch: .3};
@@ -333,16 +333,14 @@ test('the rooms\' added light (halos, flames, the fire\'s glow) is drawn over th
     frame(1, {study: 'night'});
     for (const name of overlaid) { assert.ok(overlay.getObjectByName(name), `${name} in the overlay`); assert.equal(scene.getObjectByName(name), undefined, `${name} not in the rooms`); }
     const rooms = log.findIndex(e => e[0] === 'render' && e[1] === scene), over = log.findIndex(e => e[0] === 'render' && e[1] === overlay);
-    const lastYard = yardDraws().length ? log.indexOf(yardDraws().at(-1)) : -1, filter = view.pass ? log.findIndex((e, i) => i > rooms && e[0] === 'target' && e[1] !== view.pass.sceneTarget) : log.length;
+    const lastYard = yardDraws().length ? log.indexOf(yardDraws().at(-1)) : -1;
     const where = `${tier}, ${state ? 'facing away' : 'facing the window'}`;
     assert.equal(yardDraws().length, state ? 0 : 1, where);
-    assert.ok(rooms >= 0 && over > rooms && over > lastYard && over < filter, `${where}: rooms ${rooms}, last yard ${lastYard}, overlay ${over}, filter ${filter}`);
-    if (view.pass) assert.ok(!log.slice(rooms, over).some(e => e[0] === 'target' && e[1] !== view.pass.sceneTarget), `${where}: into the scene target`);
+    assert.ok(rooms >= 0 && over > rooms && over > lastYard, `${where}: rooms ${rooms}, last yard ${lastYard}, overlay ${over}`);
+    assert.ok(!log.slice(rooms, over).some(e => e[0] === 'target' && e[1] !== null), `${where}: stays on canvas target`);
     assert.deepEqual([log[over][3].test, log[over][3].autoClear], [false, false], `${where}: no stencil test, no clear`);
     assert.equal(log[over][2], view.camera, `${where}: from the visitor's eye`);
     assert.equal(view.renderer.autoClear, true, `${where}: autoClear given back`);
-    // the filter is still told of the views alone
-    if (view.pass) assert.equal(view.pass.canvas.uniforms.viewCount.value, state ? 0 : 1);
   }
   // Where none of it lies over a live pane it is drawn with the rooms and the overlay is not drawn: facing the window with the lamp and
   // the fire behind, facing the lamp with no pane in sight, and by day with the lamp and the fire out.
@@ -382,7 +380,6 @@ test('no more openings are live than the tier\'s cap and the budget allow', asyn
   const hall = {place: 'cabin', floor: 0, position: [8.8, .6], yaw: .916, pitch: -.6};
   const full = await rig({state: hall}); full.view.door = 1; full.frame();
   assert.deepEqual([...full.view.liveViews].sort(), ['dining', 'door', 'study']); assert.equal(full.yardDraws().length, 3);
-  assert.equal(full.view.pass.canvas.uniforms.viewCount.value, 3);
   const light = await rig({tier: 'light', state: hall}); light.view.door = 1; light.frame();
   assert.equal(light.view.liveViews.length, 2);
   const tight = await rig({state: hall}); tight.view.door = 1; tight.view.budget.limit = () => 1; tight.frame();
@@ -398,30 +395,37 @@ test('a context without stencil leaves every pane flat, with one warning and no 
   assert.equal(view.pass.canvas.uniforms.viewCount.value, 0);
 });
 
-test('the pass gets the depth-stencil scene target with the interior on, and the plain one without it', async () => {
+test('the pass only renders the yard and needs no stencil target even with the interior on', async () => {
   const on = await rig(), off = await rig({interior: null, state: {place: 'yard', position: [...S.arrival.position], yaw: S.arrival.yaw, pitch: S.arrival.pitch}});
-  assert.equal(on.view.pass.sceneTarget.stencilBuffer, true);
+  assert.equal(on.view.pass.sceneTarget.stencilBuffer, false);
   assert.equal(off.view.pass.sceneTarget.stencilBuffer, false); assert.equal(off.view.pass.depth.format, new on.THREE.DepthTexture(1, 1).format);
   off.frame(2); assert.deepEqual(off.view.liveViews, []);
 });
 
-test('a browser with multisampled render-to-texture keeps the panes flat through the pass, warned of once, and opens them on plain', async t => {
+test('a browser with multisampled render-to-texture still opens live panes indoors because indoors draws straight to the canvas', async t => {
   const warnings = quietWarnings(t), {view, frame, yardDraws} = await rig({extensions: ['WEBGL_multisampled_render_to_texture']});
   assert.equal(view.pass.sceneTarget.stencilBuffer, false);
-  assert.doesNotThrow(() => frame(4));
-  assert.equal(warnings.length, 1); assert.match(String(warnings[0][0]), /windows stay blank/);
-  assert.deepEqual(view.liveViews, []); assert.equal(yardDraws().length, 0);
-  assert.ok(I.windows.every(w => view.inside.stencilOf(w.id) === 0));
-  // The extension only matters to the pass's multisampled scene target. Stepped to plain, the rooms and the yard go straight to
-  // the canvas, whose stencil is all the views need: the same view opens its panes, with no further warning.
-  view.setPass('off'); frame(2);
-  assert.deepEqual(view.liveViews, ['living']); assert.ok(yardDraws().length > 0); assert.equal(warnings.length, 1);
-  // Back through the pass they are flat again.
-  view.setPass('full'); const drawn = yardDraws().length; frame(2);
-  assert.deepEqual(view.liveViews, []); assert.equal(yardDraws().length, drawn); assert.equal(warnings.length, 1);
-  // Started on plain (no pass at all), the panes are live from the first frame and nothing is warned of.
-  const plain = await rig({tier: 'plain', extensions: ['WEBGL_multisampled_render_to_texture']});
-  assert.doesNotThrow(() => plain.frame(2)); assert.equal(warnings.length, 1); assert.deepEqual(plain.view.liveViews, ['living']);
+  assert.equal(view.viewsBarred(), false);
+  assert.doesNotThrow(() => frame(2));
+  assert.equal(warnings.length, 0);
+  assert.deepEqual(view.liveViews, ['living']); assert.equal(yardDraws().length, 2);
+});
+
+test('prefetchInteriorArt loads lazily, falls back cleanly on failure, and disposes with the view', async t => {
+  const warnings = quietWarnings(t), {view, THREE} = await rig();
+  let disposed = 0, calls = 0;
+  view.interiorArt = null; view.interiorArtLoading = null; view.interiorArtFailed = false;
+  view.loadInteriorArtFn = async () => { calls++; return {surfaces: {wood: new THREE.Texture()}, dispose() { disposed++; }}; };
+  const loaded = await view.prefetchInteriorArt();
+  assert.equal(calls, 1); assert.ok(loaded && view.interiorArt === loaded);
+  await view.prefetchInteriorArt();
+  assert.equal(calls, 1, 'cached once loaded');
+  view.interiorArt.dispose(); view.interiorArt = null;
+  assert.equal(disposed, 1);
+  // Failure warns once and leaves interiorArtFailed true so the door never stays stuck.
+  view.loadInteriorArtFn = async () => { throw new Error('offline'); };
+  const failRes = await view.prefetchInteriorArt();
+  assert.equal(failRes, null); assert.equal(view.interiorArtFailed, true); assert.equal(warnings.length, 1);
 });
 
 test('a view set-up that throws leaves every pane flat, with one warning', async t => {
@@ -619,9 +623,15 @@ test('a lit program that fails to compile at the first indoor draw falls back to
   assert.doesNotThrow(() => frame(3, {study: 'night'}));
   assert.equal(warnings.length, 1); assert.equal(seen.light.length, 5); assert.equal(seen.fire.length, 5);
   assert.ok((view.inside.overlay.getObjectByName('flames') ?? view.inside.scene.getObjectByName('flames')).visible);
-  // a program that compiled keeps the rooms lit
+  // a program that compiled keeps the rooms lit, while a newly compiled finish program that fails later still triggers fallback
   const good = await rig(); good.renderer.info = {programs: [{cacheKey: `basic,x,interior-light-${I.rooms.length}`}]}; good.frame(2);
   assert.equal(good.view.inside.lit, true); assert.equal(good.view.lightChecked, true); assert.equal(warnings.length, 1);
+  good.renderer.info.programs.push({cacheKey: `basic,x,interior-light-${I.rooms.length}-sheen-0.380-48.0-0.00`, diagnostics: {runnable: false, programLog: 'porcelain bad'}});
+  good.frame(1, {study: 'night'});
+  assert.equal(good.view.inside.lit, false, 'late-compiling failing sheen finish must trigger fallback');
+  assert.equal(warnings.length, 2);
+  good.frame(2, {study: 'night'});
+  assert.equal(warnings.length, 2, 'fallback warns only once');
 });
 
 test('a lamp counts as lit above 0.15 of full, so the hall\'s night lamp burning low is lit', async () => {

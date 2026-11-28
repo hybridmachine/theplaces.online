@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "quality": 0.9,
+  "files": [
+    {
+      "slot": "plaster",
+      "file": "plaster.webp",
+      "width": 512,
+      "height": 512,
+      "alpha": false,
+      "seed": null,
+      "source": "plate",
+      "bytes": 12774,
+      "sha256": "452bb1c32dec984bdd6d49fe91cc294e86c4a34705150f83db685cea6c4ff584"
+    },
+    {
+      "slot": "floorboards",
+      "file": "floorboards.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": false,
+      "seed": null,
+      "source": "plate",
+      "bytes": 279046,
+      "sha256": "7af525f2b0200545af68ec672cfd297855e4d3db7f9b8abbd866eb18afb1dec7"
+    },
+    {
+      "slot": "wood",
+      "file": "wood.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": false,
+      "seed": null,
+      "source": "plate",
+      "bytes": 355610,
+      "sha256": "86f0380ed61c9dc2fb3a6f2637cf70a0de6901f03196d355fbb062530244e94e"
+    },
+    {
+      "slot": "porcelain",
+      "file": "porcelain.webp",
+      "width": 512,
+      "height": 512,
+      "alpha": false,
+      "seed": 109,
+      "source": "procedural",
+      "bytes": 1890,
+      "sha256": "654c5c5b3fe1d1570d626eaba7db062b855420c1fef199db6c1f42e78028acfb"
+    },
+    {
+      "slot": "fabric",
+      "file": "fabric.webp",
+      "width": 512,
+      "height": 512,
+      "alpha": false,
+      "seed": null,
+      "source": "plate",
+      "bytes": 115474,
+      "sha256": "34d506ebd63c384f9804d6f572911b68c2e91b10aed9fa3f65712979891f1379"
+    },
+    {
+      "slot": "rug",
+      "file": "rug.webp",
+      "width": 512,
+      "height": 512,
+      "alpha": false,
+      "seed": 127,
+      "source": "procedural",
+      "bytes": 57918,
+      "sha256": "ce7c6c3fe659ae4329dd28406b903fe28369bcb41cfc96a2c16a3d360bf44821"
+    },
+    {
+      "slot": "hearthstone",
+      "file": "hearthstone.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": false,
+      "seed": null,
+      "source": "plate",
+      "bytes": 376374,
+      "sha256": "6d8089f0c0cef9673bd940fb7d33cddd19106031afba6e103e5dfea09960dec8"
+    },
+    {
+      "slot": "metal",
+      "file": "metal.webp",
+      "width": 512,
+      "height": 512,
+      "alpha": false,
+      "seed": 137,
+      "source": "procedural",
+      "bytes": 7074,
+      "sha256": "68f184b806971e35720bd9a453730b123a99910c423ad27d7d406baa286b4bad"
+    },
+    {
+      "slot": "wicker",
+      "file": "wicker.webp",
+      "width": 512,
+      "height": 512,
+      "alpha": false,
+      "seed": null,
+      "source": "plate",
+      "bytes": 76694,
+      "sha256": "828f918305fa58193e76189fe62bf755f971243ec5113b2e2e89d1c7e19c4df4"
+    }
+  ]
+}

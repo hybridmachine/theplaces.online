@@ -1,6 +1,7 @@
 import * as THREE from '../assets/vendor/three-0.170.0.module.js';
 import {toThree} from './geometry.js';
 import {loadSpaceArt} from './art-loader.js';
+import {loadInteriorArt} from './interior-art-loader.js';
 import {buildScene} from './scene/index.js';
 import {buildInterior} from './interior/index.js';
 import {createPassage} from './passage.js';
@@ -36,6 +37,8 @@ const TIER_PASS = {full: 'full', light: 'light', plain: 'off'};
 const MAX_VERTICAL_FOV = 75, FOG_DENSITY = .0009, LOOK_PER_PIXEL = .004;
 // Distance from the stair's foot or top within which the opposite floor's furniture queue flushes (clears the entry spot 1.40 m from stairFoot).
 const STAIR_FLUSH_RADIUS = 1.0;
+// Distance from the cabin's centre within which its realistic interior textures begin prefetching quietly in the background.
+const INTERIOR_PREFETCH_RADIUS = 7.5;
 // The yard's light, day and night, mixed by calendar.light. Night stays dim and blue rather than black.
 const LIGHT = {day: {sky: '#dfe7ea', ground: '#7d7660', hemisphere: 1.7, sun: '#fff3dc', direct: 2.3},
   night: {sky: '#5d74a6', ground: '#262c3a', hemisphere: 1.1, moon: '#a9b8d6', direct: .7}};
@@ -101,6 +104,7 @@ export class SpaceView {
     // The cabin's rooms are built when first wanted (inside: their scene; insideFailed: a build that threw, for good); the
     // passage swings the door and carries the visitor through it.
     this.inside = null; this.insideFailed = false;
+    this.interiorArt = null; this.interiorArtLoading = null; this.interiorArtFailed = false;
     // The rooms' light: the last frame's dials (shared/interior-light.js), whether working them out has failed for good, and whether
     // the lit surfaces' program has been seen to compile (lightChecked).
     this.dials = null; this.dialsFailed = false; this.lightChecked = false;
@@ -189,7 +193,11 @@ export class SpaceView {
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.FogExp2('#d3d3bf', FOG_DENSITY);
     this.camera = new THREE.PerspectiveCamera(MAX_VERTICAL_FOV, 1, .1, 4000); this.camera.rotation.order = 'YXZ';
     this.yard = buildScene(THREE, {space: this.space, dressing: this.dressing, art}); this.scene.add(this.yard.group);
-    if (this.state.place === 'cabin') this.buildInside();
+    if (this.state.place === 'cabin' && this.interior) {
+      await this.prefetchInteriorArt(renderer);
+      if (this.disposed) return false;
+      this.buildInside();
+    }
     this.life = createLife(THREE, {scene: this.scene, yard: this.yard, space: this.space, dressing: this.dressing, art, layout: lifeLayout(this.space, this.dressing)});
     this.sky = new SkyDome(THREE, this.skyConfig); this.scene.add(this.sky.object3d);
     this.hemisphere = new THREE.HemisphereLight(); this.direct = new THREE.DirectionalLight(); this.scene.add(this.hemisphere, this.direct);
@@ -204,23 +212,36 @@ export class SpaceView {
     addEventListener('resize', this.resize); this.resize();
     return true;
   }
-  // Whether three would draw into the pass's multisampled scene target through WEBGL_multisampled_render_to_texture, which
-  // attaches its depth-stencil so that the panes' stencil may not last from the rooms' draw to the views' (untried on such a
-  // device; nothing would throw). It concerns only that target: drawn straight to the canvas (plain) the views need only the
-  // canvas's own stencil.
+  // Indoors renders straight to the MSAA canvas (bypassing PainterlyPass so realistic cabin textures stay crisp and hardware-antialiased),
+  // so PainterlyPass only ever runs outdoors and needs no stencil buffer, and live window views are never barred by multisampled FBO extensions.
   targetUnsure(renderer) { return renderer.extensions.has('WEBGL_multisampled_render_to_texture'); }
-  // The painterly pass, its scene target carrying a stencil only with the interior on and where the views can be drawn into it.
-  makePass(renderer) { return new PainterlyPass(THREE, renderer, {stencil: !!this.interior && !this.targetUnsure(renderer)}); }
-  // Whether this frame's views would have to be drawn into a target they cannot be trusted in: through the pass, on such a browser.
-  // Asked every frame, so a view stepped down to plain opens its windows, and one set back to the pass shuts them.
-  viewsBarred() { return this.passMode !== 'off' && !!this.pass && this.targetUnsure(this.renderer); }
+  makePass(renderer) { return new PainterlyPass(THREE, renderer, {stencil: false}); }
+  viewsBarred() { return false; }
+  // Lazily loads the cabin's realistic texture bundle (public/assets/lakeside-interior-v1/) when approaching the door or starting indoors.
+  // Never rejects: a missing or slow bundle warns once and lets the cabin fall back cleanly to the yard's art surfaces.
+  prefetchInteriorArt(renderer = this.renderer) {
+    if (!this.interior || this.interiorArt || this.interiorArtFailed || this.interiorArtLoading) return this.interiorArtLoading ?? Promise.resolve(this.interiorArt);
+    const loader = this.loadInteriorArtFn ?? (typeof Image !== 'undefined' ? loadInteriorArt : null);
+    if (!loader) return Promise.resolve(null);
+    const promise = Promise.resolve().then(() => loader(THREE, renderer)).then(loaded => {
+      if (this.disposed) { loaded?.dispose?.(); return null; }
+      this.interiorArt = loaded; this.interiorArtLoading = null;
+      return loaded;
+    }, error => {
+      this.interiorArtFailed = true; this.interiorArtLoading = null;
+      console.warn("The cabin's interior textures could not be loaded; using fallback surfaces.", error);
+      return null;
+    });
+    this.interiorArtLoading = promise;
+    return promise;
+  }
   // The cabin's rooms, built once. A build that throws is logged once and leaves the door shut for good; a visitor
   // remembered indoors is then set down at the arrival pose. A visitor who starts indoors gets every queued room at once.
   buildInside() {
     if (this.inside || this.insideFailed || !this.interior) return;
     try {
       this.openings = viewOpenings(this.interior, this.space, this.dressing);
-      this.inside = buildInterior(THREE, {interior: this.interior, art: this.art, openings: this.openings});
+      this.inside = buildInterior(THREE, {interior: this.interior, art: this.art, interiorArt: this.interiorArt, openings: this.openings});
       // Flush the visitor's starting floor (and intentionally both queues if an older remembered pose lacks `floor`).
       if (this.state.place === 'cabin') this.inside.buildRest(this.state.floor);
       this.updateSight();
@@ -318,22 +339,32 @@ export class SpaceView {
     hook.views = ids.length ? this.viewDraw : null;
     const need = this.inside.overlayNeed(this.camera, hook.views ? hook.views.prepared : []);
     this.inside.overlayWithRooms(need < 2); hook.over = need === 2 ? hook.overlay : null;
-    if (this.passMode === 'off' || !this.pass) { this.renderer.render(this.inside.scene, this.camera); hook.draw(this.renderer); hook.over?.(this.renderer); }
-    else this.pass.render(this.inside.scene, this.camera, {water: false, views: hook});
+    // Indoors bypasses PainterlyPass completely so realistic wood grain, white porcelain, and woven fabrics render crisp and MSAA-clean.
+    this.renderer.setRenderTarget(null);
+    this.renderer.render(this.inside.scene, this.camera);
+    hook.draw(this.renderer);
+    hook.over?.(this.renderer);
     this.checkLight();
     return ids;
   }
-  // After the first indoor draw of the lit surfaces: three logs a program that fails to compile or link and draws nothing with it,
-  // so the rooms would vanish. Its diagnostics say so (runnable false); the rooms then fall back to the flat light, with one warning.
-  // This decides on the lit programs known after the first indoor draw that made any: it relies on both of them (the plain one and
-  // plaster's, with its base) being used in that frame, as they are wherever a visitor stands (every room has walls and a floor).
+  // After each indoor draw of the lit surfaces: three logs a program that fails to compile or link and draws nothing with it,
+  // so the affected meshes would vanish. Because distinct sheen finishes compile lazily on first appearance in frustum, every
+  // newly seen `interior-light-` program is checked; if any reports `runnable: false`, the rooms fall back to flat light with one warning.
   checkLight() {
-    if (this.lightChecked || !this.inside?.lit) return;
-    const programs = (this.renderer.info?.programs ?? []).filter(p => String(p.cacheKey).includes('interior-light-'));
-    if (!programs.length) return;
-    this.lightChecked = true;
-    if (programs.some(p => p.diagnostics?.runnable === false)) {
-      this.inside.fallBack(); console.warn("The cabin's light could not be set up; its rooms stay evenly lit.");
+    if (!this.inside?.lit) return;
+    const list = this.renderer.info?.programs;
+    if (!list?.length) return;
+    this.checkedLightPrograms ??= new WeakSet();
+    for (const p of list) {
+      if (this.checkedLightPrograms.has(p)) continue;
+      if (!String(p.cacheKey).includes('interior-light-')) continue;
+      this.checkedLightPrograms.add(p);
+      this.lightChecked = true;
+      if (p.diagnostics?.runnable === false) {
+        this.inside.fallBack();
+        console.warn("The cabin's light could not be set up; its rooms stay evenly lit.");
+        return;
+      }
     }
   }
   // Each frame with the interior on: the rooms' dials from the shared world and the clock (or a check's fixture: `hearth`
@@ -494,7 +525,12 @@ export class SpaceView {
     let moved = false;
     if (this.passage) {
       const hadInside = !!this.inside;
-      if (this.state.place === 'yard' && doorWanted(this.space, this.dressing, this.state)) this.buildInside();
+      if (this.state.place === 'yard' && !this.inside && !this.insideFailed) {
+        const nearCabin = Math.hypot(this.state.position[0] - this.space.cabin.center[0], this.state.position[1] - this.space.cabin.center[1]) <= INTERIOR_PREFETCH_RADIUS;
+        const wanted = doorWanted(this.space, this.dressing, this.state);
+        if (nearCabin || wanted) this.prefetchInteriorArt();
+        if (wanted && !this.interiorArtLoading) this.buildInside();
+      }
       const {door, veil, move} = this.passage.frame(this.state, crossing ? {forward: 0} : keys, t / 1000, {ready: !!this.inside});
       if (move) { this.stopTapWalk(); this.state = pose(move); this.glideFrom = null; moved = true; }
       // (floor 0 flushes on entry; floor 1 drains quietly in background frames and flushes when approaching or climbing the stair)
@@ -581,8 +617,8 @@ export class SpaceView {
   // Everything init made for the GPU, given back; safe to call again.
   releaseScene(renderer) {
     removeEventListener('resize', this.resize);
-    for (const part of ['views', 'life', 'inside', 'yard', 'art', 'sky', 'hemisphere', 'direct', 'pass']) { this[part]?.dispose(); this[part] = null; }
-    this.viewDraw = null;
+    for (const part of ['views', 'life', 'inside', 'yard', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass']) { this[part]?.dispose(); this[part] = null; }
+    this.interiorArtLoading = null; this.viewDraw = null; this.checkedLightPrograms = null; this.lightChecked = false;
     renderer?.dispose(); this.renderer = null;
   }
 }

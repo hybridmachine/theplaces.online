@@ -17,7 +17,9 @@ const openings = viewOpenings(I, LAKESIDE_SPACE, LAKESIDE_DRESSING);
 const build = (interior = I) => buildInterior(THREE, {interior, art: stubArt(), openings});
 // Runs `fn` with console.warn captured, returning [its result, the warnings].
 const warned = fn => { const warn = console.warn, got = []; console.warn = (...args) => got.push(args); try { return [fn(), got]; } finally { console.warn = warn; } };
-const MESHES = ['furniture-wood', 'furniture-cloth', 'furniture-stone', 'shades', 'grounding'];
+const MESHES = ['furniture-wood', 'furniture-cloth', 'furniture-rug', 'furniture-porcelain', 'furniture-metal', 'furniture-wicker', 'furniture-stone', 'shades', 'grounding'];
+const LIT_MESHES = ['furniture-wood', 'furniture-cloth', 'furniture-rug', 'furniture-porcelain', 'furniture-metal', 'furniture-wicker', 'furniture-stone'];
+const NO_SHADE_ALLOWED = new Set([...LIT_MESHES, 'grounding']);
 const furniture = scene => scene.getObjectByName('furniture');
 const groupFor = (scene, id) => scene.children.find(o => o.userData?.pieces?.has(id));
 const groundGroupFor = (scene, id) => scene.children.find(o => o.userData?.grounding?.has(id));
@@ -51,15 +53,15 @@ const railOf = scene => vertices(scene, 'newel', 'furniture-wood').filter(v => M
 // The rail's height over the flight at depth d: `height` above the treads' line.
 const railZ = d => I.stairRail.height + I.floorRise * (d - I.stair.d[0]) / (I.stair.d[1] - I.stair.d[0]);
 
-test('the furniture is built with the rooms, in at most five meshes', () => {
+test('the furniture is built with the rooms, merged by realistic material bucket', () => {
   const inside = build(), group = furniture(inside.scene);
   assert.equal(inside.furnished, true);
   assert.ok(group, 'a group named furniture');
-  assert.ok(group.children.length >= 1 && group.children.length <= 5, `${group.children.length} meshes`);
+  assert.ok(group.children.length >= 1 && group.children.length <= MESHES.length, `${group.children.length} meshes`);
   for (const m of group.children) assert.ok(MESHES.includes(m.name), m.name);
   assert.ok(inside.furniture.vertices > 0); assert.equal(inside.furniture.meshes, group.children.length);
-  assert.ok(inside.furniture.sets[0].meshes >= 1 && inside.furniture.sets[0].meshes <= 5);
-  assert.equal(group.getObjectByName('furniture-wood').material, inside.scene.getObjectByName('floors').material, 'wood takes the shell\'s surface material');
+  assert.ok(inside.furniture.sets[0].meshes >= 1 && inside.furniture.sets[0].meshes <= MESHES.length);
+  assert.equal(group.getObjectByName('furniture-wood').material, inside.scene.getObjectByName('frames').material, 'wood takes the shell\'s wood material');
   assert.equal(group.getObjectByName('furniture-cloth').material.side, THREE.DoubleSide, 'cloth is double-sided');
   inside.dispose();
 });
@@ -342,33 +344,40 @@ test('the landing\'s board rail is untouched', () => {
   inside.dispose(); bare.dispose();
 });
 
-test('with no stone in the art, the jug and candlesticks are still drawn', () => {
+test('with no stone in the art, the jug and candlesticks are still drawn on porcelain and metal', () => {
   const art = stubArt(); delete art.surfaces.stone;
-  const inside = buildInterior(THREE, {interior: I, art, openings}), stone = furniture(inside.scene).getObjectByName('furniture-stone');
-  assert.ok(stone, 'a stone mesh');
-  for (const id of ['jug', 'candlestick-1', 'candlestick-2']) assert.ok(vertices(inside.scene, id, 'furniture-stone').length > 20, id);
-  assert.equal(stone.material.map ?? null, null);
-  inside.fallBack(); assert.ok(stone.material.isMeshLambertMaterial);
+  const inside = buildInterior(THREE, {interior: I, art, openings});
+  const porc = furniture(inside.scene).getObjectByName('furniture-porcelain'), metal = furniture(inside.scene).getObjectByName('furniture-metal');
+  assert.ok(porc && metal, 'porcelain and metal meshes');
+  assert.ok(vertices(inside.scene, 'jug', 'furniture-porcelain').length > 20, 'jug on porcelain');
+  for (const id of ['candlestick-1', 'candlestick-2']) {
+    assert.ok(vertices(inside.scene, id, 'furniture-metal').length > 20, `${id} brass stem`);
+    assert.ok(vertices(inside.scene, id, 'furniture-porcelain').length > 10, `${id} wax candle`);
+  }
+  assert.equal(porc.material.map ?? null, null);
+  inside.fallBack(); assert.ok(porc.material.isMeshLambertMaterial && metal.material.isMeshLambertMaterial);
   inside.dispose();
-  const plain = build(), withStone = furniture(plain.scene).getObjectByName('furniture-stone');
-  assert.ok(withStone.material.map, 'with the stone, its brushwork');
+  const plain = build(), withMap = furniture(plain.scene).getObjectByName('furniture-porcelain');
+  assert.ok(withMap.material.map, 'with fallback stone art, porcelain still has a map');
   plain.dispose();
 });
 
-test('sculpted pieces carry light: no vertex of furniture-wood, -cloth or -stone has an all-zero light weight', () => {
+test('sculpted pieces carry light: no vertex of any lit furniture mesh has an all-zero light weight', () => {
   const inside = build();
-  for (const name of ['furniture-wood', 'furniture-cloth', 'furniture-stone']) {
-    const l = furniture(inside.scene).getObjectByName(name).geometry.getAttribute('light');
-    assert.ok(l, name);
-    for (let i = 0; i < l.count; i++) assert.ok(l.getX(i) + l.getY(i) + l.getZ(i) > 0, `${name} vertex ${i}`);
+  for (const child of furniture(inside.scene).children) {
+    if (child.name === 'shades' || child.name === 'grounding') continue;
+    const l = child.geometry.getAttribute('light');
+    assert.ok(l, child.name);
+    for (let i = 0; i < l.count; i++) assert.ok(l.getX(i) + l.getY(i) + l.getZ(i) > 0, `${child.name} vertex ${i}`);
   }
   inside.dispose();
 });
 
 test('counts are reported', () => {
   const inside = build();
-  assert.ok(inside.furniture.vertices > 0); assert.ok(inside.furniture.meshes <= 5);
-  assert.equal(inside.furniture.meshes, 5, 'wood, cloth, stone, shades and grounding');
+  assert.ok(inside.furniture.vertices > 0);
+  assert.equal(inside.furniture.meshes, furniture(inside.scene).children.length);
+  assert.ok(inside.furniture.meshes >= 5 && inside.furniture.meshes <= MESHES.length);
   inside.dispose();
 });
 
@@ -746,7 +755,7 @@ test('given up for the flat light before a room is built, that room takes the fl
   assert.ok(kitchenGroup, 'kitchen group added to scene');
   const wood = kitchenGroup.getObjectByName('furniture-wood');
   assert.ok(wood && wood.material.isMeshLambertMaterial);
-  assert.equal(wood.material, inside.scene.getObjectByName('floors').material);
+  assert.equal(wood.material, inside.scene.getObjectByName('frames').material);
   inside.dispose();
 });
 
@@ -958,13 +967,13 @@ test('every solid kitchen piece is drawn inside its footprint and stands on the 
   inside.dispose();
 });
 
-test('the kitchen is one queued set of at most four meshes', () => {
+test('the kitchen is one queued set within material mesh limits', () => {
   const inside = build();
   inside.buildRest();
   const set = inside.furniture.sets.find(s => s.rooms.includes('kitchen'));
   assert.ok(set, 'kitchen set exists');
   assert.deepEqual(set.rooms, ['kitchen']);
-  assert.ok(set.meshes >= 1 && set.meshes <= 4, `${set.meshes} meshes`);
+  assert.ok(set.meshes >= 1 && set.meshes <= NO_SHADE_ALLOWED.size, `${set.meshes} meshes`);
   assert.ok(set.vertices > 0 && Number.isFinite(set.ms));
   inside.dispose();
 });
@@ -1027,10 +1036,10 @@ test('nothing in the kitchen hangs lower than 2 m over a standable point', () =>
 });
 
 test('every surface named in SURFACES maps to a mesh that exists and a colour in the palette', () => {
-  for (const name of ['wood', 'cloth', 'stone', 'iron', 'copper', 'china', 'enamel']) {
+  for (const name of ['wood', 'cloth', 'rug', 'stone', 'iron', 'copper', 'brass', 'china', 'enamel', 'wicker']) {
     const s = SURFACES[name];
     assert.ok(s, name);
-    assert.ok(['wood', 'cloth', 'stone'].includes(s.mesh), `${name} mesh ${s.mesh}`);
+    assert.ok(['wood', 'cloth', 'rug', 'porcelain', 'metal', 'wicker', 'stone'].includes(s.mesh), `${name} mesh ${s.mesh}`);
     assert.ok(Object.hasOwn(COLOURS, s.colour), `${name} colour ${s.colour}`);
   }
 });
@@ -1066,13 +1075,13 @@ test('every solid dining piece is drawn inside its footprint and stands on the f
   inside.dispose();
 });
 
-test('the dining room is one queued set of at most four meshes', () => {
+test('the dining room is one queued set within material mesh limits', () => {
   const inside = build();
   inside.buildRest();
   const set = inside.furniture.sets.find(s => s.rooms.includes('dining'));
   assert.ok(set, 'dining set exists');
   assert.deepEqual(set.rooms, ['dining']);
-  assert.ok(set.meshes >= 1 && set.meshes <= 4, `${set.meshes} meshes`);
+  assert.ok(set.meshes >= 1 && set.meshes <= NO_SHADE_ALLOWED.size, `${set.meshes} meshes`);
   assert.ok(set.vertices > 0 && Number.isFinite(set.ms));
   inside.dispose();
 });
@@ -1152,7 +1161,7 @@ test('the study builds as one queued set of at most five meshes with shades, ski
   const set = inside.furniture.sets.find(s => s.rooms.includes('study'));
   assert.ok(set, 'study set exists');
   assert.deepEqual(set.rooms, ['study']);
-  assert.ok(set.meshes >= 1 && set.meshes <= 5, `${set.meshes} meshes`);
+  assert.ok(set.meshes >= 1 && set.meshes <= MESHES.length, `${set.meshes} meshes`);
   assert.ok(inside.scene.getObjectByName('furniture-study')?.getObjectByName('shades'), 'study has a shades mesh');
   const deskBox = inside.pieceBox('desk');
   assert.ok(deskBox, 'desk is drawn');
@@ -1184,9 +1193,9 @@ test('the passage and master bedroom build without skipping, stay within their m
   const pSet = inside.furniture.sets.find(s => s.rooms.includes('passage'));
   const mSet = inside.furniture.sets.find(s => s.rooms.includes('master'));
   assert.ok(pSet && mSet, 'passage and master sets exist');
-  assert.ok(pSet.meshes >= 1 && pSet.meshes <= 4, `passage meshes: ${pSet.meshes}`);
+  assert.ok(pSet.meshes >= 1 && pSet.meshes <= NO_SHADE_ALLOWED.size, `passage meshes: ${pSet.meshes}`);
   assert.equal(inside.scene.getObjectByName('furniture-passage')?.getObjectByName('shades'), undefined, 'passage has no shades');
-  assert.ok(mSet.meshes >= 1 && mSet.meshes <= 5, `master meshes: ${mSet.meshes}`);
+  assert.ok(mSet.meshes >= 1 && mSet.meshes <= MESHES.length, `master meshes: ${mSet.meshes}`);
   assert.ok(inside.scene.getObjectByName('furniture-master')?.getObjectByName('shades'), 'master has a shades mesh');
   const pillow1 = inside.pieceBox('pillow-1');
   assert.ok(pillow1, 'pillow-1 drawn');
@@ -1219,11 +1228,11 @@ test('the ground-floor bathroom builds as one queued set of at most four meshes 
   const set = inside.furniture.sets.find(s => s.rooms.includes('bath-ground'));
   assert.ok(set, 'bath-ground set exists');
   assert.deepEqual(set.rooms, ['bath-ground']);
-  assert.ok(set.meshes >= 1 && set.meshes <= 4, `bath-ground meshes: ${set.meshes}`);
+  assert.ok(set.meshes >= 1 && set.meshes <= NO_SHADE_ALLOWED.size, `bath-ground meshes: ${set.meshes}`);
   const grp = inside.scene.getObjectByName('furniture-bath-ground');
   assert.ok(grp, 'furniture-bath-ground group exists');
   assert.equal(grp.getObjectByName('shades'), undefined, 'bath-ground has no shades');
-  const allowed = new Set(['furniture-wood', 'furniture-cloth', 'furniture-stone', 'grounding']);
+  const allowed = NO_SHADE_ALLOWED;
   for (const child of grp.children) {
     assert.ok(allowed.has(child.name), `allowed mesh name ${child.name}`);
     if (child.name !== 'grounding') {
@@ -1277,12 +1286,12 @@ test('the laundry and pantry build as queued sets (nine sets in all), stay withi
   assert.deepEqual(inside.skipped, []);
   assert.equal(warnings.length, 0);
   assert.equal(inside.furniture.sets.length, 17, 'seventeen furniture sets across all eighteen furnished rooms');
-  const allowed = new Set(['furniture-wood', 'furniture-cloth', 'furniture-stone', 'grounding']);
+  const allowed = NO_SHADE_ALLOWED;
   for (const roomId of ['laundry', 'pantry']) {
     const set = inside.furniture.sets.find(s => s.rooms.includes(roomId));
     assert.ok(set, `${roomId} set exists`);
     assert.deepEqual(set.rooms, [roomId]);
-    assert.ok(set.meshes >= 1 && set.meshes <= 4, `${roomId} meshes: ${set.meshes}`);
+    assert.ok(set.meshes >= 1 && set.meshes <= NO_SHADE_ALLOWED.size, `${roomId} meshes: ${set.meshes}`);
     const grp = inside.scene.getObjectByName(`furniture-${roomId}`);
     assert.ok(grp, `furniture-${roomId} group exists`);
     assert.equal(grp.getObjectByName('shades'), undefined, `${roomId} has no shades`);
@@ -1315,8 +1324,8 @@ test('the laundry and pantry build as queued sets (nine sets in all), stay withi
   // Cloths on the drying rack hang at different heights along its rails.
   const clothTops = ['cloth-rack-1', 'cloth-rack-2', 'cloth-rack-3'].map(id => +inside.pieceBox(id).z[1].toFixed(2));
   assert.equal(new Set(clothTops).size, 3, `cloths at distinct heights: ${clothTops}`);
-  // Pantry shelf draws jars on at least four distinct shelves.
-  const shelfJars = vertices(inside.scene, 'pantry-shelf-1', 'furniture-stone');
+  // Pantry shelf draws stoneware crocks and glazed porcelain jars on at least four distinct shelves.
+  const shelfJars = [...vertices(inside.scene, 'pantry-shelf-1', 'furniture-stone'), ...vertices(inside.scene, 'pantry-shelf-1', 'furniture-porcelain')];
   assert.ok(shelfJars.length > 100, 'pantry-shelf-1 has jars');
   const bands = new Set(shelfJars.map(v => Math.floor(v.z / .35)));
   assert.ok(bands.size >= 4, `jars across at least 4 shelves: ${[...bands]}`);
@@ -1387,11 +1396,11 @@ test('landing and sky-room build as floor-1 queued sets of at most 4 meshes with
   const [inside, warnings] = warned(() => { const res = build(); res.buildRest(); return res; });
   assert.deepEqual(inside.skipped, []);
   assert.equal(warnings.length, 0);
-  const allowed = new Set(['furniture-wood', 'furniture-cloth', 'furniture-stone', 'grounding']);
+  const allowed = NO_SHADE_ALLOWED;
   for (const roomId of ['landing', 'sky-room']) {
     const set = inside.furniture.sets.find(s => s.rooms.includes(roomId));
     assert.ok(set, `${roomId} set exists`);
-    assert.ok(set.meshes >= 1 && set.meshes <= 4, `${roomId} meshes: ${set.meshes}`);
+    assert.ok(set.meshes >= 1 && set.meshes <= NO_SHADE_ALLOWED.size, `${roomId} meshes: ${set.meshes}`);
     const grp = inside.scene.getObjectByName(`furniture-${roomId}`);
     assert.ok(grp, `furniture-${roomId} exists`);
     assert.equal(grp.getObjectByName('shades'), undefined, `${roomId} has no shades`);
@@ -1441,7 +1450,7 @@ test('bedrooms 2 and 3 build as floor-1 queued sets of at most 5 meshes with per
   for (const roomId of ['bedroom-2', 'bedroom-3']) {
     const set = inside.furniture.sets.find(s => s.rooms.includes(roomId));
     assert.ok(set, `${roomId} set exists`);
-    assert.ok(set.meshes >= 1 && set.meshes <= 5, `${roomId} meshes: ${set.meshes}`);
+    assert.ok(set.meshes >= 1 && set.meshes <= MESHES.length, `${roomId} meshes: ${set.meshes}`);
     const grp = inside.scene.getObjectByName(`furniture-${roomId}`);
     assert.ok(grp && grp.getObjectByName('shades'), `${roomId} has shades`);
     const room = I.rooms.find(r => r.id === roomId);
@@ -1511,10 +1520,10 @@ test('upstairs bathroom builds as a floor-1 queued set of at most 4 meshes witho
   const [inside, warnings] = warned(() => { const res = build(); res.buildRest(); return res; });
   assert.deepEqual(inside.skipped, []);
   assert.equal(warnings.length, 0);
-  const allowed = new Set(['furniture-wood', 'furniture-cloth', 'furniture-stone', 'grounding']);
+  const allowed = NO_SHADE_ALLOWED;
   const set = inside.furniture.sets.find(s => s.rooms.includes('bath-upper'));
   assert.ok(set, 'bath-upper set exists');
-  assert.ok(set.meshes >= 1 && set.meshes <= 4, `bath-upper meshes: ${set.meshes}`);
+  assert.ok(set.meshes >= 1 && set.meshes <= NO_SHADE_ALLOWED.size, `bath-upper meshes: ${set.meshes}`);
   const grp = inside.scene.getObjectByName('furniture-bath-upper');
   assert.ok(grp, 'furniture-bath-upper group exists');
   assert.equal(grp.getObjectByName('shades'), undefined, 'bath-upper has no shades');
@@ -1556,11 +1565,11 @@ test('box room and linen cupboard build within mesh limits (17 sets total), clea
   assert.deepEqual(inside.skipped, []);
   assert.equal(warnings.length, 0);
   assert.equal(inside.furniture.sets.length, 17, '17 sets across all 18 furnished rooms');
-  const allowed = new Set(['furniture-wood', 'furniture-cloth', 'furniture-stone', 'grounding']);
+  const allowed = NO_SHADE_ALLOWED;
   for (const roomId of ['box-room', 'linen']) {
     const set = inside.furniture.sets.find(s => s.rooms.includes(roomId));
     assert.ok(set, `${roomId} set exists`);
-    assert.ok(set.meshes >= 1 && set.meshes <= 3, `${roomId} meshes: ${set.meshes}`);
+    assert.ok(set.meshes >= 1 && set.meshes <= NO_SHADE_ALLOWED.size, `${roomId} meshes: ${set.meshes}`);
     const grp = inside.scene.getObjectByName(`furniture-${roomId}`);
     assert.ok(grp, `furniture-${roomId} group exists`);
     assert.equal(grp.getObjectByName('shades'), undefined, `${roomId} has no shades`);
@@ -1634,4 +1643,53 @@ test('box room and linen cupboard build within mesh limits (17 sets total), clea
   assert.equal(broken.pieceBox('trunk-2'), null);
   assert.ok(broken.pieceBox('box-crates') && broken.pieceBox('box-chair'));
   broken.dispose();
+});
+
+test('with realistic interiorArt, floors, wood, fabric, rug, porcelain, metal, wicker and hearthstone each bind their own dedicated map', () => {
+  const slots = ['plaster', 'floorboards', 'wood', 'porcelain', 'fabric', 'rug', 'hearthstone', 'metal', 'wicker'];
+  const interiorArt = {surfaces: Object.fromEntries(slots.map(s => [s, Object.assign(new THREE.Texture(), {name: `interior-${s}`})]))};
+  const inside = buildInterior(THREE, {interior: I, art: stubArt(), interiorArt, openings});
+  inside.buildRest();
+  assert.equal(inside.scene.getObjectByName('walls').material.map, interiorArt.surfaces.plaster);
+  assert.equal(inside.scene.getObjectByName('floors').material.map, interiorArt.surfaces.floorboards);
+  assert.equal(inside.scene.getObjectByName('frames').material.map, interiorArt.surfaces.wood);
+  const livingGrp = furniture(inside.scene);
+  assert.equal(livingGrp.getObjectByName('furniture-wood').material.map, interiorArt.surfaces.wood);
+  assert.equal(livingGrp.getObjectByName('furniture-cloth').material.map, interiorArt.surfaces.fabric);
+  assert.equal(livingGrp.getObjectByName('furniture-rug').material.map, interiorArt.surfaces.rug);
+  assert.equal(livingGrp.getObjectByName('furniture-porcelain').material.map, interiorArt.surfaces.porcelain);
+  assert.equal(livingGrp.getObjectByName('furniture-metal').material.map, interiorArt.surfaces.metal);
+  assert.equal(livingGrp.getObjectByName('furniture-wicker').material.map, interiorArt.surfaces.wicker);
+  const bathGrp = inside.scene.getObjectByName('furniture-bath-ground');
+  assert.equal(bathGrp.getObjectByName('furniture-porcelain').material.map, interiorArt.surfaces.porcelain);
+  // Bathtub outer rolled rim enamel vertices are crisp bright white (>0.9 linear on all channels), not yellow stonework.
+  const tub = vertices(inside.scene, 'bathtub', 'furniture-porcelain').filter(v => v.z > .584);
+  assert.ok(tub.length > 20);
+  for (const v of tub) assert.ok(v.colour[0] > .9 && v.colour[1] > .9 && v.colour[2] > .9, `porcelain rim white: ${v.colour}`);
+  inside.fallBack();
+  assert.ok(bathGrp.getObjectByName('furniture-porcelain').material.isMeshLambertMaterial);
+  assert.equal(bathGrp.getObjectByName('furniture-porcelain').material.map, interiorArt.surfaces.porcelain);
+  inside.dispose();
+});
+
+
+test('master double-bed turned posts orient wood grain vertically along post height (swapUv)', () => {
+  const {scene, buildRest, dispose} = buildInterior(THREE, {interior: I, art: stubArt(), openings});
+  buildRest(0);
+  const master = scene.getObjectByName('furniture-master');
+  const wood = master.getObjectByName('furniture-wood');
+  const bed = I.furniture.find(e => e.room === 'master' && e.kind === 'double-bed');
+  const p = wood.geometry.getAttribute('position'), uv = wood.geometry.getAttribute('uv');
+  // Find vertices near the tallest head-post shaft (z between 0.35 and 0.90) and verify u varies along z (height) rather than circumference.
+  const pts = [];
+  for (let i = 0; i < p.count; i++) {
+    const a = p.getX(i), d = -p.getZ(i), z = p.getY(i);
+    if (z > .45 && z < .85 && Math.hypot(a - bed.at[0], d - bed.at[1]) > .85) pts.push({z, u: uv.getX(i), v: uv.getY(i)});
+  }
+  assert.ok(pts.length >= 16, 'expected turned post shaft vertices');
+  // Compare u spread vs v spread along the vertical shaft: with swapUv=true, u spans height (~0.4 m / tile) while v wraps small circumference (~0.23 m / tile).
+  const span = arr => Math.max(...arr) - Math.min(...arr);
+  const uSpan = span(pts.map(x => x.u)), vSpan = span(pts.map(x => x.v));
+  assert.ok(uSpan > vSpan, `expected vertical u span (${uSpan.toFixed(3)}) > circumferential v span (${vSpan.toFixed(3)})`);
+  dispose();
 });
