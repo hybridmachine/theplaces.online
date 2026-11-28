@@ -347,17 +347,24 @@ export class SpaceView {
     this.checkLight();
     return ids;
   }
-  // After the first indoor draw of the lit surfaces: three logs a program that fails to compile or link and draws nothing with it,
-  // so the rooms would vanish. Its diagnostics say so (runnable false); the rooms then fall back to the flat light, with one warning.
-  // This decides on the lit programs known after the first indoor draw that made any: it relies on both of them (the plain one and
-  // plaster's, with its base) being used in that frame, as they are wherever a visitor stands (every room has walls and a floor).
+  // After each indoor draw of the lit surfaces: three logs a program that fails to compile or link and draws nothing with it,
+  // so the affected meshes would vanish. Because distinct sheen finishes compile lazily on first appearance in frustum, every
+  // newly seen `interior-light-` program is checked; if any reports `runnable: false`, the rooms fall back to flat light with one warning.
   checkLight() {
-    if (this.lightChecked || !this.inside?.lit) return;
-    const programs = (this.renderer.info?.programs ?? []).filter(p => String(p.cacheKey).includes('interior-light-'));
-    if (!programs.length) return;
-    this.lightChecked = true;
-    if (programs.some(p => p.diagnostics?.runnable === false)) {
-      this.inside.fallBack(); console.warn("The cabin's light could not be set up; its rooms stay evenly lit.");
+    if (!this.inside?.lit) return;
+    const list = this.renderer.info?.programs;
+    if (!list?.length) return;
+    this.checkedLightPrograms ??= new WeakSet();
+    for (const p of list) {
+      if (this.checkedLightPrograms.has(p)) continue;
+      if (!String(p.cacheKey).includes('interior-light-')) continue;
+      this.checkedLightPrograms.add(p);
+      this.lightChecked = true;
+      if (p.diagnostics?.runnable === false) {
+        this.inside.fallBack();
+        console.warn("The cabin's light could not be set up; its rooms stay evenly lit.");
+        return;
+      }
     }
   }
   // Each frame with the interior on: the rooms' dials from the shared world and the clock (or a check's fixture: `hearth`
@@ -611,7 +618,7 @@ export class SpaceView {
   releaseScene(renderer) {
     removeEventListener('resize', this.resize);
     for (const part of ['views', 'life', 'inside', 'yard', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass']) { this[part]?.dispose(); this[part] = null; }
-    this.interiorArtLoading = null; this.viewDraw = null;
+    this.interiorArtLoading = null; this.viewDraw = null; this.checkedLightPrograms = null; this.lightChecked = false;
     renderer?.dispose(); this.renderer = null;
   }
 }

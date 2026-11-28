@@ -623,9 +623,15 @@ test('a lit program that fails to compile at the first indoor draw falls back to
   assert.doesNotThrow(() => frame(3, {study: 'night'}));
   assert.equal(warnings.length, 1); assert.equal(seen.light.length, 5); assert.equal(seen.fire.length, 5);
   assert.ok((view.inside.overlay.getObjectByName('flames') ?? view.inside.scene.getObjectByName('flames')).visible);
-  // a program that compiled keeps the rooms lit
+  // a program that compiled keeps the rooms lit, while a newly compiled finish program that fails later still triggers fallback
   const good = await rig(); good.renderer.info = {programs: [{cacheKey: `basic,x,interior-light-${I.rooms.length}`}]}; good.frame(2);
   assert.equal(good.view.inside.lit, true); assert.equal(good.view.lightChecked, true); assert.equal(warnings.length, 1);
+  good.renderer.info.programs.push({cacheKey: `basic,x,interior-light-${I.rooms.length}-sheen-0.380-48.0-0.00`, diagnostics: {runnable: false, programLog: 'porcelain bad'}});
+  good.frame(1, {study: 'night'});
+  assert.equal(good.view.inside.lit, false, 'late-compiling failing sheen finish must trigger fallback');
+  assert.equal(warnings.length, 2);
+  good.frame(2, {study: 'night'});
+  assert.equal(warnings.length, 2, 'fallback warns only once');
 });
 
 test('a lamp counts as lit above 0.15 of full, so the hall\'s night lamp burning low is lit', async () => {

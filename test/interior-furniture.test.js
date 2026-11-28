@@ -1671,3 +1671,25 @@ test('with realistic interiorArt, floors, wood, fabric, rug, porcelain, metal, w
   assert.equal(bathGrp.getObjectByName('furniture-porcelain').material.map, interiorArt.surfaces.porcelain);
   inside.dispose();
 });
+
+
+test('master double-bed turned posts orient wood grain vertically along post height (swapUv)', () => {
+  const {scene, buildRest, dispose} = buildInterior(THREE, {interior: I, art: stubArt(), openings});
+  buildRest(0);
+  const master = scene.getObjectByName('furniture-master');
+  const wood = master.getObjectByName('furniture-wood');
+  const bed = I.furniture.find(e => e.room === 'master' && e.kind === 'double-bed');
+  const p = wood.geometry.getAttribute('position'), uv = wood.geometry.getAttribute('uv');
+  // Find vertices near the tallest head-post shaft (z between 0.35 and 0.90) and verify u varies along z (height) rather than circumference.
+  const pts = [];
+  for (let i = 0; i < p.count; i++) {
+    const a = p.getX(i), d = -p.getZ(i), z = p.getY(i);
+    if (z > .45 && z < .85 && Math.hypot(a - bed.at[0], d - bed.at[1]) > .85) pts.push({z, u: uv.getX(i), v: uv.getY(i)});
+  }
+  assert.ok(pts.length >= 16, 'expected turned post shaft vertices');
+  // Compare u spread vs v spread along the vertical shaft: with swapUv=true, u spans height (~0.4 m / tile) while v wraps small circumference (~0.23 m / tile).
+  const span = arr => Math.max(...arr) - Math.min(...arr);
+  const uSpan = span(pts.map(x => x.u)), vSpan = span(pts.map(x => x.v));
+  assert.ok(uSpan > vSpan, `expected vertical u span (${uSpan.toFixed(3)}) > circumferential v span (${vSpan.toFixed(3)})`);
+  dispose();
+});

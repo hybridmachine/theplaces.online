@@ -131,3 +131,34 @@ test('the fireplace builds as well when the lit materials could not be made, wit
   setFire({fire: 1, embers: 1, seconds: 2, motion: true}); assert.equal(part(scene, 'flames').visible, true);
   dispose();
 });
+
+
+test('front chimney breast rectangles share one stone-course UV origin across the mouth jambs', () => {
+  const {scene, dispose} = build(), {fireplace: fp} = I;
+  const breast = part(scene, 'breast');
+  const p = breast.geometry.getAttribute('position'), n = breast.geometry.getAttribute('normal'), uv = breast.geometry.getAttribute('uv');
+  const reach = fp.breast.depth, mouthD0 = fp.d - fp.mouth.width / 2, mouthD1 = fp.d + fp.mouth.width / 2, top = I.groundCeiling;
+  // Every front-facing (+a) vertex on all three front breast rectangles (left, right, and above mouth) must lie on the same
+  // continuous UV grid (u = d / tile, v = z / tile) so mortar joints never jump across the vertical jamb cuts.
+  let checked = 0, leftTop = [], rightTop = [];
+  for (let i = 0; i < p.count; i++) {
+    if (n.getX(i) < .9 || Math.abs(p.getX(i) - reach) > 1e-5) continue;
+    const d = -p.getZ(i), z = p.getY(i), u = uv.getX(i), v = uv.getY(i);
+    if (z > 1e-5) {
+      const tile = z / v;
+      assert.ok(Math.abs(u - d / tile) < 1e-5, `front vertex at d=${d}, z=${z}: u=${u} vs d/tile=${d / tile}`);
+      checked++;
+    }
+    if (Math.abs(z - top) < 1e-5 && Math.abs(d - mouthD0) < 1e-5) leftTop.push([u, v]);
+    if (Math.abs(z - top) < 1e-5 && Math.abs(d - mouthD1) < 1e-5) rightTop.push([u, v]);
+  }
+  assert.ok(checked >= 20, `expected front breast vertices, got ${checked}`);
+  for (const [label, list] of [['left top jamb', leftTop], ['right top jamb', rightTop]]) {
+    assert.ok(list.length >= 2, `${label} should be shared by side and above-mouth rectangles`);
+    for (const [u, v] of list.slice(1)) {
+      assert.ok(Math.abs(u - list[0][0]) < 1e-5, `${label} u mismatch: ${u} vs ${list[0][0]}`);
+      assert.ok(Math.abs(v - list[0][1]) < 1e-5, `${label} v mismatch: ${v} vs ${list[0][1]}`);
+    }
+  }
+  dispose();
+});

@@ -21,8 +21,8 @@
       "alpha": false,
       "seed": null,
       "source": "plate",
-      "bytes": 279616,
-      "sha256": "e96c87bec7cc716271bca2a0e659d0e7bfe0441f0ddc90652f3d5ab21d1d30a3"
+      "bytes": 279046,
+      "sha256": "7af525f2b0200545af68ec672cfd297855e4d3db7f9b8abbd866eb18afb1dec7"
     },
     {
       "slot": "wood",
@@ -76,8 +76,8 @@
       "alpha": false,
       "seed": null,
       "source": "plate",
-      "bytes": 378788,
-      "sha256": "9ecd105673f3dac29476f2a55311b3671f6f714b80ba4cc90e739ea4dfff2034"
+      "bytes": 376374,
+      "sha256": "6d8089f0c0cef9673bd940fb7d33cddd19106031afba6e103e5dfea09960dec8"
     },
     {
       "slot": "metal",
@@ -98,8 +98,8 @@
       "alpha": false,
       "seed": null,
       "source": "plate",
-      "bytes": 76638,
-      "sha256": "a6cd16f586881e02030fef584daca2058215cd7701ae8497b4bb59df860f09c0"
+      "bytes": 76694,
+      "sha256": "828f918305fa58193e76189fe62bf755f971243ec5113b2e2e89d1c7e19c4df4"
     }
   ]
 }

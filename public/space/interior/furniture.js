@@ -834,8 +834,8 @@ export const RECIPES = {
     ];
     for (const sx of [-1, 1]) {
       put(out, 'wood', [
-        ...kit.turned(at, [sx * (hx - .04), hy - .04], postProfile(h), wood, {segments: 8}),
-        ...kit.turned(at, [sx * (hx - .04), -hy + .04], postProfile(footH), wood, {segments: 8}),
+        ...kit.turned(at, [sx * (hx - .04), hy - .04], postProfile(h), wood, {segments: 8, swapUv: true}),
+        ...kit.turned(at, [sx * (hx - .04), -hy + .04], postProfile(footH), wood, {segments: 8, swapUv: true}),
       ]);
     }
     put(out, 'wood', [

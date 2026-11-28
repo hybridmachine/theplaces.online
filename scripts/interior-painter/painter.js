@@ -22,14 +22,14 @@ export const SEEDS = {
 // and `independentSeam` (true for horizontally coursed textures so X-blending shifts only in X and never misaligns plank/stone rows).
 const PLATE_CONFIG = {
   plaster:     {targetMean: 236, desat: .55, level: .88, seamX: .16, seamY: .16, contrast: .65, independentSeam: false},
-  floorboards: {targetMean: 168, desat: .24, level: .72, seamX: .12, seamY: .02, contrast: .95, independentSeam: true},
+  floorboards: {targetMean: 168, desat: .24, level: .72, seamX: .12, seamY: .025, contrast: .95, independentSeam: true},
   wood:        {targetMean: 202, desat: .20, level: .82, seamX: .18, seamY: .12, contrast: 1.45, independentSeam: false},
   porcelain:   {targetMean: 246, desat: .90, level: .95, seamX: .16, seamY: .16, contrast: .5,  independentSeam: false},
   fabric:      {targetMean: 222, desat: .78, level: .85, seamX: .14, seamY: .14, contrast: 1.22, independentSeam: false},
   rug:         {targetMean: 212, desat: .72, level: .82, seamX: .14, seamY: .14, contrast: 1.05, independentSeam: false},
-  hearthstone: {targetMean: 184, desat: .14, level: .76, seamX: .10, seamY: .02, contrast: 1.0, independentSeam: true},
+  hearthstone: {targetMean: 184, desat: .14, level: .76, seamX: .10, seamY: .025, contrast: 1.0, independentSeam: true},
   metal:       {targetMean: 214, desat: .90, level: .90, seamX: .16, seamY: .16, contrast: 1.0, independentSeam: false},
-  wicker:      {targetMean: 174, desat: .22, level: .80, seamX: .02, seamY: .02, contrast: .95, independentSeam: true},
+  wicker:      {targetMean: 174, desat: .22, level: .80, seamX: .02, seamY: .025, contrast: .95, independentSeam: true},
 };
 
 const clamp = (v, lo = 0, hi = 255) => Math.max(lo, Math.min(hi, v));
@@ -281,14 +281,18 @@ export function normalizePlate(image, size, slot) {
       }
     }
     seamless = new Float32Array(size * size * 3);
+    const bandY = Math.max(1, Math.round(size * cfg.seamY));
     for (let y = 0; y < size; y++) {
-      const wy = edgeWeight(y / size, cfg.seamY);
-      const sy2 = (size - 1 - y);
+      // Blend top and bottom rows symmetrically toward a shared edge midpoint (blend = 0.5 at y = 0 and y = size - 1,
+      // fading smoothly to 0 inside the interior) so the vertical wrap is continuous without shifting plank/stone rows.
+      const dist = Math.min(y, size - 1 - y);
+      const blend = cfg.seamY > 0 ? .5 * (1 - smooth(dist / bandY)) : 0;
+      const sy2 = size - 1 - y;
       for (let x = 0; x < size; x++) {
         const a = (y * size + x) * 3, b = (sy2 * size + x) * 3;
-        seamless[a]     = passX[a]     * wy + passX[b]     * (1 - wy);
-        seamless[a + 1] = passX[a + 1] * wy + passX[b + 1] * (1 - wy);
-        seamless[a + 2] = passX[a + 2] * wy + passX[b + 2] * (1 - wy);
+        seamless[a]     = passX[a]     * (1 - blend) + passX[b]     * blend;
+        seamless[a + 1] = passX[a + 1] * (1 - blend) + passX[b + 1] * blend;
+        seamless[a + 2] = passX[a + 2] * (1 - blend) + passX[b + 2] * blend;
       }
     }
   } else {

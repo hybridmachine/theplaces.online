@@ -45,11 +45,16 @@ export function buildFireplace(THREE, {interior: I, art, interiorArt = null, lig
   const map = real ? {map: interiorArt.surfaces.hearthstone} : (art.surfaces.stone ? {map: art.surfaces.stone} : {});
   let stoneMaterial = materials.hearthstone ?? (light ? light.material(map) : new THREE.MeshLambertMaterial({...map, vertexColors: true}));
   const ownsStone = !materials.hearthstone;
-  const stone = (list, f, across, up, outward, colour = stoneTint, tile = stoneTile) => list.push(face(f, across, up, outward, colour, {tile}));
+  const stone = (list, f, across, up, outward, colour = stoneTint, tile = stoneTile, uvOffset = [0, 0]) =>
+    list.push(face(f, across, up, outward, colour, {tile, uvOffset}));
   // A rectangle in a plane of constant a, d or z, over [p0, p1] × [q0, q1], facing `outward`.
-  const wallA = (list, a, [p0, p1], [q0, q1], dir, colour, tile) => stone(list, (s, t) => [a, p0 + (p1 - p0) * s, q0 + (q1 - q0) * t], p1 - p0, q1 - q0, [dir, 0, 0], colour, tile);
-  const wallD = (list, d, [p0, p1], [q0, q1], dir, colour, tile) => stone(list, (s, t) => [p0 + (p1 - p0) * s, d, q0 + (q1 - q0) * t], p1 - p0, q1 - q0, [0, dir, 0], colour, tile);
-  const flatZ = (list, z, [p0, p1], [q0, q1], dir, colour, tile) => stone(list, (s, t) => [p0 + (p1 - p0) * s, q0 + (q1 - q0) * t, z], p1 - p0, q1 - q0, [0, 0, dir], colour, tile);
+  // Anchors UVs to [p0 / tile, q0 / tile] so adjacent rectangles on one flat wall share a single stone-course origin.
+  const wallA = (list, a, [p0, p1], [q0, q1], dir, colour, tile = stoneTile) =>
+    stone(list, (s, t) => [a, p0 + (p1 - p0) * s, q0 + (q1 - q0) * t], p1 - p0, q1 - q0, [dir, 0, 0], colour, tile, [p0 / tile, q0 / tile]);
+  const wallD = (list, d, [p0, p1], [q0, q1], dir, colour, tile = stoneTile) =>
+    stone(list, (s, t) => [p0 + (p1 - p0) * s, d, q0 + (q1 - q0) * t], p1 - p0, q1 - q0, [0, dir, 0], colour, tile, [p0 / tile, q0 / tile]);
+  const flatZ = (list, z, [p0, p1], [q0, q1], dir, colour, tile = stoneTile) =>
+    stone(list, (s, t) => [p0 + (p1 - p0) * s, q0 + (q1 - q0) * t, z], p1 - p0, q1 - q0, [0, 0, dir], colour, tile, [p0 / tile, q0 / tile]);
 
   // The breast: its front less the mouth, its two sides, and the mouth's back, jambs, head and floor.
   const breast = [], top = I.groundCeiling;
