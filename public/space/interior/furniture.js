@@ -2,6 +2,7 @@ import {KINDS, withDependents} from '../../../shared/furniture.js';
 import {lightSum} from '../../../shared/interior-light.js';
 import {ceilingHeight, roomAt} from '../../../shared/interior.js';
 import {SPACE_ART} from '../../../shared/lakeside-space-art.js';
+import {INTERIOR_ART} from '../../../shared/lakeside-interior-art.js';
 import {mergeGeometries} from '../geometry.js';
 import {hash} from '../scene/noise.js';
 import {createKit, TUCK} from './furniture-kit.js';
@@ -18,22 +19,25 @@ import {MANTEL} from './fireplace.js';
 // with one warning for the whole build naming each and why. Every irregularity comes from a seed of the entry's id.
 
 // Linear tints, lit; the flat light's (built unlit) is each divided by the flat light's irradiance on a floor, as the shell's boards are.
-// (the reds and blues faded toward grey, as the painting's are: nothing saturated; `walnut` is the stair's joinery, darker than its treads;
-// `slate` the hall's runner, a worn grey-blue)
+// COLOURS are calibrated for legacy yard brushwork fallback; REAL_COLOURS are calibrated for the neutral/balanced lakeside-interior-v1 textures.
 export const COLOURS = {oak: [1.05, .78, .5], darkOak: [.6, .42, .28], walnut: [.26, .17, .11], rugRed: [.86, .46, .36], ochre: [1.05, .84, .5], green: [.52, .62, .5],
   blue: [.54, .6, .7], slate: [.6, .62, .64], linen: [1.2, 1.12, .95], glass: [.82, .9, .98],
   iron: [.24, .23, .24], copper: [1.02, .54, .34], brass: [1.08, .86, .42], china: [1.22, 1.18, 1.08], enamel: [.96, .98, .92]};
-// Named surfaces for new recipes: each maps to an existing mesh and palette tint so a later texture pass can find surfaces by name.
+export const REAL_COLOURS = {oak: [.76, .60, .42], darkOak: [.44, .31, .21], walnut: [.24, .16, .11], rugRed: [.56, .24, .20], ochre: [.78, .61, .34], green: [.33, .44, .34],
+  blue: [.34, .42, .54], slate: [.42, .45, .48], linen: [.88, .85, .79], glass: [.82, .88, .92],
+  iron: [.15, .15, .16], copper: [.78, .38, .22], brass: [.82, .64, .28], china: [.96, .94, .90], enamel: [.98, .98, .97]};
+// Named surfaces mapped to dedicated realistic material mesh buckets and palette tints.
 export const SURFACES = Object.freeze({
   wood: Object.freeze({mesh: 'wood', colour: 'oak'}),
   cloth: Object.freeze({mesh: 'cloth', colour: 'linen'}),
+  rug: Object.freeze({mesh: 'rug', colour: 'rugRed'}),
   stone: Object.freeze({mesh: 'stone', colour: 'slate'}),
-  iron: Object.freeze({mesh: 'wood', colour: 'iron'}),
-  copper: Object.freeze({mesh: 'wood', colour: 'copper'}),
-  brass: Object.freeze({mesh: 'wood', colour: 'brass'}),
-  china: Object.freeze({mesh: 'stone', colour: 'china'}),
-  enamel: Object.freeze({mesh: 'stone', colour: 'enamel'}),
-  wicker: Object.freeze({mesh: 'wood', colour: 'ochre'}),
+  iron: Object.freeze({mesh: 'metal', colour: 'iron'}),
+  copper: Object.freeze({mesh: 'metal', colour: 'copper'}),
+  brass: Object.freeze({mesh: 'metal', colour: 'brass'}),
+  china: Object.freeze({mesh: 'porcelain', colour: 'china'}),
+  enamel: Object.freeze({mesh: 'porcelain', colour: 'enamel'}),
+  wicker: Object.freeze({mesh: 'wicker', colour: 'ochre'}),
 });
 const put = (out, surface, gs) => { const m = SURFACES[surface].mesh; (out[m] ??= []).push(...gs); };
 const DRESSER_COUNTER = .86, DRESSER_SHELVES = [1.24, 1.62];
@@ -45,7 +49,11 @@ const NOOK_BOOK_FILL = .78;
 // Folded-linen stack fill (fraction of shelf bay filled) for the linen press and low linen shelf; one edit tunes vertex budget.
 const LINEN_FILL = .82;
 const FLAT = .89;
-const MESHES = {wood: 'furniture-wood', cloth: 'furniture-cloth', stone: 'furniture-stone', shades: 'shades'};
+const MESHES = {
+  wood: 'furniture-wood', cloth: 'furniture-cloth', rug: 'furniture-rug',
+  porcelain: 'furniture-porcelain', metal: 'furniture-metal', wicker: 'furniture-wicker',
+  stone: 'furniture-stone', shades: 'shades',
+};
 // The grounding: each solid piece's patch is its turned footprint grown by `reach` metres, drawn in by `inner` at its dark middle, which is
 // `dark` black (alpha) and fades to nothing at the rim; `lift` above the floor (or above the rug a piece stands on); the newel and the
 // standing lamp's foot take a round patch of radius `disc`.
@@ -61,13 +69,12 @@ export const SHADE_PALE = [1.12, 1.08, 1.05], SHADE_WARM = [.98, .62, .3];
 const SHADE_FORM = {bands: [[0, .66], [.06, .92], [.3, 1], [.75, .86], [.93, .76], [1, .56]], away: .78};
 const clamp01 = x => Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0;
 const finite = v => Number.isFinite(v) ? v : 0;
-// The stone's brushwork on the mantel's small pieces: finer than the breast's, so a jug shows a few strokes, not one stone.
+// Surface tile scales in metres.
 const STONE_TILE = SPACE_ART.surfaces.stone.metres * .2;
-// The stair's handrail's radius.
+const RUG_TILE = INTERIOR_ART.surfaces.rug.metres;
+const WICKER_TILE = INTERIOR_ART.surfaces.wicker.metres;
 const RAIL_RADIUS = .024;
-// The stair's joinery's brushwork scale, metres a tile: coarse against its thin parts, so each baluster and the rail take an even stain
-// rather than the treads' strokes, and read as a piece apart from the flight.
-const RAIL_TILE = 3;
+const RAIL_TILE = INTERIOR_ART.surfaces.wood.metres;
 // The window seat's squab cushion's thickness, metres: part of the seat's height, so what is set on the seat sits on it.
 const WINDOW_SQUAB = .07;
 const idSeed = id => [...String(id)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261) % 100000;
@@ -97,7 +104,7 @@ const upholsteryOf = e => {
 // (the same, its geometry not weighed by the light's field) for what the shades draw.
 const rug = (field, border, band) => (kit, e, pal) => {
   const [hx, hy] = halves(e);
-  return {cloth: kit.mat(kit.placed(e), [hx, hy], .01, pal[field](0, .1), pal[border](1, .1, .6), {band, seed: pal.seed})};
+  return {rug: kit.mat(kit.placed(e), [hx, hy], .01, pal[field](0, .06), pal[border](1, .06, .65), {band, seed: pal.seed, tile: RUG_TILE})};
 };
 // A table: a top board with broken edges, four posts, and on the console a lower shelf.
 const table = ({colour, top = .035, leg = .022, inset = .06, shelf = null}) => (kit, e, pal) => {
@@ -151,10 +158,10 @@ export function stairRail(kit, I, {treads, colour}) {
   const R = I.stairRail, [a0] = I.stair.a, [d0, d1] = I.stair.d, rise = I.floorRise, run = (d1 - d0) / treads;
   const along = d => R.height + rise * (d - d0) / (d1 - d0), [na, nd] = R.newel, foot = along(nd), H = R.newelHeight;
   const at = kit.placed({at: [0, 0], room: roomAt(I, 0, R.newel)?.id}), wood = [];
-  // the newel: a turned post with a block where the rail meets it, a neck and a cap
+  // the newel: a turned post with a block where the rail meets it, a neck and a cap (swapUv so oak grain runs vertically)
   const tile = RAIL_TILE;
   wood.push(...kit.turned(at, [na, nd], [[0, 0], [.06, 0], [.06, 0], [.06, .12], [.048, .16], [.045, foot - .16], [.078, foot - .1], [.078, foot - .1], [.078, foot + .1],
-    [.078, foot + .1], [.05, foot + .13], [.045, H - .12], [.07, H - .08], [.07, H - .045], [.045, H - .015], [0, H]], colour, {segments: 10, tile}));
+    [.078, foot + .1], [.05, foot + .13], [.045, H - .12], [.07, H - .08], [.07, H - .045], [.045, H - .015], [0, H]], colour, {segments: 10, tile, swapUv: true}));
   // the rail, from inside the newel's block to the ceiling
   const end = Math.min(R.ends, d0 + (I.groundCeiling - RAIL_RADIUS - R.height) * (d1 - d0) / rise);
   wood.push(...kit.roll(at, [a0, nd, foot], [a0, end, along(end)], RAIL_RADIUS, colour, {sides: 6, tile}));
@@ -162,7 +169,7 @@ export function stairRail(kit, I, {treads, colour}) {
   for (let k = 0; k < treads; k++) {
     const d = d0 + (k + .5) * run, z0 = (k + 1) * rise / treads, top = along(d);
     if (d >= Math.min(R.ends, end)) break;
-    wood.push(...kit.turned(at, [a0, d], [[0, z0], [.02, z0], [.02, z0], [.02, z0 + .05], [.014, z0 + .08], [.013, top - .06], [.018, top - .035], [0, top]], colour, {segments: 6, tile}));
+    wood.push(...kit.turned(at, [a0, d], [[0, z0], [.02, z0], [.02, z0], [.02, z0 + .05], [.014, z0 + .08], [.013, top - .06], [.018, top - .035], [0, top]], colour, {segments: 6, tile, swapUv: true}));
   }
   return {wood};
 }
@@ -230,9 +237,13 @@ export const RECIPES = {
   picture(kit, e, pal) {
     const k = pal.seed % 3, frame = [pal.darkOak(0, .06), pal.ochre(0, .06, .8), pal.oak(0, .06)][k];
     const panels = [[pal.blue(1, .14, 1.1), pal.green(2, .14)], [pal.linen(1, .1, .9), pal.ochre(2, .14, .9)], [pal.blue(1, .14, 1.2), pal.rugRed(2, .14, .8)]][k];
-    return {wood: kit.framed(e, frame, {panel: panels, split: [.58, .45, .62][k]})};
+    const parts = kit.framed(e, frame, {panel: panels, split: [.58, .45, .62][k]});
+    return {wood: parts.slice(0, -2), cloth: parts.slice(-2)};
   },
-  mirror: (kit, e, pal) => ({wood: kit.framed(e, pal.oak(0, .06), {panel: [pal.glass(1, .03), pal.glass(2, .03, .9)], frame: .06})}),
+  mirror(kit, e, pal) {
+    const parts = kit.framed(e, pal.oak(0, .06), {panel: [pal.glass(1, .02), pal.glass(2, .02, .94)], frame: .06});
+    return {wood: parts.slice(0, -2), porcelain: parts.slice(-2)};
+  },
   // Lying on its parent's top, a little askew; on a desk stacked by index, on a side table tucked clear of any lamp.
   book(kit, e, pal) {
     if (e.parent?.kind === 'desk' || e.parent?.kind === 'small-desk') {
@@ -265,62 +276,67 @@ export const RECIPES = {
       ]);
       return out;
     }
-    const at = kit.moved(kit.placed(e), [.22, -.08, 0], {turn: .8}), china = pal.linen(0, .04);
-    return {wood: [...kit.post(at, [0, 0], [0, .085], .035, china, {tuck: ['top']}), ...kit.board(at, [.035, .055], [-.008, .008], [.025, .065], china, {skip: ['left']})]};
+    const at = kit.moved(kit.placed(e), [.22, -.08, 0], {turn: .8}), china = pal.surface('china', 0, .02, .98);
+    return {porcelain: [...kit.post(at, [0, 0], [0, .085], .035, china, {tuck: ['top']}), ...kit.board(at, [.035, .055], [-.008, .008], [.025, .065], china, {skip: ['left']})]};
   },
-  // A mantel clock: a dark case with a pale face.
+  // A mantel clock: a dark wood case with a crisp white porcelain dial.
   clock(kit, e, pal) {
     const at = kit.placed(e), h = KINDS[e.kind].height;
-    return {wood: [...kit.box(at, [-.13, .13], [-.05, .05], [0, h], pal.darkOak(0, .06), {skip: ['under'], seed: pal.seed}),
-      ...kit.board(at, [-.08, .08], [-.056, -.05], [h * .25, h * .9], pal.linen(1, .03), {skip: ['back']})]};
+    return {
+      wood: kit.box(at, [-.13, .13], [-.05, .05], [0, h], pal.darkOak(0, .05), {skip: ['under'], seed: pal.seed}),
+      porcelain: kit.board(at, [-.08, .08], [-.056, -.05], [h * .25, h * .9], pal.surface('enamel', 1, .015), {skip: ['back']}),
+    };
   },
   sofa: upholstered,
   armchair: upholstered,
   // A turned stem on a weighted foot, a fitting at its top and the shade over it.
   'standing-lamp'(kit, e, pal, {plain, interior}) {
-    const at = kit.placed(e), h = KINDS[e.kind].height, wood = pal.darkOak(0, .07), top = h - .25;
+    const at = kit.placed(e), h = KINDS[e.kind].height, wood = pal.darkOak(0, .06), top = h - .25;
     return {wood: kit.turned(at, [0, 0], [[0, 0], [.13, 0], [.13, 0], [.135, .015], [.12, .035], [.05, .05], [.03, .08], [.02, .12], [.016, .14], [.016, top - .05],
-      [.024, top - .04], [.024, top - .01], [.012, top], [0, top]], wood, {segments: 10}),
+      [.024, top - .04], [.024, top - .01], [.012, top], [0, top]], wood, {segments: 10, swapUv: true}),
       shades: shade(plain, at, [.165, h - .33], [.11, h - .02], pal.shade(1), middleOf(interior, e.room))};
   },
-  // A rounded pot of a base on its table (or desk's window-side corner), a short stem and the shade.
+  // A rounded glazed ceramic pot base on its table (or desk's window-side corner), a short stem and the shade.
   'table-lamp'(kit, e, pal, {plain, interior}) {
     const offset = e.parent?.kind === 'desk' ? [-.52, .16, 0] : [-.04, .05, 0];
-    const at = kit.moved(kit.placed(e), offset), h = KINDS[e.kind].height, pot = pal.blue(0, .08, .9);
-    return {wood: kit.turned(at, [0, 0], [[0, 0], [.055, 0], [.055, 0], [.072, .03], [.078, .08], [.06, .14], [.026, .17], [.014, .19], [.014, .26], [0, .26]], pot, {segments: 10}),
+    const at = kit.moved(kit.placed(e), offset), h = KINDS[e.kind].height, pot = pal.blue(0, .04, .95);
+    return {porcelain: kit.turned(at, [0, 0], [[0, 0], [.055, 0], [.055, 0], [.072, .03], [.078, .08], [.06, .14], [.026, .17], [.014, .19], [.014, .26], [0, .26]], pot, {segments: 10}),
       shades: shade(plain, at, [.14, .22], [.09, h - .02], pal.shade(1), middleOf(interior, e.room))};
   },
-  // A woven basket, open, its inside darker, and four logs across it, their cut ends paler than their bark.
+  // A woven wicker basket, open, its inside darker, and four logs across it, their cut ends paler than their bark.
   'log-basket'(kit, e, pal) {
-    const at = kit.placed(e), weave = pal.ochre(0, .1, .7), bark = pal.darkOak(1, .1), cut = pal.oak(2, .08, .95), j = k => (pal.random(k) - .5) * .02;
-    const wood = kit.turned(at, [0, 0], [[0, 0], [.17, 0], [.17, 0], [.2, .04], [.215, .27], [.222, .3], [.205, .305], [.2, .29], [.18, .05], [0, .05]], lined(weave, 7));
+    const at = kit.placed(e), weave = pal.surface('wicker', 0, .06, .88), bark = pal.darkOak(1, .08), cut = pal.oak(2, .06, .95), j = k => (pal.random(k) - .5) * .02;
+    const wicker = kit.turned(at, [0, 0], [[0, 0], [.17, 0], [.17, 0], [.2, .04], [.215, .27], [.222, .3], [.205, .305], [.2, .29], [.18, .05], [0, .05]], lined(weave, 7), {tile: WICKER_TILE});
+    const wood = [];
     for (const [k, [from, to, r]] of [[[-.19, -.06, .12], [.19, -.04, .15], .055], [[-.18, .07, .13], [.17, .08, .12], .05], [[-.17, -.01, .26], [.19, .03, .28], .06],
       [[-.12, .1, .3], [.16, -.08, .35], .045]].entries())
       wood.push(...kit.roll(at, from.map((v, i) => v + j(k * 6 + i)), to.map((v, i) => v + j(k * 6 + 3 + i)), r, bark, {sides: 6, ends: cut}));
-    return {wood};
+    return {wicker, wood};
   },
-  // A stand with a weighted foot, a crossbar at its top, and three irons (poker, tongs, shovel) hanging from it, brass-handled.
+  // A cast-iron stand with a weighted foot, crossbar, and three irons (poker, tongs, shovel) hanging from it, brass-handled.
   'fire-irons'(kit, e, pal) {
-    const at = kit.placed(e), h = KINDS[e.kind].height, iron = pal.darkOak(0, .05, .45), brass = pal.ochre(1, .06, .8);
+    const at = kit.placed(e), h = KINDS[e.kind].height, iron = pal.surface('iron', 0, .04), brass = pal.surface('brass', 1, .05, .95);
     const out = [...kit.box(at, [-.08, .08], [-.08, .08], [0, .025], iron, {skip: ['under'], seed: pal.seed}), ...kit.post(at, [0, .055], [.025, h - .04], .01, iron),
       ...kit.board(at, [-.075, .075], [.045, .065], [h - .08, h - .065], iron)];
     [-.055, 0, .055].forEach((x, k) => out.push(...kit.post(at, [x, .03], [.05 + .02 * k, h - .1], .006, iron),
       ...kit.box(at, [x - .012, x + .012], [.018, .042], [h - .1, h - .02], brass, {skip: ['under'], broken: .003})));
     out.push(...kit.board(at, [.02, .09], [.015, .035], [.03, .11], iron));   // the shovel's blade
-    return {wood: out};
+    return {metal: out};
   },
-  // A painted tin stand, open, its inside darker, with a walking stick and a furled umbrella in it.
+  // A painted metal tin stand, open, its inside darker, with a wooden walking stick and a furled fabric umbrella in it.
   'umbrella-stand'(kit, e, pal) {
-    const at = kit.placed(e), tin = pal.green(0, .08, .7);
-    return {wood: [...kit.turned(at, [0, 0], [[0, 0], [.12, 0], [.12, 0], [.125, .02], [.13, .48], [.138, .5], [.125, .505], [.12, .49], [.115, .03], [0, .03]], lined(tin, 7), {segments: 10}),
-      ...kit.roll(at, [-.03, .02, .04], [-.07, .05, .58], .012, pal.darkOak(1, .06), {sides: 6}),
-      ...kit.roll(at, [.03, -.02, .04], [.05, -.06, .575], .026, pal.rugRed(2, .08, .6), {sides: 7, ends: pal.darkOak(3, .06)})]};
+    const at = kit.placed(e), tin = pal.green(0, .05, .85);
+    return {
+      metal: kit.turned(at, [0, 0], [[0, 0], [.12, 0], [.12, 0], [.125, .02], [.13, .48], [.138, .5], [.125, .505], [.12, .49], [.115, .03], [0, .03]], lined(tin, 7), {segments: 10}),
+      wood: kit.roll(at, [-.03, .02, .04], [-.07, .05, .58], .012, pal.darkOak(1, .06), {sides: 6}),
+      cloth: kit.roll(at, [.03, -.02, .04], [.05, -.06, .575], .026, pal.rugRed(2, .07, .75), {sides: 7, ends: pal.darkOak(3, .06)}),
+    };
   },
   // A jug: on the mantel toward its front-wall end, narrowed to fit the shelf's exposed depth; on a basin, a smaller washing jug
   // on the back corner ledge; on any other piece (e.g. sideboard), standing full width on its top through pal.surface.
   jug(kit, e, pal) {
     if (e.parent?.kind === 'basin') {
-      const at = kit.moved(kit.placed(e), [-.20, .14, 0], {turn: .5}), out = {}, glaze = pal.surface('china', 0, .06, .95);
+      const at = kit.moved(kit.placed(e), [-.20, .14, 0], {turn: .5}), out = {}, glaze = pal.surface('china', 0, .03, .98);
       put(out, 'china', [
         ...kit.turned(at, [0, 0], [[0, 0], [.036, 0], [.036, 0], [.045, .025], [.05, .07], [.044, .115], [.034, .145], [.040, .165], [.034, .165], [.028, .145], [0, .145]],
           lined(glaze, 8), {segments: 8, tile: STONE_TILE}),
@@ -331,7 +347,7 @@ export const RECIPES = {
     }
     if (e.parent?.kind !== 'mantel') {
       const offset = e.parent?.kind === 'chest-of-drawers' ? [-.26, .04, 0] : [-.45, .02, 0];
-      const at = kit.moved(kit.placed(e), offset, {turn: .35}), out = {}, glaze = pal.surface('china', 0, .06, .95);
+      const at = kit.moved(kit.placed(e), offset, {turn: .35}), out = {}, glaze = pal.surface('china', 0, .03, .98);
       put(out, 'china', [
         ...kit.turned(at, [0, 0], [[0, 0], [.05, 0], [.05, 0], [.062, .03], [.07, .09], [.064, .15], [.048, .2], [.046, .225], [.054, .25], [.046, .25], [.04, .23], [0, .23]],
           lined(glaze, 9), {segments: 10, tile: STONE_TILE}),
@@ -340,9 +356,9 @@ export const RECIPES = {
       ]);
       return out;
     }
-    const at = kit.moved(kit.placed(e), [-.8, 0, 0]), glaze = pal.blue(0, .06, 1.15);   // (blue, so it does not sink into the breast's stone)
+    const at = kit.moved(kit.placed(e), [-.8, 0, 0]), glaze = pal.blue(0, .04, 1.05);   // (glazed blue porcelain, contrasts against hearthstone)
     const belly = .07, s = Math.min(1, ((e.parent?.deep ?? 2 * belly) / 2 - .002) / belly), r = ([x, z]) => [x * s, z];
-    return {stone: [...kit.turned(at, [0, 0], [[0, 0], [.05, 0], [.05, 0], [.062, .03], [belly, .09], [.064, .15], [.048, .2], [.046, .225], [.054, .25], [.046, .25], [.04, .23], [0, .23]].map(r),
+    return {porcelain: [...kit.turned(at, [0, 0], [[0, 0], [.05, 0], [.05, 0], [.062, .03], [belly, .09], [.064, .15], [.048, .2], [.046, .225], [.054, .25], [.046, .25], [.04, .23], [0, .23]].map(r),
       lined(glaze, 9), {segments: 10, tile: STONE_TILE}),
       ...kit.roll(at, [.06 * s, 0, .2], [.1 * s, 0, .17], .01, glaze, {sides: 5, tile: STONE_TILE}), ...kit.roll(at, [.1 * s, 0, .17], [.066 * s, 0, .07], .01, glaze, {sides: 5, tile: STONE_TILE})]};
   },
@@ -350,14 +366,16 @@ export const RECIPES = {
   candlestick(kit, e, pal) {
     if (e.parent?.kind !== 'mantel') {
       const at = kit.moved(kit.placed(e), [((e.index || 0) - ((e.count || 1) - 1) / 2) * .68, 0, 0]), out = {};
-      const brass = pal.surface('copper', 0, .06, .82), wax = pal.surface('china', 1, .04, .98);
-      put(out, 'copper', kit.turned(at, [0, 0], [[0, 0], [.045, 0], [.045, 0], [.045, .012], [.03, .02], [.014, .04], [.012, .15], [.026, .16], [.026, .17], [0, .17]], brass, {segments: 8}));
+      const brass = pal.surface('brass', 0, .05, .92), wax = pal.surface('china', 1, .02, .98);
+      put(out, 'brass', kit.turned(at, [0, 0], [[0, 0], [.045, 0], [.045, 0], [.045, .012], [.03, .02], [.014, .04], [.012, .15], [.026, .16], [.026, .17], [0, .17]], brass, {segments: 8}));
       put(out, 'china', kit.turned(at, [0, 0], [[0, .17], [.01, .17], [.01, .25], [0, .25]], wax, {segments: 8, tile: STONE_TILE}));
       return out;
     }
-    const at = kit.moved(kit.placed(e), [((e.index || 0) - ((e.count || 1) - 1) / 2) * .9, 0, 0]), brass = pal.ochre(0, .06, .8), wax = pal.linen(1, .04);
-    const profile = [[0, 0], [.045, 0], [.045, 0], [.045, .012], [.03, .02], [.014, .04], [.012, .15], [.026, .16], [.026, .17], [.01, .17], [.01, .17], [.01, .25], [0, .25]];
-    return {stone: kit.turned(at, [0, 0], profile, (p, k) => (k >= 10 ? wax : brass)(p), {segments: 8, tile: STONE_TILE})};
+    const at = kit.moved(kit.placed(e), [((e.index || 0) - ((e.count || 1) - 1) / 2) * .9, 0, 0]), out = {};
+    const brass = pal.surface('brass', 0, .05, .92), wax = pal.surface('china', 1, .02, .98);
+    put(out, 'brass', kit.turned(at, [0, 0], [[0, 0], [.045, 0], [.045, 0], [.045, .012], [.03, .02], [.014, .04], [.012, .15], [.026, .16], [.026, .17], [0, .17]], brass, {segments: 8}));
+    put(out, 'china', kit.turned(at, [0, 0], [[0, .17], [.01, .17], [.01, .25], [0, .25]], wax, {segments: 8, tile: STONE_TILE}));
+    return out;
   },
   // A coat hung on its peg: a sheet from the collar out over the shoulders, in at the waist and out to the hem, standing off the wall more
   // in the middle (less down its opening), folded toward the hem; each coat on its peg (the hat has the middle one), the second standing
@@ -1110,11 +1128,11 @@ export const RECIPES = {
   },
   // A round woven wicker laundry basket with a sculpted rolled rim, tucked interior and two side loop handles.
   basket(kit, e, pal) {
-    const h = KINDS[e.kind].height, at = kit.placed(e), out = {}, wicker = pal.surface('wicker', 0, .09, .76);
+    const h = KINDS[e.kind].height, at = kit.placed(e), out = {}, wicker = pal.surface('wicker', 0, .06, .88);
     const profile = [[0, 0], [.16, 0], [.16, 0], [.195, .08], [.212, .34], [.222, .375], [.208, h], [.192, .385], [.185, .34], [.15, .04], [0, .04]];
-    put(out, 'wicker', kit.turned(at, [0, 0], profile, lined(wicker, 7), {segments: 10}));
+    put(out, 'wicker', kit.turned(at, [0, 0], profile, lined(wicker, 7), {segments: 10, tile: WICKER_TILE}));
     for (const sx of [-1, 1]) {
-      put(out, 'wicker', kit.roll(at, [sx * .205, -.05, .36], [sx * .205, .05, .36], .013, pal.surface('wicker', 1, .08, .66), {sides: 5}));
+      put(out, 'wicker', kit.roll(at, [sx * .205, -.05, .36], [sx * .205, .05, .36], .013, pal.surface('wicker', 1, .06, .78), {sides: 5, tile: WICKER_TILE}));
     }
     return out;
   },
@@ -1634,19 +1652,26 @@ function stadiumLoft(kit, at, profile, colourOf, {ends = 6, tile = STONE_TILE} =
 // `weightsAt(point, normal, roomId)` is the light field's weights at a point of the interior frame, in that room.
 // `recipes` (RECIPES unless given) are the recipes by kind; `only` (a Set of room ids, or null) limits what is made, grounded and reported;
 // `skipped` in the result names every piece passed over (empty when none).
-export function buildFurniture(THREE, {interior: I, art, light, flat = null, face, lit, tint, materials, treads, recipes = RECIPES, only = null, name = 'furniture', weightsAt = () => ({day: 0, lamp: 0, fire: 0, room: -1, spill: 0, spillRoom: -1})}) {
+export function buildFurniture(THREE, {interior: I, art, interiorArt = null, light, flat = null, face, lit, tint, materials, treads, recipes = RECIPES, only = null, name = 'furniture', weightsAt = () => ({day: 0, lamp: 0, fire: 0, room: -1, spill: 0, spillRoom: -1})}) {
   const kit = createKit(THREE, {face, lit}), plain = createKit(THREE, {face, lit: g => g}), byId = new Map(I.furniture.map(e => [e.id, e])), rooms = new Map(I.rooms.map(r => [r.id, r]));
   const entries = only ? I.furniture.filter(e => only.has(e?.room)) : I.furniture;
-  const colours = light || flat ? COLOURS : Object.fromEntries(Object.entries(COLOURS).map(([k, c]) => [k, c.map(v => v / FLAT)]));
+  const hasReal = !!interiorArt?.surfaces;
+  const baseColours = hasReal ? REAL_COLOURS : COLOURS;
+  const colours = light || flat ? baseColours : Object.fromEntries(Object.entries(baseColours).map(([k, c]) => [k, c.map(v => v / FLAT)]));
   const paletteFor = seed => ({seed, random: k => hash(k, 11, seed),
     // the shades' own: pale and neutral, not lit by the room's weights, so not taken back by the flat light's ratio
     shade: (k = 0, spread = .04) => tint([1, 1, 1], seed + k, spread),
     surface: (name, k = 0, spread = .08, times = 1) => {
       const s = SURFACES[name];
       if (!s) throw new Error(`unknown surface ${name}`);
-      return tint(colours[s.colour].map(v => v * times), seed + k, spread);
+      // Realistic white porcelain & bone china stay clean and crisp without the old dark-stone >1.0 brightness boost.
+      const isPorc = hasReal && (name === 'enamel' || name === 'china');
+      const mult = isPorc ? Math.min(1, times) : times;
+      const noiseSpread = isPorc ? Math.min(spread, .018) : (hasReal ? spread * .65 : spread);
+      return tint(colours[s.colour].map(v => v * mult), seed + k, noiseSpread);
     },
-    ...Object.fromEntries(Object.entries(colours).map(([name, c]) => [name, (k = 0, spread = .08, times = 1) => tint(c.map(v => v * times), seed + k, spread)]))});
+    ...Object.fromEntries(Object.entries(colours).map(([name, c]) => [name, (k = 0, spread = .08, times = 1) =>
+      tint(c.map(v => v * times), seed + k, hasReal ? spread * .65 : spread)]))});
 
   // Where an entry stands: the entry with `at`, `turn` and `lift` (and, set on a piece, its parent and its place among its kind
   // there), or null when it cannot be placed.
@@ -1675,7 +1700,9 @@ export function buildFurniture(THREE, {interior: I, art, light, flat = null, fac
   // Every piece's geometries by mesh, and the range of vertices each piece has in each.
   // (each piece made first; one that fails takes every piece set on it, directly or through a chain, with it, so nothing is drawn
   // standing on a piece that is not there and the walker's plan can leave them all out: withoutPieces)
-  const lists = {wood: [], cloth: [], stone: [], shades: []}, counts = {wood: 0, cloth: 0, stone: 0, shades: 0}, ranges = new Map(), scene = {interior: I, treads, plain};
+  const lists = {wood: [], cloth: [], rug: [], porcelain: [], metal: [], wicker: [], stone: [], shades: []};
+  const counts = {wood: 0, cloth: 0, rug: 0, porcelain: 0, metal: 0, wicker: 0, stone: 0, shades: 0};
+  const ranges = new Map(), scene = {interior: I, treads, plain};
   const why = new Map(), makes = [];
   for (const entry of entries) {
     const recipe = Object.hasOwn(recipes, entry?.kind) ? recipes[entry.kind] : null;
@@ -1708,13 +1735,27 @@ export function buildFurniture(THREE, {interior: I, art, light, flat = null, fac
   }
 
   const object = new THREE.Group(); object.name = name; object.userData.pieces = ranges;
-  // The stone's own material, as the fireplace's: lit over the stone brushwork (plain where the art has none), or Lambert when built unlit.
+  // Shared realistic materials from buildInterior (`materials.*`), with legacy stone fallback if a caller passes only {surface, leafed}.
   const stoneMap = art?.surfaces?.stone ? {map: art.surfaces.stone} : {};
-  let stone = lists.stone.length ? (light ? light.material(stoneMap)
-    : new THREE.MeshLambertMaterial({...stoneMap, vertexColors: true, ...(flat ? {color: new THREE.Color().setRGB(1 / FLAT, 1 / FLAT, 1 / FLAT, THREE.LinearSRGBColorSpace)} : {})})) : null;
+  let ownStone = null;
+  const getStone = () => {
+    if (materials.hearthstone) return materials.hearthstone;
+    if (!ownStone) ownStone = light ? light.material(stoneMap)
+      : new THREE.MeshLambertMaterial({...stoneMap, vertexColors: true, ...(flat ? {color: new THREE.Color().setRGB(1 / FLAT, 1 / FLAT, 1 / FLAT, THREE.LinearSRGBColorSpace)} : {})});
+    return ownStone;
+  };
   // The shades' own: one colour for the mesh, set by setLight; double-sided, as an open cone is seen inside and out.
   const shadeMaterial = lists.shades.length ? new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide, fog: false}) : null;
-  const material = {wood: materials.surface, cloth: materials.leafed, stone, shades: shadeMaterial};
+  const material = {
+    wood: materials.wood ?? materials.surface,
+    cloth: materials.cloth ?? materials.leafed,
+    rug: materials.rug ?? materials.cloth ?? materials.leafed,
+    porcelain: materials.porcelain ?? getStone(),
+    metal: materials.metal ?? materials.wood ?? materials.surface,
+    wicker: materials.wicker ?? materials.wood ?? materials.surface,
+    stone: lists.stone.length ? getStone() : null,
+    shades: shadeMaterial,
+  };
   for (const [k, list] of Object.entries(lists)) {
     if (!list.length) continue;
     const g = mergeGeometries(THREE, list); for (const x of list) x.dispose();
@@ -1821,8 +1862,17 @@ export function buildFurniture(THREE, {interior: I, art, light, flat = null, fac
     // stone a Lambert of its own whose colour takes its lit tints back to the unlit ones. The shades and the grounding are not lit surfaces and carry on.
     fallBack(flat) {
       if (!light) return;
-      if (stone) { stone.dispose(); stone = new THREE.MeshLambertMaterial({...stoneMap, vertexColors: true, color: new THREE.Color().setRGB(1 / FLAT, 1 / FLAT, 1 / FLAT, THREE.LinearSRGBColorSpace)}); }
-      for (const m of object.children) if (m.name === MESHES.wood) m.material = flat.surface; else if (m.name === MESHES.cloth) m.material = flat.leafed; else if (m.name === MESHES.stone) m.material = stone;
+      if (ownStone) { ownStone.dispose(); ownStone = new THREE.MeshLambertMaterial({...stoneMap, vertexColors: true, color: new THREE.Color().setRGB(1 / FLAT, 1 / FLAT, 1 / FLAT, THREE.LinearSRGBColorSpace)}); }
+      const map = {
+        [MESHES.wood]: flat.wood ?? flat.surface,
+        [MESHES.cloth]: flat.cloth ?? flat.leafed,
+        [MESHES.rug]: flat.rug ?? flat.cloth ?? flat.leafed,
+        [MESHES.porcelain]: flat.porcelain ?? flat.hearthstone ?? ownStone,
+        [MESHES.metal]: flat.metal ?? flat.wood ?? flat.surface,
+        [MESHES.wicker]: flat.wicker ?? flat.wood ?? flat.surface,
+        [MESHES.stone]: flat.hearthstone ?? ownStone,
+      };
+      for (const m of object.children) if (map[m.name]) m.material = map[m.name];
     },
-    dispose() { object.traverse(o => o.geometry?.dispose()); stone?.dispose(); shadeMaterial?.dispose(); ground?.material.dispose(); }};
+    dispose() { object.traverse(o => o.geometry?.dispose()); ownStone?.dispose(); shadeMaterial?.dispose(); ground?.material.dispose(); }};
 }

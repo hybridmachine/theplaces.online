@@ -2,6 +2,7 @@ import {ceilingHeight, roomAt, wallSegments} from '../../../shared/interior.js';
 import {doorBoxes, doorInView, seenFrom} from '../../../shared/sight.js';
 import {piecesIn} from '../../../shared/furniture.js';
 import {createLightField, interiorDials} from '../../../shared/interior-light.js';
+import {INTERIOR_ART} from '../../../shared/lakeside-interior-art.js';
 import {mergeGeometries, sheet, V} from '../geometry.js';
 import {noise} from '../scene/noise.js';
 import {CASEMENT} from '../../../shared/lakeside-dressing.js';
@@ -34,6 +35,15 @@ const BRUSH_TILE = 1.6, STEP = .4, PLASTER = [1.35, 1.2, 1.05], PLASTER_BASE = [
 // Lit plaster's brushwork is calmer than unlit: less of its tint and more of its pale ground, so it reads as cream and its strokes
 // leave room under the light by the window before they clip.
 const LIT_PLASTER = [.6, .54, .47], LIT_PLASTER_BASE = [.45, .405, .315], LIT_BOARDS = [1.25, .86, .58];
+// Realistic interior tile sizes and linear tints (calibrated for the balanced neutral lakeside-interior-v1 textures).
+const PLASTER_TILE = INTERIOR_ART.surfaces.plaster.metres;
+const FLOOR_TILE = INTERIOR_ART.surfaces.floorboards.metres;
+const WOOD_TILE = INTERIOR_ART.surfaces.wood.metres;
+const REAL_PLASTER = [.90, .88, .82], REAL_PLASTER_UNLIT = [1.14, 1.11, 1.04];
+const REAL_FLOORS = [.92, .88, .82], REAL_FLOORS_UNLIT = [1.04, .99, .92];
+const REAL_WOOD = [.76, .63, .49], REAL_WOOD_UNLIT = [.86, .71, .56];
+const REAL_DARK = [.48, .37, .27], REAL_DARK_UNLIT = [.55, .42, .31];
+const REAL_IRON = [.16, .16, .17], REAL_IRON_UNLIT = [.19, .19, .20];
 // How far inside its room a face's light is weighed past the wall's face, metres.
 const INTO = .03;
 // The furniture's light is weighed once a cell of this lattice (metres) and a facing rounded to this, so its many small faces cost no more
@@ -59,7 +69,8 @@ const DAYTIME = {calendar: {light: 1, elevation: 1, hour: 12}, weather: {cloud: 
   cottage: null, pose: {main: 0, second: 0}, now: 0, seconds: 0, motion: false};
 // `recipes` replaces the furniture's recipes by kind (buildFurniture's; its RECIPES unless given), as a test does to make one fail.
 
-export function buildInterior(THREE, {interior: I, art, openings, recipes, sight = seenFrom, doors = doorBoxes}) {
+export function buildInterior(THREE, {interior: I, art, interiorArt = null, openings, recipes, sight = seenFrom, doors = doorBoxes}) {
+  if (!art?.surfaces) throw new Error('Interior build requires art surfaces.');
   const W = I.wall, half = W / 2, rise = I.floorRise, [SA, SD] = I.size;
   const base = floor => floor * rise;
   // The ceiling's height above the ground floor at depth d on that storey.
@@ -67,29 +78,57 @@ export function buildInterior(THREE, {interior: I, art, openings, recipes, sight
   const near = (x, y) => Math.abs(x - y) < 1e-9;
 
   // ── the light: its materials first, since the tints depend on whether they could be made ──
-  const map = art.surfaces.hills;
-  // The flat light's materials, under the one hemisphere light. Built unlit, the tints are the unlit ones; when the lit surfaces are
-  // given up after they were built (fallBack), their vertices keep the lit tints and each material's colour takes them back to the
-  // unlit ones: plaster's `plasterK` (with its pale base glowing as before) and boards' `boardsK`, per channel.
+  // Realistic interior textures come from `interiorArt.surfaces`; when omitted (tests or load fallback) fall back to `art.surfaces`.
+  const hasReal = !!interiorArt?.surfaces;
+  const mapOf = (slot, fallback = 'hills') => interiorArt?.surfaces?.[slot] ?? art?.surfaces?.[fallback] ?? null;
+  const withMap = (slot, fallback = 'hills') => { const m = mapOf(slot, fallback); return m ? {map: m} : {}; };
   const linear = rgb => new THREE.Color().setRGB(...rgb, THREE.LinearSRGBColorSpace);
-  const lambert = ({plasterK = [1, 1, 1], boardsK = [1, 1, 1]} = {}) => ({surface: new THREE.MeshLambertMaterial({map, vertexColors: true, color: linear(boardsK)}),
-    plastered: new THREE.MeshLambertMaterial({map, vertexColors: true, color: linear(plasterK), emissive: linear(PLASTER_BASE)}),
-    leafed: new THREE.MeshLambertMaterial({map, vertexColors: true, color: linear(boardsK), side: THREE.DoubleSide}),
-    casement: new THREE.MeshLambertMaterial({map, vertexColors: true, color: linear(boardsK), side: THREE.DoubleSide,
-      stencilWrite: true, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, stencilRef: 0})});
+  const lambert = ({plasterK = [1, 1, 1], floorK = [1, 1, 1], boardsK = [1, 1, 1], stoneK = [1, 1, 1]} = {}) => {
+    const plaster = new THREE.MeshLambertMaterial({...withMap('plaster'), vertexColors: true, color: linear(plasterK), ...(hasReal ? {} : {emissive: linear(PLASTER_BASE)})});
+    const floorboards = new THREE.MeshLambertMaterial({...withMap('floorboards'), vertexColors: true, color: linear(floorK)});
+    const wood = new THREE.MeshLambertMaterial({...withMap('wood'), vertexColors: true, color: linear(boardsK)});
+    const woodLeaf = new THREE.MeshLambertMaterial({...withMap('wood'), vertexColors: true, color: linear(boardsK), side: THREE.DoubleSide});
+    const casement = new THREE.MeshLambertMaterial({...withMap('wood'), vertexColors: true, color: linear(boardsK), side: THREE.DoubleSide,
+      stencilWrite: true, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, stencilRef: 0});
+    const cloth = new THREE.MeshLambertMaterial({...withMap('fabric'), vertexColors: true, color: linear(boardsK), side: THREE.DoubleSide});
+    const rug = new THREE.MeshLambertMaterial({...withMap('rug'), vertexColors: true, color: linear(boardsK)});
+    const porcelain = new THREE.MeshLambertMaterial({...withMap('porcelain', 'stone'), vertexColors: true, color: linear(boardsK)});
+    const metal = new THREE.MeshLambertMaterial({...withMap('metal'), vertexColors: true, color: linear(boardsK)});
+    const wicker = new THREE.MeshLambertMaterial({...withMap('wicker'), vertexColors: true, color: linear(boardsK)});
+    const hearthstone = new THREE.MeshLambertMaterial({...withMap('hearthstone', 'stone'), vertexColors: true, color: linear(stoneK)});
+    return {plaster, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone,
+      surface: wood, plastered: plaster, leafed: cloth};
+  };
   let light = null, made;
   try {
     light = createInteriorLight(THREE, {rooms: I.rooms.length});
-    const surface = light.material({map}), leafed = light.material({map, side: THREE.DoubleSide});
-    made = {surface, plastered: light.material({map, base: LIT_PLASTER_BASE}), leafed, casement: light.material({map, side: THREE.DoubleSide,
-      stencilWrite: true, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, stencilRef: 0})};
+    const plaster = light.material({...withMap('plaster'), ...(hasReal ? {} : {base: LIT_PLASTER_BASE})});
+    const floorboards = light.material({...withMap('floorboards'), ...(hasReal ? {sheen: .08, gloss: 14} : {})});
+    const wood = light.material({...withMap('wood'), ...(hasReal ? {sheen: .10, gloss: 16} : {})});
+    const woodLeaf = light.material({...withMap('wood'), side: THREE.DoubleSide, ...(hasReal ? {sheen: .10, gloss: 16} : {})});
+    const casement = light.material({...withMap('wood'), side: THREE.DoubleSide, ...(hasReal ? {sheen: .10, gloss: 16} : {}),
+      stencilWrite: true, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, stencilRef: 0});
+    const cloth = light.material({...withMap('fabric'), side: THREE.DoubleSide});
+    const rug = light.material({...withMap('rug')});
+    const porcelain = light.material({...withMap('porcelain', 'stone'), ...(hasReal ? {sheen: .38, gloss: 48} : {})});
+    const metal = light.material({...withMap('metal'), ...(hasReal ? {sheen: .28, gloss: 24, metallic: .65} : {})});
+    const wicker = light.material({...withMap('wicker')});
+    const hearthstone = light.material({...withMap('hearthstone', 'stone')});
+    made = {plaster, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone,
+      surface: wood, plastered: plaster, leafed: cloth};
   } catch (error) {
     console.warn("The cabin's light could not be set up; its rooms stay evenly lit.", error);
     light?.dispose(); light = null;
     made = lambert();
   }
-  const plaster = tint(light ? LIT_PLASTER : PLASTER, 61), boards = tint(light ? LIT_BOARDS : BOARDS, 62, .12);
-  const dark = tint((light ? LIT_BOARDS : BOARDS).map(c => c * .7), 63, .1);
+  const plaster = tint(hasReal ? (light ? REAL_PLASTER : REAL_PLASTER_UNLIT) : (light ? LIT_PLASTER : PLASTER), 61, hasReal ? .025 : .08);
+  const floorBoards = tint(hasReal ? (light ? REAL_FLOORS : REAL_FLOORS_UNLIT) : (light ? LIT_BOARDS : BOARDS), 62, hasReal ? .04 : .12);
+  const woodTint = tint(hasReal ? (light ? REAL_WOOD : REAL_WOOD_UNLIT) : (light ? LIT_BOARDS : BOARDS), 62, hasReal ? .04 : .12);
+  const dark = tint(hasReal ? (light ? REAL_DARK : REAL_DARK_UNLIT) : (light ? LIT_BOARDS : BOARDS).map(c => c * .7), 63, hasReal ? .04 : .1);
+  const ironTint = hasReal ? tint(light ? REAL_IRON : REAL_IRON_UNLIT, 64, .03) : null;
+  const wallTile = hasReal ? PLASTER_TILE : BRUSH_TILE;
+  const floorTile = hasReal ? FLOOR_TILE : BRUSH_TILE;
+  const woodTile = hasReal ? WOOD_TILE : BRUSH_TILE;
 
   // Each vertex's light from the field, at its position and its surface's normal (three's axes back to the interior frame), on
   // the storey `floorOf` its height gives, weighed at `place` of its position: by default a little inside the room its face looks
@@ -110,8 +149,8 @@ export function buildInterior(THREE, {interior: I, art, openings, recipes, sight
   };
   // A sheet over (s, t), sized by the lengths it spans along each, carrying its light; cut into `cols` × `rows` cells, by default
   // as finely as STEP.
-  const face = (f, across, up, outward, colour, {place, floorOf = storey, tile = BRUSH_TILE, cols = steps(across), rows = steps(up), weigh} = {}) => {
-    const g = sheet(THREE, f, {ns: cols, nt: rows, tile, outward, colour});
+  const face = (f, across, up, outward, colour, {place, floorOf = storey, tile = wallTile, uvOffset = [0, 0], swapUv = false, cols = steps(across), rows = steps(up), weigh} = {}) => {
+    const g = sheet(THREE, f, {ns: cols, nt: rows, tile, uvOffset, swapUv, outward, colour});
     if (!place) { const mid = f(.5, .5), u = V.norm(outward); place = into(roomAt(I, floorOf(mid[2]), [mid[0] + u[0] * .05, mid[1] + u[1] * .05])); }
     return weighed(g, place, floorOf, weigh);
   };
@@ -140,7 +179,8 @@ export function buildInterior(THREE, {interior: I, art, openings, recipes, sight
   // holes {x0, x1, z0, z1} in it. Cut at each hole's edges and at the ridge, so a sloped top bends exactly there.
   const wallFace = (floor, axis, off, lo, hi, outward, holes = []) => {
     const roof = top(floor, axis, off), piece = (x0, x1, z0, zTop, height) =>
-      walls.push(face((s, t) => { const x = x0 + (x1 - x0) * s; return onLine(axis, off, x, z0 + (zTop(x) - z0) * t); }, x1 - x0, height, outward, plaster));
+      walls.push(face((s, t) => { const x = x0 + (x1 - x0) * s; return onLine(axis, off, x, z0 + (zTop(x) - z0) * t); }, x1 - x0, height, outward, plaster,
+        {tile: wallTile, uvOffset: [x0 / wallTile, z0 / wallTile]}));
     // and where the rooms on its own side meet, so each piece lies in one room
     const k = axis === 'a' ? 0 : 1, sign = Math.sign(outward[k]), line = off - sign * half;
     const meets = I.rooms.filter(r => r.floor === floor && near(r[axis][sign > 0 ? 0 : 1], line)).flatMap(r => r[axis === 'a' ? 'd' : 'a'])
@@ -214,19 +254,21 @@ export function buildInterior(THREE, {interior: I, art, openings, recipes, sight
       if (d1 > from) piece(p, q, from, d1);
     }
   };
-  const flatPiece = (list, z, up, colour) => (a0, a1, d0, d1) => list.push(face((s, t) => [a0 + (a1 - a0) * s, d0 + (d1 - d0) * t, z], a1 - a0, d1 - d0, [0, 0, up], colour));
+  const flatPiece = (list, z, up, colour, tile) => (a0, a1, d0, d1) =>
+    list.push(face((s, t) => [a0 + (a1 - a0) * s, d0 + (d1 - d0) * t, z], a1 - a0, d1 - d0, [0, 0, up], colour, {tile, uvOffset: [a0 / tile, d0 / tile]}));
   const well = {a0: I.stair.a[0], a1: I.stair.a[1], d0: I.stair.d[0], d1: I.stair.d[1]};
   const floors = [], ceilings = [], hall = roomAt(I, 0, [I.door.a, 1]);
-  for (const r of I.rooms) holed(r.a, r.d, r.floor ? [well] : [], flatPiece(floors, base(r.floor), 1, boards));
+  for (const r of I.rooms) holed(r.a, r.d, r.floor ? [well] : [], flatPiece(floors, base(r.floor), 1, floorBoards, floorTile));
   // the front doorway's threshold, out to the wall's outside, in the hall's light
-  floors.push(face((s, t) => [I.door.a + (s - .5) * I.door.width, -half * t, 0], I.door.width, half, [0, 0, 1], boards, {place: into(hall)}));
+  floors.push(face((s, t) => [I.door.a + (s - .5) * I.door.width, -half * t, 0], I.door.width, half, [0, 0, 1], floorBoards,
+    {place: into(hall), tile: floorTile, uvOffset: [(I.door.a - I.door.width / 2) / floorTile, 0]}));
   // the stairwell's edges between the ground ceiling and the floor above, where no wall closes them: its front, its open
   // side, and the strip of wall along a = 11
   const band = (pt, length, outward) => walls.push(face((s, t) => pt(s, I.groundCeiling + (rise - I.groundCeiling) * t), length, rise - I.groundCeiling, outward, plaster));
   band((s, z) => [well.a0 + (well.a1 - well.a0) * s, well.d0, z], well.a1 - well.a0, [0, 1, 0]);
   band((s, z) => [well.a0, well.d0 + (well.d1 - well.d0) * s, z], well.d1 - well.d0, [1, 0, 0]);
   band((s, z) => [well.a1 - half, well.d0 + (well.d1 - well.d0) * s, z], well.d1 - well.d0, [-1, 0, 0]);
-  for (const r of I.rooms.filter(r => r.floor === 0)) holed(r.a, r.d, [well], flatPiece(ceilings, I.groundCeiling, -1, plaster));
+  for (const r of I.rooms.filter(r => r.floor === 0)) holed(r.a, r.d, [well], flatPiece(ceilings, I.groundCeiling, -1, plaster, wallTile));
   // Upstairs, each slope less its roof windows; each window a short reveal up to its glass.
   const roofHoles = I.windows.filter(w => w.kind === 'roof').map(w => ({a0: w.a - w.width / 2, a1: w.a + w.width / 2, d0: w.d[0], d1: w.d[1]}));
   for (const r of I.rooms.filter(r => r.floor === 1)) for (const [d0, d1] of [[0, I.ridgeAt], [I.ridgeAt, SD]]) {
@@ -245,23 +287,23 @@ export function buildInterior(THREE, {interior: I, art, openings, recipes, sight
   const stair = [], [sa0, sa1] = I.stair.a, [sd0, sd1] = I.stair.d, run = (sd1 - sd0) / TREADS, lift = rise / TREADS, width = sa1 - sa0;
   for (let k = 0; k < TREADS; k++) {
     const d0 = sd0 + k * run, d1 = d0 + run, z0 = k * lift, z1 = z0 + lift;
-    stair.push(face((s, t) => [sa0 + width * s, d0, z0 + lift * t], width, lift, [0, -1, 0], boards, {floorOf: nearer}),
-      face((s, t) => [sa0 + width * s, d0 + run * t, z1], width, run, [0, 0, 1], boards, {floorOf: nearer}));
+    stair.push(face((s, t) => [sa0 + width * s, d0, z0 + lift * t], width, lift, [0, -1, 0], woodTint, {floorOf: nearer, tile: woodTile}),
+      face((s, t) => [sa0 + width * s, d0 + run * t, z1], width, run, [0, 0, 1], woodTint, {floorOf: nearer, tile: woodTile}));
     // its plastered side, with the walls: a row a tread high, so the rows run level from tread to tread, weighed as the treads are
     walls.push(face((s, t) => [sa0, d0 + run * s, z1 * t], run, z1, [-1, 0, 0], plaster, {floorOf: nearer, rows: k + 1}));
   }
   walls.push(face((s, t) => [sa0 + width * s, sd1, I.groundCeiling * t], width, I.groundCeiling, [0, 1, 0], plaster));
-  const rail = (pt, length, outward) => stair.push(face((s, t) => pt(s, rise + RAIL * t), length, RAIL, outward, dark, {floorOf: nearer}));
+  const rail = (pt, length, outward) => stair.push(face((s, t) => pt(s, rise + RAIL * t), length, RAIL, outward, dark, {floorOf: nearer, tile: woodTile}));
   const runD = sd1 - sd0, side = sa0 + RAIL_THICK, front = sd0 + RAIL_THICK;
   rail((s, z) => [sa0, sd0 + runD * s, z], runD, [-1, 0, 0]);                        // along a = 9.6, landing side
   rail((s, z) => [side, front + (sd1 - front) * s, z], sd1 - front, [1, 0, 0]);       // and its stairwell side
   rail((s, z) => [sa0 + width * s, sd0, z], width, [0, -1, 0]);                       // along d = 1.5, landing side
   rail((s, z) => [side + (sa1 - side) * s, front, z], sa1 - side, [0, 1, 0]);         // and its stairwell side
   // its top, and its underside over the stairwell, seen from the flight
-  for (const [z, up] of [[rise + RAIL, 1], [rise, -1]]) stair.push(face((s, t) => [sa0 + RAIL_THICK * s, sd0 + runD * t, z], RAIL_THICK, runD, [0, 0, up], dark, {floorOf: nearer}),
-    face((s, t) => [side + (sa1 - side) * s, sd0 + RAIL_THICK * t, z], sa1 - side, RAIL_THICK, [0, 0, up], dark, {floorOf: nearer}));
+  for (const [z, up] of [[rise + RAIL, 1], [rise, -1]]) stair.push(face((s, t) => [sa0 + RAIL_THICK * s, sd0 + runD * t, z], RAIL_THICK, runD, [0, 0, up], dark, {floorOf: nearer, tile: woodTile, swapUv: true}),
+    face((s, t) => [side + (sa1 - side) * s, sd0 + RAIL_THICK * t, z], sa1 - side, RAIL_THICK, [0, 0, up], dark, {floorOf: nearer, tile: woodTile}));
   stair.push(
-    face((s, t) => [sa0 + RAIL_THICK * s, sd1, rise + RAIL * t], RAIL_THICK, RAIL, [0, 1, 0], dark, {floorOf: nearer}));   // its end at the top of the flight
+    face((s, t) => [sa0 + RAIL_THICK * s, sd1, rise + RAIL * t], RAIL_THICK, RAIL, [0, 1, 0], dark, {floorOf: nearer, tile: woodTile, swapUv: true}));   // its end at the top of the flight
 
   // ── the openings: a pane in each, the painted frames, sills and bars, the casement leaf and the hall's door leaf ──
   // A point of an opening's pane: x along `across`, y along `up` from the centre, `off` metres into the room.
@@ -270,9 +312,9 @@ export function buildInterior(THREE, {interior: I, art, openings, recipes, sight
   const paneOf = o => sheet(THREE, (s, t) => at(o, (2 * s - 1) * o.half[0], (2 * t - 1) * o.half[1], 0), {outward: inward(o)});
   // A painted rectangle [x0, x1] × [y0, y1] standing `off` into the room, facing it; nothing for an empty one. The joinery stands
   // in the wall's thickness or beyond it, so it is weighed in its opening's room.
-  const lit = o => ({place: into(roomOf(o.room))});
+  const lit = o => ({place: into(roomOf(o.room)), tile: woodTile});
   const board = (list, o, [x0, x1], [y0, y1], off) => {
-    if (x1 - x0 > 1e-6 && y1 - y0 > 1e-6) list.push(face((s, t) => at(o, x0 + (x1 - x0) * s, y0 + (y1 - y0) * t, off), x1 - x0, y1 - y0, inward(o), dark, lit(o)));
+    if (x1 - x0 > 1e-6 && y1 - y0 > 1e-6) list.push(face((s, t) => at(o, x0 + (x1 - x0) * s, y0 + (y1 - y0) * t, off), x1 - x0, y1 - y0, inward(o), dark, {...lit(o), swapUv: (y1 - y0) > (x1 - x0)}));
   };
   // A frame of FRAME round the inside of [x0, x1] × [y0, y1].
   const frame = (list, o, [x0, x1], [y0, y1], off) => {
@@ -309,7 +351,7 @@ export function buildInterior(THREE, {interior: I, art, openings, recipes, sight
   // The hall's door leaf, 1 × 2.1 m and thick, shut in the doorway about its hinge edge at doorLeaf.a.
   const hinge = [I.doorLeaf.a, 0, 0], thick = I.doorLeaf.thick, leafWidth = I.door.width, leafHigh = I.doorHead, slab = [];
   const box = (x0, x1, d0, d1, z0, z1) => {
-    const flat = (pt, lenS, lenT, outward) => slab.push(face(pt, lenS, lenT, outward, dark, {place: into(hall)}));
+    const flat = (pt, lenS, lenT, outward) => slab.push(face(pt, lenS, lenT, outward, dark, {place: into(hall), tile: woodTile, swapUv: lenT > lenS}));
     flat((s, t) => [x0 + (x1 - x0) * s, d0, z0 + (z1 - z0) * t], x1 - x0, z1 - z0, [0, -1, 0]); flat((s, t) => [x0 + (x1 - x0) * s, d1, z0 + (z1 - z0) * t], x1 - x0, z1 - z0, [0, 1, 0]);
     flat((s, t) => [x0, d0 + (d1 - d0) * s, z0 + (z1 - z0) * t], d1 - d0, z1 - z0, [-1, 0, 0]); flat((s, t) => [x1, d0 + (d1 - d0) * s, z0 + (z1 - z0) * t], d1 - d0, z1 - z0, [1, 0, 0]);
     flat((s, t) => [x0 + (x1 - x0) * s, d0 + (d1 - d0) * t, z0], x1 - x0, d1 - d0, [0, 0, -1]); flat((s, t) => [x0 + (x1 - x0) * s, d0 + (d1 - d0) * t, z1], x1 - x0, d1 - d0, [0, 0, 1]);
@@ -318,24 +360,20 @@ export function buildInterior(THREE, {interior: I, art, openings, recipes, sight
 
   // ── assembly ──
   const merged = list => { const g = mergeGeometries(THREE, list); for (const x of list) x.dispose(); return g; };
-  // Boards (floors, treads, rail) and plaster (walls, ceilings, the stair's plastered sides and the stairwell's bands), each with its own
-  // material, lit or not: plaster's carries its pale base.
-  const {surface, plastered, leafed} = made;
   const glass = new THREE.MeshBasicMaterial({color: new THREE.Color().setRGB(...FIRST_SKY, THREE.SRGBColorSpace)});
   const scene = new THREE.Scene(); scene.name = 'interior';
   const mesh = (name, list, material) => { const m = new THREE.Mesh(merged(list), material); m.name = name; scene.add(m); return m; };
-  mesh('floors', floors, surface); mesh('ceilings', ceilings, plastered); mesh('walls', walls, plastered); mesh('stair', stair, surface); mesh('frames', joinery, surface);
+  mesh('floors', floors, made.floorboards); mesh('ceilings', ceilings, made.plaster); mesh('walls', walls, made.plaster); mesh('stair', stair, made.wood); mesh('frames', joinery, made.wood);
   // A leaf is built in place and moved to its hinge, so its mesh turns about the hinge when rotated about the vertical.
-  const hung = (name, list, [a, d, z]) => {
-    const m = mesh(name, list, leafed), p = [a, z, -d];
+  const hung = (name, list, [a, d, z], material = made.woodLeaf) => {
+    const m = mesh(name, list, material), p = [a, z, -d];
     m.geometry.translate(-p[0], -p[1], -p[2]); m.position.set(...p); return m;
   };
-  const casementLeaf = hung('casement', leaf, [living.centre[0] - lx, living.centre[1] + living.outward[1] * LEAF_OUT, living.centre[2]]);
+  const casementLeaf = hung('casement', leaf, [living.centre[0] - lx, living.centre[1] + living.outward[1] * LEAF_OUT, living.centre[2]], made.casement);
   // The leaf stands beyond the glass, so it is drawn after the panes and takes its pixels back from the living pane's stencil
   // number: the yard's view (whose sky ignores depth) is never drawn over it. Behind the flat glass it stays hidden, as before.
-  casementLeaf.material = made.casement;
   casementLeaf.renderOrder = 2;
-  const doorLeaf = hung('door-leaf', slab, hinge);
+  const doorLeaf = hung('door-leaf', slab, hinge, made.woodLeaf);
   // The way a leaf turns about the vertical (+1 or −1) to take its free edge, one metre out along three's x, toward `toward`.
   const turning = toward => Math.sign(new THREE.Vector3(0, 1, 0).cross(new THREE.Vector3(1, 0, 0)).dot(toward)) || 1;
   const casementTurn = turning(new THREE.Vector3(living.outward[0], living.outward[2], -living.outward[1])), doorTurn = turning(new THREE.Vector3(0, 0, -1));
@@ -350,10 +388,10 @@ export function buildInterior(THREE, {interior: I, art, openings, recipes, sight
     return markers.get(n);
   };
   // The fireplace and the breast above it, built from this file's faces and tints so that they are weighed and tinted as the shell is.
-  const fireplace = buildFireplace(THREE, {interior: I, art, light, face, tint, tints: {plaster, boards}, materials: {surface, plastered}});
+  const fireplace = buildFireplace(THREE, {interior: I, art, interiorArt, light, face, tint, tints: {plaster, boards: floorBoards, wood: woodTint}, materials: made});
   scene.add(fireplace.object);
   // A lamp in every room, built from the same tints and materials, weighed by the same field.
-  const fittings = buildFittings(THREE, {interior: I, light, field, tints: {plaster, boards}, materials: {surface, plastered}});
+  const fittings = buildFittings(THREE, {interior: I, light, field, tints: {plaster, boards: floorBoards, iron: ironTint}, materials: made});
   scene.add(fittings.object);
   // The furnished rooms' furniture, from the same faces, tints and materials; any other geometry it makes is weighed by `lit`, in the
   // room it names, as a face is. Rooms listed in `furnishLater` are queued and built one at a time by `buildNext()`.
@@ -402,13 +440,13 @@ export function buildInterior(THREE, {interior: I, art, openings, recipes, sight
   const laterSet = new Set([...later, ...upper]), queue = [...later], upperQueue = [...upper];
   const buildSet = (only, name) => {
     const t0 = performance.now(), weigh = coarseWeigh();
-    const set = buildFurniture(THREE, {interior: I, art, light, flat: flatMaterials,
+    const set = buildFurniture(THREE, {interior: I, art, interiorArt, light, flat: flatMaterials,
       face: (f, across, up, outward, colour, options) => face(f, across, up, outward, colour, {weigh, ...options}),
       lit: (g, room) => {
         const r = roomOf(room), place = into(r);
         return weighed(g, r ? p => { const q = place(p); return [q[0], q[1], Math.max(base(r.floor), q[2])]; } : place, r ? () => r.floor : storey, weigh);
       }, tint,
-      materials: flatMaterials ?? {surface, leafed}, treads: TREADS, recipes, only, name,
+      materials: flatMaterials ?? made, treads: TREADS, recipes, only, name,
       weightsAt: (point, normal, id) => { const r = roomOf(id); return field.weigh(r ? r.floor : storey(point[2]), into(r)(point), normal); }});
     return {set, ms: performance.now() - t0};
   };
@@ -464,7 +502,7 @@ export function buildInterior(THREE, {interior: I, art, openings, recipes, sight
   };
   const clamp01 = x => Math.min(1, Math.max(0, x));
   // Which of the flat light's materials each of the shell's lit meshes takes when the lit surfaces are given up.
-  const FLAT = {floors: 'surface', stair: 'surface', frames: 'surface', ceilings: 'plastered', walls: 'plastered', casement: 'casement', 'door-leaf': 'leafed'};
+  const FLAT = {floors: 'floorboards', stair: 'wood', frames: 'wood', ceilings: 'plaster', walls: 'plaster', casement: 'casement', 'door-leaf': 'woodLeaf'};
   // Where the overlay's lit parts lie from `camera` against the live panes' rectangles (`views`, each with its `rect` [u0, v0, u1, v1]
   // on screen, 0–1 from the bottom left): 0 when none is in sight, 1 when some is but over no live pane, 2 when some lies over one.
   // Each part is taken as the box about its bounding sphere, on screen (a sphere about the eye or behind it counts as over every pane).
@@ -513,7 +551,10 @@ export function buildInterior(THREE, {interior: I, art, openings, recipes, sight
     // Lambert materials and the hemisphere light comes in. The glasses, halos and fire carry on. Once only; nothing when unlit.
     fallBack() {
       if (!light) return;
-      const ratio = (unlit, lit) => unlit.map((c, i) => c / lit[i]), flat = lambert({plasterK: ratio(PLASTER, LIT_PLASTER), boardsK: ratio(BOARDS, LIT_BOARDS)});
+      const ratio = (unlit, lit) => unlit.map((c, i) => c / lit[i]);
+      const flat = lambert(hasReal
+        ? {plasterK: ratio(REAL_PLASTER_UNLIT, REAL_PLASTER), floorK: ratio(REAL_FLOORS_UNLIT, REAL_FLOORS), boardsK: ratio(REAL_WOOD_UNLIT, REAL_WOOD), stoneK: [1.24, 1.24, 1.24]}
+        : {plasterK: ratio(PLASTER, LIT_PLASTER), floorK: ratio(BOARDS, LIT_BOARDS), boardsK: ratio(BOARDS, LIT_BOARDS), stoneK: [1.25, 1.27, 1.26]});
       flatMaterials = flat;
       for (const [name, kind] of Object.entries(FLAT)) { const m = scene.getObjectByName(name); if (m) m.material = flat[kind]; }
       fireplace.fallBack(flat); fittings.fallBack(flat); for (const s of sets) s.fallBack(flat);

@@ -1,5 +1,6 @@
 import {ceilingHeight} from '../../../shared/interior.js';
 import {SPACE_ART} from '../../../shared/lakeside-space-art.js';
+import {INTERIOR_ART} from '../../../shared/lakeside-interior-art.js';
 import {mergeGeometries, toThree} from '../geometry.js';
 import {haloMaterial} from '../scene/lights.js';
 
@@ -13,8 +14,12 @@ import {haloMaterial} from '../scene/lights.js';
 // shading to orange and to nothing at its tip and edges (per-vertex colour and alpha, added over the room), that show only while the
 // fire burns and sway apart from one another; and a soft added halo at the mouth.
 
-const STONE_TILE = SPACE_ART.surfaces.stone.metres;
-const LIT_STONE = [1.2, 1.1, .95], STONE = [1.5, 1.4, 1.2];   // linear tints: lit, the unlit one times the flat light on a wall (about .8)
+const LEGACY_STONE_TILE = SPACE_ART.surfaces.stone.metres;
+const HEARTH_TILE = INTERIOR_ART.surfaces.hearthstone.metres;
+const WOOD_TILE = INTERIOR_ART.surfaces.wood.metres;
+const PLASTER_TILE = INTERIOR_ART.surfaces.plaster.metres;
+const LIT_STONE = [1.2, 1.1, .95], STONE = [1.5, 1.4, 1.2];   // legacy tints when falling back to yard stone
+const REAL_STONE = [.92, .89, .84], REAL_STONE_UNLIT = [1.14, 1.10, 1.04];   // realistic tints over dressed hearthstone
 const MOUTH_DEEP = .35, SLAB_HIGH = .05;
 // The mantel shelf: its width along the breast, its depth into the room, its thickness, and how far it is set into the breast.
 export const MANTEL = {width: 2.2, depth: .2, thick: .08, into: .08};
@@ -28,18 +33,23 @@ const ASH = [.03, .022, .02], EMBER = [1, .32, .06], CORE = [1, .9, .55], FLAME 
 const BED = {deep: .3, wide: .8, high: .07, cells: [6, 14]};
 const clamp01 = x => Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0;
 
-export function buildFireplace(THREE, {interior: I, art, light, face, tint, tints, materials}) {
+export function buildFireplace(THREE, {interior: I, art, interiorArt = null, light, face, tint, tints, materials}) {
   const {fireplace: fp} = I, [d0, d1] = [fp.d - fp.breast.width / 2, fp.d + fp.breast.width / 2], reach = fp.breast.depth;
   const mouth = {d0: fp.d - fp.mouth.width / 2, d1: fp.d + fp.mouth.width / 2, z0: SLAB_HIGH, z1: SLAB_HIGH + fp.mouth.height, back: reach - MOUTH_DEEP};
-  const stoneTint = tint(light ? LIT_STONE : STONE, 71, .1), darkStone = tint((light ? LIT_STONE : STONE).map(c => c * .5), 72, .12);
+  const real = !!interiorArt?.surfaces?.hearthstone;
+  const litBase = real ? REAL_STONE : LIT_STONE, unlitBase = real ? REAL_STONE_UNLIT : STONE;
+  const stoneTint = tint(light ? litBase : unlitBase, 71, real ? .04 : .1);
+  const darkStone = tint((light ? litBase : unlitBase).map(c => c * .45), 72, real ? .06 : .12);
+  const stoneTile = real ? HEARTH_TILE : LEGACY_STONE_TILE;
 
-  const map = art.surfaces.stone ? {map: art.surfaces.stone} : {};   // (an art bundle without the stone draws it plain)
-  let stoneMaterial = light ? light.material(map) : new THREE.MeshLambertMaterial({...map, vertexColors: true});
-  const stone = (list, f, across, up, outward, colour = stoneTint) => list.push(face(f, across, up, outward, colour, {tile: STONE_TILE}));
+  const map = real ? {map: interiorArt.surfaces.hearthstone} : (art.surfaces.stone ? {map: art.surfaces.stone} : {});
+  let stoneMaterial = materials.hearthstone ?? (light ? light.material(map) : new THREE.MeshLambertMaterial({...map, vertexColors: true}));
+  const ownsStone = !materials.hearthstone;
+  const stone = (list, f, across, up, outward, colour = stoneTint, tile = stoneTile) => list.push(face(f, across, up, outward, colour, {tile}));
   // A rectangle in a plane of constant a, d or z, over [p0, p1] × [q0, q1], facing `outward`.
-  const wallA = (list, a, [p0, p1], [q0, q1], dir, colour) => stone(list, (s, t) => [a, p0 + (p1 - p0) * s, q0 + (q1 - q0) * t], p1 - p0, q1 - q0, [dir, 0, 0], colour);
-  const wallD = (list, d, [p0, p1], [q0, q1], dir, colour) => stone(list, (s, t) => [p0 + (p1 - p0) * s, d, q0 + (q1 - q0) * t], p1 - p0, q1 - q0, [0, dir, 0], colour);
-  const flatZ = (list, z, [p0, p1], [q0, q1], dir, colour) => stone(list, (s, t) => [p0 + (p1 - p0) * s, q0 + (q1 - q0) * t, z], p1 - p0, q1 - q0, [0, 0, dir], colour);
+  const wallA = (list, a, [p0, p1], [q0, q1], dir, colour, tile) => stone(list, (s, t) => [a, p0 + (p1 - p0) * s, q0 + (q1 - q0) * t], p1 - p0, q1 - q0, [dir, 0, 0], colour, tile);
+  const wallD = (list, d, [p0, p1], [q0, q1], dir, colour, tile) => stone(list, (s, t) => [p0 + (p1 - p0) * s, d, q0 + (q1 - q0) * t], p1 - p0, q1 - q0, [0, dir, 0], colour, tile);
+  const flatZ = (list, z, [p0, p1], [q0, q1], dir, colour, tile) => stone(list, (s, t) => [p0 + (p1 - p0) * s, q0 + (q1 - q0) * t, z], p1 - p0, q1 - q0, [0, 0, dir], colour, tile);
 
   // The breast: its front less the mouth, its two sides, and the mouth's back, jambs, head and floor.
   const breast = [], top = I.groundCeiling;
@@ -54,19 +64,20 @@ export function buildFireplace(THREE, {interior: I, art, light, face, tint, tint
   wallD(slab, d0, [reach, out], [0, SLAB_HIGH], -1); wallD(slab, d1, [reach, out], [0, SLAB_HIGH], 1);
   // The mantel: a timber shelf across the breast's front, set a little into it so it overhangs the walking rule's margin by no more.
   const mantel = [], [m0, m1] = [fp.d - MANTEL.width / 2, fp.d + MANTEL.width / 2], [ma0, ma1] = [reach - MANTEL.into, reach - MANTEL.into + MANTEL.depth];
-  const zTop = fp.mantel, zBottom = fp.mantel - MANTEL.thick, timber = tints.boards;
-  flatZ(mantel, zTop, [ma0, ma1], [m0, m1], 1, timber); flatZ(mantel, zBottom, [ma0, ma1], [m0, m1], -1, timber);
-  wallA(mantel, ma1, [m0, m1], [zBottom, zTop], 1, timber); wallD(mantel, m0, [ma0, ma1], [zBottom, zTop], -1, timber); wallD(mantel, m1, [ma0, ma1], [zBottom, zTop], 1, timber);
+  const zTop = fp.mantel, zBottom = fp.mantel - MANTEL.thick, timber = tints.wood ?? tints.boards, mantelTile = real ? WOOD_TILE : stoneTile;
+  flatZ(mantel, zTop, [ma0, ma1], [m0, m1], 1, timber, mantelTile); flatZ(mantel, zBottom, [ma0, ma1], [m0, m1], -1, timber, mantelTile);
+  wallA(mantel, ma1, [m0, m1], [zBottom, zTop], 1, timber, mantelTile); wallD(mantel, m0, [ma0, ma1], [zBottom, zTop], -1, timber, mantelTile); wallD(mantel, m1, [ma0, ma1], [zBottom, zTop], 1, timber, mantelTile);
   // The upper breast, plain plaster from bedroom 2's floor to its sloping ceiling.
   const upper = [], {upper: up} = fp, [u0, u1] = [fp.d - up.width / 2, fp.d + up.width / 2], floor = I.floorRise, roof = d => floor + ceilingHeight(I, 1, d);
-  upper.push(face((s, t) => { const d = u0 + (u1 - u0) * s; return [up.depth, d, floor + (roof(d) - floor) * t]; }, u1 - u0, Math.max(roof(u0), roof(u1)) - floor, [1, 0, 0], tints.plaster));
-  for (const [d, dir] of [[u0, -1], [u1, 1]]) upper.push(face((s, t) => [up.depth * s, d, floor + (roof(d) - floor) * t], up.depth, roof(d) - floor, [0, dir, 0], tints.plaster));
+  const plasterOpt = real ? {tile: PLASTER_TILE} : {};
+  upper.push(face((s, t) => { const d = u0 + (u1 - u0) * s; return [up.depth, d, floor + (roof(d) - floor) * t]; }, u1 - u0, Math.max(roof(u0), roof(u1)) - floor, [1, 0, 0], tints.plaster, plasterOpt));
+  for (const [d, dir] of [[u0, -1], [u1, 1]]) upper.push(face((s, t) => [up.depth * s, d, floor + (roof(d) - floor) * t], up.depth, roof(d) - floor, [0, dir, 0], tints.plaster, plasterOpt));
 
   const merged = list => { const g = mergeGeometries(THREE, list); for (const x of list) x.dispose(); return g; };
   const group = new THREE.Group(); group.name = 'fireplace';
   const mesh = (name, geometry, material, parent = group) => { const m = new THREE.Mesh(geometry, material); m.name = name; parent.add(m); return m; };
   mesh('breast', merged(breast), stoneMaterial); mesh('slab', merged(slab), stoneMaterial);
-  mesh('mantel', merged(mantel), materials.surface); mesh('breast-upper', merged(upper), materials.plastered);
+  mesh('mantel', merged(mantel), materials.wood ?? materials.surface); mesh('breast-upper', merged(upper), materials.plaster ?? materials.plastered);
 
   // ── the fire ──
   // The ember bed: a low mound across the mouth, uneven in height, its vertices dark ash or glowing patches (a fixed pattern); the
@@ -134,14 +145,19 @@ export function buildFireplace(THREE, {interior: I, art, light, face, tint, tint
   // to the unlit one, the mantel and the upper breast the shell's own `flat` surface and plaster. The fire is untouched.
   function fallBack(flat) {
     if (!light) return;
-    stoneMaterial = new THREE.MeshLambertMaterial({...map, vertexColors: true, color: new THREE.Color().setRGB(...STONE.map((c, i) => c / LIT_STONE[i]), THREE.LinearSRGBColorSpace)});
+    if (flat.hearthstone) {
+      stoneMaterial = flat.hearthstone;
+    } else {
+      stoneMaterial = new THREE.MeshLambertMaterial({...map, vertexColors: true, color: new THREE.Color().setRGB(...unlitBase.map((c, i) => c / litBase[i]), THREE.LinearSRGBColorSpace)});
+    }
     for (const name of ['breast', 'slab']) group.getObjectByName(name).material = stoneMaterial;
-    group.getObjectByName('mantel').material = flat.surface; group.getObjectByName('breast-upper').material = flat.plastered;
+    group.getObjectByName('mantel').material = flat.wood ?? flat.surface;
+    group.getObjectByName('breast-upper').material = flat.plaster ?? flat.plastered;
   }
   // A sphere about the mouth that holds the flames and the glow (three's frame), passed to `fn` while either shows.
   const fireSphere = new THREE.Sphere(new THREE.Vector3(...toThree([reach, fp.d, mouth.z0 + fp.mouth.height / 2])), Math.hypot(fp.mouth.width / 2, fp.mouth.height / 2, .5) + .1);
   const eachShown = fn => { if (flames.visible || glow.visible) fn(fireSphere); };
   return {object: group, overlay, setFire, fallBack, eachShown, dispose() {
-    group.traverse(o => o.geometry?.dispose()); overlay.traverse(o => o.geometry?.dispose()); flameMaterial.dispose(); embers.material.dispose(); glow.material.dispose(); stoneMaterial.dispose();
+    group.traverse(o => o.geometry?.dispose()); overlay.traverse(o => o.geometry?.dispose()); flameMaterial.dispose(); embers.material.dispose(); glow.material.dispose(); if (ownsStone) stoneMaterial.dispose();
   }};
 }

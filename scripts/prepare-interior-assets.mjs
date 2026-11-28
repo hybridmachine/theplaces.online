@@ -1,0 +1,120 @@
+// Offline realistic texture bundle for the cabin interior: encodes supplied plates (normalized & tiled seamlessly)
+// or procedural textures in headless Chromium and writes WebP + export.json + 2×2 contact sheet.
+// node scripts/prepare-interior-assets.mjs [--only slot,slot]
+import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
+import {existsSync} from 'node:fs';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {INTERIOR_ART, interiorArtFiles} from '../shared/lakeside-interior-art.js';
+import {SEEDS} from './interior-painter/painter.js';
+
+const {chromium} = createRequire(import.meta.url)('playwright');
+const root = new URL('../', import.meta.url), at = path => new URL(path, root);
+const out = at('public/assets/lakeside-interior-v1/');
+const plates = at('artwork/lakeside-interior-v1/plates/');
+const sheetPath = at('docs/interior-validation/art-sheet.png');
+const origin = 'http://interior-painter.invalid/';
+
+const all = interiorArtFiles(), known = new Set(all.map(f => f.slot));
+const onlyArg = process.argv.indexOf('--only');
+const only = onlyArg < 0 ? null : (process.argv[onlyArg + 1] ?? '').split(',').filter(Boolean);
+if (only && (!only.length || only.some(s => !known.has(s)))) {
+  console.error(`--only takes slot names from: ${[...known].join(', ')}`);
+  process.exit(2);
+}
+const hasPlate = slot => existsSync(new URL(`${slot}.png`, plates));
+const wanted = all.filter(f => (only ? only.includes(f.slot) : true));
+
+const served = path => path.startsWith('scripts/interior-painter/') || path.startsWith('shared/');
+const types = {js: 'text/javascript', png: 'image/png', html: 'text/html'};
+
+const browser = await chromium.launch({
+  ...(process.env.BROWSER_EXECUTABLE ? {executablePath: process.env.BROWSER_EXECUTABLE} : {}),
+  args: ['--use-gl=angle'],
+});
+let failed = false;
+try {
+  const page = await browser.newPage();
+  page.on('pageerror', e => console.error('page error:', e.message));
+  await page.route(`${origin}**`, async route => {
+    try {
+      const path = decodeURIComponent(new URL(route.request().url()).pathname.slice(1));
+      if (path === '') return await route.fulfill({contentType: types.html, body: '<!doctype html><meta charset="utf-8"><title>interior-painter</title>'});
+      if (!served(path) || path.includes('..') || !existsSync(at(path))) return await route.fulfill({status: 404, body: ''});
+      await route.fulfill({contentType: types[path.split('.').pop()] ?? 'application/octet-stream', body: await readFile(at(path))});
+    } catch { await route.fulfill({status: 404, body: ''}).catch(() => {}); }
+  });
+  await page.goto(origin);
+  await page.evaluate(async () => {
+    window.painter = await import('/scripts/interior-painter/painter.js');
+    window.encode = async (canvas, type, quality) => new Uint8Array(await (await new Promise(ok => canvas.toBlob(ok, type, quality))).arrayBuffer());
+  });
+
+  await mkdir(out, {recursive: true});
+  const previous = existsSync(new URL('export.json', out)) ? JSON.parse(await readFile(new URL('export.json', out), 'utf8')).files : [];
+  const entries = new Map(previous.filter(f => existsSync(new URL(f.file, out))).map(f => [f.slot, f]));
+
+  for (const want of wanted) {
+    const plate = hasPlate(want.slot);
+    try {
+      const bytes = Buffer.from(await page.evaluate(async ({slot, width, height, plate: b64, quality}) => {
+        let canvas;
+        if (b64) {
+          const image = new Image(); image.src = `data:image/png;base64,${b64}`; await image.decode();
+          if (image.naturalWidth < width || image.naturalHeight < height) {
+            throw new Error(`plate is ${image.naturalWidth}×${image.naturalHeight}, need at least ${width}×${height}`);
+          }
+          canvas = window.painter.normalizePlate(image, width, slot);
+        } else {
+          canvas = await window.painter.paintSlot(slot);
+        }
+        if (canvas.width !== width || canvas.height !== height) throw new Error(`exported ${canvas.width}×${canvas.height}, want ${width}×${height}`);
+        return [...await window.encode(canvas, 'image/webp', quality)];
+      }, {...want, plate: plate ? (await readFile(new URL(`${want.slot}.png`, plates))).toString('base64') : null, quality: INTERIOR_ART.quality}));
+      if (bytes.subarray(8, 12).toString('latin1') !== 'WEBP') throw new Error('the browser did not encode WebP');
+      await writeFile(new URL(want.file, out), bytes);
+      entries.set(want.slot, {
+        ...want,
+        seed: plate ? null : SEEDS[want.slot] ?? 0,
+        source: plate ? 'plate' : 'procedural',
+        bytes: bytes.length,
+        sha256: createHash('sha256').update(bytes).digest('hex'),
+      });
+      console.log(`${want.slot}: ${plate ? 'plate' : 'procedural'}, ${bytes.length} bytes`);
+    } catch (e) {
+      failed = true;
+      console.error(`${want.slot}: ${e.message.split('\n')[0].replace(/^page\.evaluate: (Error: )?/, '')}`);
+    }
+  }
+
+  const files = all.filter(f => entries.has(f.slot)).map(f => entries.get(f.slot));
+  await writeFile(new URL('export.json', out), JSON.stringify({version: INTERIOR_ART.version, quality: INTERIOR_ART.quality, files}, null, 2) + '\n');
+  const total = files.reduce((s, f) => s + f.bytes, 0);
+  console.log(`${files.length} files, ${total} bytes of ${INTERIOR_ART.budgetBytes}`);
+  if (total > INTERIOR_ART.budgetBytes) { failed = true; console.error('over budget'); }
+
+  // 2×2 tiled contact sheet (200 px per tile = 400×400 per slot) so wood grain, fabric weave, and seams inspect clearly.
+  const sheet = await page.evaluate(async tiles => {
+    const cell = 200, box = 2 * cell, pad = 16, label = 22, cols = 3, rows = Math.ceil(tiles.length / cols);
+    const c = document.createElement('canvas');
+    c.width = cols * (box + pad) + pad;
+    c.height = rows * (box + label + pad) + pad;
+    const g = c.getContext('2d');
+    g.fillStyle = '#e8e4da'; g.fillRect(0, 0, c.width, c.height);
+    g.font = '14px sans-serif';
+    const load = async t => { const image = new Image(); image.src = `data:image/webp;base64,${t.data}`; await image.decode(); return image; };
+    for (const [k, t] of tiles.entries()) {
+      const image = await load(t);
+      const x = pad + (k % cols) * (box + pad), y = pad + Math.floor(k / cols) * (box + label + pad);
+      for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) g.drawImage(image, x + i * cell, y + j * cell, cell, cell);
+      g.fillStyle = '#222';
+      g.fillText(`${t.slot} (${t.width}×${t.height}, ${t.source}, ${(t.bytes / 1024).toFixed(0)} KB)`, x, y + box + 16);
+    }
+    return [...await window.encode(c, 'image/png')];
+  }, await Promise.all(files.map(async f => ({...f, data: (await readFile(new URL(f.file, out))).toString('base64')}))));
+  await mkdir(new URL('.', sheetPath), {recursive: true});
+  await writeFile(sheetPath, Buffer.from(sheet));
+} finally {
+  await browser.close();
+}
+process.exit(failed ? 1 : 0);

@@ -52,46 +52,48 @@ export function createKit(THREE, {face, lit}) {
   const tucked = colour => p => colour(p).map(c => c * TUCK);
 
   // Six faces (less `skip`) between eight local corners, each its own face; those named in `tuck` darkened. `cuts` fixes the cells.
-  const hexahedron = (at, corner, colour, {tile = TILE, tuck = [], skip = [], cuts = {}} = {}) => {
+  const hexahedron = (at, corner, colour, {tile = TILE, tuck = [], skip = [], cuts = {}, swapUv = false} = {}) => {
     const out = [];
     for (const [name, [[k00, k10, k01, k11], n]] of Object.entries(FACES)) {
       if (skip.includes(name)) continue;
       const [p00, p10, p01, p11] = [k00, k10, k01, k11].map(k => corner[k]);
-      out.push(face((s, t) => at(...lerp(lerp(p00, p10, s), lerp(p01, p11, s), t)), Math.max(dist(p00, p10), dist(p01, p11)), Math.max(dist(p00, p01), dist(p10, p11)),
-        direction(at, n), tuck.includes(name) ? tucked(colour) : colour, {tile, ...cuts}));
+      const across = Math.max(dist(p00, p10), dist(p01, p11)), up = Math.max(dist(p00, p01), dist(p10, p11));
+      out.push(face((s, t) => at(...lerp(lerp(p00, p10, s), lerp(p01, p11, s), t)), across, up,
+        direction(at, n), tuck.includes(name) ? tucked(colour) : colour, {tile, swapUv, ...cuts}));
     }
     return out;
   };
   const cornersOf = ([x0, x1], [y0, y1], [z0, z1]) => Array.from({length: 8}, (_, k) => [k & 1 ? x1 : x0, k & 2 ? y1 : y0, k & 4 ? z1 : z0]);
 
   // A board: a box with square edges. `tuck` and `skip` name faces as box's do.
-  const board = (at, xs, ys, zs, colour, {tile, tuck, skip} = {}) => hexahedron(at, cornersOf(xs, ys, zs), colour, {tile, tuck, skip});
+  const board = (at, xs, ys, zs, colour, {tile, tuck, skip, swapUv} = {}) => hexahedron(at, cornersOf(xs, ys, zs), colour, {tile, tuck, skip, swapUv});
 
   // A box with its edges broken: each corner pulled in across and deep by up to `broken`, from the seed. Faces named in `tuck`
   // ('under', 'top', 'front', 'back', 'left', 'right', and 'inside' for a hollow box) are darkened. Given `hollow` (a thickness) it is
   // a carcass open at its front: its outer faces, the rims of its front, and its inner faces, which are 'inside'.
-  const box = (at, [x0, x1], [y0, y1], [z0, z1], colour, {tile, broken = BROKEN, tuck = [], skip = [], seed, hollow = 0} = {}) => {
+  const box = (at, [x0, x1], [y0, y1], [z0, z1], colour, {tile, broken = BROKEN, tuck = [], skip = [], seed, hollow = 0, swapUv} = {}) => {
     const p0 = at(x0, y0, z0), random = stream(seed ?? seedOf(...p0, x1 - x0, y1 - y0, z1 - z0), 3), most = Math.min(broken, (x1 - x0) / 4, (y1 - y0) / 4);
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, inward = (v, c) => v + Math.sign(c - v) * most * random();
     const corner = cornersOf([x0, x1], [y0, y1], [z0, z1]).map(([x, y, z]) => [inward(x, cx), inward(y, cy), z]);
-    if (!hollow) return hexahedron(at, corner, colour, {tile, tuck, skip});
-    const out = hexahedron(at, corner, colour, {tile, tuck, skip: [...skip, 'front']}), h = hollow, inner = cornersOf([x0 + h, x1 - h], [y0, y1 - h], [z0 + h, z1 - h]);
+    if (!hollow) return hexahedron(at, corner, colour, {tile, tuck, skip, swapUv});
+    const out = hexahedron(at, corner, colour, {tile, tuck, skip: [...skip, 'front'], swapUv}), h = hollow, inner = cornersOf([x0 + h, x1 - h], [y0, y1 - h], [z0 + h, z1 - h]);
     // the front's rims: between each outer front edge and the inner one
-    const rim = (a, b, c, d) => out.push(face((s, t) => at(...lerp(lerp(a, b, s), lerp(c, d, s), t)), dist(a, b), dist(a, c), direction(at, [0, -1, 0]), tuck.includes('front') ? tucked(colour) : colour, {tile}));
+    const rim = (a, b, c, d) => out.push(face((s, t) => at(...lerp(lerp(a, b, s), lerp(c, d, s), t)), dist(a, b), dist(a, c), direction(at, [0, -1, 0]), tuck.includes('front') ? tucked(colour) : colour, {tile, swapUv}));
     rim(corner[0], corner[1], inner[0], inner[1]); rim(inner[4], inner[5], corner[4], corner[5]); rim(corner[0], inner[0], corner[4], inner[4]); rim(inner[1], corner[1], inner[5], corner[5]);
     // and the inside: each inner face looks into the carcass, the way opposite to its outer twin
     const inside = tuck.includes('inside') ? tucked(colour) : colour;
     for (const [name, [[k00, k10, k01, k11], n]] of Object.entries(FACES)) {
       if (name === 'front') continue;
       const [q00, q10, q01, q11] = [k00, k10, k01, k11].map(k => inner[k]);
-      out.push(face((s, t) => at(...lerp(lerp(q00, q10, s), lerp(q01, q11, s), t)), dist(q00, q10), dist(q00, q01), direction(at, n.map(v => -v)), inside, {tile}));
+      out.push(face((s, t) => at(...lerp(lerp(q00, q10, s), lerp(q01, q11, s), t)), dist(q00, q10), dist(q00, q01), direction(at, n.map(v => -v)), inside, {tile, swapUv}));
     }
     return out;
   };
 
   // A square post of half-width `radius` standing at [x, y] from z0 to z1: its four sides and its top.
-  const post = (at, [x, y], [z0, z1], radius, colour, {tile, tuck} = {}) =>
-    hexahedron(at, cornersOf([x - radius, x + radius], [y - radius, y + radius], [z0, z1]), colour, {tile, tuck, skip: ['under']});
+  // Vertical posts default to `swapUv = true` so horizontal wood-grain maps run lengthwise up the post.
+  const post = (at, [x, y], [z0, z1], radius, colour, {tile, tuck, swapUv = true} = {}) =>
+    hexahedron(at, cornersOf([x - radius, x + radius], [y - radius, y + radius], [z0, z1]), colour, {tile, tuck, skip: ['under'], swapUv});
 
   // A cushion over the box [x0, x1] × [y0, y1] × [z0, z1]: every side cut CUSHION_CUTS × CUSHION_CUTS, its sides bulging out and its top up, the top
   // sagging toward a dent at a seeded place. Its edges stay where the box's are, so its faces close; its bottom lies flat on its seat.
@@ -209,7 +211,7 @@ export function createKit(THREE, {face, lit}) {
   // A grid of local points `rows[j][i]` with their local normals, mapped by `at` into the interior; uv in metres along i and along j
   // over `tile`, colour `colourOf(point, j)` (a tint, which may read the row), each triangle wound to face its vertices' normals (a
   // triangle with no area is left out). Weighed by `lit` in `at`'s room, unless `weighed` is false (its caller then gives it its light).
-  const grid = (at, rows, normals, colourOf, tile, weighed = true) => {
+  const grid = (at, rows, normals, colourOf, tile, weighed = true, swapUv = false) => {
     const nj = rows.length, ni = rows[0].length, position = [], normal = [], uv = [], color = [], pts = [], ns = [];
     const along = Array(nj).fill(0), up = Array(ni).fill(0);
     for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) {
@@ -217,7 +219,8 @@ export function createKit(THREE, {face, lit}) {
       if (i) along[j] += dist(p, pts[j * ni + i - 1]);
       if (j) up[i] += dist(p, pts[(j - 1) * ni + i]);
       pts.push(p); ns.push(n);
-      position.push(...toThree(p)); normal.push(...toThree(n)); uv.push(along[j] / tile, up[i] / tile); color.push(...colourOf(p, j));
+      const u = along[j] / tile, v = up[i] / tile;
+      position.push(...toThree(p)); normal.push(...toThree(n)); uv.push(swapUv ? v : u, swapUv ? u : v); color.push(...colourOf(p, j));
     }
     const index = [], tri = (p, q, r) => {
       const c = V.cross(V.sub(pts[q], pts[p]), V.sub(pts[r], pts[p]));
@@ -235,7 +238,7 @@ export function createKit(THREE, {face, lit}) {
   };
   // A profile [[radius, z], …] spun about the local z axis of `at` in `segments`: each point's normal the mean of its two spans' (a
   // point repeated is a crease: each copy takes the span on its own side). Going up the outside, the normals face out.
-  const lathe = (at, profile, colourOf, segments, tile) => {
+  const lathe = (at, profile, colourOf, segments, tile, swapUv = false) => {
     const spans = profile.slice(1).map(([r, z], k) => { const [r0, z0] = profile[k], l = Math.hypot(r - r0, z - z0); return l < 1e-9 ? null : [(z - z0) / l, -(r - r0) / l]; });
     const flat = profile.map((_, k) => {
       const [p, q] = [spans[k - 1], spans[k]], m = p && q ? [p[0] + q[0], p[1] + q[1]] : p || q || [1, 0], l = Math.hypot(...m) || 1;
@@ -243,22 +246,22 @@ export function createKit(THREE, {face, lit}) {
     });
     const ring = f => Array.from({length: segments + 1}, (_, i) => f(2 * Math.PI * i / segments));
     return grid(at, profile.map(([r, z]) => ring(a => [r * Math.cos(a), r * Math.sin(a), z])),
-      flat.map(([nr, nz]) => ring(a => [nr * Math.cos(a), nr * Math.sin(a), nz])), colourOf, tile);
+      flat.map(([nr, nz]) => ring(a => [nr * Math.cos(a), nr * Math.sin(a), nz])), colourOf, tile, true, swapUv);
   };
 
   // A turned piece: `profile` [[radius, z], …] (bottom to top, outside first; repeat a point for a crease) spun about the vertical at
   // [x, y] of `at`. `colourOf(point, k)` is a tint, which may read k, the profile point's index. Returns [geometry].
-  const turned = (at, [x, y], profile, colourOf, {segments = 12, tile = TILE * .5} = {}) =>
-    [lathe(Object.assign((u, v, w) => at(x + u, y + v, w), {room: at.room}), profile, colourOf, segments, tile)];
+  const turned = (at, [x, y], profile, colourOf, {segments = 12, tile = TILE * .5, swapUv = false} = {}) =>
+    [lathe(Object.assign((u, v, w) => at(x + u, y + v, w), {room: at.room}), profile, colourOf, segments, tile, swapUv)];
 
   // A round bar of `radius` between the local points `from` and `to`, its ends closed (in `ends`, by default its own colour), with a
-  // ring every ROLL_RING at most. Returns [geometry].
-  const roll = (at, from, to, radius, colour, {sides = 8, ends = colour, tile = TILE * .5} = {}) => {
+  // ring every ROLL_RING at most. Defaults to `swapUv = true` so wood grain runs along the bar's axis. Returns [geometry].
+  const roll = (at, from, to, radius, colour, {sides = 8, ends = colour, tile = TILE * .5, swapUv = true} = {}) => {
     const axis = V.sub(to, from), length = V.len(axis), u = V.norm(axis), [r1, r2] = basis(u);
     const frame = Object.assign((x, y, z) => at(...V.add(V.add(V.add(from, r1, x), r2, y), u, z)), {room: at.room});
     const n = Math.max(1, Math.ceil(length / ROLL_RING - 1e-9)), side = Array.from({length: n + 1}, (_, k) => [radius, length * k / n]);
     const profile = [[0, 0], [radius, 0], ...side, [radius, length], [0, length]], last = profile.length - 2;
-    return [lathe(frame, profile, (p, k) => (k < 2 || k >= last ? ends : colour)(p), sides, tile)];
+    return [lathe(frame, profile, (p, k) => (k < 2 || k >= last ? ends : colour)(p), sides, tile, swapUv)];
   };
 
   // A sheet of cloth over `pointOf(s, t)` (local points, s and t in [0, 1]; its front is the side ∂p/∂s × ∂p/∂t points to), `across`

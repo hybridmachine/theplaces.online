@@ -151,6 +151,26 @@ Use case: stylized-concept. Asset type: RGBA sprite sheet, 1536 x 1024, genuine 
 
 Prepared November 17–25, 2026 (parts 1–5; enabled by default in part 5). No new generated images, external 3D model files, or additional texture bundles were introduced. The cabin's eighteen furnished rooms — shell, pitched roof ceilings, stair, fireplace, lamp fittings, and 17 merged furniture sets (76,627 vertices in 65 meshes) — are authored in code under `public/space/interior/` from fixed per-piece seeds, so builds are deterministic and reproducible across loads and visitors.
 
-All interior surfaces reuse the existing `public/assets/lakeside-space-v1/` brush textures (primarily `stone`, `bark`, `earth`, `slate`, `meadow`, `door`, and `window`), tinted procedurally from authored palettes and lit through vertex-authored light weights (`shared/interior-light.js`, `public/space/interior/light.js`) with no scene light sources. Live window panes and the open front doorway reuse the yard's own rendered scene via stencil masking.
+All interior surfaces in parts 1–5 originally reused the yard's `public/assets/lakeside-space-v1/` brush textures. Those yard textures remain the automatic fallback if the dedicated interior material bundle below fails to load.
 
-Known artistic limits: reusing the yard's broad brush textures leaves relatively coarse brushwork on small furniture pieces (crockery, books, lamp details, folded linen); furniture grounding uses subtle darkened floor strips rather than cast shadows; and rooms share plaster, floorboard, fabric, wood, and stone palettes without dedicated interior tile or wallpaper plates. If dedicated interior surface plates are authored later, they will follow the same PNG plate and provenance rules recorded above.
+## Cabin interior realistic materials, version 1
+
+Prepared November 28, 2026. To give the cabin interior crisp realistic materials while leaving the exterior yard and 2D painting oil-painted, a dedicated lazy-loaded texture bundle lives at `public/assets/lakeside-interior-v1/` (nine opaque seamless WebP surfaces at quality 0.9, totalling **1,285,782 bytes** against a 2,500,000-byte budget, described by `export.json` and `shared/lakeside-interior-art.js`). Indoors, `SpaceView.drawIndoors()` renders directly to the WebGL2 canvas (bypassing `PainterlyPass`), and `public/space/interior/light.js` adds lightweight per-material surface sheen/glaze under the existing zero-light vertex-baked light field.
+
+Six organic surface slots (`plaster`, `floorboards`, `wood`, `fabric`, `hearthstone`, `wicker`) were generated with the built-in image-generation tool and saved as source PNG plates under `artwork/lakeside-interior-v1/plates/<slot>.png` (never overwritten; originals remain in the conversation artifact directory). Three clean/geometric slots (`porcelain`, `metal`, `rug`) are generated deterministically from fixed seeds in `scripts/interior-painter/painter.js` (`rug` uses a flatweave woven wool generator because image-generation quota was exhausted after the six organic plates).
+
+`scripts/prepare-interior-assets.mjs` normalizes each PNG plate offline in headless Chrome/Chromium — flat-fielding uneven illumination with wrapped 3×3 box blur, blending seamless boundaries (with independent X/Y edge blending for horizontally coursed `floorboards`, `hearthstone`, and `wicker` so plank seams and stone courses never double), and calibrating luminance/contrast for vertex-color tinting — then encodes WebPs, writes `export.json` with SHA-256 hashes, and renders the 2×2 tiled inspection sheet at `docs/interior-validation/art-sheet.png`. Re-export with `node scripts/prepare-interior-assets.mjs` (`--only slot,slot` for a subset).
+
+| Export under `public/assets/lakeside-interior-v1/` | Dimensions | World tile (m) | Source | Seed | Bytes |
+| --- | --- | ---: | --- | ---: | ---: |
+| `plaster.webp` | 512 × 512 | 2.0 | Plate (`plaster.png`) | — | 12,774 |
+| `floorboards.webp` | 1024 × 1024 | 1.8 | Plate (`floorboards.png`) | — | 279,616 |
+| `wood.webp` | 1024 × 1024 | 0.9 | Plate (`wood.png`) | — | 355,610 |
+| `porcelain.webp` | 512 × 512 | 0.5 | Procedural glazed vitreous ceramic | 109 | 1,890 |
+| `fabric.webp` | 512 × 512 | 0.45 | Plate (`fabric.png`) | — | 115,474 |
+| `rug.webp` | 512 × 512 | 0.65 | Procedural flatweave wool | 127 | 57,918 |
+| `hearthstone.webp` | 1024 × 1024 | 1.8 | Plate (`hearthstone.png`) | — | 378,788 |
+| `metal.webp` | 512 × 512 | 0.6 | Procedural fine brushed metal | 137 | 7,074 |
+| `wicker.webp` | 512 × 512 | 0.35 | Plate (`wicker.png`) | — | 76,638 |
+
+Known limits: `rug` is procedural flatweave wool rather than a photographed patterned weave plate; grounding still uses subtle darkened floor strips rather than cast shadows; and rooms share plaster, floorboard, fabric, wood, and hearthstone maps without room-specific patterned tiles or wallpaper. The original paintings and `public/assets/lakeside-space-v1/` remain completely unchanged.
