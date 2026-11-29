@@ -100,6 +100,50 @@
       "source": "plate",
       "bytes": 76694,
       "sha256": "828f918305fa58193e76189fe62bf755f971243ec5113b2e2e89d1c7e19c4df4"
+    },
+    {
+      "slot": "wallpaper-stripe",
+      "file": "wallpaper-stripe.webp",
+      "width": 512,
+      "height": 512,
+      "alpha": false,
+      "seed": 149,
+      "source": "procedural",
+      "bytes": 21124,
+      "sha256": "57182c3b357444ece97bb6333b4114d14df2a86f2274c6a7277e6493bf7e47e7"
+    },
+    {
+      "slot": "wallpaper-botanical",
+      "file": "wallpaper-botanical.webp",
+      "width": 1024,
+      "height": 1024,
+      "alpha": false,
+      "seed": 151,
+      "source": "procedural",
+      "bytes": 98966,
+      "sha256": "60659e5222f6c692046136ddc3bbdd23837313979609ebac74daf8952e5cd63c"
+    },
+    {
+      "slot": "wallpaper-sprig",
+      "file": "wallpaper-sprig.webp",
+      "width": 512,
+      "height": 512,
+      "alpha": false,
+      "seed": 157,
+      "source": "procedural",
+      "bytes": 16430,
+      "sha256": "a1cf5c890f3fdd552928c1e0efa7a35f61b6614f7c4251a70c9d8533124d1ff0"
+    },
+    {
+      "slot": "wallpaper-trellis",
+      "file": "wallpaper-trellis.webp",
+      "width": 512,
+      "height": 512,
+      "alpha": false,
+      "seed": 163,
+      "source": "procedural",
+      "bytes": 47550,
+      "sha256": "fad78b4c201af1dfa00de0d448829a253f9ef79939c1b579eb4447e12f14dd70"
     }
   ]
 }
