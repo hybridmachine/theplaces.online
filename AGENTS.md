@@ -1,0 +1,33 @@
+# AGENTS.md
+
+Shared instructions for AI coding agents working in this repository. For full architecture details, commands, and conventions, also read [CLAUDE.md](CLAUDE.md) and the workspace skills under [.agents/skills/](.agents/skills/).
+
+## Git & GitHub Workflow
+
+- **Always use SSH for `git`:** Keep `origin` on SSH (`git@github.com:hybridmachine/a-view.git`) for `fetch`, `pull`, `push`, and `clone`. Do not switch the git remote to HTTPS.
+- **Branch off `main`** for each feature or fix, and keep `git status` clean before committing (never stage stray captures, temporary databases, or unrelated untracked files).
+- **Squash-merge PRs** after both `Checks/Node 24` and `Checks/Node 26` pass.
+
+## Core Repository Rules
+
+- **Zero runtime dependencies & zero build step:** Node.js ≥ 24, plain ES modules in `public/` and `shared/`, `node:sqlite`, and vendored Three.js in `public/assets/vendor/`. Never add runtime packages to `dependencies`.
+- **Register every new `.js`/`.mjs` file in `package.json`'s `scripts.check` list** so CI syntax-checks it.
+- **Never dirty `data/world.sqlite`:** Always run local dev servers, experiments, and browser validation suites against a throwaway SQLite file via `A_VIEW_DB`.
+- **Spec-first workflow:** Write a design spec in `docs/superpowers/specs/YYYY-MM-DD-<slug>-design.md` and an implementation plan in `docs/superpowers/plans/YYYY-MM-DD-<slug>.md` before implementing features, and append an **As built** section with measured metrics on close-out.
+- **Local CI parity before pushing:**
+  ```sh
+  (for f in scripts/deploy.sh deploy/*.sh; do bash -n "$f" || exit 1; done)
+  shellcheck scripts/deploy.sh deploy/*.sh
+  npm run check
+  npm test
+  ```
+
+## Workspace Skills
+
+Read the relevant skill under `.agents/skills/` before editing its area:
+- `space-and-interior` — 3D yard, cabin interior shell/trim/lighting, furniture recipes, live window views
+- `browser-validation` — Playwright browser suites (`scripts/check-space-browser.mjs`), visual review captures, ABBA speed checks
+- `feature-lifecycle` — spec-driven planning, CI parity, documentation sync, PR hygiene
+- `shared-world-simulation` — shared deterministic simulation, SQLite persistence, SSE streaming
+- `space-art-assets` — offline yard and interior art asset pipelines
+- `deploy-theplaces` — Ubuntu deployment, Caddy, systemd, SQLite WAL backups

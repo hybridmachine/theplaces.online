@@ -6,7 +6,7 @@ import {buildInterior} from '../public/space/interior/index.js';
 import {LAKESIDE_SPACE} from '../shared/lakeside-space.js';
 import {LAKESIDE_DRESSING} from '../shared/lakeside-dressing.js';
 import {viewOpenings} from '../shared/window-views.js';
-import {stubArt} from './space-scene.test.js';
+import {stubArt} from './stub-art.js';
 import {createLightField, interiorDials} from '../shared/interior-light.js';
 
 const openings = viewOpenings(I, LAKESIDE_SPACE, LAKESIDE_DRESSING);
@@ -17,7 +17,7 @@ const world = m => { m.updateMatrixWorld(true); return new THREE.Box3().setFromO
 const box = m => { m.geometry.computeBoundingBox(); return m.geometry.boundingBox; };
 test('the shell builds its named parts with finite geometry inside the blueprint', () => {
   const {scene, dispose} = build();
-  for (const name of ['floors', 'ceilings', 'walls', 'stair', 'frames', ...openings.map(o => `pane-${o.id}`)]) {
+  for (const name of ['floors', 'ceilings', 'walls', 'stair', 'frames', 'trim', ...openings.map(o => `pane-${o.id}`)]) {
     const m = scene.getObjectByName(name); assert.ok(m, name);
     const p = m.geometry.getAttribute('position'); assert.ok(p.count > 0 && [...p.array].every(Number.isFinite), name);
     const b = box(m);   // three: x = a, y = up, z = −d
@@ -158,7 +158,7 @@ test('nothing solid stands in an opening, the doorway or the stair foot', () => 
 });
 
 // ── the painted-in light ──
-const LIT = ['floors', 'ceilings', 'walls', 'stair', 'frames', 'casement', 'door-leaf'];
+const LIT = ['floors', 'ceilings', 'walls', 'stair', 'frames', 'trim', 'casement', 'door-leaf'];
 // A vertex in the interior frame, and its surface's normal there, from three's axes (x = a, y = up, z = −d).
 const vertex = (g, i) => { const p = g.getAttribute('position'), n = g.getAttribute('normal'); return [[p.getX(i), -p.getZ(i), p.getY(i)], [n.getX(i), -n.getZ(i), n.getY(i)]]; };
 const weightsOf = (g, i) => { const l = g.getAttribute('light'), q = g.getAttribute('spill'); return {day: l.getX(i), lamp: l.getY(i), fire: l.getZ(i), room: l.getW(i), spill: q.getX(i), spillRoom: q.getY(i)}; };
