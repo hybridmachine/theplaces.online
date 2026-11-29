@@ -933,7 +933,7 @@ test('SpaceView passes view planes to showFrom: hides rooms whose doors are out 
 test('sceneText includes the furnished clause for study, closet passage and master bedroom only when furnished', () => {
   const snap = {world: {epoch: 0, nest: {stage: 'built'}}};
   for (const [room, phrase] of [
-    ['study', /desk stands at the window and books line the back wall/],
+    ['study', /desk stands at the window; a white cabinet with climbing ivy and moth orchids stands beside bookshelves along the back wall/],
     ['closet passage', /Wardrobes stand along one wall/],
     ['master bedroom', /double bed stands against the back wall, a lamp at each side/],
     ['bathroom', /bathtub stands along one wall, a basin and mirror opposite/],

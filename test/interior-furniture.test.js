@@ -1700,3 +1700,78 @@ test('master double-bed turned posts orient wood grain vertically along post hei
   assert.ok(uSpan > vSpan, `expected vertical u span (${uSpan.toFixed(3)}) > circumferential v span (${vSpan.toFixed(3)})`);
   dispose();
 });
+
+test('study white floor cabinet, climbing wall ivy, and white/light-purple moth orchids build cleanly, stay in bounds, carry light, and isolate failures', () => {
+  const [inside, warnings] = warned(() => { const res = build(); res.buildRest(); return res; });
+  assert.deepEqual(inside.skipped, []);
+  assert.equal(warnings.length, 0);
+  const studySet = inside.furniture.sets.find(s => s.rooms.includes('study'));
+  assert.ok(studySet && studySet.meshes <= 7, `study meshes stays at most 7 (got ${studySet?.meshes})`);
+  const studyRoom = I.rooms.find(r => r.id === 'study');
+  const wallFace = studyRoom.d[1] - I.wall / 2;
+
+  // Floor cabinet: crisp white porcelain carcass with iron bar pulls, sitting flush in its footprint on the floor.
+  const cabBox = inside.pieceBox('study-cabinet');
+  assert.ok(cabBox, 'study-cabinet is drawn');
+  assert.ok(Math.abs(cabBox.z[0]) <= .01 && Math.abs(cabBox.z[1] - KINDS['floor-cabinet'].height) <= .01, `cabinet z ${cabBox.z}`);
+  assert.ok(vertices(inside.scene, 'study-cabinet', 'furniture-porcelain').length > 200, 'cabinet white body on porcelain');
+  assert.ok(vertices(inside.scene, 'study-cabinet', 'furniture-metal').length >= 40, 'cabinet iron bar pulls on metal');
+
+  // Potted ivy: sits on the left of the cabinet top, vines climb well up the back wall clear of plaster and ceiling.
+  const ivyBox = inside.pieceBox('study-ivy');
+  assert.ok(ivyBox, 'study-ivy is drawn');
+  assert.ok(ivyBox.z[1] >= KINDS['floor-cabinet'].height + 1.2, `ivy climbs high up wall: ${ivyBox.z[1]}`);
+  assert.ok(ivyBox.z[1] < I.groundCeiling - .2, `ivy stays below ceiling: ${ivyBox.z[1]}`);
+  assert.ok(ivyBox.d[1] <= wallFace + 1e-4, `ivy stays in front of back wall face: ${ivyBox.d[1]} <= ${wallFace}`);
+  assert.ok(ivyBox.a[0] >= studyRoom.a[0] + I.wall / 2 && ivyBox.a[1] <= studyRoom.a[1] - I.wall / 2, `ivy a within study: ${ivyBox.a}`);
+
+  // Two moth orchids: to the right of the ivy pot on the cabinet top, white vs light-purple petal palettes distinct.
+  const wBox = inside.pieceBox('study-orchid-white'), pBox = inside.pieceBox('study-orchid-purple');
+  assert.ok(wBox && pBox, 'both moth orchids drawn');
+  const ivyPotA = mean(vertices(inside.scene, 'study-ivy', 'furniture-porcelain').map(v => v.a));
+  const wPotA = mean(vertices(inside.scene, 'study-orchid-white', 'furniture-porcelain').map(v => v.a));
+  const pPotA = mean(vertices(inside.scene, 'study-orchid-purple', 'furniture-porcelain').map(v => v.a));
+  assert.ok(wPotA > ivyPotA + .25 && pPotA > wPotA + .2, `left-to-right order ivy (${ivyPotA.toFixed(2)}) < white (${wPotA.toFixed(2)}) < purple (${pPotA.toFixed(2)})`);
+  assert.ok(Math.abs(wBox.z[0] - KINDS['floor-cabinet'].height) <= .01 && Math.abs(pBox.z[0] - KINDS['floor-cabinet'].height) <= .01, 'orchids rest on cabinet top');
+  assert.ok(wBox.z[1] > KINDS['floor-cabinet'].height + .40 && pBox.z[1] > KINDS['floor-cabinet'].height + .45, 'orchid flower spikes arch above pots');
+
+  // Verify petal coloration: white orchid has bright neutral-white bloom vertices; light-purple orchid has lavender/purple blooms (R and B well above G).
+  const wCloth = vertices(inside.scene, 'study-orchid-white', 'furniture-cloth').filter(v => v.z > KINDS['floor-cabinet'].height + .28);
+  const pCloth = vertices(inside.scene, 'study-orchid-purple', 'furniture-cloth').filter(v => v.z > KINDS['floor-cabinet'].height + .28);
+  const whitePetals = wCloth.filter(v => v.colour[0] > .85 && v.colour[1] > .85 && v.colour[2] > .82);
+  const purplePetals = pCloth.filter(v => v.colour[2] > v.colour[1] + .18 && v.colour[0] > v.colour[1] + .10);
+  assert.ok(whitePetals.length >= 60, `white orchid has bright white petals (${whitePetals.length})`);
+  assert.ok(purplePetals.length >= 60, `light purple orchid has lavender/purple petals (${purplePetals.length})`);
+
+  // Every vertex of the cabinet and plants carries non-zero study light weights.
+  const studyIdx = I.rooms.findIndex(r => r.id === 'study');
+  for (const id of ['study-cabinet', 'study-ivy', 'study-orchid-white', 'study-orchid-purple']) {
+    const vs = LIT_MESHES.flatMap(m => vertices(inside.scene, id, m));
+    assert.ok(vs.length > 50, `${id} has lit vertices`);
+    for (const v of vs) {
+      assert.ok(v.light && v.light[0] + v.light[1] + v.light[2] > 0, `${id} vertex lit`);
+      assert.equal(v.light[3], studyIdx, `${id} weighed in study`);
+    }
+  }
+  const studyVerts = studySet.vertices;
+  inside.dispose();
+
+  // Deterministic vertex count over two builds.
+  const second = build(); second.buildRest();
+  assert.equal(second.furniture.sets.find(s => s.rooms.includes('study')).vertices, studyVerts);
+  second.dispose();
+
+  // Failure isolation: a broken floor-cabinet recipe skips the cabinet and all three plants set on it cleanly.
+  const [broken, brokenWarnings] = warned(() => {
+    const res = buildInterior(THREE, {interior: I, art: stubArt(), openings, recipes: {...RECIPES, 'floor-cabinet': () => { throw new Error('cabinet hinge broke'); }}});
+    res.buildRest();
+    return res;
+  });
+  assert.equal(brokenWarnings.length, 1);
+  for (const id of ['study-cabinet', 'study-ivy', 'study-orchid-white', 'study-orchid-purple']) {
+    assert.ok(broken.skipped.includes(id), `${id} skipped with cabinet`);
+    assert.equal(broken.pieceBox(id), null, `${id} not drawn`);
+  }
+  assert.ok(broken.pieceBox('bookshelf-study-2') && broken.pieceBox('desk'), 'rest of study still builds');
+  broken.dispose();
+});
