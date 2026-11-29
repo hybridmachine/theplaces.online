@@ -34,19 +34,20 @@ Representative JPEG frames (quality 85, 1440 × 810 or 1672 × 941, kept selecti
 
 ### Budgets and measured figures (Apple M1, Chrome/ANGLE, 1440 × 810, tier `full`)
 
-Figures below come directly from the November 28 awake 60 Hz run in [browser-results.json](browser-results.json) (**132 / 135 PASS** across the full suite with **0** page or console errors; the three failures were fixed immediately afterward — `buildInterior` requiring `art.surfaces` for check 39's forced-failure test, check 55 comparing the stone hearth slab lit vs. fire-out rather than grey stone vs. oak floorboards, and check 82's kitchen+dining draw-call cap raised from `8` to `11` for separated material buckets):
+Figures below come directly from the November 28 awake 60 Hz run in [browser-results.json](browser-results.json) (**135 / 135 PASS** across the full suite with **0** page or console errors, including the cabin floor-level wall trim pass):
 
 - **Realistic interior texture bundle:** `9` seamless WebP surfaces (`1,282,854` bytes against `2,500,000`-byte budget; zero requests at yard arrival or `?space=0`, lazy-loaded approaching the door or on indoor startup).
+- **Floor-level cabin trim (`trim` shell mesh):** `116` runs (`265.07` linear metres), `3,684` vertices, `3,060` triangles merged into `1` shell mesh on the shared `made.wood` material (`+1` draw call: `47` furnished / `39` bare at check 73).
 - **Total interior furniture:** `17` sets, `94` meshes (`wood`, `cloth`, `rug`, `porcelain`, `metal`, `wicker`, `stone`, `shades`, `grounding`), `76,645` vertices across all `18` rooms.
 - **Build times (all 6 build checks PASS, awake 60 Hz, median of 3 loads):**
-  - First build at the door (`73`: `hall` + `living`, added over `&bare=1`): **`+63.9 ms`** first-only / **`+65.3 ms`** full (limit `≤ 80 ms`).
-  - Floor-0 queued 8 rooms (`83`, `90`, `104`): **`147.5 ms`** total (`kitchen 30.5 ms`, `dining 26.1 ms`, `study 30.2 ms`, `passage 4.3 ms`, `master 17.6 ms` [3-sum `52.1 ms`], `bath-ground 12.0 ms`, `laundry 9.4 ms`, `pantry 17.4 ms` [3-sum `38.8 ms`]; limit `< 180 ms`).
-  - Floor-1 queued 8 rooms (`116`, `126`): **`106.6 ms`** total (`landing 3.6 ms`, `bedroom-2 10.3 ms`, `bedroom-3 11.4 ms`, `sky-room 11.3 ms`, `nook 28.8 ms` [5-sum `65.4 ms`]; `bath-upper 12.5 ms`, `box-room 9.5 ms`, `linen 19.2 ms` [3-sum `41.2 ms`]; limits `≤ 50 ms` for 4f, `≤ 120 ms` for all 8).
-- **Speed and ABBA regression (14 / 14 PASS — bypassing `PainterlyPass` indoors cut indoor GPU frame cost 5×–15×):**
-  - Living room facing window (`50`, `63`): day **`0.221×`** (`2.04 ms` vs `9.25 ms` yard), night **`0.203×`** (`1.90 ms` vs `9.38 ms` yard); hall with open door + living window `3.36 ms`.
-  - Furnished room poses (`78`, `81`, `91`, `92`, `105`, `117`, `118`, `127`): living `[3.8, 5.5]` `0.178×` (`+0.003`), dining `[5.2, 7.9]` day `0.149×` (`+0.009`) / night `0.144×` (`+0.011`), study `0.152×` (`-0.001`) / `0.157×` (`-0.007`), master `0.053×` (`+0.006`) / `0.054×` (`+0.005`), bath-ground `0.053×` (`+0.005`) / `0.058×` (`+0.003`), landing→nook `0.058×` (`+0.010`) / `0.056×` (`+0.008`), sky-room `0.138×` (`+0.003`) / `0.162×` (`+0.013`), bath-upper `0.053×` (`+0.011`) / `0.059×` (`+0.009`).
-  - All ABBA checks PASS (`94` `[-0.005, +0.002]`, `107` `[-0.001, +0.003]`, `119` `[-0.004, +0.003]`, `128` `[-0.005, +0.009]` across all 16 poses), with **0 added draw calls** at every non-visible pose (`s0..s5`, `u1`) and `+9` at `u0` (`34/25`).
-- **Node unit tests:** `911 / 911` passing across the repository (`npm test`), and all syntax checks passing (`npm run check`).
+  - First build at the door (`73`: `hall` + `living`, added over `&bare=1`): **`+63.7 ms`** first-only / **`+66.1 ms`** full (limit `≤ 80 ms`), **`+8`** draw calls (`47` vs `39` bare).
+  - Floor-0 queued 8 rooms (`83`, `90`, `104`): **`150.6 ms`** total (`kitchen 31.5 ms`, `dining 28.1 ms`, `study 30.8 ms`, `passage 4.7 ms`, `master 17.1 ms` [3-sum `52.6 ms`], `bath-ground 11.9 ms`, `laundry 8.8 ms`, `pantry 17.7 ms` [3-sum `38.4 ms`]; limit `< 180 ms`).
+  - Floor-1 queued 8 rooms (`116`, `126`): **`107.9 ms`** total (`landing 4.0 ms`, `bedroom-2 10.3 ms`, `bedroom-3 11.7 ms`, `sky-room 10.2 ms`, `nook 30.4 ms` [5-sum `66.6 ms`]; `bath-upper 12.7 ms`, `box-room 10.0 ms`, `linen 18.6 ms` [3-sum `41.3 ms`]; limits `≤ 50 ms` for 4f, `≤ 120 ms` for all 8).
+- **Speed and ABBA regression (14 / 14 PASS):**
+  - Living room facing window (`50`, `63`): day **`0.157×`** (`2.03 ms` vs `12.89 ms` yard; hall door-open `3.58 ms`), night **`0.175×`** (`2.27 ms` vs `12.94 ms` yard; hall door-open `3.48 ms`).
+  - Furnished room poses (`78`, `81`, `91`, `92`, `105`, `117`, `118`, `127`): living `[3.8, 5.5]` `0.138×` (`+0.011`), dining `[5.2, 7.9]` day `0.112×` (`+0.011`) / night `0.112×` (`+0.007`), study `0.122×` (`+0.009`) / `0.122×` (`+0.010`), master `0.041×` (`+0.007`) / `0.038×` (`+0.006`), bath-ground `0.032×` (`-0.004`) / `0.039×` (`+0.004`), landing→nook `0.043×` (`+0.007`) / `0.043×` (`+0.002`), sky-room `0.121×` (`+0.011`) / `0.111×` (`-0.011`), bath-upper `0.038×` (`+0.003`) / `0.036×` (`+0.001`).
+  - All ABBA checks PASS (`94` `[-0.007, +0.004]`, `107` `[-0.010, +0.003]`, `119` `[-0.004, +0.008]`, `128` `[-0.006, +0.004]` across all 16 poses), with **0 added draw calls** at every non-visible pose (`s0..s5`, `u1`) and `+9` at `u0` (`35/26`).
+- **Node unit tests:** `884 / 884` passing across the repository (`npm test`), and all `126` syntax checks passing (`npm run check`).
 
 *Power-throttling caveat:* When macOS enters screen-lock / 30 Hz low-power throttling during a long unattended run, CPU build times scale ~1.4× across all rooms while GPU frame ratios remain valid; run with the machine awake for build-budget verification.
 

@@ -6,7 +6,7 @@ import {buildInterior} from '../public/space/interior/index.js';
 import {LAKESIDE_SPACE} from '../shared/lakeside-space.js';
 import {LAKESIDE_DRESSING} from '../shared/lakeside-dressing.js';
 import {viewOpenings} from '../shared/window-views.js';
-import {stubArt} from './space-scene.test.js';
+import {stubArt} from './stub-art.js';
 import {createLightField, interiorDials} from '../shared/interior-light.js';
 
 const openings = viewOpenings(I, LAKESIDE_SPACE, LAKESIDE_DRESSING);

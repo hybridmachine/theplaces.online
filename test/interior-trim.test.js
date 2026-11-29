@@ -7,11 +7,12 @@ import {LAKESIDE_DRESSING} from '../shared/lakeside-dressing.js';
 import {viewOpenings} from '../shared/window-views.js';
 import {bareInterior, footprint} from '../shared/furniture.js';
 import {buildInterior} from '../public/space/interior/index.js';
+import {RECIPES} from '../public/space/interior/furniture.js';
 import {TRIM, trimRuns} from '../public/space/interior/trim.js';
-import {stubArt} from './space-scene.test.js';
+import {stubArt} from './stub-art.js';
 
 const openings = viewOpenings(I, LAKESIDE_SPACE, LAKESIDE_DRESSING);
-const build = (interior = I) => buildInterior(THREE, {interior, art: stubArt(), openings});
+const build = (interior = I, extra = {}) => buildInterior(THREE, {interior, art: stubArt(), openings, ...extra});
 const near = (a, b, eps = 1e-6) => Math.abs(a - b) < eps;
 const overlaps = (a0, a1, b0, b1) => a0 < b1 - 1e-6 && b0 < a1 - 1e-6;
 
@@ -172,5 +173,37 @@ test('built trim mesh carries lit wood geometry within storey bounds, clears eve
   built.fallBack();
   assert.ok(trim.material.isMeshLambertMaterial, 'fallBack switches trim to Lambert');
   assert.equal(trim.material, frames.material, 'fallBack keeps trim sharing flat.wood with frames');
+  dispose();
+});
+
+test('skipped corner showers restore the bathroom baseboard across both shower walls', () => {
+  const warn = console.warn;
+  console.warn = () => {};
+  let built;
+  try {
+    built = build(I, {recipes: {...RECIPES, shower() { throw new Error('broken shower'); }}});
+    built.buildRest();
+  } finally {
+    console.warn = warn;
+  }
+  const {scene, skipped, dispose} = built;
+  assert.ok(skipped.includes('shower') && skipped.includes('bath-upper-shower'), `both showers skipped: ${skipped}`);
+
+  const trim = scene.getObjectByName('trim');
+  const ray = new THREE.Raycaster();
+  const hits = (from, to) => {
+    const a = new THREE.Vector3(from[0], from[2], -from[1]), b = new THREE.Vector3(to[0], to[2], -to[1]);
+    ray.set(a, b.clone().sub(a).normalize()); ray.far = a.distanceTo(b);
+    return ray.intersectObject(trim).length;
+  };
+  const savedSide = trim.material.side;
+  trim.material.side = THREE.DoubleSide;
+  // Ground-floor bathroom east wall at d = 4.5 and front wall at a = 17.5, 5 cm above floor
+  assert.ok(hits([17.2, 4.5, .05], [18.1, 4.5, .05]) > 0, 'bath-ground east wall trim restored behind skipped shower');
+  assert.ok(hits([17.5, 4.8, .05], [17.5, 3.9, .05]) > 0, 'bath-ground front wall trim restored behind skipped shower');
+  // Upstairs bathroom east wall at d = 7.5 and front wall at a = 14.5, 5 cm above floor 1
+  assert.ok(hits([14.2, 7.5, 3.05], [15.1, 7.5, 3.05]) > 0, 'bath-upper east wall trim restored behind skipped shower');
+  assert.ok(hits([14.5, 7.8, 3.05], [14.5, 6.9, 3.05]) > 0, 'bath-upper front wall trim restored behind skipped shower');
+  trim.material.side = savedSide;
   dispose();
 });

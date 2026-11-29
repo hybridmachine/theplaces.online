@@ -8,12 +8,9 @@ import {V, cardBatch, mergeGeometries, sheet, toThree, tube} from '../public/spa
 import {buildScene} from '../public/space/scene/index.js';
 import {GARDEN_DAY, buildGarden} from '../public/space/scene/garden.js';
 import {gardenState} from '../shared/garden-life.js';
+import {stubArt} from './stub-art.js';
 
-// Textures without images: enough to build and inspect geometry in Node.
-export function stubArt() {
-  const t = () => new THREE.Texture();
-  return {surfaces: Object.fromEntries(Object.keys(SPACE_ART.surfaces).map(k => [k, t()])), panels: {door: t(), window: t(), windowLit: t()}, cards: t(), dispose() {}};
-}
+export {stubArt};
 test('toThree maps east, north, up to three', () => { assert.deepEqual(toThree([1, 2, 3]), [1, 3, -2]); });
 test('the scene builds its named parts with finite geometry and disposes them', () => {
   const scene = buildScene(THREE, {space: S, dressing: D, art: stubArt()});

@@ -36,14 +36,19 @@ function subtractCuts(lo, hi, loEnd, hiEnd, cuts) {
 
 // Pure layout solver (no three.js): returns every floor-level trim run across all rooms of the blueprint,
 // each as {room, floor, axis, wallOff, outwardSign, lo, hi, loEnd, hiEnd}.
-export function trimRuns(I) {
+// `skipIds` (optional iterable/Set of furniture ids) omits cutouts for pieces that failed to build.
+export function trimRuns(I, {skipIds} = {}) {
   const half = I.wall / 2, runs = [];
   const stair = I.stair ?? null, fp = I.fireplace ?? null;
   const stairRoom0 = stair ? roomAt(I, 0, [stair.a[0] - .05, (stair.d[0] + stair.d[1]) / 2]) : null;
   const wellRoom1 = stair ? roomAt(I, 1, [stair.a[0] - .05, (stair.d[0] + stair.d[1]) / 2]) : null;
   const hearthRoom0 = fp?.breast ? roomAt(I, 0, [fp.a + half + .05, fp.d]) : null;
   const upperBreastRoom1 = fp?.upper ? roomAt(I, 1, [fp.a + half + .05, fp.d]) : null;
-  const showers = (I.furniture || []).filter(e => e && e.kind === 'shower').map(e => ({room: e.room, f: footprint(e)})).filter(s => s.f);
+  const skip = skipIds ? (skipIds instanceof Set ? skipIds : new Set(skipIds)) : null;
+  const showers = (I.furniture || [])
+    .filter(e => e && e.kind === 'shower' && !(skip && skip.has(e.id)))
+    .map(e => ({room: e.room, f: footprint(e)}))
+    .filter(s => s.f);
 
   const push = (room, floor, axis, wallOff, outwardSign, lo, hi, loEnd, hiEnd) => {
     if (hi - lo > NEAR) runs.push({room, floor, axis, wallOff, outwardSign, lo, hi, loEnd, hiEnd});
@@ -128,12 +133,12 @@ const onWall = (axis, wallOff, outwardSign, out, x, z) =>
   axis === 'a' ? [wallOff + outwardSign * out, x, z] : [x, wallOff + outwardSign * out, z];
 
 // Build floor-level trim sheets for the cabin shell, ready to merge into one mesh on `made.wood`.
-export function buildTrim(THREE, {interior: I, face, into, roomOf, colour, tile}) {
+export function buildTrim(THREE, {interior: I, face, into, roomOf, colour, tile, skipIds}) {
   const {height: H, depth: D, chamfer: CH} = TRIM;
   const bodyH = H - CH, bevelLen = Math.hypot(D, CH), rise = I.floorRise;
   const parts = [];
 
-  for (const run of trimRuns(I)) {
+  for (const run of trimRuns(I, {skipIds})) {
     const {room, floor, axis, wallOff, outwardSign, lo: wallLo, hi: wallHi, loEnd, hiEnd} = run;
     const frontLo = wallLo + (loEnd === 'in' ? D : loEnd === 'out' ? -D : 0);
     const frontHi = wallHi + (hiEnd === 'in' ? -D : hiEnd === 'out' ? D : 0);

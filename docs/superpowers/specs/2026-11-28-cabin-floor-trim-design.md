@@ -134,20 +134,19 @@ Export a pure, Three.js-free `trimRuns(I)` function from `public/space/interior/
 
 ## As built
 
-Implemented on November 28, 2026 across [trim.js](../../../public/space/interior/trim.js), [index.js](../../../public/space/interior/index.js), [package.json](../../../package.json), [interior-trim.test.js](../../../test/interior-trim.test.js), and [interior-scene.test.js](../../../test/interior-scene.test.js).
+Implemented on November 28, 2026 across [trim.js](../../../public/space/interior/trim.js), [index.js](../../../public/space/interior/index.js), [package.json](../../../package.json), [stub-art.js](../../../test/stub-art.js), [interior-trim.test.js](../../../test/interior-trim.test.js), and [interior-scene.test.js](../../../test/interior-scene.test.js).
 
-- **Measured geometry:** **`116` trim runs** totalling **`265.07` linear metres** across all 18 rooms (floors 0 and 1), merged into **1 shell mesh (`trim`)** on the shared `made.wood` material (**`3,684` vertices**, **`3,060` triangles**, `+1` draw call, `0` new textures, `0` new shader programs, `0` Three.js lights).
+- **Measured geometry:** **`116` trim runs** totalling **`265.07` linear metres** across all 18 rooms (floors 0 and 1), merged into **1 shell mesh (`trim`)** on the shared `made.wood` material (**`3,684` vertices**, **`3,060` triangles**, `+1` draw call: `47` furnished / `39` bare at check 73, `0` new textures, `0` new shader programs, `0` Three.js lights). If either corner shower fails to build (or furniture fails outright), `syncTrim()` automatically restores the mitered baseboard across the skipped shower's walls.
 - **Local CI parity:**
   - Shell script syntax checks (`bash -n scripts/deploy.sh deploy/*.sh`): PASS
   - `scripts.check` syntax verification: **`126 / 126`** JS/MJS files PASS (including `public/space/interior/trim.js`)
-  - Unit tests (`node --test test/*.test.js`): **`951 / 951`** PASS (`6` new trim tests in `test/interior-trim.test.js` covering all 18 rooms, opening/door/stair/fireplace/shower cutouts, 1-to-1 inside/outside corner miter pairing, bare-blueprint mode, doorway raycast clearance at `z = 0.05`, lighting attributes, and `inside.fallBack()`).
-- **Chromium browser validation (`scripts/check-space-browser.mjs`, Apple M1, Chrome/ANGLE, 1440 × 810, tier `full`, awake via `caffeinate -di`):**
-  - **`134 / 135` PASS** with **`0`** page or console errors.
-  - Living room facing window (`50`, `63`): day **`0.186×`** (`1.93 ms` vs `10.36 ms` yard; hall door-open `3.02 ms`), night **`0.221×`** (`2.10 ms` vs `9.51 ms` yard; hall door-open `3.64 ms`).
-  - First build at door (`73`): **`+64.1 ms`** first-only / **`+67.0 ms`** full (limit `≤ 80 ms`), **`+8`** draw calls (`47` vs `39` bare; `+0` extra for all rooms).
-  - Queued build totals (`126`): floor-0 8 rooms **`144.4 ms`** (`< 180 ms`), floor-1 8 rooms **`109.7 ms`** (`≤ 120 ms`; `4f` 3 rooms `41.2 ms` vs `≤ 50 ms`).
-  - Final ABBA check (`128`, 16 poses): PASS (`-0.001` to `+0.010` on `s0..s5` & `u1` with `0` added draw calls; `u0` `+0.008` / `+0.006` with `+9` calls `35/26`).
-  - One transient GPU-jitter miss (`119`, `&furnish=4e` vs `&furnish=4d`): `s1-night` measured `+0.014` against the `+0.010` cap (~`0.04 ms` jitter, `52/52` draw calls; the same `s1-night` pose passed at `+0.003` in check `128`).
+  - Unit tests (`node --test test/*.test.js`): **`884 / 884`** PASS (`7` focused trim tests in `test/interior-trim.test.js` via `test/stub-art.js` covering all 18 rooms, opening/door/stair/fireplace/shower cutouts, 1-to-1 inside/outside corner miter pairing, bare-blueprint mode, doorway raycast clearance at `z = 0.05`, lighting attributes, `inside.fallBack()`, and skipped-shower baseboard restoration).
+- **Chromium browser validation (`scripts/check-space-browser.mjs`, Apple M1, Chrome/ANGLE, 1440 × 810, tier `full`, awake via `caffeinate -di`, raw results committed in [browser-results.json](../../interior-validation/browser-results.json)):**
+  - **`135 / 135` PASS** (`104 / 104` interior checks, `31 / 31` yard checks) with **`0`** page or console errors.
+  - Living room facing window (`50`, `63`): day **`0.157×`** (`2.03 ms` vs `12.89 ms` yard; hall door-open `3.58 ms`), night **`0.175×`** (`2.27 ms` vs `12.94 ms` yard; hall door-open `3.48 ms`).
+  - First build at door (`73`): **`+63.7 ms`** first-only / **`+66.1 ms`** full (limit `≤ 80 ms`), **`+8`** draw calls (`47` vs `39` bare; `+0` extra for all rooms).
+  - Queued build totals (`126`): floor-0 8 rooms **`150.6 ms`** (`< 180 ms`), floor-1 8 rooms **`107.9 ms`** (`≤ 120 ms`; `4f` 3 rooms `41.3 ms` vs `≤ 50 ms`).
+  - All ABBA checks PASS (`94` `[-0.007, +0.004]`, `107` `[-0.010, +0.003]`, `119` `[-0.004, +0.008]` with `s1-night = +0.002`, `128` `[-0.006, +0.004]` across all 16 poses, `0` added draw calls on `s0..s5` & `u1`, `+9` at `u0` `35/26`).
 - **Visual inspection:** Verified fresh captures across `hall` (front door jambs, boot bench, umbrella stand, plastered stair enclosure, newel post), `living` (stone fireplace abutment, window seat, bookshelf, doorways, and `inside.fallBack()`), `bath-ground` & `bath-upper` (clean termination flush against both white porcelain corner shower trays and continuous trim behind claw-foot tub), `bedroom-2` (inside and outside 45° miters wrapping the plastered upper chimney breast), `landing` (termination against wooden landing rail and miter behind window seat), and `pantry` (zero poke-through behind `16 mm` pantry-shelf back board).
 
 ### Honest limits
