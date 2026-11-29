@@ -10,6 +10,7 @@ import {createInteriorLight} from './light.js';
 import {buildFireplace} from './fireplace.js';
 import {buildFittings} from './fittings.js';
 import {buildFurniture} from './furniture.js';
+import {buildTrim} from './trim.js';
 
 // The cabin's interior as a plain shell, its own scene: plastered walls with their openings, board floors, plaster ceilings
 // (flat downstairs, following the roof's two slopes upstairs), the stair in its shut-off box, and flat glass in every window
@@ -363,7 +364,8 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   const glass = new THREE.MeshBasicMaterial({color: new THREE.Color().setRGB(...FIRST_SKY, THREE.SRGBColorSpace)});
   const scene = new THREE.Scene(); scene.name = 'interior';
   const mesh = (name, list, material) => { const m = new THREE.Mesh(merged(list), material); m.name = name; scene.add(m); return m; };
-  mesh('floors', floors, made.floorboards); mesh('ceilings', ceilings, made.plaster); mesh('walls', walls, made.plaster); mesh('stair', stair, made.wood); mesh('frames', joinery, made.wood);
+  const trim = buildTrim(THREE, {interior: I, face, into, roomOf, colour: dark, tile: woodTile});
+  mesh('floors', floors, made.floorboards); mesh('ceilings', ceilings, made.plaster); mesh('walls', walls, made.plaster); mesh('stair', stair, made.wood); mesh('frames', joinery, made.wood); mesh('trim', trim, made.wood);
   // A leaf is built in place and moved to its hinge, so its mesh turns about the hinge when rotated about the vertical.
   const hung = (name, list, [a, d, z], material = made.woodLeaf) => {
     const m = mesh(name, list, material), p = [a, z, -d];
@@ -502,7 +504,7 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   };
   const clamp01 = x => Math.min(1, Math.max(0, x));
   // Which of the flat light's materials each of the shell's lit meshes takes when the lit surfaces are given up.
-  const FLAT = {floors: 'floorboards', stair: 'wood', frames: 'wood', ceilings: 'plaster', walls: 'plaster', casement: 'casement', 'door-leaf': 'woodLeaf'};
+  const FLAT = {floors: 'floorboards', stair: 'wood', frames: 'wood', trim: 'wood', ceilings: 'plaster', walls: 'plaster', casement: 'casement', 'door-leaf': 'woodLeaf'};
   // Where the overlay's lit parts lie from `camera` against the live panes' rectangles (`views`, each with its `rect` [u0, v0, u1, v1]
   // on screen, 0–1 from the bottom left): 0 when none is in sight, 1 when some is but over no live pane, 2 when some lies over one.
   // Each part is taken as the box about its bounding sphere, on screen (a sphere about the eye or behind it counts as over every pane).
