@@ -43,6 +43,9 @@ test('every room in LAKESIDE_INTERIOR has a valid frozen wall finish and unknown
   }
   assert.deepEqual([...usedSlots].sort(), [...WALLPAPER_SLOTS].sort(), 'every wallpaper slot is used by at least one room');
   assert.equal(wallFinishOf('no-such-room'), DEFAULT_WALL_FINISH);
+  assert.equal(wallFinishOf('constructor'), DEFAULT_WALL_FINISH);
+  assert.equal(wallFinishOf('toString'), DEFAULT_WALL_FINISH);
+  assert.equal(wallFinishOf('__proto__'), DEFAULT_WALL_FINISH);
   assert.equal(wallFinishOf(null), DEFAULT_WALL_FINISH);
 });
 
@@ -71,36 +74,75 @@ test('with interiorArt, all four wallpaper meshes build with matte shared shader
     assert.equal(light.count, pos.count);
     assert.equal(spill.count, pos.count);
     const tile = INTERIOR_ART.surfaces[slot].metres;
+    const [sa0, sa1] = I.stair.a, [sd0, sd1] = I.stair.d;
     for (let i = 0; i < pos.count; i++) {
       assert.notEqual(light.getW(i), -1, `${name} vertex ${i} has valid room index`);
       const v = vertexAt(g, i);
-      // Every wallpaper face is planar world-anchored: v = z / tile and u = (a or d) / tile with zero sloped-roof shear.
+      // Every wallpaper face is plumb-vertical world-anchored in height: v = z / tile with zero sloped-roof shear.
       assert.ok(Math.abs(v.uv[1] - v.p[2] / tile) < 1e-4, `${name} v=${v.uv[1]} vs z/tile=${v.p[2] / tile}`);
-      const along = Math.abs(v.n[0]) > .5 ? v.p[1] : v.p[0];
-      assert.ok(Math.abs(v.uv[0] - along / tile) < 1e-4, `${name} u=${v.uv[0]} vs along/tile=${along / tile} at p=${v.p}`);
+      // Room walls use u = (a or d) / tile; the hall stair back wall and stairwell front band carry U around their fold corners.
+      const onStairBack = slot === 'wallpaper-stripe' && Math.abs(v.n[1] - 1) < 1e-4 && Math.abs(v.p[1] - sd1) < 1e-4 && v.p[0] >= sa0 - 1e-4 && v.p[0] <= sa1 + 1e-4 && v.p[2] <= I.groundCeiling + 1e-4;
+      const onWellFront = slot === 'wallpaper-stripe' && Math.abs(v.n[1] - 1) < 1e-4 && Math.abs(v.p[1] - sd0) < 1e-4 && v.p[0] >= sa0 - 1e-4 && v.p[0] <= sa1 + 1e-4 && v.p[2] >= I.groundCeiling - 1e-4 && v.p[2] <= I.floorRise + 1e-4;
+      const wantU = onStairBack ? (sd1 + (v.p[0] - sa0)) / tile
+        : onWellFront ? (sd0 + (v.p[0] - sa0)) / tile
+        : (Math.abs(v.n[0]) > .5 ? v.p[1] : v.p[0]) / tile;
+      assert.ok(Math.abs(v.uv[0] - wantU) < 1e-4, `${name} u=${v.uv[0]} vs wantU=${wantU} at p=${v.p}`);
     }
   }
 
-  // Bedroom 2's upper chimney breast wears bedroom-2's trellis wallpaper with matching planar UVs.
+  // Coincident vertices at projection corners agree in U modulo 1 tile and in V so diagonal rails and stripes never break at folds.
+  const mod1 = x => ((x % 1) + 1) % 1;
+  const uDist = (a, b) => { const d = Math.abs(mod1(a) - mod1(b)); return Math.min(d, 1 - d); };
+  const vertsOf = m => Array.from({length: m.geometry.getAttribute('position').count}, (_, i) => vertexAt(m.geometry, i));
+  const checkCorner = (label, listA, listB, a, d) => {
+    const pick = list => list.filter(v => Math.abs(v.p[0] - a) < 1e-4 && Math.abs(v.p[1] - d) < 1e-4);
+    const as = pick(listA), bs = pick(listB);
+    assert.ok(as.length > 0 && bs.length > 0, `${label} matched vertices (${as.length}, ${bs.length})`);
+    for (const va of as) {
+      const vb = bs.find(x => Math.abs(x.p[2] - va.p[2]) < 1e-4);
+      if (!vb) continue;
+      assert.ok(uDist(va.uv[0], vb.uv[0]) < 1e-4, `${label} U mismatch at z=${va.p[2]}: ${va.uv[0]} vs ${vb.uv[0]}`);
+      assert.ok(Math.abs(va.uv[1] - vb.uv[1]) < 1e-4, `${label} V mismatch at z=${va.p[2]}: ${va.uv[1]} vs ${vb.uv[1]}`);
+    }
+  };
+
+  // Bedroom 2's upper chimney breast wears bedroom-2's trellis wallpaper aligned around all four corners.
   const breastUpper = scene.getObjectByName('breast-upper');
   assert.ok(breastUpper);
   assert.equal(breastUpper.material.map, interiorArt.surfaces['wallpaper-trellis']);
   const uTile = INTERIOR_ART.surfaces['wallpaper-trellis'].metres;
-  for (let i = 0; i < breastUpper.geometry.getAttribute('position').count; i++) {
-    const v = vertexAt(breastUpper.geometry, i);
-    assert.ok(Math.abs(v.uv[1] - v.p[2] / uTile) < 1e-4, `breast-upper v at ${v.p}`);
-  }
+  const breastVerts = vertsOf(breastUpper);
+  for (const v of breastVerts) assert.ok(Math.abs(v.uv[1] - v.p[2] / uTile) < 1e-4, `breast-upper v at ${v.p}`);
+  const breastFront = breastVerts.filter(v => v.n[0] > .9);
+  const breastSouth = breastVerts.filter(v => v.n[1] < -.9);
+  const breastNorth = breastVerts.filter(v => v.n[1] > .9);
+  const trellisVerts = vertsOf(scene.getObjectByName('walls-trellis'));
+  const half = I.wall / 2, {fireplace: fp} = I, u0 = fp.d - fp.upper.width / 2, u1 = fp.d + fp.upper.width / 2;
+  checkCorner('breast south outside fold', breastFront, breastSouth, fp.upper.depth, u0);
+  checkCorner('breast north outside fold', breastFront, breastNorth, fp.upper.depth, u1);
+  // Inside gable junctions sit at a = half (inside the breast return quad) and d = u0/u1 (inside the gable wall span):
+  // verify linearly interpolated U on both surfaces agrees modulo 1 tile at the exact junction line.
+  const interpU = (verts, axisIdx, coord) => {
+    const lo = verts.reduce((b, v) => v.p[axisIdx] <= coord + 1e-6 && (!b || v.p[axisIdx] > b.p[axisIdx]) ? v : b, null);
+    const hi = verts.reduce((b, v) => v.p[axisIdx] >= coord - 1e-6 && (!b || v.p[axisIdx] < b.p[axisIdx]) ? v : b, null);
+    assert.ok(lo && hi, `bracket ${coord} on axis ${axisIdx}`);
+    const span = hi.p[axisIdx] - lo.p[axisIdx];
+    const t = span > 1e-6 ? (coord - lo.p[axisIdx]) / span : 0;
+    return lo.uv[0] + (hi.uv[0] - lo.uv[0]) * t;
+  };
+  const gableVerts = trellisVerts.filter(v => Math.abs(v.p[0] - half) < 1e-4 && v.n[0] > .9);
+  assert.ok(uDist(interpU(gableVerts, 1, u0), interpU(breastSouth, 0, half)) < 1e-4, 'breast south inside gable junction U');
+  assert.ok(uDist(interpU(gableVerts, 1, u1), interpU(breastNorth, 0, half)) < 1e-4, 'breast north inside gable junction U');
 
-  // Hall's stair plastered side lives on walls-stripe with level tread rows.
-  const stripe = scene.getObjectByName('walls-stripe').geometry;
-  let stairVerts = 0;
-  for (let i = 0; i < stripe.getAttribute('position').count; i++) {
-    const v = vertexAt(stripe, i);
-    if (Math.abs(v.p[0] - I.stair.a[0]) < 1e-5 && v.n[0] < -.9 && v.p[1] >= I.stair.d[0] - 1e-5 && v.p[1] <= I.stair.d[1] + 1e-5 && v.p[2] <= I.groundCeiling + 1e-5) {
-      stairVerts++;
-    }
-  }
-  assert.ok(stairVerts > 60, `expected hall stair side on walls-stripe, got ${stairVerts}`);
+  // Hall's stair plastered side lives on walls-stripe with level tread rows and continuous U across its fold corner.
+  const stripeVerts = vertsOf(scene.getObjectByName('walls-stripe'));
+  const stairSide = stripeVerts.filter(v => Math.abs(v.p[0] - I.stair.a[0]) < 1e-5 && v.n[0] < -.9 && v.p[1] >= I.stair.d[0] - 1e-5 && v.p[1] <= I.stair.d[1] + 1e-5 && v.p[2] <= I.groundCeiling + 1e-5);
+  const stairBack = stripeVerts.filter(v => Math.abs(v.p[1] - I.stair.d[1]) < 1e-5 && v.n[1] > .9 && v.p[0] >= I.stair.a[0] - 1e-5 && v.p[0] <= I.stair.a[1] + 1e-5 && v.p[2] <= I.groundCeiling + 1e-5);
+  assert.ok(stairSide.length > 60, `expected hall stair side on walls-stripe, got ${stairSide.length}`);
+  checkCorner('stair outside fold', stairSide, stairBack, I.stair.a[0], I.stair.d[1]);
+  const wellSide = stripeVerts.filter(v => Math.abs(v.p[0] - I.stair.a[0]) < 1e-5 && v.n[0] > .9 && v.p[2] >= I.groundCeiling - 1e-5 && v.p[2] <= I.floorRise + 1e-5);
+  const wellFront = stripeVerts.filter(v => Math.abs(v.p[1] - I.stair.d[0]) < 1e-5 && v.n[1] > .9 && v.p[2] >= I.groundCeiling - 1e-5 && v.p[2] <= I.floorRise + 1e-5);
+  checkCorner('stairwell front corner', wellSide, wellFront, I.stair.a[0], I.stair.d[0]);
   dispose();
 });
 

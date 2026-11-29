@@ -422,12 +422,12 @@ export function paintWallpaperTrellis(size, seed) {
   const inkSoft = '#8ca2b4';
   const inkSage = '#8b9d86';
 
+  // Pass 1: Draw all wrapped diagonal lattice ribbons, rails, and center stitch before stamping any rosettes
+  // so no later wrap iteration can overdraw rails on top of corner rosettes.
   drawWrapped(g, size, () => {
-    // Diagonal lattice ribbons (3×3 exact periodic grid: diagonals of slope ±1).
     g.lineCap = 'butt';
     for (let k = -cells; k <= cells * 2; k++) {
       const x0 = k * step;
-      // Double-line outer trellis edges + delicate central stitched dash line.
       for (const dir of [1, -1]) {
         const x1 = x0 + dir * size;
         // Soft tinted ribbon backing
@@ -456,46 +456,45 @@ export function paintWallpaperTrellis(size, seed) {
         g.restore();
       }
     }
+  });
 
-    // Intersection rosettes (at (i, j) and (i + 0.5, j + 0.5)) and centered diamond medallions.
-    const drawRosette = (cx, cy) => {
-      g.save();
-      g.translate(cx, cy);
-      // Warm ground halo cleans up line crossings
-      g.beginPath(); g.arc(0, 0, 11.5 * s, 0, TAU);
-      g.fillStyle = '#ebe5d8'; g.fill();
-      g.fillStyle = '#688296';
-      for (let a = 0; a < 4; a++) {
-        const ang = a * Math.PI / 2 + Math.PI / 4;
-        g.beginPath();
-        g.ellipse(Math.cos(ang) * 5.8 * s, Math.sin(ang) * 5.8 * s, 5.6 * s, 3.6 * s, ang, 0, TAU);
-        g.fill();
-      }
-      g.beginPath(); g.arc(0, 0, 2.7 * s, 0, TAU);
-      g.fillStyle = '#ebe5d8'; g.fill();
-      g.restore();
-    };
+  // Pass 2: Stamp all wrapped intersection rosettes (with warm ground halos) and centered diamond medallions on top.
+  const drawRosette = (cx, cy) => {
+    g.save();
+    g.translate(cx, cy);
+    g.beginPath(); g.arc(0, 0, 11.5 * s, 0, TAU);
+    g.fillStyle = '#ebe5d8'; g.fill();
+    g.fillStyle = '#688296';
+    for (let a = 0; a < 4; a++) {
+      const ang = a * Math.PI / 2 + Math.PI / 4;
+      g.beginPath();
+      g.ellipse(Math.cos(ang) * 5.8 * s, Math.sin(ang) * 5.8 * s, 5.6 * s, 3.6 * s, ang, 0, TAU);
+      g.fill();
+    }
+    g.beginPath(); g.arc(0, 0, 2.7 * s, 0, TAU);
+    g.fillStyle = '#ebe5d8'; g.fill();
+    g.restore();
+  };
 
-    const drawMedallion = (cx, cy) => {
-      g.save();
-      g.translate(cx, cy);
-      // Four slender cardinal block-print petals
-      for (let a = 0; a < 4; a++) {
-        const ang = a * Math.PI / 2;
-        drawWillowLeaf(g, Math.cos(ang) * 3.5 * s, Math.sin(ang) * 3.5 * s, ang, 20 * s, 5.4 * s, inkSoft, '#dce2e6');
-      }
-      // Four smaller diagonal sage leaves
-      for (let a = 0; a < 4; a++) {
-        const ang = a * Math.PI / 2 + Math.PI / 4;
-        drawWillowLeaf(g, Math.cos(ang) * 4 * s, Math.sin(ang) * 4 * s, ang, 13 * s, 3.6 * s, inkSage, null);
-      }
-      g.beginPath(); g.arc(0, 0, 4.4 * s, 0, TAU);
-      g.fillStyle = inkBlue; g.fill();
-      g.beginPath(); g.arc(0, 0, 1.9 * s, 0, TAU);
-      g.fillStyle = '#ebe5d8'; g.fill();
-      g.restore();
-    };
+  const drawMedallion = (cx, cy) => {
+    g.save();
+    g.translate(cx, cy);
+    for (let a = 0; a < 4; a++) {
+      const ang = a * Math.PI / 2;
+      drawWillowLeaf(g, Math.cos(ang) * 3.5 * s, Math.sin(ang) * 3.5 * s, ang, 20 * s, 5.4 * s, inkSoft, '#dce2e6');
+    }
+    for (let a = 0; a < 4; a++) {
+      const ang = a * Math.PI / 2 + Math.PI / 4;
+      drawWillowLeaf(g, Math.cos(ang) * 4 * s, Math.sin(ang) * 4 * s, ang, 13 * s, 3.6 * s, inkSage, null);
+    }
+    g.beginPath(); g.arc(0, 0, 4.4 * s, 0, TAU);
+    g.fillStyle = inkBlue; g.fill();
+    g.beginPath(); g.arc(0, 0, 1.9 * s, 0, TAU);
+    g.fillStyle = '#ebe5d8'; g.fill();
+    g.restore();
+  };
 
+  drawWrapped(g, size, () => {
     for (let j = 0; j < cells; j++) {
       for (let i = 0; i < cells; i++) {
         drawRosette(i * step, j * step);

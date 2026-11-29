@@ -71,5 +71,5 @@ export const WALL_FINISHES = deep({
 });
 
 export function wallFinishOf(roomId) {
-  return (roomId && WALL_FINISHES[roomId]) || DEFAULT_WALL_FINISH;
+  return (typeof roomId === 'string' && Object.hasOwn(WALL_FINISHES, roomId)) ? WALL_FINISHES[roomId] : DEFAULT_WALL_FINISH;
 }

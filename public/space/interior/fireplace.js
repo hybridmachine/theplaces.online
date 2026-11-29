@@ -72,16 +72,18 @@ export function buildFireplace(THREE, {interior: I, art, interiorArt = null, lig
   const zTop = fp.mantel, zBottom = fp.mantel - MANTEL.thick, timber = tints.wood ?? tints.boards, mantelTile = real ? WOOD_TILE : stoneTile;
   flatZ(mantel, zTop, [ma0, ma1], [m0, m1], 1, timber, mantelTile); flatZ(mantel, zBottom, [ma0, ma1], [m0, m1], -1, timber, mantelTile);
   wallA(mantel, ma1, [m0, m1], [zBottom, zTop], 1, timber, mantelTile); wallD(mantel, m0, [ma0, ma1], [zBottom, zTop], -1, timber, mantelTile); wallD(mantel, m1, [ma0, ma1], [zBottom, zTop], 1, timber, mantelTile);
-  // The upper breast, matched to bedroom 2's wall finish from floor to sloping ceiling with plumb-vertical planar UVs.
+  // The upper breast, matched to bedroom 2's wall finish from floor to sloping ceiling with corner-continuous planar UVs:
+  // gable wall at a = half uses u = d / tile; carrying (a - half) onto both returns and the front face aligns U at all four corners.
   const upper = [], {upper: up} = fp, [u0, u1] = [fp.d - up.width / 2, fp.d + up.width / 2], floor = I.floorRise, roof = d => floor + ceilingHeight(I, 1, d);
+  const half = I.wall / 2, project = up.depth - half;
   const upperTile = upperWall?.tile ?? (real ? PLASTER_TILE : 1.6);
   const upperColour = upperWall?.colour ?? tints.plaster;
   const upperMaterial = upperWall?.material ?? materials.plaster ?? materials.plastered;
   const upperFlatKey = upperWall?.flatKey ?? 'plaster';
   upper.push(face((s, t) => { const d = u0 + (u1 - u0) * s; return [up.depth, d, floor + (roof(d) - floor) * t]; }, u1 - u0, Math.max(roof(u0), roof(u1)) - floor, [1, 0, 0], upperColour,
-    {tile: upperTile, uvAt: p => [p[1] / upperTile, p[2] / upperTile]}));
+    {tile: upperTile, uvAt: p => [(p[1] + project) / upperTile, p[2] / upperTile]}));
   for (const [d, dir] of [[u0, -1], [u1, 1]]) upper.push(face((s, t) => [up.depth * s, d, floor + (roof(d) - floor) * t], up.depth, roof(d) - floor, [0, dir, 0], upperColour,
-    {tile: upperTile, uvAt: p => [p[0] / upperTile, p[2] / upperTile]}));
+    {tile: upperTile, uvAt: p => [(d + (p[0] - half)) / upperTile, p[2] / upperTile]}));
 
   const merged = list => { const g = mergeGeometries(THREE, list); for (const x of list) x.dispose(); return g; };
   const group = new THREE.Group(); group.name = 'fireplace';

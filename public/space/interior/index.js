@@ -313,12 +313,12 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   floors.push(face((s, t) => [I.door.a + (s - .5) * I.door.width, -half * t, 0], I.door.width, half, [0, 0, 1], floorBoards,
     {place: into(hall), tile: floorTile, uvOffset: [(I.door.a - I.door.width / 2) / floorTile, 0]}));
   // the stairwell's edges between the ground ceiling and the floor above, where no wall closes them: its front, its open
-  // side, and the strip of wall along a = 11 (matched to the hall/landing wall finish so the stairwell runs seamlessly)
-  const band = (axis, pt, length, outward) => hallWall.list.push(face((s, t) => pt(s, I.groundCeiling + (rise - I.groundCeiling) * t), length, rise - I.groundCeiling, outward, hallWall.colour,
-    {tile: hallWall.tile, uvAt: wallUv(axis, hallWall.tile)}));
-  band('d', (s, z) => [well.a0 + (well.a1 - well.a0) * s, well.d0, z], well.a1 - well.a0, [0, 1, 0]);
-  band('a', (s, z) => [well.a0, well.d0 + (well.d1 - well.d0) * s, z], well.d1 - well.d0, [1, 0, 0]);
-  band('a', (s, z) => [well.a1 - half, well.d0 + (well.d1 - well.d0) * s, z], well.d1 - well.d0, [-1, 0, 0]);
+  // side, and the strip of wall along a = 11 (matched to the hall/landing wall finish with corner-continuous UVs)
+  const band = (uvAt, pt, length, outward) => hallWall.list.push(face((s, t) => pt(s, I.groundCeiling + (rise - I.groundCeiling) * t), length, rise - I.groundCeiling, outward, hallWall.colour,
+    {tile: hallWall.tile, uvAt}));
+  band(p => [(well.d0 + (p[0] - well.a0)) / hallWall.tile, p[2] / hallWall.tile], (s, z) => [well.a0 + (well.a1 - well.a0) * s, well.d0, z], well.a1 - well.a0, [0, 1, 0]);
+  band(wallUv('a', hallWall.tile), (s, z) => [well.a0, well.d0 + (well.d1 - well.d0) * s, z], well.d1 - well.d0, [1, 0, 0]);
+  band(wallUv('a', hallWall.tile), (s, z) => [well.a1 - half, well.d0 + (well.d1 - well.d0) * s, z], well.d1 - well.d0, [-1, 0, 0]);
   for (const r of I.rooms.filter(r => r.floor === 0)) holed(r.a, r.d, [well], flatPiece(ceilings, I.groundCeiling, -1, plaster, wallTile));
   // Upstairs, each slope less its roof windows; each window a short reveal up to its glass.
   const roofHoles = I.windows.filter(w => w.kind === 'roof').map(w => ({a0: w.a - w.width / 2, a1: w.a + w.width / 2, d0: w.d[0], d1: w.d[1]}));
@@ -344,8 +344,9 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     hallWall.list.push(face((s, t) => [sa0, d0 + run * s, z1 * t], run, z1, [-1, 0, 0], hallWall.colour,
       {floorOf: nearer, rows: k + 1, tile: hallWall.tile, uvAt: wallUv('a', hallWall.tile)}));
   }
+  // Carry horizontal distance around the outside corner (a = sa0, d = sd1) so stripes align cleanly across the fold.
   hallWall.list.push(face((s, t) => [sa0 + width * s, sd1, I.groundCeiling * t], width, I.groundCeiling, [0, 1, 0], hallWall.colour,
-    {tile: hallWall.tile, uvAt: wallUv('d', hallWall.tile)}));
+    {tile: hallWall.tile, uvAt: p => [(sd1 + (p[0] - sa0)) / hallWall.tile, p[2] / hallWall.tile]}));
   const rail = (pt, length, outward) => stair.push(face((s, t) => pt(s, rise + RAIL * t), length, RAIL, outward, dark, {floorOf: nearer, tile: woodTile}));
   const runD = sd1 - sd0, side = sa0 + RAIL_THICK, front = sd0 + RAIL_THICK;
   rail((s, z) => [sa0, sd0 + runD * s, z], runD, [-1, 0, 0]);                        // along a = 9.6, landing side
