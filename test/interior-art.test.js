@@ -4,7 +4,10 @@ import {readFileSync, readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {INTERIOR_ART, interiorArtFiles} from '../shared/lakeside-interior-art.js';
 
-const EXPECTED_SLOTS = ['plaster', 'floorboards', 'wood', 'porcelain', 'fabric', 'rug', 'hearthstone', 'metal', 'wicker'];
+const EXPECTED_SLOTS = [
+  'plaster', 'floorboards', 'wood', 'porcelain', 'fabric', 'rug', 'hearthstone', 'metal', 'wicker',
+  'wallpaper-stripe', 'wallpaper-botanical', 'wallpaper-sprig', 'wallpaper-trellis',
+];
 
 test('every interior art slot names one distinct opaque WebP file', () => {
   const files = interiorArtFiles();

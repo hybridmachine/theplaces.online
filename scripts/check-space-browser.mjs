@@ -15,6 +15,7 @@ import {birdFixture,createBirdState,birdProgress} from '../shared/bird.js';
 import {coincidenceFixture} from '../shared/coincidences.js';
 import {doorOutward} from '../shared/threshold.js';
 import {LAKESIDE_INTERIOR as I,SLICE_4E,SLICE_4F} from '../shared/lakeside-interior.js';
+import {INTERIOR_ART} from '../shared/lakeside-interior-art.js';
 import {floorArea} from '../shared/interior.js';
 import {KINDS} from '../shared/furniture.js';
 import {viewOpenings,screenRect} from '../shared/window-views.js';
@@ -492,9 +493,10 @@ try{
   await hold(inside,['KeyW'],900);await inside.waitForTimeout(600);
   const entered=await indoorsState(inside),veil=await inside.evaluate(()=>{clearInterval(window.__veilTimer);return window.__veil;});
   const indoorArt=await inside.evaluate(()=>({loaded:!!window.__space.interiorArt,slots:Object.keys(window.__space.interiorArt?.surfaces??{}).length}));
+  const expectedInteriorSlots=Object.keys(INTERIOR_ART.surfaces).length;
   check('By default the door opens for a visitor at it; holding W fades out and in and sets them in the entry hall with realistic interior textures loaded',
-    openAngle>1&&entered.place==='cabin'&&entered.floor===0&&entered.room==='entry hall'&&Math.min(...veil)<.5&&entered.opacity==='1'&&yardMask===1&&indoorArt.loaded&&indoorArt.slots===9,
-    {openAngle,entered,darkestOpacity:Math.min(...veil),samples:veil.length,yardMask,indoorArt});
+    openAngle>1&&entered.place==='cabin'&&entered.floor===0&&entered.room==='entry hall'&&Math.min(...veil)<.5&&entered.opacity==='1'&&yardMask===1&&indoorArt.loaded&&indoorArt.slots===expectedInteriorSlots,
+    {openAngle,entered,darkestOpacity:Math.min(...veil),samples:veil.length,yardMask,indoorArt,expectedInteriorSlots});
   await inside.screenshot(shotJpeg(`${interiorDirectory}/hall.jpg`));
 
   // 34. From the stair's foot, holding W climbs to the upper floor, the eye 3 m higher.

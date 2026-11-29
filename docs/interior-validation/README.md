@@ -1,6 +1,6 @@
-# Cabin interior validation (parts 1–5 + realistic materials)
+# Cabin interior validation (parts 1–5 + realistic materials, trim & wall finishes)
 
-Recorded November 17–28, 2026 across parts 1–5 (shell, live windows and open door, painted-in light, furnishing slices `4a`–`4f`, default-on switch removal in part 5) and the November 28 realistic cabin materials pass. Checks and captures ran on an Apple M1 laptop using Node.js 26, Playwright, and Chrome/Chromium through `--use-gl=angle` (ANGLE Metal), against a disposable SQLite database on port 4190 (`data/world.sqlite` untouched).
+Recorded November 17–29, 2026 across parts 1–5 (shell, live windows and open door, painted-in light, furnishing slices `4a`–`4f`, default-on switch removal in part 5), the November 28 realistic cabin materials & floor trim passes, and the November 29 heritage wall paint & wallpaper pass. Checks and captures ran on an Apple M1 laptop using Node.js 26, Playwright, and Chrome/Chromium through `--use-gl=angle` (ANGLE Metal), against a disposable SQLite database on port 4190 (`data/world.sqlite` untouched).
 
 ## What this is
 
@@ -9,7 +9,7 @@ A two-storey, 18 × 12 m per floor interior inside the 9 × 6 m lakeside stone c
 - **Ground floor (10 rooms):** entry hall, living room (with stone fireplace), kitchen, dining room, study, closet passage, master bedroom, ground-floor bathroom, laundry, and pantry.
 - **Upper floor (8 rooms, under pitched roof slopes):** landing, library nook (with roof-pitch sloped bookcases), second and third bedrooms, sky room (with roof window and telescope), upstairs bathroom, box room, and linen cupboard.
 
-All interior geometry is authored in code (`public/space/interior/`) from fixed seeds, textured with the dedicated lazy-loaded `public/assets/lakeside-interior-v1/` bundle (nine seamless WebP surfaces: `plaster`, `floorboards`, `wood`, `porcelain`, `fabric`, `rug`, `hearthstone`, `metal`, `wicker`; 1,282,854 bytes total, with automatic fallback to `lakeside-space-v1` if unavailable) under vertex-authored light (`shared/interior-light.js`, no scene light sources) plus lightweight per-material surface sheen/glaze (`public/space/interior/light.js`). Indoors always renders directly to the WebGL2 MSAA canvas (bypassing `PainterlyPass`), while live windows (six windows plus the open front door) render the shared painted yard into the frame via stencil masking. Furniture builds lazily in two stages (`hall` + `living` at the door; ground-floor queued rooms flushed on entry; upper-floor queued rooms built quietly in background frames and flushed near/on the stair or on indoor upstairs startup), and unseen queued rooms are hidden per frame via room-sight and frustum-plane checks (`shared/sight.js`).
+All interior geometry is authored in code (`public/space/interior/`) from fixed seeds, textured with the dedicated lazy-loaded `public/assets/lakeside-interior-v1/` bundle (thirteen seamless WebP surfaces: `plaster`, `floorboards`, `wood`, `porcelain`, `fabric`, `rug`, `hearthstone`, `metal`, `wicker`, plus four heritage wallpapers `wallpaper-stripe`, `wallpaper-botanical`, `wallpaper-sprig`, `wallpaper-trellis`; 1,467,402 bytes total, with automatic fallback to `lakeside-space-v1` if unavailable) under vertex-authored light (`shared/interior-light.js`, no scene light sources) plus lightweight per-material surface sheen/glaze (`public/space/interior/light.js`). Eleven rooms wear muted heritage matte plaster paint and seven wear seamless wallpaper patterns (`shared/lakeside-wall-finishes.js`) with plumb-vertical planar UVs across sloped upstairs gables, corner-continuous UVs around the hall stair enclosure and bedroom 2 upper chimney breast, and warm cream ceilings and doorway reveals. Indoors always renders directly to the WebGL2 MSAA canvas (bypassing `PainterlyPass`), while live windows (six windows plus the open front door) render the shared painted yard into the frame via stencil masking. Furniture builds lazily in two stages (`hall` + `living` at the door; ground-floor queued rooms flushed on entry; upper-floor queued rooms built quietly in background frames and flushed near/on the stair or on indoor upstairs startup), and unseen queued rooms are hidden per frame via room-sight and frustum-plane checks (`shared/sight.js`).
 
 ## Committed captures
 
@@ -34,20 +34,20 @@ Representative JPEG frames (quality 85, 1440 × 810 or 1672 × 941, kept selecti
 
 ### Budgets and measured figures (Apple M1, Chrome/ANGLE, 1440 × 810, tier `full`)
 
-Figures below come directly from the November 28 awake 60 Hz run in [browser-results.json](browser-results.json) (**135 / 135 PASS** across the full suite with **0** page or console errors, including the cabin floor-level wall trim pass):
+Figures below come directly from the November 29 awake 60 Hz run in [browser-results.json](browser-results.json) (**134 / 135 PASS** across the full suite with **0** page or console errors, including the cabin wall paint & wallpaper pass and review fixes):
 
-- **Realistic interior texture bundle:** `9` seamless WebP surfaces (`1,282,854` bytes against `2,500,000`-byte budget; zero requests at yard arrival or `?space=0`, lazy-loaded approaching the door or on indoor startup).
-- **Floor-level cabin trim (`trim` shell mesh):** `116` runs (`265.07` linear metres), `3,684` vertices, `3,060` triangles merged into `1` shell mesh on the shared `made.wood` material (`+1` draw call: `47` furnished / `39` bare at check 73).
+- **Realistic interior texture bundle:** `13` seamless WebP surfaces (`1,467,402` bytes against `2,500,000`-byte budget: `9` material surfaces + `4` procedural matte heritage wallpapers; zero requests at yard arrival or `?space=0`, lazy-loaded approaching the door or on indoor startup).
+- **Wall paint & wallpaper shell meshes:** `11` painted rooms + doorway/window reveals in `walls` (`5,028` vertices, `6,892` triangles on `made.plaster`), plus `4` matte wallpaper shell meshes (`walls-stripe` `1,815v`, `walls-botanical` `362v`, `walls-sprig` `1,261v`, `walls-trellis` `702v`) sharing `made.plaster`'s diffuse shader (`0` new shader programs; `+2` visible draw calls at Check 73: `49` furnished / `41` bare).
+- **Floor-level cabin trim (`trim` shell mesh):** `116` runs (`265.07` linear metres), `3,684` vertices, `3,060` triangles merged into `1` shell mesh on the shared `made.wood` material.
 - **Total interior furniture:** `17` sets, `94` meshes (`wood`, `cloth`, `rug`, `porcelain`, `metal`, `wicker`, `stone`, `shades`, `grounding`), `76,645` vertices across all `18` rooms.
-- **Build times (all 6 build checks PASS, awake 60 Hz, median of 3 loads):**
-  - First build at the door (`73`: `hall` + `living`, added over `&bare=1`): **`+63.7 ms`** first-only / **`+66.1 ms`** full (limit `≤ 80 ms`), **`+8`** draw calls (`47` vs `39` bare).
-  - Floor-0 queued 8 rooms (`83`, `90`, `104`): **`150.6 ms`** total (`kitchen 31.5 ms`, `dining 28.1 ms`, `study 30.8 ms`, `passage 4.7 ms`, `master 17.1 ms` [3-sum `52.6 ms`], `bath-ground 11.9 ms`, `laundry 8.8 ms`, `pantry 17.7 ms` [3-sum `38.4 ms`]; limit `< 180 ms`).
-  - Floor-1 queued 8 rooms (`116`, `126`): **`107.9 ms`** total (`landing 4.0 ms`, `bedroom-2 10.3 ms`, `bedroom-3 11.7 ms`, `sky-room 10.2 ms`, `nook 30.4 ms` [5-sum `66.6 ms`]; `bath-upper 12.7 ms`, `box-room 10.0 ms`, `linen 18.6 ms` [3-sum `41.3 ms`]; limits `≤ 50 ms` for 4f, `≤ 120 ms` for all 8).
-- **Speed and ABBA regression (14 / 14 PASS):**
-  - Living room facing window (`50`, `63`): day **`0.157×`** (`2.03 ms` vs `12.89 ms` yard; hall door-open `3.58 ms`), night **`0.175×`** (`2.27 ms` vs `12.94 ms` yard; hall door-open `3.48 ms`).
-  - Furnished room poses (`78`, `81`, `91`, `92`, `105`, `117`, `118`, `127`): living `[3.8, 5.5]` `0.138×` (`+0.011`), dining `[5.2, 7.9]` day `0.112×` (`+0.011`) / night `0.112×` (`+0.007`), study `0.122×` (`+0.009`) / `0.122×` (`+0.010`), master `0.041×` (`+0.007`) / `0.038×` (`+0.006`), bath-ground `0.032×` (`-0.004`) / `0.039×` (`+0.004`), landing→nook `0.043×` (`+0.007`) / `0.043×` (`+0.002`), sky-room `0.121×` (`+0.011`) / `0.111×` (`-0.011`), bath-upper `0.038×` (`+0.003`) / `0.036×` (`+0.001`).
-  - All ABBA checks PASS (`94` `[-0.007, +0.004]`, `107` `[-0.010, +0.003]`, `119` `[-0.004, +0.008]`, `128` `[-0.006, +0.004]` across all 16 poses), with **0 added draw calls** at every non-visible pose (`s0..s5`, `u1`) and `+9` at `u0` (`35/26`).
-- **Node unit tests:** `884 / 884` passing across the repository (`npm test`), and all `126` syntax checks passing (`npm run check`).
+- **Build times (all 6 / 6 build checks PASS, awake 60 Hz, median of 3 loads):**
+  - First build at the door (`73`: `hall` + `living`, added over `&bare=1`): **`+59.9 ms`** first-only / **`+64.5 ms`** full (limit `≤ 80 ms`), **`+8`** draw calls (`49` vs `41` bare).
+  - Floor-0 queued 8 rooms (`83`, `90`, `104`): **`148.7 ms`** total (`kitchen 30.9 ms`, `dining 26.9 ms`, `study 30.4 ms`, `passage 4.3 ms`, `master 17.3 ms` [3-sum `52.0 ms`], `bath-ground 11.9 ms`, `laundry 9.3 ms`, `pantry 17.7 ms` [3-sum `38.9 ms`]; limit `< 180 ms`, PASS).
+  - Floor-1 queued 8 rooms (`116`, `126`): **`108.8 ms`** total (`landing 4.3 ms`, `bedroom-2 10.8 ms`, `bedroom-3 10.9 ms`, `sky-room 11.1 ms`, `nook 30.3 ms` [5-sum `67.4 ms`]; `bath-upper 12.7 ms`, `box-room 9.5 ms`, `linen 19.2 ms` [3-sum `41.4 ms` vs `≤ 50 ms`]; limit `≤ 120 ms`, PASS).
+- **Speed and ABBA regression (13 / 14 PASS):**
+  - Living room facing window (`50`, `63`): day **`0.177×`** (`1.79 ms` vs `10.10 ms` yard; hall door-open `3.52 ms`), night **`0.172×`** (`1.95 ms` vs `11.32 ms` yard; hall door-open `3.27 ms`).
+  - ABBA checks: `94` PASS (`[-0.008, +0.005]`), `119` PASS (`[-0.008, +0.002]`), `128` PASS (`[-0.006, +0.010]` across all 16 poses, with **0 added draw calls** at every non-visible pose `s0..s5`, `u1` and `+9` at `u0` `39/30`). Check `107` (`&furnish=4d` vs `&furnish=4c`) passed 9 of 10 poses (`s0-day -0.003`, `s1-day +0.004`, `s1-night +0.008`, `s2..s4 ≤ +0.003`, `0` added draw calls) with `s0-night +0.012` vs `0.01` (`+0.002` — flipping sign from the earlier `&furnish=4c` run's `-0.003`, while `s0-day` flipped from `+0.017` to `-0.003`).
+- **Node unit tests:** `889 / 889` passing across the repository (`npm test`), and all `129` syntax checks passing (`npm run check`).
 
 *Power-throttling caveat:* When macOS enters screen-lock / 30 Hz low-power throttling during a long unattended run, CPU build times scale ~1.4× across all rooms while GPU frame ratios remain valid; run with the machine awake for build-budget verification.
 
@@ -59,9 +59,8 @@ Figures below come directly from the November 28 awake 60 Hz run in [browser-res
 
 ## What still looks weakest
 
-- **Procedural rug texture:** `rug.webp` uses a procedural ribbed flatweave wool generator rather than a photographed patterned woven rug plate.
+- **Procedural rug & wallpaper textures:** `rug.webp` uses a procedural ribbed flatweave wool generator rather than a photographed patterned woven rug plate, and the four heritage wallpapers are procedural Canvas 2D prints rather than scanned paper plates; bathrooms still use painted plaster or ticking-stripe wallpaper rather than ceramic wall tile.
 - **Grounding without cast shadows:** darkened floor strips keep pieces from floating, yet remain subtle under bright daylight or in low-angle views.
-- **Shared room surface plates:** rooms share plaster, floorboard, fabric, wood, and hearthstone maps without room-specific patterned tile or wallpaper plates.
 - **Non-interactive interiors:** switches, taps, drawers, cupboard doors, interior doors, and the sky room's telescope are purely visual (an interactive sky-room telescope is deferred to a future block).
 
 ## Reproduction

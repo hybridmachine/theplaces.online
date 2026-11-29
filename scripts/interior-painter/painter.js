@@ -1,4 +1,5 @@
 import {INTERIOR_ART} from '../../shared/lakeside-interior-art.js';
+import {paintWallpaperStripe, paintWallpaperBotanical, paintWallpaperSprig, paintWallpaperTrellis} from './wallpapers.js';
 
 // Deterministic realistic texture generators and plate normalizer for public/assets/lakeside-interior-v1/.
 // Runs offline inside headless Chromium (scripts/prepare-interior-assets.mjs). Every procedural slot uses a
@@ -15,6 +16,10 @@ export const SEEDS = {
   hearthstone: 131,
   metal: 137,
   wicker: 139,
+  'wallpaper-stripe': 149,
+  'wallpaper-botanical': 151,
+  'wallpaper-sprig': 157,
+  'wallpaper-trellis': 163,
 };
 
 // Per-slot plate normalization config: targetMean (sRGB 0-255), desat (0-1 neutral pull for tintable surfaces),
@@ -30,6 +35,10 @@ const PLATE_CONFIG = {
   hearthstone: {targetMean: 184, desat: .14, level: .76, seamX: .10, seamY: .025, contrast: 1.0, independentSeam: true},
   metal:       {targetMean: 214, desat: .90, level: .90, seamX: .16, seamY: .16, contrast: 1.0, independentSeam: false},
   wicker:      {targetMean: 174, desat: .22, level: .80, seamX: .02, seamY: .025, contrast: .95, independentSeam: true},
+  'wallpaper-stripe':    {targetMean: 214, desat: .05, level: .85, seamX: .10, seamY: .10, contrast: 1.0, independentSeam: false},
+  'wallpaper-botanical': {targetMean: 196, desat: .05, level: .85, seamX: .12, seamY: .12, contrast: 1.0, independentSeam: false},
+  'wallpaper-sprig':     {targetMean: 222, desat: .05, level: .85, seamX: .12, seamY: .12, contrast: 1.0, independentSeam: false},
+  'wallpaper-trellis':   {targetMean: 216, desat: .05, level: .85, seamX: .10, seamY: .10, contrast: 1.0, independentSeam: false},
 };
 
 const clamp = (v, lo = 0, hi = 255) => Math.max(lo, Math.min(hi, v));
@@ -212,6 +221,10 @@ export async function paintSlot(slot) {
     case 'rug':         return paintFabric(size, seed, true);
     case 'hearthstone': return paintHearthstone(size, seed);
     case 'wicker':      return paintWicker(size, seed);
+    case 'wallpaper-stripe':    return paintWallpaperStripe(size, seed);
+    case 'wallpaper-botanical': return paintWallpaperBotanical(size, seed);
+    case 'wallpaper-sprig':     return paintWallpaperSprig(size, seed);
+    case 'wallpaper-trellis':   return paintWallpaperTrellis(size, seed);
     default: throw new Error(`No generator for ${slot}`);
   }
 }

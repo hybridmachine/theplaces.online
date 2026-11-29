@@ -1645,12 +1645,19 @@ test('box room and linen cupboard build within mesh limits (17 sets total), clea
   broken.dispose();
 });
 
-test('with realistic interiorArt, floors, wood, fabric, rug, porcelain, metal, wicker and hearthstone each bind their own dedicated map', () => {
-  const slots = ['plaster', 'floorboards', 'wood', 'porcelain', 'fabric', 'rug', 'hearthstone', 'metal', 'wicker'];
+test('with realistic interiorArt, floors, wood, fabric, rug, porcelain, metal, wicker, hearthstone and wallpapers each bind their own dedicated map', () => {
+  const slots = [
+    'plaster', 'floorboards', 'wood', 'porcelain', 'fabric', 'rug', 'hearthstone', 'metal', 'wicker',
+    'wallpaper-stripe', 'wallpaper-botanical', 'wallpaper-sprig', 'wallpaper-trellis',
+  ];
   const interiorArt = {surfaces: Object.fromEntries(slots.map(s => [s, Object.assign(new THREE.Texture(), {name: `interior-${s}`})]))};
   const inside = buildInterior(THREE, {interior: I, art: stubArt(), interiorArt, openings});
   inside.buildRest();
   assert.equal(inside.scene.getObjectByName('walls').material.map, interiorArt.surfaces.plaster);
+  assert.equal(inside.scene.getObjectByName('walls-stripe').material.map, interiorArt.surfaces['wallpaper-stripe']);
+  assert.equal(inside.scene.getObjectByName('walls-botanical').material.map, interiorArt.surfaces['wallpaper-botanical']);
+  assert.equal(inside.scene.getObjectByName('walls-sprig').material.map, interiorArt.surfaces['wallpaper-sprig']);
+  assert.equal(inside.scene.getObjectByName('walls-trellis').material.map, interiorArt.surfaces['wallpaper-trellis']);
   assert.equal(inside.scene.getObjectByName('floors').material.map, interiorArt.surfaces.floorboards);
   assert.equal(inside.scene.getObjectByName('frames').material.map, interiorArt.surfaces.wood);
   const livingGrp = furniture(inside.scene);

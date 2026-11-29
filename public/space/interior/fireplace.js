@@ -33,7 +33,7 @@ const ASH = [.03, .022, .02], EMBER = [1, .32, .06], CORE = [1, .9, .55], FLAME 
 const BED = {deep: .3, wide: .8, high: .07, cells: [6, 14]};
 const clamp01 = x => Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0;
 
-export function buildFireplace(THREE, {interior: I, art, interiorArt = null, light, face, tint, tints, materials}) {
+export function buildFireplace(THREE, {interior: I, art, interiorArt = null, light, face, tint, tints, materials, upperWall = null}) {
   const {fireplace: fp} = I, [d0, d1] = [fp.d - fp.breast.width / 2, fp.d + fp.breast.width / 2], reach = fp.breast.depth;
   const mouth = {d0: fp.d - fp.mouth.width / 2, d1: fp.d + fp.mouth.width / 2, z0: SLAB_HIGH, z1: SLAB_HIGH + fp.mouth.height, back: reach - MOUTH_DEEP};
   const real = !!interiorArt?.surfaces?.hearthstone;
@@ -72,17 +72,24 @@ export function buildFireplace(THREE, {interior: I, art, interiorArt = null, lig
   const zTop = fp.mantel, zBottom = fp.mantel - MANTEL.thick, timber = tints.wood ?? tints.boards, mantelTile = real ? WOOD_TILE : stoneTile;
   flatZ(mantel, zTop, [ma0, ma1], [m0, m1], 1, timber, mantelTile); flatZ(mantel, zBottom, [ma0, ma1], [m0, m1], -1, timber, mantelTile);
   wallA(mantel, ma1, [m0, m1], [zBottom, zTop], 1, timber, mantelTile); wallD(mantel, m0, [ma0, ma1], [zBottom, zTop], -1, timber, mantelTile); wallD(mantel, m1, [ma0, ma1], [zBottom, zTop], 1, timber, mantelTile);
-  // The upper breast, plain plaster from bedroom 2's floor to its sloping ceiling.
+  // The upper breast, matched to bedroom 2's wall finish from floor to sloping ceiling with corner-continuous planar UVs:
+  // gable wall at a = half uses u = d / tile; carrying (a - half) onto both returns and the front face aligns U at all four corners.
   const upper = [], {upper: up} = fp, [u0, u1] = [fp.d - up.width / 2, fp.d + up.width / 2], floor = I.floorRise, roof = d => floor + ceilingHeight(I, 1, d);
-  const plasterOpt = real ? {tile: PLASTER_TILE} : {};
-  upper.push(face((s, t) => { const d = u0 + (u1 - u0) * s; return [up.depth, d, floor + (roof(d) - floor) * t]; }, u1 - u0, Math.max(roof(u0), roof(u1)) - floor, [1, 0, 0], tints.plaster, plasterOpt));
-  for (const [d, dir] of [[u0, -1], [u1, 1]]) upper.push(face((s, t) => [up.depth * s, d, floor + (roof(d) - floor) * t], up.depth, roof(d) - floor, [0, dir, 0], tints.plaster, plasterOpt));
+  const half = I.wall / 2, project = up.depth - half;
+  const upperTile = upperWall?.tile ?? (real ? PLASTER_TILE : 1.6);
+  const upperColour = upperWall?.colour ?? tints.plaster;
+  const upperMaterial = upperWall?.material ?? materials.plaster ?? materials.plastered;
+  const upperFlatKey = upperWall?.flatKey ?? 'plaster';
+  upper.push(face((s, t) => { const d = u0 + (u1 - u0) * s; return [up.depth, d, floor + (roof(d) - floor) * t]; }, u1 - u0, Math.max(roof(u0), roof(u1)) - floor, [1, 0, 0], upperColour,
+    {tile: upperTile, uvAt: p => [(p[1] + project) / upperTile, p[2] / upperTile]}));
+  for (const [d, dir] of [[u0, -1], [u1, 1]]) upper.push(face((s, t) => [up.depth * s, d, floor + (roof(d) - floor) * t], up.depth, roof(d) - floor, [0, dir, 0], upperColour,
+    {tile: upperTile, uvAt: p => [(d + (p[0] - half)) / upperTile, p[2] / upperTile]}));
 
   const merged = list => { const g = mergeGeometries(THREE, list); for (const x of list) x.dispose(); return g; };
   const group = new THREE.Group(); group.name = 'fireplace';
   const mesh = (name, geometry, material, parent = group) => { const m = new THREE.Mesh(geometry, material); m.name = name; parent.add(m); return m; };
   mesh('breast', merged(breast), stoneMaterial); mesh('slab', merged(slab), stoneMaterial);
-  mesh('mantel', merged(mantel), materials.wood ?? materials.surface); mesh('breast-upper', merged(upper), materials.plaster ?? materials.plastered);
+  mesh('mantel', merged(mantel), materials.wood ?? materials.surface); mesh('breast-upper', merged(upper), upperMaterial);
 
   // ── the fire ──
   // The ember bed: a low mound across the mouth, uneven in height, its vertices dark ash or glowing patches (a fixed pattern); the
@@ -157,7 +164,7 @@ export function buildFireplace(THREE, {interior: I, art, interiorArt = null, lig
     }
     for (const name of ['breast', 'slab']) group.getObjectByName(name).material = stoneMaterial;
     group.getObjectByName('mantel').material = flat.wood ?? flat.surface;
-    group.getObjectByName('breast-upper').material = flat.plaster ?? flat.plastered;
+    group.getObjectByName('breast-upper').material = flat[upperFlatKey] ?? flat.plaster ?? flat.plastered;
   }
   // A sphere about the mouth that holds the flames and the glow (three's frame), passed to `fn` while either shows.
   const fireSphere = new THREE.Sphere(new THREE.Vector3(...toThree([reach, fp.d, mouth.z0 + fp.mouth.height / 2])), Math.hypot(fp.mouth.width / 2, fp.mouth.height / 2, .5) + .1);

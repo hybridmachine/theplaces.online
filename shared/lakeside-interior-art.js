@@ -15,6 +15,10 @@ export const INTERIOR_ART = deep({
     hearthstone: {file: 'hearthstone.webp', size: 1024, metres: 1.8},
     metal:       {file: 'metal.webp',       size: 512,  metres: .6},
     wicker:      {file: 'wicker.webp',      size: 512,  metres: .35},
+    'wallpaper-stripe':    {file: 'wallpaper-stripe.webp',    size: 512,  metres: .72},
+    'wallpaper-botanical': {file: 'wallpaper-botanical.webp', size: 1024, metres: .92},
+    'wallpaper-sprig':     {file: 'wallpaper-sprig.webp',     size: 512,  metres: .68},
+    'wallpaper-trellis':   {file: 'wallpaper-trellis.webp',   size: 512,  metres: .64},
   },
 });
 

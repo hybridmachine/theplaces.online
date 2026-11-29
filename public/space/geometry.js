@@ -29,20 +29,23 @@ function geometryFrom(THREE, attributes, index) {
 }
 
 // A grid surface over (s, t) ∈ [0, 1]², `f(s, t)` → world point. UVs are metres along the surface (s across, t up) over `tile`,
-// optionally shifted by `uvOffset` (for world-anchored planks/plaster) or transposed by `swapUv` (for vertical wood grain).
+// optionally shifted by `uvOffset` (for world-anchored planks/plaster), overridden by `uvAt(point)` (for plumb-vertical planar
+// wall/wallpaper UVs on sloped upstairs walls), or transposed by `swapUv` (for vertical wood grain).
 // Triangles face the side `outward` names: a world vector, or a function of the world point. Vertex colours are white unless
 // `colour(point)` gives a linear [r, g, b].
-export function sheet(THREE, f, {ns = 1, nt = 1, tile = 1, uvOffset = [0, 0], swapUv = false, outward = [0, 0, 1], colour} = {}) {
+export function sheet(THREE, f, {ns = 1, nt = 1, tile = 1, uvOffset = [0, 0], uvAt = null, swapUv = false, outward = [0, 0, 1], colour} = {}) {
   const pts = [];
   for (let j = 0; j <= nt; j++) for (let i = 0; i <= ns; i++) pts.push(f(i / ns, j / nt));
   const at = (i, j) => pts[j * (ns + 1) + i], uv = [], position = [], color = [];
-  // u accumulates along each row, v along each column, both in metres.
+  // u accumulates along each row, v along each column, both in metres (unless `uvAt` maps world points directly).
   const along = Array(nt + 1).fill(0), up = Array(ns + 1).fill(0);
   const [ou, ov] = uvOffset;
   for (let j = 0; j <= nt; j++) for (let i = 0; i <= ns; i++) {
-    if (i) along[j] += V.len(V.sub(at(i, j), at(i - 1, j)));
-    if (j) up[i] += V.len(V.sub(at(i, j), at(i, j - 1)));
-    const p = at(i, j), u = ou + along[j] / tile, v = ov + up[i] / tile;
+    if (!uvAt) {
+      if (i) along[j] += V.len(V.sub(at(i, j), at(i - 1, j)));
+      if (j) up[i] += V.len(V.sub(at(i, j), at(i, j - 1)));
+    }
+    const p = at(i, j), [u, v] = uvAt ? uvAt(p) : [ou + along[j] / tile, ov + up[i] / tile];
     position.push(...toThree(p)); uv.push(swapUv ? v : u, swapUv ? u : v); color.push(...(colour ? colour(p) : [1, 1, 1]));
   }
   // Which way the sheet faces, judged at its middle cell.

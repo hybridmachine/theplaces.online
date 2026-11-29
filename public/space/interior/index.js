@@ -3,6 +3,7 @@ import {doorBoxes, doorInView, seenFrom} from '../../../shared/sight.js';
 import {piecesIn} from '../../../shared/furniture.js';
 import {createLightField, interiorDials} from '../../../shared/interior-light.js';
 import {INTERIOR_ART} from '../../../shared/lakeside-interior-art.js';
+import {WALLPAPER_MESHES, WALLPAPER_SLOTS, wallFinishOf} from '../../../shared/lakeside-wall-finishes.js';
 import {mergeGeometries, sheet, V} from '../geometry.js';
 import {noise} from '../scene/noise.js';
 import {CASEMENT} from '../../../shared/lakeside-dressing.js';
@@ -84,8 +85,12 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   const mapOf = (slot, fallback = 'hills') => interiorArt?.surfaces?.[slot] ?? art?.surfaces?.[fallback] ?? null;
   const withMap = (slot, fallback = 'hills') => { const m = mapOf(slot, fallback); return m ? {map: m} : {}; };
   const linear = rgb => new THREE.Color().setRGB(...rgb, THREE.LinearSRGBColorSpace);
-  const lambert = ({plasterK = [1, 1, 1], floorK = [1, 1, 1], boardsK = [1, 1, 1], stoneK = [1, 1, 1]} = {}) => {
+  const lambert = ({plasterK = [1, 1, 1], wallpaperK = plasterK, floorK = [1, 1, 1], boardsK = [1, 1, 1], stoneK = [1, 1, 1]} = {}) => {
     const plaster = new THREE.MeshLambertMaterial({...withMap('plaster'), vertexColors: true, color: linear(plasterK), ...(hasReal ? {} : {emissive: linear(PLASTER_BASE)})});
+    const wallpapers = Object.fromEntries(WALLPAPER_SLOTS.map(slot => [
+      slot,
+      new THREE.MeshLambertMaterial({...withMap(slot), vertexColors: true, color: linear(wallpaperK), ...(hasReal ? {} : {emissive: linear(PLASTER_BASE)})}),
+    ]));
     const floorboards = new THREE.MeshLambertMaterial({...withMap('floorboards'), vertexColors: true, color: linear(floorK)});
     const wood = new THREE.MeshLambertMaterial({...withMap('wood'), vertexColors: true, color: linear(boardsK)});
     const woodLeaf = new THREE.MeshLambertMaterial({...withMap('wood'), vertexColors: true, color: linear(boardsK), side: THREE.DoubleSide});
@@ -97,13 +102,17 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     const metal = new THREE.MeshLambertMaterial({...withMap('metal'), vertexColors: true, color: linear(boardsK)});
     const wicker = new THREE.MeshLambertMaterial({...withMap('wicker'), vertexColors: true, color: linear(boardsK)});
     const hearthstone = new THREE.MeshLambertMaterial({...withMap('hearthstone', 'stone'), vertexColors: true, color: linear(stoneK)});
-    return {plaster, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone,
+    return {plaster, ...wallpapers, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone,
       surface: wood, plastered: plaster, leafed: cloth};
   };
   let light = null, made;
   try {
     light = createInteriorLight(THREE, {rooms: I.rooms.length});
     const plaster = light.material({...withMap('plaster'), ...(hasReal ? {} : {base: LIT_PLASTER_BASE})});
+    const wallpapers = Object.fromEntries(WALLPAPER_SLOTS.map(slot => [
+      slot,
+      light.material({...withMap(slot), ...(hasReal ? {} : {base: LIT_PLASTER_BASE})}),
+    ]));
     const floorboards = light.material({...withMap('floorboards'), ...(hasReal ? {sheen: .08, gloss: 14} : {})});
     const wood = light.material({...withMap('wood'), ...(hasReal ? {sheen: .10, gloss: 16} : {})});
     const woodLeaf = light.material({...withMap('wood'), side: THREE.DoubleSide, ...(hasReal ? {sheen: .10, gloss: 16} : {})});
@@ -115,7 +124,7 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     const metal = light.material({...withMap('metal'), ...(hasReal ? {sheen: .28, gloss: 24, metallic: .65} : {})});
     const wicker = light.material({...withMap('wicker')});
     const hearthstone = light.material({...withMap('hearthstone', 'stone')});
-    made = {plaster, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone,
+    made = {plaster, ...wallpapers, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone,
       surface: wood, plastered: plaster, leafed: cloth};
   } catch (error) {
     console.warn("The cabin's light could not be set up; its rooms stay evenly lit.", error);
@@ -123,6 +132,29 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     made = lambert();
   }
   const plaster = tint(hasReal ? (light ? REAL_PLASTER : REAL_PLASTER_UNLIT) : (light ? LIT_PLASTER : PLASTER), 61, hasReal ? .025 : .08);
+  const realUnlitScale = REAL_PLASTER_UNLIT.map((c, i) => c / REAL_PLASTER[i]);
+  const legacyUnlitScale = PLASTER.map((c, i) => c / LIT_PLASTER[i]);
+  const scaleRgb = (rgb, k) => rgb.map((c, i) => c * k[i]);
+  const roomIndex = new Map(I.rooms.map((r, i) => [r.id, i]));
+  const wallTintCache = new Map();
+  const wallFinishTint = (roomId, {forceGround = false} = {}) => {
+    const key = `${roomId ?? ''}:${forceGround ? 'g' : 'w'}`;
+    if (wallTintCache.has(key)) return wallTintCache.get(key);
+    const finish = wallFinishOf(roomId);
+    const seed = 65 + (roomIndex.get(roomId) ?? 0) * 7;
+    let fn;
+    if (hasReal) {
+      const usePaper = !forceGround && finish.kind === 'wallpaper' && !!interiorArt.surfaces[finish.slot];
+      const baseRgb = usePaper ? finish.tint : finish.ground;
+      const rgb = light ? baseRgb : scaleRgb(baseRgb, realUnlitScale);
+      fn = tint(rgb, seed, usePaper ? finish.depth : .025);
+    } else {
+      const rgb = light ? finish.legacy : scaleRgb(finish.legacy, legacyUnlitScale);
+      fn = tint(rgb, seed, .07);
+    }
+    wallTintCache.set(key, fn);
+    return fn;
+  };
   const floorBoards = tint(hasReal ? (light ? REAL_FLOORS : REAL_FLOORS_UNLIT) : (light ? LIT_BOARDS : BOARDS), 62, hasReal ? .04 : .12);
   const woodTint = tint(hasReal ? (light ? REAL_WOOD : REAL_WOOD_UNLIT) : (light ? LIT_BOARDS : BOARDS), 62, hasReal ? .04 : .12);
   const dark = tint(hasReal ? (light ? REAL_DARK : REAL_DARK_UNLIT) : (light ? LIT_BOARDS : BOARDS).map(c => c * .7), 63, hasReal ? .04 : .1);
@@ -150,8 +182,8 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   };
   // A sheet over (s, t), sized by the lengths it spans along each, carrying its light; cut into `cols` × `rows` cells, by default
   // as finely as STEP.
-  const face = (f, across, up, outward, colour, {place, floorOf = storey, tile = wallTile, uvOffset = [0, 0], swapUv = false, cols = steps(across), rows = steps(up), weigh} = {}) => {
-    const g = sheet(THREE, f, {ns: cols, nt: rows, tile, uvOffset, swapUv, outward, colour});
+  const face = (f, across, up, outward, colour, {place, floorOf = storey, tile = wallTile, uvOffset = [0, 0], uvAt = null, swapUv = false, cols = steps(across), rows = steps(up), weigh} = {}) => {
+    const g = sheet(THREE, f, {ns: cols, nt: rows, tile, uvOffset, uvAt, swapUv, outward, colour});
     if (!place) { const mid = f(.5, .5), u = V.norm(outward); place = into(roomAt(I, floorOf(mid[2]), [mid[0] + u[0] * .05, mid[1] + u[1] * .05])); }
     return weighed(g, place, floorOf, weigh);
   };
@@ -175,13 +207,25 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   const onLine = (axis, off, x, z) => axis === 'a' ? [off, x, z] : [x, off, z];
   const normal = axis => axis === 'a' ? [1, 0, 0] : [0, 1, 0], alongAxis = axis => axis === 'a' ? [0, 1, 0] : [1, 0, 0];
   const top = (floor, axis, off) => x => ceiling(floor, axis === 'a' ? x : off);
+  // Plumb-vertical planar UVs anchored to world metres so wallpaper stripes and motifs stay level and vertical up sloped gables.
+  const wallUv = (axis, tile) => p => [(axis === 'a' ? p[1] : p[0]) / tile, p[2] / tile];
   const walls = [];
+  const wallBuckets = Object.fromEntries(WALLPAPER_SLOTS.map(slot => [WALLPAPER_MESHES[slot], []]));
+  const wallTarget = roomId => {
+    const finish = wallFinishOf(roomId);
+    if (hasReal && finish.kind === 'wallpaper' && interiorArt.surfaces[finish.slot]) {
+      const tile = INTERIOR_ART.surfaces[finish.slot].metres;
+      return {list: wallBuckets[finish.mesh], tile, colour: wallFinishTint(roomId), slot: finish.slot};
+    }
+    return {list: walls, tile: wallTile, colour: wallFinishTint(roomId), slot: 'plaster'};
+  };
   // One face of a wall line at `off` across it, over [lo, hi] along it, from the storey's floor to its ceiling, less the
   // holes {x0, x1, z0, z1} in it. Cut at each hole's edges and at the ridge, so a sloped top bends exactly there.
   const wallFace = (floor, axis, off, lo, hi, outward, holes = []) => {
-    const roof = top(floor, axis, off), piece = (x0, x1, z0, zTop, height) =>
-      walls.push(face((s, t) => { const x = x0 + (x1 - x0) * s; return onLine(axis, off, x, z0 + (zTop(x) - z0) * t); }, x1 - x0, height, outward, plaster,
-        {tile: wallTile, uvOffset: [x0 / wallTile, z0 / wallTile]}));
+    const roof = top(floor, axis, off);
+    const piece = (x0, x1, z0, zTop, height, target) =>
+      target.list.push(face((s, t) => { const x = x0 + (x1 - x0) * s; return onLine(axis, off, x, z0 + (zTop(x) - z0) * t); }, x1 - x0, height, outward, target.colour,
+        {tile: target.tile, uvAt: wallUv(axis, target.tile)}));
     // and where the rooms on its own side meet, so each piece lies in one room
     const k = axis === 'a' ? 0 : 1, sign = Math.sign(outward[k]), line = off - sign * half;
     const meets = I.rooms.filter(r => r.floor === floor && near(r[axis][sign > 0 ? 0 : 1], line)).flatMap(r => r[axis === 'a' ? 'd' : 'a'])
@@ -191,24 +235,29 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     for (let i = 1; i < xs.length; i++) {
       const [x0, x1] = [xs[i - 1], xs[i]], mid = (x0 + x1) / 2;
       if (x1 - x0 < 1e-6) continue;
+      const room = roomAt(I, floor, onLine(axis, off + sign * INTO, mid, 0));
+      const target = wallTarget(room?.id);
       let bottom = base(floor);   // up the column, the wall below each hole, then above the last one to the ceiling
       for (const h of holes.filter(h => h.x0 <= mid && mid <= h.x1).sort((p, q) => p.z0 - q.z0)) {
-        if (h.z0 > bottom + 1e-6) piece(x0, x1, bottom, () => h.z0, h.z0 - bottom);
+        if (h.z0 > bottom + 1e-6) piece(x0, x1, bottom, () => h.z0, h.z0 - bottom, target);
         bottom = h.z1;
       }
-      if (roof(mid) - bottom > 1e-6) piece(x0, x1, bottom, roof, Math.max(roof(x0), roof(x1)) - bottom);
+      if (roof(mid) - bottom > 1e-6) piece(x0, x1, bottom, roof, Math.max(roof(x0), roof(x1)) - bottom, target);
     }
   };
   // The sides, head and (if `sill`) sill of a hole through a wall, between the wall's faces at off0 and off1. Their faces look
   // along the wall, so each vertex is weighed in the room on its own side of the wall's centre line, or, given `side` (+1 or −1
-  // across it), all of them in the room on that side.
+  // across it), all of them in the room on that side. Internal doorway reveals and the front doorway stay neutral warm cream
+  // plaster; outer wall-window reveals (`sill === true`) take that room's base wall paint color.
   const holeFrame = (floor, axis, off0, off1, h, sill, side = 0) => {
     const along = alongAxis(axis), deep = Math.abs(off1 - off0), k = axis === 'a' ? 0 : 1, mid = (off0 + off1) / 2, middle = (h.x0 + h.x1) / 2;
-    const rooms = [-1, 1].map(s => into(roomAt(I, floor, onLine(axis, mid + s * inset, middle, 0))));
+    const sideRooms = [-1, 1].map(s => roomAt(I, floor, onLine(axis, mid + s * inset, middle, 0)));
+    const rooms = sideRooms.map(into);
     const place = p => rooms[(side || Math.sign(p[k] - mid) || 1) > 0 ? 1 : 0](p);
+    const revealColour = sill && side ? wallFinishTint(sideRooms[side > 0 ? 1 : 0]?.id, {forceGround: true}) : plaster;
     for (const [x, sign] of [[h.x0, 1], [h.x1, -1]])
-      walls.push(face((s, t) => onLine(axis, off0 + (off1 - off0) * s, x, h.z0 + (h.z1 - h.z0) * t), deep, h.z1 - h.z0, along.map(v => v * sign), plaster, {place}));
-    const flat = (z, up) => walls.push(face((s, t) => onLine(axis, off0 + (off1 - off0) * t, h.x0 + (h.x1 - h.x0) * s, z), h.x1 - h.x0, deep, [0, 0, up], plaster, {place}));
+      walls.push(face((s, t) => onLine(axis, off0 + (off1 - off0) * s, x, h.z0 + (h.z1 - h.z0) * t), deep, h.z1 - h.z0, along.map(v => v * sign), revealColour, {place}));
+    const flat = (z, up) => walls.push(face((s, t) => onLine(axis, off0 + (off1 - off0) * t, h.x0 + (h.x1 - h.x0) * s, z), h.x1 - h.x0, deep, [0, 0, up], revealColour, {place}));
     if (h.z1 < ceiling(floor, axis === 'a' ? h.x0 : off0) - 1e-6) flat(h.z1, -1);
     if (sill) flat(h.z0, 1);
   };
@@ -258,17 +307,18 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   const flatPiece = (list, z, up, colour, tile) => (a0, a1, d0, d1) =>
     list.push(face((s, t) => [a0 + (a1 - a0) * s, d0 + (d1 - d0) * t, z], a1 - a0, d1 - d0, [0, 0, up], colour, {tile, uvOffset: [a0 / tile, d0 / tile]}));
   const well = {a0: I.stair.a[0], a1: I.stair.a[1], d0: I.stair.d[0], d1: I.stair.d[1]};
-  const floors = [], ceilings = [], hall = roomAt(I, 0, [I.door.a, 1]);
+  const floors = [], ceilings = [], hall = roomAt(I, 0, [I.door.a, 1]), hallWall = wallTarget(hall?.id);
   for (const r of I.rooms) holed(r.a, r.d, r.floor ? [well] : [], flatPiece(floors, base(r.floor), 1, floorBoards, floorTile));
   // the front doorway's threshold, out to the wall's outside, in the hall's light
   floors.push(face((s, t) => [I.door.a + (s - .5) * I.door.width, -half * t, 0], I.door.width, half, [0, 0, 1], floorBoards,
     {place: into(hall), tile: floorTile, uvOffset: [(I.door.a - I.door.width / 2) / floorTile, 0]}));
   // the stairwell's edges between the ground ceiling and the floor above, where no wall closes them: its front, its open
-  // side, and the strip of wall along a = 11
-  const band = (pt, length, outward) => walls.push(face((s, t) => pt(s, I.groundCeiling + (rise - I.groundCeiling) * t), length, rise - I.groundCeiling, outward, plaster));
-  band((s, z) => [well.a0 + (well.a1 - well.a0) * s, well.d0, z], well.a1 - well.a0, [0, 1, 0]);
-  band((s, z) => [well.a0, well.d0 + (well.d1 - well.d0) * s, z], well.d1 - well.d0, [1, 0, 0]);
-  band((s, z) => [well.a1 - half, well.d0 + (well.d1 - well.d0) * s, z], well.d1 - well.d0, [-1, 0, 0]);
+  // side, and the strip of wall along a = 11 (matched to the hall/landing wall finish with corner-continuous UVs)
+  const band = (uvAt, pt, length, outward) => hallWall.list.push(face((s, t) => pt(s, I.groundCeiling + (rise - I.groundCeiling) * t), length, rise - I.groundCeiling, outward, hallWall.colour,
+    {tile: hallWall.tile, uvAt}));
+  band(p => [(well.d0 + (p[0] - well.a0)) / hallWall.tile, p[2] / hallWall.tile], (s, z) => [well.a0 + (well.a1 - well.a0) * s, well.d0, z], well.a1 - well.a0, [0, 1, 0]);
+  band(wallUv('a', hallWall.tile), (s, z) => [well.a0, well.d0 + (well.d1 - well.d0) * s, z], well.d1 - well.d0, [1, 0, 0]);
+  band(wallUv('a', hallWall.tile), (s, z) => [well.a1 - half, well.d0 + (well.d1 - well.d0) * s, z], well.d1 - well.d0, [-1, 0, 0]);
   for (const r of I.rooms.filter(r => r.floor === 0)) holed(r.a, r.d, [well], flatPiece(ceilings, I.groundCeiling, -1, plaster, wallTile));
   // Upstairs, each slope less its roof windows; each window a short reveal up to its glass.
   const roofHoles = I.windows.filter(w => w.kind === 'roof').map(w => ({a0: w.a - w.width / 2, a1: w.a + w.width / 2, d0: w.d[0], d1: w.d[1]}));
@@ -290,10 +340,13 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     const d0 = sd0 + k * run, d1 = d0 + run, z0 = k * lift, z1 = z0 + lift;
     stair.push(face((s, t) => [sa0 + width * s, d0, z0 + lift * t], width, lift, [0, -1, 0], woodTint, {floorOf: nearer, tile: woodTile}),
       face((s, t) => [sa0 + width * s, d0 + run * t, z1], width, run, [0, 0, 1], woodTint, {floorOf: nearer, tile: woodTile}));
-    // its plastered side, with the walls: a row a tread high, so the rows run level from tread to tread, weighed as the treads are
-    walls.push(face((s, t) => [sa0, d0 + run * s, z1 * t], run, z1, [-1, 0, 0], plaster, {floorOf: nearer, rows: k + 1}));
+    // its plastered side, with the hall's wall finish: a row a tread high, so the rows run level from tread to tread, weighed as the treads are
+    hallWall.list.push(face((s, t) => [sa0, d0 + run * s, z1 * t], run, z1, [-1, 0, 0], hallWall.colour,
+      {floorOf: nearer, rows: k + 1, tile: hallWall.tile, uvAt: wallUv('a', hallWall.tile)}));
   }
-  walls.push(face((s, t) => [sa0 + width * s, sd1, I.groundCeiling * t], width, I.groundCeiling, [0, 1, 0], plaster));
+  // Carry horizontal distance around the outside corner (a = sa0, d = sd1) so stripes align cleanly across the fold.
+  hallWall.list.push(face((s, t) => [sa0 + width * s, sd1, I.groundCeiling * t], width, I.groundCeiling, [0, 1, 0], hallWall.colour,
+    {tile: hallWall.tile, uvAt: p => [(sd1 + (p[0] - sa0)) / hallWall.tile, p[2] / hallWall.tile]}));
   const rail = (pt, length, outward) => stair.push(face((s, t) => pt(s, rise + RAIL * t), length, RAIL, outward, dark, {floorOf: nearer, tile: woodTile}));
   const runD = sd1 - sd0, side = sa0 + RAIL_THICK, front = sd0 + RAIL_THICK;
   rail((s, z) => [sa0, sd0 + runD * s, z], runD, [-1, 0, 0]);                        // along a = 9.6, landing side
@@ -365,7 +418,12 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   const scene = new THREE.Scene(); scene.name = 'interior';
   const mesh = (name, list, material) => { const m = new THREE.Mesh(merged(list), material); m.name = name; scene.add(m); return m; };
   const trim = buildTrim(THREE, {interior: I, face, into, roomOf, colour: dark, tile: woodTile});
-  mesh('floors', floors, made.floorboards); mesh('ceilings', ceilings, made.plaster); mesh('walls', walls, made.plaster); mesh('stair', stair, made.wood); mesh('frames', joinery, made.wood);
+  mesh('floors', floors, made.floorboards); mesh('ceilings', ceilings, made.plaster); mesh('walls', walls, made.plaster);
+  for (const slot of WALLPAPER_SLOTS) {
+    const name = WALLPAPER_MESHES[slot];
+    if (wallBuckets[name].length) mesh(name, wallBuckets[name], made[slot]);
+  }
+  mesh('stair', stair, made.wood); mesh('frames', joinery, made.wood);
   const trimMesh = mesh('trim', trim, made.wood);
   // A leaf is built in place and moved to its hinge, so its mesh turns about the hinge when rotated about the vertical.
   const hung = (name, list, [a, d, z], material = made.woodLeaf) => {
@@ -391,7 +449,11 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     return markers.get(n);
   };
   // The fireplace and the breast above it, built from this file's faces and tints so that they are weighed and tinted as the shell is.
-  const fireplace = buildFireplace(THREE, {interior: I, art, interiorArt, light, face, tint, tints: {plaster, boards: floorBoards, wood: woodTint}, materials: made});
+  // Match the plastered upper chimney breast to its room's wall finish (bedroom-2).
+  const upperBreastRoom = I.fireplace?.upper ? roomAt(I, 1, [I.fireplace.a + half + .05, I.fireplace.d]) : null;
+  const upperTarget = wallTarget(upperBreastRoom?.id);
+  const upperWall = {material: made[upperTarget.slot] ?? made.plaster, flatKey: upperTarget.slot, colour: upperTarget.colour, tile: upperTarget.tile};
+  const fireplace = buildFireplace(THREE, {interior: I, art, interiorArt, light, face, tint, tints: {plaster, boards: floorBoards, wood: woodTint}, materials: made, upperWall});
   scene.add(fireplace.object);
   // A lamp in every room, built from the same tints and materials, weighed by the same field.
   const fittings = buildFittings(THREE, {interior: I, light, field, tints: {plaster, boards: floorBoards, iron: ironTint}, materials: made});
@@ -521,7 +583,11 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   };
   const clamp01 = x => Math.min(1, Math.max(0, x));
   // Which of the flat light's materials each of the shell's lit meshes takes when the lit surfaces are given up.
-  const FLAT = {floors: 'floorboards', stair: 'wood', frames: 'wood', trim: 'wood', ceilings: 'plaster', walls: 'plaster', casement: 'casement', 'door-leaf': 'woodLeaf'};
+  const FLAT = {
+    floors: 'floorboards', stair: 'wood', frames: 'wood', trim: 'wood', ceilings: 'plaster', walls: 'plaster',
+    ...Object.fromEntries(WALLPAPER_SLOTS.map(slot => [WALLPAPER_MESHES[slot], slot])),
+    casement: 'casement', 'door-leaf': 'woodLeaf',
+  };
   // Where the overlay's lit parts lie from `camera` against the live panes' rectangles (`views`, each with its `rect` [u0, v0, u1, v1]
   // on screen, 0–1 from the bottom left): 0 when none is in sight, 1 when some is but over no live pane, 2 when some lies over one.
   // Each part is taken as the box about its bounding sphere, on screen (a sphere about the eye or behind it counts as over every pane).
@@ -572,8 +638,8 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
       if (!light) return;
       const ratio = (unlit, lit) => unlit.map((c, i) => c / lit[i]);
       const flat = lambert(hasReal
-        ? {plasterK: ratio(REAL_PLASTER_UNLIT, REAL_PLASTER), floorK: ratio(REAL_FLOORS_UNLIT, REAL_FLOORS), boardsK: ratio(REAL_WOOD_UNLIT, REAL_WOOD), stoneK: [1.24, 1.24, 1.24]}
-        : {plasterK: ratio(PLASTER, LIT_PLASTER), floorK: ratio(BOARDS, LIT_BOARDS), boardsK: ratio(BOARDS, LIT_BOARDS), stoneK: [1.25, 1.27, 1.26]});
+        ? {plasterK: ratio(REAL_PLASTER_UNLIT, REAL_PLASTER), wallpaperK: ratio(REAL_PLASTER_UNLIT, REAL_PLASTER), floorK: ratio(REAL_FLOORS_UNLIT, REAL_FLOORS), boardsK: ratio(REAL_WOOD_UNLIT, REAL_WOOD), stoneK: [1.24, 1.24, 1.24]}
+        : {plasterK: ratio(PLASTER, LIT_PLASTER), wallpaperK: ratio(PLASTER, LIT_PLASTER), floorK: ratio(BOARDS, LIT_BOARDS), boardsK: ratio(BOARDS, LIT_BOARDS), stoneK: [1.25, 1.27, 1.26]});
       flatMaterials = flat;
       for (const [name, kind] of Object.entries(FLAT)) { const m = scene.getObjectByName(name); if (m) m.material = flat[kind]; }
       fireplace.fallBack(flat); fittings.fallBack(flat); for (const s of sets) s.fallBack(flat);
