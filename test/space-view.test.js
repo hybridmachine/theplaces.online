@@ -933,7 +933,7 @@ test('SpaceView passes view planes to showFrom: hides rooms whose doors are out 
 test('sceneText includes the furnished clause for study, closet passage and master bedroom only when furnished', () => {
   const snap = {world: {epoch: 0, nest: {stage: 'built'}}};
   for (const [room, phrase] of [
-    ['study', /desk stands at the window and books line the back wall/],
+    ['study', /desk stands at the window; a white cabinet with climbing ivy and moth orchids stands beside bookshelves along the back wall/],
     ['closet passage', /Wardrobes stand along one wall/],
     ['master bedroom', /double bed stands against the back wall, a lamp at each side/],
     ['bathroom', /bathtub stands along one wall, a basin and mirror opposite/],
@@ -944,6 +944,16 @@ test('sceneText includes the furnished clause for study, closet passage and mast
     assert.doesNotMatch(sceneText(snap, 0, {room, furnished: false}).description, phrase, `${room} bare`);
   }
   assert.doesNotMatch(sceneText(snap, 0, {room: 'upstairs bathroom', furnished: true}).description, /bathtub stands/, 'upstairs bathroom never gets the clause');
+  // Partial-build study descriptions omit skipped cabinet or plant pieces.
+  const noCab = sceneText(snap, 0, {room: 'study', furnished: true, skippedPieces: ['study-cabinet', 'study-ivy', 'study-orchid-white', 'study-orchid-purple']}).description;
+  assert.match(noCab, /desk stands at the window and books line the back wall/);
+  assert.doesNotMatch(noCab, /cabinet|ivy|orchid/);
+  const noIvy = sceneText(snap, 0, {room: 'study', furnished: true, skippedPieces: ['study-ivy']}).description;
+  assert.match(noIvy, /white cabinet with moth orchids/);
+  assert.doesNotMatch(noIvy, /ivy/);
+  const noOrchids = sceneText(snap, 0, {room: 'study', furnished: true, skippedPieces: ['study-orchid-white', 'study-orchid-purple']}).description;
+  assert.match(noOrchids, /white cabinet with climbing ivy stands beside bookshelves/);
+  assert.doesNotMatch(noOrchids, /orchid/);
 });
 
 test('started indoors at spots.bath or spots.pantry, the first frame has pending empty and the room clause in the description', async () => {

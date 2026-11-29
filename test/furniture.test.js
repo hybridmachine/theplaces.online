@@ -262,3 +262,19 @@ test('the part 4f upstairs kinds have the right standings, sizes, heights and fo
     near(f90.a[1] - f90.a[0], size[1]); near(f90.d[1] - f90.d[0], size[0]);
   }
 });
+
+test('the floor-cabinet, potted-ivy and moth-orchid kinds have the right standings, sizes, heights and footprints', () => {
+  assert.equal(KINDS['floor-cabinet'].standing, 'solid');
+  assert.deepEqual(KINDS['floor-cabinet'].size, [1.22, .35]);
+  assert.equal(KINDS['floor-cabinet'].height, .84);
+  const f0 = footprint({id: 'fc', kind: 'floor-cabinet', room: 'study', at: [13.8, 3.75], turn: 0});
+  const f90 = footprint({id: 'fc', kind: 'floor-cabinet', room: 'study', at: [13.8, 3.75], turn: Math.PI / 2});
+  near(f0.a[1] - f0.a[0], 1.22); near(f0.d[1] - f0.d[0], .35);
+  near(f90.a[1] - f90.a[0], .35); near(f90.d[1] - f90.d[0], 1.22);
+  assert.equal(KINDS['potted-ivy'].standing, 'set-on');
+  assert.equal(KINDS['potted-ivy'].height, 1.5);
+  assert.equal(footprint({id: 'ivy', kind: 'potted-ivy', room: 'study', on: 'fc'}), null);
+  assert.equal(KINDS['moth-orchid'].standing, 'set-on');
+  assert.equal(KINDS['moth-orchid'].height, .58);
+  assert.equal(footprint({id: 'orc', kind: 'moth-orchid', room: 'study', on: 'fc'}), null);
+});

@@ -4,7 +4,7 @@ import {cottageDescription} from '../shared/cottage.js';
 import {birdDescription} from '../shared/bird.js';
 import {sampleCoincidence} from '../shared/coincidences.js';
 
-export function sceneText(snapshot, now, { study = null, paused = false, disconnected = false, staticCottage = false, reducedMotion = false, birdUnavailable = false, coincidenceActive = false, room = null, lit = null, furnished = false } = {}) {
+export function sceneText(snapshot, now, { study = null, paused = false, disconnected = false, staticCottage = false, reducedMotion = false, birdUnavailable = false, coincidenceActive = false, room = null, lit = null, furnished = false, skippedPieces = [] } = {}) {
   const { calendar, weather } = viewConditions(snapshot.world.epoch, now, study);
   const nest = snapshot.world.nest.stage === 'built'
     ? 'A completed nest rests in the oak.'
@@ -18,7 +18,7 @@ export function sceneText(snapshot, now, { study = null, paused = false, disconn
   const ripple=!study&&!reducedMotion&&coincidenceActive&&sampleCoincidence(snapshot.world.coincidences,now)?' A small ripple is spreading on the lake.':'';
   return {
     // Indoors the room comes first, then what is lit in it; the announcement keeps to the world's conditions.
-    description: `${room ? `Inside the cabin, in the ${room}. ${furnished ? furnishedText(room) : ''}${litText(lit)}` : ''}${prefix}Year ${calendar.year}, day ${calendar.dayOfYear + 1}, ${clockLabel(calendar.hour)}. ${conditions}${surface ? ` ${surface}` : ''}${cottageText}${bird?` ${bird}`:''}${ripple}${paused ? ' This view is paused.' : ''}`,
+    description: `${room ? `Inside the cabin, in the ${room}. ${furnished ? furnishedText(room, skippedPieces) : ''}${litText(lit)}` : ''}${prefix}Year ${calendar.year}, day ${calendar.dayOfYear + 1}, ${clockLabel(calendar.hour)}. ${conditions}${surface ? ` ${surface}` : ''}${cottageText}${bird?` ${bird}`:''}${ripple}${paused ? ' This view is paused.' : ''}`,
     // Keep the exact clock available for inspection without announcing every minute.
     announcement: `${prefix}${conditions}${disconnected ? ' Connection lost; holding the last consistent view.' : ''}`,
   };
@@ -30,7 +30,7 @@ const FURNISHED_TEXT = {
   'entry hall': 'Coats hang by the door and the stair climbs ahead. ',
   'kitchen': 'A range stands on the back wall and a table in the middle. ',
   'dining room': 'A table is laid for six by the window. ',
-  'study': 'A desk stands at the window and books line the back wall. ',
+  'study': 'A desk stands at the window; a white cabinet with climbing ivy and moth orchids stands beside bookshelves along the back wall. ',
   'closet passage': 'Wardrobes stand along one wall. ',
   'master bedroom': 'A double bed stands against the back wall, a lamp at each side. ',
   'bathroom': 'A bathtub stands along one wall, a basin and mirror opposite. ',
@@ -45,7 +45,26 @@ const FURNISHED_TEXT = {
   'box room': 'Old trunks and crates are stored here. ',
   'linen cupboard': 'Shelves of folded linen line the walls. ',
 };
-const furnishedText = room => FURNISHED_TEXT[room] ?? '';
+function studyText(skippedPieces) {
+  const skip = new Set(skippedPieces || []);
+  const hasDesk = !skip.has('desk');
+  const hasBooks = !skip.has('bookshelf-study-2');
+  const hasCabinet = !skip.has('study-cabinet');
+  const hasIvy = hasCabinet && !skip.has('study-ivy');
+  const hasOrchids = hasCabinet && (!skip.has('study-orchid-white') || !skip.has('study-orchid-purple'));
+  const plants = hasIvy && hasOrchids ? ' with climbing ivy and moth orchids'
+    : hasIvy ? ' with climbing ivy'
+      : hasOrchids ? ' with moth orchids' : '';
+  if (hasDesk && hasCabinet && hasBooks) return `A desk stands at the window; a white cabinet${plants} stands beside bookshelves along the back wall. `;
+  if (hasDesk && hasBooks) return 'A desk stands at the window and books line the back wall. ';
+  if (hasDesk && hasCabinet) return `A desk stands at the window and a white cabinet${plants} stands along the back wall. `;
+  if (hasCabinet && hasBooks) return `A white cabinet${plants} stands beside bookshelves along the back wall. `;
+  if (hasDesk) return 'A desk stands at the window. ';
+  if (hasBooks) return 'Books line the back wall. ';
+  if (hasCabinet) return `A white cabinet${plants} stands along the back wall. `;
+  return '';
+}
+const furnishedText = (room, skippedPieces) => room === 'study' ? studyText(skippedPieces) : (FURNISHED_TEXT[room] ?? '');
 
 // What is lit in the room (SpaceView.lit): its lamp, and in the living room the fire.
 const FIRE_TEXT = {burning: 'the fire is burning', embers: 'the fire\'s embers are glowing', cold: 'the hearth is cold'};

@@ -422,10 +422,12 @@ test('the real blueprint with the study furnished is valid and queues the study 
   assert.equal(validInterior(I), true);
   assert.equal(I.furnishLater[2], 'study');
   const ids = new Set(I.furniture.filter(e => e.room === 'study').map(e => e.id));
-  for (const id of ['study-rug', 'desk', 'chair-desk', 'bookshelf-study-1', 'bookshelf-study-2', 'armchair-study',
-    'side-table-study', 'picture-study', 'desk-lamp', 'book-desk-1', 'book-desk-2', 'cup-desk', 'book-study-table']) {
+  for (const id of ['study-rug', 'desk', 'chair-desk', 'study-cabinet', 'bookshelf-study-2', 'armchair-study',
+    'side-table-study', 'picture-study', 'desk-lamp', 'book-desk-1', 'book-desk-2', 'cup-desk', 'book-study-table',
+    'study-ivy', 'study-orchid-white', 'study-orchid-purple']) {
     assert.ok(ids.has(id), `study has ${id}`);
   }
+  assert.equal(ids.has('bookshelf-study-1'), false, 'left study bookcase replaced by floor cabinet');
 });
 test('nothing taller than the sill stands before the study window', () => {
   const win = I.windows.find(w => w.id === 'study');

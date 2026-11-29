@@ -293,5 +293,109 @@ export function createKit(THREE, {face, lit}) {
     return [face, behind];
   };
 
-  return {placed, moved, board, box, post, cushion, books, framed, mat, grid, turned, roll, drape};
+  // A single merged BufferGeometry weighed once by `lit` in `at`'s room, built from local triangles, polygons, and curved tubes.
+  // Ideal for multi-leaf botanical forms (climbing ivy, orchid blossoms and rosettes) where dozens of small facets would otherwise cost
+  // more to allocate and merge than to light.
+  const soup = (at, build, {tile = TILE * .5} = {}) => {
+    const position = [], normal = [], uv = [], color = [], index = [];
+    const evalCol = (col, p) => typeof col === 'function' ? col(p) : col;
+    const pushVert = (p, n, u, v, col) => {
+      const k = position.length / 3;
+      position.push(...toThree(p)); normal.push(...toThree(n)); uv.push(u, v); color.push(...evalCol(col, p));
+      return k;
+    };
+    const tri = (a, b, c, col, nHint = null) => {
+      const qa = at(...a), qb = at(...b), qc = at(...c);
+      const ab = V.sub(qb, qa), ac = V.sub(qc, qa);
+      let m = V.cross(ab, ac);
+      if (V.len(m) < 1e-12) return;
+      m = V.norm(m);
+      const flip = nHint && V.dot(m, direction(at, nHint)) < 0;
+      if (flip) m = V.scale(m, -1);
+      const la = dist(qa, qb) / tile, lb = dist(qa, qc) / tile;
+      const i0 = pushVert(qa, m, 0, 0, col), i1 = pushVert(qb, m, la, 0, col), i2 = pushVert(qc, m, 0, lb, col);
+      index.push(...(flip ? [i0, i2, i1] : [i0, i1, i2]));
+    };
+    // Shared-vertex polygon (pts in local coords, optional uvs [[u,v],...], tris [[i,j,k],...], col per-vertex or single, optional nHint).
+    const poly = (pts, tris, col, {nHint = null, uvs = null} = {}) => {
+      const world = pts.map(p => at(...p));
+      const acc = world.map(() => [0, 0, 0]);
+      const hint = nHint ? direction(at, nHint) : null;
+      const valid = [];
+      for (const [a, b, c] of tris) {
+        const cr = V.cross(V.sub(world[b], world[a]), V.sub(world[c], world[a]));
+        if (V.len(cr) < 1e-12) continue;
+        const flip = hint && V.dot(cr, hint) < 0;
+        const fn = flip ? V.scale(cr, -1) : cr;
+        for (const k of [a, b, c]) acc[k] = V.add(acc[k], fn);
+        valid.push(flip ? [a, c, b] : [a, b, c]);
+      }
+      if (!valid.length) return;
+      const base = position.length / 3;
+      for (let i = 0; i < world.length; i++) {
+        const n = V.len(acc[i]) > 1e-12 ? V.norm(acc[i]) : (hint ? V.norm(hint) : [0, 0, 1]);
+        const [u, v] = uvs ? uvs[i] : [pts[i][0] / tile, pts[i][2] / tile];
+        const c = Array.isArray(col) && typeof col[0] !== 'number' ? col[i] : col;
+        pushVert(world[i], n, u, v, c);
+      }
+      for (const [a, b, c] of valid) index.push(base + a, base + b, base + c);
+    };
+    // Smooth tubular stem swept along local 3D polyline `pts` with constant or per-point `radii`.
+    const tube = (pts, radii, col, {sides = 4, capStart = false, capEnd = true} = {}) => {
+      if (pts.length < 2) return;
+      const rad = i => Array.isArray(radii) ? radii[i] : radii;
+      const tangents = pts.map((p, i) => {
+        const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+        const d = V.sub(b, a);
+        return V.len(d) > 1e-9 ? V.norm(d) : [0, 0, 1];
+      });
+      let [r1, r2] = basis(tangents[0]);
+      const rings = [], base = position.length / 3;
+      let length = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const t = tangents[i];
+        if (i > 0) {
+          length += dist(pts[i - 1], pts[i]);
+          const proj = V.sub(r1, V.scale(t, V.dot(r1, t)));
+          if (V.len(proj) > 1e-6) { r1 = V.norm(proj); r2 = V.norm(V.cross(t, r1)); }
+          else [r1, r2] = basis(t);
+        }
+        const r = rad(i), row = [];
+        for (let s = 0; s < sides; s++) {
+          const ang = 2 * Math.PI * s / sides, ca = Math.cos(ang), sa = Math.sin(ang);
+          const nLoc = V.add(V.scale(r1, ca), r2, sa);
+          const pLoc = V.add(pts[i], nLoc, r);
+          const p = at(...pLoc), n = V.norm(direction(at, nLoc));
+          row.push(pushVert(p, n, (s / sides) * (2 * Math.PI * Math.max(r, .003)) / tile, length / tile, col));
+        }
+        rings.push(row);
+      }
+      for (let i = 0; i < rings.length - 1; i++) {
+        for (let s = 0; s < sides; s++) {
+          const sn = (s + 1) % sides;
+          const a = rings[i][s], b = rings[i][sn], c = rings[i + 1][sn], d = rings[i + 1][s];
+          index.push(a, b, c, a, c, d);
+        }
+      }
+      if (capStart) {
+        const n = V.norm(direction(at, V.scale(tangents[0], -1))), p = at(...pts[0]);
+        const c = pushVert(p, n, 0, 0, col);
+        for (let s = 0; s < sides; s++) index.push(c, rings[0][(s + 1) % sides], rings[0][s]);
+      }
+      if (capEnd) {
+        const last = rings.length - 1, n = V.norm(direction(at, tangents[last])), p = at(...pts[last]);
+        const c = pushVert(p, n, 0, length / tile, col);
+        for (let s = 0; s < sides; s++) index.push(c, rings[last][s], rings[last][(s + 1) % sides]);
+      }
+      void base;
+    };
+    build({tri, poly, tube});
+    if (!index.length) return [];
+    const g = new THREE.BufferGeometry();
+    for (const [name, list, size] of [['position', position, 3], ['normal', normal, 3], ['uv', uv, 2], ['color', color, 3]]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, size));
+    g.setIndex(index);
+    return [lit(g, at.room)];
+  };
+
+  return {placed, moved, board, box, post, cushion, books, framed, mat, grid, turned, roll, drape, soup};
 }
