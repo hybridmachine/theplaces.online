@@ -421,6 +421,8 @@ export class SpaceView {
     const r = roomAt(this.interior, this.state.floor, this.state.position);
     return !!r && (this.inside.furnishedRooms?.includes(r.id) ?? false);
   }
+  // Ids of any furniture pieces skipped during build so accessible descriptions omit undrawn pieces.
+  get skippedPieces() { return this.inside?.skipped ?? []; }
   // The name of the room the visitor is in, or null in the yard (or without the interior).
   get room() { return this.interior && this.state.place === 'cabin' ? roomAt(this.interior, this.state.floor, this.state.position)?.name ?? null : null; }
   // What is lit in the room the visitor is in: {room (its name), lamp (its level above LAMP_SEEN of full), fire ('burning', 'embers' or 'cold' in

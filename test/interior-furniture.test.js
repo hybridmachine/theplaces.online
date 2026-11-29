@@ -8,6 +8,7 @@ import {canStep, ceilingHeight, floorArea, onStair} from '../shared/interior.js'
 import {buildInterior} from '../public/space/interior/index.js';
 import {TUCK, createKit} from '../public/space/interior/furniture-kit.js';
 import {buildFurniture, RECIPES, GROUND, SHADE_PALE, SHADE_WARM, SURFACES, COLOURS} from '../public/space/interior/furniture.js';
+import {sceneText} from '../public/scene-description.js';
 import {LAKESIDE_SPACE} from '../shared/lakeside-space.js';
 import {LAKESIDE_DRESSING} from '../shared/lakeside-dressing.js';
 import {viewOpenings} from '../shared/window-views.js';
@@ -1743,6 +1744,31 @@ test('study white floor cabinet, climbing wall ivy, and white/light-purple moth 
   assert.ok(whitePetals.length >= 60, `white orchid has bright white petals (${whitePetals.length})`);
   assert.ok(purplePetals.length >= 60, `light purple orchid has lavender/purple petals (${purplePetals.length})`);
 
+  // Verify potting medium in all three pots faces upward (nz > 0) and sits strictly above each pot's inner ceramic infill across its radius.
+  const cabTop = KINDS['floor-cabinet'].height;
+  for (const [id, ceramicFloor, maxZ] of [
+    ['study-ivy', cabTop + .144, cabTop + .166],
+    ['study-orchid-white', cabTop + .112, cabTop + .125],
+    ['study-orchid-purple', cabTop + .112, cabTop + .125],
+  ]) {
+    // Turned potting medium disc has upward normals (nz > 0.8) strictly above ceramic floor (excluding orchid bamboo stake end-cap).
+    const medium = vertices(inside.scene, id, 'furniture-wood').filter(v => v.z <= maxZ && v.n[2] > .8);
+    assert.ok(medium.length >= 24, `${id} has upward-facing potting medium disc (${medium.length})`);
+    for (const v of medium) {
+      assert.ok(v.z > ceramicFloor + .001, `${id} potting medium z=${v.z.toFixed(4)} above ceramic floor ${ceramicFloor.toFixed(4)}`);
+    }
+    // Cast downward rays 2 cm and 4 cm off the pot's centre and confirm the first front-facing hit is wood soil/bark, not ceramic.
+    const potVerts = vertices(inside.scene, id, 'furniture-porcelain');
+    const pa = mean(potVerts.map(v => v.a)), pd = mean(potVerts.map(v => v.d));
+    const grp = groupFor(inside.scene, id);
+    for (const off of [.02, -.02, .04]) {
+      const ray = new THREE.Raycaster(new THREE.Vector3(pa + off, maxZ + .1, -pd), new THREE.Vector3(0, -1, 0));
+      const hits = ray.intersectObjects([grp.getObjectByName('furniture-wood'), grp.getObjectByName('furniture-porcelain')], false);
+      assert.ok(hits.length > 0, `${id} downward ray at off=${off} hits pot`);
+      assert.equal(hits[0].object.name, 'furniture-wood', `${id} downward ray at off=${off} hits wood potting medium before ceramic (hit ${hits[0].object.name} at y=${hits[0].point.y.toFixed(4)})`);
+    }
+  }
+
   // Every vertex of the cabinet and plants carries non-zero study light weights.
   const studyIdx = I.rooms.findIndex(r => r.id === 'study');
   for (const id of ['study-cabinet', 'study-ivy', 'study-orchid-white', 'study-orchid-purple']) {
@@ -1761,7 +1787,8 @@ test('study white floor cabinet, climbing wall ivy, and white/light-purple moth 
   assert.equal(second.furniture.sets.find(s => s.rooms.includes('study')).vertices, studyVerts);
   second.dispose();
 
-  // Failure isolation: a broken floor-cabinet recipe skips the cabinet and all three plants set on it cleanly.
+  // Failure isolation: a broken floor-cabinet recipe skips the cabinet and all three plants set on it cleanly,
+  // and the study's accessible description omits the skipped cabinet, ivy, and orchids.
   const [broken, brokenWarnings] = warned(() => {
     const res = buildInterior(THREE, {interior: I, art: stubArt(), openings, recipes: {...RECIPES, 'floor-cabinet': () => { throw new Error('cabinet hinge broke'); }}});
     res.buildRest();
@@ -1773,5 +1800,8 @@ test('study white floor cabinet, climbing wall ivy, and white/light-purple moth 
     assert.equal(broken.pieceBox(id), null, `${id} not drawn`);
   }
   assert.ok(broken.pieceBox('bookshelf-study-2') && broken.pieceBox('desk'), 'rest of study still builds');
+  const desc = sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: 'study', furnished: true, skippedPieces: broken.skipped}).description;
+  assert.match(desc, /desk stands at the window and books line the back wall/i);
+  assert.doesNotMatch(desc, /cabinet|ivy|orchid/i, `skipped cabinet/plants omitted from description: ${desc}`);
   broken.dispose();
 });

@@ -1690,7 +1690,8 @@ export const RECIPES = {
       [.106, .166], [.094, .166], [.089, .144], [0, .144],
     ];
     put(out, 'enamel', kit.turned(at, [cx, cy], potProf, lined(clay, 7), {segments: 10, tile: STONE_TILE}));
-    put(out, 'wood', kit.turned(at, [cx, cy], [[0, .148], [.055, .146], [.087, .140], [0, .140]], soil, {segments: 8}));
+    // Rim-to-center profile faces upward (nz > 0) and sits strictly above the pot's 0.144 m inner ceramic bottom across its full radius.
+    put(out, 'wood', kit.turned(at, [cx, cy], [[.088, .147], [.055, .152], [0, .155]], soil, {segments: 8}));
 
     // Climbing vines, trailing shoots, and lush 5-lobed ivy leaves in one light-weighed cloth (DoubleSide) BufferGeometry.
     const stemDark = pal.colour([.12, .24, .09], 2, .08);
@@ -1743,15 +1744,19 @@ export const RECIPES = {
         if (V.len(right) < 1e-4) right = V.cross(up, [1, 0, 0]);
         right = V.norm(right);
         const fwd = V.norm(V.cross(right, up));
-        // Classic 5-lobed Hedera helix star-heart silhouette with subtle V-fold along the midrib
+        // Classic 5-lobed English ivy (Hedera helix) star-heart silhouette with concave sinuses between lobe tips and subtle midrib fold
         const raw = [
           [0, .38, -.05],        // 0: midrib center (gently cupped)
-          [0, 0, .02],           // 1: stem attachment base
-          [-.48, .15, .05],      // 2: lower-left basal lobe
-          [-.58, .56, .08],      // 3: upper-left lateral lobe
-          [0, 1.04, -.06],       // 4: pointed apex tip
-          [.58, .56, .08],       // 5: upper-right lateral lobe
-          [.48, .15, .05],       // 6: lower-right basal lobe
+          [0, .06, .01],         // 1: cordate base notch
+          [-.42, .06, .05],      // 2: lower-left basal lobe tip
+          [-.26, .28, .02],      // 3: left lower sinus (indented)
+          [-.58, .54, .08],      // 4: upper-left lateral lobe tip
+          [-.22, .64, .01],      // 5: left upper sinus (indented)
+          [0, 1.04, -.06],       // 6: pointed central apex tip
+          [.22, .64, .01],       // 7: right upper sinus (indented)
+          [.58, .54, .08],       // 8: upper-right lateral lobe tip
+          [.26, .28, .02],       // 9: right lower sinus (indented)
+          [.42, .06, .05],       // 10: lower-right basal lobe tip
         ];
         const pts = raw.map(([u, v, w]) => {
           const p = V.add(V.add(V.add(pos, right, u * size), up, v * size), fwd, w * size);
@@ -1759,7 +1764,10 @@ export const RECIPES = {
           return p;
         });
         const uvs = raw.map(([u, v]) => [(u + .6) * size / .3, v * size / .3]);
-        const tris = [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5], [0, 5, 6], [0, 6, 1]];
+        const tris = [
+          [0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5], [0, 5, 6],
+          [0, 6, 7], [0, 7, 8], [0, 8, 9], [0, 9, 10], [0, 10, 1],
+        ];
         poly(pts, tris, tone, {nHint: [0, -1, .2], uvs});
       };
 
@@ -1835,9 +1843,10 @@ export const RECIPES = {
     ];
     put(out, 'enamel', kit.turned(baseAt, [0, 0], potProf, lined(potCol, 6), {segments: 10, tile: STONE_TILE}));
     put(out, 'wood', [
-      ...kit.turned(baseAt, [0, 0], [[0, .114], [.042, .113], [.062, .108], [0, .108]], barkCol, {segments: 8}),
+      // Rim-to-center profile faces upward (nz > 0) and sits strictly above the pot's 0.112 m inner ceramic bottom across its full radius.
+      ...kit.turned(baseAt, [0, 0], [[.061, .114], [.040, .117], [0, .119]], barkCol, {segments: 8}),
       // slender bamboo support stake rising behind the lower flower spike
-      ...kit.roll(baseAt, [-.008, .014, .108], [-.005, .018, isPurple ? .36 : .34], .0030, stakeCol, {sides: 4}),
+      ...kit.roll(baseAt, [-.008, .014, .114], [-.005, .018, isPurple ? .36 : .34], .0030, stakeCol, {sides: 4}),
     ]);
 
     // Botanical palette for leaves, stems, petals, contrasting labellum (lip), and buds

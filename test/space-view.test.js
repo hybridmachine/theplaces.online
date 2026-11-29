@@ -944,6 +944,16 @@ test('sceneText includes the furnished clause for study, closet passage and mast
     assert.doesNotMatch(sceneText(snap, 0, {room, furnished: false}).description, phrase, `${room} bare`);
   }
   assert.doesNotMatch(sceneText(snap, 0, {room: 'upstairs bathroom', furnished: true}).description, /bathtub stands/, 'upstairs bathroom never gets the clause');
+  // Partial-build study descriptions omit skipped cabinet or plant pieces.
+  const noCab = sceneText(snap, 0, {room: 'study', furnished: true, skippedPieces: ['study-cabinet', 'study-ivy', 'study-orchid-white', 'study-orchid-purple']}).description;
+  assert.match(noCab, /desk stands at the window and books line the back wall/);
+  assert.doesNotMatch(noCab, /cabinet|ivy|orchid/);
+  const noIvy = sceneText(snap, 0, {room: 'study', furnished: true, skippedPieces: ['study-ivy']}).description;
+  assert.match(noIvy, /white cabinet with moth orchids/);
+  assert.doesNotMatch(noIvy, /ivy/);
+  const noOrchids = sceneText(snap, 0, {room: 'study', furnished: true, skippedPieces: ['study-orchid-white', 'study-orchid-purple']}).description;
+  assert.match(noOrchids, /white cabinet with climbing ivy stands beside bookshelves/);
+  assert.doesNotMatch(noOrchids, /orchid/);
 });
 
 test('started indoors at spots.bath or spots.pantry, the first frame has pending empty and the room clause in the description', async () => {
