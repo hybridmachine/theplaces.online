@@ -115,7 +115,7 @@ export function mergeGeometries(THREE, geometries) {
       arr.set(a, off);
       off += a.length;
     }
-    merged.setAttribute(n, new THREE.Float32BufferAttribute(arr, itemSize));
+    merged.setAttribute(n, new THREE.BufferAttribute(arr, itemSize));
   }
   const index = totalVerts > 65535 ? new Uint32Array(totalIdx) : new Uint16Array(totalIdx);
   let base = 0, iOff = 0;

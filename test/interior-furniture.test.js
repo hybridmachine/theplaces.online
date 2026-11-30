@@ -1835,18 +1835,58 @@ test('study bookshelf globe, microscope, and sextant sit cleanly on distinct cle
   }
   assert.equal(shelfIndices.size, 3, 'globe, microscope, and sextant are scattered across 3 distinct shelves');
 
-  // Verify books on bookshelf-study-2 do not intrude into any cleared instrument slot, while flanking books still exist on those shelves.
+  // Verify books on bookshelf-study-2 do not intrude into any cleared instrument slot, while flanking books exist on both sides within that instrument's own bay.
   const bookVerts = vertices(inside.scene, 'bookshelf-study-2', 'furniture-cloth');
   assert.ok(bookVerts.length > 400, `study bookcase still holds plenty of books (${bookVerts.length})`);
+  const [shelfHx] = KINDS.bookshelf.size.map(v => v / 2), shelfT = .03;
   for (const [id, kind] of ids) {
     const slot = BOOKSHELF_SLOTS[kind], zShelf = BOOKSHELF_SHELVES[slot.shelf];
+    const [bayX0, bayX1] = slot.x < 0 ? [-shelfHx + shelfT, -shelfT / 2] : [shelfT / 2, shelfHx - shelfT];
+    const bayLoA = shelfEntry.at[0] + bayX0, bayHiA = shelfEntry.at[0] + bayX1;
     const loA = shelfEntry.at[0] + slot.x - slot.halfW + .005;
     const hiA = shelfEntry.at[0] + slot.x + slot.halfW - .005;
     const onShelf = bookVerts.filter(v => v.z >= zShelf - .005 && v.z <= zShelf + .34);
-    assert.ok(onShelf.some(v => v.a < loA) && onShelf.some(v => v.a > hiA), `${id} shelf has flanking books on both sides`);
+    const inBay = onShelf.filter(v => v.a >= bayLoA - .005 && v.a <= bayHiA + .005);
+    assert.ok(inBay.some(v => v.a < loA) && inBay.some(v => v.a > hiA), `${id} bay [${bayLoA.toFixed(2)}, ${bayHiA.toFixed(2)}] has flanking books on both sides`);
     const intruding = onShelf.filter(v => v.a > loA && v.a < hiA);
     assert.equal(intruding.length, 0, `${id} cleared pocket has no overlapping books (found ${intruding.length})`);
   }
+
+  // Verify UV quality on generated meshes:
+  // 1) Globe porcelain sphere has split seam & per-wedge pole UVs (zero triangles wrapping ΔU > 0.25).
+  // 2) Sextant wooden cradle & brass/porcelain soupBox faces carry non-degenerate planar UVs (zero zero-area UV triangles on wood).
+  const triRange = (id, meshName) => {
+    const grp = groupFor(inside.scene, id), mesh = grp.getObjectByName(meshName);
+    const range = grp.userData.pieces.get(id).find(r => r.mesh === meshName);
+    const pos = mesh.geometry.getAttribute('position'), uv = mesh.geometry.getAttribute('uv'), idx = mesh.geometry.index.array, tris = [];
+    for (let t = 0; t < idx.length; t += 3) {
+      const a = idx[t], b = idx[t + 1], c = idx[t + 2];
+      if (a >= range.first && a < range.first + range.count) {
+        tris.push({
+          uv: [[uv.getX(a), uv.getY(a)], [uv.getX(b), uv.getY(b)], [uv.getX(c), uv.getY(c)]],
+          maxZ: Math.max(pos.getY(a), pos.getY(b), pos.getY(c)),
+        });
+      }
+    }
+    return tris;
+  };
+  const globeTris = triRange('study-globe', 'furniture-porcelain');
+  assert.ok(globeTris.length > 500, `globe has sphere triangles (${globeTris.length})`);
+  const seamWrapped = globeTris.filter(({uv: [a, b, c]}) => Math.max(a[0], b[0], c[0]) - Math.min(a[0], b[0], c[0]) > .25);
+  assert.equal(seamWrapped.length, 0, `globe has no seam-wrapped UV triangles (found ${seamWrapped.length})`);
+
+  const sexShelfZ = BOOKSHELF_SHELVES[BOOKSHELF_SLOTS.sextant.shelf];
+  const sexCradleTris = triRange('study-sextant', 'furniture-wood').filter(t => t.maxZ <= sexShelfZ + .06);
+  assert.equal(sexCradleTris.length, 60, `sextant walnut cradle has 60 triangles (got ${sexCradleTris.length})`);
+  const zeroUvCradle = sexCradleTris.filter(({uv: [a, b, c]}) => Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) < 1e-8);
+  assert.equal(zeroUvCradle.length, 0, `sextant walnut cradle has zero degenerate-UV triangles (found ${zeroUvCradle.length})`);
+
+  // Verify sextant uses the specified 60° (±30°) sector rather than a wider 70° sweep.
+  const sexSlot = BOOKSHELF_SLOTS.sextant, sexA0 = shelfEntry.at[0] + sexSlot.x, sexD0 = shelfEntry.at[1] + sexSlot.y;
+  const sexC = Math.cos(sexSlot.turn), sexS = Math.sin(sexSlot.turn);
+  const sexLocalX = vertices(inside.scene, 'study-sextant', 'furniture-metal').map(v => (v.a - sexA0) * sexC + (v.d - sexD0) * sexS);
+  const sexHalfSpan = Math.max(...sexLocalX.map(Math.abs));
+  assert.ok(sexHalfSpan >= .090 && sexHalfSpan <= .102, `sextant 60° sector half-span ≈ 0.095 m (got ${sexHalfSpan.toFixed(4)})`);
 
   // Verify living room bookcase is completely unaffected (still has books across its full bays).
   const livingBooks = vertices(inside.scene, 'bookshelf', 'furniture-cloth');

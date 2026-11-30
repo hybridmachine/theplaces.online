@@ -2075,9 +2075,9 @@ export const RECIPES = {
       temperate: pal.colour([.28, .49, .24], 11, .016),
     };
     put(out, 'china', kit.soup(at, ({poly}) => {
-      const nLon = 28, nLat = 14;
+      const nLon = 28, nLat = 14, colsCount = nLon + 1;
       const pts = [], uvs = [], cols = [];
-      const pushEarth = (lat, lon) => {
+      const pushEarth = (lat, lon, uOverride = null) => {
         const cl = Math.cos(lat), sl = Math.sin(lat);
         const p = rotTilt([R * cl * Math.cos(lon), R * cl * Math.sin(lon), R * sl]);
         const latDeg = lat * 180 / Math.PI;
@@ -2085,30 +2085,31 @@ export const RECIPES = {
         if (lonDeg > 180) lonDeg -= 360;
         if (lonDeg < -180) lonDeg += 360;
         pts.push(p);
-        uvs.push([lon / (2 * Math.PI), (lat + Math.PI / 2) / Math.PI]);
+        uvs.push([uOverride ?? (lon / (2 * Math.PI)), (lat + Math.PI / 2) / Math.PI]);
         cols.push(earthPalette[earthBiome(latDeg, lonDeg)]);
       };
-      pushEarth(-Math.PI / 2, 0);
+      // Intermediate latitude rings with duplicated seam column (i = 0..nLon, U = 0..1) so no triangle wraps across U = 0..1.
       for (let j = 1; j < nLat; j++) {
         const lat = -Math.PI / 2 + Math.PI * (j / nLat);
-        for (let i = 0; i < nLon; i++) pushEarth(lat, (2 * Math.PI * i) / nLon);
+        for (let i = 0; i <= nLon; i++) pushEarth(lat, (2 * Math.PI * i) / nLon, i / nLon);
       }
-      const northIdx = pts.length;
-      pushEarth(Math.PI / 2, 0);
-
-      const ringIdx = (j, i) => 1 + (j - 1) * nLon + (i % nLon);
+      const ringIdx = (j, i) => (j - 1) * colsCount + i;
       const tris = [];
-      for (let i = 0; i < nLon; i++) {
-        const inx = (i + 1) % nLon;
-        tris.push([0, ringIdx(1, inx), ringIdx(1, i)]);
-        tris.push([northIdx, ringIdx(nLat - 1, i), ringIdx(nLat - 1, inx)]);
-      }
       for (let j = 1; j < nLat - 1; j++) {
         for (let i = 0; i < nLon; i++) {
-          const inx = (i + 1) % nLon;
-          const a = ringIdx(j, i), b = ringIdx(j, inx), c = ringIdx(j + 1, inx), d = ringIdx(j + 1, i);
+          const a = ringIdx(j, i), b = ringIdx(j, i + 1), c = ringIdx(j + 1, i + 1), d = ringIdx(j + 1, i);
           tris.push([a, b, c], [a, c, d]);
         }
+      }
+      // One south-pole and one north-pole vertex per wedge with midpoint U so polar triangles keep consistent texture scale.
+      for (let i = 0; i < nLon; i++) {
+        const uMid = (i + .5) / nLon, lonMid = 2 * Math.PI * uMid;
+        const sIdx = pts.length;
+        pushEarth(-Math.PI / 2, lonMid, uMid);
+        tris.push([sIdx, ringIdx(1, i + 1), ringIdx(1, i)]);
+        const nIdx = pts.length;
+        pushEarth(Math.PI / 2, lonMid, uMid);
+        tris.push([nIdx, ringIdx(nLat - 1, i), ringIdx(nLat - 1, i + 1)]);
       }
       poly(pts, tris, cols, {uvs});
     }, {tile: STONE_TILE}));
@@ -2140,7 +2141,7 @@ export const RECIPES = {
         hsPts.push([.044 * Math.cos(a), .010 + .044 * Math.sin(a), .010]);
       }
       tube([[.044, -.058, .010], ...hsPts, [-.044, -.058, .010]], .0105, iron, {sides: 5, capStart: true, capEnd: true});
-      soupBox(poly, [-.024, .024], [.018, .054], [0, .024], iron, {skip: ['under']});
+      soupBox(poly, [-.024, .024], [.018, .054], [0, .024], iron, {skip: ['under'], tile: .25});
 
       // 2. Upright brass pillar and inclination pivot joint
       tube([[0, .036, .020], [0, .036, .092]], [.011, .010], brass, {sides: 6, capStart: false, capEnd: true});
@@ -2153,8 +2154,8 @@ export const RECIPES = {
       tube([mBack, [0, -.020, .066]], [.019, .020], brass, {sides: 8, capStart: true, capEnd: false});
 
       // 4. Square black japanned specimen stage + brass spring slide clips + condenser collar underneath
-      soupBox(poly, [-.045, .045], [-.064, .024], [.114, .122], iron);
-      soupBox(poly, [-.018, .018], [.020, .042], [.110, .122], ironMid);
+      soupBox(poly, [-.045, .045], [-.064, .024], [.114, .122], iron, {tile: .25});
+      soupBox(poly, [-.018, .018], [.020, .042], [.110, .122], ironMid, {tile: .25});
       tube([[0, -.020, .098], [0, -.020, .114]], [.016, .018], ironMid, {sides: 6, capStart: true, capEnd: false});
       for (const sx of [-1, 1]) {
         tube([[sx * .034, .006, .124], [sx * .026, -.016, .127], [sx * .018, -.022, .126]], .0018, brassBright, {sides: 3, capStart: true, capEnd: true});
@@ -2201,8 +2202,8 @@ export const RECIPES = {
     put(out, 'china', kit.soup(at, ({poly, tube}) => {
       const mNorm = V.norm([0, -.70, .71]);
       tube([[0, -.020, .066], V.add([0, -.020, .066], mNorm, .0025)], [.0175, .0175], mirrorCol, {sides: 8, capStart: false, capEnd: true});
-      soupBox(poly, [-.030, .030], [-.031, -.009], [.122, .1248], glass, {skip: ['under']});
-      soupBox(poly, [-.006, .006], [-.025, -.015], [.1248, .1258], stain, {skip: ['under']});
+      soupBox(poly, [-.030, .030], [-.031, -.009], [.122, .1248], glass, {skip: ['under'], tile: STONE_TILE});
+      soupBox(poly, [-.006, .006], [-.025, -.015], [.1248, .1258], stain, {skip: ['under'], tile: STONE_TILE});
       tube([along(.147), along(.1495)], [.012, .011], glass, {sides: 6, capStart: false, capEnd: true});
     }, {tile: STONE_TILE}));
     return out;
@@ -2224,19 +2225,20 @@ export const RECIPES = {
 
     // 1. Compact walnut display cradle plinth resting on the shelf (z = 0..0.048)
     put(out, 'wood', kit.soup(baseAt, ({poly}) => {
-      soupBox(poly, [-.074, .074], [-.040, .040], [0, .016], walnut, {skip: ['under']});
-      soupBox(poly, [-.066, .066], [-.033, .033], [.016, .022], walnutDark, {skip: ['under']});
+      soupBox(poly, [-.074, .074], [-.040, .040], [0, .016], walnut, {skip: ['under'], tile: .35});
+      soupBox(poly, [-.066, .066], [-.033, .033], [.016, .022], walnutDark, {skip: ['under'], tile: .35});
       for (const sx of [-1, 1]) {
-        soupBox(poly, [sx * .054 - .009, sx * .054 + .009], [-.022, .018], [.022, .048], walnut, {skip: ['under']});
-        soupBox(poly, [sx * .054 - .009, sx * .054 + .009], [-.026, -.016], [.040, .055], walnutDark, {skip: ['under']});
+        soupBox(poly, [sx * .050 - .009, sx * .050 + .009], [-.022, .018], [.022, .048], walnut, {skip: ['under'], tile: .35});
+        soupBox(poly, [sx * .050 - .009, sx * .050 + .009], [-.026, -.016], [.040, .055], walnutDark, {skip: ['under'], tile: .35});
       }
     }, {tile: .35}));
 
     // Tilted sextant plane (leans gently back 11° so the ornate brass face looks slightly upward into the room)
     const sexAt = kit.moved(baseAt, [0, -.004, .038], {tilt: -.19});
-    const apexZ = .192, R = .190, Rin = .172, halfAng = 35 * Math.PI / 180;
+    const apexZ = .192, R = .190, Rin = .172, halfAng = 30 * Math.PI / 180;
+    const scaleHalf = halfAng - 2 * Math.PI / 180;
     const arcPt = (r, a, y = 0) => [r * Math.sin(a), y, apexZ - r * Math.cos(a)];
-    const idxAng = 16 * Math.PI / 180;
+    const idxAng = 14 * Math.PI / 180;
 
     // 2. Rear turned walnut handle mounted behind the brass frame
     put(out, 'wood', kit.soup(sexAt, ({tube}) => {
@@ -2245,14 +2247,14 @@ export const RECIPES = {
 
     // 3. Brass lattice A-frame, curved graduated limb, index arm, vernier clamp, mirror housings, and sighting telescope
     put(out, 'brass', kit.soup(sexAt, ({poly, tube}) => {
-      // Curved 60° brass arc limb (sweeping ±35° around bottom of sector, shared-vertex strip)
+      // Curved 60° brass arc limb (sweeping −30° to +30° around bottom of sector, shared-vertex strip)
       const nArc = 12, outer = [], inner = [];
       for (let i = 0; i <= nArc; i++) {
         const a = -halfAng + (2 * halfAng * i) / nArc;
         outer.push(arcPt(R, a, 0));
         inner.push(arcPt(Rin, a, 0));
       }
-      soupArcBand(poly, inner, outer, -.0045, .0045, brass);
+      soupArcBand(poly, inner, outer, -.0045, .0045, brass, {tile: .25});
 
       // Outer radial brass A-frame arms + concentric mid-arc brace + interior triangular lattice struts
       const apex = [0, 0, apexZ];
@@ -2263,9 +2265,9 @@ export const RECIPES = {
       for (let i = 0; i <= 10; i++) midBrace.push(arcPt(.116, -halfAng + (2 * halfAng * i) / 10));
       tube(midBrace, .0042, brass, {sides: 5, capStart: false, capEnd: false});
       for (const sgn of [-1, 1]) {
-        const aIn = sgn * 13 * Math.PI / 180;
+        const aIn = sgn * halfAng * .4;
         tube([apex, arcPt(.116, aIn)], .0038, brassDark, {sides: 4, capStart: false, capEnd: false});
-        tube([arcPt(.116, aIn), arcPt(Rin + .004, sgn * 24 * Math.PI / 180)], .0036, brassDark, {sides: 4, capStart: false, capEnd: false});
+        tube([arcPt(.116, aIn), arcPt(Rin + .004, sgn * halfAng * .7)], .0036, brassDark, {sides: 4, capStart: false, capEnd: false});
         tube([arcPt(.116, aIn), arcPt(Rin + .004, 0)], .0036, brassDark, {sides: 4, capStart: false, capEnd: false});
       }
       for (const hz of [.074, .130]) tube([[0, .004, hz], [0, .034, hz]], .0035, brassDark, {sides: 4, capStart: false, capEnd: false});
@@ -2273,7 +2275,7 @@ export const RECIPES = {
       // Central apex brass pivot hub
       tube([[0, -.011, apexZ], [0, .009, apexZ]], [.018, .018], brassBright, {sides: 8, capStart: true, capEnd: true});
 
-      // Pivoting brass index arm sweeping down across the graduated limb at +16° + vernier clamp shoe & micrometer drum
+      // Pivoting brass index arm sweeping down across the graduated limb at +14° + vernier clamp shoe & micrometer drum
       const idxDir = [Math.sin(idxAng), 0, -Math.cos(idxAng)];
       const idxPerp = [Math.cos(idxAng), 0, Math.sin(idxAng)];
       tube([[0, -.009, apexZ], arcPt(R + .012, idxAng, -.009)], [.0085, .0065], brassBright, {sides: 5, capStart: false, capEnd: true});
@@ -2284,9 +2286,9 @@ export const RECIPES = {
       tube([clampCenter, V.add(clampCenter, idxDir, .016)], [.0035, .003], brass, {sides: 4, capStart: false, capEnd: true});
 
       // Index & horizon mirror brass housings
-      soupBox(poly, [-.015, .015], [-.027, -.011], [apexZ - .011, apexZ + .013], brassDark);
+      soupBox(poly, [-.015, .015], [-.027, -.011], [apexZ - .011, apexZ + .013], brassDark, {tile: .25});
       const hm = arcPt(.092, -halfAng, -.016);
-      soupBox(poly, [hm[0] - .011, hm[0] + .011], [-.025, -.005], [hm[2] - .011, hm[2] + .011], brassDark);
+      soupBox(poly, [hm[0] - .011, hm[0] + .011], [-.025, -.005], [hm[2] - .011, hm[2] + .011], brassDark, {tile: .25});
 
       // Brass rims for the 3 colored sun-filter shade discs between index & horizon mirrors
       for (const [k, t] of [[0, .36], [1, .50], [2, .64]]) {
@@ -2305,19 +2307,19 @@ export const RECIPES = {
       tube([objEnd, V.add(objEnd, tAxis, .008)], [.0125, .0140], brassDark, {sides: 8, capStart: false, capEnd: true});
     }, {tile: .25}));
 
-    // 4. Porcelain/glass accents: inlaid silvered degree scale arc (front face only), reflective index & horizon mirrors, ruby/emerald sun-filter discs, and telescope lens
+    // 4. Porcelain/glass accents: inlaid silvered degree scale arc (front face only, inset from halfAng), reflective index & horizon mirrors, ruby/emerald sun-filter discs, and telescope lens
     put(out, 'china', kit.soup(sexAt, ({poly, tube}) => {
       const nArc = 12, sOuter = [], sInner = [];
       for (let i = 0; i <= nArc; i++) {
-        const a = -(33 * Math.PI / 180) + (66 * Math.PI / 180) * (i / nArc);
+        const a = -scaleHalf + (2 * scaleHalf * i) / nArc;
         sOuter.push(arcPt(R - .003, a, 0));
         sInner.push(arcPt(Rin + .004, a, 0));
       }
-      soupArcBand(poly, sInner, sOuter, -.0062, -.0045, scaleSilver, {frontOnly: true});
+      soupArcBand(poly, sInner, sOuter, -.0062, -.0045, scaleSilver, {frontOnly: true, tile: STONE_TILE});
 
-      soupBox(poly, [-.012, .012], [-.0285, -.0265], [apexZ - .008, apexZ + .010], mirrorCol, {skip: ['back']});
+      soupBox(poly, [-.012, .012], [-.0285, -.0265], [apexZ - .008, apexZ + .010], mirrorCol, {skip: ['back'], tile: STONE_TILE});
       const hm = arcPt(.092, -halfAng, -.016);
-      soupBox(poly, [hm[0] - .008, hm[0] + .008], [-.0262, -.0245], [hm[2] - .008, hm[2] + .008], mirrorCol, {skip: ['back']});
+      soupBox(poly, [hm[0] - .008, hm[0] + .008], [-.0262, -.0245], [hm[2] - .008, hm[2] + .008], mirrorCol, {skip: ['back'], tile: STONE_TILE});
 
       for (const [, t, col] of [[0, .36, rubyCol], [1, .50, emeraldCol], [2, .64, rubyCol]]) {
         const sp = [hm[0] * t - .004, -.016, apexZ + (hm[2] - apexZ) * t];
@@ -2355,44 +2357,59 @@ function shelfSlotFrame(kit, e, kind) {
   return kit.moved(base, [slot.x, slot.y, BOOKSHELF_SHELVES[slot.shelf] - KINDS.bookshelf.height], {turn: slot.turn});
 }
 
-// Axis-aligned box built inside a `kit.soup` callback with guaranteed outward normals.
-function soupBox(poly, [x0, x1], [y0, y1], [z0, z1], col, {skip = []} = {}) {
+// Axis-aligned box built inside a `kit.soup` callback with guaranteed outward normals and per-face planar UVs.
+function soupBox(poly, [x0, x1], [y0, y1], [z0, z1], col, {skip = [], tile = .35} = {}) {
   const c = Array.from({length: 8}, (_, k) => [k & 1 ? x1 : x0, k & 2 ? y1 : y0, k & 4 ? z1 : z0]);
   const faces = [
-    ['under', [0, 2, 3, 1], [0, 0, -1]], ['top', [4, 5, 7, 6], [0, 0, 1]],
-    ['front', [0, 1, 5, 4], [0, -1, 0]], ['back', [2, 6, 7, 3], [0, 1, 0]],
-    ['left', [0, 4, 6, 2], [-1, 0, 0]], ['right', [1, 3, 7, 5], [1, 0, 0]],
+    ['under', [0, 2, 3, 1], [0, 0, -1], p => [p[0] / tile, p[1] / tile]],
+    ['top',   [4, 5, 7, 6], [0, 0,  1], p => [p[0] / tile, p[1] / tile]],
+    ['front', [0, 1, 5, 4], [0, -1, 0], p => [p[0] / tile, p[2] / tile]],
+    ['back',  [2, 6, 7, 3], [0,  1, 0], p => [p[0] / tile, p[2] / tile]],
+    ['left',  [0, 4, 6, 2], [-1, 0, 0], p => [p[1] / tile, p[2] / tile]],
+    ['right', [1, 3, 7, 5], [ 1, 0, 0], p => [p[1] / tile, p[2] / tile]],
   ];
-  for (const [name, idx, nHint] of faces) {
+  for (const [name, idx, nHint, uvOf] of faces) {
     if (skip.includes(name)) continue;
-    poly(idx.map(k => c[k]), [[0, 1, 2], [0, 2, 3]], col, {nHint});
+    const pts = idx.map(k => c[k]);
+    poly(pts, [[0, 1, 2], [0, 2, 3]], col, {nHint, uvs: pts.map(uvOf)});
   }
 }
 
 // Extruded curved band between `inner` and `outer` polylines in the x-z plane across y ∈ [y0, y1], sharing vertices along each strip.
-function soupArcBand(poly, inner, outer, y0, y1, col, {frontOnly = false} = {}) {
+function soupArcBand(poly, inner, outer, y0, y1, col, {frontOnly = false, tile = .25} = {}) {
   const n = inner.length, stripTris = [];
   for (let i = 0; i < n - 1; i++) {
     const a = 2 * i, b = a + 1, c = a + 3, d = a + 2;
     stripTris.push([a, b, c], [a, c, d]);
   }
-  const frontPts = [], backPts = [], outPts = [], inPts = [];
+  const frontPts = [], frontUvs = [], backPts = [], backUvs = [], outPts = [], outUvs = [], inPts = [], inUvs = [];
+  let sOut = 0, sIn = 0;
   for (let i = 0; i < n; i++) {
+    if (i > 0) {
+      sOut += Math.hypot(outer[i][0] - outer[i - 1][0], outer[i][2] - outer[i - 1][2]);
+      sIn += Math.hypot(inner[i][0] - inner[i - 1][0], inner[i][2] - inner[i - 1][2]);
+    }
     frontPts.push([inner[i][0], y0, inner[i][2]], [outer[i][0], y0, outer[i][2]]);
+    frontUvs.push([inner[i][0] / tile, inner[i][2] / tile], [outer[i][0] / tile, outer[i][2] / tile]);
     if (!frontOnly) {
       backPts.push([outer[i][0], y1, outer[i][2]], [inner[i][0], y1, inner[i][2]]);
+      backUvs.push([outer[i][0] / tile, outer[i][2] / tile], [inner[i][0] / tile, inner[i][2] / tile]);
       outPts.push([outer[i][0], y0, outer[i][2]], [outer[i][0], y1, outer[i][2]]);
+      outUvs.push([sOut / tile, y0 / tile], [sOut / tile, y1 / tile]);
       inPts.push([inner[i][0], y1, inner[i][2]], [inner[i][0], y0, inner[i][2]]);
+      inUvs.push([sIn / tile, y1 / tile], [sIn / tile, y0 / tile]);
     }
   }
-  poly(frontPts, stripTris, col, {nHint: [0, -1, 0]});
+  poly(frontPts, stripTris, col, {nHint: [0, -1, 0], uvs: frontUvs});
   if (frontOnly) return;
-  poly(backPts, stripTris, col, {nHint: [0, 1, 0]});
-  poly(outPts, stripTris, col, {nHint: [0, 0, -1]});
-  poly(inPts, stripTris, col, {nHint: [0, 0, 1]});
+  poly(backPts, stripTris, col, {nHint: [0, 1, 0], uvs: backUvs});
+  poly(outPts, stripTris, col, {nHint: [0, 0, -1], uvs: outUvs});
+  poly(inPts, stripTris, col, {nHint: [0, 0, 1], uvs: inUvs});
   for (const [k, dir] of [[0, [-1, 0, 0]], [n - 1, [1, 0, 0]]]) {
-    const ik = inner[k], ok = outer[k];
-    poly([[ik[0], y0, ik[2]], [ok[0], y0, ok[2]], [ok[0], y1, ok[2]], [ik[0], y1, ik[2]]], [[0, 1, 2], [0, 2, 3]], col, {nHint: dir});
+    const ik = inner[k], ok = outer[k], w = Math.hypot(ok[0] - ik[0], ok[2] - ik[2]);
+    const capPts = [[ik[0], y0, ik[2]], [ok[0], y0, ok[2]], [ok[0], y1, ok[2]], [ik[0], y1, ik[2]]];
+    const capUvs = [[0, y0 / tile], [w / tile, y0 / tile], [w / tile, y1 / tile], [0, y1 / tile]];
+    poly(capPts, [[0, 1, 2], [0, 2, 3]], col, {nHint: dir, uvs: capUvs});
   }
 }
 
