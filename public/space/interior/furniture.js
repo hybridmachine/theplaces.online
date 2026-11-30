@@ -38,6 +38,7 @@ export const SURFACES = Object.freeze({
   china: Object.freeze({mesh: 'porcelain', colour: 'china'}),
   enamel: Object.freeze({mesh: 'porcelain', colour: 'enamel'}),
   wicker: Object.freeze({mesh: 'wicker', colour: 'ochre'}),
+  glass: Object.freeze({mesh: 'glass', colour: 'glass'}),
 });
 const put = (out, surface, gs) => { const m = SURFACES[surface].mesh; (out[m] ??= []).push(...gs); };
 const DRESSER_COUNTER = .86, DRESSER_SHELVES = [1.24, 1.62];
@@ -59,7 +60,7 @@ const FLAT = .89;
 const MESHES = {
   wood: 'furniture-wood', cloth: 'furniture-cloth', rug: 'furniture-rug',
   porcelain: 'furniture-porcelain', metal: 'furniture-metal', wicker: 'furniture-wicker',
-  stone: 'furniture-stone', shades: 'shades',
+  stone: 'furniture-stone', glass: 'furniture-glass', shades: 'shades',
 };
 // The grounding: each solid piece's patch is its turned footprint grown by `reach` metres, drawn in by `inner` at its dark middle, which is
 // `dark` black (alpha) and fades to nothing at the rim; `lift` above the floor (or above the rug a piece stands on); the newel and the
@@ -2332,7 +2333,457 @@ export const RECIPES = {
     }, {tile: STONE_TILE}));
     return out;
   },
+  // A craftsman museum display pedestal: stepped walnut plinth, four-sided recessed gallery column, engraved brass plaque,
+  // brass capital molding band, overhanging display deck, and a deep maritime-green velvet top pad.
+  pedestal(kit, e, pal) {
+    const [hx, hy] = halves(e), h = KINDS[e.kind].height, at = kit.placed(e), out = {};
+    const walnut = pal.walnut(0, .05, 1.05);
+    const body = pal.darkOak(1, .06, .88);
+    const stile = pal.darkOak(2, .05, .96);
+    const recess = pal.walnut(3, .05, .74);
+    const brass = pal.surface('brass', 4, .04, 1.06);
+    const brassDark = pal.surface('brass', 5, .04, .78);
+    const velvet = pal.colour([.09, .24, .17], 6, .04);
+    const sx0 = hx - .105, sy0 = hy - .082; // gallery column half-extents inside overhanging plinth & top deck
+    const zBase = h * .118, zCap = h * .882;
+
+    // 1. Stepped walnut & dark-oak plinth base, paneled shaft, molded capital, and overhanging top deck
+    put(out, 'wood', [
+      // lower plinth, cove step, and base fillet
+      ...kit.box(at, [-hx + .005, hx - .005], [-hy + .005, hy - .005], [0, h * .055], walnut, {skip: ['under'], broken: .003, seed: pal.seed}),
+      ...kit.box(at, [-hx + .040, hx - .040], [-hy + .035, hy - .035], [h * .055, h * .095], body, {skip: ['under'], broken: .003, seed: pal.seed + 1}),
+      ...kit.box(at, [-hx + .072, hx - .072], [-hy + .058, hy - .058], [h * .095, zBase], walnut, {skip: ['under'], broken: .002, seed: pal.seed + 2}),
+      // main rectangular gallery shaft
+      ...kit.box(at, [-sx0, sx0], [-sy0, sy0], [zBase, zCap], body, {skip: ['under', 'top'], broken: 0}),
+      // molded necking collar, flared frieze, and overhanging top slab
+      ...kit.box(at, [-hx + .070, hx - .070], [-hy + .056, hy - .056], [zCap, h * .918], walnut, {tuck: ['under'], broken: .002, seed: pal.seed + 3}),
+      ...kit.box(at, [-hx + .034, hx - .034], [-hy + .030, hy - .030], [h * .930, h * .962], body, {tuck: ['under'], broken: .002, seed: pal.seed + 4}),
+      ...kit.box(at, [-hx, hx], [-hy, hy], [h * .962, h - .002], walnut, {tuck: ['under'], broken: .003, seed: pal.seed + 5}),
+    ]);
+
+    // Proud corner stiles, top/bottom rails, and recessed dark vertical panels on all four shaft faces in one soup
+    put(out, 'wood', kit.soup(at, ({poly}) => {
+      const z0 = zBase, z1 = zCap, rz = .040, sw = .032;
+      // front (-y) and back (+y) faces
+      for (const sy of [-1, 1]) {
+        const yIn = sy * sy0, yOut = sy * (sy0 + .007);
+        const ys = sy < 0 ? [yOut, yIn] : [yIn, yOut];
+        const yRec = sy < 0 ? [yIn - .0015, yIn] : [yIn, yIn + .0015];
+        soupBox(poly, [-sx0, -sx0 + sw], ys, [z0, z1], stile, {skip: [sy < 0 ? 'back' : 'front'], tile: .45});
+        soupBox(poly, [sx0 - sw, sx0], ys, [z0, z1], stile, {skip: [sy < 0 ? 'back' : 'front'], tile: .45});
+        soupBox(poly, [-sx0 + sw, sx0 - sw], ys, [z0, z0 + rz], stile, {skip: [sy < 0 ? 'back' : 'front'], tile: .45});
+        soupBox(poly, [-sx0 + sw, sx0 - sw], ys, [z1 - rz, z1], stile, {skip: [sy < 0 ? 'back' : 'front'], tile: .45});
+        soupBox(poly, [-sx0 + sw, sx0 - sw], yRec, [z0 + rz, z1 - rz], recess, {skip: ['under', 'top', 'left', 'right', sy < 0 ? 'back' : 'front'], tile: .45});
+      }
+      // left (-x) and right (+x) faces
+      for (const sx of [-1, 1]) {
+        const xIn = sx * sx0, xOut = sx * (sx0 + .007);
+        const xs = sx < 0 ? [xOut, xIn] : [xIn, xOut];
+        const xRec = sx < 0 ? [xIn - .0015, xIn] : [xIn, xIn + .0015];
+        soupBox(poly, xs, [-sy0, -sy0 + sw], [z0, z1], stile, {skip: [sx < 0 ? 'right' : 'left'], tile: .45});
+        soupBox(poly, xs, [sy0 - sw, sy0], [z0, z1], stile, {skip: [sx < 0 ? 'right' : 'left'], tile: .45});
+        soupBox(poly, xs, [-sy0 + sw, sy0 - sw], [z0, z0 + rz], stile, {skip: [sx < 0 ? 'right' : 'left'], tile: .45});
+        soupBox(poly, xs, [-sy0 + sw, sy0 - sw], [z1 - rz, z1], stile, {skip: [sx < 0 ? 'right' : 'left'], tile: .45});
+        soupBox(poly, xRec, [-sy0 + sw, sy0 - sw], [z0 + rz, z1 - rz], recess, {skip: ['under', 'top', 'front', 'back', sx < 0 ? 'right' : 'left'], tile: .45});
+      }
+    }, {tile: .45}));
+
+    // 2. Gleaming brass capital fillet band + engraved front exhibition nameplate with four corner studs
+    put(out, 'brass', kit.soup(at, ({poly, tube}) => {
+      soupBox(poly, [-hx + .064, hx - .064], [-hy + .051, hy - .051], [h * .918, h * .930], brass, {tile: .25});
+      const py = -sy0 - .001, pz0 = h * .768, pz1 = h * .816, pzm = (pz0 + pz1) / 2;
+      soupBox(poly, [-.090, .090], [py - .006, py], [pz0, pz1], brass, {skip: ['back'], tile: .20});
+      soupBox(poly, [-.082, .082], [py - .0075, py - .0058], [pz0 + .007, pz1 - .007], brassDark, {skip: ['back'], tile: .20});
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        const px = sx * .076, pz = pzm + sz * .017;
+        tube([[px, py - .006, pz], [px, py - .0095, pz]], [.0024, .0018], brass, {sides: 5, capStart: false, capEnd: true});
+      }
+    }, {tile: .25}));
+
+    // 3. Maritime-green velvet display pad flush on the pedestal top deck
+    put(out, 'cloth', kit.board(at, [-hx + .035, hx - .035], [-hy + .035, hy - .035], [h - .002, h + .001], velvet, {skip: ['under'], tile: .35}));
+    return out;
+  },
+  // A 60 cm ship in a bottle resting on carved wooden cradle chocks: spun translucent antique blown-glass bottle (0.600 m long),
+  // sculpted glossy Prussian-teal ocean waves with white foam wake, three-masted full-rigged tall ship with billowing cream linen sails,
+  // standing rigging, crimson pennants, gilded brass stern/bow trim, and a wax-sealed cork stopper.
+  'ship-in-a-bottle'(kit, e, pal) {
+    const baseAt = kit.placed(e), S = BOTTLE_SCALE;
+    const at = Object.assign((x, y, z) => baseAt(x * S, y * S, z * S), {room: baseAt.room}), out = {};
+    const zc = .088; // horizontal bottle centerline height above pedestal top
+    const walnut = pal.walnut(0, .05, 1.05);
+    const darkOak = pal.darkOak(1, .05, .86);
+    const sparWood = pal.colour([.56, .39, .22], 2, .05);
+    const teak = pal.colour([.54, .38, .22], 3, .05);
+    const hullDark = pal.colour([.10, .07, .06], 4, .03);
+    const hullStripe = pal.colour([.86, .70, .42], 5, .03);
+    const copperHull = pal.colour([.54, .20, .13], 6, .04);
+    const corkCol = pal.colour([.64, .48, .30], 7, .06);
+    const brass = pal.surface('brass', 8, .04, 1.08);
+    const brassDark = pal.surface('brass', 9, .04, .78);
+    const waxCol = pal.colour([.56, .10, .10], 10, .03);
+    const seaDeep = pal.colour([.03, .14, .22], 11, .03);
+    const seaMid = pal.colour([.06, .24, .34], 12, .03);
+    const seaFoam = pal.colour([.76, .83, .86], 13, .02);
+    const sailLight = pal.colour([.94, .90, .80], 14, .02);
+    const sailShade = pal.colour([.76, .71, .61], 15, .02);
+    const rigging = pal.colour([.17, .14, .11], 16, .03);
+    const pennant = pal.colour([.74, .15, .13], 17, .03);
+    const glassBody = pal.colour([.82, .93, .90], 18, .012);
+    const glassThick = pal.colour([.68, .85, .81], 19, .012);
+
+    // 1. Carved wooden cradle (beveled plinth, two stretcher rails, and two crescent-notched saddle chocks hugging R = 0.057 m)
+    put(out, 'wood', kit.soup(at, ({poly}) => {
+      soupBox(poly, [-.122, .062], [-.046, .046], [0, .011], walnut, {skip: ['under'], tile: .30});
+      soupBox(poly, [-.096, .030], [-.035, -.025], [.011, .023], darkOak, {skip: ['under'], tile: .30});
+      soupBox(poly, [-.096, .030], [.025, .035], [.011, .023], darkOak, {skip: ['under'], tile: .30});
+      const rCradle = .057, nArc = 10, ySpan = .043, chockT = .007;
+      for (const cx of [-.094, .028]) {
+        const x0 = cx - chockT, x1 = cx + chockT;
+        const arc = [];
+        for (let i = 0; i <= nArc; i++) {
+          const y = -ySpan + (2 * ySpan * i) / nArc;
+          const z = zc - Math.sqrt(Math.max(1e-6, rCradle * rCradle - y * y));
+          arc.push([y, z]);
+        }
+        // front (-x) and back (+x) crescent faces
+        for (const [x, nHint] of [[x0, [-1, 0, 0]], [x1, [1, 0, 0]]]) {
+          const pts = [], uvs = [], tris = [];
+          for (let i = 0; i <= nArc; i++) {
+            const [y, z] = arc[i];
+            pts.push([x, y, .011], [x, y, z]);
+            uvs.push([y / .25, .011 / .25], [y / .25, z / .25]);
+          }
+          for (let i = 0; i < nArc; i++) {
+            const a = 2 * i, b = a + 1, c = a + 3, d = a + 2;
+            tris.push([a, b, c], [a, c, d]);
+          }
+          poly(pts, tris, walnut, {nHint, uvs});
+        }
+        // top concave saddle cradle ribbon
+        const sadPts = [], sadUvs = [], sadTris = [];
+        for (let i = 0; i <= nArc; i++) {
+          const [y, z] = arc[i];
+          sadPts.push([x0, y, z], [x1, y, z]);
+          sadUvs.push([0, i / nArc], [.08, i / nArc]);
+        }
+        for (let i = 0; i < nArc; i++) {
+          const a = 2 * i, b = a + 1, c = a + 3, d = a + 2;
+          sadTris.push([a, b, c], [a, c, d]);
+        }
+        poly(sadPts, sadTris, darkOak, {nHint: [0, 0, 1], uvs: sadUvs});
+        // left (-y) and right (+y) vertical horn cheeks
+        const zHorn = arc[0][1];
+        soupBox(poly, [x0, x1], [-ySpan - .002, -ySpan], [.011, zHorn], walnut, {skip: ['under', 'right'], tile: .25});
+        soupBox(poly, [x0, x1], [ySpan, ySpan + .002], [.011, zHorn], walnut, {skip: ['under', 'left'], tile: .25});
+      }
+    }, {tile: .30}));
+
+    // 2. Sculpted glossy Prussian-teal ocean waves + crimson wax seal cap on porcelain bucket
+    put(out, 'china', kit.soup(at, ({poly, tube}) => {
+      const nx = 15, ny = 8, xStart = -.139, xEnd = .056, zSeaBase = .057;
+      const waveZ = (x, y) => {
+        const swell = .0026 * Math.sin(x * 76 + y * 44) + .0016 * Math.cos(x * 134 - y * 68);
+        const bowDist = Math.hypot((x - .022) * 1.1, y * 2.2);
+        const bowWave = .0038 * Math.exp(-(bowDist * bowDist) / .00028);
+        return zSeaBase + swell + bowWave;
+      };
+      const seaColor = (x, y, z) => {
+        const bowDist = Math.hypot((x - .022) * 1.0, y * 1.9);
+        const hullDist = Math.abs(y) - .0155;
+        const alongHull = x >= -.112 && x <= .026 && Math.abs(hullDist) < .0045;
+        const sternWake = x < -.106 && Math.abs(y) < .014 + (-.106 - x) * .35;
+        if (bowDist < .015 || (alongHull && z > zSeaBase + .0004) || (sternWake && z > zSeaBase + .0016) || z > zSeaBase + .0033) return seaFoam;
+        return z > zSeaBase + .0002 ? seaMid : seaDeep;
+      };
+      const topPts = [], topUvs = [], topCols = [], topTris = [];
+      const botPts = [], botUvs = [], botCols = [], botTris = [];
+      const colCount = ny + 1;
+      for (let ix = 0; ix <= nx; ix++) {
+        const x = xStart + (xEnd - xStart) * (ix / nx);
+        const rIn = bottleRadiusAt(x) - .0034;
+        const maxDz = Math.max(.004, zc - zSeaBase);
+        const halfW = Math.sqrt(Math.max(1e-6, rIn * rIn - maxDz * maxDz));
+        for (let iy = 0; iy <= ny; iy++) {
+          const u = -1 + 2 * (iy / ny), y = u * halfW;
+          const edgeFade = 1 - u * u;
+          const zMaxAllowed = zc - Math.sqrt(Math.max(1e-6, rIn * rIn - y * y));
+          const zTop = Math.max(zMaxAllowed + .0015, zSeaBase + (waveZ(x, y) - zSeaBase) * (.35 + .65 * edgeFade));
+          const zBot = Math.min(zTop - .0008, zc - Math.sqrt(Math.max(1e-6, rIn * rIn - y * y)));
+          topPts.push([x, y, zTop]);
+          topUvs.push([x / STONE_TILE, y / STONE_TILE]);
+          topCols.push(seaColor(x, y, zTop));
+          botPts.push([x, y, zBot]);
+          botUvs.push([x / STONE_TILE, y / STONE_TILE]);
+          botCols.push(seaDeep);
+        }
+      }
+      for (let ix = 0; ix < nx; ix++) {
+        for (let iy = 0; iy < ny; iy++) {
+          const a = ix * colCount + iy, b = a + 1, c = a + colCount + 1, d = a + colCount;
+          topTris.push([a, b, c], [a, c, d]);
+          botTris.push([a, c, b], [a, d, c]);
+        }
+      }
+      poly(topPts, topTris, topCols, {nHint: [0, 0, 1], uvs: topUvs});
+      poly(botPts, botTris, botCols, {nHint: [0, 0, -1], uvs: botUvs});
+      // close aft (-x) and forward (+x) curved ocean end caps
+      for (const [ix, nHint] of [[0, [-1, 0, 0]], [nx, [1, 0, 0]]]) {
+        const capPts = [], capUvs = [], capTris = [];
+        for (let iy = 0; iy <= ny; iy++) {
+          const tp = topPts[ix * colCount + iy], bp = botPts[ix * colCount + iy];
+          capPts.push(bp, tp);
+          capUvs.push([bp[1] / STONE_TILE, bp[2] / STONE_TILE], [tp[1] / STONE_TILE, tp[2] / STONE_TILE]);
+        }
+        for (let iy = 0; iy < ny; iy++) {
+          const a = 2 * iy, b = a + 1, c = a + 3, d = a + 2;
+          capTris.push([a, b, c], [a, c, d]);
+        }
+        poly(capPts, capTris, seaDeep, {nHint, uvs: capUvs});
+      }
+      // Glossy crimson wax seal dome capping the outer end of the cork (x = +0.149..+0.157)
+      tube([[.148, 0, zc], [.153, 0, zc], [.157, 0, zc]], [.0162, .0172, .0125], waxCol, {sides: 10, capStart: true, capEnd: true});
+    }, {tile: STONE_TILE}));
+
+    // 3. Three-masted full-rigged tall ship hull, deckhouses, masts, yards, bowsprit, spanker spars & cork stopper (wood)
+    // Braced ~35° (classic ship-in-a-bottle broad-reach trim) so all 8 square sails open their billowing sunlit bellies toward the viewer.
+    const brace = .62, cb = Math.cos(brace), sb = Math.sin(brace);
+    const masts = [
+      {x0: -.012, xTop: -.016, z0: .073, zTop: .130, r0: .0023, r1: .0010, topZ: .097,
+        yards: [[.088, .021, .0145], [.105, .017, .013], [.120, .0125, .010]]},
+      {x0: -.050, xTop: -.055, z0: .073, zTop: .136, r0: .0025, r1: .0011, topZ: .100,
+        yards: [[.089, .023, .0155], [.107, .019, .014], [.124, .0135, .0105]]},
+      {x0: -.086, xTop: -.091, z0: .075, zTop: .126, r0: .0020, r1: .0009, topZ: .096,
+        yards: [[.097, .016, .0125], [.113, .0115, .0095]]},
+    ];
+    const mastX = (m, z) => m.x0 + (m.xTop - m.x0) * ((z - m.z0) / (m.zTop - m.z0));
+
+    put(out, 'wood', kit.soup(at, ({poly, tube}) => {
+      // Sculpted clipper hull lofted across 10 longitudinal stations (x = -0.112 stern .. +0.024 stem)
+      const stations = [
+        [-.112, .0105, .079], [-.098, .0138, .078], [-.082, .0158, .075], [-.064, .0168, .0735],
+        [-.044, .0170, .073], [-.024, .0162, .0735], [-.006, .0142, .075], [.008, .0105, .0765],
+        [.018, .0048, .0778], [.024, .0008, .0786],
+      ];
+      // 4 height bands per side: copper waterline -> dark hull -> ochre gunport stripe -> dark bulwark rail
+      const zFracs = [[0, .62, copperHull], [.32, .88, hullDark], [.56, 1.0, hullStripe], [.78, .96, hullStripe], [1.0, .92, hullDark]];
+      const zKeel = .056;
+      for (const side of [-1, 1]) {
+        const pts = [], uvs = [], cols = [], tris = [];
+        const nSt = stations.length, nRow = zFracs.length;
+        for (let i = 0; i < nSt; i++) {
+          const [x, beam, sheer] = stations[i];
+          for (let j = 0; j < nRow; j++) {
+            const [f, bScale, col] = zFracs[j];
+            const z = zKeel + (sheer - zKeel) * f;
+            pts.push([x, side * beam * bScale, z]);
+            uvs.push([x / .20, z / .20]);
+            cols.push(col);
+          }
+        }
+        for (let i = 0; i < nSt - 1; i++) {
+          for (let j = 0; j < nRow - 1; j++) {
+            const a = i * nRow + j, b = a + 1, c = a + nRow + 1, d = a + nRow;
+            tris.push([a, b, c], [a, c, d]);
+          }
+        }
+        poly(pts, tris, cols, {nHint: [0, side, .12], uvs});
+      }
+      // Honey-teak deck top & raised stern transom plate
+      const deckPts = [], deckUvs = [], deckTris = [];
+      for (let i = 0; i < stations.length; i++) {
+        const [x, beam, sheer] = stations[i], w = beam * .88, zd = sheer - .0022;
+        deckPts.push([x, -w, zd], [x, w, zd]);
+        deckUvs.push([x / .20, -w / .20], [x / .20, w / .20]);
+      }
+      for (let i = 0; i < stations.length - 1; i++) {
+        const a = 2 * i, b = a + 1, c = a + 3, d = a + 2;
+        deckTris.push([a, b, c], [a, c, d]);
+      }
+      poly(deckPts, deckTris, teak, {nHint: [0, 0, 1], uvs: deckUvs});
+      const [sx0, sb0, sz0] = stations[0];
+      poly([[sx0, -sb0 * .85, zKeel], [sx0, sb0 * .85, zKeel], [sx0, sb0 * .92, sz0], [sx0, -sb0 * .92, sz0]],
+        [[0, 1, 2], [0, 2, 3]], hullDark, {nHint: [-1, 0, 0]});
+      // Miniature deckhouses / cabin hatches
+      soupBox(poly, [-.072, -.058], [-.006, .006], [.071, .077], teak, {skip: ['under'], tile: .20});
+      soupBox(poly, [-.036, -.024], [-.0055, .0055], [.071, .076], teak, {skip: ['under'], tile: .20});
+      soupBox(poly, [-.108, -.094], [-.007, .007], [.075, .080], darkOak, {skip: ['under'], tile: .20});
+
+      // Bowsprit, jibboom & dolphin striker reaching into bottle shoulder
+      tube([[.012, 0, .075], [.038, 0, .0815], [.062, 0, .0875]], [.0024, .0017, .0010], sparWood, {sides: 5, capStart: false, capEnd: true});
+      tube([[.036, 0, .081], [.038, 0, .071]], [.0010, .0007], sparWood, {sides: 4, capStart: false, capEnd: true});
+
+      // Three tapered masts, fighting tops, and braced square yards
+      for (const m of masts) {
+        tube([[m.x0, 0, m.z0], [m.xTop, 0, m.zTop]], [m.r0, m.r1], sparWood, {sides: 6, capStart: false, capEnd: true});
+        const tx = mastX(m, m.topZ);
+        soupBox(poly, [tx - .004, tx + .004], [-.0065, .0065], [m.topZ - .0015, m.topZ + .001], darkOak, {tile: .20});
+        for (const [yz, hw] of m.yards) {
+          const cx = mastX(m, yz);
+          // Yard runs from port-aft (-sb, -cb) to starboard-fwd (+sb, +cb) so the sail belly opens toward (+cb, -sb)
+          const pL = [cx - hw * sb, -hw * cb, yz], pR = [cx + hw * sb, hw * cb, yz];
+          tube([pL, [cx, 0, yz], pR], [.0008, .0014, .0008], sparWood, {sides: 4, capStart: true, capEnd: true});
+        }
+      }
+      // Mizzen spanker boom and gaff
+      tube([[mastX(masts[2], .082), 0, .082], [-.118, 0, .084]], [.0013, .0009], sparWood, {sides: 4, capStart: false, capEnd: true});
+      tube([[mastX(masts[2], .101), 0, .101], [-.114, 0, .112]], [.0012, .0008], sparWood, {sides: 4, capStart: false, capEnd: true});
+
+      // Natural cork stopper seated inside the bottle neck (x = +0.118..+0.153)
+      tube([[.118, 0, zc], [.140, 0, zc], [.152, 0, zc]], [.0138, .0152, .0160], corkCol, {sides: 10, capStart: true, capEnd: true});
+    }, {tile: .25}));
+
+    // 4. Billowing cream-linen square sails, jibs, spanker, crimson pennants, and standing rigging (cloth, DoubleSide)
+    put(out, 'cloth', kit.soup(at, ({poly, tube}) => {
+      // Billowing square sails hanging from each braced yard, bellies curving forward & toward viewer (+cb, -sb)
+      const addSquareSail = (cx, yz, hw, drop) => {
+        const nu = 4, nv = 3, colsCount = nu + 1;
+        const pts = [], uvs = [], cols = [], tris = [];
+        for (let iv = 0; iv <= nv; iv++) {
+          const v = iv / nv, z = yz - drop * v;
+          const belly = .0072 * Math.sin(Math.PI * v);
+          const footSpread = 1 + .10 * v;
+          for (let iu = 0; iu <= nu; iu++) {
+            const u = -1 + 2 * (iu / nu), w = u * hw * footSpread;
+            const b = belly * (1 - .45 * u * u);
+            const x = cx + w * sb + b * cb + .0012;
+            const y = w * cb - b * sb;
+            pts.push([x, y, z]);
+            uvs.push([(iu / nu) * .15, v * .15]);
+            cols.push(v > .16 && v < .84 && Math.abs(u) < .78 ? sailLight : sailShade);
+          }
+        }
+        for (let iv = 0; iv < nv; iv++) {
+          for (let iu = 0; iu < nu; iu++) {
+            const a = iv * colsCount + iu, b = a + 1, c = a + colsCount + 1, d = a + colsCount;
+            tris.push([a, b, c], [a, c, d]);
+          }
+        }
+        poly(pts, tris, cols, {nHint: [cb, -sb, 0], uvs});
+      };
+      for (const m of masts) {
+        for (const [yz, hw, drop] of m.yards) addSquareSail(mastX(m, yz), yz, hw * .92, drop);
+      }
+
+      // Two triangular head-sails (inner jib & flying jib) billowing softly between foremast and bowsprit
+      const addTriSail = (pTop, pFwd, pAft, billowY = -.004) => {
+        const mid = [
+          (pTop[0] + pFwd[0] + pAft[0]) / 3 + .0015,
+          (pTop[1] + pFwd[1] + pAft[1]) / 3 + billowY,
+          (pTop[2] + pFwd[2] + pAft[2]) / 3,
+        ];
+        const pts = [pTop, pFwd, pAft, mid];
+        const tris = [[0, 1, 3], [1, 2, 3], [2, 0, 3]];
+        poly(pts, tris, [sailShade, sailShade, sailShade, sailLight], {nHint: [0, -1, 0]});
+      };
+      addTriSail([mastX(masts[0], .108), 0, .108], [.038, 0, .082], [.008, -.002, .078], -.0045);
+      addTriSail([mastX(masts[0], .122), 0, .122], [.058, 0, .087], [.026, -.002, .081], -.0040);
+
+      // Trapezoidal aft spanker sail between mizzen gaff and boom
+      const sp0 = [mastX(masts[2], .101), 0, .101], sp1 = [-.113, -.001, .1115];
+      const sp2 = [-.116, -.003, .084], sp3 = [mastX(masts[2], .082), 0, .082];
+      const spMid = [(sp0[0] + sp1[0] + sp2[0] + sp3[0]) / 4, -.0045, (sp0[2] + sp1[2] + sp2[2] + sp3[2]) / 4];
+      poly([sp0, sp1, sp2, sp3, spMid], [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]],
+        [sailShade, sailShade, sailShade, sailShade, sailLight], {nHint: [0, -1, 0]});
+
+      // Crimson commissioning pennant at the mainmast truck and ensign flag off the spanker gaff peak
+      poly([
+        [masts[1].xTop, 0, .1368], [masts[1].xTop, 0, .1324],
+        [masts[1].xTop - .014, -.0025, .1358], [masts[1].xTop - .027, .001, .1345],
+      ], [[0, 1, 2], [1, 3, 2]], pennant, {nHint: [0, -1, 0]});
+      poly([
+        [-.114, -.001, .1125], [-.114, -.001, .1040],
+        [-.128, -.0035, .1052], [-.128, -.0035, .1135],
+      ], [[0, 1, 2], [0, 2, 3]], pennant, {nHint: [0, -1, 0]});
+
+      // Standing rigging: jib stays, inter-mast stays, and port/starboard shrouds
+      const stayR = .00075;
+      tube([[mastX(masts[0], .126), 0, .126], [.060, 0, .087]], stayR, rigging, {sides: 3, capStart: false, capEnd: false});
+      tube([[mastX(masts[0], .110), 0, .110], [.038, 0, .0815]], stayR, rigging, {sides: 3, capStart: false, capEnd: false});
+      tube([[mastX(masts[1], .131), 0, .131], [mastX(masts[0], .097), 0, .097]], stayR, rigging, {sides: 3, capStart: false, capEnd: false});
+      tube([[mastX(masts[1], .100), 0, .100], [mastX(masts[0], .074), 0, .074]], stayR, rigging, {sides: 3, capStart: false, capEnd: false});
+      tube([[mastX(masts[2], .122), 0, .122], [mastX(masts[1], .100), 0, .100]], stayR, rigging, {sides: 3, capStart: false, capEnd: false});
+      tube([[mastX(masts[2], .124), 0, .124], [-.110, 0, .079]], stayR, rigging, {sides: 3, capStart: false, capEnd: false});
+      for (const m of masts) {
+        const tx = mastX(m, m.topZ);
+        for (const side of [-1, 1]) {
+          for (const dx of [-.005, .003]) {
+            tube([[tx, side * .003, m.topZ], [m.x0 + dx, side * .0145, .0735]], .00065, rigging, {sides: 3, capStart: false, capEnd: false});
+          }
+        }
+      }
+    }, {tile: .20}));
+
+    // 5. Gilded brass ship accents, cradle studs, and braided neck collar band (metal)
+    put(out, 'brass', kit.soup(at, ({poly, tube}) => {
+      // Gilded stern gallery trim & bow figurehead scroll
+      soupBox(poly, [-.1135, -.1115], [-.0075, .0075], [.0725, .0765], brass, {skip: ['right'], tile: .20});
+      tube([[.021, 0, .074], [.027, 0, .0775]], [.0018, .0011], brass, {sides: 5, capStart: false, capEnd: true});
+      // Tiny cathead anchors on port & starboard bow
+      for (const side of [-1, 1]) {
+        tube([[.009, side * .0115, .0755], [.009, side * .0128, .0685]], [.0009, .0008], brassDark, {sides: 4, capStart: false, capEnd: true});
+      }
+      // Cradle chock front decorative brass pins
+      for (const cx of [-.094, .028]) {
+        tube([[cx, -.043, .026], [cx, -.0465, .026]], [.0022, .0016], brass, {sides: 5, capStart: false, capEnd: true});
+      }
+      // Gleaming braided brass collar ring hugging the bottle neck just behind the lip
+      const collarR = .0204, segs = 14, cPts = [];
+      for (let i = 0; i <= segs; i++) {
+        const a = 2 * Math.PI * i / segs;
+        cPts.push([.130, collarR * Math.cos(a), zc + collarR * Math.sin(a)]);
+      }
+      tube(cPts, .0018, brass, {sides: 4, capStart: false, capEnd: false});
+    }, {tile: .20}));
+
+    // 6. Spun 30 cm translucent blown-glass bottle shell (x = -0.150..+0.150, routed to `furniture-glass`)
+    const segs = 22, profile = BOTTLE_PROFILE;
+    const spans = profile.slice(1).map(([r, x], k) => {
+      const [r0, x0] = profile[k], l = Math.hypot(r - r0, x - x0);
+      return l < 1e-9 ? null : [(x - x0) / l, -(r - r0) / l];
+    });
+    const flatN = profile.map((_, k) => {
+      const [p, q] = [spans[k - 1], spans[k]], m = p && q ? [p[0] + q[0], p[1] + q[1]] : p || q || [1, 0], l = Math.hypot(...m) || 1;
+      return [m[0] / l, m[1] / l];
+    });
+    const ring = f => Array.from({length: segs + 1}, (_, i) => f(2 * Math.PI * i / segs));
+    const rows = profile.map(([r, x]) => ring(a => [x, r * Math.cos(a), zc + r * Math.sin(a)]));
+    const normals = flatN.map(([nr, nx]) => ring(a => [nx, nr * Math.cos(a), nr * Math.sin(a)]));
+    const glassCol = (p, k) => (k <= 3 || k >= 13 ? glassThick : glassBody)(p);
+    put(out, 'glass', [kit.grid(at, rows, normals, glassCol, .35)]);
+    return out;
+  },
 };
+
+// Spun horizontal bottle profile [radius, x] at unit 0.30 m base scale; multiplied by BOTTLE_SCALE (2 -> 0.60 m / 60 cm glass length).
+export const BOTTLE_SCALE = 2;
+export const BOTTLE_PROFILE = Object.freeze([
+  Object.freeze([.000, -.144]),
+  Object.freeze([.036, -.148]),
+  Object.freeze([.049, -.150]),
+  Object.freeze([.055, -.145]),
+  Object.freeze([.056, -.135]),
+  Object.freeze([.056, -.045]),
+  Object.freeze([.056,  .046]),
+  Object.freeze([.053,  .058]),
+  Object.freeze([.044,  .072]),
+  Object.freeze([.031,  .085]),
+  Object.freeze([.0205, .096]),
+  Object.freeze([.0185, .112]),
+  Object.freeze([.0185, .135]),
+  Object.freeze([.0225, .139]),
+  Object.freeze([.0225, .146]),
+  Object.freeze([.0195, .150]),
+  Object.freeze([.0155, .149]),
+]);
+
+function bottleRadiusAt(x) {
+  for (let i = 3; i < BOTTLE_PROFILE.length - 1; i++) {
+    const [r0, x0] = BOTTLE_PROFILE[i], [r1, x1] = BOTTLE_PROFILE[i + 1];
+    if (x >= x0 && x <= x1 && x1 > x0) return r0 + (r1 - r0) * ((x - x0) / (x1 - x0));
+  }
+  return x < -.145 ? .050 : .0185;
+}
 
 // Subtracts sorted cutout intervals `holes` ([lo, hi]) from [x0, x1], returning remaining non-empty spans.
 function subtractSpans([x0, x1], holes) {
@@ -2598,8 +3049,8 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
   // Every piece's geometries by mesh, and the range of vertices each piece has in each.
   // (each piece made first; one that fails takes every piece set on it, directly or through a chain, with it, so nothing is drawn
   // standing on a piece that is not there and the walker's plan can leave them all out: withoutPieces)
-  const lists = {wood: [], cloth: [], rug: [], porcelain: [], metal: [], wicker: [], stone: [], shades: []};
-  const counts = {wood: 0, cloth: 0, rug: 0, porcelain: 0, metal: 0, wicker: 0, stone: 0, shades: 0};
+  const lists = {wood: [], cloth: [], rug: [], porcelain: [], metal: [], wicker: [], stone: [], glass: [], shades: []};
+  const counts = {wood: 0, cloth: 0, rug: 0, porcelain: 0, metal: 0, wicker: 0, stone: 0, glass: 0, shades: 0};
   const ranges = new Map(), scene = {interior: I, treads, plain};
   const why = new Map(), makes = [];
   for (const entry of entries) {
@@ -2635,12 +3086,19 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
   const object = new THREE.Group(); object.name = name; object.userData.pieces = ranges;
   // Shared realistic materials from buildInterior (`materials.*`), with legacy stone fallback if a caller passes only {surface, leafed}.
   const stoneMap = art?.surfaces?.stone ? {map: art.surfaces.stone} : {};
-  let ownStone = null;
+  let ownStone = null, ownGlass = null;
   const getStone = () => {
     if (materials.hearthstone) return materials.hearthstone;
     if (!ownStone) ownStone = light ? light.material(stoneMap)
       : new THREE.MeshLambertMaterial({...stoneMap, vertexColors: true, ...(flat ? {color: new THREE.Color().setRGB(1 / FLAT, 1 / FLAT, 1 / FLAT, THREE.LinearSRGBColorSpace)} : {})});
     return ownStone;
+  };
+  const getGlass = () => {
+    if (materials.clearGlass) return materials.clearGlass;
+    if (!ownGlass) ownGlass = light
+      ? light.material({transparent: true, opacity: .16, depthWrite: false, sheen: .68, gloss: 64, fresnelAlpha: .52})
+      : new THREE.MeshLambertMaterial({vertexColors: true, transparent: true, opacity: .24, depthWrite: false});
+    return ownGlass;
   };
   // The shades' own: one colour for the mesh, set by setLight; double-sided, as an open cone is seen inside and out.
   const shadeMaterial = lists.shades.length ? new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide, fog: false}) : null;
@@ -2652,6 +3110,7 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
     metal: materials.metal ?? materials.wood ?? materials.surface,
     wicker: materials.wicker ?? materials.wood ?? materials.surface,
     stone: lists.stone.length ? getStone() : null,
+    glass: lists.glass.length ? getGlass() : null,
     shades: shadeMaterial,
   };
   for (const [k, list] of Object.entries(lists)) {
@@ -2761,6 +3220,7 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
     fallBack(flat) {
       if (!light) return;
       if (ownStone) { ownStone.dispose(); ownStone = new THREE.MeshLambertMaterial({...stoneMap, vertexColors: true, color: new THREE.Color().setRGB(1 / FLAT, 1 / FLAT, 1 / FLAT, THREE.LinearSRGBColorSpace)}); }
+      if (ownGlass) { ownGlass.dispose(); ownGlass = new THREE.MeshLambertMaterial({vertexColors: true, transparent: true, opacity: .24, depthWrite: false}); }
       const map = {
         [MESHES.wood]: flat.wood ?? flat.surface,
         [MESHES.cloth]: flat.cloth ?? flat.leafed,
@@ -2769,8 +3229,9 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
         [MESHES.metal]: flat.metal ?? flat.wood ?? flat.surface,
         [MESHES.wicker]: flat.wicker ?? flat.wood ?? flat.surface,
         [MESHES.stone]: flat.hearthstone ?? ownStone,
+        [MESHES.glass]: flat.clearGlass ?? ownGlass,
       };
       for (const m of object.children) if (map[m.name]) m.material = map[m.name];
     },
-    dispose() { object.traverse(o => o.geometry?.dispose()); ownStone?.dispose(); shadeMaterial?.dispose(); ground?.material.dispose(); }};
+    dispose() { object.traverse(o => o.geometry?.dispose()); ownStone?.dispose(); ownGlass?.dispose(); shadeMaterial?.dispose(); ground?.material.dispose(); }};
 }

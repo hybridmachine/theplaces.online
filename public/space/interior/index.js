@@ -102,7 +102,8 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     const metal = new THREE.MeshLambertMaterial({...withMap('metal'), vertexColors: true, color: linear(boardsK)});
     const wicker = new THREE.MeshLambertMaterial({...withMap('wicker'), vertexColors: true, color: linear(boardsK)});
     const hearthstone = new THREE.MeshLambertMaterial({...withMap('hearthstone', 'stone'), vertexColors: true, color: linear(stoneK)});
-    return {plaster, ...wallpapers, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone,
+    const clearGlass = new THREE.MeshLambertMaterial({vertexColors: true, color: linear(boardsK), transparent: true, opacity: .24, depthWrite: false});
+    return {plaster, ...wallpapers, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone, clearGlass,
       surface: wood, plastered: plaster, leafed: cloth};
   };
   let light = null, made;
@@ -124,7 +125,9 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     const metal = light.material({...withMap('metal'), ...(hasReal ? {sheen: .28, gloss: 24, metallic: .65} : {})});
     const wicker = light.material({...withMap('wicker')});
     const hearthstone = light.material({...withMap('hearthstone', 'stone')});
-    made = {plaster, ...wallpapers, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone,
+    const clearGlass = light.material({transparent: true, opacity: .16, depthWrite: false,
+      ...(hasReal ? {sheen: .78, gloss: 72, fresnelAlpha: .56} : {sheen: .60, gloss: 56, fresnelAlpha: .48})});
+    made = {plaster, ...wallpapers, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone, clearGlass,
       surface: wood, plastered: plaster, leafed: cloth};
   } catch (error) {
     console.warn("The cabin's light could not be set up; its rooms stay evenly lit.", error);

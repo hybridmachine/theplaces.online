@@ -39,7 +39,7 @@ const FURNISHED_TEXT = {
   'landing': 'A cushioned seat stands against the front wall above the stair. ',
   'second bedroom': 'A single bed stands under the slope, a lamp beside it and a chest opposite. ',
   'third bedroom': 'A single bed stands under the slope and a desk catches the roof light. ',
-  'sky room': 'A daybed and cushions lie under the roof window, a small telescope beside them. ',
+  'sky room': 'A daybed and cushions lie under the roof window, a small telescope beside them. A ship in a bottle stands on a display pedestal across the room. ',
   'library nook': 'Shelves climb to the roof slope around a reading chair and lamp. ',
   'upstairs bathroom': 'A bathtub lies under the eaves and a shower stands in the far corner. ',
   'box room': 'Old trunks and crates are stored here. ',
@@ -69,7 +69,22 @@ function studyText(skippedPieces) {
   if (hasCabinet) return `A white cabinet${plants} stands along the back wall. `;
   return '';
 }
-const furnishedText = (room, skippedPieces) => room === 'study' ? studyText(skippedPieces) : (FURNISHED_TEXT[room] ?? '');
+function skyRoomText(skippedPieces) {
+  const skip = new Set(skippedPieces || []);
+  const hasBed = !skip.has('daybed');
+  const hasScope = !skip.has('telescope');
+  const hasPedestal = !skip.has('sky-pedestal');
+  const hasShip = hasPedestal && !skip.has('sky-ship-bottle');
+  const base = hasBed && hasScope ? 'A daybed and cushions lie under the roof window, a small telescope beside them. '
+    : hasBed ? 'A daybed and cushions lie under the roof window. '
+      : hasScope ? 'A small telescope stands under the roof window. ' : '';
+  const display = hasShip ? 'A ship in a bottle stands on a display pedestal across the room. '
+    : hasPedestal ? 'A display pedestal stands across the room. ' : '';
+  return `${base}${display}`;
+}
+const furnishedText = (room, skippedPieces) => room === 'study' ? studyText(skippedPieces)
+  : room === 'sky room' ? skyRoomText(skippedPieces)
+    : (FURNISHED_TEXT[room] ?? '');
 
 // What is lit in the room (SpaceView.lit): its lamp, and in the living room the fire.
 const FIRE_TEXT = {burning: 'the fire is burning', embers: 'the fire\'s embers are glowing', cold: 'the hearth is cold'};

@@ -22,7 +22,7 @@
           "floor": 0,
           "position": [
             9,
-            1.1267600000083449
+            1.08
           ],
           "yaw": 0,
           "pitch": 0,
@@ -30,8 +30,8 @@
           "cameraY": 1.6,
           "opacity": "1"
         },
-        "darkestOpacity": 0.110667,
-        "samples": 62,
+        "darkestOpacity": 0.000333333,
+        "samples": 63,
         "yardMask": 1,
         "indoorArt": {
           "loaded": true,
@@ -63,7 +63,7 @@
           "floor": 1,
           "position": [
             10.3,
-            5.432400000000001
+            5.433100000000003
           ],
           "yaw": 0,
           "pitch": 0,
@@ -84,7 +84,7 @@
           "floor": 1,
           "position": [
             10.3,
-            5.432400000000001
+            5.433100000000003
           ],
           "yaw": 0,
           "pitch": 0,
@@ -98,7 +98,7 @@
           "floor": 1,
           "position": [
             10.3,
-            5.432400000000001
+            5.433100000000003
           ],
           "yaw": 0,
           "pitch": 0,
@@ -112,11 +112,11 @@
           "floor": 1,
           "position": [
             10.3,
-            5.432400000000001
+            5.433100000000003
           ],
           "yaw": 0,
           "pitch": 0,
-          "savedAt": 1795996355007
+          "savedAt": 1796003550837
         }
       }
     },
@@ -190,13 +190,13 @@
         "stuck": {
           "place": "yard",
           "position": [
-            17.794001047361135,
-            5.867001195328387
+            17.792496542659137,
+            5.87152199692615
           ],
           "yaw": 1.2217304763960306,
           "pitch": 0,
           "room": null,
-          "cameraY": 3.3834879390018475,
+          "cameraY": 3.3844312115681237,
           "opacity": "1",
           "door": 0,
           "insideFailed": true
@@ -238,7 +238,7 @@
               "of": 53760
             },
             "varied": {
-              "n": 53308,
+              "n": 53325,
               "of": 53760
             },
             "mean": [
@@ -273,7 +273,7 @@
               "of": 97848
             },
             "varied": {
-              "n": 97776,
+              "n": 97714,
               "of": 97848
             },
             "mean": [
@@ -308,13 +308,13 @@
               "of": 378925
             },
             "varied": {
-              "n": 377033,
+              "n": 375817,
               "of": 378925
             },
             "mean": [
               99,
               95,
-              55
+              54
             ],
             "room": "dining room"
           },
@@ -348,7 +348,7 @@
             },
             "mean": [
               100,
-              104,
+              103,
               72
             ],
             "room": "second bedroom"
@@ -383,8 +383,8 @@
             },
             "mean": [
               146,
-              161,
-              162
+              159,
+              159
             ],
             "room": "third bedroom"
           },
@@ -417,9 +417,9 @@
               "of": 244860
             },
             "mean": [
-              160,
+              161,
               178,
-              187
+              188
             ],
             "room": "sky room"
           }
@@ -449,7 +449,7 @@
             "of": 94392
           },
           "varied": {
-            "n": 93756,
+            "n": 93758,
             "of": 94392
           },
           "mean": [
@@ -493,11 +493,11 @@
           619
         ],
         "parallaxDiff": {
-          "n": 195,
+          "n": 194,
           "of": 288
         },
         "parallaxControl": {
-          "n": 30,
+          "n": 43,
           "of": 288
         },
         "firstPair": {
@@ -512,11 +512,11 @@
             ]
           ],
           "diff": {
-            "n": 195,
+            "n": 194,
             "of": 288
           },
           "control": {
-            "n": 30,
+            "n": 43,
             "of": 288
           }
         },
@@ -613,7 +613,7 @@
       "pass": true,
       "detail": {
         "pane": {
-          "n": 1237,
+          "n": 1152,
           "of": 70144
         },
         "streakMin": 35,
@@ -660,7 +660,7 @@
           653
         ],
         "caseDiff": {
-          "n": 21951,
+          "n": 25314,
           "of": 109440
         }
       }
@@ -687,7 +687,7 @@
             "of": 53760
           },
           "varied": {
-            "n": 53364,
+            "n": 53371,
             "of": 53760
           },
           "mean": [
@@ -724,25 +724,25 @@
       "name": "Speed on &tier=full: a frame in the living room facing the window costs at most 1.1 times a frame at the yard's arrival pose (median of rounds, yard and room alternating)",
       "pass": true,
       "detail": {
-        "yardMs": 12.79,
-        "roomMs": 2.44,
-        "ratio": 0.191,
+        "yardMs": 12.53,
+        "roomMs": 2.31,
+        "ratio": 0.184,
         "limit": 1.1,
         "roundRatios": [
-          0.191,
-          0.192,
-          0.167,
-          0.19,
-          0.172
+          0.194,
+          0.181,
+          0.171,
+          0.196,
+          0.171
         ],
         "ratioSpread": [
-          0.167,
-          0.192
+          0.171,
+          0.196
         ],
         "rounds": [
           {
-            "yardMs": 12.84,
-            "roomMs": 2.52,
+            "yardMs": 12.15,
+            "roomMs": 2.41,
             "yardTier": "full",
             "roomLive": [
               "living"
@@ -754,8 +754,8 @@
             }
           },
           {
-            "yardMs": 12.79,
-            "roomMs": 2.44,
+            "yardMs": 11.9,
+            "roomMs": 2.31,
             "yardTier": "full",
             "roomLive": [
               "living"
@@ -767,8 +767,8 @@
             }
           },
           {
-            "yardMs": 13.32,
-            "roomMs": 2.56,
+            "yardMs": 12.97,
+            "roomMs": 2.35,
             "yardTier": "full",
             "roomLive": [
               "living"
@@ -780,8 +780,8 @@
             }
           },
           {
-            "yardMs": 12.74,
-            "roomMs": 2.13,
+            "yardMs": 12.53,
+            "roomMs": 2.14,
             "yardTier": "full",
             "roomLive": [
               "living"
@@ -793,8 +793,8 @@
             }
           },
           {
-            "yardMs": 13.13,
-            "roomMs": 2.49,
+            "yardMs": 12.78,
+            "roomMs": 2.5,
             "yardTier": "full",
             "roomLive": [
               "living"
@@ -806,8 +806,8 @@
             }
           },
           {
-            "yardMs": 12.55,
-            "roomMs": 2.16,
+            "yardMs": 12.11,
+            "roomMs": 2.07,
             "yardTier": "full",
             "roomLive": [
               "living"
@@ -821,7 +821,7 @@
         ],
         "discardedFirstRound": true,
         "method": "Six rounds of 20 forced frames (pausing live rAF, flushed with readPixels before and after the batch) at the yard's arrival pose then in the living room at [4.2, 3] on one warmed page, tier=full, 1440 x 810; the first round is discarded and each place's figure is the median of the other five rounds. Indoors it is SpaceView.drawIndoors, the indoor draw render itself calls (openWindows, then pass.render(inside.scene, camera, {water: false, views})).",
-        "hallDoorOpenMs": 3.42,
+        "hallDoorOpenMs": 3.07,
         "hallLive": [
           "door",
           "living"
@@ -881,14 +881,14 @@
           ]
         ],
         "clock": {
-          "time": "11:40",
+          "time": "11:39",
           "weather": "Clear skies",
           "study": null
         },
         "server": {
-          "epoch": 1795996460597,
+          "epoch": 1796003655112,
           "shiftedBy": 5961998,
-          "port": 58142,
+          "port": 51505,
           "worldHourAimed": 11.677
         },
         "note": "the on-screen clock and the drawn scene are the same moment: the server's Date.now is moved, no study is used"
@@ -926,15 +926,15 @@
           172
         ],
         "glowOut": [
-          164,
-          146,
+          165,
+          147,
           129
         ],
         "glowWarmth": 1.483,
         "limitGlow": 1.3,
-        "ringBrighter": 1.526,
+        "ringBrighter": 1.517,
         "limitRingBrighter": 1.15,
-        "ringWarmer": 1.166,
+        "ringWarmer": 1.159,
         "limitRingWarmer": 1.05,
         "glass": [
           255,
@@ -1015,16 +1015,16 @@
         "flameShare": 1,
         "limitFlames": 0.25,
         "mouthLit": [
-          221,
-          180,
-          113
+          218,
+          176,
+          111
         ],
         "mouthOut": [
           80,
           66,
           50
         ],
-        "mouthRatio": 2.725,
+        "mouthRatio": 2.667,
         "limitMouth": 1.3,
         "slab": [
           178,
@@ -1354,7 +1354,7 @@
       "detail": {
         "lit": true,
         "lights": [],
-        "meshes": 144
+        "meshes": 146
       }
     },
     {
@@ -1362,25 +1362,25 @@
       "name": "Speed on &tier=full under the night study (the living room's lamp and fire lit): a frame in the living room facing the window costs at most 1.1 times a frame at the yard's arrival pose, measured as check 50 measures it",
       "pass": true,
       "detail": {
-        "yardMs": 12.75,
-        "roomMs": 2.36,
-        "ratio": 0.185,
+        "yardMs": 12.63,
+        "roomMs": 2.21,
+        "ratio": 0.175,
         "limit": 1.1,
         "roundRatios": [
-          0.191,
-          0.175,
-          0.199,
-          0.162,
-          0.191
+          0.19,
+          0.169,
+          0.179,
+          0.18,
+          0.173
         ],
         "ratioSpread": [
-          0.162,
-          0.199
+          0.169,
+          0.19
         ],
         "rounds": [
           {
-            "yardMs": 12.13,
-            "roomMs": 2.16,
+            "yardMs": 12.32,
+            "roomMs": 3.01,
             "yardTier": "full",
             "roomLive": [
               "living"
@@ -1392,8 +1392,8 @@
             }
           },
           {
-            "yardMs": 13.04,
-            "roomMs": 2.49,
+            "yardMs": 12.88,
+            "roomMs": 2.45,
             "yardTier": "full",
             "roomLive": [
               "living"
@@ -1405,8 +1405,8 @@
             }
           },
           {
-            "yardMs": 12.75,
-            "roomMs": 2.23,
+            "yardMs": 12.63,
+            "roomMs": 2.13,
             "yardTier": "full",
             "roomLive": [
               "living"
@@ -1418,8 +1418,8 @@
             }
           },
           {
-            "yardMs": 12.13,
-            "roomMs": 2.41,
+            "yardMs": 10.89,
+            "roomMs": 1.95,
             "yardTier": "full",
             "roomLive": [
               "living"
@@ -1431,8 +1431,8 @@
             }
           },
           {
-            "yardMs": 12.81,
-            "roomMs": 2.08,
+            "yardMs": 12.53,
+            "roomMs": 2.25,
             "yardTier": "full",
             "roomLive": [
               "living"
@@ -1444,8 +1444,8 @@
             }
           },
           {
-            "yardMs": 12.36,
-            "roomMs": 2.36,
+            "yardMs": 12.77,
+            "roomMs": 2.21,
             "yardTier": "full",
             "roomLive": [
               "living"
@@ -1460,10 +1460,10 @@
         "discardedFirstRound": true,
         "method": "Six rounds of 20 forced frames (pausing live rAF, flushed with readPixels before and after the batch) at the yard's arrival pose then in the living room at [4.2, 3] on one warmed page, tier=full, 1440 x 810; the first round is discarded and each place's figure is the median of the other five rounds. Indoors it is SpaceView.drawIndoors, the indoor draw render itself calls (openWindows, then pass.render(inside.scene, camera, {water: false, views})).",
         "litInTheRoom": true,
-        "dayRatio": 0.191,
-        "dayYardMs": 12.79,
+        "dayRatio": 0.184,
+        "dayYardMs": 12.53,
         "nightYardNote": "a yard frame costs the same by night as by day when timed alone (12.5 ms by day, 12.1 ms by night: 44 against 47 draw calls, 330,704 against 333,404 triangles, no shadow pass in either); an earlier day figure of 26 ms was measured while the windows' visitor was still open and drawing, which halves the GPU. The ratio compares the same page's room frame with its yard frame under one study: the room frame is drawIndoors, the cabin's own scene plus the live views of this very yard through its panes, so it shows that the lit interior costs no more than the yard it looks onto; it does not show what a night yard costs against a day one, which is the same.",
-        "hallDoorOpenMs": 3.27,
+        "hallDoorOpenMs": 3.53,
         "hallLive": [
           "door",
           "living"
@@ -1475,8 +1475,8 @@
       "name": "The interior's build time (the first buildInside) and its first indoor draw, in milliseconds (recorded, not asserted)",
       "pass": true,
       "detail": {
-        "buildMs": 221.8,
-        "firstIndoorDrawMs": 235.2,
+        "buildMs": 221.4,
+        "firstIndoorDrawMs": 226.1,
         "note": "headless Chrome on the machine's GPU through ANGLE; one load, the page's first build after a cold start"
       }
     },
@@ -1752,18 +1752,18 @@
         "lit": [
           [
             83,
-            89,
-            98
+            90,
+            100
           ],
           [
             84,
             90,
-            98
+            99
           ],
           [
-            95,
-            89,
-            56
+            97,
+            90,
+            57
           ],
           [
             98,
@@ -1771,26 +1771,26 @@
             62
           ],
           [
-            90,
+            89,
             95,
-            101
+            102
           ]
         ],
         "out": [
           [
             38,
-            57,
-            81
+            58,
+            83
           ],
           [
             39,
             58,
-            81
+            82
           ],
           [
-            44,
-            52,
-            37
+            43,
+            51,
+            36
           ],
           [
             49,
@@ -1798,17 +1798,17 @@
             43
           ],
           [
-            41,
+            40,
             60,
-            82
+            83
           ]
         ],
         "ratios": [
-          1.615,
-          1.61,
-          1.773,
-          1.666,
-          1.637
+          1.599,
+          1.604,
+          1.855,
+          1.667,
+          1.638
         ],
         "limit": 1.15,
         "live": {
@@ -1823,7 +1823,7 @@
           ],
           "live": true,
           "unlike": {
-            "n": 9571,
+            "n": 9579,
             "of": 13916
           },
           "varied": {
@@ -1870,7 +1870,7 @@
             "of": 53760
           },
           "varied": {
-            "n": 53382,
+            "n": 53565,
             "of": 53760
           },
           "mean": [
@@ -1889,7 +1889,7 @@
             183,
             149
           ],
-          "lum": 0.7284219944852941
+          "lum": 0.7283171105664489
         },
         "after": {
           "box": [
@@ -1907,7 +1907,7 @@
             "of": 53760
           },
           "varied": {
-            "n": 53616,
+            "n": 53505,
             "of": 53760
           },
           "mean": [
@@ -1936,8 +1936,8 @@
         "furnished": {
           "furnished": true,
           "counts": {
-            "vertices": 78662,
-            "meshes": 94,
+            "vertices": 81351,
+            "meshes": 96,
             "sets": [
               {
                 "rooms": [
@@ -1946,7 +1946,7 @@
                 ],
                 "vertices": 12110,
                 "meshes": 8,
-                "ms": 60.29999999701977
+                "ms": 65.5
               },
               {
                 "rooms": [
@@ -1954,7 +1954,7 @@
                 ],
                 "vertices": 5501,
                 "meshes": 5,
-                "ms": 26.200000002980232
+                "ms": 27.299999997019768
               },
               {
                 "rooms": [
@@ -1962,15 +1962,15 @@
                 ],
                 "vertices": 5192,
                 "meshes": 6,
-                "ms": 22.299999997019768
+                "ms": 22.799999997019768
               },
               {
                 "rooms": [
                   "study"
                 ],
-                "vertices": 12838,
+                "vertices": 12905,
                 "meshes": 7,
-                "ms": 40
+                "ms": 39.400000005960464
               },
               {
                 "rooms": [
@@ -1978,7 +1978,7 @@
                 ],
                 "vertices": 1258,
                 "meshes": 4,
-                "ms": 4.100000008940697
+                "ms": 4.700000002980232
               },
               {
                 "rooms": [
@@ -1986,7 +1986,7 @@
                 ],
                 "vertices": 4240,
                 "meshes": 7,
-                "ms": 11.100000008940697
+                "ms": 12
               },
               {
                 "rooms": [
@@ -1994,7 +1994,7 @@
                 ],
                 "vertices": 2858,
                 "meshes": 5,
-                "ms": 8.200000002980232
+                "ms": 8.900000005960464
               },
               {
                 "rooms": [
@@ -2002,7 +2002,7 @@
                 ],
                 "vertices": 2051,
                 "meshes": 5,
-                "ms": 6.299999997019768
+                "ms": 7
               },
               {
                 "rooms": [
@@ -2010,7 +2010,7 @@
                 ],
                 "vertices": 4021,
                 "meshes": 6,
-                "ms": 12.299999997019768
+                "ms": 13
               },
               {
                 "rooms": [
@@ -2018,7 +2018,7 @@
                 ],
                 "vertices": 959,
                 "meshes": 4,
-                "ms": 3
+                "ms": 3.4000000059604645
               },
               {
                 "rooms": [
@@ -2026,7 +2026,7 @@
                 ],
                 "vertices": 8919,
                 "meshes": 5,
-                "ms": 21.099999994039536
+                "ms": 20.5
               },
               {
                 "rooms": [
@@ -2034,7 +2034,7 @@
                 ],
                 "vertices": 2993,
                 "meshes": 7,
-                "ms": 7.700000002980232
+                "ms": 8.700000002980232
               },
               {
                 "rooms": [
@@ -2042,15 +2042,15 @@
                 ],
                 "vertices": 2662,
                 "meshes": 7,
-                "ms": 7.899999991059303
+                "ms": 8.5
               },
               {
                 "rooms": [
                   "sky-room"
                 ],
-                "vertices": 2423,
-                "meshes": 5,
-                "ms": 7.799999997019768
+                "vertices": 5045,
+                "meshes": 7,
+                "ms": 15.700000002980232
               },
               {
                 "rooms": [
@@ -2058,7 +2058,7 @@
                 ],
                 "vertices": 3067,
                 "meshes": 6,
-                "ms": 7.299999997019768
+                "ms": 8.700000002980232
               },
               {
                 "rooms": [
@@ -2066,7 +2066,7 @@
                 ],
                 "vertices": 5041,
                 "meshes": 4,
-                "ms": 11.799999997019768
+                "ms": 12.900000005960464
               },
               {
                 "rooms": [
@@ -2074,7 +2074,7 @@
                 ],
                 "vertices": 2529,
                 "meshes": 3,
-                "ms": 6
+                "ms": 7.5
               }
             ]
           },
@@ -2214,7 +2214,7 @@
             {
               "set": "furniture-study",
               "name": "furniture-porcelain",
-              "vertices": 2016,
+              "vertices": 2083,
               "visible": true
             },
             {
@@ -2538,13 +2538,13 @@
             {
               "set": "furniture-sky-room",
               "name": "furniture-wood",
-              "vertices": 958,
+              "vertices": 2263,
               "visible": true
             },
             {
               "set": "furniture-sky-room",
               "name": "furniture-cloth",
-              "vertices": 746,
+              "vertices": 1061,
               "visible": true
             },
             {
@@ -2555,14 +2555,26 @@
             },
             {
               "set": "furniture-sky-room",
+              "name": "furniture-porcelain",
+              "vertices": 356,
+              "visible": true
+            },
+            {
+              "set": "furniture-sky-room",
               "name": "furniture-metal",
-              "vertices": 447,
+              "vertices": 686,
+              "visible": true
+            },
+            {
+              "set": "furniture-sky-room",
+              "name": "furniture-glass",
+              "vertices": 391,
               "visible": true
             },
             {
               "set": "furniture-sky-room",
               "name": "grounding",
-              "vertices": 64,
+              "vertices": 80,
               "visible": true
             },
             {
@@ -2656,7 +2668,7 @@
                 "rooms": [],
                 "vertices": 0,
                 "meshes": 0,
-                "ms": 1.2000000029802322
+                "ms": 1.1000000089406967
               }
             ]
           },
@@ -2676,15 +2688,15 @@
           3
         ],
         "stoppedAt": [
-          4.249821993752712,
-          3.063782902640245
+          4.2498971884831755,
+          3.0678427970348214
         ],
         "sofaFront": 4.5,
         "expectedStop": 4.25,
         "tolerance": 0.03,
         "eyeClear": 0.25,
         "bareWentTo": [
-          6.050000000000004,
+          6.04985999998749,
           3
         ],
         "bareRoom": "living room",
@@ -2707,7 +2719,7 @@
             ],
             "end": [
               6.004,
-              4.105
+              4.104
             ],
             "room": "living room"
           },
@@ -2718,7 +2730,7 @@
             ],
             "end": [
               5.999,
-              6.344
+              6.391
             ],
             "room": "living room"
           },
@@ -2728,8 +2740,8 @@
               7.8
             ],
             "end": [
-              5.081,
-              7.99
+              5.066,
+              7.992
             ],
             "room": "kitchen"
           }
@@ -2756,25 +2768,25 @@
           "first": 359660,
           "bare": 349190
         },
-        "buildAddedMs": 57.9,
-        "fullFirstBuildAddedMs": 55.3,
+        "buildAddedMs": 54.6,
+        "fullFirstBuildAddedMs": 59.6,
         "budgetMs": 80,
         "withinBudget": true,
         "buildMs": {
           "furnished": [
-            213.2,
-            199.3,
-            200.5
+            217.2,
+            201.2,
+            205.7
           ],
           "first": [
-            218.7,
-            203.1,
-            202.2
+            197.1,
+            202.5,
+            200.7
           ],
           "bare": [
-            143.2,
-            145.2,
-            148
+            140.8,
+            149.7,
+            146.1
           ]
         },
         "sets": [
@@ -2785,7 +2797,7 @@
             ],
             "vertices": 12110,
             "meshes": 8,
-            "ms": 60.29999999701977
+            "ms": 65.5
           },
           {
             "rooms": [
@@ -2793,7 +2805,7 @@
             ],
             "vertices": 5501,
             "meshes": 5,
-            "ms": 26.200000002980232
+            "ms": 27.299999997019768
           },
           {
             "rooms": [
@@ -2801,15 +2813,15 @@
             ],
             "vertices": 5192,
             "meshes": 6,
-            "ms": 22.299999997019768
+            "ms": 22.799999997019768
           },
           {
             "rooms": [
               "study"
             ],
-            "vertices": 12838,
+            "vertices": 12905,
             "meshes": 7,
-            "ms": 40
+            "ms": 39.400000005960464
           },
           {
             "rooms": [
@@ -2817,7 +2829,7 @@
             ],
             "vertices": 1258,
             "meshes": 4,
-            "ms": 4.100000008940697
+            "ms": 4.700000002980232
           },
           {
             "rooms": [
@@ -2825,7 +2837,7 @@
             ],
             "vertices": 4240,
             "meshes": 7,
-            "ms": 11.100000008940697
+            "ms": 12
           },
           {
             "rooms": [
@@ -2833,7 +2845,7 @@
             ],
             "vertices": 2858,
             "meshes": 5,
-            "ms": 8.200000002980232
+            "ms": 8.900000005960464
           },
           {
             "rooms": [
@@ -2841,7 +2853,7 @@
             ],
             "vertices": 2051,
             "meshes": 5,
-            "ms": 6.299999997019768
+            "ms": 7
           },
           {
             "rooms": [
@@ -2849,7 +2861,7 @@
             ],
             "vertices": 4021,
             "meshes": 6,
-            "ms": 12.299999997019768
+            "ms": 13
           },
           {
             "rooms": [
@@ -2857,7 +2869,7 @@
             ],
             "vertices": 959,
             "meshes": 4,
-            "ms": 3
+            "ms": 3.4000000059604645
           },
           {
             "rooms": [
@@ -2865,7 +2877,7 @@
             ],
             "vertices": 8919,
             "meshes": 5,
-            "ms": 21.099999994039536
+            "ms": 20.5
           },
           {
             "rooms": [
@@ -2873,7 +2885,7 @@
             ],
             "vertices": 2993,
             "meshes": 7,
-            "ms": 7.700000002980232
+            "ms": 8.700000002980232
           },
           {
             "rooms": [
@@ -2881,15 +2893,15 @@
             ],
             "vertices": 2662,
             "meshes": 7,
-            "ms": 7.899999991059303
+            "ms": 8.5
           },
           {
             "rooms": [
               "sky-room"
             ],
-            "vertices": 2423,
-            "meshes": 5,
-            "ms": 7.799999997019768
+            "vertices": 5045,
+            "meshes": 7,
+            "ms": 15.700000002980232
           },
           {
             "rooms": [
@@ -2897,7 +2909,7 @@
             ],
             "vertices": 3067,
             "meshes": 6,
-            "ms": 7.299999997019768
+            "ms": 8.700000002980232
           },
           {
             "rooms": [
@@ -2905,7 +2917,7 @@
             ],
             "vertices": 5041,
             "meshes": 4,
-            "ms": 11.799999997019768
+            "ms": 12.900000005960464
           },
           {
             "rooms": [
@@ -2913,11 +2925,11 @@
             ],
             "vertices": 2529,
             "meshes": 3,
-            "ms": 6
+            "ms": 7.5
           }
         ],
-        "vertices": 78662,
-        "meshes": 94,
+        "vertices": 81351,
+        "meshes": 96,
         "pose": {
           "place": "cabin",
           "floor": 0,
@@ -3023,7 +3035,7 @@
             172,
             138
           ],
-          "lum": 0.6877732581018519
+          "lum": 0.6877742276007625
         },
         "hall": {
           "rgb": [
@@ -3031,7 +3043,7 @@
             163,
             122
           ],
-          "lum": 0.6575231896786492
+          "lum": 0.6575279340277778
         },
         "meshes": [
           {
@@ -3169,7 +3181,7 @@
           {
             "set": "furniture-study",
             "name": "furniture-porcelain",
-            "vertices": 2016,
+            "vertices": 2083,
             "visible": true
           },
           {
@@ -3493,13 +3505,13 @@
           {
             "set": "furniture-sky-room",
             "name": "furniture-wood",
-            "vertices": 958,
+            "vertices": 2263,
             "visible": true
           },
           {
             "set": "furniture-sky-room",
             "name": "furniture-cloth",
-            "vertices": 746,
+            "vertices": 1061,
             "visible": true
           },
           {
@@ -3510,14 +3522,26 @@
           },
           {
             "set": "furniture-sky-room",
+            "name": "furniture-porcelain",
+            "vertices": 356,
+            "visible": true
+          },
+          {
+            "set": "furniture-sky-room",
             "name": "furniture-metal",
-            "vertices": 447,
+            "vertices": 686,
+            "visible": true
+          },
+          {
+            "set": "furniture-sky-room",
+            "name": "furniture-glass",
+            "vertices": 391,
             "visible": true
           },
           {
             "set": "furniture-sky-room",
             "name": "grounding",
-            "vertices": 64,
+            "vertices": 80,
             "visible": true
           },
           {
@@ -3631,32 +3655,32 @@
       "pass": true,
       "detail": {
         "furnished": {
-          "ratio": 0.179,
-          "yardMs": 12.43,
-          "roomMs": 2.23,
+          "ratio": 0.146,
+          "yardMs": 12.76,
+          "roomMs": 1.86,
           "roundRatios": [
-            0.171,
+            0.149,
+            0.141,
+            0.143,
             0.172,
-            0.193,
-            0.187,
-            0.187,
-            0.17
+            0.135,
+            0.193
           ]
         },
         "bare": {
-          "ratio": 0.159,
-          "yardMs": 12.84,
-          "roomMs": 2.04,
+          "ratio": 0.153,
+          "yardMs": 12.44,
+          "roomMs": 1.9,
           "roundRatios": [
-            0.144,
-            0.181,
-            0.157,
-            0.145,
-            0.161,
-            0.17
+            0.14,
+            0.135,
+            0.175,
+            0.179,
+            0.135,
+            0.165
           ]
         },
-        "added": 0.027,
+        "added": 0.003,
         "limit": 0.05,
         "lit": true,
         "pose": {
@@ -3677,8 +3701,8 @@
       "name": "Speed at [4.2, 3] furnished, by day and under the night study, is at most 1.1 times a yard frame (checks 50 and 63, gathered)",
       "pass": true,
       "detail": {
-        "day": 0.191,
-        "night": 0.185,
+        "day": 0.184,
+        "night": 0.175,
         "limit": 1.1,
         "checks": [
           50,
@@ -3710,18 +3734,18 @@
           7.9
         ],
         "day": {
-          "all": 0.136,
-          "first": 0.131,
-          "added": 0.007,
-          "yardMs": 12.58,
-          "roomMs": 1.71
+          "all": 0.139,
+          "first": 0.128,
+          "added": 0.008,
+          "yardMs": 12.2,
+          "roomMs": 1.69
         },
         "night": {
-          "all": 0.132,
-          "first": 0.13,
-          "added": 0.004,
-          "yardMs": 12.71,
-          "roomMs": 1.68,
+          "all": 0.15,
+          "first": 0.132,
+          "added": 0.022,
+          "yardMs": 12.16,
+          "roomMs": 1.82,
           "lit": true
         },
         "limit": 1.1,
@@ -3747,7 +3771,7 @@
             ],
             "vertices": 12110,
             "meshes": 8,
-            "ms": 60.29999999701977
+            "ms": 65.5
           },
           {
             "rooms": [
@@ -3755,7 +3779,7 @@
             ],
             "vertices": 5501,
             "meshes": 5,
-            "ms": 26.200000002980232
+            "ms": 27.299999997019768
           },
           {
             "rooms": [
@@ -3763,15 +3787,15 @@
             ],
             "vertices": 5192,
             "meshes": 6,
-            "ms": 22.299999997019768
+            "ms": 22.799999997019768
           },
           {
             "rooms": [
               "study"
             ],
-            "vertices": 12838,
+            "vertices": 12905,
             "meshes": 7,
-            "ms": 40
+            "ms": 39.400000005960464
           },
           {
             "rooms": [
@@ -3779,7 +3803,7 @@
             ],
             "vertices": 1258,
             "meshes": 4,
-            "ms": 4.100000008940697
+            "ms": 4.700000002980232
           },
           {
             "rooms": [
@@ -3787,7 +3811,7 @@
             ],
             "vertices": 4240,
             "meshes": 7,
-            "ms": 11.100000008940697
+            "ms": 12
           },
           {
             "rooms": [
@@ -3795,7 +3819,7 @@
             ],
             "vertices": 2858,
             "meshes": 5,
-            "ms": 8.200000002980232
+            "ms": 8.900000005960464
           },
           {
             "rooms": [
@@ -3803,7 +3827,7 @@
             ],
             "vertices": 2051,
             "meshes": 5,
-            "ms": 6.299999997019768
+            "ms": 7
           },
           {
             "rooms": [
@@ -3811,7 +3835,7 @@
             ],
             "vertices": 4021,
             "meshes": 6,
-            "ms": 12.299999997019768
+            "ms": 13
           },
           {
             "rooms": [
@@ -3819,7 +3843,7 @@
             ],
             "vertices": 959,
             "meshes": 4,
-            "ms": 3
+            "ms": 3.4000000059604645
           },
           {
             "rooms": [
@@ -3827,7 +3851,7 @@
             ],
             "vertices": 8919,
             "meshes": 5,
-            "ms": 21.099999994039536
+            "ms": 20.5
           },
           {
             "rooms": [
@@ -3835,7 +3859,7 @@
             ],
             "vertices": 2993,
             "meshes": 7,
-            "ms": 7.700000002980232
+            "ms": 8.700000002980232
           },
           {
             "rooms": [
@@ -3843,15 +3867,15 @@
             ],
             "vertices": 2662,
             "meshes": 7,
-            "ms": 7.899999991059303
+            "ms": 8.5
           },
           {
             "rooms": [
               "sky-room"
             ],
-            "vertices": 2423,
-            "meshes": 5,
-            "ms": 7.799999997019768
+            "vertices": 5045,
+            "meshes": 7,
+            "ms": 15.700000002980232
           },
           {
             "rooms": [
@@ -3859,7 +3883,7 @@
             ],
             "vertices": 3067,
             "meshes": 6,
-            "ms": 7.299999997019768
+            "ms": 8.700000002980232
           },
           {
             "rooms": [
@@ -3867,7 +3891,7 @@
             ],
             "vertices": 5041,
             "meshes": 4,
-            "ms": 11.799999997019768
+            "ms": 12.900000005960464
           },
           {
             "rooms": [
@@ -3875,7 +3899,7 @@
             ],
             "vertices": 2529,
             "meshes": 3,
-            "ms": 6
+            "ms": 7.5
           }
         ]
       }
@@ -3886,19 +3910,19 @@
       "pass": true,
       "detail": {
         "kitchen": {
-          "median": 24.9,
+          "median": 24.7,
           "loads": [
-            26.2,
-            23.4,
-            24.9
+            27.3,
+            24.7,
+            24.6
           ]
         },
         "dining": {
-          "median": 20.1,
+          "median": 21.7,
           "loads": [
-            22.3,
-            20.1,
-            20.1
+            22.8,
+            19.4,
+            21.7
           ]
         },
         "limit": 40
@@ -3985,7 +4009,7 @@
         "furnished": true,
         "kitchen": true,
         "dining": true,
-        "description": "Inside the cabin, in the kitchen. A range stands on the back wall and a table in the middle. The lamp is lit. Year 1, day 136, 20:07. Spring. Dusk. Passing rain. A completed nest rests in the oak. Water rests in a shallow hollow on the path. Both cottage rooms are lit. The bird is resting out of sight behind the oak.",
+        "description": "Inside the cabin, in the kitchen. A range stands on the back wall and a table in the middle. The lamp is out. Year 1, day 136, 17:50. Spring. Afternoon. Cloudy skies. A bird is building a nest in the oak. 8 strands gathered. The cottage windows are dark.",
         "quiet": true
       }
     },
@@ -4012,8 +4036,8 @@
               8.1
             ],
             "end": [
-              7.854,
-              8.035
+              7.855,
+              8.034
             ],
             "room": "dining room"
           },
@@ -4023,7 +4047,7 @@
               7.6
             ],
             "end": [
-              7.395,
+              7.418,
               7.33
             ],
             "room": "dining room"
@@ -4034,8 +4058,8 @@
               7.6
             ],
             "end": [
-              9.374,
-              7.663
+              9.35,
+              7.66
             ],
             "room": "dining room"
           },
@@ -4045,23 +4069,23 @@
               6
             ],
             "end": [
-              8.913,
-              5.614
+              8.926,
+              5.651
             ],
             "room": "entry hall"
           }
         ],
         "frontFurnished": [
-          4.741974521964151,
-          8.381965724923797
+          4.742050386418655,
+          8.382089095386313
         ],
         "frontFirst": [
           4.75,
-          10.74647999998332
+          10.699860000008355
         ],
         "backFurnished": [
-          4.800760583644125,
-          10.150011658288648
+          4.805287633409373,
+          10.150294778313095
         ],
         "expectedBackStop": 10.15,
         "tableD": [
@@ -4105,7 +4129,7 @@
             151,
             108
           ],
-          "lum": 0.609489741625817
+          "lum": 0.6094515451388889
         },
         "dining": {
           "rgb": [
@@ -4113,7 +4137,7 @@
             156,
             120
           ],
-          "lum": 0.6213037156181916
+          "lum": 0.6212943232570806
         },
         "sets": [
           {
@@ -4123,7 +4147,7 @@
             ],
             "vertices": 12110,
             "meshes": 8,
-            "ms": 62.5
+            "ms": 66.1000000089407
           },
           {
             "rooms": [
@@ -4131,7 +4155,7 @@
             ],
             "vertices": 5501,
             "meshes": 5,
-            "ms": 26.399999991059303
+            "ms": 25.900000005960464
           },
           {
             "rooms": [
@@ -4139,15 +4163,15 @@
             ],
             "vertices": 5192,
             "meshes": 6,
-            "ms": 23.399999991059303
+            "ms": 21.799999997019768
           },
           {
             "rooms": [
               "study"
             ],
-            "vertices": 12838,
+            "vertices": 12905,
             "meshes": 7,
-            "ms": 38.3999999910593
+            "ms": 37.6000000089407
           },
           {
             "rooms": [
@@ -4155,7 +4179,7 @@
             ],
             "vertices": 1258,
             "meshes": 4,
-            "ms": 3.6000000089406967
+            "ms": 3.699999988079071
           },
           {
             "rooms": [
@@ -4163,7 +4187,7 @@
             ],
             "vertices": 4240,
             "meshes": 7,
-            "ms": 13.799999997019768
+            "ms": 11.600000008940697
           },
           {
             "rooms": [
@@ -4171,7 +4195,7 @@
             ],
             "vertices": 2858,
             "meshes": 5,
-            "ms": 7.9000000059604645
+            "ms": 8.200000002980232
           },
           {
             "rooms": [
@@ -4179,7 +4203,7 @@
             ],
             "vertices": 2051,
             "meshes": 5,
-            "ms": 6.699999988079071
+            "ms": 6.299999997019768
           },
           {
             "rooms": [
@@ -4187,7 +4211,7 @@
             ],
             "vertices": 4021,
             "meshes": 6,
-            "ms": 13.299999997019768
+            "ms": 12.400000005960464
           },
           {
             "rooms": [
@@ -4195,7 +4219,7 @@
             ],
             "vertices": 959,
             "meshes": 4,
-            "ms": 2.8999999910593033
+            "ms": 3
           },
           {
             "rooms": [
@@ -4203,7 +4227,7 @@
             ],
             "vertices": 8919,
             "meshes": 5,
-            "ms": 20.099999994039536
+            "ms": 20.700000002980232
           },
           {
             "rooms": [
@@ -4211,7 +4235,7 @@
             ],
             "vertices": 2993,
             "meshes": 7,
-            "ms": 7.9000000059604645
+            "ms": 7.699999988079071
           },
           {
             "rooms": [
@@ -4219,15 +4243,15 @@
             ],
             "vertices": 2662,
             "meshes": 7,
-            "ms": 7.799999997019768
+            "ms": 8
           },
           {
             "rooms": [
               "sky-room"
             ],
-            "vertices": 2423,
-            "meshes": 5,
-            "ms": 8
+            "vertices": 5045,
+            "meshes": 7,
+            "ms": 15.300000011920929
           },
           {
             "rooms": [
@@ -4235,7 +4259,7 @@
             ],
             "vertices": 3067,
             "meshes": 6,
-            "ms": 7.299999997019768
+            "ms": 8
           },
           {
             "rooms": [
@@ -4243,7 +4267,7 @@
             ],
             "vertices": 5041,
             "meshes": 4,
-            "ms": 12.299999997019768
+            "ms": 12.100000008940697
           },
           {
             "rooms": [
@@ -4251,7 +4275,7 @@
             ],
             "vertices": 2529,
             "meshes": 3,
-            "ms": 6
+            "ms": 6.700000002980232
           }
         ]
       }
@@ -4282,39 +4306,39 @@
       "pass": true,
       "detail": {
         "study": {
-          "median": 37.2,
+          "median": 35.8,
           "loads": [
-            40,
-            37.2,
-            36.7
+            39.4,
+            35.8,
+            35.7
           ],
           "meshes": 7,
-          "vertices": 12838
+          "vertices": 12905
         },
         "passage": {
-          "median": 3.8,
+          "median": 4.7,
           "loads": [
-            4.1,
-            3.8,
-            3.8
+            4.7,
+            4.8,
+            3.4
           ],
           "meshes": 4,
           "vertices": 1258
         },
         "master": {
-          "median": 12.4,
+          "median": 12,
           "loads": [
-            11.1,
-            13,
-            12.4
+            12,
+            11.6,
+            12.8
           ],
           "meshes": 7,
           "vertices": 4240
         },
-        "threeTogetherMs": 53.4,
+        "threeTogetherMs": 52.5,
         "limitEach": 40,
         "limitTogether": 100,
-        "startedIndoorsAllSevenMs": 263.4,
+        "startedIndoorsAllSevenMs": 266.8,
         "startedIndoorsSets": [
           {
             "rooms": [
@@ -4323,7 +4347,7 @@
             ],
             "vertices": 12110,
             "meshes": 8,
-            "ms": 60.400000005960464
+            "ms": 59.400000005960464
           },
           {
             "rooms": [
@@ -4331,7 +4355,7 @@
             ],
             "vertices": 5501,
             "meshes": 5,
-            "ms": 23.599999994039536
+            "ms": 24.30000001192093
           },
           {
             "rooms": [
@@ -4339,15 +4363,15 @@
             ],
             "vertices": 5192,
             "meshes": 6,
-            "ms": 20.200000002980232
+            "ms": 18.69999998807907
           },
           {
             "rooms": [
               "study"
             ],
-            "vertices": 12838,
+            "vertices": 12905,
             "meshes": 7,
-            "ms": 35.099999994039536
+            "ms": 33.70000000298023
           },
           {
             "rooms": [
@@ -4355,7 +4379,7 @@
             ],
             "vertices": 1258,
             "meshes": 4,
-            "ms": 3.2000000029802322
+            "ms": 3
           },
           {
             "rooms": [
@@ -4363,7 +4387,7 @@
             ],
             "vertices": 4240,
             "meshes": 7,
-            "ms": 11.200000002980232
+            "ms": 11.5
           },
           {
             "rooms": [
@@ -4371,7 +4395,7 @@
             ],
             "vertices": 2858,
             "meshes": 5,
-            "ms": 13
+            "ms": 13.099999994039536
           },
           {
             "rooms": [
@@ -4379,7 +4403,7 @@
             ],
             "vertices": 2051,
             "meshes": 5,
-            "ms": 6.0999999940395355
+            "ms": 5.5
           },
           {
             "rooms": [
@@ -4387,7 +4411,7 @@
             ],
             "vertices": 4021,
             "meshes": 6,
-            "ms": 11.600000008940697
+            "ms": 13.200000002980232
           },
           {
             "rooms": [
@@ -4395,7 +4419,7 @@
             ],
             "vertices": 959,
             "meshes": 4,
-            "ms": 2.9000000059604645
+            "ms": 3.5
           },
           {
             "rooms": [
@@ -4403,7 +4427,7 @@
             ],
             "vertices": 8919,
             "meshes": 5,
-            "ms": 23.200000002980232
+            "ms": 22.299999997019768
           },
           {
             "rooms": [
@@ -4419,15 +4443,15 @@
             ],
             "vertices": 2662,
             "meshes": 7,
-            "ms": 8.5
+            "ms": 8.599999994039536
           },
           {
             "rooms": [
               "sky-room"
             ],
-            "vertices": 2423,
-            "meshes": 5,
-            "ms": 8.700000002980232
+            "vertices": 5045,
+            "meshes": 7,
+            "ms": 15.299999997019768
           },
           {
             "rooms": [
@@ -4435,7 +4459,7 @@
             ],
             "vertices": 3067,
             "meshes": 6,
-            "ms": 8.200000002980232
+            "ms": 7.600000008940697
           },
           {
             "rooms": [
@@ -4443,7 +4467,7 @@
             ],
             "vertices": 5041,
             "meshes": 4,
-            "ms": 13.300000011920929
+            "ms": 13
           },
           {
             "rooms": [
@@ -4451,7 +4475,7 @@
             ],
             "vertices": 2529,
             "meshes": 3,
-            "ms": 6.299999997019768
+            "ms": 6.200000002980232
           }
         ]
       }
@@ -4477,18 +4501,18 @@
         },
         "studyWindowLive": true,
         "day": {
-          "all": 0.13,
-          "base4b": 0.139,
-          "added": -0.007,
-          "yardMs": 12.88,
-          "roomMs": 1.68
+          "all": 0.145,
+          "base4b": 0.141,
+          "added": 0.009,
+          "yardMs": 12.54,
+          "roomMs": 1.82
         },
         "night": {
-          "all": 0.139,
-          "base4b": 0.133,
-          "added": 0.011,
-          "yardMs": 12.45,
-          "roomMs": 1.73,
+          "all": 0.145,
+          "base4b": 0.138,
+          "added": 0.003,
+          "yardMs": 12.73,
+          "roomMs": 1.84,
           "lit": true
         },
         "limit": 1.1,
@@ -4515,17 +4539,17 @@
           "pitch": -0.1648989945768177
         },
         "day": {
-          "all": 0.045,
-          "base4b": 0.036,
-          "added": 0.01,
-          "yardMs": 12.67,
-          "roomMs": 0.57
+          "all": 0.038,
+          "base4b": 0.032,
+          "added": 0.006,
+          "yardMs": 12.16,
+          "roomMs": 0.46
         },
         "night": {
-          "all": 0.043,
-          "base4b": 0.04,
-          "added": 0.008,
-          "yardMs": 13.01,
+          "all": 0.045,
+          "base4b": 0.043,
+          "added": 0.001,
+          "yardMs": 12.48,
           "roomMs": 0.56,
           "lit": true
         },
@@ -4554,288 +4578,288 @@
     {
       "n": 94,
       "name": "The three existing speed poses, day and night: all seven rooms add at most 0.01 of a yard frame over &furnish=4b, and draw calls do not grow",
-      "pass": true,
+      "pass": false,
       "detail": {
         "speed": [
           {
             "k": "s0-day",
-            "all": 0.163,
-            "allRoomMs": 2.06,
-            "diff": -0.006,
+            "all": 0.169,
+            "allRoomMs": 2.085,
+            "diff": 0.003,
             "pairDiffs": [
-              -0.0273,
-              0.0028,
-              0.0357,
-              -0.0032,
-              -0.0008,
-              0.0139,
-              0.0182,
-              -0.0079,
-              -0.013,
-              -0.0099,
-              -0.0281,
-              -0.0174
+              0.002,
+              0.0016,
+              0.0049,
+              0.0486,
+              -0.0259,
+              0.0527,
+              0.0155,
+              0.0375,
+              -0.031,
+              -0.0672,
+              0.0334,
+              -0.0155
             ],
             "allLoads": [
               {
-                "ratio": 0.165,
-                "roomMs": 2.085,
-                "yardMs": 12.62
+                "ratio": 0.162,
+                "roomMs": 1.997,
+                "yardMs": 12.335
               },
               {
-                "ratio": 0.161,
-                "roomMs": 2.035,
-                "yardMs": 12.649
+                "ratio": 0.177,
+                "roomMs": 2.172,
+                "yardMs": 12.274
               }
             ],
             "quiet": true,
-            "base4b": 0.167,
-            "base4bRoomMs": 2.104,
+            "base4b": 0.163,
+            "base4bRoomMs": 2.01,
             "base4bLoads": [
               {
-                "ratio": 0.164,
-                "roomMs": 2.067,
-                "yardMs": 12.62
+                "ratio": 0.15,
+                "roomMs": 1.848,
+                "yardMs": 12.335
               },
               {
-                "ratio": 0.169,
-                "roomMs": 2.14,
-                "yardMs": 12.649
+                "ratio": 0.177,
+                "roomMs": 2.173,
+                "yardMs": 12.274
               }
             ]
           },
           {
             "k": "s0-night",
             "all": 0.163,
-            "allRoomMs": 2.03,
-            "diff": -0.009,
+            "allRoomMs": 2.006,
+            "diff": -0.014,
             "pairDiffs": [
-              -0.0293,
-              0.0004,
-              0.0069,
-              -0.0183,
-              -0.0163,
-              0.0256,
-              0.0107,
-              -0.0123,
-              -0.0111,
-              -0.0059,
-              0.0154,
-              -0.0356
+              0.0195,
+              -0.0208,
+              0.0041,
+              0.0378,
+              -0.0553,
+              0.0216,
+              -0.0247,
+              -0.0235,
+              -0.0296,
+              -0.0073,
+              -0.0657,
+              0.0049
             ],
             "allLoads": [
               {
-                "ratio": 0.166,
-                "roomMs": 2.038,
-                "yardMs": 12.29
+                "ratio": 0.161,
+                "roomMs": 1.975,
+                "yardMs": 12.286
               },
               {
-                "ratio": 0.16,
-                "roomMs": 2.023,
-                "yardMs": 12.635
+                "ratio": 0.165,
+                "roomMs": 2.037,
+                "yardMs": 12.338
               }
             ],
             "quiet": true,
-            "base4b": 0.172,
-            "base4bRoomMs": 2.151,
+            "base4b": 0.175,
+            "base4bRoomMs": 2.166,
             "base4bLoads": [
               {
-                "ratio": 0.171,
-                "roomMs": 2.105,
-                "yardMs": 12.29
+                "ratio": 0.159,
+                "roomMs": 1.958,
+                "yardMs": 12.286
               },
               {
-                "ratio": 0.174,
-                "roomMs": 2.197,
-                "yardMs": 12.635
+                "ratio": 0.192,
+                "roomMs": 2.373,
+                "yardMs": 12.338
               }
             ]
           },
           {
             "k": "s1-day",
-            "all": 0.164,
-            "allRoomMs": 2.067,
-            "diff": 0.009,
+            "all": 0.16,
+            "allRoomMs": 1.96,
+            "diff": -0.005,
             "pairDiffs": [
-              0.0206,
-              -0.0182,
-              0.0258,
-              0.0127,
-              -0.0158,
-              0.0048,
-              0.0447,
-              0.0387,
-              0.0206,
-              -0.034,
-              0.004,
-              0.0063
+              0.0069,
+              0.0349,
+              -0.0122,
+              -0.0065,
+              0.0158,
+              -0.0069,
+              -0.0033,
+              -0.013,
+              -0.0191,
+              0.0697,
+              0.0464,
+              -0.0354
             ],
             "allLoads": [
               {
-                "ratio": 0.162,
-                "roomMs": 2.045,
-                "yardMs": 12.62
+                "ratio": 0.164,
+                "roomMs": 2.018,
+                "yardMs": 12.335
               },
               {
-                "ratio": 0.165,
-                "roomMs": 2.09,
-                "yardMs": 12.649
+                "ratio": 0.155,
+                "roomMs": 1.903,
+                "yardMs": 12.274
               }
             ],
             "quiet": true,
-            "base4b": 0.15,
-            "base4bRoomMs": 1.901,
+            "base4b": 0.154,
+            "base4bRoomMs": 1.899,
             "base4bLoads": [
               {
-                "ratio": 0.154,
-                "roomMs": 1.943,
-                "yardMs": 12.62
+                "ratio": 0.153,
+                "roomMs": 1.883,
+                "yardMs": 12.335
               },
               {
-                "ratio": 0.147,
-                "roomMs": 1.86,
-                "yardMs": 12.649
+                "ratio": 0.156,
+                "roomMs": 1.915,
+                "yardMs": 12.274
               }
             ]
           },
           {
             "k": "s1-night",
-            "all": 0.162,
-            "allRoomMs": 2.013,
-            "diff": 0.006,
+            "all": 0.151,
+            "allRoomMs": 1.865,
+            "diff": -0.006,
             "pairDiffs": [
-              -0.0366,
-              0.0269,
-              0.0028,
-              0.0098,
-              0.0008,
-              0.0212,
-              0.0127,
-              0.0214,
-              -0.0079,
-              -0.0336,
-              0.0245,
-              -0.0257
+              -0.0041,
+              -0.0281,
+              0.0346,
+              0.0191,
+              -0.0301,
+              0.0134,
+              -0.0259,
+              -0.043,
+              -0.0081,
+              0.0032,
+              0.0138,
+              -0.0377
             ],
             "allLoads": [
               {
-                "ratio": 0.17,
-                "roomMs": 2.088,
-                "yardMs": 12.29
+                "ratio": 0.16,
+                "roomMs": 1.965,
+                "yardMs": 12.286
               },
               {
-                "ratio": 0.153,
-                "roomMs": 1.938,
-                "yardMs": 12.635
+                "ratio": 0.143,
+                "roomMs": 1.765,
+                "yardMs": 12.338
               }
             ],
             "quiet": true,
-            "base4b": 0.16,
-            "base4bRoomMs": 1.994,
+            "base4b": 0.164,
+            "base4bRoomMs": 2.029,
             "base4bLoads": [
               {
-                "ratio": 0.166,
-                "roomMs": 2.035,
-                "yardMs": 12.29
+                "ratio": 0.147,
+                "roomMs": 1.808,
+                "yardMs": 12.286
               },
               {
-                "ratio": 0.154,
-                "roomMs": 1.952,
-                "yardMs": 12.635
+                "ratio": 0.182,
+                "roomMs": 2.25,
+                "yardMs": 12.338
               }
             ]
           },
           {
             "k": "s2-day",
-            "all": 0.129,
-            "allRoomMs": 1.626,
-            "diff": -0.001,
+            "all": 0.136,
+            "allRoomMs": 1.676,
+            "diff": 0.001,
             "pairDiffs": [
-              -0.0127,
-              -0.017,
-              -0.0067,
-              0.0309,
-              0.0297,
-              -0.017,
-              0.0063,
-              0.0202,
-              0.019,
-              -0.0182,
-              -0.0004,
-              -0.0016
+              0.0211,
+              0,
+              0.0195,
+              0.002,
+              -0.0118,
+              -0.0199,
+              -0.002,
+              0.0024,
+              -0.0159,
+              0.0277,
+              -0.0155,
+              0.0151
             ],
             "allLoads": [
               {
-                "ratio": 0.129,
-                "roomMs": 1.622,
-                "yardMs": 12.62
+                "ratio": 0.128,
+                "roomMs": 1.585,
+                "yardMs": 12.335
               },
               {
-                "ratio": 0.129,
-                "roomMs": 1.63,
-                "yardMs": 12.649
+                "ratio": 0.144,
+                "roomMs": 1.767,
+                "yardMs": 12.274
               }
             ],
             "quiet": true,
-            "base4b": 0.123,
-            "base4bRoomMs": 1.562,
+            "base4b": 0.13,
+            "base4bRoomMs": 1.598,
             "base4bLoads": [
               {
-                "ratio": 0.124,
-                "roomMs": 1.567,
-                "yardMs": 12.62
+                "ratio": 0.13,
+                "roomMs": 1.6,
+                "yardMs": 12.335
               },
               {
-                "ratio": 0.123,
-                "roomMs": 1.557,
-                "yardMs": 12.649
+                "ratio": 0.13,
+                "roomMs": 1.595,
+                "yardMs": 12.274
               }
             ]
           },
           {
             "k": "s2-night",
-            "all": 0.135,
-            "allRoomMs": 1.676,
-            "diff": -0.006,
+            "all": 0.139,
+            "allRoomMs": 1.717,
+            "diff": 0.011,
             "pairDiffs": [
-              -0.035,
-              -0.0155,
-              0.0094,
-              0.022,
-              -0.0061,
-              0.0289,
-              -0.0119,
-              -0.0427,
-              0.0257,
-              -0.0067,
-              -0.0115,
-              0.0103
+              0.0358,
+              -0.0045,
+              0.0134,
+              -0.0208,
+              0.0419,
+              0.0041,
+              0.0231,
+              0.0093,
+              0.013,
+              -0.0089,
+              -0.0012,
+              0.0219
             ],
             "allLoads": [
               {
-                "ratio": 0.138,
-                "roomMs": 1.695,
-                "yardMs": 12.29
+                "ratio": 0.136,
+                "roomMs": 1.677,
+                "yardMs": 12.286
               },
               {
-                "ratio": 0.131,
-                "roomMs": 1.658,
-                "yardMs": 12.635
+                "ratio": 0.142,
+                "roomMs": 1.757,
+                "yardMs": 12.338
               }
             ],
             "quiet": true,
-            "base4b": 0.137,
-            "base4bRoomMs": 1.696,
+            "base4b": 0.133,
+            "base4bRoomMs": 1.639,
             "base4bLoads": [
               {
-                "ratio": 0.136,
-                "roomMs": 1.668,
-                "yardMs": 12.29
+                "ratio": 0.135,
+                "roomMs": 1.657,
+                "yardMs": 12.286
               },
               {
-                "ratio": 0.137,
-                "roomMs": 1.725,
-                "yardMs": 12.635
+                "ratio": 0.131,
+                "roomMs": 1.62,
+                "yardMs": 12.338
               }
             ]
           }
@@ -5176,7 +5200,7 @@
             ],
             "vertices": 12110,
             "meshes": 8,
-            "ms": 60.400000005960464
+            "ms": 59.400000005960464
           },
           {
             "rooms": [
@@ -5184,7 +5208,7 @@
             ],
             "vertices": 5501,
             "meshes": 5,
-            "ms": 23.599999994039536
+            "ms": 24.30000001192093
           },
           {
             "rooms": [
@@ -5192,15 +5216,15 @@
             ],
             "vertices": 5192,
             "meshes": 6,
-            "ms": 20.200000002980232
+            "ms": 18.69999998807907
           },
           {
             "rooms": [
               "study"
             ],
-            "vertices": 12838,
+            "vertices": 12905,
             "meshes": 7,
-            "ms": 35.099999994039536
+            "ms": 33.70000000298023
           },
           {
             "rooms": [
@@ -5208,7 +5232,7 @@
             ],
             "vertices": 1258,
             "meshes": 4,
-            "ms": 3.2000000029802322
+            "ms": 3
           },
           {
             "rooms": [
@@ -5216,7 +5240,7 @@
             ],
             "vertices": 4240,
             "meshes": 7,
-            "ms": 11.200000002980232
+            "ms": 11.5
           },
           {
             "rooms": [
@@ -5224,7 +5248,7 @@
             ],
             "vertices": 2858,
             "meshes": 5,
-            "ms": 13
+            "ms": 13.099999994039536
           },
           {
             "rooms": [
@@ -5232,7 +5256,7 @@
             ],
             "vertices": 2051,
             "meshes": 5,
-            "ms": 6.0999999940395355
+            "ms": 5.5
           },
           {
             "rooms": [
@@ -5240,7 +5264,7 @@
             ],
             "vertices": 4021,
             "meshes": 6,
-            "ms": 11.600000008940697
+            "ms": 13.200000002980232
           },
           {
             "rooms": [
@@ -5248,7 +5272,7 @@
             ],
             "vertices": 959,
             "meshes": 4,
-            "ms": 2.9000000059604645
+            "ms": 3.5
           },
           {
             "rooms": [
@@ -5256,7 +5280,7 @@
             ],
             "vertices": 8919,
             "meshes": 5,
-            "ms": 23.200000002980232
+            "ms": 22.299999997019768
           },
           {
             "rooms": [
@@ -5272,15 +5296,15 @@
             ],
             "vertices": 2662,
             "meshes": 7,
-            "ms": 8.5
+            "ms": 8.599999994039536
           },
           {
             "rooms": [
               "sky-room"
             ],
-            "vertices": 2423,
-            "meshes": 5,
-            "ms": 8.700000002980232
+            "vertices": 5045,
+            "meshes": 7,
+            "ms": 15.299999997019768
           },
           {
             "rooms": [
@@ -5288,7 +5312,7 @@
             ],
             "vertices": 3067,
             "meshes": 6,
-            "ms": 8.200000002980232
+            "ms": 7.600000008940697
           },
           {
             "rooms": [
@@ -5296,7 +5320,7 @@
             ],
             "vertices": 5041,
             "meshes": 4,
-            "ms": 13.300000011920929
+            "ms": 13
           },
           {
             "rooms": [
@@ -5304,11 +5328,11 @@
             ],
             "vertices": 2529,
             "meshes": 3,
-            "ms": 6.299999997019768
+            "ms": 6.200000002980232
           }
         ],
-        "totalFurnitureMs": 263.4,
-        "description": "Inside the cabin, in the master bedroom. A double bed stands against the back wall, a lamp at each side. The lamp is lit. Year 1, day 136, 20:17. Spring. Dusk. Passing rain. A completed nest rests in the oak. Water rests in a shallow hollow on the path. Both cottage rooms are lit. The bird is resting out of sight behind the oak.",
+        "totalFurnitureMs": 266.8,
+        "description": "Inside the cabin, in the master bedroom. A double bed stands against the back wall, a lamp at each side. The lamp is out. Year 1, day 136, 18:00. Spring. Afternoon. Cloudy skies. A bird is building a nest in the oak. 9 strands gathered. The cottage windows are dark.",
         "quiet": true
       }
     },
@@ -5341,7 +5365,7 @@
             159,
             127
           ],
-          "lum": 0.6311330198120916
+          "lum": 0.6310706801470588
         },
         "passage": {
           "rgb": [
@@ -5367,192 +5391,7 @@
             ],
             "vertices": 12110,
             "meshes": 8,
-            "ms": 64.5
-          },
-          {
-            "rooms": [
-              "kitchen"
-            ],
-            "vertices": 5501,
-            "meshes": 5,
-            "ms": 26.5
-          },
-          {
-            "rooms": [
-              "dining"
-            ],
-            "vertices": 5192,
-            "meshes": 6,
-            "ms": 24.100000008940697
-          },
-          {
-            "rooms": [
-              "study"
-            ],
-            "vertices": 12838,
-            "meshes": 7,
-            "ms": 41.6000000089407
-          },
-          {
-            "rooms": [
-              "passage"
-            ],
-            "vertices": 1258,
-            "meshes": 4,
-            "ms": 3.7999999970197678
-          },
-          {
-            "rooms": [
-              "master"
-            ],
-            "vertices": 4240,
-            "meshes": 7,
-            "ms": 13
-          },
-          {
-            "rooms": [
-              "bath-ground"
-            ],
-            "vertices": 2858,
-            "meshes": 5,
-            "ms": 8.799999997019768
-          },
-          {
-            "rooms": [
-              "laundry"
-            ],
-            "vertices": 2051,
-            "meshes": 5,
-            "ms": 6.799999997019768
-          },
-          {
-            "rooms": [
-              "pantry"
-            ],
-            "vertices": 4021,
-            "meshes": 6,
-            "ms": 13.299999997019768
-          },
-          {
-            "rooms": [
-              "landing"
-            ],
-            "vertices": 959,
-            "meshes": 4,
-            "ms": 3.2999999970197678
-          },
-          {
-            "rooms": [
-              "nook"
-            ],
-            "vertices": 8919,
-            "meshes": 5,
-            "ms": 19.900000005960464
-          },
-          {
-            "rooms": [
-              "bedroom-2"
-            ],
-            "vertices": 2993,
-            "meshes": 7,
-            "ms": 7.700000002980232
-          },
-          {
-            "rooms": [
-              "bedroom-3"
-            ],
-            "vertices": 2662,
-            "meshes": 7,
-            "ms": 8.299999997019768
-          },
-          {
-            "rooms": [
-              "sky-room"
-            ],
-            "vertices": 2423,
-            "meshes": 5,
-            "ms": 8.299999997019768
-          },
-          {
-            "rooms": [
-              "bath-upper"
-            ],
-            "vertices": 3067,
-            "meshes": 6,
-            "ms": 7.5999999940395355
-          },
-          {
-            "rooms": [
-              "linen"
-            ],
-            "vertices": 5041,
-            "meshes": 4,
-            "ms": 12.299999997019768
-          },
-          {
-            "rooms": [
-              "box-room"
-            ],
-            "vertices": 2529,
-            "meshes": 3,
-            "ms": 6.0999999940395355
-          }
-        ],
-        "quiet": true
-      }
-    },
-    {
-      "n": 104,
-      "name": "Queued builds of bath-ground, laundry and pantry (median of three loads): each at most 30 ms, together at most 70 ms, all eight queued rooms under 180 ms; meshes within material limits",
-      "pass": true,
-      "detail": {
-        "bath": {
-          "median": 8.3,
-          "loads": [
-            8.2,
-            8.9,
-            8.3
-          ],
-          "meshes": 5,
-          "vertices": 2858
-        },
-        "laundry": {
-          "median": 6.3,
-          "loads": [
-            6.3,
-            7.1,
-            6.1
-          ],
-          "meshes": 5,
-          "vertices": 2051
-        },
-        "pantry": {
-          "median": 12.3,
-          "loads": [
-            12.3,
-            13.9,
-            12.2
-          ],
-          "meshes": 6,
-          "vertices": 4021
-        },
-        "threeTogetherMs": 26.9,
-        "allEightQueuedMs": 125.3,
-        "limits": {
-          "each": 30,
-          "three": 70,
-          "allEight": 180
-        },
-        "startedIndoorsAllTenMs": 291.2,
-        "startedIndoorsSets": [
-          {
-            "rooms": [
-              "living",
-              "hall"
-            ],
-            "vertices": 12110,
-            "meshes": 8,
-            "ms": 68.09999999403954
+            "ms": 70.3999999910593
           },
           {
             "rooms": [
@@ -5568,15 +5407,15 @@
             ],
             "vertices": 5192,
             "meshes": 6,
-            "ms": 21.5
+            "ms": 25
           },
           {
             "rooms": [
               "study"
             ],
-            "vertices": 12838,
+            "vertices": 12905,
             "meshes": 7,
-            "ms": 39
+            "ms": 41.70000000298023
           },
           {
             "rooms": [
@@ -5584,7 +5423,7 @@
             ],
             "vertices": 1258,
             "meshes": 4,
-            "ms": 3.5
+            "ms": 4.700000002980232
           },
           {
             "rooms": [
@@ -5592,7 +5431,7 @@
             ],
             "vertices": 4240,
             "meshes": 7,
-            "ms": 12.699999988079071
+            "ms": 12.599999994039536
           },
           {
             "rooms": [
@@ -5600,7 +5439,7 @@
             ],
             "vertices": 2858,
             "meshes": 5,
-            "ms": 10.799999997019768
+            "ms": 7.5999999940395355
           },
           {
             "rooms": [
@@ -5608,7 +5447,192 @@
             ],
             "vertices": 2051,
             "meshes": 5,
-            "ms": 15.800000011920929
+            "ms": 6.399999991059303
+          },
+          {
+            "rooms": [
+              "pantry"
+            ],
+            "vertices": 4021,
+            "meshes": 6,
+            "ms": 11.799999997019768
+          },
+          {
+            "rooms": [
+              "landing"
+            ],
+            "vertices": 959,
+            "meshes": 4,
+            "ms": 3
+          },
+          {
+            "rooms": [
+              "nook"
+            ],
+            "vertices": 8919,
+            "meshes": 5,
+            "ms": 20.400000005960464
+          },
+          {
+            "rooms": [
+              "bedroom-2"
+            ],
+            "vertices": 2993,
+            "meshes": 7,
+            "ms": 7.5
+          },
+          {
+            "rooms": [
+              "bedroom-3"
+            ],
+            "vertices": 2662,
+            "meshes": 7,
+            "ms": 7.799999997019768
+          },
+          {
+            "rooms": [
+              "sky-room"
+            ],
+            "vertices": 5045,
+            "meshes": 7,
+            "ms": 15.600000008940697
+          },
+          {
+            "rooms": [
+              "bath-upper"
+            ],
+            "vertices": 3067,
+            "meshes": 6,
+            "ms": 7.899999991059303
+          },
+          {
+            "rooms": [
+              "linen"
+            ],
+            "vertices": 5041,
+            "meshes": 4,
+            "ms": 11.300000011920929
+          },
+          {
+            "rooms": [
+              "box-room"
+            ],
+            "vertices": 2529,
+            "meshes": 3,
+            "ms": 6.299999997019768
+          }
+        ],
+        "quiet": true
+      }
+    },
+    {
+      "n": 104,
+      "name": "Queued builds of bath-ground, laundry and pantry (median of three loads): each at most 30 ms, together at most 70 ms, all eight queued rooms under 180 ms; meshes within material limits",
+      "pass": true,
+      "detail": {
+        "bath": {
+          "median": 8.3,
+          "loads": [
+            8.9,
+            8.3,
+            7.8
+          ],
+          "meshes": 5,
+          "vertices": 2858
+        },
+        "laundry": {
+          "median": 6.4,
+          "loads": [
+            7,
+            6.4,
+            6.2
+          ],
+          "meshes": 5,
+          "vertices": 2051
+        },
+        "pantry": {
+          "median": 13,
+          "loads": [
+            13,
+            12.5,
+            13.1
+          ],
+          "meshes": 6,
+          "vertices": 4021
+        },
+        "threeTogetherMs": 27.7,
+        "allEightQueuedMs": 126.6,
+        "limits": {
+          "each": 30,
+          "three": 70,
+          "allEight": 180
+        },
+        "startedIndoorsAllTenMs": 277.9,
+        "startedIndoorsSets": [
+          {
+            "rooms": [
+              "living",
+              "hall"
+            ],
+            "vertices": 12110,
+            "meshes": 8,
+            "ms": 61.70000000298023
+          },
+          {
+            "rooms": [
+              "kitchen"
+            ],
+            "vertices": 5501,
+            "meshes": 5,
+            "ms": 26.299999997019768
+          },
+          {
+            "rooms": [
+              "dining"
+            ],
+            "vertices": 5192,
+            "meshes": 6,
+            "ms": 20.5
+          },
+          {
+            "rooms": [
+              "study"
+            ],
+            "vertices": 12905,
+            "meshes": 7,
+            "ms": 38.29999999701977
+          },
+          {
+            "rooms": [
+              "passage"
+            ],
+            "vertices": 1258,
+            "meshes": 4,
+            "ms": 3.2000000029802322
+          },
+          {
+            "rooms": [
+              "master"
+            ],
+            "vertices": 4240,
+            "meshes": 7,
+            "ms": 10.900000005960464
+          },
+          {
+            "rooms": [
+              "bath-ground"
+            ],
+            "vertices": 2858,
+            "meshes": 5,
+            "ms": 12.099999994039536
+          },
+          {
+            "rooms": [
+              "laundry"
+            ],
+            "vertices": 2051,
+            "meshes": 5,
+            "ms": 6.5
           },
           {
             "rooms": [
@@ -5624,7 +5648,7 @@
             ],
             "vertices": 959,
             "meshes": 4,
-            "ms": 3.6000000089406967
+            "ms": 3.7000000029802322
           },
           {
             "rooms": [
@@ -5632,7 +5656,7 @@
             ],
             "vertices": 8919,
             "meshes": 5,
-            "ms": 21.599999994039536
+            "ms": 20.400000005960464
           },
           {
             "rooms": [
@@ -5640,7 +5664,7 @@
             ],
             "vertices": 2993,
             "meshes": 7,
-            "ms": 9.300000011920929
+            "ms": 8.800000011920929
           },
           {
             "rooms": [
@@ -5648,15 +5672,15 @@
             ],
             "vertices": 2662,
             "meshes": 7,
-            "ms": 7.5
+            "ms": 8.099999994039536
           },
           {
             "rooms": [
               "sky-room"
             ],
-            "vertices": 2423,
-            "meshes": 5,
-            "ms": 9.299999997019768
+            "vertices": 5045,
+            "meshes": 7,
+            "ms": 16.100000008940697
           },
           {
             "rooms": [
@@ -5664,7 +5688,7 @@
             ],
             "vertices": 3067,
             "meshes": 6,
-            "ms": 8.299999997019768
+            "ms": 8.799999997019768
           },
           {
             "rooms": [
@@ -5672,7 +5696,7 @@
             ],
             "vertices": 5041,
             "meshes": 4,
-            "ms": 14.400000005960464
+            "ms": 13.599999994039536
           },
           {
             "rooms": [
@@ -5680,7 +5704,7 @@
             ],
             "vertices": 2529,
             "meshes": 3,
-            "ms": 6.799999997019768
+            "ms": 6.9000000059604645
           }
         ]
       }
@@ -5705,18 +5729,18 @@
           "pitch": 0
         },
         "day": {
-          "all": 0.045,
-          "base4c": 0.039,
-          "added": 0.004,
-          "yardMs": 12.83,
-          "roomMs": 0.58
+          "all": 0.033,
+          "base4c": 0.033,
+          "added": 0,
+          "yardMs": 12.59,
+          "roomMs": 0.42
         },
         "night": {
-          "all": 0.049,
-          "base4c": 0.041,
-          "added": 0.013,
-          "yardMs": 13.03,
-          "roomMs": 0.64,
+          "all": 0.036,
+          "base4c": 0.038,
+          "added": -0.001,
+          "yardMs": 12.43,
+          "roomMs": 0.45,
           "lit": true
         },
         "limit": 1.1,
@@ -5745,260 +5769,260 @@
           {
             "k": "s0-day",
             "pose": "s0",
-            "all": 0.164,
-            "base4c": 0.167,
-            "allRoomMs": 2.072,
-            "base4cRoomMs": 2.104,
-            "diff": -0.007,
+            "all": 0.169,
+            "base4c": 0.163,
+            "allRoomMs": 2.081,
+            "base4cRoomMs": 2.002,
+            "diff": 0.002,
             "limit": 0.01,
             "visibleNew": false,
             "pairDiffs": [
-              -0.0091,
-              0.0103,
-              0.0438,
-              -0.0095,
-              -0.0107,
-              0.0087,
-              0.0203,
-              -0.0502,
-              -0.0171,
-              -0.012,
-              0.0151,
-              -0.0056
+              0.0202,
+              -0.021,
+              0.025,
+              -0.0375,
+              -0.0012,
+              -0.0044,
+              0.0061,
+              0.0228,
+              0.0408,
+              -0.0139,
+              -0.0294,
+              0.0298
             ],
             "quiet": true
           },
           {
             "k": "s0-night",
             "pose": "s0",
-            "all": 0.185,
-            "base4c": 0.18,
-            "allRoomMs": 2.337,
-            "base4cRoomMs": 2.274,
-            "diff": -0.004,
+            "all": 0.175,
+            "base4c": 0.169,
+            "allRoomMs": 2.179,
+            "base4cRoomMs": 2.103,
+            "diff": 0.004,
             "limit": 0.01,
             "visibleNew": false,
             "pairDiffs": [
-              -0.0119,
+              0.0004,
+              0.0119,
               0.0079,
-              -0.0179,
-              0.046,
-              -0.0004,
-              -0.0079,
-              0.0459,
-              -0.0241,
-              -0.0301,
-              0.0321,
-              0.0337,
-              -0.0222
+              0.0389,
+              -0.0254,
+              -0.002,
+              -0.0163,
+              0.0228,
+              0.0208,
+              -0.0118,
+              0.0012,
+              0.0061
             ],
             "quiet": true
           },
           {
             "k": "s1-day",
             "pose": "s1",
-            "all": 0.159,
-            "base4c": 0.17,
-            "allRoomMs": 2.008,
-            "base4cRoomMs": 2.15,
-            "diff": -0.012,
+            "all": 0.162,
+            "base4c": 0.163,
+            "allRoomMs": 1.995,
+            "base4cRoomMs": 2.017,
+            "diff": 0.002,
             "limit": 0.01,
             "visibleNew": false,
             "pairDiffs": [
-              -0.026,
-              0.0016,
-              -0.0036,
-              0.0043,
-              -0.0249,
-              -0.0304,
-              -0.0167,
-              -0.0255,
-              -0.0211,
-              -0.0072,
-              -0.0036,
-              0.0135
+              0.0246,
+              -0.0476,
+              0.0496,
+              -0.023,
+              0.0117,
+              -0.0073,
+              -0.0139,
+              0.0441,
+              -0.0335,
+              -0.0498,
+              0.0224,
+              0.0339
             ],
             "quiet": true
           },
           {
             "k": "s1-night",
             "pose": "s1",
-            "all": 0.164,
-            "base4c": 0.166,
-            "allRoomMs": 2.074,
-            "base4cRoomMs": 2.096,
-            "diff": 0.001,
+            "all": 0.169,
+            "base4c": 0.176,
+            "allRoomMs": 2.103,
+            "base4cRoomMs": 2.195,
+            "diff": -0.011,
             "limit": 0.01,
             "visibleNew": false,
             "pairDiffs": [
-              -0.0175,
-              0.0353,
-              0.0103,
-              0.0004,
-              -0.0036,
-              -0.0349,
-              -0.002,
-              0.002,
-              0.0028,
-              0.0241,
-              0.0059,
-              -0.0174
+              -0.0413,
+              -0.0333,
+              0.0421,
+              0.0337,
+              -0.0063,
+              -0.0512,
+              -0.0285,
+              -0.0073,
+              0.0366,
+              -0.0142,
+              -0.0187,
+              0.0558
             ],
             "quiet": true
           },
           {
             "k": "s2-day",
             "pose": "s2",
-            "all": 0.147,
-            "base4c": 0.137,
-            "allRoomMs": 1.852,
-            "base4cRoomMs": 1.73,
-            "diff": 0.01,
+            "all": 0.133,
+            "base4c": 0.135,
+            "allRoomMs": 1.638,
+            "base4cRoomMs": 1.66,
+            "diff": -0.004,
             "limit": 0.01,
             "visibleNew": false,
             "pairDiffs": [
-              -0.0083,
-              0.0221,
-              0.0004,
-              -0.0036,
-              0.0241,
-              -0.0063,
-              0.0207,
-              -0.037,
-              0.0084,
-              0.0163,
-              0.0108,
-              0.0235
+              -0.0403,
+              -0.0117,
+              0.0101,
+              -0.0089,
+              -0.0173,
+              0.0141,
+              0.0147,
+              -0.011,
+              0.0159,
+              0.0224,
+              0,
+              -0.0388
             ],
             "quiet": true
           },
           {
             "k": "s2-night",
             "pose": "s2",
-            "all": 0.138,
-            "base4c": 0.14,
-            "allRoomMs": 1.735,
-            "base4cRoomMs": 1.763,
-            "diff": -0.004,
+            "all": 0.137,
+            "base4c": 0.138,
+            "allRoomMs": 1.702,
+            "base4cRoomMs": 1.705,
+            "diff": 0.006,
             "limit": 0.01,
             "visibleNew": false,
             "pairDiffs": [
-              0.0539,
-              -0.004,
-              0.0365,
-              -0.0131,
-              -0.0282,
-              -0.0155,
-              -0.0036,
-              -0.0356,
-              0.0032,
-              -0.0079,
-              0.0111,
-              0.017
+              0.0103,
+              0.0298,
+              0.0139,
+              0.0179,
+              0.0036,
+              -0.0095,
+              -0.0147,
+              -0.0232,
+              -0.0236,
+              0.0317,
+              0.0077,
+              -0.0053
             ],
             "quiet": true
           },
           {
             "k": "s3-day",
             "pose": "s3",
-            "all": 0.147,
-            "base4c": 0.143,
-            "allRoomMs": 1.848,
-            "base4cRoomMs": 1.799,
-            "diff": 0.006,
+            "all": 0.137,
+            "base4c": 0.137,
+            "allRoomMs": 1.69,
+            "base4cRoomMs": 1.684,
+            "diff": 0.003,
             "limit": 0.01,
             "visibleNew": false,
             "pairDiffs": [
-              0.0004,
-              -0.0233,
-              -0.0067,
-              0.0122,
-              0.0371,
-              0.0142,
-              -0.0179,
-              0.0215,
-              0.0227,
-              -0.0359,
-              -0.0191,
-              0.041
+              -0.0327,
+              0.046,
+              0.0472,
+              0.0246,
+              -0.027,
+              0.0028,
+              -0.0159,
+              0.0033,
+              -0.0339,
+              0.0126,
+              0.0167,
+              -0.0375
             ],
             "quiet": true
           },
           {
             "k": "s3-night",
             "pose": "s3",
-            "all": 0.137,
-            "base4c": 0.136,
-            "allRoomMs": 1.721,
-            "base4cRoomMs": 1.712,
-            "diff": 0.001,
+            "all": 0.126,
+            "base4c": 0.133,
+            "allRoomMs": 1.562,
+            "base4cRoomMs": 1.65,
+            "diff": -0.008,
             "limit": 0.01,
             "visibleNew": false,
             "pairDiffs": [
-              0.0115,
-              0.0294,
-              0.0079,
-              -0.004,
+              -0.021,
               0.0063,
-              -0.004,
-              -0.0186,
-              -0.0182,
-              0.0063,
-              -0.0186,
-              -0.0154,
-              0.015
+              -0.0079,
+              -0.0171,
+              0.0103,
+              -0.0159,
+              0.0179,
+              -0.0085,
+              -0.0106,
+              -0.0016,
+              0.0138,
+              -0.0142
             ],
             "quiet": true
           },
           {
             "k": "s4-day",
             "pose": "s4",
-            "all": 0.041,
-            "base4c": 0.041,
-            "allRoomMs": 0.52,
-            "base4cRoomMs": 0.509,
-            "diff": 0.004,
+            "all": 0.037,
+            "base4c": 0.038,
+            "allRoomMs": 0.463,
+            "base4cRoomMs": 0.468,
+            "diff": -0.001,
             "limit": 0.01,
             "visibleNew": false,
             "pairDiffs": [
-              0.0004,
-              0.0032,
-              0.0071,
-              -0.0087,
-              0.0071,
-              -0.0142,
-              0.004,
-              0.0052,
-              0.004,
-              0.0108,
-              0.0044,
-              0.006
+              0.0137,
+              -0.0008,
+              0.0028,
+              -0.002,
+              -0.0129,
+              -0.0004,
+              -0.0053,
+              0.0024,
+              0,
+              -0.0029,
+              0.002,
+              -0.002
             ],
             "quiet": true
           },
           {
             "k": "s4-night",
             "pose": "s4",
-            "all": 0.041,
-            "base4c": 0.042,
-            "allRoomMs": 0.525,
-            "base4cRoomMs": 0.534,
-            "diff": 0,
+            "all": 0.043,
+            "base4c": 0.044,
+            "allRoomMs": 0.536,
+            "base4cRoomMs": 0.546,
+            "diff": 0.002,
             "limit": 0.01,
             "visibleNew": false,
             "pairDiffs": [
-              0.0012,
-              -0.002,
-              0.0016,
-              0.0044,
-              -0.0151,
+              0.0103,
+              0.0056,
               -0.0036,
-              0.0075,
-              -0.0079,
-              -0.0008,
-              0.0032,
-              -0.0055,
-              0.0032
+              -0.0087,
+              -0.0159,
+              -0.0012,
+              -0.0057,
+              0.0049,
+              0.0008,
+              0.0114,
+              0.0028,
+              0.0212
             ],
             "quiet": true
           }
@@ -6318,7 +6342,7 @@
             ],
             "vertices": 12110,
             "meshes": 8,
-            "ms": 68.09999999403954
+            "ms": 61.70000000298023
           },
           {
             "rooms": [
@@ -6326,7 +6350,7 @@
             ],
             "vertices": 5501,
             "meshes": 5,
-            "ms": 27
+            "ms": 26.299999997019768
           },
           {
             "rooms": [
@@ -6334,15 +6358,15 @@
             ],
             "vertices": 5192,
             "meshes": 6,
-            "ms": 21.5
+            "ms": 20.5
           },
           {
             "rooms": [
               "study"
             ],
-            "vertices": 12838,
+            "vertices": 12905,
             "meshes": 7,
-            "ms": 39
+            "ms": 38.29999999701977
           },
           {
             "rooms": [
@@ -6350,7 +6374,7 @@
             ],
             "vertices": 1258,
             "meshes": 4,
-            "ms": 3.5
+            "ms": 3.2000000029802322
           },
           {
             "rooms": [
@@ -6358,7 +6382,7 @@
             ],
             "vertices": 4240,
             "meshes": 7,
-            "ms": 12.699999988079071
+            "ms": 10.900000005960464
           },
           {
             "rooms": [
@@ -6366,7 +6390,7 @@
             ],
             "vertices": 2858,
             "meshes": 5,
-            "ms": 10.799999997019768
+            "ms": 12.099999994039536
           },
           {
             "rooms": [
@@ -6374,7 +6398,7 @@
             ],
             "vertices": 2051,
             "meshes": 5,
-            "ms": 15.800000011920929
+            "ms": 6.5
           },
           {
             "rooms": [
@@ -6390,7 +6414,7 @@
             ],
             "vertices": 959,
             "meshes": 4,
-            "ms": 3.6000000089406967
+            "ms": 3.7000000029802322
           },
           {
             "rooms": [
@@ -6398,7 +6422,7 @@
             ],
             "vertices": 8919,
             "meshes": 5,
-            "ms": 21.599999994039536
+            "ms": 20.400000005960464
           },
           {
             "rooms": [
@@ -6406,7 +6430,7 @@
             ],
             "vertices": 2993,
             "meshes": 7,
-            "ms": 9.300000011920929
+            "ms": 8.800000011920929
           },
           {
             "rooms": [
@@ -6414,15 +6438,15 @@
             ],
             "vertices": 2662,
             "meshes": 7,
-            "ms": 7.5
+            "ms": 8.099999994039536
           },
           {
             "rooms": [
               "sky-room"
             ],
-            "vertices": 2423,
-            "meshes": 5,
-            "ms": 9.299999997019768
+            "vertices": 5045,
+            "meshes": 7,
+            "ms": 16.100000008940697
           },
           {
             "rooms": [
@@ -6430,7 +6454,7 @@
             ],
             "vertices": 3067,
             "meshes": 6,
-            "ms": 8.299999997019768
+            "ms": 8.799999997019768
           },
           {
             "rooms": [
@@ -6438,7 +6462,7 @@
             ],
             "vertices": 5041,
             "meshes": 4,
-            "ms": 14.400000005960464
+            "ms": 13.599999994039536
           },
           {
             "rooms": [
@@ -6446,11 +6470,11 @@
             ],
             "vertices": 2529,
             "meshes": 3,
-            "ms": 6.799999997019768
+            "ms": 6.9000000059604645
           }
         ],
-        "totalFurnitureMs": 291.2,
-        "description": "Inside the cabin, in the bathroom. A bathtub stands along one wall, a basin and mirror opposite. The lamp is lit. Year 1, day 136, 20:57. Spring. Night. Passing rain. A completed nest rests in the oak. Water rests in a shallow hollow on the path. Both cottage rooms are lit. The bird is resting out of sight behind the oak.",
+        "totalFurnitureMs": 277.9,
+        "description": "Inside the cabin, in the bathroom. A bathtub stands along one wall, a basin and mirror opposite. The lamp is out. Year 1, day 136, 18:39. Spring. Afternoon. Passing rain. A bird is building a nest in the oak. 10 strands gathered. The cottage windows are dark.",
         "quiet": true
       }
     },
@@ -6513,7 +6537,7 @@
             ],
             "vertices": 12110,
             "meshes": 8,
-            "ms": 68.5
+            "ms": 65.6000000089407
           },
           {
             "rooms": [
@@ -6521,7 +6545,7 @@
             ],
             "vertices": 5501,
             "meshes": 5,
-            "ms": 28
+            "ms": 28.399999991059303
           },
           {
             "rooms": [
@@ -6529,15 +6553,15 @@
             ],
             "vertices": 5192,
             "meshes": 6,
-            "ms": 23.599999994039536
+            "ms": 23.099999994039536
           },
           {
             "rooms": [
               "study"
             ],
-            "vertices": 12838,
+            "vertices": 12905,
             "meshes": 7,
-            "ms": 42
+            "ms": 42.79999999701977
           },
           {
             "rooms": [
@@ -6545,7 +6569,7 @@
             ],
             "vertices": 1258,
             "meshes": 4,
-            "ms": 4.200000002980232
+            "ms": 3.7999999970197678
           },
           {
             "rooms": [
@@ -6553,7 +6577,7 @@
             ],
             "vertices": 4240,
             "meshes": 7,
-            "ms": 12.899999991059303
+            "ms": 13
           },
           {
             "rooms": [
@@ -6561,7 +6585,7 @@
             ],
             "vertices": 2858,
             "meshes": 5,
-            "ms": 7.9000000059604645
+            "ms": 7.700000002980232
           },
           {
             "rooms": [
@@ -6569,7 +6593,7 @@
             ],
             "vertices": 2051,
             "meshes": 5,
-            "ms": 6.299999997019768
+            "ms": 6.4000000059604645
           },
           {
             "rooms": [
@@ -6577,7 +6601,7 @@
             ],
             "vertices": 4021,
             "meshes": 6,
-            "ms": 12.5
+            "ms": 11.799999997019768
           },
           {
             "rooms": [
@@ -6585,7 +6609,7 @@
             ],
             "vertices": 959,
             "meshes": 4,
-            "ms": 3.0999999940395355
+            "ms": 3.1000000089406967
           },
           {
             "rooms": [
@@ -6593,7 +6617,7 @@
             ],
             "vertices": 8919,
             "meshes": 5,
-            "ms": 19.799999997019768
+            "ms": 21.099999994039536
           },
           {
             "rooms": [
@@ -6601,7 +6625,7 @@
             ],
             "vertices": 2993,
             "meshes": 7,
-            "ms": 8.299999997019768
+            "ms": 7.600000008940697
           },
           {
             "rooms": [
@@ -6609,15 +6633,15 @@
             ],
             "vertices": 2662,
             "meshes": 7,
-            "ms": 8.300000011920929
+            "ms": 7.299999997019768
           },
           {
             "rooms": [
               "sky-room"
             ],
-            "vertices": 2423,
-            "meshes": 5,
-            "ms": 8.299999997019768
+            "vertices": 5045,
+            "meshes": 7,
+            "ms": 15.200000002980232
           },
           {
             "rooms": [
@@ -6633,7 +6657,7 @@
             ],
             "vertices": 5041,
             "meshes": 4,
-            "ms": 12.700000002980232
+            "ms": 11.700000002980232
           },
           {
             "rooms": [
@@ -6641,7 +6665,7 @@
             ],
             "vertices": 2529,
             "meshes": 3,
-            "ms": 6
+            "ms": 6.4000000059604645
           }
         ],
         "quiet": true
@@ -6654,64 +6678,64 @@
       "detail": {
         "rooms": {
           "landing": {
-            "median": 3,
+            "median": 3.1,
             "loads": [
-              3,
-              3.7,
-              3
+              3.4,
+              3.1,
+              2.9
             ],
             "meshes": 4,
             "vertices": 959
           },
           "bedroom-2": {
-            "median": 7.7,
+            "median": 8.1,
             "loads": [
-              7.7,
-              9.6,
-              7.7
+              8.7,
+              8.1,
+              7.5
             ],
             "meshes": 7,
             "vertices": 2993
           },
           "bedroom-3": {
-            "median": 7.9,
+            "median": 8.2,
             "loads": [
-              7.9,
-              9.6,
-              7.9
+              8.5,
+              8.2,
+              7.6
             ],
             "meshes": 7,
             "vertices": 2662
           },
           "sky-room": {
-            "median": 7.9,
+            "median": 15.7,
             "loads": [
-              7.8,
-              8.7,
-              7.9
+              15.7,
+              15.2,
+              15.8
             ],
-            "meshes": 5,
-            "vertices": 2423
+            "meshes": 7,
+            "vertices": 5045
           },
           "nook": {
-            "median": 21.1,
+            "median": 20.5,
             "loads": [
-              21.1,
-              23,
-              21
+              20.5,
+              21.9,
+              20.1
             ],
             "meshes": 5,
             "vertices": 8919
           }
         },
-        "fiveTogetherMs": 47.6,
-        "allEightFloor0Ms": 125.3,
+        "fiveTogetherMs": 55.6,
+        "allEightFloor0Ms": 126.6,
         "limits": {
           "each": 35,
           "five": 120,
           "floor0": 180
         },
-        "startedIndoorsFloor1UpperMs": 49.4
+        "startedIndoorsFloor1UpperMs": 53
       }
     },
     {
@@ -6724,14 +6748,14 @@
           5.8
         ],
         "day": {
-          "f4e": 0.05,
-          "base4d": 0.041,
-          "added": 0.011
+          "f4e": 0.054,
+          "base4d": 0.043,
+          "added": 0.004
         },
         "night": {
-          "f4e": 0.046,
-          "base4d": 0.051,
-          "added": -0.005
+          "f4e": 0.051,
+          "base4d": 0.039,
+          "added": 0.013
         },
         "calls": {
           "f4e": 30,
@@ -6751,19 +6775,19 @@
           9.5
         ],
         "day": {
-          "all": 0.12,
-          "base4d": 0.125,
-          "added": 0.002
+          "all": 0.116,
+          "base4d": 0.139,
+          "added": -0.02
         },
         "night": {
-          "all": 0.131,
-          "base4d": 0.133,
-          "added": 0.002
+          "all": 0.127,
+          "base4d": 0.117,
+          "added": 0.004
         },
         "calls": {
-          "all": 36,
+          "all": 38,
           "base4d": 31,
-          "added": 5,
+          "added": 7,
           "limit": 7
         }
       }
@@ -6777,265 +6801,265 @@
           {
             "k": "s0-day",
             "pose": "s0",
-            "all": 0.173,
-            "base4d": 0.179,
-            "diff": -0.009,
+            "all": 0.161,
+            "base4d": 0.149,
+            "diff": -0.004,
             "limit": 0.01,
             "pairDiffs": [
-              -0.0103,
-              0.0032,
-              -0.0079,
-              -0.0186,
-              0.0502,
-              -0.0115,
-              0.0434,
-              -0.0223,
-              -0.0116,
-              -0.0211,
-              0.0155,
-              0.0032
+              0.0151,
+              -0.0123,
+              0.0445,
+              -0.0131,
+              -0.0123,
+              0.0489,
+              0.0054,
+              0.0031,
+              -0.0015,
+              -0.0146,
+              -0.0065,
+              -0.0108
             ]
           },
           {
             "k": "s0-night",
             "pose": "s0",
-            "all": 0.183,
-            "base4d": 0.179,
-            "diff": -0.001,
+            "all": 0.168,
+            "base4d": 0.163,
+            "diff": 0.002,
             "limit": 0.01,
             "pairDiffs": [
-              0.0425,
-              -0.0049,
-              0.0518,
-              0.0377,
-              -0.0109,
-              0.0008,
-              0.0019,
-              0.0433,
-              -0.0147,
-              -0.0316,
-              -0.0075,
-              -0.0019
+              0.0174,
+              0.0238,
+              0.0065,
+              0,
+              -0.0359,
+              -0.0392,
+              0.0469,
+              -0.0028,
+              0.0024,
+              0.002,
+              -0.028,
+              0.0055
             ]
           },
           {
             "k": "s1-day",
             "pose": "s1",
-            "all": 0.166,
-            "base4d": 0.149,
-            "diff": 0.021,
+            "all": 0.153,
+            "base4d": 0.151,
+            "diff": 0.005,
             "limit": 0.01,
             "pairDiffs": [
-              0.0273,
-              0.0182,
-              0.0296,
-              -0.0304,
-              0.0233,
-              0.0336,
-              0.0064,
-              -0.0143,
-              0.0414,
-              -0.0382,
-              0.0127,
-              0.0243
+              0.0254,
+              -0.0115,
+              0.0103,
+              -0.0095,
+              -0.0004,
+              0.0234,
+              0.0285,
+              0.0131,
+              -0.0189,
+              -0.0169,
+              0.0231,
+              -0.0512
             ]
           },
           {
             "k": "s1-night",
             "pose": "s1",
-            "all": 0.155,
-            "base4d": 0.164,
-            "diff": -0.008,
+            "all": 0.167,
+            "base4d": 0.16,
+            "diff": 0.003,
             "limit": 0.01,
             "pairDiffs": [
+              -0.0036,
               -0.0008,
-              -0.013,
-              0.0356,
-              0.004,
-              -0.0126,
-              -0.0162,
-              0.0068,
-              -0.0241,
-              -0.0305,
-              -0.0181,
-              0.046,
-              -0.0026
+              -0.0081,
+              0.0133,
+              -0.0311,
+              0.0186,
+              0.0643,
+              0.0075,
+              0.0201,
+              -0.0264,
+              -0.0351,
+              0.0221
             ]
           },
           {
             "k": "s2-day",
             "pose": "s2",
-            "all": 0.134,
-            "base4d": 0.123,
-            "diff": 0.011,
+            "all": 0.143,
+            "base4d": 0.126,
+            "diff": 0.014,
             "limit": 0.01,
             "pairDiffs": [
-              0.0119,
-              -0.0296,
-              0.0154,
-              0.0099,
-              0.002,
-              0.0162,
-              0.0315,
-              0.0235,
-              0.0092,
-              -0.0195,
+              0.0068,
+              0.0028,
               0.0139,
-              -0.0151
+              0.0107,
+              0.0155,
+              0.0219,
+              0.0393,
+              -0.0266,
+              0.0227,
+              0.0139,
+              0.0223,
+              0.0015
             ]
           },
           {
             "k": "s2-night",
             "pose": "s2",
-            "all": 0.132,
-            "base4d": 0.135,
-            "diff": 0.004,
+            "all": 0.135,
+            "base4d": 0.126,
+            "diff": 0.012,
             "limit": 0.01,
             "pairDiffs": [
-              0.0271,
-              -0.0247,
-              0.0057,
-              -0.0146,
-              0.002,
-              0.0158,
-              -0.0482,
-              0.0328,
-              -0.0154,
-              0.0121,
-              0.0079,
-              -0.0203
+              -0.004,
+              0.0149,
+              -0.004,
+              0.0375,
+              0.0198,
+              0.0157,
+              0.0091,
+              0.0292,
+              -0.0071,
+              0.0473,
+              -0.0142,
+              -0.0146
             ]
           },
           {
             "k": "s3-day",
             "pose": "s3",
-            "all": 0.138,
-            "base4d": 0.138,
-            "diff": -0.003,
+            "all": 0.134,
+            "base4d": 0.15,
+            "diff": -0.013,
             "limit": 0.01,
             "pairDiffs": [
-              0.0249,
-              -0.0075,
-              -0.0229,
-              -0.0047,
-              0.0103,
-              -0.0166,
-              0.0219,
-              0.0446,
-              -0.0008,
-              -0.0096,
-              -0.0219,
-              0.0315
+              -0.0282,
+              -0.0111,
+              -0.0131,
+              -0.0139,
+              0.0004,
+              -0.0274,
+              0.0115,
+              -0.0223,
+              -0.0281,
+              -0.005,
+              -0.0227,
+              0.0081
             ]
           },
           {
             "k": "s3-night",
             "pose": "s3",
-            "all": 0.139,
-            "base4d": 0.141,
-            "diff": 0.004,
+            "all": 0.143,
+            "base4d": 0.152,
+            "diff": -0.007,
             "limit": 0.01,
             "pairDiffs": [
-              0.0053,
-              -0.0008,
-              0.0101,
+              0.0315,
+              0.0089,
+              -0.0222,
+              -0.0408,
+              -0.002,
+              -0.002,
+              0.0004,
+              -0.0335,
+              -0.0189,
               -0.0292,
-              0.0028,
-              0.0069,
-              0.0158,
-              -0.0132,
-              -0.0181,
-              0.0245,
-              0.0083,
-              -0.0026
+              0.0371,
+              -0.0122
             ]
           },
           {
             "k": "s4-day",
             "pose": "s4",
-            "all": 0.039,
-            "base4d": 0.041,
+            "all": 0.036,
+            "base4d": 0.037,
             "diff": -0.001,
             "limit": 0.01,
             "pairDiffs": [
-              -0.0047,
-              -0.002,
-              0.0004,
+              0.0167,
+              -0.004,
+              -0.0004,
               0.0008,
-              -0.0241,
-              0.0008,
-              -0.0076,
-              -0.0084,
-              -0.0151,
-              0.0068,
-              0.0104,
-              0.0008
+              -0.0016,
+              0.0016,
+              -0.0085,
+              -0.0019,
+              -0.0019,
+              0.0085,
+              -0.005,
+              -0.0004
             ]
           },
           {
             "k": "s4-night",
             "pose": "s4",
-            "all": 0.042,
+            "all": 0.038,
             "base4d": 0.04,
             "diff": -0.001,
             "limit": 0.01,
             "pairDiffs": [
-              -0.0227,
-              0.0097,
-              0.0036,
+              0.0008,
+              -0.0016,
+              -0.004,
+              -0.0008,
               0.002,
-              0.0142,
-              -0.0077,
-              -0.0023,
-              -0.0004,
-              -0.0015,
-              -0.0045,
-              0.0226,
-              -0.0049
+              -0.0048,
+              0.002,
+              0.0071,
+              -0.0083,
+              0.011,
+              -0.0114,
+              -0.0158
             ]
           },
           {
             "k": "s5-day",
             "pose": "s5",
-            "all": 0.036,
-            "base4d": 0.035,
-            "diff": 0,
+            "all": 0.032,
+            "base4d": 0.033,
+            "diff": -0.001,
             "limit": 0.01,
             "pairDiffs": [
-              -0.017,
-              0.0032,
-              -0.0012,
-              0.0123,
-              -0.002,
-              0.013,
-              -0.0004,
               0.0016,
-              0.0048,
-              0.0008,
-              -0.0044,
-              -0.01
+              0.0032,
+              0,
+              -0.0151,
+              -0.0175,
+              0.0195,
+              -0.0004,
+              -0.0012,
+              0.0012,
+              -0.0019,
+              -0.0077,
+              -0.0085
             ]
           },
           {
             "k": "s5-night",
             "pose": "s5",
-            "all": 0.039,
-            "base4d": 0.04,
-            "diff": 0,
+            "all": 0.037,
+            "base4d": 0.036,
+            "diff": 0.001,
             "limit": 0.01,
             "pairDiffs": [
-              0.0045,
+              -0.0004,
+              0.0004,
+              0,
+              -0.0044,
+              -0.0133,
               0.0016,
-              -0.0117,
-              -0.004,
-              0.002,
-              0.0117,
-              -0.0011,
-              0.0275,
-              -0.0249,
-              -0.0117,
-              0.0098,
-              -0.0154
+              0.0047,
+              0.0067,
+              0.0142,
+              0.0024,
+              0.0016,
+              -0.0012
             ]
           }
         ],
@@ -7353,7 +7377,6 @@
         "enter": {
           "pending0": [],
           "pending1": [
-            "sky-room",
             "bath-upper",
             "linen",
             "box-room"
@@ -7372,7 +7395,8 @@
             "landing",
             "nook",
             "bedroom-2",
-            "bedroom-3"
+            "bedroom-3",
+            "sky-room"
           ]
         },
         "top": {
@@ -7435,7 +7459,7 @@
               ],
               "vertices": 12110,
               "meshes": 8,
-              "ms": 64.09999999403954
+              "ms": 63.099999994039536
             },
             {
               "rooms": [
@@ -7443,7 +7467,7 @@
               ],
               "vertices": 959,
               "meshes": 4,
-              "ms": 3.2000000029802322
+              "ms": 3.7999999970197678
             },
             {
               "rooms": [
@@ -7451,7 +7475,7 @@
               ],
               "vertices": 8919,
               "meshes": 5,
-              "ms": 21.100000008940697
+              "ms": 18.099999994039536
             },
             {
               "rooms": [
@@ -7459,7 +7483,7 @@
               ],
               "vertices": 2993,
               "meshes": 7,
-              "ms": 8.899999991059303
+              "ms": 8.5
             },
             {
               "rooms": [
@@ -7467,15 +7491,15 @@
               ],
               "vertices": 2662,
               "meshes": 7,
-              "ms": 7.799999997019768
+              "ms": 8.299999997019768
             },
             {
               "rooms": [
                 "sky-room"
               ],
-              "vertices": 2423,
-              "meshes": 5,
-              "ms": 8.400000005960464
+              "vertices": 5045,
+              "meshes": 7,
+              "ms": 14.299999997019768
             },
             {
               "rooms": [
@@ -7483,7 +7507,7 @@
               ],
               "vertices": 3067,
               "meshes": 6,
-              "ms": 7.5999999940395355
+              "ms": 8.100000008940697
             },
             {
               "rooms": [
@@ -7491,7 +7515,7 @@
               ],
               "vertices": 5041,
               "meshes": 4,
-              "ms": 12.099999994039536
+              "ms": 11.599999994039536
             },
             {
               "rooms": [
@@ -7499,7 +7523,7 @@
               ],
               "vertices": 2529,
               "meshes": 3,
-              "ms": 5.700000002980232
+              "ms": 5.799999997019768
             },
             {
               "rooms": [
@@ -7507,7 +7531,7 @@
               ],
               "vertices": 5501,
               "meshes": 5,
-              "ms": 30.900000005960464
+              "ms": 27
             },
             {
               "rooms": [
@@ -7515,15 +7539,15 @@
               ],
               "vertices": 5192,
               "meshes": 6,
-              "ms": 24.700000002980232
+              "ms": 24.69999998807907
             },
             {
               "rooms": [
                 "study"
               ],
-              "vertices": 12838,
+              "vertices": 12905,
               "meshes": 7,
-              "ms": 38.099999994039536
+              "ms": 34.70000000298023
             },
             {
               "rooms": [
@@ -7531,7 +7555,7 @@
               ],
               "vertices": 1258,
               "meshes": 4,
-              "ms": 3.8999999910593033
+              "ms": 4.199999988079071
             },
             {
               "rooms": [
@@ -7539,7 +7563,7 @@
               ],
               "vertices": 4240,
               "meshes": 7,
-              "ms": 12.099999994039536
+              "ms": 12.599999994039536
             },
             {
               "rooms": [
@@ -7547,7 +7571,7 @@
               ],
               "vertices": 2858,
               "meshes": 5,
-              "ms": 7.200000002980232
+              "ms": 7.0999999940395355
             },
             {
               "rooms": [
@@ -7555,7 +7579,7 @@
               ],
               "vertices": 2051,
               "meshes": 5,
-              "ms": 6.5999999940395355
+              "ms": 6.5
             },
             {
               "rooms": [
@@ -7563,11 +7587,11 @@
               ],
               "vertices": 4021,
               "meshes": 6,
-              "ms": 13.200000002980232
+              "ms": 13.100000008940697
             }
           ],
-          "upperMs": 49.4,
-          "description": "Inside the cabin, in the sky room. A daybed and cushions lie under the roof window, a small telescope beside them. The lamp is lit. Year 1, day 136, 21:45. Spring. Night. Cloudy skies. A completed nest rests in the oak. Water rests in a shallow hollow on the path. Both cottage rooms are lit. The bird is resting out of sight behind the oak."
+          "upperMs": 53,
+          "description": "Inside the cabin, in the sky room. A daybed and cushions lie under the roof window, a small telescope beside them. A ship in a bottle stands on a display pedestal across the room. The lamp is lit. Year 1, day 136, 19:26. Spring. Dusk. Passing rain. A bird is building a nest in the oak. 11 strands gathered. Water rests in a shallow hollow on the path. A light is on in the main room."
         },
         "stageQuiet": true,
         "startSkyQuiet": true
@@ -7596,7 +7620,7 @@
         },
         "sky-room": {
           "sameDiffPixels": 0,
-          "vs4dShare": 0.2106
+          "vs4dShare": 0.2234
         },
         "minShare": 0.05,
         "points": 5184
@@ -7631,7 +7655,7 @@
               170,
               131
             ],
-            "lum": 0.6866353332652505
+            "lum": 0.6865595574618736
           },
           "bedroom-3": {
             "rgb": [
@@ -7639,15 +7663,15 @@
               170,
               127
             ],
-            "lum": 0.6821033309504358
+            "lum": 0.6821104854302833
           },
           "sky-room": {
             "rgb": [
               184,
               167,
-              148
+              147
             ],
-            "lum": 0.6649593232570805
+            "lum": 0.6622288728894336
           }
         },
         "sets": [
@@ -7658,7 +7682,7 @@
             ],
             "vertices": 12110,
             "meshes": 8,
-            "ms": 71
+            "ms": 64.09999999403954
           },
           {
             "rooms": [
@@ -7666,7 +7690,7 @@
             ],
             "vertices": 5501,
             "meshes": 5,
-            "ms": 31
+            "ms": 26.799999997019768
           },
           {
             "rooms": [
@@ -7674,15 +7698,15 @@
             ],
             "vertices": 5192,
             "meshes": 6,
-            "ms": 24.700000002980232
+            "ms": 24.099999994039536
           },
           {
             "rooms": [
               "study"
             ],
-            "vertices": 12838,
+            "vertices": 12905,
             "meshes": 7,
-            "ms": 45.79999999701977
+            "ms": 40
           },
           {
             "rooms": [
@@ -7690,7 +7714,7 @@
             ],
             "vertices": 1258,
             "meshes": 4,
-            "ms": 4.100000008940697
+            "ms": 4.0999999940395355
           },
           {
             "rooms": [
@@ -7698,7 +7722,7 @@
             ],
             "vertices": 4240,
             "meshes": 7,
-            "ms": 14.200000002980232
+            "ms": 11.299999997019768
           },
           {
             "rooms": [
@@ -7706,7 +7730,7 @@
             ],
             "vertices": 2858,
             "meshes": 5,
-            "ms": 8.900000005960464
+            "ms": 8.400000005960464
           },
           {
             "rooms": [
@@ -7714,7 +7738,7 @@
             ],
             "vertices": 2051,
             "meshes": 5,
-            "ms": 6.9000000059604645
+            "ms": 6.100000008940697
           },
           {
             "rooms": [
@@ -7722,7 +7746,7 @@
             ],
             "vertices": 4021,
             "meshes": 6,
-            "ms": 12.299999997019768
+            "ms": 12.5
           },
           {
             "rooms": [
@@ -7730,7 +7754,7 @@
             ],
             "vertices": 959,
             "meshes": 4,
-            "ms": 3.5
+            "ms": 3
           },
           {
             "rooms": [
@@ -7738,7 +7762,7 @@
             ],
             "vertices": 8919,
             "meshes": 5,
-            "ms": 22
+            "ms": 21.19999998807907
           },
           {
             "rooms": [
@@ -7746,7 +7770,7 @@
             ],
             "vertices": 2993,
             "meshes": 7,
-            "ms": 8.299999997019768
+            "ms": 7.9000000059604645
           },
           {
             "rooms": [
@@ -7754,15 +7778,15 @@
             ],
             "vertices": 2662,
             "meshes": 7,
-            "ms": 7.899999991059303
+            "ms": 7.9000000059604645
           },
           {
             "rooms": [
               "sky-room"
             ],
-            "vertices": 2423,
-            "meshes": 5,
-            "ms": 8.299999997019768
+            "vertices": 5045,
+            "meshes": 7,
+            "ms": 14.299999997019768
           },
           {
             "rooms": [
@@ -7778,7 +7802,7 @@
             ],
             "vertices": 5041,
             "meshes": 4,
-            "ms": 12.899999991059303
+            "ms": 12.299999997019768
           },
           {
             "rooms": [
@@ -7786,7 +7810,7 @@
             ],
             "vertices": 2529,
             "meshes": 3,
-            "ms": 6.199999988079071
+            "ms": 6.299999997019768
           }
         ],
         "quiet": true
@@ -7799,11 +7823,11 @@
       "detail": {
         "rooms": {
           "bath-upper": {
-            "median": 7.5,
+            "median": 8.2,
             "loads": [
-              7.3,
-              8.4,
-              7.5
+              8.7,
+              8.2,
+              7.7
             ],
             "meshes": 6,
             "vertices": 3067,
@@ -7813,11 +7837,11 @@
             }
           },
           "box-room": {
-            "median": 6.4,
+            "median": 6.8,
             "loads": [
-              6,
+              7.5,
               6.8,
-              6.4
+              6.6
             ],
             "meshes": 3,
             "vertices": 2529,
@@ -7827,11 +7851,11 @@
             }
           },
           "linen": {
-            "median": 11.8,
+            "median": 12.6,
             "loads": [
-              11.8,
-              13.1,
-              11.8
+              12.9,
+              12.2,
+              12.6
             ],
             "meshes": 4,
             "vertices": 5041,
@@ -7841,15 +7865,15 @@
             }
           }
         },
-        "threeTogetherMs": 25.7,
-        "allEightFloor1Ms": 73.3,
-        "allEightFloor0Ms": 125.3,
+        "threeTogetherMs": 27.6,
+        "allEightFloor1Ms": 83.2,
+        "allEightFloor0Ms": 126.6,
         "limits": {
           "three": 50,
           "allUpper": 120,
           "floor0": 180
         },
-        "startedIndoorsAllUpperMs": 76.6
+        "startedIndoorsAllUpperMs": 86
       }
     },
     {
@@ -7862,14 +7886,14 @@
           9.6
         ],
         "day": {
-          "all": 0.045,
-          "base4e": 0.039,
-          "added": 0.01
+          "all": 0.039,
+          "base4e": 0.032,
+          "added": 0.005
         },
         "night": {
-          "all": 0.046,
-          "base4e": 0.044,
-          "added": 0.002
+          "all": 0.043,
+          "base4e": 0.042,
+          "added": -0.001
         },
         "calls": {
           "all": 21,
@@ -7888,353 +7912,353 @@
           {
             "k": "s0-day",
             "pose": "s0",
-            "all": 0.184,
-            "base4e": 0.185,
+            "all": 0.155,
+            "base4e": 0.16,
             "diff": 0.003,
             "limit": 0.01,
             "pairDiffs": [
-              0.0432,
-              0.004,
-              0.0121,
-              -0.002,
+              0.0067,
+              0.0513,
+              -0.0051,
+              -0.0213,
+              0.0296,
+              -0.0221,
+              -0.0351,
               -0.0012,
-              0.025,
-              0.0016,
-              0.028,
-              -0.0016,
-              0.0036,
-              -0.0146,
-              -0.0154
+              -0.0541,
+              0.0178,
+              0.0118,
+              0.0091
             ]
           },
           {
             "k": "s0-night",
             "pose": "s0",
-            "all": 0.171,
-            "base4e": 0.18,
-            "diff": -0.026,
+            "all": 0.176,
+            "base4e": 0.163,
+            "diff": 0.009,
             "limit": 0.01,
             "pairDiffs": [
-              -0.0291,
-              0.0124,
-              -0.0284,
-              -0.0365,
-              -0.0268,
-              0.0241,
-              0.0318,
-              0.0188,
-              -0.0549,
-              -0.0247,
-              -0.0286,
-              0.022
+              -0.0464,
+              -0.0085,
+              0.0089,
+              0.0093,
+              0.0423,
+              -0.0024,
+              0.0434,
+              -0.0339,
+              0.0367,
+              0.0462,
+              -0.0276,
+              0.0616
             ]
           },
           {
             "k": "s1-day",
             "pose": "s1",
-            "all": 0.169,
-            "base4e": 0.165,
-            "diff": -0.001,
+            "all": 0.157,
+            "base4e": 0.158,
+            "diff": 0.001,
             "limit": 0.01,
             "pairDiffs": [
-              -0.0044,
-              -0.0141,
-              0.0105,
-              -0.0089,
-              0.0056,
-              0.0004,
-              -0.0024,
-              -0.0032,
-              0.0347,
-              0.0209,
-              -0.0541,
-              0.0122
+              -0.0189,
+              -0.0288,
+              0.0091,
+              0.0478,
+              -0.0371,
+              0.0055,
+              -0.0043,
+              0.0296,
+              -0.045,
+              0.0118,
+              0.0343,
+              -0.0418
             ]
           },
           {
             "k": "s1-night",
             "pose": "s1",
-            "all": 0.167,
-            "base4e": 0.171,
+            "all": 0.154,
+            "base4e": 0.165,
             "diff": -0.002,
             "limit": 0.01,
             "pairDiffs": [
-              0.0012,
-              -0.0152,
-              -0.014,
-              0.0486,
-              0.0047,
-              -0.0218,
-              -0.0447,
-              -0.02,
-              -0.0055,
-              0.0153,
-              0.0086,
-              0.0145
+              0.0028,
+              -0.0169,
+              0.0069,
+              -0.0508,
+              -0.0476,
+              0.0157,
+              -0.0379,
+              0.0324,
+              -0.0312,
+              -0.0032,
+              -0.0008,
+              0.0024
             ]
           },
           {
             "k": "s2-day",
             "pose": "s2",
-            "all": 0.134,
-            "base4e": 0.134,
-            "diff": 0.003,
+            "all": 0.14,
+            "base4e": 0.141,
+            "diff": -0.007,
             "limit": 0.01,
             "pairDiffs": [
-              0.0016,
-              -0.0194,
-              0.0145,
-              0.0073,
+              -0.0178,
               -0.0186,
-              0.002,
-              0.0209,
-              0.0063,
-              -0.0296,
-              0.0292,
-              -0.0103,
-              0.0039
+              0.0087,
+              -0.0091,
+              -0.0237,
+              -0.0308,
+              0.0347,
+              0.0107,
+              -0.0229,
+              0.0083,
+              -0.0039,
+              0.017
             ]
           },
           {
             "k": "s2-night",
             "pose": "s2",
-            "all": 0.135,
-            "base4e": 0.136,
-            "diff": -0.003,
+            "all": 0.13,
+            "base4e": 0.133,
+            "diff": -0.002,
             "limit": 0.01,
             "pairDiffs": [
-              -0.0175,
-              0.0288,
-              0.0155,
-              0.0016,
-              0.0043,
-              -0.0082,
-              -0.0031,
-              -0.002,
-              -0.0071,
-              -0.0118,
-              0.0149,
-              -0.0177
+              0.0056,
+              0.0314,
+              0.0012,
+              -0.031,
+              -0.0044,
+              -0.0302,
+              -0.0079,
+              0.0028,
+              0.0012,
+              0.0308,
+              -0.0253,
+              -0.0185
             ]
           },
           {
             "k": "s3-day",
             "pose": "s3",
-            "all": 0.144,
-            "base4e": 0.153,
-            "diff": -0.004,
+            "all": 0.138,
+            "base4e": 0.141,
+            "diff": -0.008,
             "limit": 0.01,
             "pairDiffs": [
-              -0.0274,
-              0.0282,
-              -0.0161,
-              -0.0339,
-              -0.0044,
-              -0.0137,
-              -0.0016,
+              -0.0249,
+              0.0043,
+              -0.0201,
+              0.0205,
+              0.0193,
+              -0.0221,
+              -0.0249,
+              0.0225,
               -0.0193,
-              -0.0036,
-              0.0138,
-              -0.0036,
-              0.0111
+              0.0193,
+              -0.0517,
+              0.0083
             ]
           },
           {
             "k": "s3-night",
             "pose": "s3",
-            "all": 0.135,
-            "base4e": 0.134,
-            "diff": -0.001,
+            "all": 0.143,
+            "base4e": 0.153,
+            "diff": -0.008,
             "limit": 0.01,
             "pairDiffs": [
-              -0.0093,
-              -0.0124,
-              -0.0062,
-              0.0004,
-              -0.0307,
-              -0.0027,
-              0,
-              0.0184,
-              0.0184,
-              0.0141,
-              -0.0031,
-              0.0031
+              -0.0044,
+              -0.0125,
+              0.0157,
+              0.0302,
+              0.0036,
+              -0.0145,
+              0.0158,
+              -0.0446,
+              -0.0276,
+              -0.0016,
+              -0.0126,
+              -0.0316
             ]
           },
           {
             "k": "s4-day",
             "pose": "s4",
-            "all": 0.043,
-            "base4e": 0.044,
-            "diff": -0.001,
+            "all": 0.037,
+            "base4e": 0.036,
+            "diff": 0,
             "limit": 0.01,
             "pairDiffs": [
-              -0.0032,
-              0,
-              -0.0052,
-              0.0024,
-              -0.0105,
-              0.0129,
-              0.0024,
-              -0.0028,
-              0.0118,
-              -0.0024,
-              0.0118,
-              -0.0091
+              -0.0004,
+              -0.0008,
+              0.0083,
+              -0.0008,
+              0.0008,
+              -0.0008,
+              -0.0166,
+              -0.0004,
+              -0.0043,
+              0.0004,
+              -0.0004,
+              0.0063
             ]
           },
           {
             "k": "s4-night",
             "pose": "s4",
-            "all": 0.04,
-            "base4e": 0.042,
-            "diff": -0.004,
+            "all": 0.041,
+            "base4e": 0.038,
+            "diff": 0.002,
             "limit": 0.01,
             "pairDiffs": [
-              -0.0085,
-              -0.0078,
-              0.0171,
-              0.0105,
-              -0.0027,
-              -0.0058,
-              -0.0051,
-              0.0212,
-              -0.0059,
-              0.0141,
-              -0.0075,
-              0.0016
+              0.0157,
+              0.0085,
+              0.0036,
+              -0.002,
+              0.0028,
+              -0.0036,
+              -0.0004,
+              0.0032,
+              0.0016,
+              -0.0016,
+              -0.0103,
+              0.0091
             ]
           },
           {
             "k": "s5-day",
             "pose": "s5",
             "all": 0.034,
-            "base4e": 0.034,
+            "base4e": 0.033,
             "diff": 0,
             "limit": 0.01,
             "pairDiffs": [
+              0.0008,
+              -0.0008,
+              0.0063,
+              0.0036,
               0.0004,
-              -0.004,
-              -0.0024,
-              -0.002,
+              0.0004,
               0.0012,
-              0.0024,
-              0.0012,
-              0,
-              0.0016,
-              -0.002,
-              -0.002,
-              0
+              -0.0008,
+              -0.0008,
+              0.0107,
+              -0.0004,
+              -0.0051
             ]
           },
           {
             "k": "s5-night",
             "pose": "s5",
-            "all": 0.034,
-            "base4e": 0.033,
-            "diff": 0.002,
+            "all": 0.039,
+            "base4e": 0.042,
+            "diff": -0.001,
             "limit": 0.01,
             "pairDiffs": [
-              0.0019,
-              0.0124,
-              0.0019,
-              0.0074,
               0.0004,
-              0.0004,
-              -0.0016,
+              -0.0129,
               0.0012,
-              0.0118,
-              -0.0055,
-              0.0039,
-              0.002
+              0.0024,
+              -0.0044,
+              -0.0149,
+              -0.0004,
+              -0.002,
+              0.0099,
+              -0.0087,
+              0.0126,
+              -0.0036
             ]
           },
           {
             "k": "u0-day",
             "pose": "u0",
-            "all": 0.053,
-            "base4e": 0.051,
-            "diff": 0.004,
+            "all": 0.05,
+            "base4e": 0.043,
+            "diff": 0.008,
             "limit": 0.02,
             "pairDiffs": [
-              0.0028,
-              0.0145,
-              -0.0081,
-              0.004,
-              0.0069,
-              -0.0048,
-              -0.0142,
+              0.0087,
+              -0.0162,
+              0.0126,
+              0.0154,
+              0.013,
+              -0.0091,
+              0,
+              0.0087,
               0.0047,
-              0.0063,
-              -0.0083,
-              0.0118,
-              0.0039
+              0.0071,
+              0.002,
+              0.013
             ]
           },
           {
             "k": "u0-night",
             "pose": "u0",
-            "all": 0.048,
-            "base4e": 0.046,
-            "diff": 0.002,
+            "all": 0.045,
+            "base4e": 0.049,
+            "diff": -0.002,
             "limit": 0.02,
             "pairDiffs": [
-              0.012,
-              -0.0039,
-              0.0066,
-              -0.0012,
-              0.014,
-              -0.0066,
-              0.0043,
-              0.0051,
-              -0.0008,
-              -0.0082,
-              0.0075,
-              -0.0004
+              0.0028,
+              0.0185,
+              -0.006,
+              -0.0206,
+              0.0101,
+              -0.0105,
+              -0.0036,
+              0.0095,
+              -0.0071,
+              0.0039,
+              -0.0067,
+              0
             ]
           },
           {
             "k": "u1-day",
             "pose": "u1",
-            "all": 0.131,
-            "base4e": 0.127,
-            "diff": 0,
+            "all": 0.133,
+            "base4e": 0.137,
+            "diff": -0.004,
             "limit": 0.01,
             "pairDiffs": [
-              -0.0323,
-              0.0133,
-              0,
-              -0.0073,
-              0.0129,
-              0.0008,
-              0.0249,
-              0.017,
-              -0.0063,
-              0.0241,
-              -0.0225,
-              -0.0162
+              -0.0193,
+              -0.0328,
+              -0.002,
+              -0.0043,
+              0.0063,
+              -0.0426,
+              0.0182,
+              0.0047,
+              -0.0028,
+              -0.0229,
+              -0.0481,
+              0.0059
             ]
           },
           {
             "k": "u1-night",
             "pose": "u1",
-            "all": 0.132,
-            "base4e": 0.133,
-            "diff": 0.003,
+            "all": 0.129,
+            "base4e": 0.129,
+            "diff": -0.001,
             "limit": 0.01,
             "pairDiffs": [
-              0.0183,
-              -0.0222,
-              0.0148,
-              0.0039,
-              -0.026,
-              0.0004,
-              -0.0082,
-              0.0039,
-              0.0059,
-              0.0267,
-              0.0016,
-              0.0027
+              -0.0306,
+              0.0032,
+              -0.0419,
+              0.0012,
+              -0.0024,
+              0.0028,
+              -0.0245,
+              0.0079,
+              0.0146,
+              0.0328,
+              -0.0028,
+              -0.0426
             ]
           }
         ],
@@ -8265,8 +8289,8 @@
             14
           ],
           "u1": [
-            36,
-            36
+            38,
+            38
           ],
           "u0": [
             39,
@@ -8461,7 +8485,7 @@
               ],
               "vertices": 12110,
               "meshes": 8,
-              "ms": 63.79999999701977
+              "ms": 67.29999999701977
             },
             {
               "rooms": [
@@ -8469,7 +8493,7 @@
               ],
               "vertices": 959,
               "meshes": 4,
-              "ms": 3.300000011920929
+              "ms": 3.8999999910593033
             },
             {
               "rooms": [
@@ -8477,7 +8501,7 @@
               ],
               "vertices": 8919,
               "meshes": 5,
-              "ms": 21.299999997019768
+              "ms": 20.19999998807907
             },
             {
               "rooms": [
@@ -8485,7 +8509,7 @@
               ],
               "vertices": 2993,
               "meshes": 7,
-              "ms": 8.200000002980232
+              "ms": 9.099999994039536
             },
             {
               "rooms": [
@@ -8493,15 +8517,15 @@
               ],
               "vertices": 2662,
               "meshes": 7,
-              "ms": 8.400000005960464
+              "ms": 7.799999997019768
             },
             {
               "rooms": [
                 "sky-room"
               ],
-              "vertices": 2423,
-              "meshes": 5,
-              "ms": 8.200000002980232
+              "vertices": 5045,
+              "meshes": 7,
+              "ms": 15.800000011920929
             },
             {
               "rooms": [
@@ -8509,7 +8533,7 @@
               ],
               "vertices": 3067,
               "meshes": 6,
-              "ms": 9.5
+              "ms": 10.099999994039536
             },
             {
               "rooms": [
@@ -8517,7 +8541,7 @@
               ],
               "vertices": 5041,
               "meshes": 4,
-              "ms": 11.5
+              "ms": 12.399999991059303
             },
             {
               "rooms": [
@@ -8525,7 +8549,7 @@
               ],
               "vertices": 2529,
               "meshes": 3,
-              "ms": 6.200000002980232
+              "ms": 6.700000002980232
             },
             {
               "rooms": [
@@ -8533,7 +8557,7 @@
               ],
               "vertices": 5501,
               "meshes": 5,
-              "ms": 30.700000002980232
+              "ms": 35.8999999910593
             },
             {
               "rooms": [
@@ -8541,15 +8565,15 @@
               ],
               "vertices": 5192,
               "meshes": 6,
-              "ms": 20.299999997019768
+              "ms": 21.200000002980232
             },
             {
               "rooms": [
                 "study"
               ],
-              "vertices": 12838,
+              "vertices": 12905,
               "meshes": 7,
-              "ms": 35.70000000298023
+              "ms": 35.79999999701977
             },
             {
               "rooms": [
@@ -8557,7 +8581,7 @@
               ],
               "vertices": 1258,
               "meshes": 4,
-              "ms": 4.600000008940697
+              "ms": 4
             },
             {
               "rooms": [
@@ -8565,7 +8589,7 @@
               ],
               "vertices": 4240,
               "meshes": 7,
-              "ms": 11.700000002980232
+              "ms": 11.799999997019768
             },
             {
               "rooms": [
@@ -8573,7 +8597,7 @@
               ],
               "vertices": 2858,
               "meshes": 5,
-              "ms": 7.9000000059604645
+              "ms": 7.200000002980232
             },
             {
               "rooms": [
@@ -8581,7 +8605,7 @@
               ],
               "vertices": 2051,
               "meshes": 5,
-              "ms": 6.5
+              "ms": 6.9000000059604645
             },
             {
               "rooms": [
@@ -8589,11 +8613,11 @@
               ],
               "vertices": 4021,
               "meshes": 6,
-              "ms": 13
+              "ms": 12.399999991059303
             }
           ],
-          "allUpperMs": 76.6,
-          "description": "Inside the cabin, in the linen cupboard. Shelves of folded linen line the walls. The lamp is lit. Year 1, day 136, 22:44. Spring. Night. Soft clouds. A completed nest rests in the oak. Water rests in a shallow hollow on the path. A light is on in the second room. The bird is resting out of sight behind the oak."
+          "allUpperMs": 86,
+          "description": "Inside the cabin, in the linen cupboard. Shelves of folded linen line the walls. The lamp is lit. Year 1, day 136, 20:22. Spring. Dusk. Passing rain. A bird is building a nest in the oak. 11 strands gathered. Water rests in a shallow hollow on the path. Both cottage rooms are lit."
         },
         "startLinenQuiet": true
       }
@@ -8659,7 +8683,7 @@
             ],
             "vertices": 12110,
             "meshes": 8,
-            "ms": 71.40000000596046
+            "ms": 68.20000000298023
           },
           {
             "rooms": [
@@ -8667,7 +8691,7 @@
             ],
             "vertices": 5501,
             "meshes": 5,
-            "ms": 28.400000005960464
+            "ms": 28.399999991059303
           },
           {
             "rooms": [
@@ -8675,15 +8699,15 @@
             ],
             "vertices": 5192,
             "meshes": 6,
-            "ms": 24.19999998807907
+            "ms": 24.099999994039536
           },
           {
             "rooms": [
               "study"
             ],
-            "vertices": 12838,
+            "vertices": 12905,
             "meshes": 7,
-            "ms": 42.099999994039536
+            "ms": 41
           },
           {
             "rooms": [
@@ -8691,7 +8715,7 @@
             ],
             "vertices": 1258,
             "meshes": 4,
-            "ms": 4.100000008940697
+            "ms": 4
           },
           {
             "rooms": [
@@ -8699,7 +8723,7 @@
             ],
             "vertices": 4240,
             "meshes": 7,
-            "ms": 13
+            "ms": 13.299999997019768
           },
           {
             "rooms": [
@@ -8707,7 +8731,7 @@
             ],
             "vertices": 2858,
             "meshes": 5,
-            "ms": 8.400000005960464
+            "ms": 8.200000002980232
           },
           {
             "rooms": [
@@ -8715,7 +8739,7 @@
             ],
             "vertices": 2051,
             "meshes": 5,
-            "ms": 6.5999999940395355
+            "ms": 6.0999999940395355
           },
           {
             "rooms": [
@@ -8723,7 +8747,7 @@
             ],
             "vertices": 4021,
             "meshes": 6,
-            "ms": 12.199999988079071
+            "ms": 13.200000002980232
           },
           {
             "rooms": [
@@ -8731,7 +8755,7 @@
             ],
             "vertices": 959,
             "meshes": 4,
-            "ms": 2.7000000029802322
+            "ms": 3
           },
           {
             "rooms": [
@@ -8739,7 +8763,7 @@
             ],
             "vertices": 8919,
             "meshes": 5,
-            "ms": 20.5
+            "ms": 20.299999997019768
           },
           {
             "rooms": [
@@ -8747,7 +8771,7 @@
             ],
             "vertices": 2993,
             "meshes": 7,
-            "ms": 7.799999997019768
+            "ms": 7.4000000059604645
           },
           {
             "rooms": [
@@ -8755,15 +8779,15 @@
             ],
             "vertices": 2662,
             "meshes": 7,
-            "ms": 8
+            "ms": 7.699999988079071
           },
           {
             "rooms": [
               "sky-room"
             ],
-            "vertices": 2423,
-            "meshes": 5,
-            "ms": 8.299999997019768
+            "vertices": 5045,
+            "meshes": 7,
+            "ms": 16
           },
           {
             "rooms": [
@@ -8771,7 +8795,7 @@
             ],
             "vertices": 3067,
             "meshes": 6,
-            "ms": 7.5
+            "ms": 8
           },
           {
             "rooms": [
@@ -8779,7 +8803,7 @@
             ],
             "vertices": 5041,
             "meshes": 4,
-            "ms": 12.200000002980232
+            "ms": 12.5
           },
           {
             "rooms": [
@@ -8787,7 +8811,7 @@
             ],
             "vertices": 2529,
             "meshes": 3,
-            "ms": 6
+            "ms": 6.5999999940395355
           }
         ],
         "quiet": true
@@ -8812,7 +8836,7 @@
             "floor": 0,
             "position": [
               9,
-              1.1733799999833108
+              1.1733800000041723
             ],
             "yaw": 0,
             "pitch": 0,
@@ -8851,7 +8875,7 @@
           "room": "linen cupboard",
           "pending1": [],
           "furnished": true,
-          "description": "Inside the cabin, in the linen cupboard. Shelves of folded linen line the walls. The lamp is lit. Year 1, day 136, 23:21. Spring. Night. Soft clouds. A completed nest rests in the oak. Water rests in a shallow hollow on the path. The cottage windows are dark. The bird is resting out of sight behind the oak.",
+          "description": "Inside the cabin, in the linen cupboard. Shelves of folded linen line the walls. The lamp is lit. Year 1, day 136, 20:59. Spring. Night. Passing rain. A bird is building a nest in the oak. 11 strands gathered. Water rests in a shallow hollow on the path. Both cottage rooms are lit.",
           "quiet": true
         }
       }

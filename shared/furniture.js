@@ -57,6 +57,7 @@ export const KINDS = Object.freeze({
   'linen-press': solid([1.6, .45], 2.0),
   'linen-shelf': solid([2.0, .35], 1.85),
   'floor-cabinet': solid([1.22, .35], .84),
+  pedestal: solid([.74, .42], 1.1),
   rug: walkOver(.02),
   runner: walkOver(.015),
   doormat: walkOver(.015),
@@ -93,6 +94,7 @@ export const KINDS = Object.freeze({
   globe: setOn(.32),
   microscope: setOn(.32),
   sextant: setOn(.28),
+  'ship-in-a-bottle': setOn(.36),
 });
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

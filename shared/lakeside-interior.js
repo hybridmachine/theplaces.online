@@ -145,14 +145,16 @@ const FURNITURE = [
   standing('landing-runner', 'runner', 'landing', [8.3, 3.5], .02, [.9, 3.8]),
   hung('picture-landing', 'picture', 'landing', 'a', 7, [1.2, 2.0], 1.5),
   ...many(2, 'cushion-landing', 'cushion', 'landing', 'landing-seat'),
-  // The sky room: daybed with cushions and throw under the back roof window, rug, floor cushions and a brass tripod telescope aimed at the glass.
+  // The sky room: daybed with cushions and throw under the back roof window, rug, floor cushions, a brass tripod telescope aimed at the glass, and a display pedestal holding a ship in a bottle.
   standing('sky-rug', 'rug', 'sky-room', [3.5, 9.6], .01, [3.2, 2.8]),
   standing('daybed', 'daybed', 'sky-room', [3.5, 10.7]),
   standing('floor-cushion-1', 'floor-cushion', 'sky-room', [1.9, 9.5], .2),
   standing('floor-cushion-2', 'floor-cushion', 'sky-room', [2.4, 8.6], -.3),
   standing('telescope', 'telescope', 'sky-room', [4.9, 9.0], -1.91),
+  standing('sky-pedestal', 'pedestal', 'sky-room', [1.25, 10.55], 1.25),
   ...many(2, 'cushion-daybed', 'cushion', 'sky-room', 'daybed'),
   setOn('throw-daybed', 'throw', 'sky-room', 'daybed'),
+  setOn('sky-ship-bottle', 'ship-in-a-bottle', 'sky-room', 'sky-pedestal'),
   // Bedroom 2: single bed under the front slope, bedside table and lamp, rug, chest of drawers under a mirror, corner chair and gable picture.
   standing('bed2-rug', 'rug', 'bedroom-2', [2.8, 1.9], .02, [2.2, 2.4]),
   standing('bed-2', 'single-bed', 'bedroom-2', [2.4, 1.075], Math.PI),
