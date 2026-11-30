@@ -286,3 +286,16 @@ test('the globe, microscope and sextant kinds have set-on standing, expected hei
     assert.equal(footprint({id: k, kind: k, room: 'study', on: 'bookshelf-study-2'}), null, k);
   }
 });
+
+test('the pedestal and ship-in-a-bottle kinds have the right standings, sizes, heights and footprints', () => {
+  assert.equal(KINDS.pedestal.standing, 'solid');
+  assert.deepEqual(KINDS.pedestal.size, [.74, .42]);
+  assert.equal(KINDS.pedestal.height, 1.1);
+  const f0 = footprint({id: 'ped', kind: 'pedestal', room: 'sky-room', at: [1.25, 10.55], turn: 0});
+  const f90 = footprint({id: 'ped', kind: 'pedestal', room: 'sky-room', at: [1.25, 10.55], turn: Math.PI / 2});
+  near(f0.a[1] - f0.a[0], .74); near(f0.d[1] - f0.d[0], .42);
+  near(f90.a[1] - f90.a[0], .42); near(f90.d[1] - f90.d[0], .74);
+  assert.equal(KINDS['ship-in-a-bottle'].standing, 'set-on');
+  assert.equal(KINDS['ship-in-a-bottle'].height, .36);
+  assert.equal(footprint({id: 'sb', kind: 'ship-in-a-bottle', room: 'sky-room', on: 'ped'}), null);
+});

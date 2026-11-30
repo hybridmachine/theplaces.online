@@ -102,5 +102,14 @@ test('a glossy or metallic material adds view-dependent sheen modulated by vLigh
   assert.equal(metal.metallic, undefined);
   assert.equal(sPorc.uniforms.lamps, light.uniforms.lamps);
   assert.equal(sMetal.uniforms.lamps, light.uniforms.lamps);
+  const glass = light.material({transparent: true, opacity: .16, depthWrite: false, sheen: .78, gloss: 72, fresnelAlpha: .56});
+  const sGlass = compile(glass);
+  assert.ok(sGlass.fragmentShader.includes('diffuseColor.a = clamp( diffuseColor.a + sheenFres * 0.5600 + sheenSpec * 0.45, 0.0, 0.92 );'));
+  assert.notEqual(glass.customProgramCacheKey(), porcelain.customProgramCacheKey());
+  assert.match(glass.customProgramCacheKey(), /^interior-light-.*-fa-0\.560$/);
+  assert.equal(glass.fresnelAlpha, undefined, 'fresnelAlpha is not passed on to three as a material option');
+  assert.equal(glass.transparent, true);
+  assert.equal(glass.depthWrite, false);
+  assert.equal(sGlass.uniforms.lamps, light.uniforms.lamps);
   light.dispose();
 });

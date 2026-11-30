@@ -601,7 +601,7 @@ test('the landing and sky room pieces are valid, keep the landing lamp clear, an
   assert.equal(validInterior(I), true);
   const ids = new Set(I.furniture.map(e => e.id));
   for (const id of ['landing-seat', 'landing-runner', 'picture-landing', 'cushion-landing-1', 'cushion-landing-2',
-    'sky-rug', 'daybed', 'floor-cushion-1', 'floor-cushion-2', 'telescope', 'cushion-daybed-1', 'cushion-daybed-2', 'throw-daybed']) {
+    'sky-rug', 'daybed', 'floor-cushion-1', 'floor-cushion-2', 'telescope', 'sky-pedestal', 'cushion-daybed-1', 'cushion-daybed-2', 'throw-daybed', 'sky-ship-bottle']) {
     assert.ok(ids.has(id), `blueprint has ${id}`);
   }
   const lamp = I.fittings.find(f => f.room === 'landing');

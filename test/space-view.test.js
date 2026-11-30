@@ -1023,7 +1023,7 @@ test('started indoors in the sky room or landing builds floor 1 on frame 1 and e
   const snap = {world: {epoch: 0, nest: {stage: 'built'}}};
   for (const [spot, room, phrase] of [
     [I.upperSpots.landingSeat, 'landing', /cushioned seat stands against the front wall above the stair/],
-    [I.upperSpots.skyWindow, 'sky room', /daybed and cushions lie under the roof window, a small telescope beside them/],
+    [I.upperSpots.skyWindow, 'sky room', /daybed and cushions lie under the roof window, a small telescope beside them\. A ship in a bottle stands on a display pedestal across the room/],
     [I.upperSpots.bed2, 'second bedroom', /single bed stands under the slope, a lamp beside it and a chest opposite/],
     [I.upperSpots.bed3, 'third bedroom', /single bed stands under the slope and a desk catches the roof light/],
     [I.upperSpots.nookChair, 'library nook', /Shelves climb to the roof slope around a reading chair and lamp/],

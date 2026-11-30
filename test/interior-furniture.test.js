@@ -18,8 +18,8 @@ const openings = viewOpenings(I, LAKESIDE_SPACE, LAKESIDE_DRESSING);
 const build = (interior = I) => buildInterior(THREE, {interior, art: stubArt(), openings});
 // Runs `fn` with console.warn captured, returning [its result, the warnings].
 const warned = fn => { const warn = console.warn, got = []; console.warn = (...args) => got.push(args); try { return [fn(), got]; } finally { console.warn = warn; } };
-const MESHES = ['furniture-wood', 'furniture-cloth', 'furniture-rug', 'furniture-porcelain', 'furniture-metal', 'furniture-wicker', 'furniture-stone', 'shades', 'grounding'];
-const LIT_MESHES = ['furniture-wood', 'furniture-cloth', 'furniture-rug', 'furniture-porcelain', 'furniture-metal', 'furniture-wicker', 'furniture-stone'];
+const MESHES = ['furniture-wood', 'furniture-cloth', 'furniture-rug', 'furniture-porcelain', 'furniture-metal', 'furniture-wicker', 'furniture-stone', 'furniture-glass', 'shades', 'grounding'];
+const LIT_MESHES = ['furniture-wood', 'furniture-cloth', 'furniture-rug', 'furniture-porcelain', 'furniture-metal', 'furniture-wicker', 'furniture-stone', 'furniture-glass'];
 const NO_SHADE_ALLOWED = new Set([...LIT_MESHES, 'grounding']);
 const furniture = scene => scene.getObjectByName('furniture');
 const groupFor = (scene, id) => scene.children.find(o => o.userData?.pieces?.has(id));
@@ -1962,4 +1962,123 @@ test('study bookshelf globe, microscope, and sextant sit cleanly on distinct cle
   assert.match(sexDesc, /bookshelves holding a globe and a microscope/i);
   assert.doesNotMatch(sexDesc, /sextant/i);
   brokenSex.dispose();
+});
+
+// ── Sky room (observatory) pedestal & 60 cm ship in a bottle ──
+test('sky room pedestal and 60 cm ship in a bottle build cleanly with translucent Fresnel glass, ship inside bottle, valid sky-room light weights, fallback, and failure isolation', () => {
+  const [inside, warnings] = warned(() => { const res = build(); res.buildRest(); return res; });
+  assert.deepEqual(inside.skipped, []);
+  assert.equal(warnings.length, 0);
+
+  const skySet = inside.furniture.sets.find(s => s.rooms.includes('sky-room'));
+  assert.ok(skySet && skySet.meshes <= 7, `sky-room meshes within check-116 limit (<= 7): ${skySet?.meshes}`);
+  const grp = inside.scene.getObjectByName('furniture-sky-room');
+  const glassMesh = grp.getObjectByName('furniture-glass');
+  assert.ok(glassMesh, 'sky-room has translucent furniture-glass mesh');
+  assert.equal(glassMesh.material.transparent, true);
+  assert.equal(glassMesh.material.depthWrite, false);
+
+  // Zero glass meshes emitted in other rooms (zero added draw calls outside sky-room).
+  for (const s of inside.furniture.sets) {
+    if (s.rooms.includes('sky-room')) continue;
+    const g = inside.scene.getObjectByName(s.rooms.length > 1 ? 'furniture' : `furniture-${s.rooms[0]}`);
+    assert.equal(g?.getObjectByName('furniture-glass') ?? null, null, `${s.rooms} emits no glass mesh`);
+  }
+
+  // Pedestal stands on floor 1 within its footprint and reaches 1.10 m tall.
+  const pedEntry = I.furniture.find(e => e.id === 'sky-pedestal');
+  const pedBox = inside.pieceBox('sky-pedestal'), pedFoot = footprint(pedEntry);
+  assert.ok(pedBox);
+  assert.ok(Math.abs(pedBox.z[0] - I.floorRise) <= .01, `pedestal stands on floor 1: ${pedBox.z[0]}`);
+  assert.ok(Math.abs(pedBox.z[1] - (I.floorRise + KINDS.pedestal.height)) <= .01, `pedestal height 1.1 m: ${pedBox.z[1]}`);
+  assert.ok(pedBox.a[0] >= pedFoot.a[0] - .01 && pedBox.a[1] <= pedFoot.a[1] + .01, 'pedestal within footprint a');
+  assert.ok(pedBox.d[0] >= pedFoot.d[0] - .01 && pedBox.d[1] <= pedFoot.d[1] + .01, 'pedestal within footprint d');
+  assert.ok(vertices(inside.scene, 'sky-pedestal', 'furniture-wood').length >= 120, 'pedestal wood');
+  assert.ok(vertices(inside.scene, 'sky-pedestal', 'furniture-metal').length >= 40, 'pedestal brass plaque & capital band');
+  assert.ok(vertices(inside.scene, 'sky-pedestal', 'furniture-cloth').length >= 4, 'pedestal velvet pad');
+
+  // Ship in a bottle rests on pedestal top (z = 4.10 m), with glass bottle length ~0.60 m (60 cm) in local frame.
+  const shipBox = inside.pieceBox('sky-ship-bottle');
+  assert.ok(shipBox);
+  assert.ok(Math.abs(shipBox.z[0] - (I.floorRise + KINDS.pedestal.height)) <= .01, `ship cradle rests on pedestal top: ${shipBox.z[0]}`);
+  assert.ok(shipBox.z[1] <= I.floorRise + KINDS.pedestal.height + KINDS['ship-in-a-bottle'].height + .005, 'ship within height budget');
+
+  const c = Math.cos(pedEntry.turn), s = Math.sin(pedEntry.turn);
+  const toLocal = v => {
+    const da = v.a - pedEntry.at[0], dd = v.d - pedEntry.at[1];
+    return [da * c + dd * s, -da * s + dd * c, v.z - (I.floorRise + KINDS.pedestal.height)];
+  };
+  const glassLocal = vertices(inside.scene, 'sky-ship-bottle', 'furniture-glass').map(toLocal);
+  assert.ok(glassLocal.length >= 200, `spun glass bottle vertices (${glassLocal.length})`);
+  const gxMin = Math.min(...glassLocal.map(p => p[0])), gxMax = Math.max(...glassLocal.map(p => p[0]));
+  const bottleLen = gxMax - gxMin;
+  assert.ok(Math.abs(bottleLen - .60) <= .005, `glass bottle length is 60 cm: ${bottleLen.toFixed(4)} m`);
+
+  // Ship sails, hull/masts (excluding cradle & cork), and sculpted ocean stay strictly inside the bottle barrel radius (<= 0.110 m from [0, 0.176]).
+  const zc = .176;
+  const sailLocal = vertices(inside.scene, 'sky-ship-bottle', 'furniture-cloth').map(toLocal);
+  assert.ok(sailLocal.length >= 200, `billowing sails, pennants & rigging (${sailLocal.length})`);
+  for (const [x, y, z] of sailLocal) {
+    assert.ok(x >= -.284 && x <= .140, `sail/rigging x=${x.toFixed(4)} inside bottle`);
+    assert.ok(Math.hypot(y, z - zc) <= .107, `sail/rigging radial ${Math.hypot(y, z - zc).toFixed(4)} inside glass`);
+  }
+  const oceanVerts = vertices(inside.scene, 'sky-ship-bottle', 'furniture-porcelain');
+  const oceanSeaLocal = oceanVerts.map(toLocal).filter(([x]) => x < .20);
+  assert.ok(oceanSeaLocal.length >= 150, `sculpted ocean waves (${oceanSeaLocal.length})`);
+  for (const [, y, z] of oceanSeaLocal) {
+    assert.ok(Math.hypot(y, z - zc) <= .109, `ocean vertex inside glass (${Math.hypot(y, z - zc).toFixed(4)})`);
+  }
+  // Crimson pennants present in cloth & Prussian-teal ocean present in porcelain.
+  const redPennants = vertices(inside.scene, 'sky-ship-bottle', 'furniture-cloth').filter(v => v.colour[0] > .55 && v.colour[1] < .25);
+  assert.ok(redPennants.length >= 8, `crimson ship pennants (${redPennants.length})`);
+  const blueSea = oceanVerts.filter(v => v.colour[2] > v.colour[0] + .10);
+  assert.ok(blueSea.length >= 80, `Prussian-teal miniature sea (${blueSea.length})`);
+
+  // Every vertex of pedestal and ship-in-a-bottle carries valid non-zero sky-room light weights.
+  const skyIdx = I.rooms.findIndex(r => r.id === 'sky-room');
+  for (const id of ['sky-pedestal', 'sky-ship-bottle']) {
+    const vs = LIT_MESHES.flatMap(m => vertices(inside.scene, id, m));
+    assert.ok(vs.length > 200, `${id} has lit vertices`);
+    for (const v of vs) {
+      assert.ok(v.light && v.light[0] + v.light[1] + v.light[2] > 0, `${id} vertex lit`);
+      assert.equal(v.light[3], skyIdx, `${id} weighed in sky-room`);
+    }
+  }
+
+  // fallBack() swaps furniture-glass to a translucent Lambert material.
+  inside.fallBack();
+  assert.ok(glassMesh.material.isMeshLambertMaterial, 'glass falls back to MeshLambertMaterial');
+  assert.equal(glassMesh.material.transparent, true);
+  assert.equal(glassMesh.material.depthWrite, false);
+  inside.dispose();
+
+  // Failure isolation: a broken pedestal skips both pedestal and ship-in-a-bottle and omits both from sceneText.
+  const [brokenPed, pedWarns] = warned(() => {
+    const res = buildInterior(THREE, {interior: I, art: stubArt(), openings, recipes: {...RECIPES, pedestal: () => { throw new Error('pedestal split'); }}});
+    res.buildRest();
+    return res;
+  });
+  assert.equal(pedWarns.length, 1);
+  assert.deepEqual([...brokenPed.skipped].sort(), ['sky-pedestal', 'sky-ship-bottle']);
+  assert.equal(brokenPed.pieceBox('sky-pedestal'), null);
+  assert.equal(brokenPed.pieceBox('sky-ship-bottle'), null);
+  const pedDesc = sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: 'sky room', furnished: true, skippedPieces: brokenPed.skipped}).description;
+  assert.match(pedDesc, /daybed and cushions lie under the roof window, a small telescope beside them/i);
+  assert.doesNotMatch(pedDesc, /pedestal|ship|bottle/i);
+  brokenPed.dispose();
+
+  // Individual failure isolation: a broken ship-in-a-bottle skips only sky-ship-bottle while keeping sky-pedestal.
+  const [brokenShip, shipWarns] = warned(() => {
+    const res = buildInterior(THREE, {interior: I, art: stubArt(), openings, recipes: {...RECIPES, 'ship-in-a-bottle': () => { throw new Error('bottle broke'); }}});
+    res.buildRest();
+    return res;
+  });
+  assert.equal(shipWarns.length, 1);
+  assert.deepEqual(brokenShip.skipped, ['sky-ship-bottle']);
+  assert.ok(brokenShip.pieceBox('sky-pedestal'));
+  assert.equal(brokenShip.pieceBox('sky-ship-bottle'), null);
+  const shipDesc = sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: 'sky room', furnished: true, skippedPieces: brokenShip.skipped}).description;
+  assert.match(shipDesc, /display pedestal/i);
+  assert.doesNotMatch(shipDesc, /ship|bottle/i);
+  brokenShip.dispose();
 });
