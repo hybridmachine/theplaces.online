@@ -7,6 +7,7 @@ import {mergeGeometries, V} from '../geometry.js';
 import {hash} from '../scene/noise.js';
 import {createKit, TUCK} from './furniture-kit.js';
 import {MANTEL} from './fireplace.js';
+import {CLEAR_GLASS} from './light.js';
 
 // The furniture of the furnished rooms (the blueprint's interior.furniture), drawn from the kit (furniture-kit.js) by one recipe per
 // kind and merged into a few meshes by material: wood (the shell's lit `surface` material), cloth (its double-sided `leafed` one) and
@@ -2736,7 +2737,7 @@ export const RECIPES = {
       tube(cPts, .0018, brass, {sides: 4, capStart: false, capEnd: false});
     }, {tile: .20}));
 
-    // 6. Spun 30 cm translucent blown-glass bottle shell (x = -0.150..+0.150, routed to `furniture-glass`)
+    // 6. Spun 60 cm translucent blown-glass bottle shell (base x = -0.150..+0.150 scaled by BOTTLE_SCALE, routed to `furniture-glass`)
     const segs = 22, profile = BOTTLE_PROFILE;
     const spans = profile.slice(1).map(([r, x], k) => {
       const [r0, x0] = profile[k], l = Math.hypot(r - r0, x - x0);
@@ -3096,8 +3097,8 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
   const getGlass = () => {
     if (materials.clearGlass) return materials.clearGlass;
     if (!ownGlass) ownGlass = light
-      ? light.material({transparent: true, opacity: .16, depthWrite: false, sheen: .68, gloss: 64, fresnelAlpha: .52})
-      : new THREE.MeshLambertMaterial({vertexColors: true, transparent: true, opacity: .24, depthWrite: false});
+      ? light.material(hasReal ? CLEAR_GLASS.real : CLEAR_GLASS.legacy)
+      : new THREE.MeshLambertMaterial({...CLEAR_GLASS.lambert});
     return ownGlass;
   };
   // The shades' own: one colour for the mesh, set by setLight; double-sided, as an open cone is seen inside and out.
@@ -3220,7 +3221,7 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
     fallBack(flat) {
       if (!light) return;
       if (ownStone) { ownStone.dispose(); ownStone = new THREE.MeshLambertMaterial({...stoneMap, vertexColors: true, color: new THREE.Color().setRGB(1 / FLAT, 1 / FLAT, 1 / FLAT, THREE.LinearSRGBColorSpace)}); }
-      if (ownGlass) { ownGlass.dispose(); ownGlass = new THREE.MeshLambertMaterial({vertexColors: true, transparent: true, opacity: .24, depthWrite: false}); }
+      if (ownGlass) { ownGlass.dispose(); ownGlass = new THREE.MeshLambertMaterial({...CLEAR_GLASS.lambert}); }
       const map = {
         [MESHES.wood]: flat.wood ?? flat.surface,
         [MESHES.cloth]: flat.cloth ?? flat.leafed,

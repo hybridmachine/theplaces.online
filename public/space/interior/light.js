@@ -29,6 +29,13 @@ const vertexSum = rooms => `
 	if ( spill.y > -0.5 ) spillLamp = lamps[ int( clamp( spill.y, 0.0, ${rooms - 1}.0 ) + 0.5 ) ];
 	vLight = day * light.x + fill + warm * ( roomLamp * light.y + spillLamp * spill.x ) + fireWarm * ( fire * light.z );`;
 
+// Shared blown-glass material presets (used by buildInterior and buildFurniture's standalone fallback so they never drift).
+export const CLEAR_GLASS = Object.freeze({
+  real: Object.freeze({transparent: true, opacity: .16, depthWrite: false, sheen: .78, gloss: 72, fresnelAlpha: .56}),
+  legacy: Object.freeze({transparent: true, opacity: .16, depthWrite: false, sheen: .60, gloss: 56, fresnelAlpha: .48}),
+  lambert: Object.freeze({vertexColors: true, transparent: true, opacity: .24, depthWrite: false}),
+});
+
 export function createInteriorLight(THREE, {rooms}) {
   const n = Math.max(1, rooms | 0), made = new Set();
   const uniforms = {day: {value: new THREE.Vector3()}, fill: {value: new THREE.Vector3()}, lamps: {value: new Float32Array(n)}, fire: {value: 0},

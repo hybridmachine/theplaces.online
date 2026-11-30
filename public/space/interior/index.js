@@ -7,7 +7,7 @@ import {WALLPAPER_MESHES, WALLPAPER_SLOTS, wallFinishOf} from '../../../shared/l
 import {mergeGeometries, sheet, V} from '../geometry.js';
 import {noise} from '../scene/noise.js';
 import {CASEMENT} from '../../../shared/lakeside-dressing.js';
-import {createInteriorLight} from './light.js';
+import {CLEAR_GLASS, createInteriorLight} from './light.js';
 import {buildFireplace} from './fireplace.js';
 import {buildFittings} from './fittings.js';
 import {buildFurniture} from './furniture.js';
@@ -102,7 +102,7 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     const metal = new THREE.MeshLambertMaterial({...withMap('metal'), vertexColors: true, color: linear(boardsK)});
     const wicker = new THREE.MeshLambertMaterial({...withMap('wicker'), vertexColors: true, color: linear(boardsK)});
     const hearthstone = new THREE.MeshLambertMaterial({...withMap('hearthstone', 'stone'), vertexColors: true, color: linear(stoneK)});
-    const clearGlass = new THREE.MeshLambertMaterial({vertexColors: true, color: linear(boardsK), transparent: true, opacity: .24, depthWrite: false});
+    const clearGlass = new THREE.MeshLambertMaterial({...CLEAR_GLASS.lambert, color: linear(boardsK)});
     return {plaster, ...wallpapers, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone, clearGlass,
       surface: wood, plastered: plaster, leafed: cloth};
   };
@@ -125,8 +125,7 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     const metal = light.material({...withMap('metal'), ...(hasReal ? {sheen: .28, gloss: 24, metallic: .65} : {})});
     const wicker = light.material({...withMap('wicker')});
     const hearthstone = light.material({...withMap('hearthstone', 'stone')});
-    const clearGlass = light.material({transparent: true, opacity: .16, depthWrite: false,
-      ...(hasReal ? {sheen: .78, gloss: 72, fresnelAlpha: .56} : {sheen: .60, gloss: 56, fresnelAlpha: .48})});
+    const clearGlass = light.material(hasReal ? CLEAR_GLASS.real : CLEAR_GLASS.legacy);
     made = {plaster, ...wallpapers, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone, clearGlass,
       surface: wood, plastered: plaster, leafed: cloth};
   } catch (error) {
