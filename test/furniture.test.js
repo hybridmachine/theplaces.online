@@ -278,3 +278,11 @@ test('the floor-cabinet, potted-ivy and moth-orchid kinds have the right standin
   assert.equal(KINDS['moth-orchid'].height, .58);
   assert.equal(footprint({id: 'orc', kind: 'moth-orchid', room: 'study', on: 'fc'}), null);
 });
+
+test('the globe, microscope and sextant kinds have set-on standing, expected heights and null footprints', () => {
+  for (const [k, h] of [['globe', .32], ['microscope', .32], ['sextant', .28]]) {
+    assert.equal(KINDS[k].standing, 'set-on', k);
+    assert.equal(KINDS[k].height, h, k);
+    assert.equal(footprint({id: k, kind: k, room: 'study', on: 'bookshelf-study-2'}), null, k);
+  }
+});

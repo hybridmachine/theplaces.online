@@ -30,7 +30,7 @@ const FURNISHED_TEXT = {
   'entry hall': 'Coats hang by the door and the stair climbs ahead. ',
   'kitchen': 'A range stands on the back wall and a table in the middle. ',
   'dining room': 'A table is laid for six by the window. ',
-  'study': 'A desk stands at the window; a white cabinet with climbing ivy and moth orchids stands beside bookshelves along the back wall. ',
+  'study': 'A desk stands at the window; a white cabinet with climbing ivy and moth orchids stands beside bookshelves holding a globe, a microscope and a sextant along the back wall. ',
   'closet passage': 'Wardrobes stand along one wall. ',
   'master bedroom': 'A double bed stands against the back wall, a lamp at each side. ',
   'bathroom': 'A bathtub stands along one wall, a basin and mirror opposite. ',
@@ -55,12 +55,17 @@ function studyText(skippedPieces) {
   const plants = hasIvy && hasOrchids ? ' with climbing ivy and moth orchids'
     : hasIvy ? ' with climbing ivy'
       : hasOrchids ? ' with moth orchids' : '';
-  if (hasDesk && hasCabinet && hasBooks) return `A desk stands at the window; a white cabinet${plants} stands beside bookshelves along the back wall. `;
-  if (hasDesk && hasBooks) return 'A desk stands at the window and books line the back wall. ';
+  const curios = hasBooks
+    ? [!skip.has('study-globe') && 'a globe', !skip.has('study-microscope') && 'a microscope', !skip.has('study-sextant') && 'a sextant'].filter(Boolean)
+    : [];
+  const joinList = xs => xs.length === 1 ? xs[0] : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`;
+  const shelves = curios.length ? `bookshelves holding ${joinList(curios)}` : 'bookshelves';
+  if (hasDesk && hasCabinet && hasBooks) return `A desk stands at the window; a white cabinet${plants} stands beside ${shelves} along the back wall. `;
+  if (hasDesk && hasBooks) return curios.length ? `A desk stands at the window and ${shelves} stand along the back wall. ` : 'A desk stands at the window and books line the back wall. ';
   if (hasDesk && hasCabinet) return `A desk stands at the window and a white cabinet${plants} stands along the back wall. `;
-  if (hasCabinet && hasBooks) return `A white cabinet${plants} stands beside bookshelves along the back wall. `;
+  if (hasCabinet && hasBooks) return `A white cabinet${plants} stands beside ${shelves} along the back wall. `;
   if (hasDesk) return 'A desk stands at the window. ';
-  if (hasBooks) return 'Books line the back wall. ';
+  if (hasBooks) return curios.length ? `Bookshelves holding ${joinList(curios)} stand along the back wall. ` : 'Books line the back wall. ';
   if (hasCabinet) return `A white cabinet${plants} stands along the back wall. `;
   return '';
 }

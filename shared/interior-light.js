@@ -21,7 +21,7 @@ export const LIGHT = deep({day: {reach: 10, face: .4, borrow: 1.25, keep: .92, t
 
 const UP = [0, 0, 1], OFF = .02, SHORT = .05;   // metres a sight line starts off the surface and stops short of its target
 const falloff = (dist, reach) => 1 / (1 + (dist / reach * 3) ** 2);
-const toward = (p, q) => { const v = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], d = Math.hypot(...v); return {d, u: d > 1e-9 ? v.map(x => x / d) : [0, 0, 0]}; };
+const toward = (p, q) => { const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], d = Math.hypot(dx, dy, dz); return {d, u: d > 1e-9 ? [dx / d, dy / d, dz / d] : [0, 0, 0]}; };
 const along = (n, u) => Math.max(0, n[0] * u[0] + n[1] * u[1] + n[2] * u[2]);
 
 export function createLightField(interior, openings) {
@@ -50,9 +50,13 @@ export function createLightField(interior, openings) {
   // A lamp's light at a point: by how squarely the surface faces it and its distance.
   const lampWeight = (point, normal, q) => { const v = toward(point, q); return (along(normal, v.u) * .6 + .4) * falloff(v.d, LIGHT.lamp.reach); };
   // Whether the plan line from `p` to `q` on that floor crosses no solid interior wall run, stopping SHORT before q.
+  const end = [0, 0];
   const clear = (floor, p, q) => {
-    const len = Math.hypot(q[0] - p[0], q[1] - p[1]), k = len > SHORT ? 1 - SHORT / len : 0, end = [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
-    return !runs[floor].some(r => crossing(p, end, r) !== null);
+    const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy), k = len > SHORT ? 1 - SHORT / len : 0;
+    end[0] = p[0] + dx * k; end[1] = p[1] + dy * k;
+    const rs = runs[floor];
+    for (let i = 0; i < rs.length; i++) if (crossing(p, end, rs[i]) !== null) return false;
+    return true;
   };
   // Whether the line from `p` to `q` (both with their heights) passes under the head of every opening it goes through: where it
   // crosses either face of an opening's wall within the opening's span, it is no higher than the door head. (`clear` is plan only,

@@ -90,6 +90,9 @@ export const KINDS = Object.freeze({
   towel: setOn(.6),
   'potted-ivy': setOn(1.5),
   'moth-orchid': setOn(.58),
+  globe: setOn(.32),
+  microscope: setOn(.32),
+  sextant: setOn(.28),
 });
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

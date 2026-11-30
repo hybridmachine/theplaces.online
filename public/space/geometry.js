@@ -10,10 +10,16 @@ export const LAKE_LEVEL = -.004;
 
 const TAU = 2 * Math.PI;
 export const V = {
-  add: (a, b, k = 1) => a.map((v, i) => v + k * b[i]), sub: (a, b) => a.map((v, i) => v - b[i]), scale: (a, k) => a.map(v => v * k),
-  dot: (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), len: a => Math.hypot(...a),
+  add: (a, b, k = 1) => a.length === 3 ? [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]] : a.map((v, i) => v + k * b[i]),
+  sub: (a, b) => a.length === 3 ? [a[0] - b[0], a[1] - b[1], a[2] - b[2]] : a.map((v, i) => v - b[i]),
+  scale: (a, k) => a.length === 3 ? [a[0] * k, a[1] * k, a[2] * k] : a.map(v => v * k),
+  dot: (a, b) => a.length === 3 ? a[0] * b[0] + a[1] * b[1] + a[2] * b[2] : a.reduce((s, v, i) => s + v * b[i], 0),
+  len: a => a.length === 3 ? Math.hypot(a[0], a[1], a[2]) : Math.hypot(...a),
   cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
-  norm: a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); },
+  norm: a => {
+    if (a.length === 3) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+    const l = Math.hypot(...a) || 1; return a.map(v => v / l);
+  },
 };
 // Two unit vectors perpendicular to unit `n` and to each other.
 export function basis(n) {
@@ -91,16 +97,40 @@ export function tube(THREE, points, {sides = 8, tile = 1} = {}) {
 // One indexed geometry from several. Every input must carry position; any other attribute is kept when all inputs have
 // it. The inputs are left as they are (dispose them if they were ever drawn).
 export function mergeGeometries(THREE, geometries) {
-  const names = Object.keys(geometries[0].attributes).filter(n => geometries.every(g => g.getAttribute(n)));
-  const out = Object.fromEntries(names.map(n => [n, []])), index = [];
-  let base = 0;
+  const first = geometries[0];
+  const names = Object.keys(first.attributes).filter(n => geometries.every(g => g.getAttribute(n)));
+  let totalVerts = 0, totalIdx = 0;
   for (const g of geometries) {
-    for (const n of names) for (const v of g.getAttribute(n).array) out[n].push(v);
     const count = g.getAttribute('position').count;
-    if (g.index) for (const i of g.index.array) index.push(i + base); else for (let i = 0; i < count; i++) index.push(i + base);
+    totalVerts += count;
+    totalIdx += g.index ? g.index.count : count;
+  }
+  const merged = new THREE.BufferGeometry();
+  for (const n of names) {
+    const itemSize = first.getAttribute(n).itemSize;
+    const arr = new Float32Array(totalVerts * itemSize);
+    let off = 0;
+    for (const g of geometries) {
+      const a = g.getAttribute(n).array;
+      arr.set(a, off);
+      off += a.length;
+    }
+    merged.setAttribute(n, new THREE.BufferAttribute(arr, itemSize));
+  }
+  const index = totalVerts > 65535 ? new Uint32Array(totalIdx) : new Uint16Array(totalIdx);
+  let base = 0, iOff = 0;
+  for (const g of geometries) {
+    const count = g.getAttribute('position').count;
+    if (g.index) {
+      const src = g.index.array;
+      for (let k = 0; k < src.length; k++) index[iOff++] = src[k] + base;
+    } else {
+      for (let k = 0; k < count; k++) index[iOff++] = k + base;
+    }
     base += count;
   }
-  return geometryFrom(THREE, Object.fromEntries(names.map(n => [n, [out[n], geometries[0].getAttribute(n).itemSize]])), index);
+  merged.setIndex(new THREE.BufferAttribute(index, 1));
+  return merged;
 }
 
 // Flat quads cut from cells of the card atlas, gathered into one geometry. Each card is fixed in the world: `centre`, half-axes

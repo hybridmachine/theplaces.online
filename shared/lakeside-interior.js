@@ -80,7 +80,7 @@ const FURNITURE = [
   hung('picture-5', 'picture', 'dining', 'a', 11, [9.9, 10.7], 1.5),
   setOn('jug-sideboard', 'jug', 'dining', 'sideboard'), setOn('plates-sideboard', 'plates', 'dining', 'sideboard'),
   ...many(2, 'candlestick-dining', 'candlestick', 'dining', 'dining-table'), setOn('bowl-dining', 'bowl', 'dining', 'dining-table'),
-  // The study: desk and chair under the front window, white floor cabinet with climbing ivy and moth orchids beside a bookshelf on the back wall, reading corner, rug and gable picture.
+  // The study: desk and chair under the front window, white floor cabinet with climbing ivy and moth orchids beside a bookshelf holding books, a globe, a microscope and a sextant on the back wall, reading corner, rug and gable picture.
   standing('study-rug', 'rug', 'study', [14.6, 2.3], .02, [3.0, 1.6]),
   standing('desk', 'desk', 'study', [13.8, .45], Math.PI),
   standing('chair-desk', 'chair', 'study', [13.8, 1.15], .04),
@@ -95,6 +95,9 @@ const FURNITURE = [
   setOn('study-ivy', 'potted-ivy', 'study', 'study-cabinet'),
   setOn('study-orchid-white', 'moth-orchid', 'study', 'study-cabinet'),
   setOn('study-orchid-purple', 'moth-orchid', 'study', 'study-cabinet'),
+  setOn('study-globe', 'globe', 'study', 'bookshelf-study-2'),
+  setOn('study-microscope', 'microscope', 'study', 'bookshelf-study-2'),
+  setOn('study-sextant', 'sextant', 'study', 'bookshelf-study-2'),
   // The closet passage: two wardrobes flanking the wall lamp, and a runner between the hall and bath doors.
   standing('wardrobe-passage-1', 'wardrobe', 'passage', [11.7, 4.375], Math.PI),
   standing('wardrobe-passage-2', 'wardrobe', 'passage', [13.3, 4.375], Math.PI),
