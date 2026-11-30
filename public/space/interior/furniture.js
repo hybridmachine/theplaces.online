@@ -41,6 +41,13 @@ export const SURFACES = Object.freeze({
 });
 const put = (out, surface, gs) => { const m = SURFACES[surface].mesh; (out[m] ??= []).push(...gs); };
 const DRESSER_COUNTER = .86, DRESSER_SHELVES = [1.24, 1.62];
+// Shelf top heights of `bookshelf` (0..4) and reserved shelf slots for instruments set on a bookcase.
+export const BOOKSHELF_SHELVES = Object.freeze([.1, .5, .9, 1.3, 1.7]);
+export const BOOKSHELF_SLOTS = Object.freeze({
+  globe:      Object.freeze({shelf: 4, x: -.65, halfW: .23, y: -.01, turn: -.35}),
+  sextant:    Object.freeze({shelf: 3, x:  .52, halfW: .22, y: -.02, turn: -.28}),
+  microscope: Object.freeze({shelf: 2, x: -.44, halfW: .20, y: -.02, turn:  .68}),
+});
 const RACK_RAILS = [[0, 1.18], [-.08, .96], [.08, .96], [-.14, .72], [.14, .72], [-.17, .48]];
 // How many jars/crocks/tins each pantry shelf carries; one edit adjusts the pantry's vertex budget.
 const PANTRY_JARS_PER_SHELF = 6;
@@ -182,19 +189,28 @@ export const RECIPES = {
   'side-table': table({colour: 'oak', leg: .02, inset: .05}),
   console: table({colour: 'darkOak', leg: .022, inset: .05, shelf: .18}),
   // A carcass open at the front with its insides darkened, an upright in the middle, five shelves (the lowest a plinth) and books.
-  bookshelf(kit, e, pal) {
+  // Any slotted set-on instruments (globe, microscope, sextant) on this bookcase clear their own pockets out of the book runs.
+  bookshelf(kit, e, pal, {interior} = {}) {
     const [hx, hy] = halves(e), h = KINDS[e.kind].height, at = kit.placed(e), wood = pal.oak(0, .07), T = .03;
     const shut = {tuck: ['under', 'back', 'left', 'right']};
     const carcass = [...kit.box(at, [-hx, hx], [-hy, hy], [0, h], wood, {hollow: T, tuck: ['inside', 'back'], seed: pal.seed}),
       ...kit.board(at, [-T / 2, T / 2], [-hy + .01, hy - T], [T, h - T], wood, {tuck: ['left', 'right', 'back']})];
-    const shelves = [.1, .5, .9, 1.3, 1.7], spines = -hy + .025;
+    const shelves = BOOKSHELF_SHELVES, spines = -hy + .025;
     const covers = [pal.rugRed(2, .12, .8), pal.ochre(3, .12, .85), pal.blue(4, .12, .8), pal.green(5, .12, .85), pal.linen(6, .06, .8), pal.darkOak(7, .1, 1.2)];
+    const cutouts = (interior?.furniture || [])
+      .filter(c => c && c.on === e.id && Object.hasOwn(BOOKSHELF_SLOTS, c.kind))
+      .map(c => BOOKSHELF_SLOTS[c.kind]);
     const cloth = [];
     shelves.forEach((z, k) => {
+      const holes = cutouts.filter(s => s.shelf === k).map(s => [s.x - s.halfW, s.x + s.halfW]).sort((a, b) => a[0] - b[0]);
       for (const [x0, x1] of [[-hx + T, -T / 2], [T / 2, hx - T]]) {
         carcass.push(...kit.board(at, [x0, x1], [-hy + .008, hy - T], [z - .03, z], wood, shut));
         const room = (shelves[k + 1] ?? h - T) - z - (k + 1 < shelves.length ? .03 : 0);
-        cloth.push(...kit.books(at, [x0, x1], spines, z, {height: Math.min(.3, room * .8), seed: pal.seed * 10 + k * 2 + (x0 < 0 ? 0 : 1), colours: covers}));
+        const spans = subtractSpans([x0, x1], holes);
+        spans.forEach(([xa, xb], si) => {
+          if (xb - xa < .08) return;
+          cloth.push(...kit.books(at, [xa, xb], spines, z, {height: Math.min(.3, room * .8), seed: pal.seed * 10 + k * 2 + (x0 < 0 ? 0 : 1) + si * 37, colours: covers}));
+        });
       }
     });
     return {wood: carcass, cloth};
@@ -2014,7 +2030,410 @@ export const RECIPES = {
     }, {tile: .30}));
     return out;
   },
+  // A tabletop terrestrial globe of the Earth on a turned walnut pedestal with a 23.5°-tilted brass half-meridian arc.
+  // Sits in its reserved shelf pocket when placed on a bookshelf (or on top of any other parent).
+  globe(kit, e, pal) {
+    const at = shelfSlotFrame(kit, e, 'globe'), out = {};
+    const walnut = pal.walnut(0, .06, 1.05);
+    const brass = pal.surface('brass', 1, .04, 1.08);
+    const brassDark = pal.surface('brass', 2, .04, .78);
+    const R = .100, Rm = .112, cz = .194, tilt = 23.5 * Math.PI / 180;
+    const ct = Math.cos(tilt), st = Math.sin(tilt);
+    const rotTilt = ([x, y, z]) => [x * ct + z * st, y, cz - x * st + z * ct];
+
+    // 1. Turned walnut wood pedestal base with stepped ogee foot and tapered column (z = 0..0.072)
+    put(out, 'wood', kit.turned(at, [0, 0], [
+      [0, 0], [.066, 0], [.066, 0], [.066, .011], [.054, .020],
+      [.028, .030], [.016, .048], [.024, .064], [.022, .072], [0, .072],
+    ], walnut, {segments: 10, swapUv: true}));
+
+    // 2. Gleaming brass meridian cradle collar, tilted 23.5° half-meridian C-arc, polar axis pins, and north pole finial
+    put(out, 'brass', kit.soup(at, ({tube}) => {
+      // Half-meridian ring sweeping from south pole (-π/2) through bottom pedestal clasp around +x to north pole (+π/2)
+      const arcPts = [], steps = 14;
+      for (let i = 0; i <= steps; i++) {
+        const a = -Math.PI / 2 + Math.PI * (i / steps);
+        arcPts.push(rotTilt([Rm * Math.cos(a), 0, Rm * Math.sin(a)]));
+      }
+      tube(arcPts, .0055, brass, {sides: 5, capStart: true, capEnd: true});
+      // Polar axis pins piercing from the meridian ends into Earth's south and north poles + small brass finial at north pole
+      tube([rotTilt([0, 0, -Rm - .003]), rotTilt([0, 0, -R + .004])], [.0035, .0030], brassDark, {sides: 5, capStart: true, capEnd: false});
+      tube([rotTilt([0, 0, R - .004]), rotTilt([0, 0, Rm + .009])], [.0030, .0042], brass, {sides: 5, capStart: false, capEnd: true});
+      // Meridian pedestal collar & clasp supporting the lowest arc point at [0, 0, cz - Rm]
+      tube([[0, 0, .070], [0, 0, .077], [0, 0, cz - Rm + .002]], [.021, .014, .007], brassDark, {sides: 8, capStart: false, capEnd: true});
+    }, {tile: .25}));
+
+    // 3. Glossy satin lacquered Earth sphere (porcelain bucket) with recognizable continents, oceans, and polar ice caps
+    const earthPalette = {
+      ice:       pal.colour([.86, .88, .90], 4, .016),
+      ocean:     pal.colour([.10, .28, .54], 5, .016),
+      coast:     pal.colour([.17, .39, .62], 6, .016),
+      greenland: pal.colour([.76, .80, .79], 7, .016),
+      arid:      pal.colour([.66, .56, .35], 8, .016),
+      tundra:    pal.colour([.46, .54, .40], 9, .016),
+      tropics:   pal.colour([.19, .43, .19], 10, .016),
+      temperate: pal.colour([.28, .49, .24], 11, .016),
+    };
+    put(out, 'china', kit.soup(at, ({poly}) => {
+      const nLon = 28, nLat = 14;
+      const pts = [], uvs = [], cols = [];
+      const pushEarth = (lat, lon) => {
+        const cl = Math.cos(lat), sl = Math.sin(lat);
+        const p = rotTilt([R * cl * Math.cos(lon), R * cl * Math.sin(lon), R * sl]);
+        const latDeg = lat * 180 / Math.PI;
+        let lonDeg = (lon * 180 / Math.PI + 70) % 360;
+        if (lonDeg > 180) lonDeg -= 360;
+        if (lonDeg < -180) lonDeg += 360;
+        pts.push(p);
+        uvs.push([lon / (2 * Math.PI), (lat + Math.PI / 2) / Math.PI]);
+        cols.push(earthPalette[earthBiome(latDeg, lonDeg)]);
+      };
+      pushEarth(-Math.PI / 2, 0);
+      for (let j = 1; j < nLat; j++) {
+        const lat = -Math.PI / 2 + Math.PI * (j / nLat);
+        for (let i = 0; i < nLon; i++) pushEarth(lat, (2 * Math.PI * i) / nLon);
+      }
+      const northIdx = pts.length;
+      pushEarth(Math.PI / 2, 0);
+
+      const ringIdx = (j, i) => 1 + (j - 1) * nLon + (i % nLon);
+      const tris = [];
+      for (let i = 0; i < nLon; i++) {
+        const inx = (i + 1) % nLon;
+        tris.push([0, ringIdx(1, inx), ringIdx(1, i)]);
+        tris.push([northIdx, ringIdx(nLat - 1, i), ringIdx(nLat - 1, inx)]);
+      }
+      for (let j = 1; j < nLat - 1; j++) {
+        for (let i = 0; i < nLon; i++) {
+          const inx = (i + 1) % nLon;
+          const a = ringIdx(j, i), b = ringIdx(j, inx), c = ringIdx(j + 1, inx), d = ringIdx(j + 1, i);
+          tris.push([a, b, c], [a, c, d]);
+        }
+      }
+      poly(pts, tris, cols, {uvs});
+    }, {tile: STONE_TILE}));
+    return out;
+  },
+  // An antique Victorian brass and japanned-iron compound microscope: horseshoe foot, substage gimbal mirror, black specimen stage
+  // with glass slide & clips, curved brass C-arm, tilted brass optical body tube, dual knurled focusing wheels, and triple-objective nosepiece.
+  microscope(kit, e, pal) {
+    const at = shelfSlotFrame(kit, e, 'microscope'), out = {};
+    const iron = pal.surface('iron', 0, .03, 1.0);
+    const ironMid = pal.surface('iron', 1, .03, 1.45);
+    const brass = pal.surface('brass', 2, .04, 1.02);
+    const brassBright = pal.surface('brass', 3, .04, 1.18);
+    const brassDark = pal.surface('brass', 4, .04, .76);
+    const glass = pal.colour([.76, .86, .92], 5, .015);
+    const mirrorCol = pal.colour([.88, .92, .95], 6, .012);
+    const stain = pal.colour([.64, .22, .32], 7, .02);
+
+    // Optical axis tilted back 11° from vertical so the eyepiece leans slightly toward +y and objectives aim cleanly at the stage slide
+    const tilt = .19, u = [0, Math.sin(tilt), Math.cos(tilt)], fwd = [0, -Math.cos(tilt), Math.sin(tilt)];
+    const P0 = [0, -.020, .165];
+    const along = (s, dFwd = 0, dx = 0) => [P0[0] + dx, P0[1] + u[1] * s + fwd[1] * dFwd, P0[2] + u[2] * s + fwd[2] * dFwd];
+
+    put(out, 'brass', kit.soup(at, ({poly, tube}) => {
+      // 1. Heavy japanned-iron horseshoe base (open U pointing toward -y)
+      const hsPts = [];
+      for (let i = 0; i <= 8; i++) {
+        const a = Math.PI * (i / 8);
+        hsPts.push([.044 * Math.cos(a), .010 + .044 * Math.sin(a), .010]);
+      }
+      tube([[.044, -.058, .010], ...hsPts, [-.044, -.058, .010]], .0105, iron, {sides: 5, capStart: true, capEnd: true});
+      soupBox(poly, [-.024, .024], [.018, .054], [0, .024], iron, {skip: ['under']});
+
+      // 2. Upright brass pillar and inclination pivot joint
+      tube([[0, .036, .020], [0, .036, .092]], [.011, .010], brass, {sides: 6, capStart: false, capEnd: true});
+      tube([[-.022, .036, .092], [.022, .036, .092]], [.011, .011], brassDark, {sides: 6, capStart: true, capEnd: true});
+
+      // 3. Substage mirror stem & curved brass gimbal yoke
+      tube([[0, .032, .062], [0, -.018, .050], [0, -.020, .058]], [.004, .0035, .0035], brassDark, {sides: 4, capStart: false, capEnd: true});
+      tube([[-.021, -.020, .068], [-.016, -.020, .052], [0, -.020, .048], [.016, -.020, .052], [.021, -.020, .068]], .0028, brass, {sides: 4, capStart: true, capEnd: true});
+      const mNorm = V.norm([0, -.70, .71]), mBack = V.add([0, -.020, .066], mNorm, -.003);
+      tube([mBack, [0, -.020, .066]], [.019, .020], brass, {sides: 8, capStart: true, capEnd: false});
+
+      // 4. Square black japanned specimen stage + brass spring slide clips + condenser collar underneath
+      soupBox(poly, [-.045, .045], [-.064, .024], [.114, .122], iron);
+      soupBox(poly, [-.018, .018], [.020, .042], [.110, .122], ironMid);
+      tube([[0, -.020, .098], [0, -.020, .114]], [.016, .018], ironMid, {sides: 6, capStart: true, capEnd: false});
+      for (const sx of [-1, 1]) {
+        tube([[sx * .034, .006, .124], [sx * .026, -.016, .127], [sx * .018, -.022, .126]], .0018, brassBright, {sides: 3, capStart: true, capEnd: true});
+      }
+
+      // 5. Graceful curved brass C-arm sweeping behind the stage up to the body tube carrier
+      const armPts = sampleSpline([
+        [0, .036, .092], [0, .058, .135], [0, .054, .186], [0, .024, .225], along(.064, -.020),
+      ], 2);
+      tube(armPts, armPts.map((_, i) => .0105 - .002 * (i / (armPts.length - 1))), brass, {sides: 5, capStart: false, capEnd: true});
+
+      // 6. Tilted optical brass body tube, rack housing, drawtube, and ocular eyepiece
+      tube([along(.008), along(.104)], [.017, .017], brassBright, {sides: 8, capStart: true, capEnd: true});
+      tube([along(.010), along(.017)], [.019, .019], brassDark, {sides: 8, capStart: true, capEnd: true});
+      tube([along(.097), along(.104)], [.019, .019], brassDark, {sides: 8, capStart: true, capEnd: true});
+      tube([along(.022, -.020), along(.094, -.020)], [.006, .006], brassDark, {sides: 4, capStart: true, capEnd: true});
+      tube([along(.104), along(.132)], [.0125, .0125], brass, {sides: 8, capStart: false, capEnd: true});
+      tube([along(.132), along(.144)], [.0145, .0175], iron, {sides: 8, capStart: true, capEnd: true});
+      tube([along(.144), along(.148)], [.0180, .0175], brassBright, {sides: 8, capStart: false, capEnd: true});
+
+      // 7. Prominent dual knurled brass coarse-focus wheels + smaller fine-focus wheels
+      const cf = along(.060, -.025);
+      tube([[cf[0] - .036, cf[1], cf[2]], [cf[0] + .036, cf[1], cf[2]]], .005, brassDark, {sides: 5, capStart: false, capEnd: false});
+      for (const sx of [-1, 1]) {
+        tube([[cf[0] + sx * .030, cf[1], cf[2]], [cf[0] + sx * .040, cf[1], cf[2]]], [.0175, .0175], brassBright, {sides: 8, capStart: true, capEnd: true});
+      }
+      const ff = [0, .048, .195];
+      tube([[ff[0] - .022, ff[1], ff[2]], [ff[0] + .022, ff[1], ff[2]]], .0035, brassDark, {sides: 4, capStart: false, capEnd: false});
+      for (const sx of [-1, 1]) {
+        tube([[ff[0] + sx * .018, ff[1], ff[2]], [ff[0] + sx * .025, ff[1], ff[2]]], [.010, .010], brass, {sides: 6, capStart: true, capEnd: true});
+      }
+
+      // 8. Revolving nosepiece turret + 3 brass objective lenses
+      tube([along(-.006), along(.008)], [.021, .022], ironMid, {sides: 8, capStart: true, capEnd: true});
+      tube([along(-.006), along(-.028), along(-.035)], [.0068, .0060, .0042], brassBright, {sides: 6, capStart: false, capEnd: true});
+      for (const [dx, dy, len] of [[-.012, -.010, .024], [.012, -.010, .019]]) {
+        const base = along(-.005, 0, dx);
+        const dir = V.norm([dx * 1.4, dy * 1.4 - u[1], -u[2]]);
+        tube([base, V.add(base, dir, len)], [.0062, .0045], brass, {sides: 5, capStart: false, capEnd: true});
+      }
+    }, {tile: .25}));
+
+    // 9. Glass components on porcelain bucket: silvered substage mirror face, glass specimen slide with stained specimen, and ocular lens
+    put(out, 'china', kit.soup(at, ({poly, tube}) => {
+      const mNorm = V.norm([0, -.70, .71]);
+      tube([[0, -.020, .066], V.add([0, -.020, .066], mNorm, .0025)], [.0175, .0175], mirrorCol, {sides: 8, capStart: false, capEnd: true});
+      soupBox(poly, [-.030, .030], [-.031, -.009], [.122, .1248], glass, {skip: ['under']});
+      soupBox(poly, [-.006, .006], [-.025, -.015], [.1248, .1258], stain, {skip: ['under']});
+      tube([along(.147), along(.1495)], [.012, .011], glass, {sides: 6, capStart: false, capEnd: true});
+    }, {tile: STONE_TILE}));
+    return out;
+  },
+  // A navigational brass sextant displayed upright on a compact walnut easel cradle: 60° brass lattice A-frame, curved graduated
+  // arc limb with inlaid silvered scale, pivoting index arm with vernier clamp & micrometer drum, index & horizon mirrors,
+  // colored ruby/emerald sun-filter shades, brass sighting telescope, and rear turned walnut handle.
+  sextant(kit, e, pal) {
+    const baseAt = shelfSlotFrame(kit, e, 'sextant'), out = {};
+    const walnut = pal.walnut(0, .06, 1.05);
+    const walnutDark = pal.walnut(1, .05, .82);
+    const brass = pal.surface('brass', 2, .04, 1.04);
+    const brassBright = pal.surface('brass', 3, .04, 1.20);
+    const brassDark = pal.surface('brass', 4, .04, .76);
+    const scaleSilver = pal.colour([.92, .90, .84], 5, .014);
+    const mirrorCol = pal.colour([.86, .91, .95], 6, .012);
+    const rubyCol = pal.colour([.68, .11, .11], 7, .02);
+    const emeraldCol = pal.colour([.11, .52, .20], 8, .02);
+
+    // 1. Compact walnut display cradle plinth resting on the shelf (z = 0..0.048)
+    put(out, 'wood', kit.soup(baseAt, ({poly}) => {
+      soupBox(poly, [-.074, .074], [-.040, .040], [0, .016], walnut, {skip: ['under']});
+      soupBox(poly, [-.066, .066], [-.033, .033], [.016, .022], walnutDark, {skip: ['under']});
+      for (const sx of [-1, 1]) {
+        soupBox(poly, [sx * .054 - .009, sx * .054 + .009], [-.022, .018], [.022, .048], walnut, {skip: ['under']});
+        soupBox(poly, [sx * .054 - .009, sx * .054 + .009], [-.026, -.016], [.040, .055], walnutDark, {skip: ['under']});
+      }
+    }, {tile: .35}));
+
+    // Tilted sextant plane (leans gently back 11° so the ornate brass face looks slightly upward into the room)
+    const sexAt = kit.moved(baseAt, [0, -.004, .038], {tilt: -.19});
+    const apexZ = .192, R = .190, Rin = .172, halfAng = 35 * Math.PI / 180;
+    const arcPt = (r, a, y = 0) => [r * Math.sin(a), y, apexZ - r * Math.cos(a)];
+    const idxAng = 16 * Math.PI / 180;
+
+    // 2. Rear turned walnut handle mounted behind the brass frame
+    put(out, 'wood', kit.soup(sexAt, ({tube}) => {
+      tube([[0, .034, .068], [0, .038, .102], [0, .034, .136]], [.009, .012, .009], walnutDark, {sides: 6, capStart: true, capEnd: true});
+    }, {tile: .3}));
+
+    // 3. Brass lattice A-frame, curved graduated limb, index arm, vernier clamp, mirror housings, and sighting telescope
+    put(out, 'brass', kit.soup(sexAt, ({poly, tube}) => {
+      // Curved 60° brass arc limb (sweeping ±35° around bottom of sector, shared-vertex strip)
+      const nArc = 12, outer = [], inner = [];
+      for (let i = 0; i <= nArc; i++) {
+        const a = -halfAng + (2 * halfAng * i) / nArc;
+        outer.push(arcPt(R, a, 0));
+        inner.push(arcPt(Rin, a, 0));
+      }
+      soupArcBand(poly, inner, outer, -.0045, .0045, brass);
+
+      // Outer radial brass A-frame arms + concentric mid-arc brace + interior triangular lattice struts
+      const apex = [0, 0, apexZ];
+      for (const sgn of [-1, 1]) {
+        tube([apex, arcPt(R - .004, sgn * halfAng)], [.0055, .0055], brass, {sides: 5, capStart: true, capEnd: true});
+      }
+      const midBrace = [];
+      for (let i = 0; i <= 10; i++) midBrace.push(arcPt(.116, -halfAng + (2 * halfAng * i) / 10));
+      tube(midBrace, .0042, brass, {sides: 5, capStart: false, capEnd: false});
+      for (const sgn of [-1, 1]) {
+        const aIn = sgn * 13 * Math.PI / 180;
+        tube([apex, arcPt(.116, aIn)], .0038, brassDark, {sides: 4, capStart: false, capEnd: false});
+        tube([arcPt(.116, aIn), arcPt(Rin + .004, sgn * 24 * Math.PI / 180)], .0036, brassDark, {sides: 4, capStart: false, capEnd: false});
+        tube([arcPt(.116, aIn), arcPt(Rin + .004, 0)], .0036, brassDark, {sides: 4, capStart: false, capEnd: false});
+      }
+      for (const hz of [.074, .130]) tube([[0, .004, hz], [0, .034, hz]], .0035, brassDark, {sides: 4, capStart: false, capEnd: false});
+
+      // Central apex brass pivot hub
+      tube([[0, -.011, apexZ], [0, .009, apexZ]], [.018, .018], brassBright, {sides: 8, capStart: true, capEnd: true});
+
+      // Pivoting brass index arm sweeping down across the graduated limb at +16° + vernier clamp shoe & micrometer drum
+      const idxDir = [Math.sin(idxAng), 0, -Math.cos(idxAng)];
+      const idxPerp = [Math.cos(idxAng), 0, Math.sin(idxAng)];
+      tube([[0, -.009, apexZ], arcPt(R + .012, idxAng, -.009)], [.0085, .0065], brassBright, {sides: 5, capStart: false, capEnd: true});
+      const clampCenter = arcPt(R + .006, idxAng, -.008);
+      const cL = V.add(clampCenter, idxPerp, -.016), cR = V.add(clampCenter, idxPerp, .016);
+      tube([cL, cR], [.007, .007], brassDark, {sides: 5, capStart: true, capEnd: true});
+      tube([cR, V.add(cR, idxPerp, .014)], [.0055, .0055], brassBright, {sides: 6, capStart: false, capEnd: true});
+      tube([clampCenter, V.add(clampCenter, idxDir, .016)], [.0035, .003], brass, {sides: 4, capStart: false, capEnd: true});
+
+      // Index & horizon mirror brass housings
+      soupBox(poly, [-.015, .015], [-.027, -.011], [apexZ - .011, apexZ + .013], brassDark);
+      const hm = arcPt(.092, -halfAng, -.016);
+      soupBox(poly, [hm[0] - .011, hm[0] + .011], [-.025, -.005], [hm[2] - .011, hm[2] + .011], brassDark);
+
+      // Brass rims for the 3 colored sun-filter shade discs between index & horizon mirrors
+      for (const [k, t] of [[0, .36], [1, .50], [2, .64]]) {
+        const sp = [hm[0] * t - .004, -.016, apexZ + (hm[2] - apexZ) * t];
+        tube([[sp[0] - .004, sp[1], sp[2]], [sp[0] + .004, sp[1], sp[2]]], .0085, k % 2 ? brass : brassDark, {sides: 6, capStart: true, capEnd: true});
+        tube([[sp[0], -.004, sp[2]], [sp[0], sp[1], sp[2]]], .002, brassDark, {sides: 3, capStart: false, capEnd: false});
+      }
+
+      // Brass sighting telescope mounted in a collar on the right radial arm, aiming across toward the horizon mirror
+      const tc = arcPt(.094, halfAng, -.016);
+      const tAxis = V.norm(V.sub(hm, tc));
+      const eyeEnd = V.add(tc, tAxis, -.050), objEnd = V.add(tc, tAxis, .054);
+      tube([[tc[0], -.004, tc[2]], tc], .0045, brassDark, {sides: 5, capStart: false, capEnd: false});
+      tube([V.add(tc, tAxis, -.006), V.add(tc, tAxis, .006)], .014, brassDark, {sides: 8, capStart: true, capEnd: true});
+      tube([eyeEnd, V.add(tc, tAxis, -.026), objEnd], [.0075, .0105, .0125], brassBright, {sides: 8, capStart: true, capEnd: true});
+      tube([objEnd, V.add(objEnd, tAxis, .008)], [.0125, .0140], brassDark, {sides: 8, capStart: false, capEnd: true});
+    }, {tile: .25}));
+
+    // 4. Porcelain/glass accents: inlaid silvered degree scale arc (front face only), reflective index & horizon mirrors, ruby/emerald sun-filter discs, and telescope lens
+    put(out, 'china', kit.soup(sexAt, ({poly, tube}) => {
+      const nArc = 12, sOuter = [], sInner = [];
+      for (let i = 0; i <= nArc; i++) {
+        const a = -(33 * Math.PI / 180) + (66 * Math.PI / 180) * (i / nArc);
+        sOuter.push(arcPt(R - .003, a, 0));
+        sInner.push(arcPt(Rin + .004, a, 0));
+      }
+      soupArcBand(poly, sInner, sOuter, -.0062, -.0045, scaleSilver, {frontOnly: true});
+
+      soupBox(poly, [-.012, .012], [-.0285, -.0265], [apexZ - .008, apexZ + .010], mirrorCol, {skip: ['back']});
+      const hm = arcPt(.092, -halfAng, -.016);
+      soupBox(poly, [hm[0] - .008, hm[0] + .008], [-.0262, -.0245], [hm[2] - .008, hm[2] + .008], mirrorCol, {skip: ['back']});
+
+      for (const [, t, col] of [[0, .36, rubyCol], [1, .50, emeraldCol], [2, .64, rubyCol]]) {
+        const sp = [hm[0] * t - .004, -.016, apexZ + (hm[2] - apexZ) * t];
+        tube([[sp[0] - .005, sp[1], sp[2]], [sp[0] + .005, sp[1], sp[2]]], .0068, col, {sides: 6, capStart: true, capEnd: true});
+      }
+      const tc = arcPt(.094, halfAng, -.016);
+      const tAxis = V.norm(V.sub(hm, tc));
+      const lens = V.add(tc, tAxis, .060);
+      tube([lens, V.add(lens, tAxis, .003)], [.0105, .0105], mirrorCol, {sides: 6, capStart: false, capEnd: true});
+    }, {tile: STONE_TILE}));
+    return out;
+  },
 };
+
+// Subtracts sorted cutout intervals `holes` ([lo, hi]) from [x0, x1], returning remaining non-empty spans.
+function subtractSpans([x0, x1], holes) {
+  let spans = [[x0, x1]];
+  for (const [lo, hi] of holes) {
+    const next = [];
+    for (const [a, b] of spans) {
+      if (hi <= a || lo >= b) { next.push([a, b]); continue; }
+      if (lo > a) next.push([a, lo]);
+      if (hi < b) next.push([hi, b]);
+    }
+    spans = next;
+  }
+  return spans;
+}
+
+// Local frame for a slotted shelf instrument: drops to its shelf when set on a bookshelf, else rests on its parent's top.
+function shelfSlotFrame(kit, e, kind) {
+  const base = kit.placed(e);
+  if (e.parent?.kind !== 'bookshelf') return base;
+  const slot = BOOKSHELF_SLOTS[kind];
+  return kit.moved(base, [slot.x, slot.y, BOOKSHELF_SHELVES[slot.shelf] - KINDS.bookshelf.height], {turn: slot.turn});
+}
+
+// Axis-aligned box built inside a `kit.soup` callback with guaranteed outward normals.
+function soupBox(poly, [x0, x1], [y0, y1], [z0, z1], col, {skip = []} = {}) {
+  const c = Array.from({length: 8}, (_, k) => [k & 1 ? x1 : x0, k & 2 ? y1 : y0, k & 4 ? z1 : z0]);
+  const faces = [
+    ['under', [0, 2, 3, 1], [0, 0, -1]], ['top', [4, 5, 7, 6], [0, 0, 1]],
+    ['front', [0, 1, 5, 4], [0, -1, 0]], ['back', [2, 6, 7, 3], [0, 1, 0]],
+    ['left', [0, 4, 6, 2], [-1, 0, 0]], ['right', [1, 3, 7, 5], [1, 0, 0]],
+  ];
+  for (const [name, idx, nHint] of faces) {
+    if (skip.includes(name)) continue;
+    poly(idx.map(k => c[k]), [[0, 1, 2], [0, 2, 3]], col, {nHint});
+  }
+}
+
+// Extruded curved band between `inner` and `outer` polylines in the x-z plane across y ∈ [y0, y1], sharing vertices along each strip.
+function soupArcBand(poly, inner, outer, y0, y1, col, {frontOnly = false} = {}) {
+  const n = inner.length, stripTris = [];
+  for (let i = 0; i < n - 1; i++) {
+    const a = 2 * i, b = a + 1, c = a + 3, d = a + 2;
+    stripTris.push([a, b, c], [a, c, d]);
+  }
+  const frontPts = [], backPts = [], outPts = [], inPts = [];
+  for (let i = 0; i < n; i++) {
+    frontPts.push([inner[i][0], y0, inner[i][2]], [outer[i][0], y0, outer[i][2]]);
+    if (!frontOnly) {
+      backPts.push([outer[i][0], y1, outer[i][2]], [inner[i][0], y1, inner[i][2]]);
+      outPts.push([outer[i][0], y0, outer[i][2]], [outer[i][0], y1, outer[i][2]]);
+      inPts.push([inner[i][0], y1, inner[i][2]], [inner[i][0], y0, inner[i][2]]);
+    }
+  }
+  poly(frontPts, stripTris, col, {nHint: [0, -1, 0]});
+  if (frontOnly) return;
+  poly(backPts, stripTris, col, {nHint: [0, 1, 0]});
+  poly(outPts, stripTris, col, {nHint: [0, 0, -1]});
+  poly(inPts, stripTris, col, {nHint: [0, 0, 1]});
+  for (const [k, dir] of [[0, [-1, 0, 0]], [n - 1, [1, 0, 0]]]) {
+    const ik = inner[k], ok = outer[k];
+    poly([[ik[0], y0, ik[2]], [ok[0], y0, ok[2]], [ok[0], y1, ok[2]], [ik[0], y1, ik[2]]], [[0, 1, 2], [0, 2, 3]], col, {nHint: dir});
+  }
+}
+
+// Analytical Earth biome key for a vintage terrestrial globe: deep cerulean oceans, shallow coastal shelves,
+// lush green temperate/tropical landmasses, warm parchment-ochre deserts, and pale polar ice caps.
+const EARTH_LOBES = [
+  // North America & Greenland
+  [58, -106, 14, 34], [40, -98, 12, 24], [64, -150, 7, 16], [21, -100, 9, 9], [13, -86, 5, 8], [72, -42, 9, 16],
+  // South America
+  [-5, -62, 14, 18], [-12, -46, 10, 12], [-28, -64, 16, 9], [-46, -70, 10, 5],
+  // Europe
+  [49, 12, 10, 17], [40, -4, 5, 6], [54, -3, 4.5, 4.5], [63, 17, 8, 9],
+  // Africa & Madagascar
+  [22, 12, 13, 24], [6, 38, 10, 11], [-8, 24, 18, 13], [-26, 24, 10, 9], [-19, 47, 6, 3],
+  // Asia & Japan
+  [56, 76, 16, 56], [62, 135, 11, 28], [26, 46, 9, 12], [21, 79, 10, 9], [35, 108, 13, 18], [15, 102, 8, 8], [0, 114, 6, 14], [37, 139, 6, 4],
+  // Australia & New Zealand
+  [-25, 134, 11, 18], [-42, 173, 5, 3],
+];
+function earthBiome(lat, lon) {
+  if (lat > 76 || lat < -68) return 'ice';
+  let best = 99;
+  for (let i = 0; i < EARTH_LOBES.length; i++) {
+    const [cLat, cLon, rLat, rLon] = EARTH_LOBES[i];
+    const u = (lat - cLat) / rLat;
+    let dl = lon - cLon;
+    if (dl > 180) dl -= 360; else if (dl < -180) dl += 360;
+    const v = dl / rLon, d = u * u + v * v;
+    if (d < best) best = d;
+  }
+  if (best > 1.28) return 'ocean';
+  if (best > 1.0) return 'coast';
+  if (lat > 63 && lon > -60 && lon < -20) return 'greenland';
+  const arid = (lat > 14 && lat < 33 && lon > -16 && lon < 58)
+    || (lat > 32 && lat < 46 && lon > 52 && lon < 96)
+    || (lat > -31 && lat < -17 && lon > 118 && lon < 144)
+    || (lat > 26 && lat < 39 && lon > -117 && lon < -101);
+  if (arid) return 'arid';
+  if (lat > 60) return 'tundra';
+  return Math.abs(lat) < 20 ? 'tropics' : 'temperate';
+}
 
 // Smooth Catmull-Rom interpolation through local 3D control points for organic climbing vines and arching orchid spikes.
 function sampleSpline(ctrl, subs = 4) {

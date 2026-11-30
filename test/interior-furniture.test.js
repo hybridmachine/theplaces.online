@@ -7,7 +7,7 @@ import {MANTEL} from '../public/space/interior/fireplace.js';
 import {canStep, ceilingHeight, floorArea, onStair} from '../shared/interior.js';
 import {buildInterior} from '../public/space/interior/index.js';
 import {TUCK, createKit} from '../public/space/interior/furniture-kit.js';
-import {buildFurniture, RECIPES, GROUND, SHADE_PALE, SHADE_WARM, SURFACES, COLOURS} from '../public/space/interior/furniture.js';
+import {buildFurniture, RECIPES, GROUND, SHADE_PALE, SHADE_WARM, SURFACES, COLOURS, BOOKSHELF_SHELVES, BOOKSHELF_SLOTS} from '../public/space/interior/furniture.js';
 import {sceneText} from '../public/scene-description.js';
 import {LAKESIDE_SPACE} from '../shared/lakeside-space.js';
 import {LAKESIDE_DRESSING} from '../shared/lakeside-dressing.js';
@@ -1801,7 +1801,125 @@ test('study white floor cabinet, climbing wall ivy, and white/light-purple moth 
   }
   assert.ok(broken.pieceBox('bookshelf-study-2') && broken.pieceBox('desk'), 'rest of study still builds');
   const desc = sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: 'study', furnished: true, skippedPieces: broken.skipped}).description;
-  assert.match(desc, /desk stands at the window and books line the back wall/i);
+  assert.match(desc, /desk stands at the window and bookshelves holding a globe, a microscope and a sextant stand along the back wall/i);
   assert.doesNotMatch(desc, /cabinet|ivy|orchid/i, `skipped cabinet/plants omitted from description: ${desc}`);
   broken.dispose();
+});
+
+test('study bookshelf globe, microscope, and sextant sit cleanly on distinct cleared shelves, carry light, and isolate failures', () => {
+  const [inside, warnings] = warned(() => { const res = build(); res.buildRest(); return res; });
+  assert.deepEqual(inside.skipped, []);
+  assert.equal(warnings.length, 0);
+  const studySet = inside.furniture.sets.find(s => s.rooms.includes('study'));
+  assert.ok(studySet && studySet.meshes <= 7, `study meshes stays at most 7 (got ${studySet?.meshes})`);
+
+  const shelfEntry = I.furniture.find(e => e.id === 'bookshelf-study-2');
+  const shelfBox = inside.pieceBox('bookshelf-study-2');
+  assert.ok(shelfEntry && shelfBox, 'bookshelf-study-2 is drawn');
+
+  // Verify each instrument sits squarely on its designated shelf, below the next shelf board, and inside the bookcase depth & bay.
+  const ids = [['study-globe', 'globe'], ['study-sextant', 'sextant'], ['study-microscope', 'microscope']];
+  const shelfIndices = new Set();
+  for (const [id, kind] of ids) {
+    const slot = BOOKSHELF_SLOTS[kind];
+    const zShelf = BOOKSHELF_SHELVES[slot.shelf];
+    const box = inside.pieceBox(id);
+    assert.ok(box, `${id} is drawn`);
+    shelfIndices.add(slot.shelf);
+    assert.ok(Math.abs(box.z[0] - zShelf) <= .01, `${id} rests on shelf z=${zShelf} (got ${box.z[0].toFixed(4)})`);
+    assert.ok(box.z[1] < zShelf + .35, `${id} clears shelf above: ${box.z[1].toFixed(3)} < ${(zShelf + .35).toFixed(3)}`);
+    assert.ok(box.d[0] >= shelfBox.d[0] - .005 && box.d[1] <= shelfBox.d[1] + .005, `${id} depth ${box.d} inside shelf ${shelfBox.d}`);
+    const centerA = shelfEntry.at[0] + slot.x;
+    assert.ok(box.a[0] >= centerA - slot.halfW + .02 && box.a[1] <= centerA + slot.halfW - .02,
+      `${id} a=${box.a.map(v => v.toFixed(3))} sits cleanly inside cleared slot [${(centerA - slot.halfW).toFixed(3)}, ${(centerA + slot.halfW).toFixed(3)}]`);
+  }
+  assert.equal(shelfIndices.size, 3, 'globe, microscope, and sextant are scattered across 3 distinct shelves');
+
+  // Verify books on bookshelf-study-2 do not intrude into any cleared instrument slot, while flanking books still exist on those shelves.
+  const bookVerts = vertices(inside.scene, 'bookshelf-study-2', 'furniture-cloth');
+  assert.ok(bookVerts.length > 400, `study bookcase still holds plenty of books (${bookVerts.length})`);
+  for (const [id, kind] of ids) {
+    const slot = BOOKSHELF_SLOTS[kind], zShelf = BOOKSHELF_SHELVES[slot.shelf];
+    const loA = shelfEntry.at[0] + slot.x - slot.halfW + .005;
+    const hiA = shelfEntry.at[0] + slot.x + slot.halfW - .005;
+    const onShelf = bookVerts.filter(v => v.z >= zShelf - .005 && v.z <= zShelf + .34);
+    assert.ok(onShelf.some(v => v.a < loA) && onShelf.some(v => v.a > hiA), `${id} shelf has flanking books on both sides`);
+    const intruding = onShelf.filter(v => v.a > loA && v.a < hiA);
+    assert.equal(intruding.length, 0, `${id} cleared pocket has no overlapping books (found ${intruding.length})`);
+  }
+
+  // Verify living room bookcase is completely unaffected (still has books across its full bays).
+  const livingBooks = vertices(inside.scene, 'bookshelf', 'furniture-cloth');
+  assert.ok(livingBooks.length > 800, `living room bookcase untouched (${livingBooks.length})`);
+
+  // Verify material and color signatures:
+  // Globe: blue oceans, green/ochre continents, pale polar ice on porcelain; brass meridian on metal; walnut pedestal on wood.
+  const globePorc = vertices(inside.scene, 'study-globe', 'furniture-porcelain');
+  const oceanVerts = globePorc.filter(v => v.colour[2] > v.colour[0] + .20 && v.colour[2] > v.colour[1] + .08);
+  const landVerts = globePorc.filter(v => v.colour[1] > v.colour[2] + .06);
+  const iceVerts = globePorc.filter(v => v.colour[0] > .75 && v.colour[1] > .75 && v.colour[2] > .75);
+  assert.ok(oceanVerts.length >= 120, `globe has rich ocean vertices (${oceanVerts.length})`);
+  assert.ok(landVerts.length >= 80, `globe has continent vertices (${landVerts.length})`);
+  assert.ok(iceVerts.length >= 12, `globe has polar ice vertices (${iceVerts.length})`);
+  assert.ok(vertices(inside.scene, 'study-globe', 'furniture-metal').length >= 100, 'globe has brass meridian & pins');
+  assert.ok(vertices(inside.scene, 'study-globe', 'furniture-wood').length >= 100, 'globe has turned walnut base');
+
+  // Microscope: brass & dark iron on metal, glass mirror/slide/ocular on porcelain.
+  const micMetal = vertices(inside.scene, 'study-microscope', 'furniture-metal');
+  const micPorc = vertices(inside.scene, 'study-microscope', 'furniture-porcelain');
+  assert.ok(micMetal.length >= 300, `microscope brass/iron body (${micMetal.length})`);
+  assert.ok(micPorc.length >= 30, `microscope mirror, slide, and ocular lens (${micPorc.length})`);
+
+  // Sextant: walnut cradle & handle on wood, brass A-frame/arc/arm/telescope on metal, silver scale & filters on porcelain.
+  assert.ok(vertices(inside.scene, 'study-sextant', 'furniture-wood').length >= 60, 'sextant walnut cradle & handle');
+  assert.ok(vertices(inside.scene, 'study-sextant', 'furniture-metal').length >= 300, 'sextant brass frame, arc & optics');
+  assert.ok(vertices(inside.scene, 'study-sextant', 'furniture-porcelain').length >= 60, 'sextant silver scale, mirrors & shade filters');
+
+  // Every vertex of all 3 instruments carries valid non-zero study light weights.
+  const studyIdx = I.rooms.findIndex(r => r.id === 'study');
+  for (const [id] of ids) {
+    const vs = LIT_MESHES.flatMap(m => vertices(inside.scene, id, m));
+    assert.ok(vs.length > 200, `${id} has lit vertices`);
+    for (const v of vs) {
+      assert.ok(v.light && v.light[0] + v.light[1] + v.light[2] > 0, `${id} vertex lit`);
+      assert.equal(v.light[3], studyIdx, `${id} weighed in study`);
+    }
+  }
+  const studyVerts = studySet.vertices;
+  inside.dispose();
+
+  // Deterministic vertex count across two builds.
+  const second = build(); second.buildRest();
+  assert.equal(second.furniture.sets.find(s => s.rooms.includes('study')).vertices, studyVerts);
+  second.dispose();
+
+  // Failure isolation: a broken bookshelf recipe skips bookshelf-study-2 and all 3 instruments set on it, omitting them from sceneText.
+  const [brokenShelf, shelfWarns] = warned(() => {
+    const res = buildInterior(THREE, {interior: I, art: stubArt(), openings, recipes: {...RECIPES, bookshelf: () => { throw new Error('shelf collapsed'); }}});
+    res.buildRest();
+    return res;
+  });
+  assert.ok(shelfWarns.length >= 1);
+  for (const id of ['bookshelf-study-2', 'study-globe', 'study-microscope', 'study-sextant']) {
+    assert.ok(brokenShelf.skipped.includes(id), `${id} skipped with bookshelf`);
+    assert.equal(brokenShelf.pieceBox(id), null, `${id} not drawn`);
+  }
+  const shelfDesc = sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: 'study', furnished: true, skippedPieces: brokenShelf.skipped}).description;
+  assert.doesNotMatch(shelfDesc, /bookshel|globe|microscope|sextant/i, `skipped shelf/instruments omitted: ${shelfDesc}`);
+  brokenShelf.dispose();
+
+  // Individual failure isolation: a broken sextant skips only study-sextant while keeping bookshelf-study-2, globe, and microscope.
+  const [brokenSex, sexWarns] = warned(() => {
+    const res = buildInterior(THREE, {interior: I, art: stubArt(), openings, recipes: {...RECIPES, sextant: () => { throw new Error('arc cracked'); }}});
+    res.buildRest();
+    return res;
+  });
+  assert.equal(sexWarns.length, 1);
+  assert.deepEqual(brokenSex.skipped, ['study-sextant']);
+  assert.equal(brokenSex.pieceBox('study-sextant'), null);
+  assert.ok(brokenSex.pieceBox('bookshelf-study-2') && brokenSex.pieceBox('study-globe') && brokenSex.pieceBox('study-microscope'));
+  const sexDesc = sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: 'study', furnished: true, skippedPieces: brokenSex.skipped}).description;
+  assert.match(sexDesc, /bookshelves holding a globe and a microscope/i);
+  assert.doesNotMatch(sexDesc, /sextant/i);
+  brokenSex.dispose();
 });

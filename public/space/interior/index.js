@@ -171,11 +171,16 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   const within = (x, [lo, hi]) => lo + inset > hi - inset ? (lo + hi) / 2 : Math.min(hi - inset, Math.max(lo + inset, x));
   const into = r => r ? p => [within(p[0], r.a), within(p[1], r.d), p[2]] : p => p;
   const roomOf = id => I.rooms.find(r => r.id === id);
+  const roomIdx = new Map(I.rooms.map((r, i) => [r, i]));
   const weighed = (g, place, floorOf, weigh = field.weigh) => {
     const p = g.getAttribute('position'), n = g.getAttribute('normal'), out = new Float32Array(p.count * 4), spill = new Float32Array(p.count * 2);
+    const pt = [0, 0, 0], nm = [0, 0, 0];
     for (let i = 0; i < p.count; i++) {
-      const at = [p.getX(i), -p.getZ(i), p.getY(i)], w = weigh(floorOf(at[2]), place(at), [n.getX(i), -n.getZ(i), n.getY(i)]);
-      out.set([w.day, w.lamp, w.fire, w.room], i * 4); spill.set([w.spill, w.spillRoom], i * 2);
+      pt[0] = p.getX(i); pt[1] = -p.getZ(i); pt[2] = p.getY(i);
+      nm[0] = n.getX(i); nm[1] = -n.getZ(i); nm[2] = n.getY(i);
+      const w = weigh(floorOf(pt[2]), place(pt), nm), o4 = i * 4, o2 = i * 2;
+      out[o4] = w.day; out[o4 + 1] = w.lamp; out[o4 + 2] = w.fire; out[o4 + 3] = w.room;
+      spill[o2] = w.spill; spill[o2 + 1] = w.spillRoom;
     }
     g.setAttribute('light', new THREE.Float32BufferAttribute(out, 4)); g.setAttribute('spill', new THREE.Float32BufferAttribute(spill, 2));
     return g;
@@ -191,13 +196,17 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   // normal rounded to WEIGH_TURN, each worked out once: for the many small faces of the furniture, whose light varies over metres while
   // its vertices lie centimetres apart.
   const coarseWeigh = () => {
-    const known = new Map(), cell = x => Math.floor(x / WEIGH_GRID), turn = x => Math.round(x / WEIGH_TURN);
+    const known = new Map();
+    let lastR = null;
     return (floor, p, n) => {
-      const r = roomAt(I, floor, p), c = p.map(cell), q = n.map(turn);
+      const r = lastR && lastR.floor === floor && p[0] > lastR.a[0] && p[0] < lastR.a[1] && p[1] > lastR.d[0] && p[1] < lastR.d[1]
+        ? lastR : (lastR = roomAt(I, floor, p));
+      const c0 = Math.floor(p[0] / WEIGH_GRID), c1 = Math.floor(p[1] / WEIGH_GRID), c2 = Math.floor(p[2] / WEIGH_GRID);
+      const q0 = Math.round(n[0] / WEIGH_TURN), q1 = Math.round(n[1] / WEIGH_TURN), q2 = Math.round(n[2] / WEIGH_TURN);
       // (one number: the floor, the room, the cell (each index under 256 inside the cabin) and the facing (each −2 to 2, in nine slots))
-      const key = ((((((floor * 64 + I.rooms.indexOf(r) + 1) * 256 + c[0]) * 256 + c[1]) * 256 + c[2]) * 9 + q[0] + 4) * 9 + q[1] + 4) * 9 + q[2] + 4;
+      const key = ((((((floor * 64 + (r ? roomIdx.get(r) : -1) + 1) * 256 + c0) * 256 + c1) * 256 + c2) * 9 + q0 + 4) * 9 + q1 + 4) * 9 + q2 + 4;
       let w = known.get(key);
-      if (!w) { w = field.weigh(floor, into(r)(c.map(k => (k + .5) * WEIGH_GRID)), V.norm(q)); known.set(key, w); }
+      if (!w) { w = field.weigh(floor, into(r)([(c0 + .5) * WEIGH_GRID, (c1 + .5) * WEIGH_GRID, (c2 + .5) * WEIGH_GRID]), V.norm([q0, q1, q2])); known.set(key, w); }
       return w;
     };
   };
