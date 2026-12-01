@@ -492,10 +492,10 @@ try{
   await inside.evaluate(()=>{window.__veil=[];window.__veilTimer=setInterval(()=>window.__veil.push(+(window.__space.canvas.style.opacity||1)),20);});
   await hold(inside,['KeyW'],900);await inside.waitForTimeout(600);
   const entered=await indoorsState(inside),veil=await inside.evaluate(()=>{clearInterval(window.__veilTimer);return window.__veil;});
-  const indoorArt=await inside.evaluate(()=>({loaded:!!window.__space.interiorArt,slots:Object.keys(window.__space.interiorArt?.surfaces??{}).length}));
-  const expectedInteriorSlots=Object.keys(INTERIOR_ART.surfaces).length;
+  const indoorArt=await inside.evaluate(()=>({loaded:!!window.__space.interiorArt,slots:Object.keys(window.__space.interiorArt?.surfaces??{}).length,hasAtlas:!!window.__space.interiorArt?.surfaces?.['explorer-atlas']}));
+  const expectedInteriorSlots=Object.values(INTERIOR_ART.surfaces).filter(s=>!s.lazy).length;
   check('By default the door opens for a visitor at it; holding W fades out and in and sets them in the entry hall with realistic interior textures loaded',
-    openAngle>1&&entered.place==='cabin'&&entered.floor===0&&entered.room==='entry hall'&&Math.min(...veil)<.5&&entered.opacity==='1'&&yardMask===1&&indoorArt.loaded&&indoorArt.slots===expectedInteriorSlots,
+    openAngle>1&&entered.place==='cabin'&&entered.floor===0&&entered.room==='entry hall'&&Math.min(...veil)<.5&&entered.opacity==='1'&&yardMask===1&&indoorArt.loaded&&indoorArt.slots===expectedInteriorSlots&&!indoorArt.hasAtlas,
     {openAngle,entered,darkestOpacity:Math.min(...veil),samples:veil.length,yardMask,indoorArt,expectedInteriorSlots});
   await inside.screenshot(shotJpeg(`${interiorDirectory}/hall.jpg`));
 
@@ -1878,6 +1878,7 @@ try{
     place:window.__space.state.place,floor:window.__space.state.floor,room:window.__space.room,
     pending:[...window.__space.inside.pending],pending1:[...window.__space.inside.pendingFor(1)],
     furnished:window.__space.furnished,furnishedRooms:[...window.__space.inside.furnishedRooms],
+    atlasLoaded:!!window.__space.interiorArt?.surfaces?.['explorer-atlas'],
     sets:window.__space.inside.furniture.sets,
     upperMs:+window.__space.inside.furniture.sets.filter(s=>upper.includes(s.rooms[0])).reduce((t,s)=>t+s.ms,0).toFixed(1),
     description:document.querySelector('#scene-description')?.textContent||''}),UPPER_FIVE);
@@ -1888,7 +1889,7 @@ try{
   const upMeds=Object.fromEntries(UPPER_FIVE.map(r=>[r,+med3(queuedMs[r]).toFixed(1)]));
   const upSum=+UPPER_FIVE.reduce((t,r)=>t+upMeds[r],0).toFixed(1);
   const upSets=Object.fromEntries(UPPER_FIVE.map(r=>[r,sets71.find(s=>s.rooms.includes(r))]));
-  const upMeshesOk=UPPER_FIVE.every(r=>upSets[r]?.meshes>=1&&upSets[r]?.meshes<=(lampSets.has(r)?8:7));
+  const upMeshesOk=UPPER_FIVE.every(r=>upSets[r]?.meshes>=1&&upSets[r]?.meshes<=(lampSets.has(r)||r==='sky-room'?8:7));
   check(`Queued builds of landing, nook, bedroom-2, bedroom-3 and sky-room (median of three loads): each at most ${UPPER_EACH} ms, together at most ${UPPER_SUM} ms, all eight floor-0 queued rooms under ${ALL_EIGHT_LIMIT} ms; meshes within limits`,
     UPPER_FIVE.every(r=>queuedMs[r].length===3&&upMeds[r]<=UPPER_EACH)&&upSum<=UPPER_SUM&&allEightSum<ALL_EIGHT_LIMIT&&upMeshesOk,
     {rooms:Object.fromEntries(UPPER_FIVE.map(r=>[r,{median:upMeds[r],loads:queuedMs[r],meshes:upSets[r]?.meshes,vertices:upSets[r]?.vertices}])),
@@ -1918,7 +1919,7 @@ try{
     {spot:I.upperSpots.speed[0],day:{f4e:up0Day4e.costRatio,base4d:up0Day4d.costRatio,added:up0DayAdded},
       night:{f4e:up0Night4e.costRatio,base4d:up0Night4d.costRatio,added:up0NightAdded},calls:{f4e:calls4e.u0.calls,base4d:calls4d.u0.calls,added:up0CallsAdded,limit:UP0_CALLS_BUDGET}});
   console.log(`  speed at u0 (landing->nook, 4e vs 4d): day ${up0Day4e.costRatio}x (+${up0DayAdded}), night ${up0Night4e.costRatio}x (+${up0NightAdded}), calls +${up0CallsAdded} (${calls4e.u0.calls}/${calls4d.u0.calls})`);
-  const up1CallsAdded=callsAll8.u1.calls-calls4d.u1.calls,UP1_CALLS_BUDGET=7;
+  const up1CallsAdded=callsAll8.u1.calls-calls4d.u1.calls,UP1_CALLS_BUDGET=8;
   check(`Speed at upperSpots.speed[1] [${I.upperSpots.speed[1]}] (sky-room -> daybed & roof window), day and night: <= 1.1x yard, <= +${ADDED} over &furnish=4d, <= +${UP1_CALLS_BUDGET} draw calls`,
     up1DayAll.costRatio<=1.1&&up1DayAdded<=ADDED&&up1NightAll.costRatio<=1.1&&up1NightAdded<=ADDED&&up1CallsAdded<=UP1_CALLS_BUDGET,
     {spot:I.upperSpots.speed[1],day:{all:up1DayAll.costRatio,base4d:up1Day4d.costRatio,added:up1DayAdded},
@@ -2004,17 +2005,17 @@ try{
   const stageP=await visitor({width:1440,height:810},null,{reducedMotion:'reduce'});
   await stageP.goto(`${base}/?check&tier=full`);await ready(stageP);await studyLight(stageP,'day');
   await stageP.evaluate(()=>{const s=window.__space,draw=s.drawIndoors.bind(s);s.__firstEnter=null;
-    s.drawIndoors=o=>{if(!s.__firstEnter&&s.state.place==='cabin')s.__firstEnter={pending0:[...s.inside.pendingFor(0)],pending1:[...s.inside.pendingFor(1)],rooms:[...s.inside.furnishedRooms]};return draw(o);};});
+    s.drawIndoors=o=>{if(!s.__firstEnter&&s.state.place==='cabin')s.__firstEnter={pending0:[...s.inside.pendingFor(0)],pending1:[...s.inside.pendingFor(1)],rooms:[...s.inside.furnishedRooms],atlasLoaded:!!s.interiorArt?.surfaces?.['explorer-atlas']};return draw(o);};});
   await setPose(stageP,atDoor(.6));await hold(stageP,['KeyW'],900);await stageP.waitForTimeout(400);
   const stageEnter=await stageP.evaluate(()=>window.__space.__firstEnter);
   // Walk up the stair from stair foot to landing
   await setPose(stageP,{place:'cabin',floor:0,position:[10.3,1.0],yaw:0,pitch:0});await hold(stageP,['KeyW'],4500);await stageP.waitForTimeout(400);
-  const stageTop=await stageP.evaluate(()=>({floor:window.__space.state.floor,room:window.__space.room,pending1:[...window.__space.inside.pendingFor(1)],furnishedRooms:[...window.__space.inside.furnishedRooms]}));
+  const stageTop=await stageP.evaluate(()=>({floor:window.__space.state.floor,room:window.__space.room,pending1:[...window.__space.inside.pendingFor(1)],furnishedRooms:[...window.__space.inside.furnishedRooms],atlasLoaded:!!window.__space.interiorArt?.surfaces?.['explorer-atlas']}));
   const stageQuiet=!stageP.consoleErrors.length&&!stageP.own.length;await stageP.context().close();
   check('Two-stage build: reduced-motion entry flushes floor 0 (pending0 empty), climbing the stair finishes all five upstairs rooms before reaching landing, and starting indoors in sky-room builds floor 1 on frame 1 with its clause',
-    stageEnter&&stageEnter.pending0.length===0&&ALL_TEN.every(r=>stageEnter.rooms.includes(r))&&
-    stageTop.floor===1&&stageTop.pending1.length===0&&UPPER_FIVE.every(r=>stageTop.furnishedRooms.includes(r))&&
-    startedSky.place==='cabin'&&startedSky.floor===1&&startedSky.room==='sky room'&&startedSky.pending1.length===0&&startedSky.furnished===true&&
+    stageEnter&&stageEnter.pending0.length===0&&ALL_TEN.every(r=>stageEnter.rooms.includes(r))&&!stageEnter.atlasLoaded&&
+    stageTop.floor===1&&stageTop.pending1.length===0&&UPPER_FIVE.every(r=>stageTop.furnishedRooms.includes(r))&&stageTop.atlasLoaded===true&&
+    startedSky.place==='cabin'&&startedSky.floor===1&&startedSky.room==='sky room'&&startedSky.pending1.length===0&&startedSky.furnished===true&&startedSky.atlasLoaded===true&&
     UPPER_FIVE.every(r=>startedSky.furnishedRooms.includes(r))&&
     /A daybed and cushions lie under the roof window, a small telescope beside them\./.test(startedSky.description)&&stageQuiet&&startSkyQuiet,
     {enter:stageEnter,top:stageTop,startedSky,stageQuiet,startSkyQuiet});
@@ -2044,6 +2045,8 @@ try{
   // Captures of the five upstairs rooms (day, lit, details, stairwell sightline), then inside.fallBack() (check 125).
   const nookSlopeClosePose=aim(1,[8.9,9.6],[7.25,10.8,4.7]);
   const skyClosePose=aim(1,[5.4,8.3],[3.9,9.8,4.0]);
+  const skyNorthPose=aim(1,[3.6,10.0],[3.2,7.2,4.45]);
+  const skyButterflyPose=aim(1,[4.55,8.7],[4.62,7.1,4.55]);
   const bed2ChestPose=aim(1,[4.5,3.5],[2.2,6.65,3.9]);
   const bed3DeskPose=aim(1,[14.2,3.4],[11.4,3.0,3.8]);
   await studyLight(upVisitor,'day');await setFixture(upVisitor,null);
@@ -2057,6 +2060,8 @@ try{
     ['bedroom3-desk',bed3DeskPose],
     ['skyroom-day',skyShotPose],
     ['skyroom-close',skyClosePose],
+    ['skyroom-north',skyNorthPose],
+    ['skyroom-butterflies',skyButterflyPose],
     ['hall-up-stairwell',hallUpStairPose],
   ];
   for(const [name,pose] of upDayShots){await stand(upVisitor,pose,900);await furnishShot(upVisitor,name);}

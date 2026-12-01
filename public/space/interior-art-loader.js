@@ -1,21 +1,58 @@
 import {INTERIOR_ART, interiorArtFiles} from '../../shared/lakeside-interior-art.js';
 
-// Loads the cabin interior's realistic surface bundle as repeating sRGB three textures with mipmaps and anisotropy.
-// Rejects when any file fails to load, decodes to the wrong size, or the bundle exceeds `timeoutMs`; any textures made
-// before failure are disposed. Uses the browser's image decoder; three is passed in.
-export function loadInteriorArt(THREE, renderer, art = INTERIOR_ART, {timeoutMs = 10000} = {}) {
-  const files = interiorArtFiles(art), made = new Map(), images = [];
+function makeTexture(THREE, renderer, art, image, {slot}) {
   const anisotropy = Math.min(8, renderer?.capabilities?.getMaxAnisotropy?.() ?? 1);
+  const t = new THREE.Texture(image);
+  t.name = `interior-${slot}`; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = anisotropy;
+  const wrap = art.surfaces?.[slot]?.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+  t.wrapS = t.wrapT = wrap;
+  t.needsUpdate = true;
+  return t;
+}
+
+function surfaceUrl(art, file) {
+  const surface = art.surfaces?.[file.slot];
+  const tag = surface?.v ?? `${file.width}`;
+  return `${art.base}${file.file}?v=${tag}`;
+}
+
+// Loads a single interior texture slot on demand (e.g. lazy `explorer-atlas` when approaching the stairs or upstairs).
+export function loadInteriorSurface(THREE, renderer, slot, art = INTERIOR_ART, {timeoutMs = 10000} = {}) {
+  const file = interiorArtFiles(art).find(f => f.slot === slot);
+  if (!file) return Promise.reject(new Error(`Unknown interior art slot: ${slot}`));
+  let settled = false;
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.decoding = 'async';
+    const fail = error => {
+      if (settled) return;
+      settled = true; clearTimeout(timer);
+      image.onload = image.onerror = null; image.src = '';
+      reject(error);
+    };
+    const timer = setTimeout(() => fail(new Error(`${file.file} did not load within ${timeoutMs} ms`)), timeoutMs);
+    image.onload = () => {
+      if (settled) return;
+      if (image.naturalWidth !== file.width || image.naturalHeight !== file.height)
+        return fail(new Error(`${file.file} is ${image.naturalWidth} × ${image.naturalHeight}, expected ${file.width} × ${file.height}`));
+      settled = true; clearTimeout(timer);
+      resolve(makeTexture(THREE, renderer, art, image, file));
+    };
+    image.onerror = () => fail(new Error(`${file.file} could not be loaded`));
+    image.src = surfaceUrl(art, file);
+  });
+}
+
+// Loads the cabin interior's core realistic surface bundle as repeating sRGB three textures with mipmaps and anisotropy.
+// Slots marked `lazy: true` (such as the upstairs-only `explorer-atlas`) are skipped unless `includeLazy` is set so
+// ground-floor visitors avoid downloading or uploading their bytes/VRAM. Rejects when any file fails to load, decodes to
+// the wrong size, or the bundle exceeds `timeoutMs`; any textures made before failure are disposed.
+export function loadInteriorArt(THREE, renderer, art = INTERIOR_ART, {timeoutMs = 10000, includeLazy = false} = {}) {
+  const files = interiorArtFiles(art).filter(f => includeLazy || !art.surfaces?.[f.slot]?.lazy);
+  const made = new Map(), images = [];
   let settled = false;
   const disposeAll = () => { for (const t of made.values()) t.dispose(); made.clear(); };
-  const texture = (image, {slot}) => {
-    const t = new THREE.Texture(image);
-    t.name = `interior-${slot}`; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true;
-    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = anisotropy;
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.needsUpdate = true;
-    return t;
-  };
   return new Promise((resolve, reject) => {
     const fail = error => {
       if (settled) return;
@@ -33,14 +70,14 @@ export function loadInteriorArt(THREE, renderer, art = INTERIOR_ART, {timeoutMs 
         if (settled) return;
         if (image.naturalWidth !== file.width || image.naturalHeight !== file.height)
           return fail(new Error(`${file.file} is ${image.naturalWidth} × ${image.naturalHeight}, expected ${file.width} × ${file.height}`));
-        made.set(file.slot, texture(image, file));
+        made.set(file.slot, makeTexture(THREE, renderer, art, image, file));
         if (--left) return;
         settled = true; clearTimeout(timer);
-        const surfaces = Object.fromEntries(Object.keys(art.surfaces).map(k => [k, made.get(k)]));
+        const surfaces = Object.fromEntries(files.map(f => [f.slot, made.get(f.slot)]));
         resolve({surfaces, dispose: disposeAll});
       };
       image.onerror = () => fail(new Error(`${file.file} could not be loaded`));
-      image.src = art.base + file.file;
+      image.src = surfaceUrl(art, file);
     }
   });
 }

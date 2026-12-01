@@ -428,6 +428,42 @@ test('prefetchInteriorArt loads lazily, falls back cleanly on failure, and dispo
   assert.equal(failRes, null); assert.equal(view.interiorArtFailed, true); assert.equal(warnings.length, 1);
 });
 
+test('prefetchExplorerAtlas loads lazily, binds onto inside, falls back cleanly on failure, and disposes with the view', async t => {
+  const warnings = quietWarnings(t), {view, THREE} = await rig();
+  view.inside.buildRest(1);
+  let calls = 0, disposed = 0;
+  view.interiorArt = {surfaces: {wood: new THREE.Texture()}, dispose() {}};
+  view.interiorArtFailed = false;
+  view.explorerAtlas = null; view.explorerAtlasLoading = null; view.explorerAtlasFailed = false;
+  view.loadInteriorSurfaceFn = async (_THREE, _renderer, slot) => {
+    calls++;
+    assert.equal(slot, 'explorer-atlas');
+    const tex = new THREE.Texture();
+    const origDispose = tex.dispose.bind(tex);
+    tex.dispose = () => { disposed++; origDispose(); };
+    return tex;
+  };
+  const tex = await view.prefetchExplorerAtlas();
+  assert.equal(calls, 1);
+  assert.ok(tex && view.explorerAtlas === tex);
+  assert.equal(view.interiorArt.surfaces['explorer-atlas'], tex);
+  assert.equal(view.inside.scene.getObjectByName('furniture-sky-room').getObjectByName('furniture-atlas').material.map, tex);
+  await view.prefetchExplorerAtlas();
+  assert.equal(calls, 1, 'cached once loaded');
+  const prevRemove = globalThis.removeEventListener;
+  globalThis.removeEventListener = () => {};
+  t.after(() => { if (prevRemove === undefined) delete globalThis.removeEventListener; else globalThis.removeEventListener = prevRemove; });
+  view.releaseScene(null);
+  assert.equal(disposed, 1, 'disposed with releaseScene');
+  assert.equal(view.explorerAtlas, null);
+  // Failure warns once and leaves explorerAtlasFailed true so upstairs remains usable with flat parchment fallback.
+  const {view: failView} = await rig();
+  failView.interiorArtFailed = false;
+  failView.loadInteriorSurfaceFn = async () => { throw new Error('offline'); };
+  const failRes = await failView.prefetchExplorerAtlas();
+  assert.equal(failRes, null); assert.equal(failView.explorerAtlasFailed, true); assert.equal(warnings.length, 1);
+});
+
 test('a view set-up that throws leaves every pane flat, with one warning', async t => {
   const warnings = quietWarnings(t), {view, frame, yardDraws} = await rig({yard: {setCabinShown: undefined}});
   assert.doesNotThrow(() => frame(3));
@@ -1023,7 +1059,7 @@ test('started indoors in the sky room or landing builds floor 1 on frame 1 and e
   const snap = {world: {epoch: 0, nest: {stage: 'built'}}};
   for (const [spot, room, phrase] of [
     [I.upperSpots.landingSeat, 'landing', /cushioned seat stands against the front wall above the stair/],
-    [I.upperSpots.skyWindow, 'sky room', /daybed and cushions lie under the roof window, a small telescope beside them\. A ship in a bottle stands on a display pedestal across the room/],
+    [I.upperSpots.skyWindow, 'sky room', /daybed and cushions lie under the roof window, a small telescope beside them\. A ship in a bottle stands on a display pedestal across the room\. A storm-at-sea sailing ship painting, a world map, star charts, a ship's wheel, a framed butterfly specimen case, a floor globe, a chart table with a brass armillary sphere, a map chest with a specimen bell jar and an expedition trunk furnish the room/],
     [I.upperSpots.bed2, 'second bedroom', /single bed stands under the slope, a lamp beside it and a chest opposite/],
     [I.upperSpots.bed3, 'third bedroom', /single bed stands under the slope and a desk catches the roof light/],
     [I.upperSpots.nookChair, 'library nook', /Shelves climb to the roof slope around a reading chair and lamp/],

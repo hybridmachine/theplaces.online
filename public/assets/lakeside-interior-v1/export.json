@@ -144,6 +144,19 @@
       "source": "procedural",
       "bytes": 48028,
       "sha256": "7eac62b92d4e257d60ba7018998e1beb5005128511a2ba8c315128d6fbd2c35d"
+    },
+    {
+      "slot": "explorer-atlas",
+      "file": "explorer-atlas.webp",
+      "width": 2048,
+      "height": 2048,
+      "alpha": false,
+      "seed": 167,
+      "source": "procedural+plate",
+      "plate": "artwork/lakeside-interior-v1/plates/storm-ship.png",
+      "plateSha256": "911c9c1f742920ea5e52d32511a8d078ef5224ee8c1db04b97fc0b09a347dce9",
+      "bytes": 433654,
+      "sha256": "df08eda40b05fc97af59837323b913c4deaf11cddcfa739969fbe0eacc712454"
     }
   ]
 }

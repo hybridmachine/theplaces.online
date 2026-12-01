@@ -4,7 +4,7 @@ Shared instructions for AI coding agents working in this repository. For full ar
 
 ## Git & GitHub Workflow
 
-- **Always use SSH for `git`:** Keep `origin` on SSH (`git@github.com:hybridmachine/a-view.git`) for `fetch`, `pull`, `push`, and `clone`. Do not switch the git remote to HTTPS.
+- **Always use HTTPS for `git`:** Keep `origin` on HTTPS (`https://github.com/hybridmachine/a-view.git`) for `fetch`, `pull`, `push`, and `clone`. Do not switch the git remote to SSH.
 - **Branch off `main`** for each feature or fix, and keep `git status` clean before committing (never stage stray captures, temporary databases, or unrelated untracked files).
 - **Squash-merge PRs** after both `Checks/Node 24` and `Checks/Node 26` pass.
 

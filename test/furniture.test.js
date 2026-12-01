@@ -299,3 +299,37 @@ test('the pedestal and ship-in-a-bottle kinds have the right standings, sizes, h
   assert.equal(KINDS['ship-in-a-bottle'].height, .36);
   assert.equal(footprint({id: 'sb', kind: 'ship-in-a-bottle', room: 'sky-room', on: 'ped'}), null);
 });
+
+test('the sky room explorer observatory kinds have the right standings, sizes, heights and footprints', () => {
+  for (const [k, size, h] of [
+    ['chart-table', [1.56, .54], .78],
+    ['map-chest', [1.14, .48], .88],
+    ['map-rack', [.40, .40], 1.05],
+    ['floor-globe', [.56, .56], 1.12],
+    ['observation-stool', [.36, .36], .54],
+    ['explorer-trunk', [.96, .50], .54],
+  ]) {
+    assert.equal(KINDS[k].standing, 'solid', k);
+    assert.deepEqual(KINDS[k].size, size, k);
+    assert.equal(KINDS[k].height, h, k);
+    const f0 = footprint({id: k, kind: k, room: 'sky-room', at: [3, 9], turn: 0});
+    const f90 = footprint({id: k, kind: k, room: 'sky-room', at: [3, 9], turn: Math.PI / 2});
+    near(f0.a[1] - f0.a[0], size[0]); near(f0.d[1] - f0.d[0], size[1]);
+    near(f90.a[1] - f90.a[0], size[1]); near(f90.d[1] - f90.d[0], size[0]);
+  }
+  for (const [k, h] of [
+    ['armillary', .46], ['table-chart', .10], ['bell-jar', .42], ['astrolabe', .32], ['star-atlas', .10], ['expedition-gear', .38],
+  ]) {
+    assert.equal(KINDS[k].standing, 'set-on', k);
+    assert.equal(KINDS[k].height, h, k);
+    assert.equal(footprint({id: k, kind: k, room: 'sky-room', on: 'sky-chart-table'}), null, k);
+  }
+  for (const [k, h] of [
+    ['ships-wheel', .76], ['storm-painting', .96], ['ship-instruments', .42], ['chart-frame', .60],
+    ['framed-map', .94], ['butterfly-case', .54], ['expedition-plate', .46], ['compass-panel', .64],
+  ]) {
+    assert.equal(KINDS[k].standing, 'wall-hung', k);
+    assert.equal(KINDS[k].height, h, k);
+    assert.equal(footprint({id: k, kind: k, room: 'sky-room', wall: 'd', line: 7, along: [2, 3], z: 1.8}), null, k);
+  }
+});

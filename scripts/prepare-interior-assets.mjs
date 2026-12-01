@@ -56,8 +56,20 @@ try {
 
   for (const want of wanted) {
     const plate = hasPlate(want.slot);
+    const stormPlateRel = 'artwork/lakeside-interior-v1/plates/storm-ship.png';
+    const stormPlatePath = new URL('storm-ship.png', plates);
+    let stormBytes = null;
+    if (want.slot === 'explorer-atlas' && !plate) {
+      if (!existsSync(stormPlatePath)) {
+        failed = true;
+        console.error(`${want.slot}: missing required plate ${stormPlateRel}`);
+        continue;
+      }
+      stormBytes = await readFile(stormPlatePath);
+    }
+    const stormB64 = stormBytes ? stormBytes.toString('base64') : null;
     try {
-      const bytes = Buffer.from(await page.evaluate(async ({slot, width, height, plate: b64, quality}) => {
+      const bytes = Buffer.from(await page.evaluate(async ({slot, width, height, plate: b64, storm: stormData, quality}) => {
         let canvas;
         if (b64) {
           const image = new Image(); image.src = `data:image/png;base64,${b64}`; await image.decode();
@@ -66,21 +78,28 @@ try {
           }
           canvas = window.painter.normalizePlate(image, width, slot);
         } else {
-          canvas = await window.painter.paintSlot(slot);
+          let extra = null;
+          if (stormData) {
+            const stormImg = new Image(); stormImg.src = `data:image/png;base64,${stormData}`; await stormImg.decode();
+            extra = {stormShip: stormImg};
+          }
+          canvas = await window.painter.paintSlot(slot, extra);
         }
         if (canvas.width !== width || canvas.height !== height) throw new Error(`exported ${canvas.width}×${canvas.height}, want ${width}×${height}`);
         return [...await window.encode(canvas, 'image/webp', quality)];
-      }, {...want, plate: plate ? (await readFile(new URL(`${want.slot}.png`, plates))).toString('base64') : null, quality: INTERIOR_ART.quality}));
+      }, {...want, plate: plate ? (await readFile(new URL(`${want.slot}.png`, plates))).toString('base64') : null, storm: stormB64, quality: INTERIOR_ART.quality}));
       if (bytes.subarray(8, 12).toString('latin1') !== 'WEBP') throw new Error('the browser did not encode WebP');
       await writeFile(new URL(want.file, out), bytes);
+      const source = plate ? 'plate' : stormBytes ? 'procedural+plate' : 'procedural';
       entries.set(want.slot, {
         ...want,
         seed: plate ? null : SEEDS[want.slot] ?? 0,
-        source: plate ? 'plate' : 'procedural',
+        source,
+        ...(stormBytes ? {plate: stormPlateRel, plateSha256: createHash('sha256').update(stormBytes).digest('hex')} : {}),
         bytes: bytes.length,
         sha256: createHash('sha256').update(bytes).digest('hex'),
       });
-      console.log(`${want.slot}: ${plate ? 'plate' : 'procedural'}, ${bytes.length} bytes`);
+      console.log(`${want.slot}: ${source}, ${bytes.length} bytes`);
     } catch (e) {
       failed = true;
       console.error(`${want.slot}: ${e.message.split('\n')[0].replace(/^page\.evaluate: (Error: )?/, '')}`);

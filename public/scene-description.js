@@ -39,7 +39,7 @@ const FURNISHED_TEXT = {
   'landing': 'A cushioned seat stands against the front wall above the stair. ',
   'second bedroom': 'A single bed stands under the slope, a lamp beside it and a chest opposite. ',
   'third bedroom': 'A single bed stands under the slope and a desk catches the roof light. ',
-  'sky room': 'A daybed and cushions lie under the roof window, a small telescope beside them. A ship in a bottle stands on a display pedestal across the room. ',
+  'sky room': 'A daybed and cushions lie under the roof window, a small telescope beside them. A ship in a bottle stands on a display pedestal across the room. A storm-at-sea sailing ship painting, a world map, star charts, a ship\'s wheel, a framed butterfly specimen case, a floor globe, a chart table with a brass armillary sphere, a map chest with a specimen bell jar and an expedition trunk furnish the room. ',
   'library nook': 'Shelves climb to the roof slope around a reading chair and lamp. ',
   'upstairs bathroom': 'A bathtub lies under the eaves and a shower stands in the far corner. ',
   'box room': 'Old trunks and crates are stored here. ',
@@ -80,7 +80,32 @@ function skyRoomText(skippedPieces) {
       : hasScope ? 'A small telescope stands under the roof window. ' : '';
   const display = hasShip ? 'A ship in a bottle stands on a display pedestal across the room. '
     : hasPedestal ? 'A display pedestal stands across the room. ' : '';
-  return `${base}${display}`;
+  const hasStorm = !skip.has('sky-storm-painting');
+  const hasMap = !skip.has('sky-wall-map-north');
+  const hasCharts = !skip.has('sky-chart-south-1') || !skip.has('sky-chart-south-2') || !skip.has('sky-chart-south-3');
+  const hasWheel = !skip.has('sky-ships-wheel');
+  const hasButterflies = !skip.has('sky-butterfly-case');
+  const hasGlobe = !skip.has('sky-floor-globe');
+  const hasTable = !skip.has('sky-chart-table');
+  const hasArmillary = hasTable && !skip.has('sky-armillary');
+  const hasChest = !skip.has('sky-map-chest');
+  const hasBellJar = hasChest && !skip.has('sky-bell-jar');
+  const hasTrunk = !skip.has('sky-trunk');
+  const items = [
+    hasStorm && 'a storm-at-sea sailing ship painting',
+    hasMap && 'a world map',
+    hasCharts && 'star charts',
+    hasWheel && "a ship's wheel",
+    hasButterflies && 'a framed butterfly specimen case',
+    hasGlobe && 'a floor globe',
+    hasTable && (hasArmillary ? 'a chart table with a brass armillary sphere' : 'a chart table'),
+    hasChest && (hasBellJar ? 'a map chest with a specimen bell jar' : 'a map chest'),
+    hasTrunk && 'an expedition trunk',
+  ].filter(Boolean);
+  const joinList = xs => xs.length === 1 ? xs[0] : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`;
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  const explorer = items.length ? `${cap(joinList(items))} furnish the room. ` : '';
+  return `${base}${display}${explorer}`;
 }
 const furnishedText = (room, skippedPieces) => room === 'study' ? studyText(skippedPieces)
   : room === 'sky room' ? skyRoomText(skippedPieces)
