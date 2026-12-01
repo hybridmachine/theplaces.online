@@ -3872,7 +3872,7 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
   const stoneMap = art?.surfaces?.stone ? {map: art.surfaces.stone} : {};
   const atlasMap = interiorArt?.surfaces?.['explorer-atlas']
     ? {map: interiorArt.surfaces['explorer-atlas']}
-    : (art?.surfaces?.hills ? {map: art.surfaces.hills} : {});
+    : {};
   let ownStone = null, ownGlass = null, ownAtlas = null;
   const getStone = () => {
     if (materials.hearthstone) return materials.hearthstone;

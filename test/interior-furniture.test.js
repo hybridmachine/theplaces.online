@@ -2144,9 +2144,17 @@ test('sky room explorer observatory pieces build cleanly with cartography atlas,
   assert.ok(vertices(inside.scene, 'sky-bell-jar', 'furniture-glass').length >= 80, 'bell jar glass dome');
   assert.ok(vertices(inside.scene, 'sky-lantern-rope', 'furniture-glass').length >= 40, 'storm lantern glass chimney');
 
-  // fallBack() swaps furniture-atlas to MeshLambertMaterial cleanly.
+  // Without interiorArt, furniture-atlas stays mapless (flat matte parchment vertex colours, never yard hills).
+  assert.equal(atlasMesh.material.map, null, 'atlas avoids sampling unrelated yard hills when unloaded');
+
+  // setExplorerAtlas() binds a lazily loaded texture onto the lit material, and fallBack() preserves it on Lambert.
+  const lazyAtlas = new THREE.Texture();
+  inside.setExplorerAtlas(lazyAtlas);
+  assert.equal(atlasMesh.material.map, lazyAtlas, 'setExplorerAtlas binds lazy texture onto lit atlas material');
   inside.fallBack();
   assert.ok(atlasMesh.material.isMeshLambertMaterial, 'atlas falls back to MeshLambertMaterial');
+  assert.equal(atlasMesh.material.map, lazyAtlas, 'fallBack preserves bound explorer-atlas texture');
+  lazyAtlas.dispose();
   inside.dispose();
 
   // Failure isolation: a broken chart-table skips chart-table, armillary, and table-chart while keeping the rest of sky-room and honest sceneText.

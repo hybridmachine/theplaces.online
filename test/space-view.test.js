@@ -428,6 +428,42 @@ test('prefetchInteriorArt loads lazily, falls back cleanly on failure, and dispo
   assert.equal(failRes, null); assert.equal(view.interiorArtFailed, true); assert.equal(warnings.length, 1);
 });
 
+test('prefetchExplorerAtlas loads lazily, binds onto inside, falls back cleanly on failure, and disposes with the view', async t => {
+  const warnings = quietWarnings(t), {view, THREE} = await rig();
+  view.inside.buildRest(1);
+  let calls = 0, disposed = 0;
+  view.interiorArt = {surfaces: {wood: new THREE.Texture()}, dispose() {}};
+  view.interiorArtFailed = false;
+  view.explorerAtlas = null; view.explorerAtlasLoading = null; view.explorerAtlasFailed = false;
+  view.loadInteriorSurfaceFn = async (_THREE, _renderer, slot) => {
+    calls++;
+    assert.equal(slot, 'explorer-atlas');
+    const tex = new THREE.Texture();
+    const origDispose = tex.dispose.bind(tex);
+    tex.dispose = () => { disposed++; origDispose(); };
+    return tex;
+  };
+  const tex = await view.prefetchExplorerAtlas();
+  assert.equal(calls, 1);
+  assert.ok(tex && view.explorerAtlas === tex);
+  assert.equal(view.interiorArt.surfaces['explorer-atlas'], tex);
+  assert.equal(view.inside.scene.getObjectByName('furniture-sky-room').getObjectByName('furniture-atlas').material.map, tex);
+  await view.prefetchExplorerAtlas();
+  assert.equal(calls, 1, 'cached once loaded');
+  const prevRemove = globalThis.removeEventListener;
+  globalThis.removeEventListener = () => {};
+  t.after(() => { if (prevRemove === undefined) delete globalThis.removeEventListener; else globalThis.removeEventListener = prevRemove; });
+  view.releaseScene(null);
+  assert.equal(disposed, 1, 'disposed with releaseScene');
+  assert.equal(view.explorerAtlas, null);
+  // Failure warns once and leaves explorerAtlasFailed true so upstairs remains usable with flat parchment fallback.
+  const {view: failView} = await rig();
+  failView.interiorArtFailed = false;
+  failView.loadInteriorSurfaceFn = async () => { throw new Error('offline'); };
+  const failRes = await failView.prefetchExplorerAtlas();
+  assert.equal(failRes, null); assert.equal(failView.explorerAtlasFailed, true); assert.equal(warnings.length, 1);
+});
+
 test('a view set-up that throws leaves every pane flat, with one warning', async t => {
   const warnings = quietWarnings(t), {view, frame, yardDraws} = await rig({yard: {setCabinShown: undefined}});
   assert.doesNotThrow(() => frame(3));

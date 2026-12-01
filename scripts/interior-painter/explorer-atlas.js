@@ -1,5 +1,6 @@
 // Deterministic procedural cartography, celestial star chart, botanical/alpine field plate,
-// entomology butterfly specimen case, and brass instrument dial atlas (`explorer-atlas.webp`, 1024×1024).
+// entomology butterfly specimen case, brass instrument dials, and composited maritime storm-ship
+// oil painting atlas (`explorer-atlas.webp`, 2048×2048).
 // Runs offline inside headless Chromium via scripts/prepare-interior-assets.mjs.
 
 function mulberry32(seed) {

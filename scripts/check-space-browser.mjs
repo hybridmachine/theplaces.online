@@ -492,10 +492,10 @@ try{
   await inside.evaluate(()=>{window.__veil=[];window.__veilTimer=setInterval(()=>window.__veil.push(+(window.__space.canvas.style.opacity||1)),20);});
   await hold(inside,['KeyW'],900);await inside.waitForTimeout(600);
   const entered=await indoorsState(inside),veil=await inside.evaluate(()=>{clearInterval(window.__veilTimer);return window.__veil;});
-  const indoorArt=await inside.evaluate(()=>({loaded:!!window.__space.interiorArt,slots:Object.keys(window.__space.interiorArt?.surfaces??{}).length}));
-  const expectedInteriorSlots=Object.keys(INTERIOR_ART.surfaces).length;
+  const indoorArt=await inside.evaluate(()=>({loaded:!!window.__space.interiorArt,slots:Object.keys(window.__space.interiorArt?.surfaces??{}).length,hasAtlas:!!window.__space.interiorArt?.surfaces?.['explorer-atlas']}));
+  const expectedInteriorSlots=Object.values(INTERIOR_ART.surfaces).filter(s=>!s.lazy).length;
   check('By default the door opens for a visitor at it; holding W fades out and in and sets them in the entry hall with realistic interior textures loaded',
-    openAngle>1&&entered.place==='cabin'&&entered.floor===0&&entered.room==='entry hall'&&Math.min(...veil)<.5&&entered.opacity==='1'&&yardMask===1&&indoorArt.loaded&&indoorArt.slots===expectedInteriorSlots,
+    openAngle>1&&entered.place==='cabin'&&entered.floor===0&&entered.room==='entry hall'&&Math.min(...veil)<.5&&entered.opacity==='1'&&yardMask===1&&indoorArt.loaded&&indoorArt.slots===expectedInteriorSlots&&!indoorArt.hasAtlas,
     {openAngle,entered,darkestOpacity:Math.min(...veil),samples:veil.length,yardMask,indoorArt,expectedInteriorSlots});
   await inside.screenshot(shotJpeg(`${interiorDirectory}/hall.jpg`));
 
@@ -1878,6 +1878,7 @@ try{
     place:window.__space.state.place,floor:window.__space.state.floor,room:window.__space.room,
     pending:[...window.__space.inside.pending],pending1:[...window.__space.inside.pendingFor(1)],
     furnished:window.__space.furnished,furnishedRooms:[...window.__space.inside.furnishedRooms],
+    atlasLoaded:!!window.__space.interiorArt?.surfaces?.['explorer-atlas'],
     sets:window.__space.inside.furniture.sets,
     upperMs:+window.__space.inside.furniture.sets.filter(s=>upper.includes(s.rooms[0])).reduce((t,s)=>t+s.ms,0).toFixed(1),
     description:document.querySelector('#scene-description')?.textContent||''}),UPPER_FIVE);
@@ -2004,17 +2005,17 @@ try{
   const stageP=await visitor({width:1440,height:810},null,{reducedMotion:'reduce'});
   await stageP.goto(`${base}/?check&tier=full`);await ready(stageP);await studyLight(stageP,'day');
   await stageP.evaluate(()=>{const s=window.__space,draw=s.drawIndoors.bind(s);s.__firstEnter=null;
-    s.drawIndoors=o=>{if(!s.__firstEnter&&s.state.place==='cabin')s.__firstEnter={pending0:[...s.inside.pendingFor(0)],pending1:[...s.inside.pendingFor(1)],rooms:[...s.inside.furnishedRooms]};return draw(o);};});
+    s.drawIndoors=o=>{if(!s.__firstEnter&&s.state.place==='cabin')s.__firstEnter={pending0:[...s.inside.pendingFor(0)],pending1:[...s.inside.pendingFor(1)],rooms:[...s.inside.furnishedRooms],atlasLoaded:!!s.interiorArt?.surfaces?.['explorer-atlas']};return draw(o);};});
   await setPose(stageP,atDoor(.6));await hold(stageP,['KeyW'],900);await stageP.waitForTimeout(400);
   const stageEnter=await stageP.evaluate(()=>window.__space.__firstEnter);
   // Walk up the stair from stair foot to landing
   await setPose(stageP,{place:'cabin',floor:0,position:[10.3,1.0],yaw:0,pitch:0});await hold(stageP,['KeyW'],4500);await stageP.waitForTimeout(400);
-  const stageTop=await stageP.evaluate(()=>({floor:window.__space.state.floor,room:window.__space.room,pending1:[...window.__space.inside.pendingFor(1)],furnishedRooms:[...window.__space.inside.furnishedRooms]}));
+  const stageTop=await stageP.evaluate(()=>({floor:window.__space.state.floor,room:window.__space.room,pending1:[...window.__space.inside.pendingFor(1)],furnishedRooms:[...window.__space.inside.furnishedRooms],atlasLoaded:!!window.__space.interiorArt?.surfaces?.['explorer-atlas']}));
   const stageQuiet=!stageP.consoleErrors.length&&!stageP.own.length;await stageP.context().close();
   check('Two-stage build: reduced-motion entry flushes floor 0 (pending0 empty), climbing the stair finishes all five upstairs rooms before reaching landing, and starting indoors in sky-room builds floor 1 on frame 1 with its clause',
-    stageEnter&&stageEnter.pending0.length===0&&ALL_TEN.every(r=>stageEnter.rooms.includes(r))&&
-    stageTop.floor===1&&stageTop.pending1.length===0&&UPPER_FIVE.every(r=>stageTop.furnishedRooms.includes(r))&&
-    startedSky.place==='cabin'&&startedSky.floor===1&&startedSky.room==='sky room'&&startedSky.pending1.length===0&&startedSky.furnished===true&&
+    stageEnter&&stageEnter.pending0.length===0&&ALL_TEN.every(r=>stageEnter.rooms.includes(r))&&!stageEnter.atlasLoaded&&
+    stageTop.floor===1&&stageTop.pending1.length===0&&UPPER_FIVE.every(r=>stageTop.furnishedRooms.includes(r))&&stageTop.atlasLoaded===true&&
+    startedSky.place==='cabin'&&startedSky.floor===1&&startedSky.room==='sky room'&&startedSky.pending1.length===0&&startedSky.furnished===true&&startedSky.atlasLoaded===true&&
     UPPER_FIVE.every(r=>startedSky.furnishedRooms.includes(r))&&
     /A daybed and cushions lie under the roof window, a small telescope beside them\./.test(startedSky.description)&&stageQuiet&&startSkyQuiet,
     {enter:stageEnter,top:stageTop,startedSky,stageQuiet,startSkyQuiet});

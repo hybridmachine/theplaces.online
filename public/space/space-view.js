@@ -1,7 +1,7 @@
 import * as THREE from '../assets/vendor/three-0.170.0.module.js';
 import {toThree} from './geometry.js';
 import {loadSpaceArt} from './art-loader.js';
-import {loadInteriorArt} from './interior-art-loader.js';
+import {loadInteriorArt, loadInteriorSurface} from './interior-art-loader.js';
 import {buildScene} from './scene/index.js';
 import {buildInterior} from './interior/index.js';
 import {createPassage} from './passage.js';
@@ -195,6 +195,7 @@ export class SpaceView {
     this.yard = buildScene(THREE, {space: this.space, dressing: this.dressing, art}); this.scene.add(this.yard.group);
     if (this.state.place === 'cabin' && this.interior) {
       await this.prefetchInteriorArt(renderer);
+      if (this.state.floor === 1 && !this.interiorArtFailed) await this.prefetchExplorerAtlas(renderer);
       if (this.disposed) return false;
       this.buildInside();
     }
@@ -235,11 +236,37 @@ export class SpaceView {
     this.interiorArtLoading = promise;
     return promise;
   }
+  // Lazily loads the upstairs-only `explorer-atlas` texture when approaching the stairs or starting on floor 1,
+  // saving ~461 KB over the wire and ~21 MB VRAM for visitors who stay on the ground floor. Never rejects.
+  prefetchExplorerAtlas(renderer = this.renderer) {
+    if (!this.interior || this.interiorArtFailed || this.explorerAtlas || this.explorerAtlasFailed || this.explorerAtlasLoading
+      || this.interiorArt?.surfaces?.['explorer-atlas']) {
+      return this.explorerAtlasLoading ?? Promise.resolve(this.explorerAtlas ?? this.interiorArt?.surfaces?.['explorer-atlas'] ?? null);
+    }
+    const loader = this.loadInteriorSurfaceFn ?? (typeof Image !== 'undefined' ? loadInteriorSurface : null);
+    if (!loader) return Promise.resolve(null);
+    const promise = Promise.resolve().then(() => loader(THREE, renderer, 'explorer-atlas')).then(tex => {
+      if (this.disposed) { tex?.dispose?.(); return null; }
+      this.explorerAtlas = tex; this.explorerAtlasLoading = null;
+      if (this.interiorArt?.surfaces) this.interiorArt.surfaces['explorer-atlas'] = tex;
+      this.inside?.setExplorerAtlas?.(tex);
+      return tex;
+    }, error => {
+      this.explorerAtlasFailed = true; this.explorerAtlasLoading = null;
+      console.warn("The sky room's explorer atlas could not be loaded; using flat parchment surfaces.", error);
+      return null;
+    });
+    this.explorerAtlasLoading = promise;
+    return promise;
+  }
   // The cabin's rooms, built once. A build that throws is logged once and leaves the door shut for good; a visitor
   // remembered indoors is then set down at the arrival pose. A visitor who starts indoors gets every queued room at once.
   buildInside() {
     if (this.inside || this.insideFailed || !this.interior) return;
     try {
+      if (this.explorerAtlas && this.interiorArt?.surfaces && !this.interiorArt.surfaces['explorer-atlas']) {
+        this.interiorArt.surfaces['explorer-atlas'] = this.explorerAtlas;
+      }
       this.openings = viewOpenings(this.interior, this.space, this.dressing);
       this.inside = buildInterior(THREE, {interior: this.interior, art: this.art, interiorArt: this.interiorArt, openings: this.openings});
       // Flush the visitor's starting floor (and intentionally both queues if an older remembered pose lacks `floor`).
@@ -539,10 +566,14 @@ export class SpaceView {
       if (this.state.place === 'cabin' && this.inside) {
         const floor = this.state.floor;
         this.inside.buildRest(floor);
+        if (floor === 1) this.prefetchExplorerAtlas();
         if (!move) {
           const pos = this.state.position, I = this.interior;
           const stairEnd = floor === 0 ? stairFoot(I) : stairTop(I);
-          if (onStair(I, pos) || Math.hypot(pos[0] - stairEnd[0], pos[1] - stairEnd[1]) <= STAIR_FLUSH_RADIUS) this.inside.buildRest(1 - floor);
+          if (onStair(I, pos) || Math.hypot(pos[0] - stairEnd[0], pos[1] - stairEnd[1]) <= STAIR_FLUSH_RADIUS) {
+            this.inside.buildRest(1 - floor);
+            this.prefetchExplorerAtlas();
+          }
           else this.inside.buildNext();
         }
       } else if (hadInside) this.inside?.buildNext();
@@ -619,8 +650,8 @@ export class SpaceView {
   // Everything init made for the GPU, given back; safe to call again.
   releaseScene(renderer) {
     removeEventListener('resize', this.resize);
-    for (const part of ['views', 'life', 'inside', 'yard', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass']) { this[part]?.dispose(); this[part] = null; }
-    this.interiorArtLoading = null; this.viewDraw = null; this.checkedLightPrograms = null; this.lightChecked = false;
+    for (const part of ['views', 'life', 'inside', 'yard', 'explorerAtlas', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass']) { this[part]?.dispose?.(); this[part] = null; }
+    this.interiorArtLoading = null; this.explorerAtlasLoading = null; this.viewDraw = null; this.checkedLightPrograms = null; this.lightChecked = false;
     renderer?.dispose(); this.renderer = null;
   }
 }

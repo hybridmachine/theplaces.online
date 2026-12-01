@@ -56,10 +56,18 @@ try {
 
   for (const want of wanted) {
     const plate = hasPlate(want.slot);
+    const stormPlateRel = 'artwork/lakeside-interior-v1/plates/storm-ship.png';
     const stormPlatePath = new URL('storm-ship.png', plates);
-    const stormB64 = want.slot === 'explorer-atlas' && existsSync(stormPlatePath)
-      ? (await readFile(stormPlatePath)).toString('base64')
-      : null;
+    let stormBytes = null;
+    if (want.slot === 'explorer-atlas' && !plate) {
+      if (!existsSync(stormPlatePath)) {
+        failed = true;
+        console.error(`${want.slot}: missing required plate ${stormPlateRel}`);
+        continue;
+      }
+      stormBytes = await readFile(stormPlatePath);
+    }
+    const stormB64 = stormBytes ? stormBytes.toString('base64') : null;
     try {
       const bytes = Buffer.from(await page.evaluate(async ({slot, width, height, plate: b64, storm: stormData, quality}) => {
         let canvas;
@@ -82,14 +90,16 @@ try {
       }, {...want, plate: plate ? (await readFile(new URL(`${want.slot}.png`, plates))).toString('base64') : null, storm: stormB64, quality: INTERIOR_ART.quality}));
       if (bytes.subarray(8, 12).toString('latin1') !== 'WEBP') throw new Error('the browser did not encode WebP');
       await writeFile(new URL(want.file, out), bytes);
+      const source = plate ? 'plate' : stormBytes ? 'procedural+plate' : 'procedural';
       entries.set(want.slot, {
         ...want,
         seed: plate ? null : SEEDS[want.slot] ?? 0,
-        source: plate ? 'plate' : 'procedural',
+        source,
+        ...(stormBytes ? {plate: stormPlateRel, plateSha256: createHash('sha256').update(stormBytes).digest('hex')} : {}),
         bytes: bytes.length,
         sha256: createHash('sha256').update(bytes).digest('hex'),
       });
-      console.log(`${want.slot}: ${plate ? 'plate' : 'procedural'}, ${bytes.length} bytes`);
+      console.log(`${want.slot}: ${source}, ${bytes.length} bytes`);
     } catch (e) {
       failed = true;
       console.error(`${want.slot}: ${e.message.split('\n')[0].replace(/^page\.evaluate: (Error: )?/, '')}`);
