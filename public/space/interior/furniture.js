@@ -40,6 +40,7 @@ export const SURFACES = Object.freeze({
   enamel: Object.freeze({mesh: 'porcelain', colour: 'enamel'}),
   wicker: Object.freeze({mesh: 'wicker', colour: 'ochre'}),
   glass: Object.freeze({mesh: 'glass', colour: 'glass'}),
+  atlas: Object.freeze({mesh: 'atlas', colour: 'enamel'}),
 });
 const put = (out, surface, gs) => { const m = SURFACES[surface].mesh; (out[m] ??= []).push(...gs); };
 const DRESSER_COUNTER = .86, DRESSER_SHELVES = [1.24, 1.62];
@@ -61,13 +62,13 @@ const FLAT = .89;
 const MESHES = {
   wood: 'furniture-wood', cloth: 'furniture-cloth', rug: 'furniture-rug',
   porcelain: 'furniture-porcelain', metal: 'furniture-metal', wicker: 'furniture-wicker',
-  stone: 'furniture-stone', glass: 'furniture-glass', shades: 'shades',
+  stone: 'furniture-stone', glass: 'furniture-glass', atlas: 'furniture-atlas', shades: 'shades',
 };
 // The grounding: each solid piece's patch is its turned footprint grown by `reach` metres, drawn in by `inner` at its dark middle, which is
 // `dark` black (alpha) and fades to nothing at the rim; `lift` above the floor (or above the rug a piece stands on); the newel and the
 // standing lamp's foot take a round patch of radius `disc`.
 export const GROUND = {reach: .22, dark: .42, inner: .05, lift: .003, disc: .2};
-const ROUND = ['newel', 'standing-lamp'];
+const ROUND = ['newel', 'standing-lamp', 'floor-globe', 'observation-stool', 'map-rack'];
 // A lamp's shade, linear: pale (times the room's light there, without its lamp's own) with the lamp out, and glowing warm with its
 // room's lamp lit; between them by that lamp's level. Lit, it stays under 1 even at the shade's brightest band (SHADE_FORM), so its warmth
 // shows on the shade itself instead of clipping to a flat cream.
@@ -2754,7 +2755,789 @@ export const RECIPES = {
     put(out, 'glass', [kit.grid(at, rows, normals, glassCol, .35)]);
     return out;
   },
+  // ── Explorer's Observatory (`sky-room`) recipes ──
+  // Dark walnut explorer's chart & specimen table: tapered square legs, H-stretcher, beaded apron, two shallow front map drawers with brass cup pulls, and molded overhanging top.
+  'chart-table'(kit, e, pal) {
+    const [hx, hy] = halves(e), h = KINDS[e.kind].height, at = kit.placed(e), out = {};
+    const walnut = pal.walnut(0, .05, 1.04);
+    const oakDark = pal.darkOak(1, .05, .86);
+    const drawerFace = pal.darkOak(2, .05, .96);
+    const brass = pal.surface('brass', 3, .04, 1.06);
+    const topZ0 = h - .034, aprZ0 = h - .150, legInX = hx - .075, legInY = hy - .065;
+    put(out, 'wood', kit.soup(at, ({poly}) => {
+      // Overhanging molded tabletop + sub-bevel
+      soupBox(poly, [-hx, hx], [-hy, hy], [topZ0, h], walnut, {tile: .55});
+      soupBox(poly, [-hx + .022, hx - .022], [-hy + .020, hy - .020], [topZ0 - .014, topZ0], oakDark, {skip: ['top'], tile: .55});
+      // Apron carcass
+      soupBox(poly, [-legInX - .022, legInX + .022], [-legInY - .012, legInY + .012], [aprZ0, topZ0 - .014], oakDark, {skip: ['top'], tile: .50});
+      // Two wide front map drawer faces proud by 8 mm
+      for (const [x0, x1] of [[-legInX + .025, -.018], [.018, legInX - .025]]) {
+        soupBox(poly, [x0, x1], [-legInY - .020, -legInY - .012], [aprZ0 + .016, topZ0 - .028], drawerFace, {skip: ['back'], tile: .45});
+      }
+      // Four tapered walnut legs
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+        const lx = sx * legInX, ly = sy * legInY;
+        soupBox(poly, [lx - .026, lx + .026], [ly - .026, ly + .026], [0, aprZ0 + .01], walnut, {skip: ['under', 'top'], tile: .55});
+      }
+      // Side rails & central lower stretcher bar
+      for (const sx of [-1, 1]) {
+        soupBox(poly, [sx * legInX - .016, sx * legInX + .016], [-legInY + .02, legInY - .02], [.16, .195], oakDark, {tile: .50});
+      }
+      soupBox(poly, [-legInX + .015, legInX - .015], [-.022, .022], [.165, .192], oakDark, {tile: .50});
+    }, {tile: .55}));
+    put(out, 'brass', kit.soup(at, ({poly, tube}) => {
+      // Brass cup pulls & keyhole escutcheons on both drawers
+      for (const cx of [-legInX * .5, legInX * .5]) {
+        soupBox(poly, [cx - .042, cx + .042], [-legInY - .030, -legInY - .020], [aprZ0 + .046, aprZ0 + .068], brass, {skip: ['back'], tile: .20});
+        for (const dx of [-.14, .14]) {
+          tube([[cx + dx, -legInY - .020, aprZ0 + .057], [cx + dx, -legInY - .026, aprZ0 + .057]], [.005, .0035], brass, {sides: 5, capStart: false, capEnd: true});
+        }
+      }
+    }, {tile: .20}));
+    return out;
+  },
+  // Naturalist's flat-drawer map chest: mahogany plinth, beveled slab top, six stacked flat chart drawers with brass card holders and dual cup pulls.
+  'map-chest'(kit, e, pal) {
+    const [hx, hy] = halves(e), h = KINDS[e.kind].height, at = kit.placed(e), out = {};
+    const walnut = pal.walnut(0, .05, 1.04);
+    const body = pal.darkOak(1, .05, .86);
+    const drawer = pal.darkOak(2, .05, .98);
+    const brass = pal.surface('brass', 3, .04, 1.08);
+    const brassDark = pal.surface('brass', 4, .04, .76);
+    const zPlinth = .065, zTop0 = h - .034, innerX = hx - .024, innerY = hy - .016;
+    put(out, 'wood', kit.soup(at, ({poly}) => {
+      soupBox(poly, [-hx + .006, hx - .006], [-hy + .006, hy - .006], [0, zPlinth], walnut, {skip: ['under'], tile: .55});
+      soupBox(poly, [-innerX, innerX], [-innerY, innerY], [zPlinth, zTop0], body, {skip: ['under', 'top'], tile: .55});
+      soupBox(poly, [-hx, hx], [-hy, hy], [zTop0, h], walnut, {tile: .55});
+      // 6 stacked flat chart drawers proud on front (-y)
+      const nD = 6, span = zTop0 - zPlinth - .028, step = span / nD;
+      for (let i = 0; i < nD; i++) {
+        const dz0 = zPlinth + .016 + i * step, dz1 = dz0 + step - .011;
+        soupBox(poly, [-innerX + .032, innerX - .032], [-innerY - .012, -innerY], [dz0, dz1], drawer, {skip: ['back'], tile: .45});
+      }
+    }, {tile: .55}));
+    put(out, 'brass', kit.soup(at, ({poly, tube}) => {
+      const nD = 6, span = zTop0 - zPlinth - .028, step = span / nD;
+      for (let i = 0; i < nD; i++) {
+        const zm = zPlinth + .016 + (i + .5) * step - .005;
+        // Center brass index label frame
+        soupBox(poly, [-.036, .036], [-innerY - .017, -innerY - .012], [zm - .014, zm + .014], brass, {skip: ['back'], tile: .20});
+        soupBox(poly, [-.027, .027], [-innerY - .018, -innerY - .0165], [zm - .008, zm + .008], brassDark, {skip: ['back'], tile: .20});
+        // Paired left & right brass cup pulls
+        for (const sx of [-1, 1]) {
+          const px = sx * (innerX * .54);
+          soupBox(poly, [px - .038, px + .038], [-innerY - .024, -innerY - .012], [zm - .010, zm + .010], brass, {skip: ['back'], tile: .20});
+        }
+      }
+    }, {tile: .20}));
+    return out;
+  },
+  // Turned walnut circular map-scroll stand holding five rolled parchment charts and a brass-tipped wooden walking stick.
+  'map-rack'(kit, e, pal) {
+    const h = KINDS[e.kind].height, at = kit.placed(e), out = {};
+    const walnut = pal.walnut(0, .05, 1.05);
+    const oak = pal.oak(1, .06, .88);
+    const parchment = pal.colour([.88, .82, .68], 2, .05);
+    const parchDark = pal.colour([.64, .56, .42], 3, .05);
+    const brass = pal.surface('brass', 4, .04, 1.06);
+    const R = .165, topZ = .62;
+    put(out, 'wood', [
+      ...kit.turned(at, [0, 0], [[0, 0], [.175, 0], [.175, .024], [.145, .048], [.160, .068], [.160, .082], [0, .082]], walnut, {segments: 10, swapUv: true}),
+      ...kit.soup(at, ({tube}) => {
+        // 4 turned vertical spindles + upper wooden collar ring
+        for (let k = 0; k < 4; k++) {
+          const a = Math.PI / 4 + k * Math.PI / 2, rx = R * .88 * Math.cos(a), ry = R * .88 * Math.sin(a);
+          tube([[rx, ry, .078], [rx, ry, topZ]], [.012, .011], walnut, {sides: 5, capStart: false, capEnd: true});
+        }
+        tube(ringLoop(12, a => [R * .88 * Math.cos(a), R * .88 * Math.sin(a), topZ]), .014, walnut, {sides: 4, capStart: false, capEnd: false});
+        // Carved wooden expedition walking stick / crook leaning inside the stand
+        tube([[.05, .05, .08], [.11, .02, .94], [.14, .01, 1.01], [.18, .01, 1.035], [.20, .01, .995]], [.011, .012, .0125, .012, .010], oak, {sides: 5, capStart: true, capEnd: true});
+      }, {tile: .35}),
+    ]);
+    put(out, 'brass', kit.soup(at, ({tube}) => {
+      tube(ringLoop(12, a => [R * .93 * Math.cos(a), R * .93 * Math.sin(a), .36]), .007, brass, {sides: 4, capStart: false, capEnd: false});
+      tube([[.05, .05, .08], [.058, .046, .16]], .012, brass, {sides: 5, capStart: true, capEnd: false});
+    }, {tile: .20}));
+    put(out, 'cloth', kit.soup(at, ({tube}) => {
+      // 5 rolled parchment map scrolls of varied heights & gentle leans
+      const scrolls = [
+        [[-.05, -.04, .08], [-.09, -.08, .88], .028],
+        [[.02, -.05, .08], [.03, -.09, .78], .025],
+        [[-.06, .04, .08], [-.10, .07, .96], .030],
+        [[.00, .02, .08], [-.01, .03, .84], .024],
+        [[-.01, -.01, .08], [.06, -.05, .72], .022],
+      ];
+      for (const [p0, p1, r] of scrolls) {
+        tube([p0, p1], [r, r * .98], parchment, {sides: 6, capStart: false, capEnd: false});
+        const tip = [p1[0], p1[1], Math.min(h - .02, p1[2] + .002)];
+        tube([[p1[0] - (p1[0] - p0[0]) * .04, p1[1] - (p1[1] - p0[1]) * .04, p1[2] - .02], tip], [r * .62, r * .60], parchDark, {sides: 5, capStart: false, capEnd: true});
+      }
+    }, {tile: .30}));
+    return out;
+  },
+  // Classic free-standing mahogany library floor globe: four splayed legs, X-stretcher with brass compass finial, walnut horizon ring, full brass meridian ring tilted 23.5°, and 40 cm antique parchment-and-cerulean Earth sphere.
+  'floor-globe'(kit, e, pal) {
+    const h = KINDS[e.kind].height, at = kit.placed(e), out = {};
+    const walnut = pal.walnut(0, .05, 1.05);
+    const mahog = pal.darkOak(1, .05, .92);
+    const brass = pal.surface('brass', 2, .04, 1.08);
+    const brassDark = pal.surface('brass', 3, .04, .78);
+    const R = .205, Rm = .224, Rh = .262, cz = .84, zHoriz = cz;
+    const tilt = 23.5 * Math.PI / 180, ct = Math.cos(tilt), st = Math.sin(tilt);
+    const rotTilt = ([x, y, z]) => [x * ct + z * st, y, cz - x * st + z * ct];
+
+    put(out, 'wood', kit.soup(at, ({poly, tube}) => {
+      // Four gracefully splayed mahogany legs from floor to horizon ring
+      for (let k = 0; k < 4; k++) {
+        const a = Math.PI / 4 + k * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a);
+        tube([[.235 * ca, .235 * sa, 0], [.205 * ca, .205 * sa, .36], [.245 * ca, .245 * sa, zHoriz - .015]], [.016, .021, .018], mahog, {sides: 7, capStart: true, capEnd: true});
+      }
+      // Cross-stretcher & central compass shelf disc at z = 0.34
+      for (const a of [Math.PI / 4, -Math.PI / 4]) {
+        const ca = Math.cos(a), sa = Math.sin(a);
+        tube([[-.20 * ca, -.20 * sa, .34], [.20 * ca, .20 * sa, .34]], .013, walnut, {sides: 6, capStart: false, capEnd: false});
+      }
+      tube([[0, 0, .325], [0, 0, .355]], [.078, .078], walnut, {sides: 12, capStart: true, capEnd: true});
+      // Broad circular mahogany horizon ring encircling the equator
+      const segs = 16, pts = [], tris = [];
+      const rIn = Rh - .036, rOut = Rh, z0 = zHoriz - .018, z1 = zHoriz + .018;
+      for (let i = 0; i <= segs; i++) {
+        const a = 2 * Math.PI * i / segs, ca = Math.cos(a), sa = Math.sin(a);
+        pts.push([rIn * ca, rIn * sa, z1], [rOut * ca, rOut * sa, z1], [rOut * ca, rOut * sa, z0], [rIn * ca, rIn * sa, z0]);
+      }
+      for (let i = 0; i < segs; i++) {
+        const b = i * 4, n = (i + 1) * 4;
+        tris.push([b, b + 1, n + 1], [b, n + 1, n], [b + 1, b + 2, n + 2], [b + 1, n + 2, n + 1],
+          [b + 2, b + 3, n + 3], [b + 2, n + 3, n + 2], [b + 3, b, n], [b + 3, n, n + 3]);
+      }
+      poly(pts, tris, mahog);
+    }, {tile: .40}));
+
+    put(out, 'brass', kit.soup(at, ({tube}) => {
+      // Full brass meridian ring + polar axis pins + lower meridian cradle + stretcher compass medallion
+      tube(ringLoop(18, a => rotTilt([Rm * Math.cos(a), 0, Rm * Math.sin(a)])), .008, brass, {sides: 4, capStart: false, capEnd: false});
+      tube([rotTilt([0, 0, -Rm - .006]), rotTilt([0, 0, -R + .005])], .0045, brassDark, {sides: 4, capStart: true, capEnd: false});
+      tube([rotTilt([0, 0, R - .005]), rotTilt([0, 0, Rm + .018])], [.0045, .006], brass, {sides: 4, capStart: false, capEnd: true});
+      // Meridian support post from stretcher to bottom of brass meridian
+      tube([[0, 0, .355], [0, 0, cz - Rm + .005]], [.020, .011], brassDark, {sides: 6, capStart: false, capEnd: true});
+      // Outer horizon brass rim accent
+      tube(ringLoop(16, a => [(Rh + .003) * Math.cos(a), (Rh + .003) * Math.sin(a), zHoriz]), .0045, brass, {sides: 4, capStart: false, capEnd: false});
+      // Brass compass finial cap on lower shelf
+      tube([[0, 0, .355], [0, 0, .368]], [.052, .048], brass, {sides: 8, capStart: false, capEnd: true});
+    }, {tile: .25}));
+
+    // Antique warm parchment & cerulean lacquered Earth sphere (reuses earthBiome, distinct antique palette from study's bright modern globe)
+    const antiqueEarth = {
+      ice:       pal.colour([.88, .85, .76], 4, .016),
+      ocean:     pal.colour([.20, .38, .48], 5, .016),
+      coast:     pal.colour([.34, .52, .56], 6, .016),
+      greenland: pal.colour([.78, .73, .58], 7, .016),
+      arid:      pal.colour([.74, .62, .40], 8, .016),
+      tundra:    pal.colour([.62, .58, .42], 9, .016),
+      tropics:   pal.colour([.46, .52, .34], 10, .016),
+      temperate: pal.colour([.60, .56, .38], 11, .016),
+    };
+    put(out, 'china', kit.soup(at, ({poly}) => {
+      const nLon = 20, nLat = 10, colsCount = nLon + 1;
+      const pts = [], uvs = [], cols = [];
+      const pushEarth = (lat, lon, uOverride = null) => {
+        const cl = Math.cos(lat), sl = Math.sin(lat);
+        const p = rotTilt([R * cl * Math.cos(lon), R * cl * Math.sin(lon), R * sl]);
+        const latDeg = lat * 180 / Math.PI;
+        let lonDeg = (lon * 180 / Math.PI + 110) % 360;
+        if (lonDeg > 180) lonDeg -= 360;
+        if (lonDeg < -180) lonDeg += 360;
+        pts.push(p);
+        uvs.push([uOverride ?? (lon / (2 * Math.PI)), (lat + Math.PI / 2) / Math.PI]);
+        cols.push(antiqueEarth[earthBiome(latDeg, lonDeg)]);
+      };
+      for (let j = 1; j < nLat; j++) {
+        const lat = -Math.PI / 2 + Math.PI * (j / nLat);
+        for (let i = 0; i <= nLon; i++) pushEarth(lat, (2 * Math.PI * i) / nLon, i / nLon);
+      }
+      const ringIdx = (j, i) => (j - 1) * colsCount + i, tris = [];
+      for (let j = 1; j < nLat - 1; j++) {
+        for (let i = 0; i < nLon; i++) {
+          const a = ringIdx(j, i), b = ringIdx(j, i + 1), c = ringIdx(j + 1, i + 1), d = ringIdx(j + 1, i);
+          tris.push([a, b, c], [a, c, d]);
+        }
+      }
+      for (let i = 0; i < nLon; i++) {
+        const uMid = (i + .5) / nLon, lonMid = 2 * Math.PI * uMid;
+        const sIdx = pts.length; pushEarth(-Math.PI / 2, lonMid, uMid); tris.push([sIdx, ringIdx(1, i + 1), ringIdx(1, i)]);
+        const nIdx = pts.length; pushEarth(Math.PI / 2, lonMid, uMid); tris.push([nIdx, ringIdx(nLat - 1, i), ringIdx(nLat - 1, i + 1)]);
+      }
+      poly(pts, tris, cols, {uvs});
+    }, {tile: STONE_TILE}));
+    void h;
+    return out;
+  },
+  // Compact turned walnut three-legged stargazer's observation stool with brass foot-ring stretcher.
+  'observation-stool'(kit, e, pal) {
+    const h = KINDS[e.kind].height, at = kit.placed(e), out = {};
+    const walnut = pal.walnut(0, .05, 1.06);
+    const oakDark = pal.darkOak(1, .05, .90);
+    const brass = pal.surface('brass', 2, .04, 1.04);
+    put(out, 'wood', [
+      ...kit.turned(at, [0, 0], [[0, h - .034], [.145, h - .034], [.176, h - .022], [.176, h - .005], [.162, h], [0, h]], walnut, {segments: 14, swapUv: true}),
+      ...kit.soup(at, ({tube}) => {
+        for (let k = 0; k < 3; k++) {
+          const a = k * 2 * Math.PI / 3 + .3, ca = Math.cos(a), sa = Math.sin(a);
+          tube([[.155 * ca, .155 * sa, 0], [.108 * ca, .108 * sa, h - .028]], [.015, .021], oakDark, {sides: 7, capStart: true, capEnd: false});
+        }
+      }, {tile: .35}),
+    ]);
+    put(out, 'brass', kit.soup(at, ({tube}) => {
+      tube(ringLoop(14, a => [.135 * Math.cos(a), .135 * Math.sin(a), .19]), .007, brass, {sides: 5, capStart: false, capEnd: false});
+    }, {tile: .20}));
+    return out;
+  },
+  // Vintage brass-bound leather-and-timber expedition steamer trunk with raised saddle straps, corner clasps, side handles, and brass lock plate.
+  'explorer-trunk'(kit, e, pal) {
+    const [hx, hy] = halves(e), h = KINDS[e.kind].height, at = kit.placed(e), out = {};
+    const leather = pal.colour([.34, .21, .11], 0, .06);
+    const strap = pal.walnut(1, .05, .86);
+    const trimWood = pal.darkOak(2, .05, .84);
+    const brass = pal.surface('brass', 3, .04, 1.08);
+    const brassDark = pal.surface('brass', 4, .04, .76);
+    const zLid = h * .76;
+    put(out, 'wood', kit.soup(at, ({poly}) => {
+      // Main steamer chest carcass & slightly overhanging flat-domed lid
+      soupBox(poly, [-hx + .012, hx - .012], [-hy + .012, hy - .012], [.018, zLid], leather, {skip: ['under'], tile: .45});
+      soupBox(poly, [-hx + .008, hx - .008], [-hy + .008, hy - .008], [zLid, h - .010], leather, {tile: .45});
+      soupBox(poly, [-hx + .026, hx - .026], [-hy + .022, hy - .022], [h - .010, h], trimWood, {skip: ['under'], tile: .45});
+      // Base hardwood runners
+      for (const sy of [-1, 1]) {
+        soupBox(poly, [-hx + .02, hx - .02], [sy * (hy - .042) - .022, sy * (hy - .042) + .022], [0, .020], strap, {skip: ['under'], tile: .45});
+      }
+      // Two raised leather cinch straps wrapping front, top, and back
+      for (const sx of [-1, 1]) {
+        const x0 = sx * hx * .52 - .026, x1 = sx * hx * .52 + .026;
+        soupBox(poly, [x0, x1], [-hy - .002, -hy + .012], [.025, h - .006], strap, {skip: ['back'], tile: .35});
+        soupBox(poly, [x0, x1], [hy - .012, hy + .002], [.025, h - .006], strap, {skip: ['front'], tile: .35});
+        soupBox(poly, [x0, x1], [-hy + .006, hy - .006], [h - .005, h + .004], strap, {skip: ['under'], tile: .35});
+      }
+    }, {tile: .45}));
+    put(out, 'brass', kit.soup(at, ({poly, tube}) => {
+      // Brass lid-seam valance band & 8 brass corner protector guards
+      soupBox(poly, [-hx + .004, hx - .004], [-hy + .004, hy - .004], [zLid - .012, zLid + .012], brassDark, {skip: ['under', 'top'], tile: .25});
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+        for (const [z0, z1] of [[.016, .082], [h - .072, h - .006]]) {
+          soupBox(poly, [sx > 0 ? hx - .055 : -hx + .002, sx > 0 ? hx - .002 : -hx + .055],
+            [sy > 0 ? hy - .055 : -hy + .002, sy > 0 ? hy - .002 : -hy + .055], [z0, z1], brass, {tile: .20});
+        }
+      }
+      // Central brass lock plate, hasp & strap buckles on front (-y)
+      soupBox(poly, [-.052, .052], [-hy - .004, -hy + .008], [zLid - .062, zLid + .044], brass, {skip: ['back'], tile: .20});
+      soupBox(poly, [-.018, .018], [-hy - .010, -hy - .003], [zLid - .030, zLid + .022], brassDark, {skip: ['back'], tile: .20});
+      for (const sx of [-1, 1]) {
+        const bx = sx * hx * .52;
+        soupBox(poly, [bx - .032, bx + .032], [-hy - .008, -hy], [zLid - .022, zLid + .022], brass, {skip: ['back'], tile: .20});
+        // Brass end carrying handles
+        const ex = sx * (hx - .006);
+        tube([[ex, -.075, h * .48], [ex + sx * .020, -.068, h * .44], [ex + sx * .020, .068, h * .44], [ex, .075, h * .48]], .006, brass, {sides: 4, capStart: true, capEnd: true});
+      }
+    }, {tile: .25}));
+    return out;
+  },
+  // Sculptural brass celestial armillary sphere on a turned walnut stand (resting on the left end of the chart table).
+  armillary(kit, e, pal) {
+    const at = kit.moved(kit.placed(e), e.parent?.kind === 'chart-table' ? [-.54, -.02, 0] : [0, 0, 0], {turn: .35}), out = {};
+    const walnut = pal.walnut(0, .05, 1.05);
+    const brass = pal.surface('brass', 1, .04, 1.10);
+    const brassBright = pal.surface('brass', 2, .04, 1.24);
+    const brassDark = pal.surface('brass', 3, .04, .78);
+    const R = .142, cz = .272, tilt = .41, ct = Math.cos(tilt), st = Math.sin(tilt);
+    const tiltP = ([x, y, z]) => [x * ct + z * st, y, cz - x * st + z * ct];
+
+    put(out, 'wood', kit.turned(at, [0, 0], [
+      [0, 0], [.082, 0], [.082, .014], [.066, .026], [.032, .040], [.020, .076], [.030, .100], [.026, .112], [0, .112],
+    ], walnut, {segments: 10, swapUv: true}));
+    put(out, 'brass', kit.soup(at, ({tube}) => {
+      // Pedestal neck & outer vertical meridian ring
+      tube([[0, 0, .110], [0, 0, cz - R + .004]], [.018, .009], brassDark, {sides: 6, capStart: false, capEnd: true});
+      tube(ringLoop(16, a => [R * Math.cos(a), 0, cz + R * Math.sin(a)]), .0065, brass, {sides: 4, capStart: false, capEnd: false});
+      // Outer horizon ring
+      tube(ringLoop(16, a => [(R + .008) * Math.cos(a), (R + .008) * Math.sin(a), cz]), .007, brassDark, {sides: 4, capStart: false, capEnd: false});
+      // Inner tilted colure, equatorial ring & wider zodiac ecliptic band
+      const rIn = R * .88;
+      tube(ringLoop(14, a => tiltP([0, rIn * Math.cos(a), rIn * Math.sin(a)])), .005, brass, {sides: 4, capStart: false, capEnd: false});
+      tube(ringLoop(14, a => tiltP([rIn * Math.cos(a), rIn * Math.sin(a), 0])), .0055, brassBright, {sides: 4, capStart: false, capEnd: false});
+      tube(ringLoop(14, a => {
+        const x = rIn * Math.cos(a), y = rIn * Math.sin(a), z = .38 * rIn * Math.sin(a);
+        const l = Math.hypot(x, y, z) || 1;
+        return tiltP([x * rIn / l, y * rIn / l, z * rIn / l]);
+      }), .009, brassBright, {sides: 4, capStart: false, capEnd: false});
+      // Tilted celestial axis arrow spear & central gilded Earth orb
+      tube([tiltP([0, 0, -R - .032]), tiltP([0, 0, R + .046])], .0035, brassBright, {sides: 4, capStart: true, capEnd: true});
+      tube([tiltP([0, 0, R + .026]), tiltP([0, 0, R + .054])], [.013, .002], brassBright, {sides: 4, capStart: true, capEnd: true});
+      tube([tiltP([0, 0, -.024]), tiltP([0, 0, 0]), tiltP([0, 0, .024])], [.004, .024, .004], brass, {sides: 6, capStart: true, capEnd: true});
+    }, {tile: .20}));
+    return out;
+  },
+  // Working cartographer's spread on the chart table: unrolled vintage world map with curled scroll edges, brass dividers, brass spyglass, open leather field journal, and glass inkwell with feather quill.
+  'table-chart'(kit, e, pal) {
+    const at = kit.placed(e), out = {};
+    const atlasCol = pal.colour([.96, .95, .93], 0, .012);
+    const parchment = pal.colour([.88, .82, .68], 1, .04);
+    const leather = pal.walnut(2, .05, .90);
+    const brass = pal.surface('brass', 3, .04, 1.08);
+    const brassDark = pal.surface('brass', 4, .04, .76);
+    const feather = pal.colour([.94, .92, .86], 5, .02);
+    const glass = pal.colour([.64, .76, .84], 6, .02);
+
+    // 1. Unrolled vintage parchment World Map (x = -0.34..+0.26, y = -0.19..+0.15) + open field journal spread (x = +0.34..+0.64)
+    put(out, 'atlas', kit.soup(at, ({poly}) => {
+      atlasQuad(poly, [-.32, -.19, .004], [.26, -.19, .004], [.26, .15, .004], [-.32, .15, .004], EXPLORER_UV.world, atlasCol, [0, 0, 1]);
+      // Open leather journal pages gently tented above spine (centered at x = +0.49, y = +0.04)
+      atlasQuad(poly, [.34, -.07, .018], [.49, -.07, .012], [.49, .15, .012], [.34, .15, .018],
+        [EXPLORER_UV.journal[0], EXPLORER_UV.journal[1], (EXPLORER_UV.journal[0] + EXPLORER_UV.journal[2]) / 2, EXPLORER_UV.journal[3]], atlasCol, [0, 0, 1]);
+      atlasQuad(poly, [.49, -.07, .012], [.64, -.07, .018], [.64, .15, .018], [.49, .15, .012],
+        [(EXPLORER_UV.journal[0] + EXPLORER_UV.journal[2]) / 2, EXPLORER_UV.journal[1], EXPLORER_UV.journal[2], EXPLORER_UV.journal[3]], atlasCol, [0, 0, 1]);
+    }, {tile: 1}));
+
+    // 2. Curled parchment scroll ends, feather quill & journal covers
+    put(out, 'cloth', kit.soup(at, ({tube}) => {
+      tube([[-.335, -.19, .020], [-.335, .15, .020]], .018, parchment, {sides: 8, capStart: true, capEnd: true});
+      tube([[.268, -.19, .012], [.268, .15, .012]], .010, parchment, {sides: 6, capStart: true, capEnd: true});
+      // White feather quill resting in the inkwell
+      tube([[.30, .14, .048], [.34, .17, .125], [.37, .19, .175]], [.002, .007, .002], feather, {sides: 4, capStart: false, capEnd: true});
+    }, {tile: .30}));
+    put(out, 'wood', kit.soup(at, ({poly}) => {
+      // Leather journal cover boards beneath open pages
+      soupBox(poly, [.332, .648], [-.078, .158], [0, .011], leather, {skip: ['under'], tile: .30});
+    }, {tile: .30}));
+
+    // 3. Brass dividers, telescoping spyglass, compass paperweight & inkwell collar
+    put(out, 'brass', kit.soup(at, ({tube}) => {
+      // Brass chart dividers resting diagonally on map
+      tube([[-.16, -.10, .009], [-.06, -.02, .013]], [.0025, .0045], brass, {sides: 4, capStart: true, capEnd: true});
+      tube([[-.02, -.12, .009], [-.06, -.02, .013]], [.0025, .0045], brass, {sides: 4, capStart: true, capEnd: true});
+      // Telescoping brass spyglass resting front-right (x = +0.36..+0.64, y = -0.17)
+      tube([[.36, -.18, .020], [.49, -.15, .020]], [.019, .017], brass, {sides: 8, capStart: true, capEnd: true});
+      tube([[.49, -.15, .020], [.59, -.128, .020]], [.015, .013], brassDark, {sides: 8, capStart: false, capEnd: true});
+      tube([[.59, -.128, .020], [.65, -.114, .020]], [.011, .011], brass, {sides: 8, capStart: false, capEnd: true});
+      // Brass inkwell collar at [0.29, 0.13]
+      tube([[.29, .13, .036], [.29, .13, .048]], [.014, .012], brass, {sides: 8, capStart: false, capEnd: true});
+    }, {tile: .20}));
+    put(out, 'glass', kit.soup(at, ({tube}) => {
+      // Translucent square-shouldered glass inkwell bottle
+      tube([[.29, .13, 0], [.29, .13, .034], [.29, .13, .040]], [.024, .024, .014], glass, {sides: 8, capStart: true, capEnd: true});
+    }, {tile: .20}));
+    return out;
+  },
+  // Blown translucent glass specimen bell jar on a turned walnut base displaying branching pink sea coral and glossy sea shells (left side of map chest).
+  'bell-jar'(kit, e, pal) {
+    const at = kit.moved(kit.placed(e), e.parent?.kind === 'map-chest' ? [-.28, -.02, 0] : [0, 0, 0], {turn: .15}), out = {};
+    const walnut = pal.walnut(0, .05, 1.05);
+    const coral = pal.colour([.82, .42, .36], 1, .06);
+    const coralTip = pal.colour([.92, .56, .48], 2, .05);
+    const shell = pal.colour([.94, .88, .78], 3, .04);
+    const glassBody = pal.colour([.80, .90, .92], 4, .014);
+    const R = .112, baseH = .034;
+
+    put(out, 'wood', kit.turned(at, [0, 0], [
+      [0, 0], [.130, 0], [.130, .016], [.120, .026], [.114, baseH], [0, baseH],
+    ], walnut, {segments: 14, swapUv: true}));
+
+    // Branching natural coral specimen & two glossy shells inside the dome
+    put(out, 'china', kit.soup(at, ({tube}) => {
+      const branches = [
+        [[0, 0, baseH], [-.005, .005, .13], [-.032, -.010, .21], [-.048, -.018, .28]],
+        [[-.005, .005, .13], [.024, .012, .20], [.045, .020, .275]],
+        [[-.020, -.005, .17], [-.008, -.028, .24], [.002, -.036, .30]],
+        [[.014, .008, .17], [.030, -.016, .235], [.050, -.022, .27]],
+        [[0, 0, baseH + .03], [-.038, .024, .12], [-.056, .034, .19]],
+      ];
+      for (const pts of branches) {
+        tube(pts, pts.map((_, i) => .012 - i * .0025), coral, {sides: 5, capStart: true, capEnd: true});
+        const end = pts[pts.length - 1];
+        tube([end, [end[0] * 1.12, end[1] * 1.12, end[2] + .022]], [.0045, .0025], coralTip, {sides: 4, capStart: false, capEnd: true});
+      }
+      // Two glossy conch/scallop shells resting on the plinth base
+      tube([[-.058, -.045, baseH + .012], [-.022, -.055, baseH + .022]], [.012, .022], shell, {sides: 7, capStart: true, capEnd: true});
+      tube([[.042, -.042, baseH + .014], [.068, -.032, baseH + .018]], [.019, .010], shell, {sides: 7, capStart: true, capEnd: true});
+    }, {tile: STONE_TILE}));
+
+    // Translucent spun blown-glass dome with rounded crown & top knob finial (`furniture-glass`)
+    const profile = [
+      [R, baseH], [R, .265], [R * .94, .308], [R * .76, .348], [R * .46, .378],
+      [.014, .394], [.018, .406], [0, .418],
+    ];
+    put(out, 'glass', kit.turned(at, [0, 0], profile, glassBody, {segments: 14}));
+    return out;
+  },
+  // Brass mariner's astrolabe on a mahogany easel stand paired with stacked leather expedition logs (right side of map chest).
+  astrolabe(kit, e, pal) {
+    const at = kit.moved(kit.placed(e), e.parent?.kind === 'map-chest' ? [.14, -.02, 0] : [0, 0, 0], {turn: -.18}), out = {};
+    const walnut = pal.walnut(0, .05, 1.05);
+    const brass = pal.surface('brass', 1, .04, 1.10);
+    const brassDark = pal.surface('brass', 2, .04, .76);
+    const leatherA = pal.colour([.46, .20, .14], 3, .05);
+    const leatherB = pal.colour([.18, .30, .24], 4, .05);
+    const pages = pal.colour([.88, .84, .74], 5, .03);
+    const R = .098, cz = .175;
+
+    put(out, 'wood', kit.turned(at, [0, 0], [[0, 0], [.058, 0], [.058, .016], [.024, .032], [.016, .068], [0, .068]], walnut, {segments: 10, swapUv: true}));
+    put(out, 'brass', kit.soup(at, ({tube}) => {
+      // Brass stand neck + outer graduated astrolabe mater ring + inner rete ring + cross arms + diagonal sighting alidade + top throne ring
+      tube([[0, 0, .066], [0, 0, cz - R + .004]], [.012, .007], brassDark, {sides: 5, capStart: false, capEnd: true});
+      tube(ringLoop(14, a => [R * Math.cos(a), 0, cz + R * Math.sin(a)]), .0085, brass, {sides: 4, capStart: false, capEnd: false});
+      tube(ringLoop(12, a => [R * .62 * Math.cos(a), -.002, cz + R * .62 * Math.sin(a)]), .0045, brassDark, {sides: 4, capStart: false, capEnd: false});
+      tube([[-R, 0, cz], [R, 0, cz]], .005, brassDark, {sides: 4, capStart: false, capEnd: false});
+      tube([[0, 0, cz - R], [0, 0, cz + R]], .005, brassDark, {sides: 4, capStart: false, capEnd: false});
+      // Pivoted diagonal alidade pointer & throne suspension ring
+      tube([[-R * .86, -.009, cz - R * .42], [R * .86, -.009, cz + R * .42]], .0055, brass, {sides: 4, capStart: true, capEnd: true});
+      tube(ringLoop(8, a => [.018 * Math.cos(a), 0, cz + R + .022 + .018 * Math.sin(a)]), .004, brass, {sides: 4, capStart: false, capEnd: false});
+    }, {tile: .20}));
+    // Pair of stacked leather expedition logbooks beside the astrolabe (x = +0.26)
+    put(out, 'cloth', kit.soup(at, ({poly}) => {
+      soupBox(poly, [.15, .36], [-.08, .08], [0, .036], leatherA, {skip: ['under'], tile: .30});
+      soupBox(poly, [.16, .355], [-.074, .074], [.005, .031], pages, {skip: ['under', 'top', 'back'], tile: .30});
+      soupBox(poly, [.16, .35], [-.07, .08], [.036, .068], leatherB, {skip: ['under'], tile: .30});
+    }, {tile: .30}));
+    return out;
+  },
+  // Open hardcover leather star atlas & hinged brass pocket compass resting on the observation stool beside the telescope.
+  'star-atlas'(kit, e, pal) {
+    const at = kit.placed(e), out = {};
+    const atlasCol = pal.colour([.96, .95, .93], 0, .012);
+    const leather = pal.walnut(1, .05, .90);
+    const brass = pal.surface('brass', 2, .04, 1.10);
+    const glass = pal.colour([.82, .90, .94], 3, .015);
+    put(out, 'wood', kit.soup(at, ({poly}) => {
+      soupBox(poly, [-.135, .105], [-.095, .095], [0, .012], leather, {skip: ['under'], tile: .25});
+    }, {tile: .25}));
+    put(out, 'atlas', kit.soup(at, ({poly}) => {
+      // Open left & right pages displaying Northern Star Chart & Field Journal Spread
+      atlasQuad(poly, [-.128, -.086, .022], [-.015, -.086, .014], [-.015, .086, .014], [-.128, .086, .022], EXPLORER_UV.starN, atlasCol, [0, 0, 1]);
+      atlasQuad(poly, [-.015, -.086, .014], [.098, -.086, .022], [.098, .086, .022], [-.015, .086, .014], EXPLORER_UV.journal, atlasCol, [0, 0, 1]);
+      // Pocket compass dial face at [0.095, -0.095]
+      atlasDisc(poly, [.095, -.095, .016], .026, [0, 0, 1], [.3125, .0625, .056], atlasCol, 12);
+    }, {tile: 1}));
+    put(out, 'brass', kit.soup(at, ({tube}) => {
+      // Hinged brass pocket compass body + thin open lid angled back at ~65°
+      tube([[.095, -.095, 0], [.095, -.095, .015]], [.031, .031], brass, {sides: 12, capStart: true, capEnd: false});
+      tube(ringLoop(12, a => [.095 + .030 * Math.cos(a), -.095 + .030 * Math.sin(a), .015]), .0035, brass, {sides: 4, capStart: false, capEnd: false});
+      // Thin hinged cover disc standing open at rear hinge (y = -0.064)
+      tube([[.095, -.058, .042], [.095, -.053, .040]], [.028, .028], brass, {sides: 12, capStart: true, capEnd: true});
+    }, {tile: .20}));
+    put(out, 'glass', kit.soup(at, ({poly}) => {
+      atlasDisc(poly, [.095, -.095, .018], .027, [0, 0, 1], [.5, .5, .1], glass, 10);
+    }, {tile: .20}));
+    return out;
+  },
+  // Expedition steamer trunk topper: brass hurricane storm lantern with blown-glass chimney + coiled natural-hemp expedition rope.
+  'expedition-gear'(kit, e, pal) {
+    const at = kit.placed(e), out = {};
+    const brass = pal.surface('brass', 0, .04, 1.08);
+    const brassDark = pal.surface('brass', 1, .04, .76);
+    const hemp = pal.colour([.74, .64, .44], 2, .07);
+    const glassBody = pal.colour([.86, .92, .94], 3, .014);
+    const lx = -.22, ly = -.01;
+
+    // 1. Vintage brass hurricane storm lantern (left)
+    put(out, 'brass', kit.soup(at, ({tube}) => {
+      // Oil fount reservoir & burner collar
+      tube([[lx, ly, 0], [lx, ly, .022], [lx, ly, .062], [lx, ly, .090]], [.082, .086, .072, .044], brass, {sides: 10, capStart: true, capEnd: true});
+      // Ventilated brass hood cap & finial ring
+      tube([[lx, ly, .240], [lx, ly, .268], [lx, ly, .308]], [.068, .052, .020], brassDark, {sides: 10, capStart: true, capEnd: true});
+      // Paired side air-draft tubes flanking the glass chimney
+      for (const sx of [-1, 1]) {
+        tube([[lx + sx * .068, ly, .052], [lx + sx * .096, ly, .092], [lx + sx * .096, ly, .238], [lx + sx * .054, ly, .268]], .0085, brass, {sides: 4, capStart: false, capEnd: false});
+      }
+      // Arched brass wire bail handle over top
+      const bail = [];
+      for (let i = 0; i <= 8; i++) {
+        const a = Math.PI * (i / 8);
+        bail.push([lx + .094 * Math.cos(a), ly, .245 + .115 * Math.sin(a)]);
+      }
+      tube(bail, .0038, brass, {sides: 4, capStart: true, capEnd: true});
+    }, {tile: .25}));
+    put(out, 'glass', kit.turned(at, [lx, ly], [
+      [.044, .090], [.060, .135], [.064, .175], [.054, .218], [.044, .244],
+    ], glassBody, {segments: 12}));
+
+    // 2. Three-turn coiled natural-hemp expedition rope (right, at [0.18, 0.01])
+    put(out, 'cloth', kit.soup(at, ({tube}) => {
+      const rx = .18, ry = .01;
+      for (const [rad, z] of [[.132, .017], [.098, .017], [.115, .046]]) {
+        tube(ringLoop(12, a => [rx + rad * Math.cos(a), ry + rad * Math.sin(a), z]), .017, hemp, {sides: 5, capStart: false, capEnd: false});
+      }
+    }, {tile: .25}));
+    return out;
+  },
+  // Carved mahogany eight-spoke nautical ship's wheel mounted on the sunlit west gable wall.
+  'ships-wheel'(kit, e, pal) {
+    const at = kit.moved(kit.placed(e), [0, -.042, e.z]), out = {};
+    const mahog = pal.darkOak(0, .05, .94);
+    const walnut = pal.walnut(1, .05, 1.04);
+    const brass = pal.surface('brass', 2, .04, 1.08);
+    const R = .275, hOut = .372;
+    put(out, 'wood', kit.soup(at, ({tube}) => {
+      // Laminated mahogany outer rim ring
+      tube(ringLoop(16, a => [R * Math.cos(a), 0, R * Math.sin(a)]), .022, mahog, {sides: 5, capStart: false, capEnd: false});
+      // Turned central nave hub
+      tube([[0, .032, 0], [0, -.026, 0]], [.068, .056], walnut, {sides: 10, capStart: true, capEnd: true});
+      // 8 turned radial spokes extending into tapered outer handles
+      for (let k = 0; k < 8; k++) {
+        const a = k * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a);
+        tube([[.052 * ca, 0, .052 * sa], [R * ca, 0, R * sa], [.33 * ca, 0, .33 * sa], [hOut * ca, 0, hOut * sa]],
+          [.013, .011, .015, .009], mahog, {sides: 4, capStart: false, capEnd: true});
+      }
+    }, {tile: .35}));
+    put(out, 'brass', kit.soup(at, ({tube}) => {
+      // Gleaming brass hub cap & inner rim trim ring
+      tube([[0, -.024, 0], [0, -.036, 0]], [.046, .036], brass, {sides: 8, capStart: false, capEnd: true});
+      tube(ringLoop(16, a => [(R - .024) * Math.cos(a), -.008, (R - .024) * Math.sin(a)]), .006, brass, {sides: 4, capStart: false, capEnd: false});
+    }, {tile: .20}));
+    return out;
+  },
+  // Museum-framed 19th-century oil painting of a three-masted tall ship battling a storm at sea:
+  // stepped dark-walnut gallery molding, recessed gilt brass inner slip, and a centered brass nameplate on the bottom rail.
+  'storm-painting'(kit, e, pal) {
+    const w = e.along[1] - e.along[0], h = KINDS[e.kind].height, at = kit.moved(kit.placed(e), [0, 0, e.z]), out = {};
+    const walnut = pal.walnut(0, .05, 1.04);
+    const walnutMid = pal.darkOak(1, .05, .88);
+    const brass = pal.surface('brass', 2, .04, 1.08);
+    const brassDark = pal.surface('brass', 3, .04, .76);
+    const atlasCol = pal.colour([.97, .96, .94], 4, .010);
+    const fw = .056, stepW = .028, dep = .044, hw = w / 2, hh = h / 2, iw = hw - fw, ih = hh - fw;
+    // 1. Stepped dark-walnut gallery frame surround (outer molding + recessed inner cove)
+    put(out, 'wood', kit.soup(at, ({poly}) => {
+      soupBox(poly, [-hw, hw], [-dep, 0], [hh - stepW, hh], walnut, {skip: ['back'], tile: .35});
+      soupBox(poly, [-hw, hw], [-dep, 0], [-hh, -hh + stepW], walnut, {skip: ['back'], tile: .35});
+      soupBox(poly, [-hw, -hw + stepW], [-dep, 0], [-hh + stepW, hh - stepW], walnut, {skip: ['back'], tile: .35});
+      soupBox(poly, [hw - stepW, hw], [-dep, 0], [-hh + stepW, hh - stepW], walnut, {skip: ['back'], tile: .35});
+      // Recessed inner cove step
+      const mw = hw - stepW, mh = hh - stepW, depIn = dep - .012;
+      soupBox(poly, [-mw, mw], [-depIn, 0], [ih, mh], walnutMid, {skip: ['back'], tile: .35});
+      soupBox(poly, [-mw, mw], [-depIn, 0], [-mh, -ih], walnutMid, {skip: ['back'], tile: .35});
+      soupBox(poly, [-mw, -iw], [-depIn, 0], [-ih, ih], walnutMid, {skip: ['back'], tile: .35});
+      soupBox(poly, [iw, mw], [-depIn, 0], [-ih, ih], walnutMid, {skip: ['back'], tile: .35});
+    }, {tile: .35}));
+    // 2. Gilt brass inner slip + centered museum brass nameplate on the bottom rail
+    put(out, 'brass', kit.soup(at, ({poly}) => {
+      const g = .010;
+      soupBox(poly, [-iw - g, iw + g], [-.028, -.016], [ih, ih + g], brass, {skip: ['back'], tile: .20});
+      soupBox(poly, [-iw - g, iw + g], [-.028, -.016], [-ih - g, -ih], brass, {skip: ['back'], tile: .20});
+      soupBox(poly, [-iw - g, -iw], [-.028, -.016], [-ih, ih], brass, {skip: ['back'], tile: .20});
+      soupBox(poly, [iw, iw + g], [-.028, -.016], [-ih, ih], brass, {skip: ['back'], tile: .20});
+      // Engraved brass gallery plaque centered on bottom rail
+      const py = -dep, pz0 = -hh + .007, pz1 = -hh + .026;
+      soupBox(poly, [-.078, .078], [py - .005, py], [pz0, pz1], brass, {skip: ['back'], tile: .20});
+      soupBox(poly, [-.070, .070], [py - .0065, py - .0048], [pz0 + .004, pz1 - .004], brassDark, {skip: ['back'], tile: .20});
+    }, {tile: .20}));
+    // 3. Oil-on-linen storm-at-sea tall ship canvas (`explorer-atlas` Region S)
+    put(out, 'atlas', kit.soup(at, ({poly}) => {
+      atlasQuad(poly, [-iw, -.018, -ih], [iw, -.018, -ih], [iw, -.018, ih], [-iw, -.018, ih], EXPLORER_UV.storm, atlasCol, [0, -1, 0]);
+    }, {tile: 1}));
+    return out;
+  },
+  // Matched wall-hung brass Ship's Barometer (left) and Ship's Chronometer (right) with walnut backplates and glass bezels.
+  'ship-instruments'(kit, e, pal) {
+    const at = kit.moved(kit.placed(e), [0, 0, e.z]), out = {};
+    const walnut = pal.walnut(0, .05, 1.05);
+    const brass = pal.surface('brass', 1, .04, 1.10);
+    const atlasCol = pal.colour([.96, .95, .93], 2, .012);
+    const glass = pal.colour([.82, .90, .94], 3, .015);
+    const dials = [
+      {x: -.14, r: .155, uv: [.0625, .0625, .056]}, // Ship's Barometer
+      {x:  .19, r: .118, uv: [.1875, .0625, .056]}, // Ship's Chronometer
+    ];
+    put(out, 'wood', kit.soup(at, ({tube}) => {
+      for (const d of dials) tube([[d.x, 0, 0], [d.x, -.018, 0]], [d.r + .022, d.r + .016], walnut, {sides: 12, capStart: false, capEnd: true});
+    }, {tile: .35}));
+    put(out, 'brass', kit.soup(at, ({tube}) => {
+      for (const d of dials) {
+        tube([[d.x, -.016, 0], [d.x, -.054, 0]], [d.r, d.r * .95], brass, {sides: 12, capStart: false, capEnd: false});
+        tube(ringLoop(12, a => [d.x + d.r * .95 * Math.cos(a), -.054, d.r * .95 * Math.sin(a)]), .010, brass, {sides: 4, capStart: false, capEnd: false});
+      }
+      // Suspension ring atop barometer
+      tube(ringLoop(8, a => [-.14 + .024 * Math.cos(a), -.026, .180 + .024 * Math.sin(a)]), .0045, brass, {sides: 4, capStart: false, capEnd: false});
+    }, {tile: .20}));
+    put(out, 'atlas', kit.soup(at, ({poly}) => {
+      for (const d of dials) atlasDisc(poly, [d.x, -.050, 0], d.r * .88, [0, -1, 0], d.uv, atlasCol, 12);
+    }, {tile: 1}));
+    put(out, 'glass', kit.soup(at, ({poly}) => {
+      for (const d of dials) atlasDisc(poly, [d.x, -.057, 0], d.r * .89, [0, -1, 0], [.5, .5, .1], glass, 12);
+    }, {tile: .20}));
+    return out;
+  },
+  // Framed celestial star chart or coastal archipelago chart (South Eave Triptych behind the daybed).
+  'chart-frame'(kit, e, pal) {
+    const uv = e.id.endsWith('-1') ? EXPLORER_UV.starN : e.id.endsWith('-2') ? EXPLORER_UV.starS : EXPLORER_UV.coastal;
+    return framedAtlasPiece(kit, e, pal, uv, {frameW: .038, depth: .030, gilt: true});
+  },
+  // Large double-molded dark walnut framed World & Ocean Chart centered on the tall North Wall.
+  'framed-map'(kit, e, pal) {
+    return framedAtlasPiece(kit, e, pal, EXPLORER_UV.world, {frameW: .048, depth: .038, gilt: true});
+  },
+  // Portrait dark walnut framed Botanical or Alpine Peak expedition plate on the North Wall.
+  'expedition-plate'(kit, e, pal) {
+    const uv = e.id.includes('east') ? EXPLORER_UV.alpine : EXPLORER_UV.botanical;
+    return framedAtlasPiece(kit, e, pal, uv, {frameW: .032, depth: .028, gilt: false});
+  },
+  // Museum framed Butterfly Specimen Case: deep dark-walnut shadowbox, recessed linen pinning board with 6 labeled species, subtle 3D lifted wing reliefs, brass pins, and translucent glass glazing.
+  'butterfly-case'(kit, e, pal) {
+    const w = e.along[1] - e.along[0], h = KINDS[e.kind].height, at = kit.moved(kit.placed(e), [0, 0, e.z]), out = {};
+    const walnut = pal.walnut(0, .05, 1.05);
+    const walnutIn = pal.darkOak(1, .05, .82);
+    const brass = pal.surface('brass', 2, .04, 1.10);
+    const atlasCol = pal.colour([.96, .95, .93], 3, .012);
+    const glass = pal.colour([.84, .91, .94], 4, .014);
+    const fw = .038, dep = .056, hw = w / 2, hh = h / 2, iw = hw - fw, ih = hh - fw;
+
+    // 1. Deep shadowbox wooden surround (4 rails + back board)
+    put(out, 'wood', kit.soup(at, ({poly}) => {
+      soupBox(poly, [-hw, hw], [-dep, 0], [ih, hh], walnut, {skip: ['back'], tile: .35});
+      soupBox(poly, [-hw, hw], [-dep, 0], [-hh, -ih], walnut, {skip: ['back'], tile: .35});
+      soupBox(poly, [-hw, -iw], [-dep, 0], [-ih, ih], walnut, {skip: ['back'], tile: .35});
+      soupBox(poly, [iw, hw], [-dep, 0], [-ih, ih], walnut, {skip: ['back'], tile: .35});
+      soupBox(poly, [-iw, iw], [-.014, 0], [-ih, ih], walnutIn, {skip: ['back', 'front'], tile: .35});
+    }, {tile: .35}));
+
+    // 2. Recessed pinned Lepidoptera mounting board (`explorer-atlas` Region F)
+    put(out, 'atlas', kit.soup(at, ({poly}) => {
+      atlasQuad(poly, [-iw, -.016, -ih], [iw, -.016, -ih], [iw, -.016, ih], [-iw, -.016, ih], EXPLORER_UV.butterflies, atlasCol, [0, -1, 0]);
+    }, {tile: 1}));
+
+    // 3. Subtle 3D gently lifted butterfly wing reliefs inside the shadowbox + tiny brass mounting pin heads
+    const wingSpecs = [
+      {col: pal.colour([.18, .50, .86], 10, .03)}, // Morpho blue
+      {col: pal.colour([.88, .72, .22], 11, .03)}, // Tiger Swallowtail gold
+      {col: pal.colour([.86, .42, .14], 12, .03)}, // Monarch orange
+      {col: pal.colour([.18, .64, .34], 13, .03)}, // Emerald Birdwing
+      {col: pal.colour([.64, .20, .15], 14, .03)}, // Peacock crimson
+      {col: pal.colour([.88, .85, .74], 15, .03)}, // Ivory Apollo
+    ];
+    put(out, 'cloth', kit.soup(at, ({poly}) => {
+      wingSpecs.forEach((sp, idx) => {
+        const col = idx % 3, row = Math.floor(idx / 3);
+        // Align 3×2 reliefs with painted specimen positions inside Region F (512×384)
+        const bx = -iw + (iw * 2) * ((92 + col * 164) / 512);
+        const bz = ih - (ih * 2) * ((114 + row * 164) / 384);
+        const span = iw * .22, up = ih * .15, dn = ih * .14, liftY = -.030;
+        for (const s of [-1, 1]) {
+          poly([
+            [bx, -.020, bz + up * .18], [bx + s * span, liftY, bz + up],
+            [bx + s * span * .82, liftY + .003, bz - dn], [bx, -.020, bz - dn * .65],
+          ], [[0, 1, 2], [0, 2, 3]], sp.col, {nHint: [0, -1, 0]});
+        }
+      });
+    }, {tile: .20}));
+    put(out, 'brass', kit.soup(at, ({tube}) => {
+      for (let idx = 0; idx < 6; idx++) {
+        const col = idx % 3, row = Math.floor(idx / 3);
+        const bx = -iw + (iw * 2) * ((92 + col * 164) / 512);
+        const bz = ih - (ih * 2) * ((114 + row * 164) / 384);
+        tube([[bx, -.016, bz], [bx, -.029, bz]], [.0022, .0032], brass, {sides: 5, capStart: false, capEnd: true});
+      }
+      // Subtle brass corner corner-lacing brackets on shadowbox face
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        tube([[sx * (hw - .018), -dep, sz * (hh - .018)], [sx * (hw - .018), -dep - .004, sz * (hh - .018)]], .005, brass, {sides: 6, capStart: false, capEnd: true});
+      }
+    }, {tile: .20}));
+
+    // 4. Translucent museum glass front pane sealing the shadowbox (`furniture-glass`)
+    put(out, 'glass', kit.soup(at, ({poly}) => {
+      atlasQuad(poly, [-iw, -dep + .006, -ih], [iw, -dep + .006, -ih], [iw, -dep + .006, ih], [-iw, -dep + .006, ih], [0, 0, 1, 1], glass, [0, -1, 0]);
+    }, {tile: .40}));
+    return out;
+  },
+  // Vertical walnut brass instrument panel flanking the Library Nook doorway: 16-point compass rose stacked above a ship's barometer.
+  'compass-panel'(kit, e, pal) {
+    const w = e.along[1] - e.along[0], h = KINDS[e.kind].height, at = kit.moved(kit.placed(e), [0, 0, e.z]), out = {};
+    const walnut = pal.walnut(0, .05, 1.05);
+    const brass = pal.surface('brass', 1, .04, 1.10);
+    const atlasCol = pal.colour([.96, .95, .93], 2, .012);
+    const glass = pal.colour([.82, .90, .94], 3, .015);
+    const hw = w / 2, hh = h / 2, r = Math.min(hw - .055, hh * .38);
+    const dials = [
+      {z:  hh * .44, uv: [.3125, .0625, .056]}, // 16-Point Compass Rose
+      {z: -hh * .44, uv: [.0625, .0625, .056]}, // Barometer
+    ];
+    put(out, 'wood', kit.soup(at, ({poly}) => {
+      soupBox(poly, [-hw, hw], [-.024, 0], [-hh, hh], walnut, {skip: ['back'], tile: .35});
+    }, {tile: .35}));
+    put(out, 'brass', kit.soup(at, ({tube}) => {
+      for (const d of dials) {
+        tube([[0, -.022, d.z], [0, -.054, d.z]], [r, r * .95], brass, {sides: 12, capStart: false, capEnd: false});
+        tube(ringLoop(12, a => [r * .95 * Math.cos(a), -.054, d.z + r * .95 * Math.sin(a)]), .009, brass, {sides: 4, capStart: false, capEnd: false});
+      }
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        tube([[sx * (hw - .028), -.024, sz * (hh - .028)], [sx * (hw - .028), -.030, sz * (hh - .028)]], .0055, brass, {sides: 5, capStart: false, capEnd: true});
+      }
+    }, {tile: .20}));
+    put(out, 'atlas', kit.soup(at, ({poly}) => {
+      for (const d of dials) atlasDisc(poly, [0, -.050, d.z], r * .88, [0, -1, 0], d.uv, atlasCol, 12);
+    }, {tile: 1}));
+    put(out, 'glass', kit.soup(at, ({poly}) => {
+      for (const d of dials) atlasDisc(poly, [0, -.057, d.z], r * .89, [0, -1, 0], [.5, .5, .1], glass, 12);
+    }, {tile: .20}));
+    return out;
+  },
 };
+
+// UV regions [u0, v0, u1, v1] inside public/assets/lakeside-interior-v1/explorer-atlas.webp (2048×2048, Three.js flipY = true).
+export const EXPLORER_UV = Object.freeze({
+  storm:       Object.freeze([.004, .691, .496, .996]),
+  world:       Object.freeze([.504, .691, .996, .996]),
+  starN:       Object.freeze([.004, .442, .246, .683]),
+  starS:       Object.freeze([.254, .442, .496, .683]),
+  coastal:     Object.freeze([.004, .192, .246, .433]),
+  botanical:   Object.freeze([.254, .192, .371, .433]),
+  alpine:      Object.freeze([.379, .192, .496, .433]),
+  butterflies: Object.freeze([.504, .317, .996, .683]),
+  journal:     Object.freeze([.379, .004, .496, .121]),
+});
+
+function ringLoop(n, fn) {
+  return Array.from({length: n + 1}, (_, i) => fn((2 * Math.PI * i) / n));
+}
+
+function atlasQuad(poly, p00, p10, p11, p01, [u0, v0, u1, v1], col, nHint) {
+  poly([p00, p10, p11, p01], [[0, 1, 2], [0, 2, 3]], col, {nHint, uvs: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]});
+}
+
+function atlasDisc(poly, [cx, cy, cz], r, nHint, [uc, vc, ur], col, segs = 14) {
+  const pts = [[cx, cy, cz]], uvs = [[uc, vc]], tris = [];
+  const horiz = Math.abs(nHint[2]) > .5;
+  for (let i = 0; i <= segs; i++) {
+    const a = (2 * Math.PI * i) / segs, ca = Math.cos(a), sa = Math.sin(a);
+    pts.push(horiz ? [cx + r * ca, cy + r * sa, cz] : [cx + r * ca, cy, cz + r * sa]);
+    uvs.push([uc + ur * ca, vc + ur * sa]);
+  }
+  for (let i = 1; i <= segs; i++) tris.push([0, i, i + 1]);
+  poly(pts, tris, col, {nHint, uvs});
+}
+
+function framedAtlasPiece(kit, e, pal, uvRect, {frameW = .038, depth = .032, gilt = false} = {}) {
+  const w = e.along[1] - e.along[0], h = KINDS[e.kind].height, at = kit.moved(kit.placed(e), [0, 0, e.z]), out = {};
+  const walnut = pal.walnut(0, .05, 1.05);
+  const brass = pal.surface('brass', 1, .04, 1.06);
+  const atlasCol = pal.colour([.96, .95, .93], 2, .012);
+  const hw = w / 2, hh = h / 2, iw = hw - frameW, ih = hh - frameW;
+  put(out, 'wood', kit.soup(at, ({poly}) => {
+    soupBox(poly, [-hw, hw], [-depth, 0], [ih, hh], walnut, {skip: ['back'], tile: .35});
+    soupBox(poly, [-hw, hw], [-depth, 0], [-hh, -ih], walnut, {skip: ['back'], tile: .35});
+    soupBox(poly, [-hw, -iw], [-depth, 0], [-ih, ih], walnut, {skip: ['back'], tile: .35});
+    soupBox(poly, [iw, hw], [-depth, 0], [-ih, ih], walnut, {skip: ['back'], tile: .35});
+  }, {tile: .35}));
+  if (gilt) {
+    const g = .008;
+    put(out, 'brass', kit.soup(at, ({poly}) => {
+      soupBox(poly, [-iw - g, iw + g], [-depth + .004, -.010], [ih, ih + g], brass, {skip: ['back'], tile: .20});
+      soupBox(poly, [-iw - g, iw + g], [-depth + .004, -.010], [-ih - g, -ih], brass, {skip: ['back'], tile: .20});
+      soupBox(poly, [-iw - g, -iw], [-depth + .004, -.010], [-ih, ih], brass, {skip: ['back'], tile: .20});
+      soupBox(poly, [iw, iw + g], [-depth + .004, -.010], [-ih, ih], brass, {skip: ['back'], tile: .20});
+    }, {tile: .20}));
+  }
+  put(out, 'atlas', kit.soup(at, ({poly}) => {
+    atlasQuad(poly, [-iw, -.014, -ih], [iw, -.014, -ih], [iw, -.014, ih], [-iw, -.014, ih], uvRect, atlasCol, [0, -1, 0]);
+  }, {tile: 1}));
+  return out;
+}
 
 // Spun horizontal bottle profile [radius, x] at unit 0.30 m base scale; multiplied by BOTTLE_SCALE (2 -> 0.60 m / 60 cm glass length).
 export const BOTTLE_SCALE = 2;
@@ -3050,8 +3833,8 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
   // Every piece's geometries by mesh, and the range of vertices each piece has in each.
   // (each piece made first; one that fails takes every piece set on it, directly or through a chain, with it, so nothing is drawn
   // standing on a piece that is not there and the walker's plan can leave them all out: withoutPieces)
-  const lists = {wood: [], cloth: [], rug: [], porcelain: [], metal: [], wicker: [], stone: [], glass: [], shades: []};
-  const counts = {wood: 0, cloth: 0, rug: 0, porcelain: 0, metal: 0, wicker: 0, stone: 0, glass: 0, shades: 0};
+  const lists = {wood: [], cloth: [], rug: [], porcelain: [], metal: [], wicker: [], stone: [], glass: [], atlas: [], shades: []};
+  const counts = {wood: 0, cloth: 0, rug: 0, porcelain: 0, metal: 0, wicker: 0, stone: 0, glass: 0, atlas: 0, shades: 0};
   const ranges = new Map(), scene = {interior: I, treads, plain};
   const why = new Map(), makes = [];
   for (const entry of entries) {
@@ -3087,7 +3870,10 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
   const object = new THREE.Group(); object.name = name; object.userData.pieces = ranges;
   // Shared realistic materials from buildInterior (`materials.*`), with legacy stone fallback if a caller passes only {surface, leafed}.
   const stoneMap = art?.surfaces?.stone ? {map: art.surfaces.stone} : {};
-  let ownStone = null, ownGlass = null;
+  const atlasMap = interiorArt?.surfaces?.['explorer-atlas']
+    ? {map: interiorArt.surfaces['explorer-atlas']}
+    : (art?.surfaces?.hills ? {map: art.surfaces.hills} : {});
+  let ownStone = null, ownGlass = null, ownAtlas = null;
   const getStone = () => {
     if (materials.hearthstone) return materials.hearthstone;
     if (!ownStone) ownStone = light ? light.material(stoneMap)
@@ -3101,6 +3887,13 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
       : new THREE.MeshLambertMaterial({...CLEAR_GLASS.lambert});
     return ownGlass;
   };
+  const getAtlas = () => {
+    if (materials.explorerAtlas) return materials.explorerAtlas;
+    if (!ownAtlas) ownAtlas = light
+      ? light.material({...atlasMap, ...(hasReal ? {sheen: .04, gloss: 10} : {})})
+      : new THREE.MeshLambertMaterial({...atlasMap, vertexColors: true, ...(flat ? {color: new THREE.Color().setRGB(1 / FLAT, 1 / FLAT, 1 / FLAT, THREE.LinearSRGBColorSpace)} : {})});
+    return ownAtlas;
+  };
   // The shades' own: one colour for the mesh, set by setLight; double-sided, as an open cone is seen inside and out.
   const shadeMaterial = lists.shades.length ? new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.DoubleSide, fog: false}) : null;
   const material = {
@@ -3112,6 +3905,7 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
     wicker: materials.wicker ?? materials.wood ?? materials.surface,
     stone: lists.stone.length ? getStone() : null,
     glass: lists.glass.length ? getGlass() : null,
+    atlas: lists.atlas.length ? getAtlas() : null,
     shades: shadeMaterial,
   };
   for (const [k, list] of Object.entries(lists)) {
@@ -3222,6 +4016,7 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
       if (!light) return;
       if (ownStone) { ownStone.dispose(); ownStone = new THREE.MeshLambertMaterial({...stoneMap, vertexColors: true, color: new THREE.Color().setRGB(1 / FLAT, 1 / FLAT, 1 / FLAT, THREE.LinearSRGBColorSpace)}); }
       if (ownGlass) { ownGlass.dispose(); ownGlass = new THREE.MeshLambertMaterial({...CLEAR_GLASS.lambert}); }
+      if (ownAtlas) { ownAtlas.dispose(); ownAtlas = new THREE.MeshLambertMaterial({...atlasMap, vertexColors: true, color: new THREE.Color().setRGB(1 / FLAT, 1 / FLAT, 1 / FLAT, THREE.LinearSRGBColorSpace)}); }
       const map = {
         [MESHES.wood]: flat.wood ?? flat.surface,
         [MESHES.cloth]: flat.cloth ?? flat.leafed,
@@ -3231,8 +4026,9 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
         [MESHES.wicker]: flat.wicker ?? flat.wood ?? flat.surface,
         [MESHES.stone]: flat.hearthstone ?? ownStone,
         [MESHES.glass]: flat.clearGlass ?? ownGlass,
+        [MESHES.atlas]: flat.explorerAtlas ?? ownAtlas,
       };
       for (const m of object.children) if (map[m.name]) m.material = map[m.name];
     },
-    dispose() { object.traverse(o => o.geometry?.dispose()); ownStone?.dispose(); ownGlass?.dispose(); shadeMaterial?.dispose(); ground?.material.dispose(); }};
+    dispose() { object.traverse(o => o.geometry?.dispose()); ownStone?.dispose(); ownGlass?.dispose(); ownAtlas?.dispose(); shadeMaterial?.dispose(); ground?.material.dispose(); }};
 }

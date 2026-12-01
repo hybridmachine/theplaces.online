@@ -1,5 +1,6 @@
 import {INTERIOR_ART} from '../../shared/lakeside-interior-art.js';
 import {paintWallpaperStripe, paintWallpaperBotanical, paintWallpaperSprig, paintWallpaperTrellis} from './wallpapers.js';
+import {paintExplorerAtlas} from './explorer-atlas.js';
 
 // Deterministic realistic texture generators and plate normalizer for public/assets/lakeside-interior-v1/.
 // Runs offline inside headless Chromium (scripts/prepare-interior-assets.mjs). Every procedural slot uses a
@@ -20,6 +21,7 @@ export const SEEDS = {
   'wallpaper-botanical': 151,
   'wallpaper-sprig': 157,
   'wallpaper-trellis': 163,
+  'explorer-atlas': 167,
 };
 
 // Per-slot plate normalization config: targetMean (sRGB 0-255), desat (0-1 neutral pull for tintable surfaces),
@@ -207,7 +209,7 @@ function paintWicker(size, seed) {
   });
 }
 
-export async function paintSlot(slot) {
+export async function paintSlot(slot, extra = null) {
   const spec = INTERIOR_ART.surfaces[slot];
   if (!spec) throw new Error(`Unknown interior art slot: ${slot}`);
   const {size} = spec, seed = SEEDS[slot] ?? 101;
@@ -225,6 +227,7 @@ export async function paintSlot(slot) {
     case 'wallpaper-botanical': return paintWallpaperBotanical(size, seed);
     case 'wallpaper-sprig':     return paintWallpaperSprig(size, seed);
     case 'wallpaper-trellis':   return paintWallpaperTrellis(size, seed);
+    case 'explorer-atlas':      return paintExplorerAtlas(size, seed, extra);
     default: throw new Error(`No generator for ${slot}`);
   }
 }

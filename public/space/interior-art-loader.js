@@ -12,7 +12,8 @@ export function loadInteriorArt(THREE, renderer, art = INTERIOR_ART, {timeoutMs 
     const t = new THREE.Texture(image);
     t.name = `interior-${slot}`; t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true;
     t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = anisotropy;
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    const wrap = art.surfaces?.[slot]?.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+    t.wrapS = t.wrapT = wrap;
     t.needsUpdate = true;
     return t;
   };
@@ -40,7 +41,9 @@ export function loadInteriorArt(THREE, renderer, art = INTERIOR_ART, {timeoutMs 
         resolve({surfaces, dispose: disposeAll});
       };
       image.onerror = () => fail(new Error(`${file.file} could not be loaded`));
-      image.src = art.base + file.file;
+      const surface = art.surfaces?.[file.slot];
+      const tag = surface?.rev ? `${surface.rev}-${file.width}` : `${file.width}`;
+      image.src = `${art.base}${file.file}?v=${tag}`;
     }
   });
 }

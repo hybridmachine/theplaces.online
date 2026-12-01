@@ -103,7 +103,8 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     const wicker = new THREE.MeshLambertMaterial({...withMap('wicker'), vertexColors: true, color: linear(boardsK)});
     const hearthstone = new THREE.MeshLambertMaterial({...withMap('hearthstone', 'stone'), vertexColors: true, color: linear(stoneK)});
     const clearGlass = new THREE.MeshLambertMaterial({...CLEAR_GLASS.lambert, color: linear(boardsK)});
-    return {plaster, ...wallpapers, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone, clearGlass,
+    const explorerAtlas = new THREE.MeshLambertMaterial({...withMap('explorer-atlas', 'hills'), vertexColors: true, color: linear(boardsK)});
+    return {plaster, ...wallpapers, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone, clearGlass, explorerAtlas,
       surface: wood, plastered: plaster, leafed: cloth};
   };
   let light = null, made;
@@ -126,7 +127,8 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     const wicker = light.material({...withMap('wicker')});
     const hearthstone = light.material({...withMap('hearthstone', 'stone')});
     const clearGlass = light.material(hasReal ? CLEAR_GLASS.real : CLEAR_GLASS.legacy);
-    made = {plaster, ...wallpapers, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone, clearGlass,
+    const explorerAtlas = light.material({...withMap('explorer-atlas', 'hills'), ...(hasReal ? {sheen: .04, gloss: 10} : {})});
+    made = {plaster, ...wallpapers, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone, clearGlass, explorerAtlas,
       surface: wood, plastered: plaster, leafed: cloth};
   } catch (error) {
     console.warn("The cabin's light could not be set up; its rooms stay evenly lit.", error);

@@ -7,6 +7,7 @@ import {INTERIOR_ART, interiorArtFiles} from '../shared/lakeside-interior-art.js
 const EXPECTED_SLOTS = [
   'plaster', 'floorboards', 'wood', 'porcelain', 'fabric', 'rug', 'hearthstone', 'metal', 'wicker',
   'wallpaper-stripe', 'wallpaper-botanical', 'wallpaper-sprig', 'wallpaper-trellis',
+  'explorer-atlas',
 ];
 
 test('every interior art slot names one distinct opaque WebP file', () => {

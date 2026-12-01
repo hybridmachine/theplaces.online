@@ -144,6 +144,17 @@
       "source": "procedural",
       "bytes": 48028,
       "sha256": "7eac62b92d4e257d60ba7018998e1beb5005128511a2ba8c315128d6fbd2c35d"
+    },
+    {
+      "slot": "explorer-atlas",
+      "file": "explorer-atlas.webp",
+      "width": 2048,
+      "height": 2048,
+      "alpha": false,
+      "seed": 167,
+      "source": "procedural",
+      "bytes": 461320,
+      "sha256": "c84d33c4d11b1eed0f62f873bd74219528b1eca2c766fcd5e25bf5383a2526f7"
     }
   ]
 }

@@ -18,8 +18,8 @@ const openings = viewOpenings(I, LAKESIDE_SPACE, LAKESIDE_DRESSING);
 const build = (interior = I) => buildInterior(THREE, {interior, art: stubArt(), openings});
 // Runs `fn` with console.warn captured, returning [its result, the warnings].
 const warned = fn => { const warn = console.warn, got = []; console.warn = (...args) => got.push(args); try { return [fn(), got]; } finally { console.warn = warn; } };
-const MESHES = ['furniture-wood', 'furniture-cloth', 'furniture-rug', 'furniture-porcelain', 'furniture-metal', 'furniture-wicker', 'furniture-stone', 'furniture-glass', 'shades', 'grounding'];
-const LIT_MESHES = ['furniture-wood', 'furniture-cloth', 'furniture-rug', 'furniture-porcelain', 'furniture-metal', 'furniture-wicker', 'furniture-stone', 'furniture-glass'];
+const MESHES = ['furniture-wood', 'furniture-cloth', 'furniture-rug', 'furniture-porcelain', 'furniture-metal', 'furniture-wicker', 'furniture-stone', 'furniture-glass', 'furniture-atlas', 'shades', 'grounding'];
+const LIT_MESHES = ['furniture-wood', 'furniture-cloth', 'furniture-rug', 'furniture-porcelain', 'furniture-metal', 'furniture-wicker', 'furniture-stone', 'furniture-glass', 'furniture-atlas'];
 const NO_SHADE_ALLOWED = new Set([...LIT_MESHES, 'grounding']);
 const furniture = scene => scene.getObjectByName('furniture');
 const groupFor = (scene, id) => scene.children.find(o => o.userData?.pieces?.has(id));
@@ -1971,7 +1971,7 @@ test('sky room pedestal and 60 cm ship in a bottle build cleanly with translucen
   assert.equal(warnings.length, 0);
 
   const skySet = inside.furniture.sets.find(s => s.rooms.includes('sky-room'));
-  assert.ok(skySet && skySet.meshes <= 7, `sky-room meshes within check-116 limit (<= 7): ${skySet?.meshes}`);
+  assert.ok(skySet && skySet.meshes <= 8, `sky-room meshes within check-116 limit (<= 8): ${skySet?.meshes}`);
   const grp = inside.scene.getObjectByName('furniture-sky-room');
   const glassMesh = grp.getObjectByName('furniture-glass');
   assert.ok(glassMesh, 'sky-room has translucent furniture-glass mesh');
@@ -2064,7 +2064,7 @@ test('sky room pedestal and 60 cm ship in a bottle build cleanly with translucen
   assert.equal(brokenPed.pieceBox('sky-ship-bottle'), null);
   const pedDesc = sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: 'sky room', furnished: true, skippedPieces: brokenPed.skipped}).description;
   assert.match(pedDesc, /daybed and cushions lie under the roof window, a small telescope beside them/i);
-  assert.doesNotMatch(pedDesc, /pedestal|ship|bottle/i);
+  assert.doesNotMatch(pedDesc, /pedestal|ship in a bottle|bottle/i);
   brokenPed.dispose();
 
   // Individual failure isolation: a broken ship-in-a-bottle skips only sky-ship-bottle while keeping sky-pedestal.
@@ -2079,6 +2079,99 @@ test('sky room pedestal and 60 cm ship in a bottle build cleanly with translucen
   assert.equal(brokenShip.pieceBox('sky-ship-bottle'), null);
   const shipDesc = sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: 'sky room', furnished: true, skippedPieces: brokenShip.skipped}).description;
   assert.match(shipDesc, /display pedestal/i);
-  assert.doesNotMatch(shipDesc, /ship|bottle/i);
+  assert.doesNotMatch(shipDesc, /ship in a bottle|bottle/i);
   brokenShip.dispose();
+});
+
+// ── Sky room Explorer's Observatory decor, cartography atlas, and framed butterfly specimen case ──
+test('sky room explorer observatory pieces build cleanly with cartography atlas, butterfly specimen case, glass bell jar and lantern, valid light weights, fallback, and failure isolation', () => {
+  const [inside, warnings] = warned(() => { const res = build(); res.buildRest(); return res; });
+  assert.deepEqual(inside.skipped, []);
+  assert.equal(warnings.length, 0);
+
+  const skySet = inside.furniture.sets.find(s => s.rooms.includes('sky-room'));
+  assert.ok(skySet && skySet.meshes === 8, `sky-room has 8 merged meshes (including atlas & glass): ${skySet?.meshes}`);
+  const grp = inside.scene.getObjectByName('furniture-sky-room');
+  const atlasMesh = grp.getObjectByName('furniture-atlas');
+  assert.ok(atlasMesh, 'sky-room emits furniture-atlas mesh');
+
+  // Zero furniture-atlas meshes emitted in any other room (0 draw-call impact outside sky-room).
+  for (const s of inside.furniture.sets) {
+    if (s.rooms.includes('sky-room')) continue;
+    const g = inside.scene.getObjectByName(s.rooms.length > 1 ? 'furniture' : `furniture-${s.rooms[0]}`);
+    assert.equal(g?.getObjectByName('furniture-atlas') ?? null, null, `${s.rooms} emits no atlas mesh`);
+  }
+
+  // Every new explorer piece builds with valid sky-room light weights and lies inside floor 1 / ceiling clearance.
+  const skyIdx = I.rooms.findIndex(r => r.id === 'sky-room');
+  const explorerIds = [
+    'sky-chart-table', 'sky-map-chest', 'sky-map-rack', 'sky-floor-globe', 'sky-obs-stool', 'sky-trunk',
+    'sky-ships-wheel', 'sky-storm-painting', 'sky-west-instruments', 'sky-chart-south-1', 'sky-chart-south-2', 'sky-chart-south-3',
+    'sky-wall-map-north', 'sky-butterfly-case', 'sky-plate-north-west', 'sky-plate-north-east', 'sky-compass-panel',
+    'sky-armillary', 'sky-table-chart', 'sky-bell-jar', 'sky-astrolabe', 'sky-star-atlas', 'sky-lantern-rope',
+  ];
+  for (const id of explorerIds) {
+    const box = inside.pieceBox(id);
+    assert.ok(box, `${id} built`);
+    assert.ok(box.z[0] >= I.floorRise - .01, `${id} above floor 1: ${box.z[0]}`);
+    const vs = LIT_MESHES.flatMap(m => vertices(inside.scene, id, m));
+    assert.ok(vs.length >= 20, `${id} has lit vertices (${vs.length})`);
+    for (const v of vs) {
+      assert.ok(v.light && v.light[0] + v.light[1] + v.light[2] > 0, `${id} vertex lit`);
+      assert.equal(v.light[3], skyIdx, `${id} weighed in sky-room`);
+    }
+  }
+
+  // Storm-at-sea sailing ship painting has stepped walnut gallery frame, gilt inner slip + brass nameplate, and oil canvas in furniture-atlas.
+  assert.ok(vertices(inside.scene, 'sky-storm-painting', 'furniture-wood').length >= 120, 'storm painting gallery frame');
+  assert.ok(vertices(inside.scene, 'sky-storm-painting', 'furniture-metal').length >= 60, 'storm painting gilt slip & brass plaque');
+  assert.ok(vertices(inside.scene, 'sky-storm-painting', 'furniture-atlas').length >= 4, 'storm painting canvas');
+
+  // Butterfly specimen case has wooden shadowbox, atlas specimen board, 3D cloth butterfly wing reliefs, brass pins, and translucent glass glazing.
+  assert.ok(vertices(inside.scene, 'sky-butterfly-case', 'furniture-wood').length >= 60, 'butterfly case shadowbox');
+  assert.ok(vertices(inside.scene, 'sky-butterfly-case', 'furniture-atlas').length >= 4, 'butterfly case specimen board');
+  assert.ok(vertices(inside.scene, 'sky-butterfly-case', 'furniture-cloth').length >= 48, 'butterfly case 3D wing reliefs');
+  assert.ok(vertices(inside.scene, 'sky-butterfly-case', 'furniture-metal').length >= 40, 'butterfly case brass pins');
+  assert.ok(vertices(inside.scene, 'sky-butterfly-case', 'furniture-glass').length >= 4, 'butterfly case glass pane');
+
+  // Set-on explorer pieces rest cleanly on their parent surfaces.
+  assert.ok(Math.abs(inside.pieceBox('sky-armillary').z[0] - (I.floorRise + KINDS['chart-table'].height)) <= .01);
+  assert.ok(Math.abs(inside.pieceBox('sky-bell-jar').z[0] - (I.floorRise + KINDS['map-chest'].height)) <= .01);
+  assert.ok(Math.abs(inside.pieceBox('sky-star-atlas').z[0] - (I.floorRise + KINDS['observation-stool'].height)) <= .01);
+  assert.ok(Math.abs(inside.pieceBox('sky-lantern-rope').z[0] - (I.floorRise + KINDS['explorer-trunk'].height)) <= .01);
+
+  // Glass specimen bell jar and hurricane lantern contribute translucent glass geometry.
+  assert.ok(vertices(inside.scene, 'sky-bell-jar', 'furniture-glass').length >= 80, 'bell jar glass dome');
+  assert.ok(vertices(inside.scene, 'sky-lantern-rope', 'furniture-glass').length >= 40, 'storm lantern glass chimney');
+
+  // fallBack() swaps furniture-atlas to MeshLambertMaterial cleanly.
+  inside.fallBack();
+  assert.ok(atlasMesh.material.isMeshLambertMaterial, 'atlas falls back to MeshLambertMaterial');
+  inside.dispose();
+
+  // Failure isolation: a broken chart-table skips chart-table, armillary, and table-chart while keeping the rest of sky-room and honest sceneText.
+  const [brokenTable, tableWarns] = warned(() => {
+    const res = buildInterior(THREE, {interior: I, art: stubArt(), openings, recipes: {...RECIPES, 'chart-table': () => { throw new Error('table split'); }}});
+    res.buildRest();
+    return res;
+  });
+  assert.equal(tableWarns.length, 1);
+  assert.deepEqual([...brokenTable.skipped].sort(), ['sky-armillary', 'sky-chart-table', 'sky-table-chart']);
+  const tableDesc = sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: 'sky room', furnished: true, skippedPieces: brokenTable.skipped}).description;
+  assert.match(tableDesc, /framed butterfly specimen case/i);
+  assert.doesNotMatch(tableDesc, /chart table|armillary/i);
+  brokenTable.dispose();
+
+  // Failure isolation: a broken butterfly-case skips only sky-butterfly-case and omits it from sceneText.
+  const [brokenCase, caseWarns] = warned(() => {
+    const res = buildInterior(THREE, {interior: I, art: stubArt(), openings, recipes: {...RECIPES, 'butterfly-case': () => { throw new Error('case broke'); }}});
+    res.buildRest();
+    return res;
+  });
+  assert.equal(caseWarns.length, 1);
+  assert.deepEqual(brokenCase.skipped, ['sky-butterfly-case']);
+  const caseDesc = sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: 'sky room', furnished: true, skippedPieces: brokenCase.skipped}).description;
+  assert.match(caseDesc, /chart table with a brass armillary sphere/i);
+  assert.doesNotMatch(caseDesc, /butterfly/i);
+  brokenCase.dispose();
 });

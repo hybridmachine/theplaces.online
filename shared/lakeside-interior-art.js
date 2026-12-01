@@ -19,6 +19,7 @@ export const INTERIOR_ART = deep({
     'wallpaper-botanical': {file: 'wallpaper-botanical.webp', size: 1024, metres: .92},
     'wallpaper-sprig':     {file: 'wallpaper-sprig.webp',     size: 512,  metres: .68},
     'wallpaper-trellis':   {file: 'wallpaper-trellis.webp',   size: 512,  metres: .64},
+    'explorer-atlas':      {file: 'explorer-atlas.webp',      size: 2048, metres: 1.0, clamp: true, rev: 2},
   },
 });
 

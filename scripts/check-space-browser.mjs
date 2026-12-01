@@ -1888,7 +1888,7 @@ try{
   const upMeds=Object.fromEntries(UPPER_FIVE.map(r=>[r,+med3(queuedMs[r]).toFixed(1)]));
   const upSum=+UPPER_FIVE.reduce((t,r)=>t+upMeds[r],0).toFixed(1);
   const upSets=Object.fromEntries(UPPER_FIVE.map(r=>[r,sets71.find(s=>s.rooms.includes(r))]));
-  const upMeshesOk=UPPER_FIVE.every(r=>upSets[r]?.meshes>=1&&upSets[r]?.meshes<=(lampSets.has(r)?8:7));
+  const upMeshesOk=UPPER_FIVE.every(r=>upSets[r]?.meshes>=1&&upSets[r]?.meshes<=(lampSets.has(r)||r==='sky-room'?8:7));
   check(`Queued builds of landing, nook, bedroom-2, bedroom-3 and sky-room (median of three loads): each at most ${UPPER_EACH} ms, together at most ${UPPER_SUM} ms, all eight floor-0 queued rooms under ${ALL_EIGHT_LIMIT} ms; meshes within limits`,
     UPPER_FIVE.every(r=>queuedMs[r].length===3&&upMeds[r]<=UPPER_EACH)&&upSum<=UPPER_SUM&&allEightSum<ALL_EIGHT_LIMIT&&upMeshesOk,
     {rooms:Object.fromEntries(UPPER_FIVE.map(r=>[r,{median:upMeds[r],loads:queuedMs[r],meshes:upSets[r]?.meshes,vertices:upSets[r]?.vertices}])),
@@ -1918,7 +1918,7 @@ try{
     {spot:I.upperSpots.speed[0],day:{f4e:up0Day4e.costRatio,base4d:up0Day4d.costRatio,added:up0DayAdded},
       night:{f4e:up0Night4e.costRatio,base4d:up0Night4d.costRatio,added:up0NightAdded},calls:{f4e:calls4e.u0.calls,base4d:calls4d.u0.calls,added:up0CallsAdded,limit:UP0_CALLS_BUDGET}});
   console.log(`  speed at u0 (landing->nook, 4e vs 4d): day ${up0Day4e.costRatio}x (+${up0DayAdded}), night ${up0Night4e.costRatio}x (+${up0NightAdded}), calls +${up0CallsAdded} (${calls4e.u0.calls}/${calls4d.u0.calls})`);
-  const up1CallsAdded=callsAll8.u1.calls-calls4d.u1.calls,UP1_CALLS_BUDGET=7;
+  const up1CallsAdded=callsAll8.u1.calls-calls4d.u1.calls,UP1_CALLS_BUDGET=8;
   check(`Speed at upperSpots.speed[1] [${I.upperSpots.speed[1]}] (sky-room -> daybed & roof window), day and night: <= 1.1x yard, <= +${ADDED} over &furnish=4d, <= +${UP1_CALLS_BUDGET} draw calls`,
     up1DayAll.costRatio<=1.1&&up1DayAdded<=ADDED&&up1NightAll.costRatio<=1.1&&up1NightAdded<=ADDED&&up1CallsAdded<=UP1_CALLS_BUDGET,
     {spot:I.upperSpots.speed[1],day:{all:up1DayAll.costRatio,base4d:up1Day4d.costRatio,added:up1DayAdded},
@@ -2044,6 +2044,8 @@ try{
   // Captures of the five upstairs rooms (day, lit, details, stairwell sightline), then inside.fallBack() (check 125).
   const nookSlopeClosePose=aim(1,[8.9,9.6],[7.25,10.8,4.7]);
   const skyClosePose=aim(1,[5.4,8.3],[3.9,9.8,4.0]);
+  const skyNorthPose=aim(1,[3.6,10.0],[3.2,7.2,4.45]);
+  const skyButterflyPose=aim(1,[4.55,8.7],[4.62,7.1,4.55]);
   const bed2ChestPose=aim(1,[4.5,3.5],[2.2,6.65,3.9]);
   const bed3DeskPose=aim(1,[14.2,3.4],[11.4,3.0,3.8]);
   await studyLight(upVisitor,'day');await setFixture(upVisitor,null);
@@ -2057,6 +2059,8 @@ try{
     ['bedroom3-desk',bed3DeskPose],
     ['skyroom-day',skyShotPose],
     ['skyroom-close',skyClosePose],
+    ['skyroom-north',skyNorthPose],
+    ['skyroom-butterflies',skyButterflyPose],
     ['hall-up-stairwell',hallUpStairPose],
   ];
   for(const [name,pose] of upDayShots){await stand(upVisitor,pose,900);await furnishShot(upVisitor,name);}
