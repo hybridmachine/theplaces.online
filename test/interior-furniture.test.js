@@ -5,7 +5,7 @@ import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.js';
 import {KINDS, footprint, corners, bareInterior, withoutPieces, withoutRooms, obstaclesOf} from '../shared/furniture.js';
 import {MANTEL} from '../public/space/interior/fireplace.js';
 import {canStep, ceilingHeight, floorArea, onStair} from '../shared/interior.js';
-import {buildInterior} from '../public/space/interior/index.js';
+import {buildInterior, RAIL_THICK} from '../public/space/interior/index.js';
 import {TUCK, createKit} from '../public/space/interior/furniture-kit.js';
 import {buildFurniture, RECIPES, GROUND, SHADE_PALE, SHADE_WARM, SURFACES, COLOURS, BOOKSHELF_SHELVES, BOOKSHELF_SLOTS} from '../public/space/interior/furniture.js';
 import {sceneText} from '../public/scene-description.js';
@@ -342,7 +342,7 @@ test('the walker cannot come within the eye\'s clearance of the rail or its balu
 test('the handrail clears the landing\'s board rail along the stairwell\'s open side', () => {
   const inside = build(), rail = railOf(inside.scene).filter(v => v.z > I.floorRise - .05);
   assert.ok(rail.length > 20, 'part of the rail stands above the landing floor');
-  const guardFace = I.stair.a[0] + .04;
+  const guardFace = I.stair.a[0] + RAIL_THICK;
   for (const v of rail) assert.ok(v.a > guardFace + .01, `rail vertex at a ${v.a} is clear of the board rail's face at ${guardFace}`);
   inside.dispose();
 });
