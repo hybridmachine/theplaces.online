@@ -57,7 +57,8 @@ const INTO = .03;
 // parts are pinned within 0.1 of the exact field (test/interior-furniture.test.js).
 const WEIGH_GRID = .3, WEIGH_TURN = .5;
 // Reveal depth of a roof window, the rail's height and thickness, and the stair's treads.
-const RAIL = .9, RAIL_THICK = .04, TREADS = 15;
+const RAIL = .9, TREADS = 15;
+export const RAIL_THICK = .04;   // the landing's board rail along the stairwell (the stair's handrail clears it; see stairRail)
 // The painted joinery: frame width, bar width, how far a sill board stands into the room, how far frames and bars stand off the
 // pane (so they never fight it), how far the casement lies outside it, and the door's swing (butt-hinged at its hall-side corner).
 const FRAME = .07, BAR = .03, SILL = .06, SILL_THICK = .03, OFF = .004, LEAF_OUT = .02, DOOR_SWING = 1.48;

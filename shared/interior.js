@@ -321,14 +321,17 @@ const doorway = (I, o) => ([a, d]) => {
 function leafLeavesWayOpen(I) {
   const hit = flood(I, 0, I.entry.position);
   if (!hit) return false;
-  const [d0] = I.stair.d, foot = ([a, d]) => a >= I.stair.a[0] + I.eyeClear && a <= I.stair.a[1] - I.wall / 2 - I.eyeClear && d < d0 && d > d0 - .15;
+  const [d0] = I.stair.d, foot = ([a, d]) => a >= stairWest(I) && a <= I.stair.a[1] - I.wall / 2 - I.eyeClear && d < d0 && d > d0 - .15;
   return I.openings.filter(o => o.floor === 0 && o.rooms.includes('hall')).every(o => hit(doorway(I, o))) && hit(foot);
 }
 
 const EPS = 1e-9;   // rounding slack for points sitting exactly on a boundary value (11 - 9.6 is not exactly 1.4)
 
+// The strip's west edge: the eye's clearance from the handrail, which stands `stairRail.inset` in from the flight's open side.
+const stairWest = I => I.stair.a[0] + (I.stairRail?.inset ?? 0) + I.eyeClear;
+
 // Inside the flight's walkable strip: the stair's width less half a wall and the eye's clearance on the wall side, its run in full.
-export const onStair = (I, [a, d]) => a >= I.stair.a[0] + I.eyeClear - EPS && a <= I.stair.a[1] - I.wall / 2 - I.eyeClear + EPS
+export const onStair = (I, [a, d]) => a >= stairWest(I) - EPS && a <= I.stair.a[1] - I.wall / 2 - I.eyeClear + EPS
   && d >= I.stair.d[0] - EPS && d <= I.stair.d[1] + EPS;
 
 // Standable floor of that storey: a room less the clearance (the eye's, unless given) from its lines, or an opening's passage; the stair's shut-off

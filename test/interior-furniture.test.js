@@ -5,7 +5,7 @@ import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.js';
 import {KINDS, footprint, corners, bareInterior, withoutPieces, withoutRooms, obstaclesOf} from '../shared/furniture.js';
 import {MANTEL} from '../public/space/interior/fireplace.js';
 import {canStep, ceilingHeight, floorArea, onStair} from '../shared/interior.js';
-import {buildInterior} from '../public/space/interior/index.js';
+import {buildInterior, RAIL_THICK} from '../public/space/interior/index.js';
 import {TUCK, createKit} from '../public/space/interior/furniture-kit.js';
 import {buildFurniture, RECIPES, GROUND, SHADE_PALE, SHADE_WARM, SURFACES, COLOURS, BOOKSHELF_SHELVES, BOOKSHELF_SLOTS} from '../public/space/interior/furniture.js';
 import {sceneText} from '../public/scene-description.js';
@@ -288,7 +288,7 @@ test('the armchairs are not mirror images of one another', () => {
   inside.dispose();
 });
 
-test('the stair has a newel at its foot, a rail that rises with the flight and ends at the ceiling, and a baluster a tread', () => {
+test('the stair has a newel at its foot, a rail that rises with the whole flight to its top, and a baluster a tread', () => {
   const inside = build(), R = I.stairRail, all = vertices(inside.scene, 'newel', 'furniture-wood');
   // the newel: its post's box centred on stairRail.newel, its top at newelHeight
   const post = all.filter(v => Math.hypot(v.a - R.newel[0], v.d - R.newel[1]) <= .1 && v.z > railZ(R.newel[1]) + .1);
@@ -303,9 +303,9 @@ test('the stair has a newel at its foot, a rail that rises with the flight and e
   assert.ok(at.length >= 8, `${at.length} rail vertices about d 2.5`);
   const mid = (Math.min(...at) + Math.max(...at)) / 2;
   assert.ok(Math.abs(mid) <= .03 && Math.max(...at) > .01, `rail's middle ${mid} off the line`);
-  assert.ok(Math.max(...all.map(v => v.z)) <= I.groundCeiling + 1e-6, `nothing above the ceiling: ${Math.max(...all.map(v => v.z))}`);
+  assert.ok(Math.abs(Math.max(...rail.map(v => v.z)) - (railZ(I.stair.d[1]) + .03)) < .05, `the rail reaches the landing's height: ${Math.max(...rail.map(v => v.z))}`);
   assert.ok(Math.max(...all.map(v => v.d)) <= R.ends + .05, `nothing beyond the rail's end: ${Math.max(...all.map(v => v.d))}`);
-  assert.ok(Math.max(...rail.map(v => v.d)) >= R.ends - .1, 'it runs up to the ceiling');
+  assert.ok(Math.max(...rail.map(v => v.d)) >= R.ends - .1, 'it runs to the top of the flight');
   // the balusters: well below the rail, apart from one another along d, one for each tread whose middle is below the rail's end
   const run = (I.stair.d[1] - I.stair.d[0]) / 15, below = rail.filter(v => v.z < railZ(v.d) - .15).map(v => v.d).sort((p, q) => p - q);
   let groups = below.length ? 1 : 0;
@@ -318,7 +318,7 @@ test('the stair has a newel at its foot, a rail that rises with the flight and e
 test('nothing of the rail stands where the stair is walked', () => {
   const inside = build(), rail = railOf(inside.scene);
   assert.ok(rail.length > 50);
-  for (const v of rail) assert.ok(v.a <= I.stair.a[0] + .06, `rail vertex at a ${v.a}`);
+  for (const v of rail) assert.ok(v.a <= I.stair.a[0] + I.stairRail.inset + .06, `rail vertex at a ${v.a}`);
   inside.dispose();
 });
 
@@ -336,6 +336,14 @@ test('the walker cannot come within the eye\'s clearance of the rail or its balu
   assert.ok(seen > 1000, `${seen} points sampled`);
   assert.equal(near, 0, `points within ${I.eyeClear} of the rail's line at a ${a}`);
   assert.ok(canStep(I, {floor: 0, position: [10.3, 1.2]}, [10.3, 1.55]), 'the flight is still walked from its foot');
+  inside.dispose();
+});
+
+test('the handrail clears the landing\'s board rail along the stairwell\'s open side', () => {
+  const inside = build(), rail = railOf(inside.scene).filter(v => v.z > I.floorRise - .05);
+  assert.ok(rail.length > 20, 'part of the rail stands above the landing floor');
+  const guardFace = I.stair.a[0] + RAIL_THICK;
+  for (const v of rail) assert.ok(v.a > guardFace + .01, `rail vertex at a ${v.a} is clear of the board rail's face at ${guardFace}`);
   inside.dispose();
 });
 
