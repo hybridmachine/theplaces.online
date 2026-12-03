@@ -151,6 +151,6 @@ Implemented on November 28, 2026 across [trim.js](../../../public/space/interior
 
 ### Honest limits
 
-- Doorway casings / architraves and ceiling crown molding are out of scope; skirting terminates cleanly with closed trapezoidal end-caps at internal doorway jambs.
+- Doorway casings / architraves were subsequently added in December 2026 (`2026-12-02-cabin-door-frames-design.md`), widening doorway baseboard cutouts by `DOOR_FRAME.casingWidth` (`0.08 m`) so skirting terminates flush against the casing legs; ceiling crown molding remains out of scope.
 - Trim runs behind solid wall-flush cabinets (`bookshelf`, `wardrobe`, `window-seat`, `dresser`, `sideboard`, `sink-unit`, `range`, `worktop`) remain hidden inside their carcasses rather than being cut out per furniture piece, which keeps `trim` independent of lazy furniture build order (only corner `shower` enclosures clip the trim).
 

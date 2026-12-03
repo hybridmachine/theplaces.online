@@ -11,6 +11,7 @@ import {CLEAR_GLASS, createInteriorLight} from './light.js';
 import {buildFireplace} from './fireplace.js';
 import {buildFittings} from './fittings.js';
 import {buildFurniture} from './furniture.js';
+import {buildDoorFrames} from './door-frames.js';
 import {buildTrim} from './trim.js';
 
 // The cabin's interior as a plain shell, its own scene: plastered walls with their openings, board floors, plaster ceilings
@@ -434,6 +435,7 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   const glass = new THREE.MeshBasicMaterial({color: new THREE.Color().setRGB(...FIRST_SKY, THREE.SRGBColorSpace)});
   const scene = new THREE.Scene(); scene.name = 'interior';
   const mesh = (name, list, material) => { const m = new THREE.Mesh(merged(list), material); m.name = name; scene.add(m); return m; };
+  const doorFrames = buildDoorFrames(THREE, {interior: I, face, into, roomOf, colour: dark, tile: woodTile});
   const trim = buildTrim(THREE, {interior: I, face, into, roomOf, colour: dark, tile: woodTile});
   mesh('floors', floors, made.floorboards); mesh('ceilings', ceilings, made.plaster); mesh('walls', walls, made.plaster);
   for (const slot of WALLPAPER_SLOTS) {
@@ -441,6 +443,7 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     if (wallBuckets[name].length) mesh(name, wallBuckets[name], made[slot]);
   }
   mesh('stair', stair, made.wood); mesh('frames', joinery, made.wood);
+  mesh('door-frames', doorFrames, made.wood);
   const trimMesh = mesh('trim', trim, made.wood);
   // A leaf is built in place and moved to its hinge, so its mesh turns about the hinge when rotated about the vertical.
   const hung = (name, list, [a, d, z], material = made.woodLeaf) => {
@@ -601,7 +604,7 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   const clamp01 = x => Math.min(1, Math.max(0, x));
   // Which of the flat light's materials each of the shell's lit meshes takes when the lit surfaces are given up.
   const FLAT = {
-    floors: 'floorboards', stair: 'wood', frames: 'wood', trim: 'wood', ceilings: 'plaster', walls: 'plaster',
+    floors: 'floorboards', stair: 'wood', frames: 'wood', 'door-frames': 'wood', trim: 'wood', ceilings: 'plaster', walls: 'plaster',
     ...Object.fromEntries(WALLPAPER_SLOTS.map(slot => [WALLPAPER_MESHES[slot], slot])),
     casement: 'casement', 'door-leaf': 'woodLeaf',
   };

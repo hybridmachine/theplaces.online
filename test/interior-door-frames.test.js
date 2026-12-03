@@ -1,0 +1,161 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
+import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.js';
+import {ceilingHeight} from '../shared/interior.js';
+import {LAKESIDE_SPACE} from '../shared/lakeside-space.js';
+import {LAKESIDE_DRESSING} from '../shared/lakeside-dressing.js';
+import {viewOpenings} from '../shared/window-views.js';
+import {footprint} from '../shared/furniture.js';
+import {buildInterior} from '../public/space/interior/index.js';
+import {DOOR_FRAME, doorFrameSpecs} from '../public/space/interior/door-frames.js';
+import {TRIM, trimRuns} from '../public/space/interior/trim.js';
+import {stubArt} from './stub-art.js';
+
+const openings = viewOpenings(I, LAKESIDE_SPACE, LAKESIDE_DRESSING);
+const build = (interior = I, extra = {}) => buildInterior(THREE, {interior, art: stubArt(), openings, ...extra});
+const near = (a, b, eps = 1e-6) => Math.abs(a - b) < eps;
+
+test('doorFrameSpecs covers all 17 internal openings (12 standard, 5 cased) plus the front door', () => {
+  const specs = doorFrameSpecs(I);
+  assert.equal(specs.length, I.openings.length + 1);
+  const standard = specs.filter(s => s.kind === 'standard');
+  const cased = specs.filter(s => s.kind === 'cased');
+  const front = specs.filter(s => s.kind === 'front');
+  assert.equal(standard.length, 12, '12 standard 1 m room doorways');
+  assert.equal(cased.length, 5, '5 wide cased room passages');
+  assert.equal(front.length, 1, '1 front entrance door');
+
+  for (const s of standard) {
+    assert.equal(s.sides.length, 2, `${s.id} framed on both room sides`);
+    assert.equal(s.hasStop, true, `${s.id} has centered door-stop strip`);
+    assert.ok(s.stopSpan && near(s.stopSpan[1] - s.stopSpan[0], DOOR_FRAME.stopWidth));
+    const clearW = (s.span[1] - s.span[0]) - 2 * (s.jambThick + DOOR_FRAME.stopDepth);
+    assert.ok(clearW >= .93, `${s.id} clear width ${clearW} >= 0.93 m`);
+  }
+  for (const s of cased) {
+    assert.equal(s.sides.length, 2, `${s.id} cased on both room sides`);
+    assert.equal(s.hasStop, false, `${s.id} has no door-stop strip`);
+    assert.equal(s.stopSpan, null);
+  }
+  const f = front[0];
+  assert.equal(f.sides.length, 1);
+  assert.equal(f.sides[0].room, 'hall');
+  assert.equal(f.hasStop, true);
+  assert.ok(f.jambSpan[0] > -I.wall / 2 + .002, 'front jamb clears pane-door at d = -wall/2');
+  assert.ok(f.stopSpan[1] < -I.doorLeaf.thick / 2 - .001, 'front door stop clears shut door leaf');
+});
+
+test('built door-frames mesh carries finite unit-normal lit wood geometry within ceiling and blueprint bounds', () => {
+  const built = build(), {scene, dispose} = built;
+  const df = scene.getObjectByName('door-frames');
+  const frames = scene.getObjectByName('frames');
+  const trim = scene.getObjectByName('trim');
+  assert.ok(df && df.isMesh, 'door-frames mesh built');
+  assert.equal(df.material, frames.material, 'door-frames shares made.wood with frames');
+  assert.equal(df.material, trim.material, 'door-frames shares made.wood with trim');
+
+  for (const attr of ['position', 'normal', 'uv', 'color', 'light', 'spill']) {
+    const a = df.geometry.getAttribute(attr);
+    assert.ok(a && a.count > 2000 && [...a.array].every(Number.isFinite), `finite ${attr}`);
+  }
+  const pos = df.geometry.getAttribute('position'), nrm = df.geometry.getAttribute('normal');
+  const lightAttr = df.geometry.getAttribute('light');
+  let clippedLinen = 0;
+  for (let i = 0; i < pos.count; i++) {
+    const a = pos.getX(i), d = -pos.getZ(i), z = pos.getY(i);
+    assert.ok(a >= -.01 && a <= I.size[0] + .01 && d >= -I.wall / 2 && d <= I.size[1] + .01 && z >= -1e-6, `vertex ${i} in blueprint: [${a}, ${d}, ${z}]`);
+    const floor = z >= I.floorRise - 1e-4 ? 1 : 0;
+    const maxZ = floor * I.floorRise + ceilingHeight(I, floor, Math.max(0, Math.min(I.size[1], d)));
+    assert.ok(z <= maxZ + 1e-5, `vertex ${i} z=${z} stays under floor-${floor} ceiling ${maxZ} at d=${d}`);
+    if (floor === 1 && Math.abs(a - 15) <= .12 && d > 11.05 && z > 5.09) clippedLinen++;
+
+    const len = Math.hypot(nrm.getX(i), nrm.getY(i), nrm.getZ(i));
+    assert.ok(Math.abs(len - 1) < 1e-3, `vertex ${i} has unit normal (len=${len})`);
+    assert.notEqual(lightAttr.getW(i), -1, `vertex ${i} weighed in a valid room`);
+  }
+  assert.ok(clippedLinen >= 8, `bath-upper-linen high-d casing scribes cleanly under the sloped ceiling (${clippedLinen} vertices)`);
+
+  // Flat-light fallback switches door-frames to Lambert matching frames and trim.
+  built.fallBack();
+  assert.ok(df.material.isMeshLambertMaterial, 'fallBack switches door-frames to Lambert');
+  assert.equal(df.material, frames.material, 'fallBack keeps door-frames sharing flat.wood with frames');
+  dispose();
+});
+
+test('door-frames leave every opening passage clear while framing jambs, casings, and standard door stops', () => {
+  const {scene, dispose} = build();
+  const df = scene.getObjectByName('door-frames');
+  const ray = new THREE.Raycaster();
+  const hits = (from, to) => {
+    const a = new THREE.Vector3(from[0], from[2], -from[1]), b = new THREE.Vector3(to[0], to[2], -to[1]);
+    ray.set(a, b.clone().sub(a).normalize()); ray.far = a.distanceTo(b);
+    return ray.intersectObject(df).length;
+  };
+  const savedSide = df.material.side;
+  df.material.side = THREE.DoubleSide;
+
+  for (const s of doorFrameSpecs(I)) {
+    const mid = (s.span[0] + s.span[1]) / 2, zMid = s.z0 + 1.2;
+    const pt = (ac, al, z) => s.line === 'a' ? [ac, al, z] : [al, ac, z];
+    // Center passage is completely unobstructed at walking height and baseboard height.
+    assert.equal(hits(pt(s.at - .4, mid, zMid), pt(s.at + .4, mid, zMid)), 0, `${s.id} center clear at mid height`);
+    assert.equal(hits(pt(s.at - .4, mid, s.z0 + .05), pt(s.at + .4, mid, s.z0 + .05)), 0, `${s.id} center clear at floor`);
+
+    // Jamb liner sits inside both vertical edges and head of the rough opening.
+    assert.ok(hits(pt(s.at, mid, zMid), pt(s.at, s.span[0] - .02, zMid)) > 0, `${s.id} low jamb hit`);
+    assert.ok(hits(pt(s.at, mid, zMid), pt(s.at, s.span[1] + .02, zMid)) > 0, `${s.id} high jamb hit`);
+    assert.ok(hits(pt(s.at, mid, zMid), pt(s.at, mid, s.z1 + .02)) > 0, `${s.id} head jamb hit`);
+
+    // Door-stop strip presence matches standard/front vs wide cased openings.
+    const stopCheck = s.span[0] + s.jambThick + DOOR_FRAME.stopDepth * .5;
+    const stopAcross = s.kind === 'front' ? (s.stopSpan[0] + s.stopSpan[1]) / 2 : s.at;
+    const stopHits = hits(pt(stopAcross - .05, stopCheck, zMid), pt(stopAcross + .05, stopCheck, zMid));
+    if (s.hasStop) assert.ok(stopHits > 0, `${s.id} has door-stop strip`);
+    else assert.equal(stopHits, 0, `${s.id} wide cased opening has no door-stop strip`);
+
+    // Mitered casing stands proud on every room side around both legs and the header.
+    for (const side of s.sides) {
+      const fromOut = side.wallOff + side.outwardSign * .2;
+      const toWall = side.wallOff - side.outwardSign * .01;
+      assert.ok(hits(pt(fromOut, s.span[0] - .04, zMid), pt(toWall, s.span[0] - .04, zMid)) > 0, `${s.id} (${side.room}) low casing hit`);
+      assert.ok(hits(pt(fromOut, s.span[1] + .04, zMid), pt(toWall, s.span[1] + .04, zMid)) > 0, `${s.id} (${side.room}) high casing hit`);
+      assert.ok(hits(pt(fromOut, mid, s.z1 + .04), pt(toWall, mid, s.z1 + .04)) > 0, `${s.id} (${side.room}) header casing hit`);
+    }
+  }
+  df.material.side = savedSide;
+  dispose();
+});
+
+test('door casings clear nearby wall-flush furniture and mate flush with floor-level baseboards', () => {
+  const built = build(), {scene, dispose} = built;
+  const pos = scene.getObjectByName('door-frames').geometry.getAttribute('position');
+  const nearbyIds = ['dresser', 'nook-shelves-west', 'nook-shelves-east', 'sink-unit', 'umbrella-stand'];
+  const boxes = nearbyIds.map(id => {
+    const e = I.furniture.find(x => x.id === id);
+    const f = footprint(e);
+    const floor = I.rooms.find(r => r.id === e.room).floor;
+    return {id, floor, a: f.a, d: f.d};
+  });
+  for (let i = 0; i < pos.count; i++) {
+    const a = pos.getX(i), d = -pos.getZ(i), z = pos.getY(i);
+    const floor = z >= I.floorRise - 1e-4 ? 1 : 0;
+    for (const b of boxes) {
+      if (b.floor !== floor) continue;
+      const inside = a > b.a[0] + 1e-4 && a < b.a[1] - 1e-4 && d > b.d[0] + 1e-4 && d < b.d[1] - 1e-4;
+      assert.ok(!inside, `door-frames vertex [${a}, ${d}, ${z}] must not intrude into ${b.id}`);
+    }
+  }
+
+  // Baseboards sit strictly behind casing depth (TRIM.depth < casingDepth) and meet every casing outer edge flush.
+  assert.ok(DOOR_FRAME.casingDepth - DOOR_FRAME.casingChamfer >= TRIM.depth - 1e-9,
+    'casing flat outer side covers full baseboard depth with no overhang');
+  const runs = trimRuns(I), half = I.wall / 2, cw = DOOR_FRAME.casingWidth;
+  for (const o of I.openings) {
+    for (const r of runs.filter(s => s.floor === o.floor && s.axis === o.line && near(Math.abs(s.wallOff - o.at), half))) {
+      assert.ok(r.hi <= o.span[0] - cw + 1e-6 || r.lo >= o.span[1] + cw - 1e-6,
+        `baseboard ${JSON.stringify(r)} stops outside ${o.id} casing`);
+    }
+  }
+  dispose();
+});

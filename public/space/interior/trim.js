@@ -1,12 +1,13 @@
 import {roomAt} from '../../../shared/interior.js';
 import {footprint} from '../../../shared/furniture.js';
 import {V} from '../geometry.js';
+import {DOOR_FRAME} from './door-frames.js';
 
 // Classic cottage floor-level wall trim (baseboards / skirting boards) around all rooms on both floors.
 // Interior frame [a, d, z]: `a` across, `d` depth, `z` up from the ground floor.
 // Each run has a vertical front face and a 45° chamfered top bevel, mitered seamlessly at inside ('in') and outside ('out')
-// corners and closed with a single trapezoidal end-cap at exposed terminations ('cap': doorways, front door, stair foot/top,
-// landing rail, stone fireplace breast sides, and corner showers).
+// corners and closed with a single trapezoidal end-cap at exposed terminations ('cap': doorway casings, front door casing,
+// stair foot/top, landing rail, stone fireplace breast sides, and corner showers).
 
 export const TRIM = Object.freeze({
   height: .11,    // 11 cm total height above the storey floor
@@ -64,15 +65,15 @@ export function trimRuns(I, {skipIds} = {}) {
     ];
     for (const {axis, wallLine, wallOff, outwardSign, lo, hi} of sides) {
       const cuts = [];
-      // Internal doorway openings on this room wall.
+      // Internal doorway openings on this room wall (baseboards butt flush against the outer edge of each door casing).
       for (const o of I.openings) {
         if (o.floor === r.floor && o.rooms.includes(r.id) && o.line === axis && near(o.at, wallLine)) {
-          cuts.push({lo: o.span[0], hi: o.span[1], leftEnd: 'cap', rightEnd: 'cap'});
+          cuts.push({lo: o.span[0] - DOOR_FRAME.casingWidth, hi: o.span[1] + DOOR_FRAME.casingWidth, leftEnd: 'cap', rightEnd: 'cap'});
         }
       }
-      // Front doorway on floor 0, front wall (d = 0).
+      // Front doorway on floor 0, front wall (d = 0), stopping flush against the front door's interior casing.
       if (r.floor === 0 && axis === 'd' && near(wallLine, 0) && I.door) {
-        const d0 = I.door.a - I.door.width / 2, d1 = I.door.a + I.door.width / 2;
+        const d0 = I.door.a - I.door.width / 2 - DOOR_FRAME.casingWidth, d1 = I.door.a + I.door.width / 2 + DOOR_FRAME.casingWidth;
         if (d1 > lo + EPS && d0 < hi - EPS) cuts.push({lo: d0, hi: d1, leftEnd: 'cap', rightEnd: 'cap'});
       }
       // Stair flight (floor 0) and stairwell void (floor 1) along the stair's east wall.

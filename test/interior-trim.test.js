@@ -8,6 +8,7 @@ import {viewOpenings} from '../shared/window-views.js';
 import {bareInterior, footprint} from '../shared/furniture.js';
 import {buildInterior} from '../public/space/interior/index.js';
 import {RECIPES} from '../public/space/interior/furniture.js';
+import {DOOR_FRAME} from '../public/space/interior/door-frames.js';
 import {TRIM, trimRuns} from '../public/space/interior/trim.js';
 import {stubArt} from './stub-art.js';
 
@@ -29,16 +30,16 @@ test('trimRuns covers all 18 rooms with positive-length runs on their own floors
   }
 });
 
-test('trimRuns never crosses internal openings, front door, stair/stairwell, stone fireplace breast, or corner showers', () => {
-  const runs = trimRuns(I), half = I.wall / 2;
+test('trimRuns never crosses internal openings, door casings, front door, stair/stairwell, stone fireplace breast, or corner showers', () => {
+  const runs = trimRuns(I), half = I.wall / 2, cw = DOOR_FRAME.casingWidth;
   for (const o of I.openings) {
     for (const r of runs.filter(s => s.floor === o.floor && s.axis === o.line && near(Math.abs(s.wallOff - o.at), half))) {
-      assert.ok(!overlaps(r.lo, r.hi, o.span[0], o.span[1]), `trim crosses opening ${o.id}: ${JSON.stringify(r)}`);
+      assert.ok(!overlaps(r.lo, r.hi, o.span[0] - cw, o.span[1] + cw), `trim crosses opening/casing ${o.id}: ${JSON.stringify(r)}`);
     }
   }
-  const d0 = I.door.a - I.door.width / 2, d1 = I.door.a + I.door.width / 2;
+  const d0 = I.door.a - I.door.width / 2 - cw, d1 = I.door.a + I.door.width / 2 + cw;
   for (const r of runs.filter(s => s.floor === 0 && s.axis === 'd' && near(s.wallOff, half))) {
-    assert.ok(!overlaps(r.lo, r.hi, d0, d1), `trim crosses front door: ${JSON.stringify(r)}`);
+    assert.ok(!overlaps(r.lo, r.hi, d0, d1), `trim crosses front door/casing: ${JSON.stringify(r)}`);
   }
   // Stair flight (floor 0) & stairwell void (floor 1) along east wall a = 11 - half
   for (const floor of [0, 1]) {
