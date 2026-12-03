@@ -11,7 +11,7 @@ import {CLEAR_GLASS, createInteriorLight} from './light.js';
 import {buildFireplace} from './fireplace.js';
 import {buildFittings} from './fittings.js';
 import {buildFurniture} from './furniture.js';
-import {buildDoorFrames} from './door-frames.js';
+import {buildDoorFrames, DOOR_FRAME} from './door-frames.js';
 import {buildTrim} from './trim.js';
 
 // The cabin's interior as a plain shell, its own scene: plastered walls with their openings, board floors, plaster ceilings
@@ -59,8 +59,8 @@ const WEIGH_GRID = .3, WEIGH_TURN = .5;
 // Reveal depth of a roof window, the rail's height and thickness, and the stair's treads.
 const RAIL = .9, RAIL_THICK = .04, TREADS = 15;
 // The painted joinery: frame width, bar width, how far a sill board stands into the room, how far frames and bars stand off the
-// pane (so they never fight it), how far the casement lies outside it, and the door's swing (as the exterior door's).
-const FRAME = .07, BAR = .03, SILL = .06, SILL_THICK = .03, OFF = .004, LEAF_OUT = .02, DOOR_SWING = 1.45;
+// pane (so they never fight it), how far the casement lies outside it, and the door's swing (butt-hinged at its hall-side corner).
+const FRAME = .07, BAR = .03, SILL = .06, SILL_THICK = .03, OFF = .004, LEAF_OUT = .02, DOOR_SWING = 1.48;
 const SKY = 0xf4ead8, GROUND = 0xd9cdb8, LIGHT = 3.1, FIRST_SKY = [.83, .83, .75];
 const tint = (base, seed, depth = .08) => p => {
   const k = 1 - depth + 2 * depth * noise((p[0] + p[2] * .6) * .7, (p[1] - p[2] * .4) * .7, seed);
@@ -304,7 +304,8 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
       const inner = at + inward * half, outside = at - inward * half;
       wallFace(floor, axis, inner, x0, x1, n.map(v => v * inward), holes);
       for (const h of holes) {
-        holeFrame(floor, axis, inner, outside, h, !h.door, inward);
+        // The front door opening is lined directly by `door-frames` (keeping the head jamb flush at doorHead with zero plaster z-fighting).
+        if (!h.door) holeFrame(floor, axis, inner, outside, h, true, inward);
       }
     }
   }
@@ -420,15 +421,17 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   const living = openings.find(o => o.id === 'living'), [lx, ly] = living.half, third = [-lx, -lx / 3];
   frame(leaf, living, third, [-ly, ly], -LEAF_OUT);
   bars(leaf, living, third, [-ly, ly], -LEAF_OUT, {across: [], from: -lx + FRAME});
-  // The hall's door leaf, 1 × 2.1 m and thick, shut in the doorway about its hinge edge at doorLeaf.a.
-  const hinge = [I.doorLeaf.a, 0, 0], thick = I.doorLeaf.thick, leafWidth = I.door.width, leafHigh = I.doorHead, slab = [];
+  // The hall's door leaf, hinged at its hall-side west corner so it clears the front jamb liner, exterior door stop, and hall casing throughout its swing.
+  const thick = I.doorLeaf.thick, sideInset = DOOR_FRAME.frontJambThick + DOOR_FRAME.frontLeafClear;
+  const leafA0 = I.doorLeaf.a + sideInset, leafA1 = I.doorLeaf.a + I.door.width - sideInset - .002;
+  const leafHigh = I.doorHead - .0008, hinge = [leafA0, thick, 0], slab = [];
   const box = (x0, x1, d0, d1, z0, z1) => {
     const flat = (pt, lenS, lenT, outward) => slab.push(face(pt, lenS, lenT, outward, dark, {place: into(hall), tile: woodTile, swapUv: lenT > lenS}));
     flat((s, t) => [x0 + (x1 - x0) * s, d0, z0 + (z1 - z0) * t], x1 - x0, z1 - z0, [0, -1, 0]); flat((s, t) => [x0 + (x1 - x0) * s, d1, z0 + (z1 - z0) * t], x1 - x0, z1 - z0, [0, 1, 0]);
     flat((s, t) => [x0, d0 + (d1 - d0) * s, z0 + (z1 - z0) * t], d1 - d0, z1 - z0, [-1, 0, 0]); flat((s, t) => [x1, d0 + (d1 - d0) * s, z0 + (z1 - z0) * t], d1 - d0, z1 - z0, [1, 0, 0]);
     flat((s, t) => [x0 + (x1 - x0) * s, d0 + (d1 - d0) * t, z0], x1 - x0, d1 - d0, [0, 0, -1]); flat((s, t) => [x0 + (x1 - x0) * s, d0 + (d1 - d0) * t, z1], x1 - x0, d1 - d0, [0, 0, 1]);
   };
-  box(hinge[0], hinge[0] + leafWidth, -thick / 2, thick / 2, 0, leafHigh);
+  box(leafA0, leafA1, 0, thick, 0, leafHigh);
 
   // ── assembly ──
   const merged = list => { const g = mergeGeometries(THREE, list); for (const x of list) x.dispose(); return g; };

@@ -16,7 +16,7 @@ With heritage wall paint, striped and floral wallpapers, realistic oak floorboar
 - **Full coverage across all 18 cabin openings:** **(owner)**
   - **12 standard `1.0 m` internal room doorways** (`width ≤ 1.2 m`): wood jamb liner spanning the full `15 cm` wall depth, centered raised door-stop strip along both vertical jambs and head, and 45°-mitered beveled architrave casing on both room faces with a classic `5 mm` carpentry reveal setback from the jamb edge.
   - **5 wide internal room passages** (`hall–living` `3.0 m`, `hall–dining` `2.8 m`, `living–kitchen` `2.5 m`, `kitchen–dining` `4.0 m`, `landing–nook` `3.0 m`; `width > 1.2 m`): full wood jamb liner and 45°-mitered beveled architrave casing on both room faces with the `5 mm` reveal setback, without a door-stop strip.
-  - **Front entrance door** (`hall`, `d = 0`, `a ∈ [8.5, 9.5]`): interior wood jamb liner (`4 mm` thick, clearing the `1.0 m` swinging `door-leaf` and stopping `3 mm` shy of `pane-door` at `d = -0.075`), exterior-side door-stop strip (`d ∈ [-0.063, -0.027]`, `2 mm` clear of the closed leaf), and 45°-mitered beveled interior casing on the hall wall (`d = +0.075`).
+  - **Front entrance door** (`hall`, `d = 0`, `a ∈ [8.5, 9.5]`): interior wood jamb liner (`3 mm` side jambs, head flush at `doorHead` with the front door's plaster reveal omitted, stopping `1 mm` shy of `pane-door` at `d = -0.075`), exterior-side door-stop strip (`d ∈ [-0.038, -0.002]`, `2 mm` clear behind the closed leaf), coordinated butt-hinged `door-leaf` (`a ∈ [8.505, 9.493], d ∈ [0, 0.050], z ∈ [0, 2.0992]`, hinged at its hall-side west corner `[8.505, 0.050, 0]` swinging `1.48 rad` so it never collides with jambs, stop, or hall casing at any angle), and 45°-mitered beveled interior casing on the hall wall (`d = +0.075`).
 - **Flush baseboard integration:** Casing projects `2.0 cm` (`0.020 m`) proud of the plaster wall — `5 mm` deeper than the `1.5 cm` (`0.015 m`) baseboards — with a flat `1.5 cm` outer side return (`out ∈ [0, 0.015]`) and a `5 mm` 45° outer front chamfer (`out ∈ [0.015, 0.020]`). Baseboard cutouts in `public/space/interior/trim.js` widen by `DOOR_FRAME.casingWidth` (`8.0 cm`) on each doorway side so every skirting board terminates 100% flush against the vertical casing side with zero overhang, gap, or z-fighting. **(call)**
 - **Clean sloped-ceiling scribing on floor 1:** Any upper-floor doorway casing reaching the roof slope — specifically `bath-upper–linen` (`a = 15, d ∈ [10.2, 11.2]`), where the ceiling drops from `2.41 m` to `2.127 m` over the `2.10 m` doorway — clips its header and high-`d` jamb casing cleanly along the exact roof plane `ceiling(floor, d)` so no trim pokes through the ceiling. **(call)**
 - **True carpentry wood-grain orientation:** Vertical grain (`swapUv: true`) on vertical jambs, vertical door stops, and vertical casing legs; horizontal grain (`swapUv: false`) on head jambs, head stops, and horizontal casing headers. **(call)**
@@ -47,8 +47,8 @@ With heritage wall paint, striped and floral wallpapers, realistic oak floorboar
   - `standing-lamp` (`living`): `0.075 m` off the kitchen wall — `casingDepth = 0.020 m` leaves `5.5 cm` clear.
   - Closest room corners (`hall-study`, `hall-passage`, `landing-bedroom-3`): `0.225 m` from rough opening edge — widening baseboard cuts by `0.080 m` leaves `0.145 m` (`> 0.10 m`) of baseboard cleanly mitered into the adjacent wall corner.
 - **Front door clearance (`I.door`, `I.doorLeaf`):**
-  - `door-leaf` occupies `a ∈ [8.5, 9.5], d ∈ [-0.025, +0.025], z ∈ [0, 2.1]` when shut and hinges at `[8.5, 0, 0]` swinging `+1.45 rad` into `hall`.
-  - Front door jamb liner uses `frontJambThick = 0.004 m` over `d ∈ [-0.072, +0.075]` (`3 mm` clear of `pane-door` at `-0.075`), and its stop strip occupies `d ∈ [-0.063, -0.027]` (`2 mm` clear of the shut door leaf at `d = -0.025`).
+  - `door-leaf` sits at `a ∈ [8.505, 9.493], d ∈ [0, 0.050], z ∈ [0, 2.0992]` when shut and hinges at its hall-side west corner `[8.505, 0.050, 0]` swinging `+1.48 rad` into `hall`, guaranteeing `a'(θ) >= 8.505` and `d'(θ) >= 0` at every angle in the swing.
+  - Front door jamb liner uses `frontJambThick = 0.003 m`, `frontHeadThick = 0` (`walls` omits `holeFrame` on `h.door`), and `frontReveal = 0.003 m` over `d ∈ [-0.074, +0.075]` (`1 mm` clear of `pane-door` at `-0.075`), and its stop strip occupies `d ∈ [-0.038, -0.002]` (`2 mm` clear behind the leaf across the full swing).
 
 ## Design
 
@@ -61,9 +61,11 @@ export const DOOR_FRAME = Object.freeze({
   casingChamfer: .005,    // 5 mm 45° outer front bevel (flat 0..1.5 cm side mates flush with baseboard)
   jambThick: .018,        // 1.8 cm (3/4") jamb liner thickness inside internal rough openings
   jambReveal: .005,       // 5 mm classic carpentry setback from jamb inner face to casing inner return
-  frontJambThick: .004,   // 4 mm front-door jamb liner thickness clearing the 1.0 m swinging door leaf
-  frontReveal: .002,      // 2 mm front-door setback from jamb inner face to casing inner return
-  frontPaneGap: .003,     // 3 mm gap keeping front jamb liner clear of pane-door at d = -half
+  frontJambThick: .003,   // 3 mm front-door side jamb liner thickness clearing the swinging door leaf
+  frontHeadThick: 0,      // front-door head jamb flush at doorHead (plaster reveal omitted on front door)
+  frontReveal: .003,      // 3 mm front-door side reveal aligning hall casing at [s0, s1] × [0, doorHead]
+  frontPaneGap: .001,     // 1 mm gap keeping front jamb liner clear of pane-door at d = -half
+  frontLeafClear: .002,   // 2 mm operating gap between front door leaf and jambs/stop across full swing
   stopWidth: .036,        // 3.6 cm door-stop strip width across the jamb
   stopDepth: .012,        // 1.2 cm door-stop projection into the opening
   maxStandardWidth: 1.2,  // openings <= 1.2 m get a door-stop strip; wider passages stay clean cased openings
@@ -113,21 +115,20 @@ For each spec in `doorFrameSpecs(I)`:
 
 Implemented on December 2, 2026 across [door-frames.js](../../../public/space/interior/door-frames.js), [trim.js](../../../public/space/interior/trim.js), [index.js](../../../public/space/interior/index.js), [package.json](../../../package.json), [check-space-browser.mjs](../../../scripts/check-space-browser.mjs), [interior-door-frames.test.js](../../../test/interior-door-frames.test.js), [interior-trim.test.js](../../../test/interior-trim.test.js), and [interior-scene.test.js](../../../test/interior-scene.test.js).
 
-- **Measured geometry:** **`18` framed openings** (`12` standard `1.0 m` internal room doorways with centered door-stop strips, `5` wide cased passages without door-stop strips, and `1` front entrance door with exterior-side door-stop strip and interior hall casing), merged into **1 shell mesh (`door-frames`)** on the shared `made.wood` material (**`8,970` vertices**, **`7,570` triangles**, `+1` shell draw call: `50` furnished / `42` bare at check 73, `0` added furniture-delta draw calls, `0` new textures, `0` new shader programs, `0` Three.js lights). Baseboard cutouts in `trim.js` widened by `DOOR_FRAME.casingWidth` (`0.08 m`) per side (`116` runs totalling `259.47` linear metres, `3,644` vertices, `3,020` triangles), seating flush into each casing's `0..0.015 m` vertical outer return.
+- **Measured geometry:** **`18` framed openings** (`12` standard `1.0 m` internal room doorways with centered door-stop strips, `5` wide cased passages without door-stop strips, and `1` front entrance door with exterior-side door-stop strip, interior hall casing, and coordinated butt-hinged `door-leaf`), merged into **1 shell mesh (`door-frames`)** on the shared `made.wood` material (**`8,962` vertices**, **`7,564` triangles**, `+1` shell draw call: `50` furnished / `42` bare at check 73, `0` added furniture-delta draw calls, `0` new textures, `0` new shader programs, `0` Three.js lights). Baseboard cutouts in `trim.js` widened by `DOOR_FRAME.casingWidth` (`0.08 m`) per side (`116` runs totalling `259.47` linear metres, `3,644` vertices, `3,020` triangles), seating flush into each casing's `0..0.015 m` vertical outer return.
 - **Local CI parity:**
   - Shell script syntax checks (`bash -n scripts/deploy.sh deploy/*.sh`): PASS
   - `scripts.check` syntax verification: **`132 / 132`** JS/MJS files PASS (including `public/space/interior/door-frames.js` and `test/interior-door-frames.test.js`)
-  - Unit tests (`node --test test/*.test.js`): **`902 / 902`** PASS (`4` focused doorway-frame tests in `test/interior-door-frames.test.js` covering all 18 specs, unit-length normals, ceiling scribing under `bath-upper–linen`, raycast passage clearance and jamb/stop/casing hits, furniture and baseboard clearance, lighting attributes, and `inside.fallBack()`).
-- **Chromium browser validation (`scripts/check-space-browser.mjs`, Apple M1, Chrome/ANGLE, tier `full`, awake via `caffeinate -di`):**
-  - Full 135-check run passed `134 / 135` (`0` page or console errors); the sole failure was check 56 (`hall–living` midnight edge luminance), which sampled the legacy bare-plaster jamb line instead of the new casing's outer edge against the pale plaster wall. After updating check 56 to sample `[hallOpening.at - I.wall / 2, o0 - DOOR_FRAME.casingWidth / o1 + DOOR_FRAME.casingWidth]`, a follow-up run confirmed **`PASS 56`** before the owner stopped the suite to do an interactive browser walkthrough.
-  - Living room facing window (`50`, `63`): day **`0.210×`** (`1.86 ms` vs `8.84 ms` yard), night **`0.212×`** (`1.88 ms` vs `8.85 ms` yard).
-  - First build at door (`73`): **`+54.6 ms`** first-only / **`+54.0 ms`** full (limit `≤ 80 ms`), **`+8`** draw calls (`50` vs `42` bare; `+0` extra for all rooms).
-  - Queued build totals (`104`, `126`): floor-0 8 rooms **`116.9 ms`** (`< 180 ms`), floor-1 8 rooms **`96.2 ms`** (`≤ 120 ms`; `4f` 3 rooms `25.4 ms` vs `≤ 50 ms`).
-  - All ABBA checks (`94`, `107`, `119`, `128`) PASS with `0` added draw calls at non-visible poses.
+  - Unit tests (`node --test test/*.test.js`): **`904 / 904`** PASS (`6` focused doorway-frame tests in `test/interior-door-frames.test.js` covering all 18 specs, unit-length normals, ceiling scribing under `bath-upper–linen`, raycast passage clearance and jamb/stop/casing hits, furniture and baseboard clearance, exact 3D triangle-vs-OBB front-door leaf clearance across 21 swing angles `open ∈ [0, 1]`, ridge-crossing / low-ceiling clipping, lighting attributes, and `inside.fallBack()`).
+- **Chromium browser validation (`scripts/check-space-browser.mjs`, Apple M1, Chrome/ANGLE, tier `full`, awake via `caffeinate -di`, raw results committed in [browser-results.json](../../interior-validation/browser-results.json)):**
+  - **`135 / 135` PASS** (`31 / 31` yard checks + `104 / 104` interior checks) with **`0`** page or console errors.
+  - Living room facing window (`50`, `63`): day **`0.166×`** (`2.06 ms` vs `12.38 ms` yard), night **`0.170×`** (`2.16 ms` vs `12.71 ms` yard).
+  - First build at door (`73`): **`+55.0 ms`** first-only / **`+56.6 ms`** full (limit `≤ 80 ms`), **`+8`** draw calls (`50` vs `42` bare; `+0` extra for all rooms).
+  - Queued build totals (`104`, `116`, `126`): floor-0 8 rooms **`121.6 ms`** (`< 180 ms`), floor-1 8 rooms **`95.4 ms`** (`≤ 120 ms`; `4e` 5 rooms `70.8 ms`, `4f` 3 rooms `24.6 ms` vs `≤ 50 ms`).
+  - All ABBA checks (`94` `[-0.010, +0.008]`, `107` `[-0.010, +0.009]`, `119` `[-0.009, +0.008]`, `128` `[-0.009, +0.008]` across `s0..s5`/`u1` and `u0-night = +0.019`) PASS with `0` added draw calls at non-visible poses.
 - **Visual inspection:** Verified refreshed captures across `furnish-hall-day.jpg`, `door-from-hall.jpg`, `furnish-hall-to-study.jpg`, `furnish-hall-to-master.jpg`, `furnish-pantry-door-day.jpg`, `furnish-kitchen-day.jpg`, `dining-from-kitchen.jpg`, `furnish-nook-day.jpg`, `furnish-bath-upper-from-nook.jpg` (confirming clean roof-slope scribing on `bath-upper–linen`), `light-living-out.jpg`, and `furnish-fallback-hall.jpg`, plus live interactive browser walkthrough.
 
 ### Honest limits
 
 - Doorways remain open without hinged interior door leaves, handles, or hinges so walking stays unobstructed.
-- `docs/interior-validation/browser-results.json` was not overwritten because the follow-up run after the check 56 update was stopped after confirming `PASS 56`; the 11 representative doorway captures in `docs/interior-validation/` were refreshed from the full run.
 

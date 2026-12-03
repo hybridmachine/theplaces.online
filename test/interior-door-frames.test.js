@@ -42,8 +42,8 @@ test('doorFrameSpecs covers all 17 internal openings (12 standard, 5 cased) plus
   assert.equal(f.sides.length, 1);
   assert.equal(f.sides[0].room, 'hall');
   assert.equal(f.hasStop, true);
-  assert.ok(f.jambSpan[0] > -I.wall / 2 + .002, 'front jamb clears pane-door at d = -wall/2');
-  assert.ok(f.stopSpan[1] < -I.doorLeaf.thick / 2 - .001, 'front door stop clears shut door leaf');
+  assert.ok(f.jambSpan[0] > -I.wall / 2 + 1e-4, 'front jamb clears pane-door at d = -wall/2');
+  assert.ok(f.stopSpan[1] <= -DOOR_FRAME.frontLeafClear + 1e-9, 'front door stop clears shut door leaf at d >= 0');
 });
 
 test('built door-frames mesh carries finite unit-normal lit wood geometry within ceiling and blueprint bounds', () => {
@@ -157,5 +157,71 @@ test('door casings clear nearby wall-flush furniture and mate flush with floor-l
         `baseboard ${JSON.stringify(r)} stops outside ${o.id} casing`);
     }
   }
+  dispose();
+});
+
+test('front door leaf never intersects door-frames (jambs, stop, or hall casing) throughout its full swing', () => {
+  const {scene, setDoor, dispose} = build();
+  const df = scene.getObjectByName('door-frames');
+  const leaf = scene.getObjectByName('door-leaf');
+  assert.ok(df && leaf);
+  leaf.geometry.computeBoundingBox();
+  const leafLocalBox = leaf.geometry.boundingBox.clone();
+  const pos = df.geometry.getAttribute('position'), idx = df.geometry.index;
+  const tri = new THREE.Triangle(), inv = new THREE.Matrix4();
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+
+  // Collect all door-frames triangles near the front doorway once.
+  const frontTris = [];
+  for (let i = 0; i < idx.count; i += 3) {
+    a.fromBufferAttribute(pos, idx.getX(i));
+    b.fromBufferAttribute(pos, idx.getX(i + 1));
+    c.fromBufferAttribute(pos, idx.getX(i + 2));
+    if (Math.min(a.x, b.x, c.x) > 9.8 || Math.max(a.x, b.x, c.x) < 8.2) continue;
+    if (Math.min(-a.z, -b.z, -c.z) > 1.2 || Math.min(a.y, b.y, c.y) > 2.5) continue;
+    frontTris.push([a.clone(), b.clone(), c.clone()]);
+  }
+  assert.ok(frontTris.length > 50, `found front doorway triangles (${frontTris.length})`);
+
+  for (let step = 0; step <= 20; step++) {
+    const open = step / 20;
+    setDoor(open);
+    leaf.updateMatrixWorld(true);
+    inv.copy(leaf.matrixWorld).invert();
+    for (const [p0, p1, p2] of frontTris) {
+      tri.set(p0.clone().applyMatrix4(inv), p1.clone().applyMatrix4(inv), p2.clone().applyMatrix4(inv));
+      assert.equal(leafLocalBox.intersectsTriangle(tri), false, `front door leaf intersects door-frames at open=${open.toFixed(2)}`);
+    }
+  }
+  dispose();
+});
+
+test('ridge-crossing and low-ceiling upper-floor openings clip cleanly without exceeding ceilingHeight', () => {
+  const synthetic = {
+    ...I,
+    // Peak ceiling 2.15 m (< doorHead + casingWidth = 2.18 m) and 2.129 m at d = 5.5 / 6.5 (> doorHead = 2.10 m):
+    // exercises both a ridge-crossing header clip and a fully-clipped top bevel (clippedHeaderBands returning []).
+    eaveCeiling: 1.9,
+    ridgeCeiling: 2.15,
+    openings: [
+      ...I.openings.filter(o => o.floor === 0),
+      {id: 'landing-bedroom-2-ridge', floor: 1, rooms: ['landing', 'bedroom-2'], line: 'a', at: 7, span: [5.5, 6.5]},
+    ],
+  };
+  const {scene, dispose} = build(synthetic);
+  const df = scene.getObjectByName('door-frames');
+  const pos = df.geometry.getAttribute('position'), nrm = df.geometry.getAttribute('normal');
+  let ridgeVerts = 0;
+  for (let i = 0; i < pos.count; i++) {
+    const a = pos.getX(i), d = -pos.getZ(i), z = pos.getY(i);
+    assert.ok(Number.isFinite(a) && Number.isFinite(d) && Number.isFinite(z));
+    const floor = z >= synthetic.floorRise - 1e-4 ? 1 : 0;
+    const maxZ = floor * synthetic.floorRise + ceilingHeight(synthetic, floor, Math.max(0, Math.min(synthetic.size[1], d)));
+    assert.ok(z <= maxZ + 1e-5, `synthetic vertex ${i} z=${z} exceeds floor-${floor} ceiling ${maxZ} at d=${d}`);
+    const len = Math.hypot(nrm.getX(i), nrm.getY(i), nrm.getZ(i));
+    assert.ok(Math.abs(len - 1) < 1e-3, `synthetic vertex ${i} unit normal (${len})`);
+    if (floor === 1 && Math.abs(a - 7) <= .12 && d >= 5.4 && d <= 6.6) ridgeVerts++;
+  }
+  assert.ok(ridgeVerts >= 20, `ridge-crossing opening built cleanly (${ridgeVerts} vertices)`);
   dispose();
 });
