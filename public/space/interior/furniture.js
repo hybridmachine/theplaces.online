@@ -162,23 +162,24 @@ const middleOf = (I, id) => { const r = I.rooms.find(x => x.id === id); return [
 const lined = (colour, from) => (p, k) => k >= from ? colour(p).map(c => c * TUCK) : colour(p);
 
 // The stair's newel at its foot, a handrail from it up the flight's open side and a baluster on each tread beneath it (kit, the interior,
-// the stair's tread count and the wood's tint). The rail's middle runs `height` above the treads' line on the flight's edge, a = stair.a[0],
-// to where its top meets the ground ceiling, under the landing's own rail; it is weighed in the room the newel stands in.
+// the stair's tread count and the wood's tint). The rail's middle runs `height` above the treads' line, `inset` in from the flight's open
+// side (a = stair.a[0]) so it clears the landing's board rail there, up the whole flight through the stairwell to the landing floor;
+// it is weighed in the room the newel stands in.
 export function stairRail(kit, I, {treads, colour}) {
-  const R = I.stairRail, [a0] = I.stair.a, [d0, d1] = I.stair.d, rise = I.floorRise, run = (d1 - d0) / treads;
+  const R = I.stairRail, a0 = I.stair.a[0] + R.inset, [d0, d1] = I.stair.d, rise = I.floorRise, run = (d1 - d0) / treads;
   const along = d => R.height + rise * (d - d0) / (d1 - d0), [na, nd] = R.newel, foot = along(nd), H = R.newelHeight;
   const at = kit.placed({at: [0, 0], room: roomAt(I, 0, R.newel)?.id}), wood = [];
   // the newel: a turned post with a block where the rail meets it, a neck and a cap (swapUv so oak grain runs vertically)
   const tile = RAIL_TILE;
   wood.push(...kit.turned(at, [na, nd], [[0, 0], [.06, 0], [.06, 0], [.06, .12], [.048, .16], [.045, foot - .16], [.078, foot - .1], [.078, foot - .1], [.078, foot + .1],
     [.078, foot + .1], [.05, foot + .13], [.045, H - .12], [.07, H - .08], [.07, H - .045], [.045, H - .015], [0, H]], colour, {segments: 10, tile, swapUv: true}));
-  // the rail, from inside the newel's block to the ceiling
-  const end = Math.min(R.ends, d0 + (I.groundCeiling - RAIL_RADIUS - R.height) * (d1 - d0) / rise);
+  // the rail, from inside the newel's block to the top of the flight
+  const end = Math.min(R.ends, d1);
   wood.push(...kit.roll(at, [a0, nd, foot], [a0, end, along(end)], RAIL_RADIUS, colour, {sides: 6, tile}));
   // a baluster on each tread whose middle is under the rail, from the tread up into the rail's middle
   for (let k = 0; k < treads; k++) {
     const d = d0 + (k + .5) * run, z0 = (k + 1) * rise / treads, top = along(d);
-    if (d >= Math.min(R.ends, end)) break;
+    if (d >= end) break;
     wood.push(...kit.turned(at, [a0, d], [[0, z0], [.02, z0], [.02, z0], [.02, z0 + .05], [.014, z0 + .08], [.013, top - .06], [.018, top - .035], [0, top]], colour, {segments: 6, tile, swapUv: true}));
   }
   return {wood};

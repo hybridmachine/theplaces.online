@@ -19,8 +19,9 @@ const many = (n, id, kind, room, on) => Array.from({length: n}, (_, i) => setOn(
 
 // The two chimney breasts as solid rectangles of their floors.
 const BREASTS = [{floor: 0, a: [0, .5], d: [2.5, 4.5]}, {floor: 1, a: [0, .4], d: [2.9, 4.1]}];
-// The stair's newel at its foot corner, and its handrail: `height` above the treads, the newel `newelHeight` tall, ending at d = `ends`.
-const STAIR_RAIL = {newel: [9.55, 1.42], height: .9, newelHeight: 1.1, ends: 3.84};
+// The stair's newel at its foot corner, and its handrail: `height` above the treads, `inset` in from the flight's open side (clear of the
+// landing's board rail along it), the newel `newelHeight` tall, the rail running the whole flight to its top end at d = `ends`.
+const STAIR_RAIL = {newel: [9.69, 1.42], height: .9, newelHeight: 1.1, inset: .09, ends: 5.4};
 const FURNITURE = [
   // The living room: the fire group on the hearth rug, the casement's window seat, the bookshelf on the kitchen wall.
   standing('hearth-rug', 'rug', 'living', [2.6, 3.5], .03, [2.34, 1.93]),
