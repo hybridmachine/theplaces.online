@@ -71,7 +71,7 @@ function fittingsFit(I, byId) {
 }
 
 // The furniture of the blueprint, rule by rule (each numbered as in the plan): every piece known and in a room that exists (1); a footprint
-// inside its room (2); a solid one clear of the others, the breasts, the leaf's sweep, the doorways' passages and the stair, the newel apart (3),
+// inside its room (2); a solid one clear of the others, the breasts, the leaf's sweep, the doorways' passages and the stair, the newels apart (3),
 // of the wall lamps and of the fire's mouth (4); a hung piece on a wall of its room clear of openings, the front door, windows and wall lamps (5);
 // a set-on piece on something that holds it, in that piece's room (on the mantel, in the fireplace's room) (6); the ground floor's openings, the named spots and the stair foot within reach of the arrival spot (7), and the hall's
 // openings, the stair foot and the kitchen opening within reach of a walker 0.9 m wide walking through the hall and living room (8).

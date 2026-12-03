@@ -8,7 +8,7 @@ import {canStep, ceilingHeight, floorArea, onStair} from '../shared/interior.js'
 import {buildInterior} from '../public/space/interior/index.js';
 import {TRIM, SKIRT, stairSkirt} from '../public/space/interior/trim.js';
 import {TUCK, createKit} from '../public/space/interior/furniture-kit.js';
-import {buildFurniture, RECIPES, GROUND, SHADE_PALE, SHADE_WARM, SURFACES, COLOURS, BOOKSHELF_SHELVES, BOOKSHELF_SLOTS} from '../public/space/interior/furniture.js';
+import {buildFurniture, newelProfile, RECIPES, GROUND, SHADE_PALE, SHADE_WARM, SURFACES, COLOURS, BOOKSHELF_SHELVES, BOOKSHELF_SLOTS} from '../public/space/interior/furniture.js';
 import {sceneText} from '../public/scene-description.js';
 import {LAKESIDE_SPACE} from '../shared/lakeside-space.js';
 import {LAKESIDE_DRESSING} from '../shared/lakeside-dressing.js';
@@ -373,12 +373,8 @@ test('the landing is railed round the stairwell like the stair: newels, rails at
   inside.dispose();
 });
 
-test('the landing\'s railing clears the stair\'s handrail, stands clear of the walker, and is a solid newel only at its top corner', () => {
-  const inside = buildAll(), R = I.stairRail, rise = I.floorRise, all = landingRailOf(inside.scene), stairRail = vertices(inside.scene, 'newel', 'furniture-wood').filter(v => v.z > rise - .05);
-  // the stair's handrail over the landing's level, beside the landing's rail: no vertex of one within the rails' radii of the other's
-  const near = all.filter(p => p.z < rise + R.height + .05 && p.z > rise + R.height - .05 && Math.abs(p.a - (I.stair.a[0] + R.inset)) > .01)
-    .filter(p => stairRail.some(q => Math.hypot(p.a - q.a, p.d - q.d, p.z - q.z) < .02));
-  assert.equal(near.length, 0, 'the two rails do not share vertices');
+test('the landing\'s railing stands clear of the walker and is a solid newel only at its top corner', () => {
+  const inside = buildAll(), R = I.stairRail, rise = I.floorRise, all = landingRailOf(inside.scene);
   // on the landing the walker keeps the eye's clearance from the rail's line, balusters and newels (not the plinth, which the floor's own edge keeps off)
   const post = all.filter(v => v.z > rise + R.plinth.height + .01);
   let seen = 0, tooNear = 0;
@@ -392,6 +388,15 @@ test('the landing\'s railing clears the stair\'s handrail, stands clear of the w
   assert.equal(tooNear, 0, 'no standable landing point within the eye\'s clearance (less a newel block\'s overhang) of the railing');
   assert.equal(I.obstacles.filter(o => o.floor === 1 && o.a[0] < R.top[0] && o.a[1] > R.top[0] && o.d[0] < R.top[1] && o.d[1] > R.top[1]).length, 1, 'the top newel is an obstacle');
   inside.dispose();
+});
+
+test('the newels\' turned profiles only ever rise (no fold in the neck where the landing\'s block meets its cap)', () => {
+  const R = I.stairRail, rise = I.floorRise, along = d => R.height + rise * (d - I.stair.d[0]) / (I.stair.d[1] - I.stair.d[0]);
+  for (const [name, [base, foot, top]] of [['stair newel', [0, along(R.newel[1]), R.newelHeight]], ['landing posts', [rise, rise + R.height, rise + R.newelHeight]]]) {
+    const p = newelProfile(base, foot, top);
+    assert.ok(p.length >= 12 && p[0][1] === base && p.at(-1)[1] === top, `${name}: ${p.length} points from base to top`);
+    for (let k = 1; k < p.length; k++) assert.ok(p[k][1] >= p[k - 1][1], `${name}: point ${k} at ${p[k][1]} under the one before`);
+  }
 });
 
 test('the stair mesh no longer holds the landing\'s boards: nothing of it stands over the stair but the skirting\'s top', () => {

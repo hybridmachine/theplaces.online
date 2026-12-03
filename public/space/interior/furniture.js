@@ -164,9 +164,11 @@ const middleOf = (I, id) => { const r = I.rooms.find(x => x.id === id); return [
 const lined = (colour, from) => (p, k) => k >= from ? colour(p).map(c => c * TUCK) : colour(p);
 
 // A newel's turned profile [[radius, z], …]: from `base` a foot, a shaft, a block over `foot ± .1` where the rail meets it, a neck and a cap
-// at `top` (heights are absolute z, so the landing's posts stand on the landing floor).
-const newelProfile = (base, foot, top) => [[0, base], [.06, base], [.06, base], [.06, base + .12], [.048, base + .16], [.045, foot - .16], [.078, foot - .1], [.078, foot - .1],
-  [.078, foot + .1], [.078, foot + .1], [.05, foot + .13], [.045, top - .12], [.07, top - .08], [.07, top - .045], [.045, top - .015], [0, top]];
+// at `top` (heights are absolute z, so the landing's posts stand on the landing floor). A post whose block reaches up into its neck (the
+// landing's, its rail only .2 under its top) drops the neck's points that would fold the turning back down: a profile only ever rises.
+export const newelProfile = (base, foot, top) => [[0, base], [.06, base], [.06, base], [.06, base + .12], [.048, base + .16], [.045, foot - .16], [.078, foot - .1], [.078, foot - .1],
+  [.078, foot + .1], [.078, foot + .1], [.05, foot + .13], [.045, top - .12], [.07, top - .08], [.07, top - .045], [.045, top - .015], [0, top]]
+  .filter(([, z], k, all) => all.slice(0, k).every(([, below]) => below <= z + 1e-9));
 // A baluster from `z0` up into the rail's middle at `top`.
 const balusterProfile = (z0, top) => [[0, z0], [.02, z0], [.02, z0], [.02, z0 + .05], [.014, z0 + .08], [.013, top - .06], [.018, top - .035], [0, top]];
 

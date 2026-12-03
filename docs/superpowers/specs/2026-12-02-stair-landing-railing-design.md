@@ -17,7 +17,7 @@
 
 ## Design
 
-### Railing (all built by `stairRail` in `public/space/interior/furniture.js`, one piece, walnut `furniture-wood`)
+### Railing (all built by `landingRail` in `public/space/interior/furniture.js`, one piece (`newel-top`, kind `landing-newel`), walnut `furniture-wood`)
 
 - The landing railing runs on the same line as the stair handrail (a = 9.69 along the west edge) and its mirror along the front edge
   (d = 1.59), so the stair handrail and the landing rail meet in one post, centred on both.
@@ -26,6 +26,9 @@
   spacing (one a tread-run, so they stand over the stair's balusters), and a **plinth** (0.20 m wide, 0.05 m thick) the posts and
   balusters stand on, bridging from the floor's edge over the stairwell's void to the rail line. The front run ends in the east wall.
 - The boards of the old guard are removed from the `stair` mesh.
+- The top post is the one new solid (`landing-newel`, 0.12 m square, 1.1 m): rule 3 admits it within 0.2 m of the stairwell's top corner,
+  outside the flight's box (as the foot newel is admitted at the foot corner); it takes no grounding patch (it stands at the void's edge).
+  Its turning only ever rises (the block, `rail ± .1`, sits so near the top that the neck's lower points are dropped).
 - The stairwell's sight box (`stairWellBox`) is raised to the railing's height so that any view of the railing keeps the hall's
   furniture mesh (which carries the railing) in sight from the landing.
 

@@ -7,7 +7,7 @@ import {DOOR_FRAME} from './door-frames.js';
 // Interior frame [a, d, z]: `a` across, `d` depth, `z` up from the ground floor.
 // Each run has a vertical front face and a 45° chamfered top bevel, mitered seamlessly at inside ('in') and outside ('out')
 // corners and closed with a single trapezoidal end-cap at exposed terminations ('cap': doorway casings, front door casing,
-// stair foot/top, landing rail, stone fireplace breast sides, and corner showers).
+// stair foot/top, the landing railing's plinth, stone fireplace breast sides, and corner showers).
 
 export const TRIM = Object.freeze({
   height: .11,    // 11 cm total height above the storey floor
@@ -85,7 +85,7 @@ export function trimRuns(I, {skipIds} = {}) {
           // Foot meets first stair riser (cap); back end meets plastered stair enclosure back wall in an inside corner.
           cuts.push({lo: stair.d[0], hi: stair.d[1], leftEnd: 'cap', rightEnd: 'in'});
         } else if (r.floor === 1 && wellRoom1 && r.id === wellRoom1.id) {
-          // Front meets landing wooden rail (cap); back meets stair flight top (cap).
+          // Front meets the landing railing's plinth, where it runs into the wall (cap); back meets stair flight top (cap).
           cuts.push({lo: stair.d[0], hi: stair.d[1], leftEnd: 'cap', rightEnd: 'cap'});
         }
       }
