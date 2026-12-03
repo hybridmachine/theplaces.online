@@ -23,6 +23,7 @@ export const KINDS = Object.freeze({
   'boot-bench': solid([1.25, .38], .45),
   'umbrella-stand': solid([.3, .3], .6),
   newel: solid([.12, .12], 1.1),
+  'landing-newel': solid([.12, .12], 1.1),
   'sink-unit': solid([1.3, .6], .9),
   range: solid([1.0, .6], .9),
   worktop: solid([1.6, .6], .9),

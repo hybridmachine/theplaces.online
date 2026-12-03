@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.js';
 import {buildInterior} from '../public/space/interior/index.js';
+import {TRIM} from '../public/space/interior/trim.js';
 import {LAKESIDE_SPACE} from '../shared/lakeside-space.js';
 import {LAKESIDE_DRESSING} from '../shared/lakeside-dressing.js';
 import {viewOpenings} from '../shared/window-views.js';
@@ -28,7 +29,7 @@ test('the shell builds its named parts with finite geometry inside the blueprint
 });
 test('the stair climbs 3 m in 15 treads', () => {
   const {scene, setSky, dispose} = build(), stair = box(scene.getObjectByName('stair'));
-  assert.ok(stair.min.x >= 9.6 - .01 && stair.max.x <= 11.01 && Math.abs(stair.max.y - 3.9) < .05, 'treads to 3 m plus a 0.9 m rail');
+  assert.ok(stair.min.x >= 9.6 - .01 && stair.max.x <= 11.01 && Math.abs(stair.max.y - (I.floorRise + TRIM.height)) < .02, 'treads to 3 m plus the skirting to the landing baseboard\'s height');
   dispose();
 });
 test('each opening has its own pane, flat until made live', () => {

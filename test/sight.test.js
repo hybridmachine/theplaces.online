@@ -162,12 +162,12 @@ test('unusable planes hide nothing', () => {
   assert.equal(doorInView(boxes, 'no-such-room', planes), true);
 });
 
-test('stairWellBox returns the stairwell ceiling-to-floor cutout', () => {
+test('stairWellBox returns the stairwell cutout, from the ground ceiling up to the landing railing\'s height', () => {
   const well = stairWellBox(I);
   assert.deepEqual(well, {
     a: [...I.stair.a],
     d: [...I.stair.d],
-    z: [I.groundCeiling, I.floorRise],
+    z: [I.groundCeiling, I.floorRise + I.stairRail.height],
   });
   assert.ok(Object.isFrozen(well) && Object.isFrozen(well.a) && Object.isFrozen(well.d) && Object.isFrozen(well.z));
   assert.equal(stairWellBox({...I, stair: null}), null);

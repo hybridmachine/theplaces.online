@@ -140,12 +140,14 @@ export function seenFrom(I) {
 // Each room's box list is also paired (via a WeakMap) with its neighbour rooms, room floors and stairwell box.
 const BOX_META = new WeakMap();
 
+// (its top is the landing railing's height over the landing floor: a railing in view keeps the stair's hall in view, the furniture there
+// carrying the stair's rail)
 export function stairWellBox(I) {
   if (!I?.stair) return null;
   return Object.freeze({
     a: Object.freeze([I.stair.a[0], I.stair.a[1]]),
     d: Object.freeze([I.stair.d[0], I.stair.d[1]]),
-    z: Object.freeze([I.groundCeiling, I.floorRise]),
+    z: Object.freeze([I.groundCeiling, I.floorRise + (I.stairRail?.height ?? 0)]),
   });
 }
 

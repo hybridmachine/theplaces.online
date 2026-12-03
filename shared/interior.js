@@ -71,7 +71,7 @@ function fittingsFit(I, byId) {
 }
 
 // The furniture of the blueprint, rule by rule (each numbered as in the plan): every piece known and in a room that exists (1); a footprint
-// inside its room (2); a solid one clear of the others, the breasts, the leaf's sweep, the doorways' passages and the stair, the newel apart (3),
+// inside its room (2); a solid one clear of the others, the breasts, the leaf's sweep, the doorways' passages and the stair, the newels apart (3),
 // of the wall lamps and of the fire's mouth (4); a hung piece on a wall of its room clear of openings, the front door, windows and wall lamps (5);
 // a set-on piece on something that holds it, in that piece's room (on the mantel, in the fireplace's room) (6); the ground floor's openings, the named spots and the stair foot within reach of the arrival spot (7), and the hall's
 // openings, the stair foot and the kitchen opening within reach of a walker 0.9 m wide walking through the hall and living room (8).
@@ -86,9 +86,12 @@ function inSweep(I, f) {
   if (a[0] >= a[1] || d[0] >= d[1]) return false;
   return Math.hypot(Math.min(Math.max(hinge, a[0]), a[1]) - hinge, d[0]) < r - EPS;
 }
-// The newel's one allowance: its centre within 0.2 m of the stair's foot corner and outside the stair's box.
-const newelAtFoot = (I, e) => Math.hypot(e.at[0] - I.stair.a[0], e.at[1] - I.stair.d[0]) <= .2 + EPS
-  && !(e.at[0] > I.stair.a[0] && e.at[0] < I.stair.a[1] && e.at[1] > I.stair.d[0] && e.at[1] < I.stair.d[1]);
+// The newels' one allowance: the foot newel's centre within 0.2 m of the stair's foot corner (and the landing's, of its top corner, on
+// the same open side), outside the stair's box.
+const outsideStair = (I, e) => !(e.at[0] > I.stair.a[0] && e.at[0] < I.stair.a[1] && e.at[1] > I.stair.d[0] && e.at[1] < I.stair.d[1]);
+const newelAtFoot = (I, e) => Math.hypot(e.at[0] - I.stair.a[0], e.at[1] - I.stair.d[0]) <= .2 + EPS && outsideStair(I, e);
+const newelAtTop = (I, e) => Math.hypot(e.at[0] - I.stair.a[0], e.at[1] - I.stair.d[1]) <= .2 + EPS && outsideStair(I, e);
+const newelFits = (I, e) => e.kind === 'newel' ? newelAtFoot(I, e) : newelAtTop(I, e);
 
 function furnitureFit(I, byId) {
   if (!Array.isArray(I.furniture) || !Array.isArray(I.breasts) || !I.spots || !Array.isArray(I.spots.speed)) return false;
@@ -134,7 +137,7 @@ function furnitureFit(I, byId) {
     if (solids.some((o, j) => j > k && o.floor === floor && overlaps(o.f, f))) return false;
     if (I.breasts.some(b => b.floor === floor && overlaps(b, f))) return false;
     if (I.openings.some(o => o.floor === floor && overlaps(f, o.line === 'a' ? {a: [o.at - .5, o.at + .5], d: o.span} : {a: o.span, d: [o.at - .5, o.at + .5]}))) return false;
-    if (e.kind === 'newel' ? !newelAtFoot(I, e) : overlaps(f, stair)) return false;
+    if (e.kind === 'newel' || e.kind === 'landing-newel' ? !newelFits(I, e) : overlaps(f, stair)) return false;
     if (floor === 0 && inSweep(I, f)) return false;
     if (I.fittings.some(l => l.kind === 'wall' && byId.get(l.room) && byId.get(l.room).floor === floor && holds(f, l.at))) return false;
     if (floor === 0 && mouth && overlaps(f, mouth)) return false;

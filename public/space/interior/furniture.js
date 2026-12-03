@@ -69,6 +69,8 @@ const MESHES = {
 // standing lamp's foot take a round patch of radius `disc`.
 export const GROUND = {reach: .22, dark: .42, inner: .05, lift: .003, disc: .2};
 const ROUND = ['newel', 'standing-lamp', 'floor-globe', 'observation-stool', 'map-rack'];
+// The landing's top newel stands at the edge of the stairwell's void, so a patch of dark round its foot would hang over it.
+const UNGROUNDED = ['landing-newel'];
 // A lamp's shade, linear: pale (times the room's light there, without its lamp's own) with the lamp out, and glowing warm with its
 // room's lamp lit; between them by that lamp's level. Lit, it stays under 1 even at the shade's brightest band (SHADE_FORM), so its warmth
 // shows on the shade itself instead of clipping to a flat cream.
@@ -161,18 +163,26 @@ const middleOf = (I, id) => { const r = I.rooms.find(x => x.id === id); return [
 // The inside of an open turned piece (profile points from `from` on) darker than its outside.
 const lined = (colour, from) => (p, k) => k >= from ? colour(p).map(c => c * TUCK) : colour(p);
 
+// A newel's turned profile [[radius, z], …]: from `base` a foot, a shaft, a block over `foot ± .1` where the rail meets it, a neck and a cap
+// at `top` (heights are absolute z, so the landing's posts stand on the landing floor). A post whose block reaches up into its neck (the
+// landing's, its rail only .2 under its top) drops the neck's points that would fold the turning back down: a profile only ever rises.
+export const newelProfile = (base, foot, top) => [[0, base], [.06, base], [.06, base], [.06, base + .12], [.048, base + .16], [.045, foot - .16], [.078, foot - .1], [.078, foot - .1],
+  [.078, foot + .1], [.078, foot + .1], [.05, foot + .13], [.045, top - .12], [.07, top - .08], [.07, top - .045], [.045, top - .015], [0, top]]
+  .filter(([, z], k, all) => all.slice(0, k).every(([, below]) => below <= z + 1e-9));
+// A baluster from `z0` up into the rail's middle at `top`.
+const balusterProfile = (z0, top) => [[0, z0], [.02, z0], [.02, z0], [.02, z0 + .05], [.014, z0 + .08], [.013, top - .06], [.018, top - .035], [0, top]];
+
 // The stair's newel at its foot, a handrail from it up the flight's open side and a baluster on each tread beneath it (kit, the interior,
 // the stair's tread count and the wood's tint). The rail's middle runs `height` above the treads' line, `inset` in from the flight's open
-// side (a = stair.a[0]) so it clears the landing's board rail there, up the whole flight through the stairwell to the landing floor;
-// it is weighed in the room the newel stands in.
+// side (a = stair.a[0]), up the whole flight through the stairwell to the landing's top newel (landingRail); it is weighed in the room
+// the newel stands in.
 export function stairRail(kit, I, {treads, colour}) {
   const R = I.stairRail, a0 = I.stair.a[0] + R.inset, [d0, d1] = I.stair.d, rise = I.floorRise, run = (d1 - d0) / treads;
   const along = d => R.height + rise * (d - d0) / (d1 - d0), [na, nd] = R.newel, foot = along(nd), H = R.newelHeight;
   const at = kit.placed({at: [0, 0], room: roomAt(I, 0, R.newel)?.id}), wood = [];
   // the newel: a turned post with a block where the rail meets it, a neck and a cap (swapUv so oak grain runs vertically)
   const tile = RAIL_TILE;
-  wood.push(...kit.turned(at, [na, nd], [[0, 0], [.06, 0], [.06, 0], [.06, .12], [.048, .16], [.045, foot - .16], [.078, foot - .1], [.078, foot - .1], [.078, foot + .1],
-    [.078, foot + .1], [.05, foot + .13], [.045, H - .12], [.07, H - .08], [.07, H - .045], [.045, H - .015], [0, H]], colour, {segments: 10, tile, swapUv: true}));
+  wood.push(...kit.turned(at, [na, nd], newelProfile(0, foot, H), colour, {segments: 10, tile, swapUv: true}));
   // the rail, from inside the newel's block to the top of the flight
   const end = Math.min(R.ends, d1);
   wood.push(...kit.roll(at, [a0, nd, foot], [a0, end, along(end)], RAIL_RADIUS, colour, {sides: 6, tile}));
@@ -180,8 +190,38 @@ export function stairRail(kit, I, {treads, colour}) {
   for (let k = 0; k < treads; k++) {
     const d = d0 + (k + .5) * run, z0 = (k + 1) * rise / treads, top = along(d);
     if (d >= end) break;
-    wood.push(...kit.turned(at, [a0, d], [[0, z0], [.02, z0], [.02, z0], [.02, z0 + .05], [.014, z0 + .08], [.013, top - .06], [.018, top - .035], [0, top]], colour, {segments: 6, tile, swapUv: true}));
+    wood.push(...kit.turned(at, [a0, d], balusterProfile(z0, top), colour, {segments: 6, tile, swapUv: true}));
   }
+  return {wood};
+}
+
+// The landing's railing round the stairwell's open edges, the stair's own railing carried on: its top newel (the piece's own place, on
+// the landing floor just past the flight's top, where the stair's handrail enters it) and a corner newel, the same turned posts; a
+// handrail as the stair's along the west edge and the front edge (to the east wall); a baluster as the stair's at the stair's spacing, so
+// the west run's stand over the flight's; all on a plinth, which bridges from the floor's edge over the void to the rail's line.
+// It is weighed in the room the top newel stands in.
+export function landingRail(kit, I, e, {treads, colour}) {
+  const R = I.stairRail, P = R.plinth, [d0, d1] = I.stair.d, rise = I.floorRise, run = (d1 - d0) / treads, tile = RAIL_TILE;
+  const ra = I.stair.a[0] + R.inset, df = d0 + R.inset, wall = I.stair.a[1] - I.wall / 2, [, pd] = e.at;
+  const rail = rise + R.height, top = rise + R.newelHeight, foot = rise + P.height;
+  const at = kit.placed({at: [0, 0], room: e.room}), wood = [];
+  const post = (x, y) => kit.turned(at, [x, y], newelProfile(rise, rail, top), colour, {segments: 10, tile, swapUv: true});
+  const baluster = (x, y) => kit.turned(at, [x, y], balusterProfile(foot, rail), colour, {segments: 6, tile, swapUv: true});
+  wood.push(...post(ra, pd), ...post(ra, df));
+  // the plinth, the underside darkened (it is seen from the stair)
+  wood.push(...kit.board(at, [ra - P.half, ra + P.half], [df - P.half, pd + .06], [rise, foot], colour, {tile, tuck: ['under']}),
+    ...kit.board(at, [ra + P.half, wall], [df - P.half, df + P.half], [rise, foot], colour, {tile, tuck: ['under']}));
+  // the handrails: the west run into the top newel, the front run from the corner newel into the wall
+  wood.push(...kit.roll(at, [ra, pd, rail], [ra, df, rail], RAIL_RADIUS, colour, {sides: 6, tile}),
+    ...kit.roll(at, [ra, df, rail], [wall, df, rail], RAIL_RADIUS, colour, {sides: 6, tile}));
+  // the balusters: one a tread's run on the west, as the flight's (those that would stand in a newel's block left out), and as many
+  // evenly along the front
+  for (let k = 0; k < treads; k++) {
+    const d = d0 + (k + .5) * run;
+    if (Math.abs(d - df) > .11 && pd - d > .11) wood.push(...baluster(ra, d));
+  }
+  const n = Math.max(1, Math.round((wall - ra) / run)), gap = (wall - ra) / n;
+  for (let j = 0; j < n; j++) wood.push(...baluster(ra + (j + .5) * gap, df));
   return {wood};
 }
 
@@ -449,6 +489,7 @@ export const RECIPES = {
     return {wood: out};
   },
   newel: (kit, e, pal, {interior, treads}) => stairRail(kit, interior, {treads, colour: pal.walnut(0, .05)}),
+  'landing-newel': (kit, e, pal, {interior, treads}) => landingRail(kit, interior, e, {treads, colour: pal.walnut(0, .05)}),
   // A cushion on its parent: lying flat on a window seat (or anything else), standing up against the back on a sofa or chair.
   cushion(kit, e, pal) {
     const kind = e.parent?.kind, n = e.count || 1, i = e.index || 0, at = kit.placed(e), jitter = k => (pal.random(k) - .5);
@@ -3968,7 +4009,7 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
     }
     grounded.set(e.id, {first, count: position.length / 3 - first});
   };
-  for (const e of entries) if (KINDS[e.kind]?.standing === 'solid' && ranges.has(e.id)) patchOf(e);
+  for (const e of entries) if (KINDS[e.kind]?.standing === 'solid' && ranges.has(e.id) && !UNGROUNDED.includes(e.kind)) patchOf(e);
   let ground = null;
   if (grounded.size) {
     const g = new THREE.BufferGeometry();
