@@ -20,6 +20,7 @@ import {floorArea} from '../shared/interior.js';
 import {KINDS} from '../shared/furniture.js';
 import {viewOpenings,screenRect} from '../shared/window-views.js';
 import {roomLamps,DIALS} from '../shared/interior-light.js';
+import {DOOR_FRAME} from '../public/space/interior/door-frames.js';
 import {calendar,weather} from '../shared/world.js';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const directory=process.env.SPACE_VALIDATION_DIR||'docs/space-validation';await mkdir(directory,{recursive:true});
@@ -915,12 +916,15 @@ try{
   // there the hall's far wall, not its floor, lies beyond the opening above about 0.8 m, plaster against plaster with no step (0.002 at
   // the near jamb at 0.9 m), so the edges are read at 0.3 m and 0.6 m. The wall beside it is the plaster past the opening's other jamb. Part 3's
   // pose is still read, with the furniture hidden for that draw, and recorded (not asserted): the shell's own light, as part 3 left it.
+  // With dark-stained timber door casings framing every opening, the visible edge against the pale plaster wall sits at the
+  // casing's outer line (o0 - DOOR_FRAME.casingWidth, o1 + DOOR_FRAME.casingWidth) on the living-room wall face.
   const hallOpening=I.openings.find(o=>o.id==='hall-living'),[o0,o1]=hallOpening.span,wallSpan=[hallOpening.span[1]+.25,livingRoom.d[1]-.25],opZ=[.15,.7],edgeHeights=[.3,.6];
   const outPose=aim(0,[4.4,1],[hallOpening.at,(o0+o1)/2,.6]),hearthOutPose=aim(0,[1.6,(o0+o1)/2],[hallOpening.at,(o0+o1)/2,1.2]),partThreeHeights=[.3,.9];
   await stand(lite,outPose,1200);const litFrame=await frameMean(lite);
   await setFixture(lite,{lamps:fixtureLamps(),hearth:{fire:0,embers:0}});await lite.waitForTimeout(800);
   const rectAt=async(a,span)=>rectOf(await project(lite,[[a,span[0],opZ[0]],[a,span[1],opZ[0]],[a,span[0],opZ[1]],[a,span[1],opZ[1]]]),.1);
-  const edgesAt=async heights=>{const at=await project(lite,[o0,o1].flatMap(e=>heights.map(z=>[hallOpening.at,e,z])));return {at,boxes:at.flatMap(([x,y])=>[[x-14,y-3,x-4,y+3],[x+4,y-3,x+14,y+3]].map(b=>b.map(Math.round)))};};
+  const edgeA=hallOpening.at-I.wall/2,edgeLines=[o0-DOOR_FRAME.casingWidth,o1+DOOR_FRAME.casingWidth];
+  const edgesAt=async heights=>{const at=await project(lite,edgeLines.flatMap(e=>heights.map(z=>[edgeA,e,z])));return {at,boxes:at.flatMap(([x,y])=>[[x-14,y-3,x-4,y+3],[x+4,y-3,x+14,y+3]].map(b=>b.map(Math.round)))};};
   const stepsOf=(crops,n)=>Array.from({length:n},(_,k)=>r3(Math.abs(lum(meanRgb(crops[2+2*k]))-lum(meanRgb(crops[3+2*k])))));
   // (part 3's pose, the furniture hidden: recorded)
   await stand(lite,hearthOutPose,1200);const shellWay=await rectAt(hallOpening.at,[o0,o1]),shellWall=await rectAt(hallOpening.at,wallSpan),shellEdges=await edgesAt(partThreeHeights);

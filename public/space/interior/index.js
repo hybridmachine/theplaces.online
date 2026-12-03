@@ -11,6 +11,7 @@ import {CLEAR_GLASS, createInteriorLight} from './light.js';
 import {buildFireplace} from './fireplace.js';
 import {buildFittings} from './fittings.js';
 import {buildFurniture} from './furniture.js';
+import {buildDoorFrames, DOOR_FRAME} from './door-frames.js';
 import {buildTrim} from './trim.js';
 
 // The cabin's interior as a plain shell, its own scene: plastered walls with their openings, board floors, plaster ceilings
@@ -58,8 +59,8 @@ const WEIGH_GRID = .3, WEIGH_TURN = .5;
 // Reveal depth of a roof window, the rail's height and thickness, and the stair's treads.
 const RAIL = .9, RAIL_THICK = .04, TREADS = 15;
 // The painted joinery: frame width, bar width, how far a sill board stands into the room, how far frames and bars stand off the
-// pane (so they never fight it), how far the casement lies outside it, and the door's swing (as the exterior door's).
-const FRAME = .07, BAR = .03, SILL = .06, SILL_THICK = .03, OFF = .004, LEAF_OUT = .02, DOOR_SWING = 1.45;
+// pane (so they never fight it), how far the casement lies outside it, and the door's swing (butt-hinged at its hall-side corner).
+const FRAME = .07, BAR = .03, SILL = .06, SILL_THICK = .03, OFF = .004, LEAF_OUT = .02, DOOR_SWING = 1.48;
 const SKY = 0xf4ead8, GROUND = 0xd9cdb8, LIGHT = 3.1, FIRST_SKY = [.83, .83, .75];
 const tint = (base, seed, depth = .08) => p => {
   const k = 1 - depth + 2 * depth * noise((p[0] + p[2] * .6) * .7, (p[1] - p[2] * .4) * .7, seed);
@@ -303,7 +304,8 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
       const inner = at + inward * half, outside = at - inward * half;
       wallFace(floor, axis, inner, x0, x1, n.map(v => v * inward), holes);
       for (const h of holes) {
-        holeFrame(floor, axis, inner, outside, h, !h.door, inward);
+        // The front door opening is lined directly by `door-frames` (keeping the head jamb flush at doorHead with zero plaster z-fighting).
+        if (!h.door) holeFrame(floor, axis, inner, outside, h, true, inward);
       }
     }
   }
@@ -419,21 +421,24 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   const living = openings.find(o => o.id === 'living'), [lx, ly] = living.half, third = [-lx, -lx / 3];
   frame(leaf, living, third, [-ly, ly], -LEAF_OUT);
   bars(leaf, living, third, [-ly, ly], -LEAF_OUT, {across: [], from: -lx + FRAME});
-  // The hall's door leaf, 1 × 2.1 m and thick, shut in the doorway about its hinge edge at doorLeaf.a.
-  const hinge = [I.doorLeaf.a, 0, 0], thick = I.doorLeaf.thick, leafWidth = I.door.width, leafHigh = I.doorHead, slab = [];
+  // The hall's door leaf, hinged at its hall-side west corner so it clears the front jamb liner, exterior door stop, and hall casing throughout its swing.
+  const thick = I.doorLeaf.thick, sideInset = DOOR_FRAME.frontJambThick + DOOR_FRAME.frontLeafClear;
+  const leafA0 = I.doorLeaf.a + sideInset, leafA1 = I.doorLeaf.a + I.door.width - sideInset - .002;
+  const leafHigh = I.doorHead - .0008, hinge = [leafA0, thick, 0], slab = [];
   const box = (x0, x1, d0, d1, z0, z1) => {
     const flat = (pt, lenS, lenT, outward) => slab.push(face(pt, lenS, lenT, outward, dark, {place: into(hall), tile: woodTile, swapUv: lenT > lenS}));
     flat((s, t) => [x0 + (x1 - x0) * s, d0, z0 + (z1 - z0) * t], x1 - x0, z1 - z0, [0, -1, 0]); flat((s, t) => [x0 + (x1 - x0) * s, d1, z0 + (z1 - z0) * t], x1 - x0, z1 - z0, [0, 1, 0]);
     flat((s, t) => [x0, d0 + (d1 - d0) * s, z0 + (z1 - z0) * t], d1 - d0, z1 - z0, [-1, 0, 0]); flat((s, t) => [x1, d0 + (d1 - d0) * s, z0 + (z1 - z0) * t], d1 - d0, z1 - z0, [1, 0, 0]);
     flat((s, t) => [x0 + (x1 - x0) * s, d0 + (d1 - d0) * t, z0], x1 - x0, d1 - d0, [0, 0, -1]); flat((s, t) => [x0 + (x1 - x0) * s, d0 + (d1 - d0) * t, z1], x1 - x0, d1 - d0, [0, 0, 1]);
   };
-  box(hinge[0], hinge[0] + leafWidth, -thick / 2, thick / 2, 0, leafHigh);
+  box(leafA0, leafA1, 0, thick, 0, leafHigh);
 
   // ── assembly ──
   const merged = list => { const g = mergeGeometries(THREE, list); for (const x of list) x.dispose(); return g; };
   const glass = new THREE.MeshBasicMaterial({color: new THREE.Color().setRGB(...FIRST_SKY, THREE.SRGBColorSpace)});
   const scene = new THREE.Scene(); scene.name = 'interior';
   const mesh = (name, list, material) => { const m = new THREE.Mesh(merged(list), material); m.name = name; scene.add(m); return m; };
+  const doorFrames = buildDoorFrames(THREE, {interior: I, face, into, roomOf, colour: dark, tile: woodTile});
   const trim = buildTrim(THREE, {interior: I, face, into, roomOf, colour: dark, tile: woodTile});
   mesh('floors', floors, made.floorboards); mesh('ceilings', ceilings, made.plaster); mesh('walls', walls, made.plaster);
   for (const slot of WALLPAPER_SLOTS) {
@@ -441,6 +446,7 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     if (wallBuckets[name].length) mesh(name, wallBuckets[name], made[slot]);
   }
   mesh('stair', stair, made.wood); mesh('frames', joinery, made.wood);
+  mesh('door-frames', doorFrames, made.wood);
   const trimMesh = mesh('trim', trim, made.wood);
   // A leaf is built in place and moved to its hinge, so its mesh turns about the hinge when rotated about the vertical.
   const hung = (name, list, [a, d, z], material = made.woodLeaf) => {
@@ -601,7 +607,7 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   const clamp01 = x => Math.min(1, Math.max(0, x));
   // Which of the flat light's materials each of the shell's lit meshes takes when the lit surfaces are given up.
   const FLAT = {
-    floors: 'floorboards', stair: 'wood', frames: 'wood', trim: 'wood', ceilings: 'plaster', walls: 'plaster',
+    floors: 'floorboards', stair: 'wood', frames: 'wood', 'door-frames': 'wood', trim: 'wood', ceilings: 'plaster', walls: 'plaster',
     ...Object.fromEntries(WALLPAPER_SLOTS.map(slot => [WALLPAPER_MESHES[slot], slot])),
     casement: 'casement', 'door-leaf': 'woodLeaf',
   };
