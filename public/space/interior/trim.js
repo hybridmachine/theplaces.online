@@ -15,6 +15,9 @@ export const TRIM = Object.freeze({
   chamfer: .015,  // 1.5 cm 45° top bevel from (depth, height - chamfer) up to the wall face at (0, height)
 });
 
+// The skirting board where the flight meets the east wall: `over`, how far its top edge stands over the line through the treads' nosings.
+export const SKIRT = Object.freeze({over: .075});
+
 const EPS = 1e-9, NEAR = 1e-6, STEP = .4, SHOWER_GAP = .02;
 const near = (a, b) => Math.abs(a - b) < NEAR;
 const steps = length => Math.max(1, Math.ceil(length / STEP - EPS));
@@ -185,5 +188,43 @@ export function buildTrim(THREE, {interior: I, face, into, roomOf, colour, tile,
     }
   }
 
+  return parts;
+}
+
+// The stair's skirting board, a pure layout (no three.js): a board on the east wall's face (a = wallOff, facing −a) along the flight, raked
+// with it. Its lower edge runs from the flight's foot (d = d[0], z = 0) up the line through the risers' feet, to the landing floor at
+// d[1]; its body is a tread's rise and `SKIRT.over` tall, so it covers the treads' ends all the way; its top edge rakes with it until it
+// reaches the height of the landing's baseboard (at d = kink) and then runs level, into that baseboard. `bottom(d)` and `top(d)` give the
+// edges' heights. Null for a blueprint without a stair.
+export function stairSkirt(I, treads = 15) {
+  if (!I.stair) return null;
+  const [d0, d1] = I.stair.d, rise = I.floorRise, slope = rise / (d1 - d0), height = rise / treads + SKIRT.over, cap = rise + TRIM.height;
+  return {
+    wallOff: I.stair.a[1] - I.wall / 2, outwardSign: -1, d: [d0, d1], slope, height, cap, kink: Math.min(d1, d0 + (cap - height) / slope),
+    bottom: d => slope * (d - d0), top: d => Math.min(slope * (d - d0) + height, cap),
+  };
+}
+
+// The skirting board's sheets (as buildTrim's: a vertical front face, a 45° bevel along its top, closed ends), ready for the stair's mesh.
+export function buildStairSkirt({interior: I, face, into, roomOf, colour, tile, treads = 15}) {
+  const S = stairSkirt(I, treads);
+  if (!S) return [];
+  const {depth: D, chamfer: CH} = TRIM, [d0, d1] = S.d, rise = I.floorRise, parts = [];
+  const room = roomAt(I, 0, [I.stair.a[1] - .05, (d0 + d1) / 2])?.id, aFace = S.wallOff - D;
+  const opt = {place: into(roomOf(room)), floorOf: z => z >= rise / 2 ? 1 : 0, tile};
+  for (const [x0, x1, m] of [[d0, S.kink, S.slope], [S.kink, d1, 0]]) {
+    if (x1 - x0 <= NEAR) continue;
+    const at = s => x0 + (x1 - x0) * s, length = Math.hypot(x1 - x0, S.bottom(x1) - S.bottom(x0)), cols = steps(length);
+    // the vertical front face, from the lower edge to the bevel's foot
+    parts.push(face((s, t) => { const d = at(s), z0 = S.bottom(d); return [aFace, d, z0 + (S.top(d) - CH - z0) * t]; },
+      length, S.height - CH, [-1, 0, 0], colour, {...opt, cols, rows: 1, uvOffset: [x0 / tile, 0]}));
+    // the bevel up to the wall's face (its normal tilted down the rake where the edge rakes)
+    parts.push(face((s, t) => { const d = at(s); return [aFace + D * t, d, S.top(d) - CH + CH * t]; },
+      length, Math.hypot(D, CH), V.norm([-CH, -m * D, D]), colour, {...opt, cols, rows: 1, uvOffset: [x0 / tile, S.height / tile]}));
+  }
+  // the ends: the foot's, facing −d (the hall's baseboard butts into it), and the top's, facing +d (the landing's baseboard continues it)
+  for (const [d, sign] of [[d0, -1], [d1, 1]]) {
+    parts.push(face((s, t) => [S.wallOff - D * s, d, S.bottom(d) + t * (S.top(d) - S.bottom(d) - s * CH)], D, S.top(d) - S.bottom(d), [0, sign, 0], colour, {...opt, cols: 1, rows: 1}));
+  }
   return parts;
 }

@@ -19,9 +19,11 @@ const many = (n, id, kind, room, on) => Array.from({length: n}, (_, i) => setOn(
 
 // The two chimney breasts as solid rectangles of their floors.
 const BREASTS = [{floor: 0, a: [0, .5], d: [2.5, 4.5]}, {floor: 1, a: [0, .4], d: [2.9, 4.1]}];
-// The stair's newel at its foot corner, and its handrail: `height` above the treads, `inset` in from the flight's open side (clear of the
-// landing's board rail along it), the newel `newelHeight` tall, the rail running the whole flight to its top end at d = `ends`.
-const STAIR_RAIL = {newel: [9.69, 1.42], height: .9, newelHeight: 1.1, inset: .09, ends: 5.4};
+// The stair's newel at its foot corner, and its handrail: `height` above the treads, `inset` in from the flight's open side, the newel
+// `newelHeight` tall, the rail running the whole flight to its top end at d = `ends`, where it enters the landing's top newel at `top`. The
+// landing's railing round the stairwell's open edges runs on the same line (a = stair.a[0] + inset; its front run at d = stair.d[0] + inset),
+// its posts and balusters standing on a plinth `plinth.half` either side of that line (and `plinth.height` thick) that bridges the floor's edge.
+const STAIR_RAIL = {newel: [9.69, 1.42], top: [9.69, 5.45], height: .9, newelHeight: 1.1, inset: .09, ends: 5.4, plinth: {half: .1, height: .05}};
 const FURNITURE = [
   // The living room: the fire group on the hearth rug, the casement's window seat, the bookshelf on the kitchen wall.
   standing('hearth-rug', 'rug', 'living', [2.6, 3.5], .03, [2.34, 1.93]),
@@ -145,6 +147,7 @@ const FURNITURE = [
   standing('landing-seat', 'window-seat', 'landing', [9.8, .315], Math.PI),
   standing('landing-runner', 'runner', 'landing', [8.3, 3.5], .02, [.9, 3.8]),
   hung('picture-landing', 'picture', 'landing', 'a', 7, [1.2, 2.0], 1.5),
+  standing('newel-top', 'landing-newel', 'landing', STAIR_RAIL.top),
   ...many(2, 'cushion-landing', 'cushion', 'landing', 'landing-seat'),
   // The sky room: daybed with cushions and throw under the back roof window, rug, a brass tripod telescope with observation stool,
   // a display pedestal holding a ship in a bottle, and an explorer's observatory across all four walls (chart table with armillary sphere,

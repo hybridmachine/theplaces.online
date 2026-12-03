@@ -12,7 +12,7 @@ import {buildFireplace} from './fireplace.js';
 import {buildFittings} from './fittings.js';
 import {buildFurniture} from './furniture.js';
 import {buildDoorFrames, DOOR_FRAME} from './door-frames.js';
-import {buildTrim} from './trim.js';
+import {buildStairSkirt, buildTrim} from './trim.js';
 
 // The cabin's interior as a plain shell, its own scene: plastered walls with their openings, board floors, plaster ceilings
 // (flat downstairs, following the roof's two slopes upstairs), the stair in its shut-off box, and flat glass in every window
@@ -56,9 +56,8 @@ const INTO = .03;
 // lattice drew the sofa's cushions and arm rolls no differently in the captures and cost about 8 ms more, so 0.5 stands, and the sofa's soft
 // parts are pinned within 0.1 of the exact field (test/interior-furniture.test.js).
 const WEIGH_GRID = .3, WEIGH_TURN = .5;
-// Reveal depth of a roof window, the rail's height and thickness, and the stair's treads.
-const RAIL = .9, TREADS = 15;
-export const RAIL_THICK = .04;   // the landing's board rail along the stairwell (the stair's handrail clears it; see stairRail)
+// Reveal depth of a roof window and the stair's treads.
+const TREADS = 15;
 // The painted joinery: frame width, bar width, how far a sill board stands into the room, how far frames and bars stand off the
 // pane (so they never fight it), how far the casement lies outside it, and the door's swing (butt-hinged at its hall-side corner).
 const FRAME = .07, BAR = .03, SILL = .06, SILL_THICK = .03, OFF = .004, LEAF_OUT = .02, DOOR_SWING = 1.48;
@@ -353,8 +352,7 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
       face((s, t) => up(h.a0 + da * s, h.d0, t), da, I.roofReveal, [0, 1, 0], plaster), face((s, t) => up(h.a0 + da * s, h.d1, t), da, I.roofReveal, [0, -1, 0], plaster));
   }
 
-  // ── the stair: treads and risers from the foot to the landing, closed below on its open side and at its top end, and a
-  // rail along the landing's two open edges of the stairwell ──
+  // ── the stair: treads and risers from the foot to the landing, closed below on its open side and at its top end ──
   const stair = [], [sa0, sa1] = I.stair.a, [sd0, sd1] = I.stair.d, run = (sd1 - sd0) / TREADS, lift = rise / TREADS, width = sa1 - sa0;
   for (let k = 0; k < TREADS; k++) {
     const d0 = sd0 + k * run, d1 = d0 + run, z0 = k * lift, z1 = z0 + lift;
@@ -367,17 +365,9 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   // Carry horizontal distance around the outside corner (a = sa0, d = sd1) so stripes align cleanly across the fold.
   hallWall.list.push(face((s, t) => [sa0 + width * s, sd1, I.groundCeiling * t], width, I.groundCeiling, [0, 1, 0], hallWall.colour,
     {tile: hallWall.tile, uvAt: p => [(sd1 + (p[0] - sa0)) / hallWall.tile, p[2] / hallWall.tile]}));
-  const rail = (pt, length, outward) => stair.push(face((s, t) => pt(s, rise + RAIL * t), length, RAIL, outward, dark, {floorOf: nearer, tile: woodTile}));
-  const runD = sd1 - sd0, side = sa0 + RAIL_THICK, front = sd0 + RAIL_THICK;
-  rail((s, z) => [sa0, sd0 + runD * s, z], runD, [-1, 0, 0]);                        // along a = 9.6, landing side
-  rail((s, z) => [side, front + (sd1 - front) * s, z], sd1 - front, [1, 0, 0]);       // and its stairwell side
-  rail((s, z) => [sa0 + width * s, sd0, z], width, [0, -1, 0]);                       // along d = 1.5, landing side
-  rail((s, z) => [side + (sa1 - side) * s, front, z], sa1 - side, [0, 1, 0]);         // and its stairwell side
-  // its top, and its underside over the stairwell, seen from the flight
-  for (const [z, up] of [[rise + RAIL, 1], [rise, -1]]) stair.push(face((s, t) => [sa0 + RAIL_THICK * s, sd0 + runD * t, z], RAIL_THICK, runD, [0, 0, up], dark, {floorOf: nearer, tile: woodTile, swapUv: true}),
-    face((s, t) => [side + (sa1 - side) * s, sd0 + RAIL_THICK * t, z], sa1 - side, RAIL_THICK, [0, 0, up], dark, {floorOf: nearer, tile: woodTile}));
-  stair.push(
-    face((s, t) => [sa0 + RAIL_THICK * s, sd1, rise + RAIL * t], RAIL_THICK, RAIL, [0, 1, 0], dark, {floorOf: nearer, tile: woodTile, swapUv: true}));   // its end at the top of the flight
+  // the skirting board where the flight meets the east wall
+  stair.push(...buildStairSkirt({interior: I, face, into, roomOf, colour: dark, tile: woodTile, treads: TREADS}));
+  // (the stair's handrail, and the landing's railing round the stairwell's open edges, are furniture: the newel's and the landing newel's)
 
   // ── the openings: a pane in each, the painted frames, sills and bars, the casement leaf and the hall's door leaf ──
   // A point of an opening's pane: x along `across`, y along `up` from the centre, `off` metres into the room.

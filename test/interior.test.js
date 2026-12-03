@@ -226,6 +226,14 @@ test('rule 3: the newel stands just outside the stair\'s foot corner and nowhere
   assert.equal(withFurniture(f => { piece({furniture: f}, 'newel').at = [corner[0] + .3, corner[1] + .3]; }), false, 'a newel on the flight');
   assert.equal(withFurniture(f => { f.push({id: 'x', kind: 'newel', room: 'hall', at: [9.3, 3], turn: 0}); }), false, 'a second newel away from the corner');
 });
+test('rule 3: the landing\'s newel stands just past the stair\'s top corner and nowhere else', () => {
+  const corner = [I.stair.a[0], I.stair.d[1]], at = piece(I, 'newel-top').at;
+  assert.ok(Math.hypot(at[0] - corner[0], at[1] - corner[1]) <= .2 && at[1] > I.stair.d[1]);
+  assert.equal(withFurniture(f => { piece({furniture: f}, 'newel-top').at = [corner[0], corner[1] - .5]; }), false, 'a landing newel 0.5 m down the stairwell\'s side');
+  assert.equal(withFurniture(f => { piece({furniture: f}, 'newel-top').at = [corner[0] - .5, corner[1]]; }), false, 'a landing newel 0.5 m away from the corner');
+  assert.equal(withFurniture(f => { piece({furniture: f}, 'newel-top').at = [corner[0] + .3, corner[1] - .1]; }), false, 'a landing newel in the stairwell');
+  assert.equal(withFurniture(f => { f.push({id: 'x', kind: 'landing-newel', room: 'landing', at: [9.3, 3], turn: 0}); }), false, 'a second landing newel away from the corner');
+});
 test('rule 4: a piece in front of the fire\'s mouth or over a wall lamp is invalid', () => {
   assert.equal(withFurniture(f => { piece({furniture: f}, 'log-basket').at = [.85, I.fireplace.d]; }), false, 'basket in front of the mouth');
   assert.equal(withFurniture(f => { f.push({id: 'x', kind: 'boot-bench', room: 'hall', at: [10.2, .7], turn: Math.PI / 2}); }), false, 'bench under the hall lamp');
