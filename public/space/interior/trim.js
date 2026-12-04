@@ -7,7 +7,7 @@ import {DOOR_FRAME} from './door-frames.js';
 // Interior frame [a, d, z]: `a` across, `d` depth, `z` up from the ground floor.
 // Each run has a vertical front face and a 45° chamfered top bevel, mitered seamlessly at inside ('in') and outside ('out')
 // corners and closed with a single trapezoidal end-cap at exposed terminations ('cap': doorway casings, front door casing,
-// stair foot/top, the landing railing's plinth, stone fireplace breast sides, and corner showers).
+// stair foot/top, the landing railing's shoe board, stone fireplace breast sides, and corner showers).
 
 export const TRIM = Object.freeze({
   height: .11,    // 11 cm total height above the storey floor
@@ -17,6 +17,10 @@ export const TRIM = Object.freeze({
 
 // The skirting board where the flight meets the east wall: `over`, how far its top edge stands over the line through the treads' nosings.
 export const SKIRT = Object.freeze({over: .075});
+// The cut string along the flight's open (west) side: a board `proud` out from the plastered side, its top cut to the steps (`cap` under each
+// tread's top, where the tread's end sits on it), its lower edge raked with the flight `below` under the line through the risers' feet; and
+// each tread's end, `cap` thick, overhanging the string by `over`.
+export const STRING = Object.freeze({proud: .02, below: .18, cap: .03, over: .015});
 
 const EPS = 1e-9, NEAR = 1e-6, STEP = .4, SHOWER_GAP = .02;
 const near = (a, b) => Math.abs(a - b) < NEAR;
@@ -85,7 +89,7 @@ export function trimRuns(I, {skipIds} = {}) {
           // Foot meets first stair riser (cap); back end meets plastered stair enclosure back wall in an inside corner.
           cuts.push({lo: stair.d[0], hi: stair.d[1], leftEnd: 'cap', rightEnd: 'in'});
         } else if (r.floor === 1 && wellRoom1 && r.id === wellRoom1.id) {
-          // Front meets the landing railing's plinth, where it runs into the wall (cap); back meets stair flight top (cap).
+          // Front meets the landing railing's shoe board, where it runs into the wall (cap); back meets stair flight top (cap).
           cuts.push({lo: stair.d[0], hi: stair.d[1], leftEnd: 'cap', rightEnd: 'cap'});
         }
       }
@@ -118,7 +122,8 @@ export function trimRuns(I, {skipIds} = {}) {
   // Plastered stair enclosure in the ground-floor hall: west side wall and back wall under the top of the flight.
   if (stair && stairRoom0) {
     const [sa0, sa1] = stair.a, [sd0, sd1] = stair.d;
-    push(stairRoom0.id, 0, 'a', sa0, -1, sd0, sd1, 'cap', 'out');
+    // (from where the cut string's raked lower edge meets the floor: the string, standing prouder, covers it above that edge)
+    push(stairRoom0.id, 0, 'a', sa0, -1, Math.min(sd1, stairString(I)?.kink ?? sd0), sd1, 'cap', 'out');
     push(stairRoom0.id, 0, 'd', sd1, 1, sa0, sa1 - half, 'out', 'in');
   }
 
@@ -225,6 +230,64 @@ export function buildStairSkirt({interior: I, face, into, roomOf, colour, tile, 
   // the ends: the foot's, facing −d (the hall's baseboard butts into it), and the top's, facing +d (the landing's baseboard continues it)
   for (const [d, sign] of [[d0, -1], [d1, 1]]) {
     parts.push(face((s, t) => [S.wallOff - D * s, d, S.bottom(d) + t * (S.top(d) - S.bottom(d) - s * CH)], D, S.top(d) - S.bottom(d), [0, sign, 0], colour, {...opt, cols: 1, rows: 1}));
+  }
+  return parts;
+}
+
+// The cut string on the flight's open side, a pure layout (no three.js): a board on the plastered side's face (a = `a`, its face at `face`,
+// facing −a) from the flight's foot to where its lower edge meets the ground ceiling at d = `end`. `top(d)` is its stepped top edge (each
+// tread's top less STRING.cap, never above the ground ceiling), `bottom(d)` its lower edge (the line through the risers' feet less
+// STRING.below, never below the floor; it leaves the floor at d = `kink`, where the hall's baseboard along that side starts, behind it).
+// `treadsShown` counts the treads whose ends are below the ground ceiling (each gets an end, STRING.cap thick). Null without a stair.
+export function stairString(I, treads = 15) {
+  if (!I.stair) return null;
+  const [d0, d1] = I.stair.d, rise = I.floorRise, lift = rise / treads, run = (d1 - d0) / treads, slope = rise / (d1 - d0), ceil = I.groundCeiling;
+  const tread = d => Math.min(treads - 1, Math.max(0, Math.floor((d - d0) / run + 1e-9)));
+  const treadsShown = Math.min(treads, Math.floor(ceil / lift + 1e-9));
+  return {
+    a: I.stair.a[0], face: I.stair.a[0] - STRING.proud, d0, lift, run, slope, treads,
+    end: Math.min(d1, d0 + (ceil + STRING.below) / slope), kink: d0 + STRING.below / slope,
+    treadsShown,
+    top: d => { const k = tread(d); return k >= treadsShown ? ceil : Math.min(ceil, (k + 1) * lift - STRING.cap); },
+    bottom: d => Math.max(0, slope * (d - d0) - STRING.below),
+  };
+}
+
+// The cut string's sheets for the stair's mesh: its face, the edges of its steps and its raked underside in `colour`, and each tread's end in
+// `treadColour`. `floorOf` weighs each vertex on the storey nearer it, as the plastered side behind it is.
+export function buildStairString({interior: I, face, floorOf, colour, treadColour, tile, treads = 15}) {
+  const S = stairString(I, treads);
+  if (!S) return [];
+  const {proud: T, cap: C, over: O} = STRING, parts = [], opt = {floorOf, tile};
+  // the face, column by column between the steps' risers (and the kink, where the lower edge leaves the floor)
+  const breaks = [S.d0, S.kink, ...Array.from({length: treads}, (_, k) => S.d0 + k * S.run)].filter(d => d >= S.d0 && d < S.end - NEAR);
+  const cuts = [...new Set(breaks.map(d => +d.toFixed(9)))].sort((x, y) => x - y).concat(S.end);
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    const [x0, x1] = [cuts[i], cuts[i + 1]], top = S.top((x0 + x1) / 2), at = s => x0 + (x1 - x0) * s;
+    if (top - Math.min(S.bottom(x0), S.bottom(x1)) <= NEAR) continue;
+    parts.push(face((s, t) => { const d = at(s), b = Math.min(S.bottom(d), top); return [S.face, d, b + (top - b) * t]; },
+      x1 - x0, top - S.bottom(x0), [-1, 0, 0], colour, {...opt, cols: 1, rows: 2, uvOffset: [x0 / tile, 0]}));
+  }
+  // the edges of its steps: the foot's end and each riser's, facing −d, between one tread's top and the next
+  for (let k = 0; k < S.treadsShown + 1 && k < treads; k++) {
+    const d = S.d0 + k * S.run, z0 = k ? Math.max(S.bottom(d), S.top(d - NEAR)) : 0, z1 = S.top(d + NEAR);
+    if (d >= S.end || z1 - z0 <= NEAR) continue;
+    parts.push(face((s, t) => [S.face + T * s, d, z0 + (z1 - z0) * t], T, z1 - z0, [0, -1, 0], colour, {...opt, cols: 1, rows: 1}));
+  }
+  // the raked underside, from where it leaves the floor to the ground ceiling
+  if (S.end > S.kink + NEAR) {
+    const run = Math.hypot(S.end - S.kink, S.bottom(S.end) - S.bottom(S.kink));
+    parts.push(face((s, t) => { const d = S.kink + (S.end - S.kink) * s; return [S.face + T * t, d, S.bottom(d)]; }, run, T,
+      V.norm([0, S.slope, -1]), colour, {...opt, cols: steps(run), rows: 1}));
+  }
+  // each tread's end over the string: its top (flush with the tread's), its outer side, its front and the underside of its overhang
+  for (let k = 0; k < S.treadsShown; k++) {
+    const d0 = S.d0 + k * S.run, d1 = d0 + S.run, z1 = (k + 1) * S.lift, z0 = z1 - C, a0 = S.face - O, a1 = S.a;
+    parts.push(face((s, t) => [a0 + (a1 - a0) * s, d0 + S.run * t, z1], a1 - a0, S.run, [0, 0, 1], treadColour, {...opt, cols: 1, rows: 1}),
+      face((s, t) => [a0, d0 + S.run * s, z0 + C * t], S.run, C, [-1, 0, 0], treadColour, {...opt, cols: 1, rows: 1, uvOffset: [d0 / tile, 0]}),
+      face((s, t) => [a0 + (a1 - a0) * s, d0, z0 + C * t], a1 - a0, C, [0, -1, 0], treadColour, {...opt, cols: 1, rows: 1}),
+      face((s, t) => [a0 + (S.face - a0) * s, d0 + S.run * (1 - t), z0], S.face - a0, S.run, [0, 0, -1], treadColour, {...opt, cols: 1, rows: 1}),
+      face((s, t) => [a0 + (S.face - a0) * (1 - s), d1, z0 + C * t], S.face - a0, C, [0, 1, 0], treadColour, {...opt, cols: 1, rows: 1}));
   }
   return parts;
 }

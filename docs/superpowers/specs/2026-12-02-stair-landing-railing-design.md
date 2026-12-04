@@ -50,3 +50,23 @@
   continuous with the stair handrail at the top post, no part is inside the hole's void except the plinth and rail; the old guard
   boards are gone; the skirt lies on the east wall, follows the pitch and stays within the flight's span.
 - `npm run check`, interior/furniture/walker/sight/trim tests, Chromium suite `scripts/check-space-browser.mjs`.
+
+## Revision (2026-12-03): two railings side by side
+
+As built in #46 the landing railing ran on the stair handrail's own line (a = 9.69), on a plinth bridging the void, so the stair's
+balusters hung under the plinth and its rising rail cut through the landing's balusters near the top. Revised, as a real gallery:
+
+- The **stair railing** stays inside the stairwell: handrail and balusters at a = stair.a[0] + inset, the rail running up the flight into
+  the middle of the top newel (`ends` = the top newel's d).
+- The **landing safety railing** (`stairRail.gallery`) stands on the landing floor, outside the well: its rail's line `out` (0.025 m) outside
+  the open edges (a = 9.575 along the west, d = 1.475 along the front), its balusters on a shoe board (0.045 × 0.04 m) along the floor's edge,
+  a corner newel where its two runs meet. No plinth; nothing of it but the newels' turnings stands over the well.
+- The **top newel** stands at the head of the flight midway between the two rails' lines (a = 9.6325), its block a little fuller (0.0855 m,
+  the `landing-newel` footprint 0.17 m to match) so both rails run into it.
+- Upstairs the walker's shut-off round the well grows by the railing's `reach` (0.11 m, the corner newel's block), so it keeps the eye's full
+  clearance from every part.
+- A **cut string** trims the flight's open (west) side, where the plastered side met the treads with no trim: a dark board 0.02 m proud of
+  the side, its top cut to the steps 0.03 m under each tread's top, its lower edge raked 0.18 m under the line through the risers' feet (on
+  the floor at the foot, up to the ground ceiling near the top), and each tread's end, 0.03 m thick, sitting on it and overhanging it by
+  0.015 m. Laid out by `stairString(I)` in `trim.js` and drawn into the `stair` mesh; the hall's baseboard along that side now starts where
+  the string's lower edge meets the floor, running on behind the (prouder) string, so no wallpaper shows between them.

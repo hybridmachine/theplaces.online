@@ -29,7 +29,7 @@ test('the shell builds its named parts with finite geometry inside the blueprint
 });
 test('the stair climbs 3 m in 15 treads', () => {
   const {scene, setSky, dispose} = build(), stair = box(scene.getObjectByName('stair'));
-  assert.ok(stair.min.x >= 9.6 - .01 && stair.max.x <= 11.01 && Math.abs(stair.max.y - (I.floorRise + TRIM.height)) < .02, 'treads to 3 m plus the skirting to the landing baseboard\'s height');
+  assert.ok(stair.min.x >= 9.6 - .05 && stair.max.x <= 11.01 && Math.abs(stair.max.y - (I.floorRise + TRIM.height)) < .02, 'treads to 3 m, with the skirting to the landing baseboard\'s height and the cut string on the open side');
   dispose();
 });
 test('each opening has its own pane, flat until made live', () => {

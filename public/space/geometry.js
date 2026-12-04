@@ -57,13 +57,22 @@ export function sheet(THREE, f, {ns = 1, nt = 1, tile = 1, uvOffset = [0, 0], uv
   // Which way the sheet faces, judged at its middle cell.
   const ci = Math.floor(ns / 2), cj = Math.floor(nt / 2), a = at(ci, cj), n = V.cross(V.sub(at(ci + 1, cj), a), V.sub(at(ci, cj + 1), a));
   const mid = f((ci + .5) / ns, (cj + .5) / nt), flip = V.dot(n, typeof outward === 'function' ? outward(mid) : outward) < 0;
-  const index = [];
+  const index = [], addTri = (i0, i1, i2) => {
+    if (V.len(V.cross(V.sub(pts[i1], pts[i0]), V.sub(pts[i2], pts[i0]))) >= 1e-10) index.push(i0, i1, i2);
+  };
   for (let j = 0; j < nt; j++) for (let i = 0; i < ns; i++) {
     const p = j * (ns + 1) + i, q = p + 1, r = p + ns + 2, s = p + ns + 1;
-    index.push(...(flip ? [p, r, q, p, s, r] : [p, q, r, p, r, s]));
+    if (flip) { addTri(p, r, q); addTri(p, s, r); } else { addTri(p, q, r); addTri(p, r, s); }
   }
   const g = geometryFrom(THREE, {position: [position, 3], uv: [uv, 2], color: [color, 3]}, index);
   g.computeVertexNormals();
+  const normals = g.getAttribute('normal');
+  for (let k = 0; k < pts.length; k++) {
+    if (Math.hypot(normals.getX(k), normals.getY(k), normals.getZ(k)) < 1e-6) {
+      const u = toThree(V.norm(typeof outward === 'function' ? outward(pts[k]) : outward));
+      normals.setXYZ(k, u[0], u[1], u[2]);
+    }
+  }
   return g;
 }
 
