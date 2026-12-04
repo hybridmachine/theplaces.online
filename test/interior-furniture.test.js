@@ -367,6 +367,11 @@ test('the landing\'s safety railing stands on the landing floor beside the stair
   const west = level.filter(v => Math.abs(v.a - ra) < .03 && v.d > df + .1 && v.d < R.top[1] - .1), front = level.filter(v => Math.abs(v.d - df) < .03 && v.a > ra + .1);
   assert.ok(west.length > 20 && front.length > 20, `rail vertices: west ${west.length}, front ${front.length}`);
   assert.ok(Math.abs(Math.max(...front.map(v => v.a)) - wall) <= .02, 'the front rail runs into the east wall');
+  // the shoe boards: front butts into the landing east-wall baseboard (no coplanar overlap at d = stair.d[0]), and the top newel's foot hides the west shoe's end
+  const frontShoe = all.filter(v => v.z <= rise + G.shoe.height + 1e-6 && v.d <= I.stair.d[0] + 1e-6 && v.a > edge + .1);
+  assert.ok(frontShoe.length > 0 && Math.max(...frontShoe.map(v => v.a)) <= wall - TRIM.depth + 1e-6, 'front shoe board stops flush against east-wall baseboard');
+  const topFoot = all.filter(v => v.z >= rise + G.shoe.height + .01 && v.z <= rise + .12 + 1e-6 && Math.hypot(v.a - R.top[0], v.d - R.top[1]) <= .1);
+  assert.ok(Math.min(...topFoot.map(v => v.a)) < edge - G.shoe.width, 'top newel foot encloses the west shoe board end');
   // the balusters: those on the west stand at the flight's own depths, beside the flight's
   const run = (I.stair.d[1] - I.stair.d[0]) / 15, under = all.filter(v => Math.abs(v.a - ra) < .025 && v.z > rise + G.shoe.height + .02 && v.z < rail - .1 && v.d - df > .15 && R.top[1] - v.d > .15);
   const found = new Set(under.map(v => Math.round((v.d - I.stair.d[0] - run / 2) / run)));

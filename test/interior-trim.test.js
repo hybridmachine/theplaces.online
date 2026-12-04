@@ -218,8 +218,19 @@ test('the flight\'s open side has a cut string: stepped to the treads, raked bel
   assert.ok(STRING.proud > TRIM.depth, 'the string stands prouder than the baseboard behind it');
   for (let d = d0; d < S.end; d += .01) assert.ok(S.top(d) <= I.groundCeiling + 1e-9 && S.top(d) - S.bottom(d) >= -1e-9, `edges at d ${d}`);
   // built: its vertices stand on the open side, between its own edges, never above the hall ceiling nor into the flight
-  const built = build(), pos = built.scene.getObjectByName('stair').geometry.getAttribute('position'), side = [];
-  for (let i = 0; i < pos.count; i++) { const a = pos.getX(i); if (a < I.stair.a[0] - 1e-6) side.push({a, d: -pos.getZ(i), z: pos.getY(i)}); }
+  const built = build(), stairGeo = built.scene.getObjectByName('stair').geometry, pos = stairGeo.getAttribute('position'), norm = stairGeo.getAttribute('normal'), idx = stairGeo.index, side = [];
+  for (let i = 0; i < pos.count; i++) {
+    const a = pos.getX(i), nl = Math.hypot(norm.getX(i), norm.getY(i), norm.getZ(i));
+    assert.ok(Math.abs(nl - 1) < 1e-4, `stair vertex ${i} has unit normal (${nl})`);
+    if (a < I.stair.a[0] - 1e-6) side.push({a, d: -pos.getZ(i), z: pos.getY(i)});
+  }
+  for (let t = 0; t < idx.count; t += 3) {
+    const p = i => [pos.getX(i), pos.getY(i), pos.getZ(i)];
+    const [p0, p1, p2] = [p(idx.getX(t)), p(idx.getX(t + 1)), p(idx.getX(t + 2))];
+    const e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+    const area2 = Math.hypot(e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]);
+    assert.ok(area2 >= 1e-10, `stair triangle ${t / 3} is non-degenerate (${area2})`);
+  }
   assert.ok(side.length > 100, `${side.length} cut string vertices`);
   for (const v of side) {
     assert.ok(v.a >= S.face - STRING.over - 1e-6 && v.d >= d0 - 1e-6 && v.d <= S.end + 1e-6 && v.z <= I.groundCeiling + 1e-6, `(${v.a}, ${v.d}, ${v.z})`);
@@ -228,5 +239,9 @@ test('the flight\'s open side has a cut string: stepped to the treads, raked bel
   // a tread end for every tread below the hall ceiling, flush with the tread's top
   const ends = new Set(side.filter(v => v.a < S.face - 1e-6).map(v => Math.round(v.z / lift)));
   assert.ok(ends.size >= S.treadsShown, `${ends.size} tread ends for ${S.treadsShown} treads`);
+  // edge cases: non-15 tread count where a tread clears groundCeiling by less than STRING.cap still caps to groundCeiling, and no stair returns null
+  const S11 = stairString(I, 11);
+  assert.equal(S11.top(d0 + (S11.treadsShown + .5) * S11.run), I.groundCeiling, 'treads above treadsShown run flush to groundCeiling');
+  assert.equal(stairString({...I, stair: null}), null);
   built.dispose();
 });

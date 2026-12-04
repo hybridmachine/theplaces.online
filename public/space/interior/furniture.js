@@ -8,6 +8,7 @@ import {hash} from '../scene/noise.js';
 import {createKit, TUCK} from './furniture-kit.js';
 import {MANTEL} from './fireplace.js';
 import {CLEAR_GLASS} from './light.js';
+import {TRIM} from './trim.js';
 
 // The furniture of the furnished rooms (the blueprint's interior.furniture), drawn from the kit (furniture-kit.js) by one recipe per
 // kind and merged into a few meshes by material: wood (the shell's lit `surface` material), cloth (its double-sided `leafed` one) and
@@ -163,11 +164,11 @@ const middleOf = (I, id) => { const r = I.rooms.find(x => x.id === id); return [
 // The inside of an open turned piece (profile points from `from` on) darker than its outside.
 const lined = (colour, from) => (p, k) => k >= from ? colour(p).map(c => c * TUCK) : colour(p);
 
-// A newel's turned profile [[radius, z], …]: from `base` a foot, a shaft, a block over `foot ± .1` where the rail meets it, a neck and a cap
-// at `top` (heights are absolute z, so the landing's posts stand on the landing floor), the block `block` out from its middle. A post whose
-// block reaches up into its neck (the landing's, its rail only .2 under its top) drops the neck's points that would fold the turning back
-// down: a profile only ever rises.
-export const newelProfile = (base, foot, top, block = .078) => [[0, base], [.06, base], [.06, base], [.06, base + .12], [.048, base + .16], [.045, foot - .16], [block, foot - .1], [block, foot - .1],
+// A newel's turned profile [[radius, z], …]: from `base` a foot (`baseR` wide), a shaft, a block over `foot ± .1` where the rail meets it
+// (`block` out from its middle), a neck and a cap at `top` (heights are absolute z, so the landing's posts stand on the landing floor).
+// A post whose block reaches up into its neck (the landing's, its rail only .2 under its top) drops the neck's points that would fold the
+// turning back down: a profile only ever rises.
+export const newelProfile = (base, foot, top, block = .078, baseR = .06) => [[0, base], [baseR, base], [baseR, base], [baseR, base + .12], [.048, base + .16], [.045, foot - .16], [block, foot - .1], [block, foot - .1],
   [block, foot + .1], [block, foot + .1], [.05, foot + .13], [.045, top - .12], [.07, top - .08], [.07, top - .045], [.045, top - .015], [0, top]]
   .filter(([, z], k, all) => all.slice(0, k).every(([, below]) => below <= z + 1e-9));
 // A baluster from `z0` up into the rail's middle at `top`.
@@ -204,16 +205,17 @@ export function stairRail(kit, I, {treads, colour}) {
 // It is weighed in the room the top newel stands in.
 export function landingRail(kit, I, e, {treads, colour}) {
   const R = I.stairRail, G = R.gallery, [d0, d1] = I.stair.d, rise = I.floorRise, run = (d1 - d0) / treads, tile = RAIL_TILE;
-  const edge = I.stair.a[0], ra = edge - G.out, df = d0 - G.out, wall = I.stair.a[1] - I.wall / 2, [ta, td] = e.at;
-  const rail = rise + R.height, top = rise + R.newelHeight, foot = rise + G.shoe.height, block = Math.max(.078, Math.abs(ta - ra) + RAIL_RADIUS + .004);
+  const edge = I.stair.a[0], ra = edge - G.out, df = d0 - G.out, wall = I.stair.a[1] - I.wall / 2, [ta, td] = e.at, W = G.shoe.width;
+  const rail = rise + R.height, top = rise + R.newelHeight, foot = rise + G.shoe.height;
+  const block = Math.max(.078, Math.abs(ta - ra) + RAIL_RADIUS + .004), baseR = Math.max(.06, Math.max(ta - (edge - W), edge - ta) + .004);
   const at = kit.placed({at: [0, 0], room: e.room}), wood = [];
-  const post = (x, y, b) => kit.turned(at, [x, y], newelProfile(rise, rail, top, b), colour, {segments: 10, tile, swapUv: true});
+  const post = (x, y, b, r) => kit.turned(at, [x, y], newelProfile(rise, rail, top, b, r), colour, {segments: 10, tile, swapUv: true});
   const baluster = (x, y) => kit.turned(at, [x, y], balusterProfile(foot, rail), colour, {segments: 6, tile, swapUv: true});
-  wood.push(...post(ta, td, block), ...post(ra, df));
-  // the shoe boards along the floor's edges, between the newels' middles (their feet hide the ends)
-  const W = G.shoe.width;
+  wood.push(...post(ta, td, block, baseR), ...post(ra, df));
+  // the shoe boards along the floor's edges: west between the newels' middles (their feet hide the ends), front from the stairwell edge
+  // to the east wall's baseboard (so it butts into the baseboard cleanly without overlapping its cap at d = d0)
   wood.push(...kit.board(at, [edge - W, edge], [df, td], [rise, foot], colour, {tile, skip: ['under']}),
-    ...kit.board(at, [ra, wall], [d0 - W, d0], [rise, foot], colour, {tile, skip: ['under']}));
+    ...kit.board(at, [edge, wall - TRIM.depth], [d0 - W, d0], [rise, foot], colour, {tile, skip: ['under']}));
   // the handrails: the west run from the corner newel into the top newel, the front run from the corner newel into the wall
   wood.push(...kit.roll(at, [ra, df, rail], [ra, td, rail], RAIL_RADIUS, colour, {sides: 6, tile}),
     ...kit.roll(at, [ra, df, rail], [wall, df, rail], RAIL_RADIUS, colour, {sides: 6, tile}));

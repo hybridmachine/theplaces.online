@@ -243,11 +243,13 @@ export function stairString(I, treads = 15) {
   if (!I.stair) return null;
   const [d0, d1] = I.stair.d, rise = I.floorRise, lift = rise / treads, run = (d1 - d0) / treads, slope = rise / (d1 - d0), ceil = I.groundCeiling;
   const tread = d => Math.min(treads - 1, Math.max(0, Math.floor((d - d0) / run + 1e-9)));
+  const treadsShown = Math.min(treads, Math.floor(ceil / lift + 1e-9));
   return {
     a: I.stair.a[0], face: I.stair.a[0] - STRING.proud, d0, lift, run, slope, treads,
     end: Math.min(d1, d0 + (ceil + STRING.below) / slope), kink: d0 + STRING.below / slope,
-    treadsShown: Math.min(treads, Math.floor(ceil / lift + 1e-9)),
-    top: d => Math.min(ceil, (tread(d) + 1) * lift - STRING.cap), bottom: d => Math.max(0, slope * (d - d0) - STRING.below),
+    treadsShown,
+    top: d => { const k = tread(d); return k >= treadsShown ? ceil : Math.min(ceil, (k + 1) * lift - STRING.cap); },
+    bottom: d => Math.max(0, slope * (d - d0) - STRING.below),
   };
 }
 
@@ -273,9 +275,11 @@ export function buildStairString({interior: I, face, floorOf, colour, treadColou
     parts.push(face((s, t) => [S.face + T * s, d, z0 + (z1 - z0) * t], T, z1 - z0, [0, -1, 0], colour, {...opt, cols: 1, rows: 1}));
   }
   // the raked underside, from where it leaves the floor to the ground ceiling
-  const run = Math.hypot(S.end - S.kink, S.bottom(S.end) - S.bottom(S.kink));
-  parts.push(face((s, t) => { const d = S.kink + (S.end - S.kink) * s; return [S.face + T * t, d, S.bottom(d)]; }, run, T,
-    V.norm([0, S.slope, -1]), colour, {...opt, cols: steps(run), rows: 1}));
+  if (S.end > S.kink + NEAR) {
+    const run = Math.hypot(S.end - S.kink, S.bottom(S.end) - S.bottom(S.kink));
+    parts.push(face((s, t) => { const d = S.kink + (S.end - S.kink) * s; return [S.face + T * t, d, S.bottom(d)]; }, run, T,
+      V.norm([0, S.slope, -1]), colour, {...opt, cols: steps(run), rows: 1}));
+  }
   // each tread's end over the string: its top (flush with the tread's), its outer side, its front and the underside of its overhang
   for (let k = 0; k < S.treadsShown; k++) {
     const d0 = S.d0 + k * S.run, d1 = d0 + S.run, z1 = (k + 1) * S.lift, z0 = z1 - C, a0 = S.face - O, a1 = S.a;

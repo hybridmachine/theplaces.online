@@ -280,7 +280,7 @@ function wallHungFits(I, e, room) {
 // A deep-frozen blueprint's floods are remembered, since they cannot change.
 // (This relies on the blueprint being deep-frozen: a top-level-only freeze with mutable rooms would give stale floods.)
 const floods = new WeakMap();
-const fixed = I => Object.isFrozen(I) && [I.obstacles, I.rooms, I.openings, I.stair, I.doorLeaf].every(v => v == null || Object.isFrozen(v));
+const fixed = I => Object.isFrozen(I) && [I.obstacles, I.rooms, I.openings, I.stair, I.doorLeaf, I.stairRail, I.stairRail?.gallery].every(v => v == null || Object.isFrozen(v));
 function flood(I, floor, start, clear = I.eyeClear) {
   const key = `${floor}|${start}|${clear}`, memo = fixed(I) ? floods.get(I) || floods.set(I, new Map()).get(I) : null;
   if (memo && memo.has(key)) return memo.get(key);
