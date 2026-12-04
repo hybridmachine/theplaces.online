@@ -19,11 +19,14 @@ const many = (n, id, kind, room, on) => Array.from({length: n}, (_, i) => setOn(
 
 // The two chimney breasts as solid rectangles of their floors.
 const BREASTS = [{floor: 0, a: [0, .5], d: [2.5, 4.5]}, {floor: 1, a: [0, .4], d: [2.9, 4.1]}];
-// The stair's newel at its foot corner, and its handrail: `height` above the treads, `inset` in from the flight's open side, the newel
-// `newelHeight` tall, the rail running the whole flight to its top end at d = `ends`, where it enters the landing's top newel at `top`. The
-// landing's railing round the stairwell's open edges runs on the same line (a = stair.a[0] + inset; its front run at d = stair.d[0] + inset),
-// its posts and balusters standing on a plinth `plinth.half` either side of that line (and `plinth.height` thick) that bridges the floor's edge.
-const STAIR_RAIL = {newel: [9.69, 1.42], top: [9.69, 5.45], height: .9, newelHeight: 1.1, inset: .09, ends: 5.4, plinth: {half: .1, height: .05}};
+// The stair's newel at its foot corner, and its handrail: `height` above the treads, `inset` in from the flight's open side (inside the
+// stairwell), the newel `newelHeight` tall, the rail running the whole flight up into the landing's top newel at `top`, ending in its middle
+// at d = `ends`. The landing's safety railing (`gallery`) stands on the landing floor beside it, outside the stairwell: its rail's line `out`
+// outside the well's open edges (a = stair.a[0] - out, and d = stair.d[0] - out along the front), on a shoe board `shoe.width` wide from the
+// edge and `shoe.height` tall; nothing of it, its corner newel's block the furthest, reaches more than `reach` out from the edges. The top
+// newel stands midway between the two rails' lines, so both run into it.
+const STAIR_RAIL = {newel: [9.69, 1.42], top: [9.6325, 5.45], height: .9, newelHeight: 1.1, inset: .09, ends: 5.45,
+  gallery: {out: .025, reach: .11, shoe: {width: .045, height: .04}}};
 const FURNITURE = [
   // The living room: the fire group on the hearth rug, the casement's window seat, the bookshelf on the kitchen wall.
   standing('hearth-rug', 'rug', 'living', [2.6, 3.5], .03, [2.34, 1.93]),

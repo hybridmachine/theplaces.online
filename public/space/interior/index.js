@@ -12,7 +12,7 @@ import {buildFireplace} from './fireplace.js';
 import {buildFittings} from './fittings.js';
 import {buildFurniture} from './furniture.js';
 import {buildDoorFrames, DOOR_FRAME} from './door-frames.js';
-import {buildStairSkirt, buildTrim} from './trim.js';
+import {buildStairSkirt, buildStairString, buildTrim} from './trim.js';
 
 // The cabin's interior as a plain shell, its own scene: plastered walls with their openings, board floors, plaster ceilings
 // (flat downstairs, following the roof's two slopes upstairs), the stair in its shut-off box, and flat glass in every window
@@ -367,6 +367,8 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     {tile: hallWall.tile, uvAt: p => [(sd1 + (p[0] - sa0)) / hallWall.tile, p[2] / hallWall.tile]}));
   // the skirting board where the flight meets the east wall
   stair.push(...buildStairSkirt({interior: I, face, into, roomOf, colour: dark, tile: woodTile, treads: TREADS}));
+  // and the cut string along its open side, the treads' ends sitting on it
+  stair.push(...buildStairString({interior: I, face, floorOf: nearer, colour: dark, treadColour: woodTint, tile: woodTile, treads: TREADS}));
   // (the stair's handrail, and the landing's railing round the stairwell's open edges, are furniture: the newel's and the landing newel's)
 
   // ── the openings: a pane in each, the painted frames, sills and bars, the casement leaf and the hall's door leaf ──

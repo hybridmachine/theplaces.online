@@ -344,48 +344,62 @@ test('the walker cannot come within the eye\'s clearance of the rail or its balu
 const landingRailOf = scene => vertices(scene, 'newel-top', 'furniture-wood');
 const buildAll = () => { const res = build(); res.buildRest(); return res; };
 
-test('the landing is railed round the stairwell like the stair: newels, rails at the stair\'s height, balusters over the flight\'s', () => {
-  const inside = buildAll(), R = I.stairRail, all = landingRailOf(inside.scene), rise = I.floorRise;
-  const ra = I.stair.a[0] + R.inset, df = I.stair.d[0] + R.inset, wall = I.stair.a[1] - I.wall / 2, rail = rise + R.height;
+test('the landing\'s safety railing stands on the landing floor beside the stair\'s: newels, rails at the stair\'s height, balusters beside the flight\'s', () => {
+  const inside = buildAll(), R = I.stairRail, G = R.gallery, all = landingRailOf(inside.scene), rise = I.floorRise;
+  const edge = I.stair.a[0], ra = edge - G.out, df = I.stair.d[0] - G.out, wall = I.stair.a[1] - I.wall / 2, rail = rise + R.height;
   assert.ok(all.length > 300, `${all.length} vertices`);
   assert.ok(Math.min(...all.map(v => v.z)) >= rise - 1e-6, 'it stands on the landing floor');
   assert.ok(Math.abs(Math.max(...all.map(v => v.z)) - (rise + R.newelHeight)) < .01, 'its newels are the stair newel\'s height');
-  // the top newel: centred where the blueprint puts it, and the stair's handrail ends in it, at its own height
-  const newel = (c, k) => all.filter(v => Math.hypot(v.a - c[0], v.d - c[1]) <= .1 && v.z > rail + .1);
+  // the newels: the top one where the blueprint puts it, the corner one where the two runs' lines meet
+  const newel = c => all.filter(v => Math.hypot(v.a - c[0], v.d - c[1]) <= .1 && v.z > rail + .1);
   for (const c of [R.top, [ra, df]]) {
     const post = newel(c), span = k => [Math.min(...post.map(v => v[k])), Math.max(...post.map(v => v[k]))];
     assert.ok(post.length > 20, `a newel at ${c}`);
     for (const [k, x] of [['a', c[0]], ['d', c[1]]]) assert.ok(Math.abs((span(k)[0] + span(k)[1]) / 2 - x) < .01, `newel at ${c} centred at ${k}: ${span(k)}`);
   }
-  const stairEnd = vertices(inside.scene, 'newel', 'furniture-wood').filter(v => v.d > I.stair.d[1] - .02 && Math.abs(v.z - rail) < .03);
-  assert.ok(stairEnd.length >= 6, 'the stair\'s handrail reaches the top of the flight');
-  for (const v of stairEnd) assert.ok(Math.hypot(v.a - R.top[0], v.d - R.top[1]) < .078, `the stair's rail end (${v.a}, ${v.d}) is inside the top newel's block`);
-  // the rails: level at the stair's rail height along the west edge, from the top newel to the corner, and along the front to the wall
-  const level = all.filter(v => Math.abs(v.z - rail) < .026 && v.z <= rail + .026);
+  // the top newel takes both rails: the stair's, rising inside the well, ends in its block, and the landing's runs into it beside it
+  const blockR = Math.max(...all.filter(v => Math.hypot(v.a - R.top[0], v.d - R.top[1]) <= .1 && Math.abs(v.z - rail) < .09).map(v => Math.hypot(v.a - R.top[0], v.d - R.top[1])));
+  const stairEnd = vertices(inside.scene, 'newel', 'furniture-wood').filter(v => v.d > I.stair.d[1] && Math.abs(v.z - rail) < .08);
+  assert.ok(stairEnd.length >= 6, 'the stair\'s handrail reaches the top newel');
+  for (const v of stairEnd) assert.ok(Math.hypot(v.a - R.top[0], v.d - R.top[1]) <= blockR + 1e-6, `the stair's rail end (${v.a}, ${v.d}) is inside the top newel's block (${blockR})`);
+  // the rails: level at the stair's rail height along the west edge, from the corner to the top newel, and along the front to the wall
+  const level = all.filter(v => Math.abs(v.z - rail) < .026);
   const west = level.filter(v => Math.abs(v.a - ra) < .03 && v.d > df + .1 && v.d < R.top[1] - .1), front = level.filter(v => Math.abs(v.d - df) < .03 && v.a > ra + .1);
   assert.ok(west.length > 20 && front.length > 20, `rail vertices: west ${west.length}, front ${front.length}`);
-  assert.ok(Math.max(...front.map(v => v.a)) >= wall - .02 && Math.max(...front.map(v => v.a)) <= wall + .02, 'the front rail runs into the east wall');
-  // the balusters: those on the west stand at the flight's own depths
-  const run = (I.stair.d[1] - I.stair.d[0]) / 15, under = all.filter(v => Math.abs(v.a - ra) < .025 && v.z > rise + R.plinth.height + .02 && v.z < rail - .1 && Math.abs(v.d - df) > .15 && R.top[1] - v.d > .15);
+  assert.ok(Math.abs(Math.max(...front.map(v => v.a)) - wall) <= .02, 'the front rail runs into the east wall');
+  // the balusters: those on the west stand at the flight's own depths, beside the flight's
+  const run = (I.stair.d[1] - I.stair.d[0]) / 15, under = all.filter(v => Math.abs(v.a - ra) < .025 && v.z > rise + G.shoe.height + .02 && v.z < rail - .1 && v.d - df > .15 && R.top[1] - v.d > .15);
   const found = new Set(under.map(v => Math.round((v.d - I.stair.d[0] - run / 2) / run)));
-  assert.ok(found.size >= 12, `${found.size} balusters on the west run`);
-  for (const v of under) assert.ok(Math.abs((v.d - I.stair.d[0]) / run - Math.floor((v.d - I.stair.d[0]) / run) - .5) < .12, `baluster vertex at d ${v.d} over a tread's middle`);
+  assert.ok(found.size >= 13, `${found.size} balusters on the west run`);
+  for (const v of under) assert.ok(Math.abs((v.d - I.stair.d[0]) / run - Math.floor((v.d - I.stair.d[0]) / run) - .5) < .12, `baluster vertex at d ${v.d} beside a tread's middle`);
+  inside.dispose();
+});
+
+test('the landing\'s safety railing stays out of the stairwell, and the stair\'s railing stays in it: the two never cross', () => {
+  const inside = buildAll(), R = I.stairRail, all = landingRailOf(inside.scene), [d0, d1] = I.stair.d, edge = I.stair.a[0];
+  const inWell = v => v.a > edge + 1e-6 && v.d > d0 + 1e-6 && v.d < d1;
+  // every part but the newels' turnings (the top newel stands at the head of the flight, the corner one's foot on the corner) is on the floor's side
+  const newels = [R.top, [edge - R.gallery.out, d0 - R.gallery.out]], nearNewel = v => newels.some(c => Math.hypot(v.a - c[0], v.d - c[1]) <= .09);
+  const out = all.filter(v => !nearNewel(v) && inWell(v));
+  assert.equal(out.length, 0, `landing railing vertices inside the stairwell: ${out.slice(0, 3).map(v => `(${v.a.toFixed(3)}, ${v.d.toFixed(3)}, ${v.z.toFixed(3)})`)}`);
+  // the stair's rail and balusters (less its foot newel) stay inside the well's open side, clear of the landing's railing
+  const stair = railOf(inside.scene).filter(v => v.d < R.top[1] - .09);
+  for (const v of stair) assert.ok(v.a > edge + .03, `stair railing vertex at a ${v.a} reaches the well's edge`);
   inside.dispose();
 });
 
 test('the landing\'s railing stands clear of the walker and is a solid newel only at its top corner', () => {
   const inside = buildAll(), R = I.stairRail, rise = I.floorRise, all = landingRailOf(inside.scene);
-  // on the landing the walker keeps the eye's clearance from the rail's line, balusters and newels (not the plinth, which the floor's own edge keeps off)
-  const post = all.filter(v => v.z > rise + R.plinth.height + .01);
+  // on the landing the walker keeps the eye's clearance from the rail's line, balusters and newels (the shoe board lies on the floor)
+  const post = all.filter(v => v.z > rise + R.gallery.shoe.height + .01);
   let seen = 0, tooNear = 0;
   for (let p = 8.9; p <= 11; p += .02) for (let q = .8; q <= 6.4; q += .02) {
     if (!floorArea(I, 1, [p, q])) continue;
     seen++;
-    // (a newel's block is .078 out from its centre, its footprint's clearance .06: the clearance is the eye's less that 0.02 m)
-    if (post.some(v => Math.hypot(v.a - p, v.d - q) < I.eyeClear - .02)) tooNear++;
+    if (post.some(v => Math.hypot(v.a - p, v.d - q) < I.eyeClear - 1e-6)) tooNear++;
   }
   assert.ok(seen > 1000, `${seen} points sampled`);
-  assert.equal(tooNear, 0, 'no standable landing point within the eye\'s clearance (less a newel block\'s overhang) of the railing');
+  assert.equal(tooNear, 0, 'no standable landing point within the eye\'s clearance of the railing');
   assert.equal(I.obstacles.filter(o => o.floor === 1 && o.a[0] < R.top[0] && o.a[1] > R.top[0] && o.d[0] < R.top[1] && o.d[1] > R.top[1]).length, 1, 'the top newel is an obstacle');
   inside.dispose();
 });
@@ -393,9 +407,10 @@ test('the landing\'s railing stands clear of the walker and is a solid newel onl
 test('the newels\' turned profiles only ever rise (no fold in the neck where the landing\'s block meets its cap)', () => {
   const R = I.stairRail, rise = I.floorRise, along = d => R.height + rise * (d - I.stair.d[0]) / (I.stair.d[1] - I.stair.d[0]);
   for (const [name, [base, foot, top]] of [['stair newel', [0, along(R.newel[1]), R.newelHeight]], ['landing posts', [rise, rise + R.height, rise + R.newelHeight]]]) {
-    const p = newelProfile(base, foot, top);
-    assert.ok(p.length >= 12 && p[0][1] === base && p.at(-1)[1] === top, `${name}: ${p.length} points from base to top`);
-    for (let k = 1; k < p.length; k++) assert.ok(p[k][1] >= p[k - 1][1], `${name}: point ${k} at ${p[k][1]} under the one before`);
+    for (const p of [newelProfile(base, foot, top), newelProfile(base, foot, top, .086)]) {
+      assert.ok(p.length >= 12 && p[0][1] === base && p.at(-1)[1] === top, `${name}: ${p.length} points from base to top`);
+      for (let k = 1; k < p.length; k++) assert.ok(p[k][1] >= p[k - 1][1], `${name}: point ${k} at ${p[k][1]} under the one before`);
+    }
   }
 });
 

@@ -9,7 +9,7 @@ import {bareInterior, footprint} from '../shared/furniture.js';
 import {buildInterior} from '../public/space/interior/index.js';
 import {RECIPES} from '../public/space/interior/furniture.js';
 import {DOOR_FRAME} from '../public/space/interior/door-frames.js';
-import {TRIM, trimRuns} from '../public/space/interior/trim.js';
+import {TRIM, STRING, trimRuns, stairString} from '../public/space/interior/trim.js';
 import {stubArt} from './stub-art.js';
 
 const openings = viewOpenings(I, LAKESIDE_SPACE, LAKESIDE_DRESSING);
@@ -72,7 +72,7 @@ test('trimRuns wraps the plastered hall stair enclosure and bedroom-2 upper chim
   const stairSide = runs.find(r => r.room === 'hall' && r.axis === 'a' && near(r.wallOff, I.stair.a[0]) && r.outwardSign === -1);
   const stairBack = runs.find(r => r.room === 'hall' && r.axis === 'd' && near(r.wallOff, I.stair.d[1]) && r.outwardSign === 1);
   assert.ok(stairSide, 'stair west plastered side trimmed');
-  assert.deepEqual([stairSide.lo, stairSide.hi, stairSide.loEnd, stairSide.hiEnd], [I.stair.d[0], I.stair.d[1], 'cap', 'out']);
+  assert.deepEqual([stairSide.lo, stairSide.hi, stairSide.loEnd, stairSide.hiEnd], [stairString(I).kink, I.stair.d[1], 'cap', 'out'], 'from where the cut string\'s lower edge meets the floor, so no wallpaper shows between them');
   assert.ok(stairBack, 'stair back plastered wall trimmed');
   assert.deepEqual([stairBack.lo, stairBack.hi, stairBack.loEnd, stairBack.hiEnd], [I.stair.a[0], I.stair.a[1] - half, 'out', 'in']);
 
@@ -207,4 +207,26 @@ test('skipped corner showers restore the bathroom baseboard across both shower w
   assert.ok(hits([14.5, 7.8, 3.05], [14.5, 6.9, 3.05]) > 0, 'bath-upper front wall trim restored behind skipped shower');
   trim.material.side = savedSide;
   dispose();
+});
+
+test('the flight\'s open side has a cut string: stepped to the treads, raked below, each tread\'s end over it, all under the hall ceiling', () => {
+  const S = stairString(I, 15), [d0, d1] = I.stair.d, lift = I.floorRise / 15, run = (d1 - d0) / 15;
+  assert.ok(Math.abs(S.face - (I.stair.a[0] - STRING.proud)) < 1e-9 && S.end <= d1 && S.end > d0 + 3);
+  // its top sits a tread end's thickness under each tread's top; its lower edge rakes parallel to the flight from the floor at `kink`
+  for (let k = 0; k < S.treadsShown; k++) assert.ok(Math.abs(S.top(d0 + (k + .5) * run) - ((k + 1) * lift - STRING.cap)) < 1e-9, `tread ${k}`);
+  assert.ok(S.bottom(S.kink) === 0 && S.bottom(S.kink + .01) > 0 && S.bottom(d0) === 0 && Math.abs(S.bottom(S.end) - I.groundCeiling) < 1e-9);
+  assert.ok(STRING.proud > TRIM.depth, 'the string stands prouder than the baseboard behind it');
+  for (let d = d0; d < S.end; d += .01) assert.ok(S.top(d) <= I.groundCeiling + 1e-9 && S.top(d) - S.bottom(d) >= -1e-9, `edges at d ${d}`);
+  // built: its vertices stand on the open side, between its own edges, never above the hall ceiling nor into the flight
+  const built = build(), pos = built.scene.getObjectByName('stair').geometry.getAttribute('position'), side = [];
+  for (let i = 0; i < pos.count; i++) { const a = pos.getX(i); if (a < I.stair.a[0] - 1e-6) side.push({a, d: -pos.getZ(i), z: pos.getY(i)}); }
+  assert.ok(side.length > 100, `${side.length} cut string vertices`);
+  for (const v of side) {
+    assert.ok(v.a >= S.face - STRING.over - 1e-6 && v.d >= d0 - 1e-6 && v.d <= S.end + 1e-6 && v.z <= I.groundCeiling + 1e-6, `(${v.a}, ${v.d}, ${v.z})`);
+    if (v.a > S.face - 1e-6) assert.ok(v.z >= S.bottom(v.d) - 1e-6, `string vertex under its raked edge: (${v.d}, ${v.z})`);
+  }
+  // a tread end for every tread below the hall ceiling, flush with the tread's top
+  const ends = new Set(side.filter(v => v.a < S.face - 1e-6).map(v => Math.round(v.z / lift)));
+  assert.ok(ends.size >= S.treadsShown, `${ends.size} tread ends for ${S.treadsShown} treads`);
+  built.dispose();
 });

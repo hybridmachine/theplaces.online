@@ -338,12 +338,13 @@ export const onStair = (I, [a, d]) => a >= stairWest(I) - EPS && a <= I.stair.a[
   && d >= I.stair.d[0] - EPS && d <= I.stair.d[1] + EPS;
 
 // Standable floor of that storey: a room less the clearance (the eye's, unless given) from its lines, or an opening's passage; the stair's shut-off
-// box, the open door leaf (ground floor) and the obstacles' rectangles with the clearance around them excluded.
+// box (upstairs, grown by the landing railing's reach out from the stairwell's edges), the open door leaf (ground floor) and the obstacles'
+// rectangles with the clearance around them excluded.
 export function floorArea(I, floor, [a, d], clear = I.eyeClear) {
-  const c = I.wall / 2 + clear, [d0, d1] = I.stair.d, leaf = I.doorLeaf;
+  const c = I.wall / 2 + clear, [d0, d1] = I.stair.d, leaf = I.doorLeaf, well = clear + (floor === 1 ? I.stairRail?.gallery?.reach ?? 0 : 0);
   if (floor === 0 && leaf && Math.hypot(a - leaf.a, d - Math.min(Math.max(d, leaf.d[0]), leaf.d[1])) <= leaf.thick / 2 + clear + EPS) return false;   // the open door leaf
   if (I.obstacles && I.obstacles.some(o => o.floor === floor && Math.hypot(a - Math.min(Math.max(a, o.a[0]), o.a[1]), d - Math.min(Math.max(d, o.d[0]), o.d[1])) <= clear + EPS)) return false;   // a chimney breast or a solid piece
-  if (a >= I.stair.a[0] - clear - EPS && a <= I.stair.a[1] + EPS && (floor === 0 ? d >= d0 - EPS && d <= d1 + clear + EPS : d >= d0 - clear - EPS && d <= d1 + EPS)) return false;
+  if (a >= I.stair.a[0] - well - EPS && a <= I.stair.a[1] + EPS && (floor === 0 ? d >= d0 - EPS && d <= d1 + clear + EPS : d >= d0 - well - EPS && d <= d1 + EPS)) return false;
   if (I.rooms.some(r => r.floor === floor && a >= r.a[0] + c - EPS && a <= r.a[1] - c + EPS && d >= r.d[0] + c - EPS && d <= r.d[1] - c + EPS)) return true;
   return I.openings.some(o => {
     const [across, along] = o.line === 'a' ? [a, d] : [d, a];
