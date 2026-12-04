@@ -280,7 +280,7 @@ function wallHungFits(I, e, room) {
 // A deep-frozen blueprint's floods are remembered, since they cannot change.
 // (This relies on the blueprint being deep-frozen: a top-level-only freeze with mutable rooms would give stale floods.)
 const floods = new WeakMap();
-const fixed = I => Object.isFrozen(I) && [I.obstacles, I.rooms, I.openings, I.stair, I.doorLeaf, I.stairRail, I.stairRail?.gallery].every(v => v == null || Object.isFrozen(v));
+const fixed = I => Object.isFrozen(I) && [I.obstacles, I.rooms, I.openings, I.stair, I.doorLeaf, I.furniture, I.stairRail, I.stairRail?.gallery].every(v => v == null || Object.isFrozen(v));
 function flood(I, floor, start, clear = I.eyeClear) {
   const key = `${floor}|${start}|${clear}`, memo = fixed(I) ? floods.get(I) || floods.set(I, new Map()).get(I) : null;
   if (memo && memo.has(key)) return memo.get(key);
@@ -337,11 +337,15 @@ const stairWest = I => I.stair.a[0] + (I.stairRail?.inset ?? 0) + I.eyeClear;
 export const onStair = (I, [a, d]) => a >= stairWest(I) - EPS && a <= I.stair.a[1] - I.wall / 2 - I.eyeClear + EPS
   && d >= I.stair.d[0] - EPS && d <= I.stair.d[1] + EPS;
 
+// The landing railing's reach out from the stairwell edges, only while the landing-railing piece (`landing-newel`) is in the blueprint.
+const galleryReach = I => (I.stairRail?.gallery?.reach && Array.isArray(I.furniture) && I.furniture.some(e => e?.kind === 'landing-newel'))
+  ? I.stairRail.gallery.reach : 0;
+
 // Standable floor of that storey: a room less the clearance (the eye's, unless given) from its lines, or an opening's passage; the stair's shut-off
 // box (upstairs, grown by the landing railing's reach out from the stairwell's edges), the open door leaf (ground floor) and the obstacles'
 // rectangles with the clearance around them excluded.
 export function floorArea(I, floor, [a, d], clear = I.eyeClear) {
-  const c = I.wall / 2 + clear, [d0, d1] = I.stair.d, leaf = I.doorLeaf, well = clear + (floor === 1 ? I.stairRail?.gallery?.reach ?? 0 : 0);
+  const c = I.wall / 2 + clear, [d0, d1] = I.stair.d, leaf = I.doorLeaf, well = clear + (floor === 1 ? galleryReach(I) : 0);
   if (floor === 0 && leaf && Math.hypot(a - leaf.a, d - Math.min(Math.max(d, leaf.d[0]), leaf.d[1])) <= leaf.thick / 2 + clear + EPS) return false;   // the open door leaf
   if (I.obstacles && I.obstacles.some(o => o.floor === floor && Math.hypot(a - Math.min(Math.max(a, o.a[0]), o.a[1]), d - Math.min(Math.max(d, o.d[0]), o.d[1])) <= clear + EPS)) return false;   // a chimney breast or a solid piece
   if (a >= I.stair.a[0] - well - EPS && a <= I.stair.a[1] + EPS && (floor === 0 ? d >= d0 - EPS && d <= d1 + clear + EPS : d >= d0 - well - EPS && d <= d1 + EPS)) return false;

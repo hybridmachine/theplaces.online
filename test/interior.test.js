@@ -1,5 +1,5 @@
 import test from 'node:test';
-import {KINDS, bareInterior, footprint, obstaclesOf, solidObstacles, withoutRooms} from '../shared/furniture.js';
+import {KINDS, bareInterior, footprint, obstaclesOf, solidObstacles, withoutPieces, withoutRooms} from '../shared/furniture.js';
 import assert from 'node:assert/strict';
 import {LAKESIDE_INTERIOR as I, SLICE_4E, SLICE_4F} from '../shared/lakeside-interior.js';
 import {ceilingHeight, roomAt, stairTop, upperThroughWays, validInterior} from '../shared/interior.js';
@@ -233,6 +233,15 @@ test('rule 3: the landing\'s newel stands just past the stair\'s top corner and 
   assert.equal(withFurniture(f => { piece({furniture: f}, 'newel-top').at = [corner[0] - .5, corner[1]]; }), false, 'a landing newel 0.5 m away from the corner');
   assert.equal(withFurniture(f => { piece({furniture: f}, 'newel-top').at = [corner[0] + .3, corner[1] - .1]; }), false, 'a landing newel in the stairwell');
   assert.equal(withFurniture(f => { f.push({id: 'x', kind: 'landing-newel', room: 'landing', at: [9.3, 3], turn: 0}); }), false, 'a second landing newel away from the corner');
+});
+test('floorArea applies the landing railing\'s reach only while the landing-newel piece is in the blueprint', () => {
+  const westBand = [9.30, 3.0], frontBand = [10.3, 1.20];
+  for (const pt of [westBand, frontBand]) {
+    assert.equal(floorArea(I, 1, pt), false, `blocked by landing railing at ${pt}`);
+    assert.equal(floorArea(withoutPieces(I, ['newel-top']), 1, pt), true, `open when newel-top is dropped at ${pt}`);
+    assert.equal(floorArea(bareInterior(I), 1, pt), true, `open in bareInterior at ${pt}`);
+    assert.equal(floorArea(withoutRooms(I, ['landing']), 1, pt), true, `open when landing is unfurnished at ${pt}`);
+  }
 });
 test('rule 4: a piece in front of the fire\'s mouth or over a wall lamp is invalid', () => {
   assert.equal(withFurniture(f => { piece({furniture: f}, 'log-basket').at = [.85, I.fireplace.d]; }), false, 'basket in front of the mouth');
