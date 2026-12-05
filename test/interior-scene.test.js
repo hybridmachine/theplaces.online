@@ -11,6 +11,7 @@ import {stubArt} from './stub-art.js';
 import {createLightField, interiorDials} from '../shared/interior-light.js';
 
 const openings = viewOpenings(I, LAKESIDE_SPACE, LAKESIDE_DRESSING);
+const FRAME = .07, BAR = .03;
 const build = () => buildInterior(THREE, {interior: I, art: stubArt(), openings});
 const paneOf = (scene, id) => scene.getObjectByName(`pane-${id}`);
 const world = m => { m.updateMatrixWorld(true); return new THREE.Box3().setFromObject(m); };
@@ -61,7 +62,7 @@ test('live panes mark the stencil with their own number and write no colour or d
 test('the casement leaf is one column of three panes: two horizontal bars and no vertical one', () => {
   const {scene, dispose} = build(), leaf = scene.getObjectByName('casement'), living = openings[0], [lx, ly] = living.half;
   leaf.updateMatrixWorld(true);
-  const p = leaf.geometry.getAttribute('position'), v = new THREE.Vector3(), x0 = living.centre[0] - lx, x1 = x0 + 2 * lx / 3, FRAME = .07, BAR = .03;
+  const p = leaf.geometry.getAttribute('position'), v = new THREE.Vector3(), x0 = living.centre[0] - lx, x1 = x0 + 2 * lx / 3;
   const bar = y => [-1, 1].some(k => Math.abs(Math.abs(y - living.centre[2] - k * ly / 3) - BAR / 2) < 1e-4);
   let inner = 0, crossing = 0;
   for (let i = 0; i < p.count; i++) {
@@ -74,21 +75,41 @@ test('the casement leaf is one column of three panes: two horizontal bars and no
   dispose();
 });
 test('the living window has a fixed mullion framing the centre panes beside the open casement bay', () => {
-  const {scene, setCasement, dispose} = build(), frames = scene.getObjectByName('frames'), living = openings[0], [lx, ly] = living.half, FRAME = .07;
-  setCasement(1);
+  const {scene, setCasement, dispose} = build(), frames = scene.getObjectByName('frames'), leaf = scene.getObjectByName('casement'), living = openings[0], [lx, ly] = living.half, eps = .002;
   frames.updateMatrixWorld(true);
-  const ray = new THREE.Raycaster(), hitFrame = (dx, dy) => {
+  const ray = new THREE.Raycaster(), cast = (mesh, dx, dy) => {
     const a = living.centre[0] + dx, z = living.centre[2] + dy;
     ray.set(new THREE.Vector3(a, z, -.5), new THREE.Vector3(0, 0, 1));   // from d = 0.5 toward −d (three +z)
     ray.far = 1;
-    return ray.intersectObject(frames).length;
+    return ray.intersectObject(mesh);
   };
-  // Full-height fixed mullion across [-lx/3 - FRAME, -lx/3], meeting the fixed horizontal bars at -lx/3.
-  for (const dy of [-ly + FRAME + .05, 0, ly - FRAME - .05]) {
-    assert.ok(hitFrame(-lx / 3 - FRAME / 2, dy) > 0, `mullion solid at dy=${dy}`);
-    assert.equal(hitFrame(-lx / 3 + .02, dy), 0, `centre glass clear just left of mullion at dy=${dy}`);
-    assert.equal(hitFrame(-lx / 3 - FRAME - .02, dy), 0, `casement bay clear just right of mullion at dy=${dy}`);
+  // Full-height fixed mullion across [-lx/3 - FRAME, -lx/3] with exact bounds, single layer, and clear bays on both sides.
+  for (const dy of [-ly + FRAME + eps, 0, ly - FRAME - eps]) {
+    assert.equal(cast(frames, -lx / 3 - FRAME + eps, dy).length, 1, `mullion −a edge solid at dy=${dy}`);
+    assert.equal(cast(frames, -lx / 3 - eps, dy).length, 1, `mullion +a edge solid at dy=${dy}`);
+    assert.equal(cast(frames, -lx / 3 + eps, dy).length, 0, `+a centre-pane side clear at dy=${dy}`);
+    assert.equal(cast(frames, -lx / 3 - FRAME - eps, dy).length, 0, `−a casement-bay side clear at dy=${dy}`);
   }
+  // Butt joints with the fixed horizontal bars at -lx/3 (no gap or overlap) and clear casement bay on the −a side.
+  for (const dy of [-ly / 3, ly / 3]) {
+    assert.equal(cast(frames, -lx / 3 - eps, dy).length, 1, `mullion solid at bar row dy=${dy}`);
+    assert.equal(cast(frames, -lx / 3 + eps, dy).length, 1, `fixed horizontal bar meets mullion at dy=${dy}`);
+    assert.equal(cast(frames, -lx / 3 - FRAME - eps, dy).length, 0, `casement bay clear at bar row dy=${dy}`);
+  }
+  // No coplanar overlap with the outer top and bottom frame rails.
+  for (const dy of [-ly + FRAME / 2, ly - FRAME / 2]) {
+    assert.equal(cast(frames, -lx / 3 - FRAME / 2, dy).length, 1, `single layer on outer rail at dy=${dy}`);
+  }
+  // Shut: the casement leaf's inner stile aligns behind the fixed mullion. Open: the leaf swings clear while the mullion stays put.
+  setCasement(0); leaf.updateMatrixWorld(true);
+  for (const dx of [-lx / 3 - FRAME + eps, -lx / 3 - eps]) {
+    const fh = cast(frames, dx, 0), lh = cast(leaf, dx, 0);
+    assert.equal(fh.length, 1); assert.equal(lh.length, 1);
+    assert.ok(lh[0].distance > fh[0].distance, `closed leaf inner stile stands outside the fixed mullion at dx=${dx}`);
+  }
+  setCasement(1); leaf.updateMatrixWorld(true);
+  assert.equal(cast(leaf, -lx / 3 - FRAME / 2, 0).length, 0, 'open casement leaf swings away from the mullion');
+  assert.equal(cast(frames, -lx / 3 - FRAME / 2, 0).length, 1, 'fixed mullion stays in place when casement opens');
   dispose();
 });
 test('panes are drawn after everything else in the room but the casement leaf, which stands beyond them', () => {
