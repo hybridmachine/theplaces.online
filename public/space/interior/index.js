@@ -401,8 +401,12 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     const [hx, hy] = o.half, X = [-hx, hx], Y = [-hy, hy];
     frame(joinery, o, X, Y, OFF);
     if (o.kind === 'roof') continue;
-    // The casement window's low-a third is the leaf's: the fixed bars are over the other two thirds only.
-    if (o.id === 'living') bars(joinery, o, X, Y, OFF, {across: [2], from: -hx / 3}); else bars(joinery, o, X, Y, OFF);
+    // The casement window's low-a third is the leaf's: a fixed mullion frames the opening beside it (matching the
+    // closed leaf's inner stile, which stands outside it), and the fixed bars run over the other two thirds into that mullion.
+    if (o.id === 'living') {
+      board(joinery, o, [-hx / 3 - FRAME, -hx / 3], [-hy + FRAME, hy - FRAME], OFF);
+      bars(joinery, o, X, Y, OFF, {across: [2], from: -hx / 3});
+    } else bars(joinery, o, X, Y, OFF);
     // The sill board, from the pane out past the wall's inner face, a little wider than the hole.
     const z = -hy + SILL_THICK, deep = W + SILL, wide = hx + FRAME, edge = (x, sign) => joinery.push(face((s, t) => at(o, x, -hy + SILL_THICK * t, OFF + (deep - OFF) * s), deep - OFF, SILL_THICK, [sign * o.across[0], sign * o.across[1], sign * o.across[2]], dark, lit(o)));
     joinery.push(face((s, t) => at(o, -wide + 2 * wide * s, z, OFF + (deep - OFF) * t), 2 * wide, deep - OFF, [0, 0, 1], dark, lit(o)),
