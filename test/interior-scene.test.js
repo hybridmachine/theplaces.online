@@ -73,6 +73,24 @@ test('the casement leaf is one column of three panes: two horizontal bars and no
   for (const k of [-1, 1]) assert.ok([...Array(p.count).keys()].some(i => { v.fromBufferAttribute(p, i).applyMatrix4(leaf.matrixWorld); return Math.abs(v.y - living.centre[2] - k * ly / 3 - BAR / 2) < 1e-4; }), `bar at ${k}/3`);
   dispose();
 });
+test('the living window has a fixed mullion framing the centre panes beside the open casement bay', () => {
+  const {scene, setCasement, dispose} = build(), frames = scene.getObjectByName('frames'), living = openings[0], [lx, ly] = living.half, FRAME = .07;
+  setCasement(1);
+  frames.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster(), hitFrame = (dx, dy) => {
+    const a = living.centre[0] + dx, z = living.centre[2] + dy;
+    ray.set(new THREE.Vector3(a, z, -.5), new THREE.Vector3(0, 0, 1));   // from d = 0.5 toward −d (three +z)
+    ray.far = 1;
+    return ray.intersectObject(frames).length;
+  };
+  // Full-height fixed mullion across [-lx/3 - FRAME, -lx/3], meeting the fixed horizontal bars at -lx/3.
+  for (const dy of [-ly + FRAME + .05, 0, ly - FRAME - .05]) {
+    assert.ok(hitFrame(-lx / 3 - FRAME / 2, dy) > 0, `mullion solid at dy=${dy}`);
+    assert.equal(hitFrame(-lx / 3 + .02, dy), 0, `centre glass clear just left of mullion at dy=${dy}`);
+    assert.equal(hitFrame(-lx / 3 - FRAME - .02, dy), 0, `casement bay clear just right of mullion at dy=${dy}`);
+  }
+  dispose();
+});
 test('panes are drawn after everything else in the room but the casement leaf, which stands beyond them', () => {
   const {scene, dispose} = build(); let top = -Infinity, low = Infinity;
   scene.traverse(o => { if (!o.isMesh || o.name === 'casement') return; if (o.name.startsWith('pane-')) low = Math.min(low, o.renderOrder); else top = Math.max(top, o.renderOrder); });
