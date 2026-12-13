@@ -370,5 +370,5 @@ Where the build departs from the design above, or settles what it left open.
 
 Approved as built on November 24, 2026; all five rooms accepted without changes.
 
-- **Future block note (owner):** add the ability to look through the sky room's telescope to see the sky, including stars and planets. Deferred to a later block after the cabin interior finishes.
+- **Future block note (owner):** add the ability to look through the sky room's telescope to see the sky, including stars and planets. Implemented in the [sky-room telescope block](2026-12-12-sky-room-telescope-design.md).
 

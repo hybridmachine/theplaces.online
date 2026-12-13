@@ -1,3 +1,4 @@
+import {TELESCOPE} from '../../../shared/lakeside-interior.js';
 import {KINDS, withDependents} from '../../../shared/furniture.js';
 import {lightSum} from '../../../shared/interior-light.js';
 import {ceilingHeight, roomAt} from '../../../shared/interior.js';
@@ -1336,7 +1337,7 @@ export const RECIPES = {
   telescope(kit, e, pal) {
     const at = kit.placed(e), out = {};
     const wood = pal.surface('wood', 0, .07, .66), iron = pal.surface('iron', 1, .04), brass = pal.surface('brass', 2, .06, .95);
-    const hubZ = 1.06, rFoot = .27, rMid = .15, spreadZ = .44;
+    const hubZ = TELESCOPE.pivot - .13, rFoot = .27, rMid = .15, spreadZ = .44;
     for (let k = 0; k < 3; k++) {
       const ang = Math.PI / 2 + k * 2 * Math.PI / 3, ca = Math.cos(ang), sa = Math.sin(ang);
       put(out, 'wood', kit.roll(at, [rFoot * ca, rFoot * sa, 0], [.025 * ca, .025 * sa, hubZ], .014, wood, {sides: 6}));
@@ -1351,7 +1352,7 @@ export const RECIPES = {
       ...kit.board(at, [.035, .055], [-.015, .015], [hubZ + .095, hubZ + .17], iron),
     ]);
     // brass refractor optical tube tilted upward ~38° toward local -y (z from -0.24 eyepiece to +0.36 dew shield)
-    const tube = kit.moved(at, [0, 0, hubZ + .13], {tilt: .90});
+    const tube = kit.moved(at, [0, 0, TELESCOPE.pivot], {tilt: TELESCOPE.tilt});
     const prof = [
       [0, -.24], [.014, -.24], [.014, -.21], [.018, -.20], [.018, -.16],
       [.028, -.15], [.032, -.02], [.036, .18], [.042, .20], [.042, .36], [.036, .36], [.034, .29], [0, .29],

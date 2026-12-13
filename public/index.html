@@ -17,6 +17,7 @@
     <canvas id="painting" aria-hidden="true"></canvas>
     <canvas id="life" aria-hidden="true"></canvas>
     <canvas id="space" aria-hidden="true" hidden></canvas>
+    <div id="eyepiece" hidden aria-hidden="true"></div>
     <div class="edge-shade" aria-hidden="true"></div>
     <p id="scene-description" class="sr-only">Connecting to Stillwater Valley.</p>
     <p id="scene-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -35,6 +36,8 @@
       <h1>The Lakeside Cottage</h1>
       <div class="caption-details">
         <p class="conditions"><span id="season">Late spring</span><span class="separator">·</span><span id="weather">A gentle afternoon</span><span class="separator">·</span><time id="world-time">15:30</time></p>
+        <button id="scope-button" hidden>Look through telescope</button>
+        <span id="scope-help" hidden>Drag or use the arrow keys to aim. Escape to step back.</span>
         <button id="walk-help-button" aria-expanded="false" aria-controls="walking-instructions" hidden>Walking help</button>
       </div>
       <p id="walking-instructions" hidden></p>

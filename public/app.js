@@ -58,11 +58,62 @@ helpButton.onclick = () => {
 matchMedia('(pointer:coarse)').addEventListener('change', () => {
   if (painter.shown) refreshWalkingHelp();
 });
+const scopeButton = $('#scope-button'), eyepiece = $('#eyepiece');
+let focusAfterEscape = false;
+function syncScope() {
+  const active = !!painter.observing, pending = !!painter.openingScope;
+  const visible = active || pending || !!painter.canObserve;
+  const restoreFocus = !visible && document.activeElement === scopeButton;
+  if (visible !== !scopeButton.hidden || active !== !eyepiece.hidden || pending !== scopeButton.classList.contains('loading')) {
+    if (active) { setWalkingHelp(false); $('#toast').classList.remove('show'); }
+    scopeButton.hidden = !visible;
+    scopeButton.classList.toggle('loading', pending);
+    scopeButton.textContent = active ? 'Step back' : pending ? 'Cancel' : 'Look through telescope';
+    $('#scope-help').hidden = !active;
+    if (active) scopeButton.setAttribute('aria-describedby', 'scope-help');
+    else scopeButton.removeAttribute('aria-describedby');
+    eyepiece.hidden = !active;
+    document.body.classList.toggle('observing', active);
+    if (restoreFocus) helpButton.focus({preventScroll:true});
+    if (painter.scopeFailed) toast('The telescope is unavailable.');
+    wake();
+  }
+  if (active) {
+    const size = painter.scope.diameter + 'px';
+    if (eyepiece.style.width !== size) eyepiece.style.width = size;
+    const hint = painter.scope.shaded ? 'Sun in view. Lens shaded. Aim away.' : 'Drag or use arrows to aim';
+    setText('#scope-help',hint);
+  }
+  if (focusAfterEscape) {
+    focusAfterEscape = false;
+    if (visible) scopeButton.focus({preventScroll:true});
+  }
+}
+scopeButton.onclick = () => {
+  setWalkingHelp(false); gesture = null;
+  $('#toast').classList.remove('show');
+  if (painter.observing || painter.openingScope) painter.stepBack();
+  else painter.observe();
+  // Only the loading prompt can change before the canvas is redrawn.
+  // Both the mask and its description follow the next rendered frame.
+  if (painter.openingScope) syncScope();
+};
 document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !isDialogOpen() && (painter.observing || painter.openingScope)) {
+    gesture = null; painter.stepBack(); focusAfterEscape = true;
+  }
   if (event.key === 'Escape' && !walkingInstructions.hidden) setWalkingHelp(false);
 });
 function isDialogOpen(){return [...document.querySelectorAll('dialog')].some(d=>d.open);}
-function wake(){document.querySelectorAll('.chrome').forEach(e=>e.classList.remove('quiet'));clearTimeout(quietTimer);quietTimer=setTimeout(()=>{if(walkingInstructions.hidden&&!isDialogOpen()&&!study&&!pausedAt&&connection==='live'&&!document.querySelector('.chrome :focus-visible'))document.querySelectorAll('.chrome').forEach(e=>e.classList.add('quiet'));},12_000);}
+function wake(){
+  document.querySelectorAll('.chrome').forEach(e=>e.classList.remove('quiet'));
+  clearTimeout(quietTimer);
+  quietTimer=setTimeout(()=>{
+    if(!painter.openingScope && walkingInstructions.hidden && !isDialogOpen() && !study &&
+       !pausedAt && connection==='live' && !document.querySelector('.chrome :focus-visible'))
+      document.querySelectorAll('.chrome').forEach(e=>e.classList.add('quiet'));
+  },12_000);
+}
 addEventListener('pointermove',wake,{passive:true});addEventListener('pointerdown',wake,{passive:true});addEventListener('keydown',wake);addEventListener('focusin',wake);
 function openPanel(id){setWalkingHelp(false);painter.stopTapWalk?.();$(id).showModal();wake();}
 $('#about-button').onclick=()=>openPanel('#about-dialog');
@@ -98,7 +149,7 @@ $('#return-live').onclick=()=>{study=null;document.querySelectorAll('[data-light
 
 const setText=(selector,text)=>{if($(selector).textContent!==text)$(selector).textContent=text;};
 const scene=new SceneDescriber({describe:text=>setText('#scene-description',text),announce:text=>setText('#scene-announcement',text)});
-const sceneOptions=()=>({study,paused:pausedAt!==null,disconnected:client.isExpired(),staticCottage:!painter.cottageActive,reducedMotion:!painter.motion,birdUnavailable:!painter.birdRenderer.valid,coincidenceActive:painter.coincidenceActive,room:painter.room??null,lit:painter.lit??null,furnished:!!painter.furnished,skippedPieces:painter.skippedPieces??[]});
+const sceneOptions=()=>({scope:painter.observing?(painter.scope.shaded?'shaded':'open'):null,study,paused:pausedAt!==null,disconnected:client.isExpired(),staticCottage:!painter.cottageActive,reducedMotion:!painter.motion,birdUnavailable:!painter.birdRenderer.valid,coincidenceActive:painter.coincidenceActive,room:painter.room??null,lit:painter.lit??null,furnished:!!painter.furnished,skippedPieces:painter.skippedPieces??[]});
 function accept(data){
   // WorldClient has checked ordering and anchored the shared clock before this callback.
   snapshot=data;connection='live';
@@ -131,7 +182,8 @@ function frame(timestamp){
   if(snapshot){
     const displayedNow=now(),shown=pausedSnapshot??snapshot,result=painter.render(shown,displayedNow,study);
     rendered=result;
-    if (painter.shown && (painter.state.place !== helpPlace || painter.insideFailed !== helpInsideFailed)) {
+    syncScope();
+    if (painter.shown && (painter.state.place !== helpPlace || painter.insideFailed !== helpInsideFailed || painter.canObserve !== helpScope)) {
       refreshWalkingHelp();
       wake();
     }
@@ -175,7 +227,7 @@ world.addEventListener('pointerup', event => {
   if (gesture?.id !== event.pointerId) return;
   const tapped = !gesture.skipTap && !gesture.dragging && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 8;
   gesture = null;
-  if (tapped && event.pointerType !== 'mouse' && painter.shown && !painter.passage?.busy && painter.walkToScreen) {
+  if (tapped && !painter.observing && !painter.openingScope && event.pointerType !== 'mouse' && painter.shown && !painter.passage?.busy && painter.walkToScreen) {
     if (!painter.walkToScreen(event.clientX, event.clientY)) {
       toast(painter.state.place === 'cabin' ? 'Tap a clear spot on the floor to walk there.' : 'Tap a clear spot on the ground to walk there.');
     }
@@ -194,12 +246,13 @@ async function openSpace(){
   try{const {SpaceView}=await import('./space/space-view.js');return new SpaceView($('#space'),{onFailure:()=>usePainting().catch(error=>console.error(error))});}
   catch(error){console.warn('The 3D view is unavailable; showing the painting.',error);return new Painting($('#painting'),$('#life'));}
 }
-let helpPlace, helpInsideFailed, helpRequest = 0;
+let helpPlace, helpInsideFailed, helpScope, helpRequest = 0;
 async function refreshWalkingHelp(announce = false) {
   const view = painter, place = view.state.place;
   const request = ++helpRequest;
-  helpPlace = place; helpInsideFailed = view.insideFailed;
-  const text = await view.walkHint();
+  helpPlace = place; helpInsideFailed = view.insideFailed; helpScope = view.canObserve;
+  const movement = await view.walkHint();
+  const text = view.canObserve ? movement + ' Choose Look through telescope, then drag or use the arrow keys to aim.' : movement;
   if (request !== helpRequest || painter !== view || view.state.place !== place) return;
   const previous = walkingInstructions.textContent;
   $('#walk-help').textContent = walkingInstructions.textContent = text;
@@ -221,7 +274,7 @@ function showSpace(on){
   if (on) refreshWalkingHelp(true);
   for (const id of ['#painting', '#life', '#fallback']) $(id).hidden = on;
 }
-function usePainting(){painter.dispose();showSpace(false);painter=new Painting($('#painting'),$('#life'));return painter.init();}
+function usePainting(){painter.dispose();showSpace(false);painter=new Painting($('#painting'),$('#life'));syncScope();return painter.init();}
 async function startPainter(){
   if(painter instanceof Painting)return painter.init();
   const view=painter,ready=await view.init().catch(error=>{console.warn('The 3D view could not start; showing the painting.',error);return false;});

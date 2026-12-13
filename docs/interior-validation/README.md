@@ -24,7 +24,7 @@ Representative JPEG frames (quality 85, 1440 × 810 or 1672 × 941, kept selecti
 
 ## Automated evidence
 
-`scripts/check-space-browser.mjs` runs **135 numbered checks** (checks **1–31** for the yard and living things, checks **32–135** for the cabin interior, recorded in [browser-results.json](browser-results.json)):
+The December 2 baseline of `scripts/check-space-browser.mjs` ran **135 numbered checks** (checks **1–31** for the yard and living things, checks **32–135** for the cabin interior, recorded in [browser-results.json](browser-results.json)):
 
 - **32–39 (Shell & threshold):** `?interior=0` keeps the door shut and builds no interior; default page opens the door and fades into the hall with `waterMask === 0`; stair climb rises 3 m to floor 1; version-2 indoor place memory restores room and floor; Return button fades to arrival; walking out faces away from the door; forced build failure keeps the door shut with one warning.
 - **40–51 (Live windows & open door):** all 6 windows and the open door render live yard views, shift with parallax, show rain streaks only through glass, darken at night, respond to the open casement, stay live on `plain`, leave arrival yard pixels unchanged versus `?interior=0` (check 49), and hold `≤ 1.1×` yard frame cost (check 50).
@@ -62,7 +62,7 @@ Figures below come directly from the December 2 awake run (`ABBA_PAIRS=2`, 12 pa
 
 - **Procedural rug & wallpaper textures:** `rug.webp` uses a procedural ribbed flatweave wool generator rather than a photographed patterned woven rug plate, and the four heritage wallpapers are procedural Canvas 2D prints rather than scanned paper plates; bathrooms still use painted plaster or ticking-stripe wallpaper rather than ceramic wall tile.
 - **Grounding without cast shadows:** darkened floor strips keep pieces from floating, yet remain subtle under bright daylight or in low-angle views.
-- **Non-interactive interiors:** switches, taps, drawers, cupboard doors, interior doors, and the sky room's telescope are purely visual (an interactive sky-room telescope is deferred to a future block).
+- Switches, taps, drawers, cupboard doors and interior doors remain purely visual. The telescope has its own checks below.
 
 ## Reproduction
 
@@ -72,3 +72,34 @@ BROWSER_EXECUTABLE="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome
 ```
 
 Environment overrides: `SKY_PREVIEW_URL` (default `http://127.0.0.1:4190`), `BROWSER_EXECUTABLE`, `SKY_GPU=metal`, `NOON_PORT`, `ABBA_PAIRS` (even integer `≥ 2`, default `2` balanced context pairs × 6 rounds = 12 pairs), `SPACE_VALIDATION_DIR`, and `INTERIOR_VALIDATION_DIR`.
+
+## Telescope, December 12
+
+The suite appends checks 136–147. Run them independently against the temporary server above with
+`INTERIOR_VALIDATION_DIR="$(mktemp -d)" node scripts/check-telescope-browser.mjs`.
+The [focused run](telescope-results.json) passed 12/12 in headless Chrome. The six fixtures pin the displayed time and
+aim with clouds suppressed, then compare a 32 × 32 pixel sample with and without the planet. Live use has normal weather.
+The plain-tier run blocks all four WebPs to exercise the procedural replacements. Only those aborted requests are
+exempt from the console error check. Each tier also checks that Cancel appears on first load and that the mask and
+accessible hint change with the rendered view on repeat entry and exit. These are desktop Chrome measurements,
+including touch emulation. They give no physical phone or Safari measurements.
+
+| Tier and viewport | Opening including input and load | Eyepiece frame | Yard frame |
+| --- | ---: | ---: | ---: |
+| Full, 1280 × 800 | 64 ms | 0.81 ms | 13.60 ms |
+| Light, 390 × 844 touch | 147 ms | 0.54 ms | 3.57 ms |
+| Plain, 1280 × 800 | 55 ms | 0.68 ms | 4.16 ms |
+
+Frame costs use the median of five batches of ten forced frames, with clouds restored and a final GPU readback.
+Ten reentries in the full-tier run kept 70 geometries, 33 textures and 48 programs. The tests cover pause, reduced motion,
+keyboard and touch entry, drag, exit, return home, a bare room and context loss in landscape.
+
+[Room](telescope-room.jpg) · [Venus](telescope-full-Venus.jpg) · [Mars](telescope-full-Mars.jpg) ·
+[Jupiter](telescope-full-Jupiter.jpg) · [Saturn](telescope-full-Saturn.jpg) · [Uranus](telescope-full-Uranus.jpg) ·
+[Neptune](telescope-full-Neptune.jpg) · [Portrait](telescope-phone-Saturn.jpg) · [Landscape](telescope-landscape.jpg)
+
+The [regression excerpt](telescope-regression.json) retains checks 116, 118 and 126 from the broader run.
+That process started before the pause/reentry and landscape/context-loss checks were added. It passed all
+145 checks it loaded (135 existing and 10 telescope checks). The final focused run covers the expanded 12.
+The sky-room median was 32.9 ms for 8 meshes. Its day and night frames cost 0.167× and 0.158× the yard,
+with 40 draws versus 32 on the 4d baseline. Upstairs queued builds totalled 102.9 ms.

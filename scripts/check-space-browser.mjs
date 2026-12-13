@@ -1,3 +1,4 @@
+import {checkTelescope} from './check-telescope-browser.mjs';
 import {createRequire} from 'node:module';
 import {mkdir,mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
@@ -2288,6 +2289,7 @@ try{
     memDefState.furnished===true&&/Shelves of folded linen line the walls\./.test(memDefState.description)&&memDefQuiet,
     {interior0:{...memOffState,quiet:memOffQuiet},default:{...memDefState,quiet:memDefQuiet}});
   }
+  await checkTelescope(browser,base,interiorDirectory,check);
   if(errors.length)console.log(`Page errors: ${errors.join(' | ')}`);
 }finally{await browser.close();stopNoon();await writeFile(`${directory}/space-browser-results.json`,JSON.stringify({results,errors},null,2)+'\n');
   if(interiorFrom!==null)await writeFile(`${interiorDirectory}/browser-results.json`,JSON.stringify({results:results.slice(interiorFrom),errors},null,2)+'\n');}
