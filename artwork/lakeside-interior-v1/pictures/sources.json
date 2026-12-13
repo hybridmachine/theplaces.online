@@ -1,0 +1,297 @@
+{
+  "museum": "The Metropolitan Museum of Art, New York",
+  "retrieved": "2026-12-12",
+  "license": "CC0",
+  "policy": "https://www.metmuseum.org/policies/image-resources",
+  "crop": "None",
+  "sources": {
+    "11051": {
+      "title": "Hummingbird and Apple Blossoms",
+      "artists": [
+        "Martin Johnson Heade"
+      ],
+      "date": "1875",
+      "medium": "Oil on canvas",
+      "accession": "1979.490.11",
+      "credit": "Gift of Mrs. J. Augustus Barnard, 1979",
+      "record": "https://www.metmuseum.org/art/collection/search/11051",
+      "image": "https://images.metmuseum.org/CRDImages/ad/web-large/DT9511.jpg",
+      "sha256": "5c28bfaafe51e3e1cde63811afeed880a6f3afbf906e659a371b75df21b718a3"
+    },
+    "11052": {
+      "title": "Hummingbird and Passionflowers",
+      "artists": [
+        "Martin Johnson Heade"
+      ],
+      "date": "ca. 1875–85",
+      "medium": "Oil on canvas",
+      "accession": "46.17",
+      "credit": "Purchase, Gift of Albert Weatherby, 1946",
+      "record": "https://www.metmuseum.org/art/collection/search/11052",
+      "image": "https://images.metmuseum.org/CRDImages/ad/web-large/DP-40687-001.jpg",
+      "sha256": "cda13bf83284ae0fd0e45e8a7d579a2f26cf65f212b60cd09f9072d66a125e1b"
+    },
+    "11112": {
+      "title": "Camp Fire",
+      "artists": [
+        "Winslow Homer"
+      ],
+      "date": "1880",
+      "medium": "Oil on canvas",
+      "accession": "27.181",
+      "credit": "Gift of Josephine Pomeroy Hendrick, in the name of Henry Keney Pomeroy, 1927",
+      "record": "https://www.metmuseum.org/art/collection/search/11112",
+      "image": "https://images.metmuseum.org/CRDImages/ad/web-large/DT2829.jpg",
+      "sha256": "17e2c0ad22a4a5dbc0f373a0f520e5a096faa42146449de98da4590870a82ead"
+    },
+    "11120": {
+      "title": "Fishing Boats, Key West",
+      "artists": [
+        "Winslow Homer"
+      ],
+      "date": "1903",
+      "medium": "Watercolor and graphite on off-white wove paper",
+      "accession": "10.228.1",
+      "credit": "Amelia B. Lazarus Fund, 1910",
+      "record": "https://www.metmuseum.org/art/collection/search/11120",
+      "image": "https://images.metmuseum.org/CRDImages/ad/web-large/DP119111.jpg",
+      "sha256": "eee49f9e5e29c2df4e1debc8ab8d7808fdcf6f5772d441a6553820ab756eeadf"
+    },
+    "11227": {
+      "title": "Autumn Oaks",
+      "artists": [
+        "George Inness"
+      ],
+      "date": "ca. 1878",
+      "medium": "Oil on canvas",
+      "accession": "87.8.8",
+      "credit": "Gift of George I. Seney, 1887",
+      "record": "https://www.metmuseum.org/art/collection/search/11227",
+      "image": "https://images.metmuseum.org/CRDImages/ad/web-large/DT264804.jpg",
+      "sha256": "66f9e0c439f2e5122b0a82dc08ea4b6ab28a7a865779e2973dcd1f5be9b69537"
+    },
+    "11234": {
+      "title": "Spring Blossoms, Montclair, New Jersey",
+      "artists": [
+        "George Inness"
+      ],
+      "date": "ca. 1891",
+      "medium": "Oil and crayon or charcoal on canvas",
+      "accession": "11.116.4",
+      "credit": "Gift of George A. Hearn, in memory of Arthur Hoppock Hearn, 1911",
+      "record": "https://www.metmuseum.org/art/collection/search/11234",
+      "image": "https://images.metmuseum.org/CRDImages/ad/web-large/DT98.jpg",
+      "sha256": "7f6787483f94b6add414deb19eee69e82e6d149f2683ae57b54cd57389df0494"
+    },
+    "11311": {
+      "title": "Lake George",
+      "artists": [
+        "John Frederick Kensett"
+      ],
+      "date": "1869",
+      "medium": "Oil on canvas",
+      "accession": "15.30.61",
+      "credit": "Bequest of Maria DeWitt Jesup, from the collection of her husband, Morris K. Jesup, 1914",
+      "record": "https://www.metmuseum.org/art/collection/search/11311",
+      "image": "https://images.metmuseum.org/CRDImages/ad/web-large/DT84.jpg",
+      "sha256": "1d185fa5f7fdd90bec3cfb1680a74cd6f4258e3bc05a64c668134d09ff443198"
+    },
+    "17053": {
+      "title": "Boys in a Dory",
+      "artists": [
+        "Winslow Homer"
+      ],
+      "date": "1873",
+      "medium": "Watercolor washes and gouache over graphite underdrawing on medium rough textured white wove paper",
+      "accession": "2001.608.1",
+      "credit": "Bequest of Molly Flagg Knudtsen, 2001",
+      "record": "https://www.metmuseum.org/art/collection/search/17053",
+      "image": "https://images.metmuseum.org/CRDImages/ad/web-large/DT5026.jpg",
+      "sha256": "708d48653dc7d927dfb9da638e22230319cfe2f612587486b8e0af04e5e19bfe"
+    },
+    "36490": {
+      "title": "South Wind, Clear Sky (Gaifū kaisei), also known as Red Fuji, from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei)",
+      "artists": [
+        "Katsushika Hokusai"
+      ],
+      "date": "ca. 1830–32",
+      "medium": "Woodblock print; ink and color on paper",
+      "accession": "JP9",
+      "credit": "Rogers Fund, 1914",
+      "record": "https://www.metmuseum.org/art/collection/search/36490",
+      "image": "https://images.metmuseum.org/CRDImages/as/web-large/DP141062.jpg",
+      "sha256": "681728adc3d32bb3cd106b789b16b4ce8aca6c52d511afb74174021c0228017c"
+    },
+    "36492": {
+      "title": "Storm below Mount Fuji (Sanka no haku u), from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei)",
+      "artists": [
+        "Katsushika Hokusai"
+      ],
+      "date": "ca. 1830–32",
+      "medium": "Woodblock print; ink and color on paper",
+      "accession": "JP11",
+      "credit": "Rogers Fund, 1914",
+      "record": "https://www.metmuseum.org/art/collection/search/36492",
+      "image": "https://images.metmuseum.org/CRDImages/as/web-large/DP140976.jpg",
+      "sha256": "6d2f64fbc06fc9d2e80e1d077cb1e33993d3f34bc25ab90aba08f888e68df024"
+    },
+    "36528": {
+      "title": "Seta no Sekisho.  Sunset, Seta.  Lake Biwa",
+      "artists": [
+        "Utagawa Hiroshige"
+      ],
+      "date": "ca. 1835",
+      "medium": "Woodblock print; ink and color on paper",
+      "accession": "JP49",
+      "credit": "Rogers Fund, 1914",
+      "record": "https://www.metmuseum.org/art/collection/search/36528",
+      "image": "https://images.metmuseum.org/CRDImages/as/web-large/DP121542.jpg",
+      "sha256": "f8d2962581ff5c2cc3abcad6615cedf6dad032974b44da311d2cd640ea9218a0"
+    },
+    "36533": {
+      "title": "Evening Snow on Hira, Lake Biwa",
+      "artists": [
+        "Utagawa Hiroshige"
+      ],
+      "date": "ca. 1835",
+      "medium": "Woodblock print; ink and color on paper",
+      "accession": "JP54",
+      "credit": "Rogers Fund, 1914",
+      "record": "https://www.metmuseum.org/art/collection/search/36533",
+      "image": "https://images.metmuseum.org/CRDImages/as/web-large/DP122120.jpg",
+      "sha256": "45cb1c94d3b2695204ce1c99d1ffaede4d6e008d3a35bc9c070d367e8e63079f"
+    },
+    "262301": {
+      "title": "The Moon",
+      "artists": [
+        "John Adams Whipple",
+        "James Wallace Black"
+      ],
+      "date": "1857–60",
+      "medium": "Salted paper print from glass negative",
+      "accession": "1978.649.7",
+      "credit": "Robert O. Dougan Collection, Gift of Warner Communications Inc., 1978",
+      "record": "https://www.metmuseum.org/art/collection/search/262301",
+      "image": "https://images.metmuseum.org/CRDImages/ph/web-large/DP-15797-001.jpg",
+      "sha256": "371ab92322207a5d7a55198c1d0ddcd535886fedafa7a8d78540a52c1496e7bd"
+    },
+    "267137": {
+      "title": "Lunar Photograph, South Pole",
+      "artists": [
+        "Paul Henry",
+        "Prosper Henry"
+      ],
+      "date": "1890",
+      "medium": "Albumen silver print from glass negative",
+      "accession": "1995.125",
+      "credit": "Gift of Rolf Mayer, 1995",
+      "record": "https://www.metmuseum.org/art/collection/search/267137",
+      "image": "https://images.metmuseum.org/CRDImages/ph/web-large/DP-15797-009.jpg",
+      "sha256": "dd7f99116dd3295e451b50c986e2058fcb61901096466d1b5eaf56470a95607f"
+    },
+    "286511": {
+      "title": "Lower Yosemite Falls",
+      "artists": [
+        "Carleton E. Watkins"
+      ],
+      "date": "1860s",
+      "medium": "Albumen silver print from glass negative",
+      "accession": "2005.100.1180",
+      "credit": "Gilman Collection, Purchase, The Horace W. Goldsmith Foundation Gift, through Joyce and Robert Menschel, 2005",
+      "record": "https://www.metmuseum.org/art/collection/search/286511",
+      "image": "https://images.metmuseum.org/CRDImages/ph/web-large/DP-19598-017.jpg",
+      "sha256": "9b7bdc411e34a06bfbe8080a141bda9d8e5f36d8f86c7cb8144f508b51925b13"
+    },
+    "286513": {
+      "title": "Cape Horn, Columbia River, Oregon",
+      "artists": [
+        "Carleton E. Watkins"
+      ],
+      "date": "1867",
+      "medium": "Albumen silver print from glass negative",
+      "accession": "2005.100.493",
+      "credit": "Gilman Collection, Gift of The Howard Gilman Foundation, 2005",
+      "record": "https://www.metmuseum.org/art/collection/search/286513",
+      "image": "https://images.metmuseum.org/CRDImages/ph/web-large/DP124381.jpg",
+      "sha256": "d9f931df1fabaefaab3b9adaf73a0967aea27f405c687fb67df5e1e2ec74077f"
+    },
+    "291516": {
+      "title": "Dictyota atomaria",
+      "artists": [
+        "Anna Atkins"
+      ],
+      "date": "ca. 1853",
+      "medium": "Cyanotype",
+      "accession": "2005.100.557 (19)",
+      "credit": "Gilman Collection, Purchase, The Horace W. Goldsmith Foundation Gift, through Joyce and Robert Menschel, 2005",
+      "record": "https://www.metmuseum.org/art/collection/search/291516",
+      "image": "https://images.metmuseum.org/CRDImages/ph/web-large/DP-17302-022.jpg",
+      "sha256": "6e302a62b818c007ab46abacf956920ef36cacb523a1a7f8c71abf6d786a3491"
+    },
+    "291568": {
+      "title": "Dictyota atomaria",
+      "artists": [
+        "Anna Atkins"
+      ],
+      "date": "ca. 1853",
+      "medium": "Cyanotype",
+      "accession": "2005.100.557 (71)",
+      "credit": "Gilman Collection, Purchase, The Horace W. Goldsmith Foundation Gift, through Joyce and Robert Menschel, 2005",
+      "record": "https://www.metmuseum.org/art/collection/search/291568",
+      "image": "https://images.metmuseum.org/CRDImages/ph/web-large/DP-17302-074.jpg",
+      "sha256": "ed3bc3f102262d3317f600f1a9338ada452894b51e1216f8b589a2f47e38ea5c"
+    },
+    "435883": {
+      "title": "Still Life with Apples and Pears",
+      "artists": [
+        "Paul Cézanne"
+      ],
+      "date": "ca. 1891–92",
+      "medium": "Oil on canvas",
+      "accession": "61.101.3",
+      "credit": "Bequest of Stephen C. Clark, 1960",
+      "record": "https://www.metmuseum.org/art/collection/search/435883",
+      "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-14936-049.jpg",
+      "sha256": "73c7a84e394476da68951c8dedeae4e7ef516d1484b9efc8a444443d2639ca91"
+    },
+    "436293": {
+      "title": "Still Life with Flowers and Fruit",
+      "artists": [
+        "Henri Fantin-Latour"
+      ],
+      "date": "1866",
+      "medium": "Oil on canvas",
+      "accession": "1980.3",
+      "credit": "Purchase, Mr. and Mrs. Richard J. Bernhard Gift, by exchange, 1980",
+      "record": "https://www.metmuseum.org/art/collection/search/436293",
+      "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DT1980.jpg",
+      "sha256": "d3e1a9075849f70c4343485b4e03c97c2ce3a83c03da371718d64a19e0ecf278"
+    },
+    "436527": {
+      "title": "The Flowering Orchard",
+      "artists": [
+        "Vincent van Gogh"
+      ],
+      "date": "1888",
+      "medium": "Oil on canvas",
+      "accession": "56.13",
+      "credit": "The Mr. and Mrs. Henry Ittleson Jr. Purchase Fund, 1956",
+      "record": "https://www.metmuseum.org/art/collection/search/436527",
+      "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP-14936-045.jpg",
+      "sha256": "4d7826f202d90e9488673f9df3fd73fba1d6c16a18e0234d797dce036cb2978d"
+    },
+    "436961": {
+      "title": "Peonies",
+      "artists": [
+        "Edouard Manet"
+      ],
+      "date": "1864–65",
+      "medium": "Oil on canvas",
+      "accession": "1976.201.16",
+      "credit": "Bequest of Joan Whitney Payson, 1975",
+      "record": "https://www.metmuseum.org/art/collection/search/436961",
+      "image": "https://images.metmuseum.org/CRDImages/ep/web-large/DP123836.jpg",
+      "sha256": "2f3985ece05523e6b4778d2b7462ca3ba89a7e1442ff30f8553e4549e261fef7"
+    }
+  }
+}

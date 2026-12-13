@@ -108,9 +108,9 @@ export function hidingRuns(I, floor) {
 
 // How far along a sight line (p to q, plan; 0 at p, 1 at q) it crosses a run, strictly inside both, or null; parallel lines never cross.
 export function crossing(p, q, {from, to}) {
-  const [rx, ry, sx, sy] = [q[0] - p[0], q[1] - p[1], to[0] - from[0], to[1] - from[1]], den = rx * sy - ry * sx;
+  const rx = q[0] - p[0], ry = q[1] - p[1], sx = to[0] - from[0], sy = to[1] - from[1], den = rx * sy - ry * sx;
   if (Math.abs(den) < 1e-12) return null;
-  const [ex, ey] = [from[0] - p[0], from[1] - p[1]], t = (ex * sy - ey * sx) / den, u = (ex * ry - ey * rx) / den;
+  const ex = from[0] - p[0], ey = from[1] - p[1], t = (ex * sy - ey * sx) / den, u = (ex * ry - ey * rx) / den;
   return t > 1e-9 && t < 1 - 1e-9 && u > 1e-9 && u < 1 - 1e-9 ? t : null;
 }
 

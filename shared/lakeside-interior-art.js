@@ -1,3 +1,5 @@
+import {PICTURE_SIZE} from './lakeside-pictures.js';
+
 const deep = v => Array.isArray(v) ? Object.freeze(v.map(deep)) : v && typeof v === 'object' ? Object.freeze(Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)]))) : v;
 
 // Dedicated realistic textures for the cabin interior, loaded lazily when approaching the door or starting indoors.
@@ -19,11 +21,12 @@ export const INTERIOR_ART = deep({
     'wallpaper-botanical': {file: 'wallpaper-botanical.webp', size: 1024, metres: .92, v: '60659e52'},
     'wallpaper-sprig':     {file: 'wallpaper-sprig.webp',     size: 512,  metres: .68, v: 'a1cf5c89'},
     'wallpaper-trellis':   {file: 'wallpaper-trellis.webp',   size: 512,  metres: .64, v: '7eac62b9'},
+    'wall-art': {file: 'wall-art.webp', size: PICTURE_SIZE, quality: .82, metres: 1, v: 'd4a9b0f3', clamp: true, lazy: true},
     'explorer-atlas':      {file: 'explorer-atlas.webp',      size: 2048, metres: 1.0, v: 'df08eda4', clamp: true, lazy: true},
   },
 });
 
-// One entry per file: {slot, file, width, height, alpha}. All interior surfaces are opaque seamless tiles.
+// One entry per file: {slot, file, width, height, alpha}. All files are opaque. Atlases clamp at their edges and tiles repeat.
 export function interiorArtFiles(art = INTERIOR_ART) {
   return Object.entries(art.surfaces).map(([slot, s]) => ({slot, file: s.file, width: s.size, height: s.size, alpha: false}));
 }

@@ -10,7 +10,7 @@ import {cottageFixture, createCottageState} from '../shared/cottage.js';
 import {pathLightLevel} from '../shared/path-lights.js';
 import {viewConditions} from '../shared/world.js';
 import {WorldStore} from '../src/store.js';
-import {sceneText} from '../public/scene-description.js';
+import {sceneText, SceneDescriber} from '../public/scene-description.js';
 import {stepIndoors} from '../shared/walker.js';
 import {bareInterior, obstaclesOf, withoutRooms} from '../shared/furniture.js';
 import {canStep, floorArea} from '../shared/interior.js';
@@ -223,7 +223,7 @@ test('a view built from the bare blueprint is not furnished, so its description 
 // ── The cabin's windows, drawn through SpaceView.render with a recording renderer ──
 // A SpaceView without a page: its own render, buildInside and window wiring, with the yard's sky, life and light stubbed, a
 // real interior and a real painterly pass (or none, on plain) drawing into a renderer that records what it is asked.
-const rig = async ({tier = 'full', stencil = true, extensions = [], interior = I, state = {place: 'cabin', floor: 0, position: [4.2, 3], yaw: Math.PI, pitch: 0}, yard = {}, hideUnseen = true} = {}) => {
+const rig = async ({tier = 'full', stencil = true, extensions = [], interior = I, interiorArt = null, state = {place: 'cabin', floor: 0, position: [4.2, 3], yaw: Math.PI, pitch: 0}, yard = {}, hideUnseen = true} = {}) => {
   const THREE = await import('../public/assets/vendor/three-0.170.0.module.js');
   const {LAKESIDE_DRESSING: D} = await import('../shared/lakeside-dressing.js'), {SCENES} = await import('../shared/world.js');
   const {createViewBudget} = await import('../public/space/view-budget.js');
@@ -238,7 +238,7 @@ const rig = async ({tier = 'full', stencil = true, extensions = [], interior = I
   const view = Object.create(SpaceView.prototype), camera = new THREE.PerspectiveCamera(verticalFov(16 / 9), 16 / 9, .1, 4000);
   camera.rotation.order = 'YXZ';
   const meter = {tier, locked: true, frames: [], frame(t, o) { this.frames.push(o); return tier; }};
-  Object.assign(view, {space: S, dressing: D, interior, skyConfig: SCENES[0].sky, art: stubArt(), renderer, camera, check: false, fixture: null, hideUnseen,
+  Object.assign(view, {space: S, dressing: D, interior, interiorArt, skyConfig: SCENES[0].sky, art: stubArt(), renderer, camera, check: false, fixture: null, hideUnseen,
     motion: true, frozenMotion: null, lastMotion: null, frozenCelestial: null, lastCelestial: null, celestialStudy: null, shown: true, passage: null,
     disposed: false, failed: false, state: structuredClone(state), door: 0, inside: null, insideFailed: false, views: null, viewsFailed: false, live: [],
     dials: null, dialsFailed: false, lightChecked: false,
@@ -1106,4 +1106,107 @@ test('started indoors in bath-upper, box-room or linen builds all eight floor-1 
   assert.equal(entered.view.furnished, false, 'bath-upper reports furnished false before floor 1 is built');
   assert.doesNotMatch(sceneText(snap, 0, {room: entered.view.room, furnished: entered.view.furnished}).description, /bathtub lies/);
   entered.view.inside.dispose();
+});
+
+test('wall art binds after fallback, announces only built pieces and disposes once', async t => {
+  const {view, THREE} = await rig();
+  const texture = new THREE.Texture();
+  let calls = 0, disposed = 0;
+  texture.addEventListener('dispose', () => disposed++);
+  view.loadInteriorSurfaceFn = async (_, renderer, slot) => {
+    calls++;
+    assert.equal(slot, 'wall-art');
+    return texture;
+  };
+  const request = view.loadWallArt();
+  assert.equal(view.loadWallArt(), request);
+  assert.deepEqual(view.pictureTitles, []);
+  view.inside.fallBack();
+  await request;
+  assert.equal(calls, 1);
+  assert.equal(view.inside.scene.getObjectByName('furniture-pictures').material.map, texture);
+  assert.deepEqual(view.pictureTitles, ['Lake George', 'Autumn Oaks', 'Camp Fire']);
+  Object.defineProperty(view, 'skippedPieces', {value:['picture-2']});
+  const snapshot = {world:{epoch:0,nest:{stage:'built'}}};
+  const options = {room:view.room, furnished:true, pictureTitles:[...view.pictureTitles]};
+  const descriptions = [];
+  const scene = new SceneDescriber({describe: d => descriptions.push(d), announce: () => {}});
+  scene.update(snapshot, 0, {...options, pictureTitles:[]});
+  assert.equal(scene.rendered(snapshot, 0, options), true);
+  assert.equal(scene.rendered(snapshot, 0, options), false);
+  assert.equal(scene.rendered(snapshot, 0, {...options, pictureTitles:[...options.pictureTitles]}), false);
+  assert.equal(descriptions.length, 2);
+  options.pictureTitles.reverse();
+  assert.equal(scene.rendered(snapshot, 0, options), true);
+  assert.match(descriptions[2], /Camp Fire.*Lake George/);
+  assert.doesNotMatch(descriptions[0], /Lake George/);
+  const text = descriptions[1];
+  assert.match(text, /Lake George/);
+  assert.doesNotMatch(text, /Autumn Oaks/);
+  assert.doesNotMatch(sceneText(snapshot, 0, {...options, furnished:false}).description, /Lake George/);
+  view.state = {place:'cabin', floor:1, position:[3.5,4]};
+  assert.deepEqual(view.pictureTitles, []);
+  view.inside.buildRest(1);
+  assert.equal(view.pictureTitles.length, 2);
+  const prev = globalThis.removeEventListener;
+  globalThis.removeEventListener = () => {};
+  t.after(() => { if (prev === undefined) delete globalThis.removeEventListener; else globalThis.removeEventListener = prev; });
+  view.releaseScene(null);
+  assert.equal(disposed, 1);
+});
+
+test('an unfurnished cabin skips the wall atlas even when its blueprint has pictures', async () => {
+  const view = Object.create(SpaceView.prototype);
+  view.interior = I;
+  view.inside = {furnished:false};
+  let calls = 0;
+  view.loadInteriorSurfaceFn = () => { calls++; };
+  await view.loadWallArt();
+  assert.equal(calls, 0);
+});
+
+test('preloaded pictures have titles and are released only by the interior bundle', async t => {
+  const {Texture} = await import('../public/assets/vendor/three-0.170.0.module.js');
+  const texture = new Texture();
+  let calls = 0, disposed = 0;
+  texture.addEventListener('dispose', () => disposed++);
+  const {view} = await rig({interiorArt:{surfaces:{'wall-art':texture}, dispose:() => texture.dispose()}});
+  view.loadInteriorSurfaceFn = () => { calls++; };
+  await view.loadWallArt();
+  assert.equal(calls, 0);
+  assert.equal(view.inside.scene.getObjectByName('furniture-pictures').material.map, texture);
+  assert.ok(view.pictureTitles.includes('Lake George'));
+  const prev = globalThis.removeEventListener;
+  globalThis.removeEventListener = () => {};
+  t.after(() => { if (prev === undefined) delete globalThis.removeEventListener; else globalThis.removeEventListener = prev; });
+  view.releaseScene(null);
+  assert.equal(disposed, 1);
+});
+
+test('a loader returning no texture leaves the mounts alone, even after teardown', async t => {
+  const warnings = quietWarnings(t);
+  for (const discarded of [false, true]) {
+    const view = Object.create(SpaceView.prototype);
+    view.interior = I;
+    let binds = 0;
+    view.inside = {furnished:true, setWallArt() { binds++; }};
+    view.loadInteriorSurfaceFn = async () => null;
+    const pending = view.loadWallArt();
+    if (discarded) view.inside = null;
+    await pending;
+    assert.equal(binds, 0);
+  }
+  assert.deepEqual(warnings, []);
+});
+
+test('a late picture texture is released if its cabin was discarded', async () => {
+  const {view} = await rig();
+  let disposed = 0;
+  view.loadInteriorSurfaceFn = async () => ({dispose() { disposed++; }});
+  const pending = view.loadWallArt();
+  view.inside.dispose();
+  view.inside = null;
+  await pending;
+  assert.equal(disposed, 1);
+  assert.deepEqual(view.pictureTitles, []);
 });

@@ -1,3 +1,4 @@
+import {PICTURES} from '../../shared/lakeside-pictures.js';
 import * as THREE from '../assets/vendor/three-0.170.0.module.js';
 import {toThree} from './geometry.js';
 import {loadSpaceArt} from './art-loader.js';
@@ -205,7 +206,7 @@ export class SpaceView {
       await this.prefetchInteriorArt(renderer);
       if (this.state.floor === 1 && !this.interiorArtFailed) await this.prefetchExplorerAtlas(renderer);
       if (this.disposed) return false;
-      this.buildInside();
+      this.buildInside(renderer);
     }
     this.life = createLife(THREE, {scene: this.scene, yard: this.yard, space: this.space, dressing: this.dressing, art, layout: lifeLayout(this.space, this.dressing)});
     this.sky = new SkyDome(THREE, this.skyConfig); this.scene.add(this.sky.object3d);
@@ -267,9 +268,26 @@ export class SpaceView {
     this.explorerAtlasLoading = promise;
     return promise;
   }
+  // A preloaded atlas belongs to the bundle. Only the separately loaded one needs disposal here.
+  get wallArt() { return this.interiorArt?.surfaces?.['wall-art'] ?? this.loadedWallArt; }
+  loadWallArt(renderer = this.renderer) {
+    if (this.wallArtRequest) return this.wallArtRequest;
+    const inside = this.inside;
+    if (!inside?.furnished || this.disposed || this.wallArt || !this.interior?.furniture?.some(e => Object.hasOwn(PICTURES, e.id))) return;
+    const loader = this.loadInteriorSurfaceFn ?? (typeof Image !== 'undefined' ? loadInteriorSurface : null);
+    if (!loader) return;
+    const request = Promise.resolve().then(() => loader(THREE, renderer, 'wall-art')).then(tex => {
+      if (this.disposed || this.inside !== inside) { tex?.dispose?.(); return; }
+      if (!tex) return;
+      inside.setWallArt(tex);
+      this.loadedWallArt = tex;
+    }).catch(error => console.warn('Wall pictures unavailable. Keeping the paper mounts.', error));
+    this.wallArtRequest = request;
+    return request;
+  }
   // The cabin's rooms, built once. A build that throws is logged once and leaves the door shut for good; a visitor
   // remembered indoors is then set down at the arrival pose. A visitor who starts indoors gets every queued room at once.
-  buildInside() {
+  buildInside(renderer = this.renderer) {
     if (this.inside || this.insideFailed || !this.interior) return;
     try {
       if (this.explorerAtlas && this.interiorArt?.surfaces && !this.interiorArt.surfaces['explorer-atlas']) {
@@ -277,6 +295,7 @@ export class SpaceView {
       }
       this.openings = viewOpenings(this.interior, this.space, this.dressing);
       this.inside = buildInterior(THREE, {interior: this.interior, art: this.art, interiorArt: this.interiorArt, openings: this.openings});
+      this.loadWallArt(renderer);
       // Flush the visitor's starting floor (and intentionally both queues if an older remembered pose lacks `floor`).
       if (this.state.place === 'cabin') this.inside.buildRest(this.state.floor);
       this.updateSight();
@@ -455,6 +474,17 @@ export class SpaceView {
     if (!this.inside?.furnished || !this.interior || this.state.place !== 'cabin') return false;
     const r = roomAt(this.interior, this.state.floor, this.state.position);
     return !!r && (this.inside.furnishedRooms?.includes(r.id) ?? false);
+  }
+  get pictureTitles() {
+    if (!this.wallArt || this.state.place !== 'cabin') return [];
+    const room = roomAt(this.interior, this.state.floor, this.state.position);
+    const skipped = this.skippedPieces;
+    if (room && this.pictureCache?.room === room && this.pictureCache.skipped === skipped) return this.pictureCache.titles;
+    if (!room || !this.furnished) return [];
+    const titles = this.interior.furniture.filter(e => e.room === room.id && Object.hasOwn(PICTURES, e.id) && !skipped.includes(e.id))
+      .map(e => PICTURES[e.id].title);
+    this.pictureCache = {room, skipped, titles};
+    return titles;
   }
   // Ids of any furniture pieces skipped during build so accessible descriptions omit undrawn pieces.
   get skippedPieces() { return this.inside?.skipped ?? []; }
@@ -723,7 +753,8 @@ export class SpaceView {
   // Everything init made for the GPU, given back; safe to call again.
   releaseScene(renderer) {
     removeEventListener('resize', this.resize);
-    for (const part of ['views', 'life', 'inside', 'yard', 'explorerAtlas', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass']) { this[part]?.dispose?.(); this[part] = null; }
+    for (const part of ['views', 'life', 'inside', 'yard', 'loadedWallArt', 'explorerAtlas', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass']) { this[part]?.dispose?.(); this[part] = null; }
+    this.wallArtRequest = null; this.pictureCache = null;
     this.interiorArtLoading = null; this.explorerAtlasLoading = null; this.viewDraw = null; this.checkedLightPrograms = null; this.lightChecked = false;
     renderer?.dispose(); this.renderer = null;
   }

@@ -3,6 +3,7 @@ import {KINDS, withDependents} from '../../../shared/furniture.js';
 import {lightSum} from '../../../shared/interior-light.js';
 import {ceilingHeight, roomAt} from '../../../shared/interior.js';
 import {SPACE_ART} from '../../../shared/lakeside-space-art.js';
+import {PICTURES, FRAME_WIDTH} from '../../../shared/lakeside-pictures.js';
 import {INTERIOR_ART} from '../../../shared/lakeside-interior-art.js';
 import {mergeGeometries, V} from '../geometry.js';
 import {hash} from '../scene/noise.js';
@@ -42,6 +43,7 @@ export const SURFACES = Object.freeze({
   enamel: Object.freeze({mesh: 'porcelain', colour: 'enamel'}),
   wicker: Object.freeze({mesh: 'wicker', colour: 'ochre'}),
   glass: Object.freeze({mesh: 'glass', colour: 'glass'}),
+  pictures: Object.freeze({mesh: 'pictures', colour: 'enamel'}),
   atlas: Object.freeze({mesh: 'atlas', colour: 'enamel'}),
 });
 const put = (out, surface, gs) => { const m = SURFACES[surface].mesh; (out[m] ??= []).push(...gs); };
@@ -64,7 +66,7 @@ const FLAT = .89;
 const MESHES = {
   wood: 'furniture-wood', cloth: 'furniture-cloth', rug: 'furniture-rug',
   porcelain: 'furniture-porcelain', metal: 'furniture-metal', wicker: 'furniture-wicker',
-  stone: 'furniture-stone', glass: 'furniture-glass', atlas: 'furniture-atlas', shades: 'shades',
+  stone: 'furniture-stone', glass: 'furniture-glass', atlas: 'furniture-atlas', pictures: 'furniture-pictures', shades: 'shades',
 };
 // The grounding: each solid piece's patch is its turned footprint grown by `reach` metres, drawn in by `inner` at its dark middle, which is
 // `dark` black (alpha) and fades to nothing at the rim; `lift` above the floor (or above the rug a piece stands on); the newel and the
@@ -231,6 +233,11 @@ export function landingRail(kit, I, e, {treads, colour}) {
   return {wood};
 }
 
+function picture(kit, e, pal) {
+  const {frame, uv} = PICTURES[e.id];
+  return framedAtlasPiece(kit, e, pal, uv, {frameW: FRAME_WIDTH, frame, surface: 'pictures'});
+}
+
 export const RECIPES = {
   rug: rug('rugRed', 'rugRed', .16),
   runner: rug('slate', 'slate', .09),
@@ -300,12 +307,8 @@ export const RECIPES = {
     }
     return {wood: out};
   },
-  picture(kit, e, pal) {
-    const k = pal.seed % 3, frame = [pal.darkOak(0, .06), pal.ochre(0, .06, .8), pal.oak(0, .06)][k];
-    const panels = [[pal.blue(1, .14, 1.1), pal.green(2, .14)], [pal.linen(1, .1, .9), pal.ochre(2, .14, .9)], [pal.blue(1, .14, 1.2), pal.rugRed(2, .14, .8)]][k];
-    const parts = kit.framed(e, frame, {panel: panels, split: [.58, .45, .62][k]});
-    return {wood: parts.slice(0, -2), cloth: parts.slice(-2)};
-  },
+  picture,
+  'picture-large': picture,
   mirror(kit, e, pal) {
     const parts = kit.framed(e, pal.oak(0, .06), {panel: [pal.glass(1, .02), pal.glass(2, .02, .94)], frame: .06});
     return {wood: parts.slice(0, -2), porcelain: parts.slice(-2)};
@@ -3560,20 +3563,19 @@ function atlasDisc(poly, [cx, cy, cz], r, nHint, [uc, vc, ur], col, segs = 14) {
   poly(pts, tris, col, {nHint, uvs});
 }
 
-function framedAtlasPiece(kit, e, pal, uvRect, {frameW = .038, depth = .032, gilt = false} = {}) {
+function framedAtlasPiece(kit, e, pal, uvRect, {frameW = .038, depth = .032, gilt = false, frame = 'walnut', surface = 'atlas'} = {}) {
   const w = e.along[1] - e.along[0], h = KINDS[e.kind].height, at = kit.moved(kit.placed(e), [0, 0, e.z]), out = {};
-  const walnut = pal.walnut(0, .05, 1.05);
-  const brass = pal.surface('brass', 1, .04, 1.06);
+  const timber = pal[frame](0, .05, 1.05);
   const atlasCol = pal.colour([.96, .95, .93], 2, .012);
   const hw = w / 2, hh = h / 2, iw = hw - frameW, ih = hh - frameW;
   put(out, 'wood', kit.soup(at, ({poly}) => {
-    soupBox(poly, [-hw, hw], [-depth, 0], [ih, hh], walnut, {skip: ['back'], tile: .35});
-    soupBox(poly, [-hw, hw], [-depth, 0], [-hh, -ih], walnut, {skip: ['back'], tile: .35});
-    soupBox(poly, [-hw, -iw], [-depth, 0], [-ih, ih], walnut, {skip: ['back'], tile: .35});
-    soupBox(poly, [iw, hw], [-depth, 0], [-ih, ih], walnut, {skip: ['back'], tile: .35});
+    soupBox(poly, [-hw, hw], [-depth, 0], [ih, hh], timber, {skip: ['back'], tile: .35});
+    soupBox(poly, [-hw, hw], [-depth, 0], [-hh, -ih], timber, {skip: ['back'], tile: .35});
+    soupBox(poly, [-hw, -iw], [-depth, 0], [-ih, ih], timber, {skip: ['back'], tile: .35});
+    soupBox(poly, [iw, hw], [-depth, 0], [-ih, ih], timber, {skip: ['back'], tile: .35});
   }, {tile: .35}));
   if (gilt) {
-    const g = .008;
+    const brass = pal.surface('brass', 1, .04, 1.06), g = .008;
     put(out, 'brass', kit.soup(at, ({poly}) => {
       soupBox(poly, [-iw - g, iw + g], [-depth + .004, -.010], [ih, ih + g], brass, {skip: ['back'], tile: .20});
       soupBox(poly, [-iw - g, iw + g], [-depth + .004, -.010], [-ih - g, -ih], brass, {skip: ['back'], tile: .20});
@@ -3581,7 +3583,7 @@ function framedAtlasPiece(kit, e, pal, uvRect, {frameW = .038, depth = .032, gil
       soupBox(poly, [iw, iw + g], [-depth + .004, -.010], [-ih, ih], brass, {skip: ['back'], tile: .20});
     }, {tile: .20}));
   }
-  put(out, 'atlas', kit.soup(at, ({poly}) => {
+  put(out, surface, kit.soup(at, ({poly}) => {
     atlasQuad(poly, [-iw, -.014, -ih], [iw, -.014, -ih], [iw, -.014, ih], [-iw, -.014, ih], uvRect, atlasCol, [0, -1, 0]);
   }, {tile: 1}));
   return out;
@@ -3881,8 +3883,8 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
   // Every piece's geometries by mesh, and the range of vertices each piece has in each.
   // (each piece made first; one that fails takes every piece set on it, directly or through a chain, with it, so nothing is drawn
   // standing on a piece that is not there and the walker's plan can leave them all out: withoutPieces)
-  const lists = {wood: [], cloth: [], rug: [], porcelain: [], metal: [], wicker: [], stone: [], glass: [], atlas: [], shades: []};
-  const counts = {wood: 0, cloth: 0, rug: 0, porcelain: 0, metal: 0, wicker: 0, stone: 0, glass: 0, atlas: 0, shades: 0};
+  const lists = {wood: [], cloth: [], rug: [], porcelain: [], metal: [], wicker: [], stone: [], glass: [], atlas: [], pictures: [], shades: []};
+  const counts = {wood: 0, cloth: 0, rug: 0, porcelain: 0, metal: 0, wicker: 0, stone: 0, glass: 0, atlas: 0, pictures: 0, shades: 0};
   const ranges = new Map(), scene = {interior: I, treads, plain};
   const why = new Map(), makes = [];
   for (const entry of entries) {
@@ -3954,6 +3956,7 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
     stone: lists.stone.length ? getStone() : null,
     glass: lists.glass.length ? getGlass() : null,
     atlas: lists.atlas.length ? getAtlas() : null,
+    pictures: materials.wallArt ?? materials.surface,
     shades: shadeMaterial,
   };
   for (const [k, list] of Object.entries(lists)) {
@@ -4074,6 +4077,7 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
         [MESHES.wicker]: flat.wicker ?? flat.wood ?? flat.surface,
         [MESHES.stone]: flat.hearthstone ?? ownStone,
         [MESHES.glass]: flat.clearGlass ?? ownGlass,
+        [MESHES.pictures]: flat.wallArt ?? flat.surface,
         [MESHES.atlas]: flat.explorerAtlas ?? ownAtlas,
       };
       for (const m of object.children) if (map[m.name]) m.material = map[m.name];

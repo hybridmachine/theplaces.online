@@ -71,6 +71,7 @@ export const KINDS = Object.freeze({
   'bath-mat': walkOver(.015),
   hooks: wallHung(.1),
   picture: wallHung(.6),
+  'picture-large': wallHung(.8),
   mirror: wallHung(.9),
   'pan-rail': wallHung(.05),
   'towel-rail': wallHung(.05),

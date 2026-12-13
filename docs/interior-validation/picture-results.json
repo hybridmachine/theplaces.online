@@ -1,0 +1,90 @@
+{
+  "results": [
+    {
+      "name": "Wall pictures, loaded on full",
+      "pass": true,
+      "detail": {
+        "built": true,
+        "pieces": 22,
+        "meshes": 10,
+        "maps": 10,
+        "titles": [
+          "Lake George",
+          "Autumn Oaks",
+          "Camp Fire"
+        ],
+        "skipped": [],
+        "describesLakeGeorge": true,
+        "fallback": true,
+        "requests": 1,
+        "errors": []
+      }
+    },
+    {
+      "name": "Wall pictures, phone on light",
+      "pass": true,
+      "detail": {
+        "built": true,
+        "pieces": 22,
+        "meshes": 10,
+        "maps": 10,
+        "titles": [
+          "Lake George",
+          "Autumn Oaks",
+          "Camp Fire"
+        ],
+        "skipped": [],
+        "describesLakeGeorge": true,
+        "fallback": true,
+        "requests": 1,
+        "errors": []
+      }
+    },
+    {
+      "name": "Wall pictures, failed on plain",
+      "pass": true,
+      "detail": {
+        "built": true,
+        "pieces": 22,
+        "meshes": 10,
+        "maps": 0,
+        "titles": [],
+        "skipped": [],
+        "describesLakeGeorge": false,
+        "fallback": true,
+        "requests": 1,
+        "errors": []
+      }
+    },
+    {
+      "name": "Wall pictures, bare on full",
+      "pass": true,
+      "detail": {
+        "built": true,
+        "pieces": 0,
+        "meshes": 0,
+        "maps": 0,
+        "titles": [],
+        "skipped": [],
+        "describesLakeGeorge": false,
+        "requests": 0,
+        "errors": []
+      }
+    },
+    {
+      "name": "Wall pictures, yard on plain",
+      "pass": true,
+      "detail": {
+        "built": false,
+        "pieces": 0,
+        "meshes": 0,
+        "maps": 0,
+        "titles": [],
+        "skipped": [],
+        "describesLakeGeorge": false,
+        "requests": 0,
+        "errors": []
+      }
+    }
+  ]
+}

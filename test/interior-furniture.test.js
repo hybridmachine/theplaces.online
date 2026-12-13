@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
+import {PICTURES} from '../shared/lakeside-pictures.js';
 import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.js';
 import {KINDS, footprint, corners, bareInterior, withoutPieces, withoutRooms, obstaclesOf} from '../shared/furniture.js';
 import {MANTEL} from '../public/space/interior/fireplace.js';
@@ -19,8 +20,8 @@ const openings = viewOpenings(I, LAKESIDE_SPACE, LAKESIDE_DRESSING);
 const build = (interior = I) => buildInterior(THREE, {interior, art: stubArt(), openings});
 // Runs `fn` with console.warn captured, returning [its result, the warnings].
 const warned = fn => { const warn = console.warn, got = []; console.warn = (...args) => got.push(args); try { return [fn(), got]; } finally { console.warn = warn; } };
-const MESHES = ['furniture-wood', 'furniture-cloth', 'furniture-rug', 'furniture-porcelain', 'furniture-metal', 'furniture-wicker', 'furniture-stone', 'furniture-glass', 'furniture-atlas', 'shades', 'grounding'];
-const LIT_MESHES = ['furniture-wood', 'furniture-cloth', 'furniture-rug', 'furniture-porcelain', 'furniture-metal', 'furniture-wicker', 'furniture-stone', 'furniture-glass', 'furniture-atlas'];
+const MESHES = ['furniture-wood', 'furniture-cloth', 'furniture-rug', 'furniture-porcelain', 'furniture-metal', 'furniture-wicker', 'furniture-stone', 'furniture-glass', 'furniture-atlas', 'furniture-pictures', 'shades', 'grounding'];
+const LIT_MESHES = ['furniture-wood', 'furniture-cloth', 'furniture-rug', 'furniture-porcelain', 'furniture-metal', 'furniture-wicker', 'furniture-stone', 'furniture-glass', 'furniture-atlas', 'furniture-pictures'];
 const NO_SHADE_ALLOWED = new Set([...LIT_MESHES, 'grounding']);
 const furniture = scene => scene.getObjectByName('furniture');
 const groupFor = (scene, id) => scene.children.find(o => o.userData?.pieces?.has(id));
@@ -1584,7 +1585,7 @@ test('library nook builds with sloped bookshelves hugging the ceiling pitch, sta
   assert.equal(inside.furniture.sets.length, 17, '17 sets across all 18 furnished rooms (9 ground + 8 upper)');
   const nookSet = inside.furniture.sets.find(s => s.rooms.includes('nook'));
   assert.ok(nookSet, 'nook set exists');
-  assert.ok(nookSet.meshes >= 1 && nookSet.meshes <= 5, `nook meshes: ${nookSet.meshes}`);
+  assert.ok(nookSet.meshes >= 1 && nookSet.meshes <= 6, `nook meshes: ${nookSet.meshes}`);
   const grp = inside.scene.getObjectByName('furniture-nook');
   assert.ok(grp && grp.getObjectByName('shades'), 'nook has shades');
 
@@ -1810,7 +1811,7 @@ test('study white floor cabinet, climbing wall ivy, and white/light-purple moth 
   assert.deepEqual(inside.skipped, []);
   assert.equal(warnings.length, 0);
   const studySet = inside.furniture.sets.find(s => s.rooms.includes('study'));
-  assert.ok(studySet && studySet.meshes <= 7, `study meshes stays at most 7 (got ${studySet?.meshes})`);
+  assert.ok(studySet && studySet.meshes <= 8, `study including pictures has at most 8 meshes (got ${studySet?.meshes})`);
   const studyRoom = I.rooms.find(r => r.id === 'study');
   const wallFace = studyRoom.d[1] - I.wall / 2;
 
@@ -1914,7 +1915,7 @@ test('study bookshelf globe, microscope, and sextant sit cleanly on distinct cle
   assert.deepEqual(inside.skipped, []);
   assert.equal(warnings.length, 0);
   const studySet = inside.furniture.sets.find(s => s.rooms.includes('study'));
-  assert.ok(studySet && studySet.meshes <= 7, `study meshes stays at most 7 (got ${studySet?.meshes})`);
+  assert.ok(studySet && studySet.meshes <= 8, `study including pictures has at most 8 meshes (got ${studySet?.meshes})`);
 
   const shelfEntry = I.furniture.find(e => e.id === 'bookshelf-study-2');
   const shelfBox = inside.pieceBox('bookshelf-study-2');
@@ -2285,4 +2286,39 @@ test('sky room explorer observatory pieces build cleanly with cartography atlas,
   assert.match(caseDesc, /chart table with a brass armillary sphere/i);
   assert.doesNotMatch(caseDesc, /butterfly/i);
   brokenCase.dispose();
+});
+
+test('pictures share one lit material, right side up and readable on every wall, including queued sets', () => {
+  const inside = build(), tex = new THREE.Texture();
+  const first = inside.scene.getObjectByName('furniture-pictures');
+  assert.equal(first.material.map, null);
+  inside.setWallArt(tex);
+  inside.buildRest();
+  const sets = new Set();
+  for (const [id, picture] of Object.entries(PICTURES)) {
+    const e = I.furniture.find(p => p.id === id), r = room(e.room), group = groupFor(inside.scene, id);
+    const mesh = group.getObjectByName('furniture-pictures'), uv = mesh.geometry.getAttribute('uv');
+    const range = group.userData.pieces.get(id).find(p => p.mesh === mesh.name);
+    sets.add(group);
+    assert.equal(mesh.material, first.material);
+    assert.equal(mesh.material.map, tex);
+    const points = vertices(inside.scene, id, mesh.name);
+    const [l,b,right,t] = picture.uv, eps = 1e-6;
+    const side = r[e.wall][0] === e.line ? 1 : -1;
+    const x = p => e.wall === 'a' ? p.d * side : -p.a * side;
+    const xs = points.map(x), zs = points.map(p => p.z);
+    const lo = Math.min(...xs), low = Math.min(...zs), width = Math.max(...xs) - lo, height = Math.max(...zs) - low;
+    assert.ok(width > 0 && height > 0);
+    points.forEach((p, k) => {
+      assert.ok(Math.abs(uv.getX(range.first+k) - (l + (right-l)*(x(p)-lo)/width)) < eps, id);
+      assert.ok(Math.abs(uv.getY(range.first+k) - (b + (t-b)*(p.z-low)/height)) < eps, id);
+      assert.ok(p.light.every(Number.isFinite) && p.spill.every(Number.isFinite));
+      assert.equal(p.light[3], I.rooms.indexOf(r));
+    });
+  }
+  assert.equal(sets.size, 10);
+  inside.fallBack();
+  assert.ok(first.material.isMeshLambertMaterial);
+  for (const set of sets) assert.equal(set.getObjectByName('furniture-pictures').material.map, tex);
+  inside.dispose();
 });
