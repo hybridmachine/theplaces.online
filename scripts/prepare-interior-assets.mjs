@@ -1,5 +1,5 @@
 // Offline realistic texture bundle for the cabin interior: encodes supplied plates (normalized & tiled seamlessly)
-// or procedural textures in headless Chromium and writes WebP + export.json + 2×2 contact sheet.
+// or procedural textures in headless Chromium and writes WebP + export.json + a contact sheet.
 // node scripts/prepare-interior-assets.mjs [--only slot,slot]
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
@@ -156,7 +156,7 @@ try {
   console.log(`${files.length} files, ${total} bytes of ${INTERIOR_ART.budgetBytes}`);
   if (total > INTERIOR_ART.budgetBytes) { failed = true; console.error('over budget'); }
 
-  // 2×2 tiled contact sheet (200 px per tile = 400×400 per slot) so wood grain, fabric weave, and seams inspect clearly.
+  // Show clamped atlases once and repeat seamless materials 2×2 to expose seams.
   const sheet = await page.evaluate(async tiles => {
     const cell = 200, box = 2 * cell, pad = 16, label = 22, cols = 3, rows = Math.ceil(tiles.length / cols);
     const c = document.createElement('canvas');
@@ -169,13 +169,14 @@ try {
     for (const [k, t] of tiles.entries()) {
       const image = await load(t);
       const x = pad + (k % cols) * (box + pad), y = pad + Math.floor(k / cols) * (box + label + pad);
-      if (t.slot === 'wall-art') g.drawImage(image, x, y, box, box);
+      if (t.clamp) g.drawImage(image, x, y, box, box);
       else for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) g.drawImage(image, x + i * cell, y + j * cell, cell, cell);
       g.fillStyle = '#222';
       g.fillText(`${t.slot} (${t.width}×${t.height}, ${t.source}, ${(t.bytes / 1024).toFixed(0)} KB)`, x, y + box + 16);
     }
     return [...await window.encode(c, 'image/png')];
-  }, await Promise.all(files.map(async f => ({...f, data: (await readFile(new URL(f.file, out))).toString('base64')}))));
+  }, await Promise.all(files.map(async f => ({...f, clamp: INTERIOR_ART.surfaces[f.slot].clamp,
+    data: (await readFile(new URL(f.file, out))).toString('base64')}))));
   await mkdir(new URL('.', sheetPath), {recursive: true});
   await writeFile(sheetPath, Buffer.from(sheet));
 } finally {

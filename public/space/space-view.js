@@ -268,16 +268,19 @@ export class SpaceView {
     this.explorerAtlasLoading = promise;
     return promise;
   }
-  // Owned independently of the core surfaces. A slow or missing atlas never delays entry.
+  // A preloaded atlas belongs to the bundle. Only the separately loaded one needs disposal here.
+  get wallArt() { return this.interiorArt?.surfaces?.['wall-art'] ?? this.loadedWallArt; }
   loadWallArt(renderer = this.renderer) {
     if (this.wallArtRequest) return this.wallArtRequest;
-    const loader = this.loadInteriorSurfaceFn ?? (typeof Image !== 'undefined' ? loadInteriorSurface : null);
-    if (!loader || !this.inside || this.disposed || !this.interior?.furniture?.some(e => Object.hasOwn(PICTURES, e.id))) return;
     const inside = this.inside;
+    if (!inside?.furnished || this.disposed || this.wallArt || !this.interior?.furniture?.some(e => Object.hasOwn(PICTURES, e.id))) return;
+    const loader = this.loadInteriorSurfaceFn ?? (typeof Image !== 'undefined' ? loadInteriorSurface : null);
+    if (!loader) return;
     const request = Promise.resolve().then(() => loader(THREE, renderer, 'wall-art')).then(tex => {
-      if (this.disposed || this.inside !== inside) { tex.dispose(); return; }
+      if (this.disposed || this.inside !== inside) { tex?.dispose?.(); return; }
+      if (!tex) return;
       inside.setWallArt(tex);
-      this.wallArt = tex;
+      this.loadedWallArt = tex;
     }).catch(error => console.warn('Wall pictures unavailable. Keeping the paper mounts.', error));
     this.wallArtRequest = request;
     return request;
@@ -750,7 +753,7 @@ export class SpaceView {
   // Everything init made for the GPU, given back; safe to call again.
   releaseScene(renderer) {
     removeEventListener('resize', this.resize);
-    for (const part of ['views', 'life', 'inside', 'yard', 'wallArt', 'explorerAtlas', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass']) { this[part]?.dispose?.(); this[part] = null; }
+    for (const part of ['views', 'life', 'inside', 'yard', 'loadedWallArt', 'explorerAtlas', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass']) { this[part]?.dispose?.(); this[part] = null; }
     this.wallArtRequest = null; this.pictureCache = null;
     this.interiorArtLoading = null; this.explorerAtlasLoading = null; this.viewDraw = null; this.checkedLightPrograms = null; this.lightChecked = false;
     renderer?.dispose(); this.renderer = null;

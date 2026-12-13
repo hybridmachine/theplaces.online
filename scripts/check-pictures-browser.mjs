@@ -30,56 +30,63 @@ export async function checkPictures(browser, base, directory, check) {
   await mkdir(directory, {recursive:true});
   for (const [tier, mode] of [['full','loaded'], ['light','phone'], ['plain','failed'], ['full','bare'], ['plain','yard']]) {
     const page = await browser.newPage({viewport:mode === 'phone' ? {width:390,height:844} : {width:1280,height:800}});
-    const errors = [], requests = [];
-    page.on('pageerror', e => errors.push(e.message));
-    page.on('request', r => {
-      if (r.url().includes('wall-art.webp')) requests.push(r.url());
-      if (r.url().includes('metmuseum.org')) errors.push(r.url());
-    });
-    if (mode === 'failed') await page.route('**/wall-art.webp*', r => r.fulfill({contentType:'image/webp',body:'invalid'}));
-    if (mode !== 'yard') await page.addInitScript(() => localStorage.setItem('a-view:place:lakeside-cottage',
-      JSON.stringify({version:2,place:'cabin',floor:0,position:[4.2,3],yaw:0,pitch:0})));
-    await page.goto(base + '/?check&tier=' + tier + (mode === 'bare' ? '&bare=1' : ''));
-    await page.waitForFunction(() => window.__space?.shown && window.__space.lastStep);
-    const bare = mode === 'bare' || mode === 'yard', loaded = !bare && mode !== 'failed';
-    const state = await page.evaluate(async () => {
-      const s = window.__space;
-      await s.wallArtRequest;
-      s.inside?.buildRest();
-      const meshes = [];
-      s.inside?.scene.traverse(m => { if (m.name === 'furniture-pictures') meshes.push(m); });
-      return {built:!!s.inside, pieces:meshes.reduce((sum,m) => sum + [...m.parent.userData.pieces.values()]
-        .filter(ranges => ranges.some(r => r.mesh === m.name)).length, 0),
-        meshes:meshes.length, maps:meshes.filter(m => m.material.map && m.material.map === s.wallArt).length,
-        titles:s.pictureTitles, skipped:s.skippedPieces};
-    });
-    if (!bare) {
-      await page.waitForTimeout(6500); // Let the arrival message fade before judging detail.
-      for (const light of mode === 'loaded' ? ['day','night'] : ['day']) {
-        await page.locator('[data-light="' + light + '"]').evaluate(b => b.click());
-        for (const name of mode === 'loaded' ? Object.keys(views) : ['living','moon']) {
-          const before = await page.evaluate(([floor,position,[a,d,z]]) => {
-            const s = window.__space, x = a-position[0], y = d-position[1];
-            s.state = {place:'cabin',floor,position,yaw:Math.atan2(x,y),pitch:Math.atan2(z-floor*3-1.6,Math.hypot(x,y))};
-            return s.lastStep;
-          }, views[name]);
-          await page.waitForFunction(t => window.__space.lastStep !== t, before);
-          await page.screenshot({path:directory + '/picture-' + mode + '-' + name + '-' + light + '.jpg',quality:91});
-        }
-      }
-      state.fallback = await page.evaluate(() => {
-        const s = window.__space;
-        s.inside.fallBack();
-        const m = s.inside.scene.getObjectByName('furniture-pictures');
-        return !!m?.material.isMeshLambertMaterial && m.material.map === (s.wallArt ?? null);
+    try {
+      const errors = [], requests = [];
+      page.on('pageerror', e => errors.push(e.message));
+      page.on('request', r => {
+        if (r.url().includes('wall-art.webp')) requests.push(r.url());
+        if (r.url().includes('metmuseum.org')) errors.push(r.url());
       });
-    }
-    const ok = !errors.length && !state.skipped.length && requests.length === (bare ? 0 : 1) &&
-      state.built === (mode !== 'yard') && state.pieces === (bare ? 0 : Object.keys(PICTURES).length) &&
-      state.meshes === (bare ? 0 : 10) && state.maps === (loaded ? 10 : 0) &&
-      state.titles.length === (loaded ? 3 : 0) && (bare || state.fallback);
-    check('Wall pictures, ' + mode + ' on ' + tier, ok, {...state,requests:requests.length,errors});
-    await page.close();
+      if (mode === 'failed') await page.route('**/wall-art.webp*', r => r.fulfill({contentType:'image/webp',body:'invalid'}));
+      if (mode !== 'yard') await page.addInitScript(() => localStorage.setItem('a-view:place:lakeside-cottage',
+        JSON.stringify({version:2,place:'cabin',floor:0,position:[4.2,3],yaw:0,pitch:0})));
+      await page.goto(base + '/?check&tier=' + tier + (mode === 'bare' ? '&bare=1' : ''));
+      await page.waitForFunction(() => window.__space?.shown && window.__space.lastStep);
+      const bare = mode === 'bare' || mode === 'yard', loaded = !bare && mode !== 'failed';
+      const before = await page.evaluate(async () => {
+        const s = window.__space;
+        await s.wallArtRequest;
+        s.inside?.buildRest();
+        return s.lastStep;
+      });
+      await page.waitForFunction(t => window.__space.lastStep !== t, before);
+      const state = await page.evaluate(() => {
+        const s = window.__space;
+        const meshes = [];
+        s.inside?.scene.traverse(m => { if (m.name === 'furniture-pictures') meshes.push(m); });
+        return {built:!!s.inside, pieces:meshes.reduce((sum,m) => sum + [...m.parent.userData.pieces.values()]
+          .filter(ranges => ranges.some(r => r.mesh === m.name)).length, 0),
+          meshes:meshes.length, maps:meshes.filter(m => m.material.map && m.material.map === s.wallArt).length,
+          titles:s.pictureTitles, skipped:s.skippedPieces,
+          describesLakeGeorge:document.querySelector('#scene-description').textContent.includes('Lake George')};
+      });
+      if (!bare) {
+        await page.waitForTimeout(6500); // Let the arrival message fade before judging detail.
+        for (const light of mode === 'loaded' ? ['day','night'] : ['day']) {
+          await page.locator('[data-light="' + light + '"]').evaluate(b => b.click());
+          for (const name of mode === 'loaded' ? Object.keys(views) : ['living','moon']) {
+            const before = await page.evaluate(([floor,position,[a,d,z]]) => {
+              const s = window.__space, x = a-position[0], y = d-position[1];
+              s.state = {place:'cabin',floor,position,yaw:Math.atan2(x,y),pitch:Math.atan2(z-floor*3-1.6,Math.hypot(x,y))};
+              return s.lastStep;
+            }, views[name]);
+            await page.waitForFunction(t => window.__space.lastStep !== t, before);
+            await page.screenshot({path:directory + '/picture-' + mode + '-' + name + '-' + light + '.jpg',quality:91});
+          }
+        }
+        state.fallback = await page.evaluate(() => {
+          const s = window.__space;
+          s.inside.fallBack();
+          const m = s.inside.scene.getObjectByName('furniture-pictures');
+          return !!m?.material.isMeshLambertMaterial && m.material.map === (s.wallArt ?? null);
+        });
+      }
+      const ok = !errors.length && !state.skipped.length && requests.length === (bare ? 0 : 1) &&
+        state.built === (mode !== 'yard') && state.pieces === (bare ? 0 : Object.keys(PICTURES).length) &&
+        state.meshes === (bare ? 0 : 10) && state.maps === (loaded ? 10 : 0) &&
+        state.describesLakeGeorge === loaded && state.titles.length === (loaded ? 3 : 0) && (bare || state.fallback);
+      check('Wall pictures, ' + mode + ' on ' + tier, ok, {...state,requests:requests.length,errors});
+    } finally { await page.close(); }
   }
 }
 
