@@ -6,7 +6,7 @@ import {PLANETS} from '../shared/telescope.js';
 import {WORLD_DAY, realTime} from '../shared/world.js';
 
 // The world times from the design are absolute days, not day-of-year values.
-const cases = {
+export const cases = {
   Venus: [1403, 7, 0, 132.5, 32.5], Mars: [806, 20, 10, 137.1, 52.5],
   Jupiter: [311, 3, 0, 133.7, 55.3], Saturn: [1703, 3, 0, 138.4, 51.6],
   Uranus: [332, 21, 30, 134.9, 53.9], Neptune: [1680, 2, 0, 153.6, 40.8],

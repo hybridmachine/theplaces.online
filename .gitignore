@@ -55,6 +55,16 @@ docs/field-notes-validation/*.png
 !docs/field-notes-validation/portrait.png
 !docs/field-notes-validation/narrow-portrait.png
 
+# Keep representative postcard downloads and dialog captures.
+docs/keep-view-validation/*.png
+!docs/keep-view-validation/desktop.png
+!docs/keep-view-validation/portrait.png
+!docs/keep-view-validation/download-error.png
+!docs/keep-view-validation/keepsake.png
+!docs/keep-view-validation/living-window.png
+!docs/keep-view-validation/lens-Saturn.png
+!docs/keep-view-validation/lens-Venus.png
+
 # Regenerable ripple study frames and real-speed recordings.
 docs/coincidences-validation/*.png
 !docs/coincidences-validation/locations.png

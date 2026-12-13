@@ -160,6 +160,13 @@ export class SpaceView {
     if (check) window.__space = this;
   }
   get tier() { return this.meter.tier; }
+  // Only offer a picture once the canvas contains a complete, unobscured view.
+  get captureKind() {
+    if (!this.shown || this.failed || this.disposed || this.passage?.busy || this.openingScope) return null;
+    if (this.observing) return this.scope.shaded ? null : 'telescope';
+    return this.state.place === 'cabin' && this.inside ? 'cabin' : 'yard';
+  }
+  get captureScene() { return SCENES[0]; }
   async init() {
     if (this.disposed) return false;
     this.state = pose(this.memory.load() ?? this.arrival); this.placed = true;

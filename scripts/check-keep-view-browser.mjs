@@ -6,6 +6,7 @@ const require=createRequire(import.meta.url),{chromium}=require('playwright'),sh
 const base=process.env.SKY_PREVIEW_URL||'http://127.0.0.1:4176';
 const directory=process.env.KEEP_VALIDATION_DIR||'docs/keep-view-validation';
 const extraOnly=process.env.KEEP_EXTRA==='1';
+const spaceOnly=process.env.KEEP_3D==='1';
 await mkdir(directory,{recursive:true});
 const results=[],errors=[];
 const check=(name,pass,detail)=>{results.push({name,pass,...(detail===undefined?{}:{detail})});console.log(`${pass?'PASS':'FAIL'} ${name}`);};
@@ -57,7 +58,7 @@ async function close(page){
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>!document.querySelector('#keep-dialog').open&&document.querySelector('#keep-preview').width===1&&document.activeElement===document.querySelector('#keep-button'));
 }
-try{
+async function checkPainting(){
   if(!extraOnly){
   {
     const {context,page}=await fixture({motion:'no-preference'});
@@ -198,9 +199,16 @@ try{
     check('Faded download toast has no invisible tab stop',await page.locator('#toast a').evaluate(a=>a.tabIndex===-1));
     await context.close();
   }
+}
+try{
+  if(spaceOnly){
+    const {checkKeepSpace}=await import('./check-keep-space.mjs');
+    await checkKeepSpace({browser,base,directory,check,errors,sharp,worldScreenshot,ready,preview,caption,close,difference,dataBytes});
+  }else await checkPainting();
 }catch(error){errors.push(error.stack);console.error(error);}
 finally{
   await browser.close();store.close();
-  await writeFile(`${directory}/${extraOnly?'extra-browser-results':'browser-results'}.json`,JSON.stringify({results,errors},null,2)+'\n');
+  const report=spaceOnly?'space-browser-results':extraOnly?'extra-browser-results':'browser-results';
+  await writeFile(`${directory}/${report}.json`,JSON.stringify({results,errors},null,2)+'\n');
   if(errors.length||results.some(r=>!r.pass))process.exitCode=1;
 }

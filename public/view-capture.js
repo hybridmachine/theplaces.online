@@ -3,9 +3,10 @@ import {clockLabel} from '../shared/world.js';
 export const NOTE_LIMIT = 160;
 export const MAX_CAPTURE_EDGE = 2560;
 const studies = {dawn:'Dawn', day:'Afternoon', dusk:'Dusk', night:'Night', rain:'Rain'};
+const views = {yard:'Yard', cabin:'Cabin', telescope:'Telescope'};
 
 // Metadata comes from the completed render, never a later clock sample.
-export function captureMetadata(scene, calendar, {study=null, paused=false, disconnected=false, reconnecting=false, staticPainting=false, reducedMotion=false, capturedAt=Date.now()}={}) {
+export function captureMetadata(scene, calendar, {kind='painting', study=null, paused=false, disconnected=false, reconnecting=false, staticPainting=false, reducedMotion=false, capturedAt=Date.now()}={}) {
   const modes = [];
   if (study) modes.push(`Private light study: ${studies[study] ?? study}`);
   if (paused) modes.push('Paused view');
@@ -15,6 +16,7 @@ export function captureMetadata(scene, calendar, {study=null, paused=false, disc
   if (staticPainting || !calendar) modes.push('Static painting');
   if (!modes.length) modes.push('Live view');
   if (reducedMotion) modes.push('Reduced motion');
+  if (views[kind]) modes.unshift(views[kind]);
   const date = calendar ? `Year ${calendar.year} / Day ${calendar.dayOfYear+1} / ${clockLabel(calendar.hour)}` : 'World date unavailable';
   const dateLabel = study && calendar ? `Study time: ${date}` : date;
   const slug = String(scene.id).replace(/[^a-z0-9-]/gi, '-');
@@ -25,21 +27,66 @@ export function captureMetadata(scene, calendar, {study=null, paused=false, disc
     filename:`${slug}-${stamp}-${modeSlug}-${capturedAt}.png`});
 }
 
-// Call synchronously after Painting.render, before the browser clears WebGL's
-// non-preserved drawing buffer. No readback or extra drawing on ordinary frames.
+export function captureSize(width,height) {
+  if (!(width>0 && height>0)) throw new Error('No complete view');
+  const ratio = Math.min(1, MAX_CAPTURE_EDGE / Math.max(width,height));
+  return {width:Math.max(1,Math.round(width*ratio)),height:Math.max(1,Math.round(height*ratio))};
+}
+
+// Copy before the browser clears the non-preserved WebGL buffer. The cabin
+// already includes the yard through its panes and the yard includes its finish.
 export function captureFrame(painter, result, modes={}) {
-  const {canvas:gpu, lifeCanvas, fallback} = painter;
+  const {canvas:gpu, captureKind:kind} = painter;
+  if (!kind || painter.disposed) throw new Error('No complete view');
+  const size = captureSize(gpu.width,gpu.height);
+  const pixels = document.createElement('canvas');
+  pixels.width = size.width;
+  pixels.height = size.height;
+  const ctx = pixels.getContext('2d');
+  if (!ctx) throw new Error('Canvas unavailable');
+  let staticPainting = false;
+  if (kind==='painting') staticPainting = drawPainting(ctx,painter,result);
+  else {
+    if (!result?.calendar || painter.renderer.getContext().isContextLost()) throw new Error('No complete 3D frame');
+    if (kind==='telescope') {
+      ctx.save();
+      try { drawEyepiece(ctx,gpu,painter.scope.diameter); }
+      finally { ctx.restore(); }
+    } else ctx.drawImage(gpu,0,0,pixels.width,pixels.height);
+  }
+  if (kind!=='telescope') edgeShade(ctx);
+  const metadata = captureMetadata(painter.captureScene,result?.calendar,{...modes,kind,staticPainting,reducedMotion:!painter.motion});
+  return {pixels, metadata};
+}
+
+// Match #eyepiece in style.css. Work in CSS pixels so the thin brass bands
+// follow the viewport even at the renderer's pixel ratio cap or on downscale.
+function drawEyepiece(ctx,gpu,diameter) {
+  const {width,height} = gpu.getBoundingClientRect();
+  if (!(width>0 && height>0 && diameter>0)) throw new Error('No lens');
+  ctx.scale(ctx.canvas.width/width,ctx.canvas.height/height);
+  const x=width/2, y=height/2, radius=diameter/2;
+  function circle(r) {
+    ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);
+  }
+  ctx.fillStyle='#080e10';ctx.fillRect(0,0,width,height);
+  for (const [spread,color] of [[8,'#766140'],[7,'#3b3123'],[4,'#a48758'],[3,'#0a0e0f']]) {
+    circle(radius+spread);ctx.fillStyle=color;ctx.fill();
+  }
+  circle(radius);ctx.clip();
+  ctx.drawImage(gpu,0,0,width,height);
+  const shade=ctx.createRadialGradient(x,y,0,x,y,radius);
+  shade.addColorStop(.72,'transparent');
+  shade.addColorStop(.92,'#060f1722');
+  shade.addColorStop(1,'#02070c99');
+  ctx.fillStyle=shade;ctx.fillRect(0,0,width,height);
+}
+
+function drawPainting(ctx,painter,result) {
+  const {canvas:gpu, lifeCanvas, fallback} = painter, pixels=ctx.canvas;
   const style = getComputedStyle(gpu);
   const gpuOpacity = result && painter.ready && gpu.classList.contains('ready') && style.visibility !== 'hidden' ? Number(style.opacity) : 0;
   if (gpuOpacity>0 && painter.gl?.isContextLost()) throw new Error('Rendering context lost');
-  const width = gpu.width, height = gpu.height;
-  if (!width || !height || painter.disposed) throw new Error('No complete view');
-  const ratio = Math.min(1, MAX_CAPTURE_EDGE / Math.max(width,height));
-  const pixels = document.createElement('canvas');
-  pixels.width = Math.max(1,Math.round(width*ratio));
-  pixels.height = Math.max(1,Math.round(height*ratio));
-  const ctx = pixels.getContext('2d');
-  if (!ctx) throw new Error('Canvas unavailable');
   ctx.fillStyle = '#24332f';ctx.fillRect(0,0,pixels.width,pixels.height);
   if (gpuOpacity < 1) {
     if (!fallback?.complete || !fallback.naturalWidth) throw new Error('Painting still loading');
@@ -54,11 +101,15 @@ export function captureFrame(painter, result, modes={}) {
   }
   if (gpuOpacity > 0) { ctx.globalAlpha=gpuOpacity;ctx.drawImage(gpu,0,0,pixels.width,pixels.height);ctx.globalAlpha=1; }
   if (result) ctx.drawImage(lifeCanvas,0,0,pixels.width,pixels.height);
+  return gpuOpacity<1;
+}
+
+function edgeShade(ctx) {
+  const pixels=ctx.canvas;
   // Same scene shading as .edge-shade, without any chrome, welcome or dialogs.
   const shade = ctx.createLinearGradient(0,0,0,pixels.height);
   for (const [stop,color] of [[0,'rgba(12,22,17,.24)'],[.19,'transparent'],[.67,'transparent'],[1,'rgba(12,22,17,.55)']]) shade.addColorStop(stop,color);
   ctx.fillStyle=shade;ctx.fillRect(0,0,pixels.width,pixels.height);
-  return {pixels, metadata:captureMetadata(painter.scene,result?.calendar,{...modes,staticPainting:gpuOpacity<1,reducedMotion:!painter.motion})};
 }
 
 // Measure words and split a long unbroken word by Unicode code point. Notes are
