@@ -46,7 +46,7 @@ function equatorial(longitude, latitude, obliquity) {
     declination:Math.asin(y*Math.sin(obliquity)+z*Math.cos(obliquity))};
 }
 const catalogs=new Map();
-function starCatalog(seed, count) {
+export function starCatalog(seed, count) {
   const key=`${seed}:${count}`;
   if(!catalogs.has(key)){
     if(catalogs.size>=8)catalogs.delete(catalogs.keys().next().value);

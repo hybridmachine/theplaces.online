@@ -179,3 +179,32 @@ Six organic surface slots (`plaster`, `floorboards`, `wood`, `fabric`, `hearthst
 | `explorer-atlas.webp` | 2048 × 2048 | 1.0 (clamped, lazy upstairs) | Storm-at-sea ship plate (`storm-ship.png`) + procedural maps, star charts, butterfly plate & dials | 167 | 433,654 |
 
 Known limits: `rug` is procedural flatweave wool rather than a photographed patterned weave plate; the four wallpapers are procedural Canvas 2D heritage prints rather than scanned paper plates; bathrooms use painted plaster or ticking-stripe wallpaper rather than ceramic wall tile; and grounding still uses subtle darkened floor strips rather than cast shadows. The original paintings and `public/assets/lakeside-space-v1/` remain completely unchanged.
+
+## Sky-room telescope
+
+Jupiter, Saturn, Uranus and Neptune use one still from NASA’s Goddard Space Flight Center,
+[Hubble’s Grand Tour of the Outer Solar System, SVS 14022](https://svs.gsfc.nasa.gov/14022).
+Source [horizontal WebM](https://svs.gsfc.nasa.gov/vis/a010000/a014000/a014022/14022_VOYAGER_YOUTUBE_MP4.webm)
+at 00:03:21, SHA-256 `60e9f885c32d6d43b101d5155bedfb1b8d191f6171735f935dadfb3a7a39d04f`.
+The [NASA SVS public-domain statement](https://science.nasa.gov/svs/svs-faq/) covers studio visuals unless otherwise indicated.
+The item credits Goddard and identifies licensed music. It lists no exception for this visual. Only the isolated planet regions
+are exported, excluding audio, identifiers, captions and dividers. Credit applies to all four. These are illustrative 2021 views,
+including the photographed band orientation and ring tilt. NASA does not endorse this project.
+
+Offline export from the source in the directory containing the video, once per row, with FFmpeg and cwebp.
+Use the dimensions and origin in the table for WIDTH, HEIGHT, X and Y. The shader keys out the black field around the limb and through the rings.
+
+```sh
+ffmpeg -ss 201 -i 14022_VOYAGER_YOUTUBE_MP4.webm -frames:v 1 -vf "crop=WIDTH:HEIGHT:X:Y,scale=256:-2" NAME.png
+cwebp -q 94 NAME.png -o NAME.webp
+```
+
+| File under public/assets/lakeside-telescope-v1 | Width | Height | X | Y |
+| --- | ---: | ---: | ---: | ---: |
+| jupiter.webp | 800 | 768 | 56 | 112 |
+| saturn.webp | 800 | 400 | 994 | 90 |
+| uranus.webp | 268 | 268 | 1040 | 584 |
+| neptune.webp | 268 | 268 | 1504 | 584 |
+
+Venus and Mars use original shader work. The Mariner 10 false-colour composite and the mixed-credit Hubble Mars panel
+were excluded because the specific source images lacked sufficiently clear public-domain evidence.

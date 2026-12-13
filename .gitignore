@@ -179,3 +179,14 @@ docs/interior-validation/*.jpg
 !docs/interior-validation/furnish-fallback-bath-upper.jpg
 !docs/interior-validation/furnish-fallback-box-room.jpg
 !docs/interior-validation/furnish-fallback-linen.jpg
+
+# Telescope review, selected desktop and touch fixtures
+!docs/interior-validation/telescope-room.jpg
+!docs/interior-validation/telescope-full-Venus.jpg
+!docs/interior-validation/telescope-full-Mars.jpg
+!docs/interior-validation/telescope-full-Jupiter.jpg
+!docs/interior-validation/telescope-full-Saturn.jpg
+!docs/interior-validation/telescope-full-Uranus.jpg
+!docs/interior-validation/telescope-full-Neptune.jpg
+!docs/interior-validation/telescope-phone-Saturn.jpg
+!docs/interior-validation/telescope-landscape.jpg

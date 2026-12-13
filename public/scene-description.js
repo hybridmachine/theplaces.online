@@ -4,8 +4,14 @@ import {cottageDescription} from '../shared/cottage.js';
 import {birdDescription} from '../shared/bird.js';
 import {sampleCoincidence} from '../shared/coincidences.js';
 
-export function sceneText(snapshot, now, { study = null, paused = false, disconnected = false, staticCottage = false, reducedMotion = false, birdUnavailable = false, coincidenceActive = false, room = null, lit = null, furnished = false, skippedPieces = [] } = {}) {
+export function sceneText(snapshot, now, { scope = null, study = null, paused = false, disconnected = false, staticCottage = false, reducedMotion = false, birdUnavailable = false, coincidenceActive = false, room = null, lit = null, furnished = false, skippedPieces = [] } = {}) {
   const { calendar, weather } = viewConditions(snapshot.world.epoch, now, study);
+  if (scope) {
+    const status = scope === 'shaded' ? 'The lens is shaded near the sun.' : calendar.period + '. ' + weather.name + '.';
+    const announcement = (study ? 'Private light study. ' : '') + 'Through the sky-room telescope. ' + status +
+      (paused ? ' View paused.' : '') + (disconnected ? ' Connection lost.' : '');
+    return {announcement, description: announcement + ' Drag or use arrow keys to aim. Press Escape or Step back to return to the room.'};
+  }
   const nest = snapshot.world.nest.stage === 'built'
     ? 'A completed nest rests in the oak.'
     : `A bird is building a nest in the oak. ${snapshot.world.nest.materials} strands gathered.`;
@@ -124,13 +130,13 @@ export class SceneDescriber {
   constructor({describe,announce}){this.describe=describe;this.announce=announce;this.ripple=null;this.room=undefined;this.lit=undefined;}
   update(snapshot,now,options,{announce=true}={}){
     const {description,announcement}=sceneText(snapshot,now,options);
-    this.ripple=!!options.coincidenceActive;this.room=options.room??null;this.lit=litKey(options.lit);this.describe(description);
+    this.scope=options.scope;this.ripple=!!options.coincidenceActive;this.room=options.room??null;this.lit=litKey(options.lit);this.describe(description);
     if(announce)this.announce(announcement);
   }
   // Call after each frame with the rendered snapshot and its displayed time.
   // The live announcement keeps the cadence of update().
   rendered(snapshot,now,options){
-    if(!!options.coincidenceActive===this.ripple&&(options.room??null)===this.room&&litKey(options.lit)===this.lit)return false;
+    if(options.scope===this.scope&&!!options.coincidenceActive===this.ripple&&(options.room??null)===this.room&&litKey(options.lit)===this.lit)return false;
     this.update(snapshot,now,options,{announce:false});return true;
   }
 }

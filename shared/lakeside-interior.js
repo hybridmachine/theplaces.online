@@ -12,6 +12,7 @@ const roofWindow = (id, room, a, width, d) => ({id, room, kind: 'roof', a, width
 // Furniture: a piece standing on the floor at `at` turned by `turn` (radians, anticlockwise seen from above; a piece faces its local −deep side,
 // so turn 0 faces −d, π/2 faces +a, π faces +d and −π/2 faces −a); one hung on the wall line `line` of axis `wall`, over `along` at height `z`;
 // or one set on another piece (or the mantel).
+export const TELESCOPE = Object.freeze({pivot: 1.19, tilt: .90, reach: 1.75});
 const standing = (id, kind, room, at, turn = 0, size) => ({id, kind, room, at, turn, ...(size ? {size} : {})});
 const hung = (id, kind, room, wall, line, along, z) => ({id, kind, room, wall, line, along, z});
 const setOn = (id, kind, room, on) => ({id, kind, room, on});
@@ -157,13 +158,13 @@ const FURNITURE = [
   // flat-drawer map chest with glass coral bell jar and astrolabe, map-scroll stand, floor globe, steamer trunk with storm lantern, framed butterfly specimen case, wall maps, star charts, ship's wheel and brass instruments).
   standing('sky-rug', 'rug', 'sky-room', [3.5, 9.6], .01, [3.2, 2.8]),
   standing('daybed', 'daybed', 'sky-room', [3.5, 10.7]),
-  standing('telescope', 'telescope', 'sky-room', [4.9, 9.0], -1.91),
+  standing('telescope', 'telescope', 'sky-room', [2.1, 9.0], 1.91),
   standing('sky-pedestal', 'pedestal', 'sky-room', [1.25, 10.55], 1.25),
   standing('sky-chart-table', 'chart-table', 'sky-room', [2.32, 7.35], Math.PI),
   standing('sky-map-chest', 'map-chest', 'sky-room', [4.62, 7.32], Math.PI),
   standing('sky-map-rack', 'map-rack', 'sky-room', [1.12, 7.34], Math.PI),
   standing('sky-floor-globe', 'floor-globe', 'sky-room', [.68, 8.55], Math.PI / 2 + .25),
-  standing('sky-obs-stool', 'observation-stool', 'sky-room', [4.22, 9.72], .25),
+  standing('sky-obs-stool', 'observation-stool', 'sky-room', [2.78, 9.72], .25),
   standing('sky-trunk', 'explorer-trunk', 'sky-room', [5.85, 11.52], -.14),
   hung('sky-ships-wheel', 'ships-wheel', 'sky-room', 'a', 0, [7.45, 8.21], 2.02),
   hung('sky-storm-painting', 'storm-painting', 'sky-room', 'a', 0, [8.45, 9.95], 1.72),

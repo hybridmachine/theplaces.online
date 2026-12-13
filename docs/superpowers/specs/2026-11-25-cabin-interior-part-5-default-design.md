@@ -31,7 +31,7 @@ What the owner decided:
 ## Non-goals
 
 - Any change to the cabin's blueprint, rooms, furniture, recipes, light field, live windows, walker rules, or exterior dressing.
-- Interactive fixtures (taps, switches, drawers, interior doors, or looking through the sky room's telescope — the telescope remains deferred to a future block).
+- Interactive fixtures (taps, switches, drawers, interior doors, or looking through the sky room's telescope — the [telescope block](2026-12-12-sky-room-telescope-design.md) subsequently added this interaction).
 - New textures, art plates, sound changes, touch controls, server changes, or world-state migrations.
 - Changing any performance budget, build-time budget, mesh limit, or draw-call limit.
 

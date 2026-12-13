@@ -1,0 +1,161 @@
+{
+  "checks": 145,
+  "passed": 145,
+  "errors": [],
+  "results": [
+    {
+      "n": 116,
+      "name": "Queued builds of landing, nook, bedroom-2, bedroom-3 and sky-room (median of three loads): each at most 35 ms, together at most 120 ms, all eight floor-0 queued rooms under 180 ms; meshes within limits",
+      "pass": true,
+      "detail": {
+        "rooms": {
+          "landing": {
+            "median": 8.2,
+            "loads": [
+              8.5,
+              7.9,
+              8.2
+            ],
+            "meshes": 4,
+            "vertices": 2667
+          },
+          "bedroom-2": {
+            "median": 8.2,
+            "loads": [
+              8.2,
+              8.4,
+              8.1
+            ],
+            "meshes": 7,
+            "vertices": 2993
+          },
+          "bedroom-3": {
+            "median": 8.2,
+            "loads": [
+              8.9,
+              8.2,
+              8.1
+            ],
+            "meshes": 7,
+            "vertices": 2662
+          },
+          "sky-room": {
+            "median": 32.9,
+            "loads": [
+              32.5,
+              33.2,
+              32.9
+            ],
+            "meshes": 8,
+            "vertices": 11880
+          },
+          "nook": {
+            "median": 19.8,
+            "loads": [
+              19.8,
+              19.3,
+              21.1
+            ],
+            "meshes": 5,
+            "vertices": 8919
+          }
+        },
+        "fiveTogetherMs": 77.3,
+        "allEightFloor0Ms": 121.7,
+        "limits": {
+          "each": 35,
+          "five": 120,
+          "floor0": 180
+        },
+        "startedIndoorsFloor1UpperMs": 76.8
+      }
+    },
+    {
+      "n": 118,
+      "name": "Speed at upperSpots.speed[1] [5.8,9.5] (sky-room -> daybed & roof window), day and night: <= 1.1x yard, <= +0.05 over &furnish=4d, <= +8 draw calls",
+      "pass": true,
+      "detail": {
+        "spot": [
+          5.8,
+          9.5
+        ],
+        "day": {
+          "all": 0.167,
+          "base4d": 0.149,
+          "added": 0.014
+        },
+        "night": {
+          "all": 0.158,
+          "base4d": 0.145,
+          "added": 0.012
+        },
+        "calls": {
+          "all": 40,
+          "base4d": 32,
+          "added": 8,
+          "limit": 8
+        }
+      }
+    },
+    {
+      "n": 126,
+      "name": "Queued builds of bath-upper, box-room and linen (median of three loads): each within limit (25/15/25 ms, 4/3/3 meshes), three together <= 50 ms, all eight floor-1 rooms <= 120 ms, floor 0 < 180 ms",
+      "pass": true,
+      "detail": {
+        "rooms": {
+          "bath-upper": {
+            "median": 6.5,
+            "loads": [
+              6.5,
+              6.4,
+              6.6
+            ],
+            "meshes": 6,
+            "vertices": 3067,
+            "limit": {
+              "ms": 25,
+              "meshes": 7
+            }
+          },
+          "box-room": {
+            "median": 6.2,
+            "loads": [
+              6.2,
+              6.1,
+              6.3
+            ],
+            "meshes": 3,
+            "vertices": 2529,
+            "limit": {
+              "ms": 15,
+              "meshes": 6
+            }
+          },
+          "linen": {
+            "median": 12.9,
+            "loads": [
+              12.9,
+              14.2,
+              11.6
+            ],
+            "meshes": 4,
+            "vertices": 5041,
+            "limit": {
+              "ms": 25,
+              "meshes": 5
+            }
+          }
+        },
+        "threeTogetherMs": 25.6,
+        "allEightFloor1Ms": 102.9,
+        "allEightFloor0Ms": 121.7,
+        "limits": {
+          "three": 50,
+          "allUpper": 120,
+          "floor0": 180
+        },
+        "startedIndoorsAllUpperMs": 104.6
+      }
+    }
+  ]
+}

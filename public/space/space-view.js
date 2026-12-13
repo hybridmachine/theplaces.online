@@ -7,7 +7,7 @@ import {buildInterior} from './interior/index.js';
 import {createPassage} from './passage.js';
 import {LAKESIDE_SPACE} from '../../shared/lakeside-space.js';
 import {LAKESIDE_DRESSING, cabinFrame} from '../../shared/lakeside-dressing.js';
-import {LAKESIDE_INTERIOR, SLICE_4C, SLICE_4D, SLICE_4E, SLICE_4F} from '../../shared/lakeside-interior.js';
+import {TELESCOPE, LAKESIDE_INTERIOR, SLICE_4C, SLICE_4D, SLICE_4E, SLICE_4F} from '../../shared/lakeside-interior.js';
 import {onStair, roomAt, stairFoot, stairTop} from '../../shared/interior.js';
 import {bareInterior, withoutPieces, withoutRooms} from '../../shared/furniture.js';
 import {DIALS, interiorDials} from '../../shared/interior-light.js';
@@ -104,6 +104,7 @@ export class SpaceView {
     // The cabin's rooms are built when first wanted (inside: their scene; insideFailed: a build that threw, for good); the
     // passage swings the door and carries the visitor through it.
     this.inside = null; this.insideFailed = false;
+    this.scope = null; this.openingScope = null; this.observing = false; this.scopeFailed = false;
     this.interiorArt = null; this.interiorArtLoading = null; this.interiorArtFailed = false;
     // The rooms' light: the last frame's dials (shared/interior-light.js), whether working them out has failed for good, and whether
     // the lit surfaces' program has been seen to compile (lightChecked).
@@ -477,9 +478,58 @@ export class SpaceView {
     this.pass.dispose(); this.pass = null;
   }
   panBy() {} // Dragging pans only the 2D painting; here it looks (lookBy).
+  get canObserve() {
+    if (!this.shown || this.disposed || this.scopeFailed || this.passage?.busy || this.state.floor !== 1 ||
+        this.state.place !== 'cabin' || !this.interior || roomAt(this.interior, 1, this.state.position)?.id !== 'sky-room' || !this.furnished || this.skippedPieces.includes('telescope')) return false;
+    const scope = this.interior.furniture.find(p => p.id === 'telescope');
+    const [x, y] = this.state.position;
+    return !!scope && Math.hypot(x - scope.at[0], y - scope.at[1]) <= TELESCOPE.reach;
+  }
+  clearMotion() {
+    this.stopTapWalk(); this.keys.release();
+    this.look = [0, 0]; this.looked = false; this.glideFrom = null;
+  }
+  async observe() {
+    if (!this.canObserve || this.observing || this.openingScope) return;
+    this.clearMotion();
+    const request = this.openingScope = {};
+    try {
+      if (!this.scope) {
+        const {Telescope} = await import('./telescope.js');
+        if (request !== this.openingScope || !this.canObserve) return;
+        this.scope = new Telescope(this.interior, this.openings.find(o => o.id === 'sky-room'), this.sky);
+      }
+      this.scope.aim = this.scope.mount.axis;
+      this.observing = true;
+      this.clearMotion();
+    } catch (error) {
+      if (this.openingScope === request) this.scopeFailure(error);
+    } finally {
+      if (this.openingScope === request) this.openingScope = null;
+    }
+  }
+  stepBack() {
+    if (!this.openingScope && !this.observing) return;
+    this.observing = false; this.openingScope = null;
+    this.clearMotion();
+    this.meter.frame(performance.now(), {indoors: true, hold: true});
+    this.budget.frame(performance.now(), {indoors: true, live: 0});
+  }
+  scopeFailure(error) {
+    this.stepBack();
+    this.scopeFailed = true;
+    this.scope?.dispose(); this.scope = null;
+    console.warn('The telescope is unavailable.', error);
+  }
   // Grab-style: dragging right turns the view left, dragging down tilts it up.
   lookBy(dx, dy) {
     if (!this.shown) return; // a drag before the view is shown is dropped
+    if (this.openingScope) return;
+    if (this.observing) {
+      const scale = this.scope.dragScale;
+      this.scope.move(-dx * scale, dy * scale);
+      return;
+    }
     this.look[0] -= dx * LOOK_PER_PIXEL; this.look[1] += dy * LOOK_PER_PIXEL;
     this.looked = true; this.glideFrom = null;
   }
@@ -490,12 +540,13 @@ export class SpaceView {
   }
   stopTapWalk() { this.route = null; }
   walkToScreen(x, y) {
-    if (!this.shown || this.passage?.busy) return false;
+    if (!this.shown || this.observing || this.openingScope || this.passage?.busy) return false;
     this.glideFrom = null;
     this.route = tapRoute(this, pickDestination(this, x, y));
     return !!this.route;
   }
   returnToArrival() {
+    this.stepBack();
     this.stopTapWalk();
     this.look = [0, 0];
     if (this.passage?.busy) return;
@@ -522,6 +573,11 @@ export class SpaceView {
     const t = performance.now(), dt = this.lastStep === null ? 0 : (t - this.lastStep) / 1000;
     this.lastStep = t;
     let keys = this.keys.input(), walking = this.keys.moving(), look = this.look;
+    if (this.observing || this.openingScope) {
+      const angle = Math.min(.1, dt) * .18;
+      if (this.observing) this.scope.move(keys.turn * angle, keys.tilt * angle);
+      return;
+    }
     const looked = this.looked;
     if (this.insideFailed && this.route?.heading !== undefined) this.stopTapWalk();
     if (this.route && !this.passage?.busy) {
@@ -603,6 +659,14 @@ export class SpaceView {
     const bodies = skyBodies(c, {seed: this.skyConfig.seed, model: this.skyConfig.celestial, worldMs: celestialTime});
     const clouds = sampleCloudLayers({realSeconds, motionSeconds, weather: w, config: this.skyConfig});
     const {zenith, horizon} = this.sky.update({calendar: c, weather: w, bodies, clouds, cameraPosition: this.camera.position});
+    if (this.observing && !this.canObserve) this.stepBack();
+    if (this.observing) {
+      try {
+        this.live = [];
+        this.scope.draw(this.renderer, this.sky, bodies, c, celestialTime);
+        return conditions;
+      } catch (error) { this.scopeFailure(error); }
+    }
     this.yard.setSky({zenith, horizon}); this.inside?.setSky({zenith, horizon});
     const fixture = this.checkFixture({snapshot, now, study});
     if (this.interior) this.lightRooms({snapshot, now, study, calendar: c, weather: w, sky: {zenith, horizon}, motionSeconds, indoors, fixture});
@@ -641,6 +705,8 @@ export class SpaceView {
   }
   dispose() {
     if (this.disposed) return;
+    this.stepBack();
+    this.scope?.dispose(); this.scope = null;
     this.disposed = true;
     this.stopTapWalk(); removeEventListener('blur', this.blur); this.keys.dispose(); document.removeEventListener('visibilitychange', this.visibility); removeEventListener('keydown', this.keyCancel);
     this.media.removeEventListener('change', this.motionChanged);

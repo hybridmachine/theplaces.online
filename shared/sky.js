@@ -39,7 +39,7 @@ const nightOf=calendar=>1-clamp(calendar.light);
 const sunOpacity=(sun,calendar,sky)=>extinction(sun)*smooth(-.12,.03,calendar.elevation??sky.sun.altitude);
 const sunWarmth=sun=>1-smooth(3*DEG,25*DEG,sun.apparentAltitude);
 const moonOpacity=(moon,night)=>extinction(moon)*(.22+night*.53);
-const starLightOf=(calendar,sky)=>1-smooth(-16*DEG,-4*DEG,calendar.elevation??sky.sun.altitude);
+export const starLightOf=(calendar,sky)=>1-smooth(-16*DEG,-4*DEG,calendar.elevation??sky.sun.altitude);
 const starOpacity=(star,starLight)=>star.opacity*starLight*smooth(0,8*DEG,star.altitude);
 export function celestialPose(calendar, override = null, seed = 617,
   {model=CELESTIAL_MODEL,camera=SKY_CAMERA,width=1672,height=941,worldMs=calendar.total}={}) {
@@ -69,7 +69,7 @@ export function celestialPose(calendar, override = null, seed = 617,
 export function skyBodies(calendar,{seed=617,model=CELESTIAL_MODEL,worldMs=calendar.total}={}) {
   const sky=sampleCelestial(worldMs,model,seed),night=nightOf(calendar),{sun,moon}=sky;
   const starLight=starLightOf(calendar,sky);
-  return {night,
+  return {night,siderealAngle:sky.siderealAngle,
     sun:{direction:sun.apparentDirection,angularDiameter:sun.angularDiameter*model.sizeScale,opacity:sunOpacity(sun,calendar,sky),warmth:sunWarmth(sun)},
     moon:{direction:moon.apparentDirection,angularDiameter:moon.angularDiameter*model.sizeScale,opacity:moonOpacity(moon,night),phase:moon.phase,illumination:moon.illumination},
     sunDirection:sun.direction,
