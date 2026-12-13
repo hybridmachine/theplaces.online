@@ -82,8 +82,12 @@ void main(){
   float alpha;
   if(hasPhoto){
     rgb=texture2D(photo,p*.5+.5).rgb;
-    // Account for compression near black, leaving clear sky inside Saturn's rings.
-    alpha=smoothstep(.024,.11,max(rgb.r,max(rgb.g,rgb.b)));
+    // The black matte already premultiplies the limb. Estimate its coverage
+    // separately, suppressing only compression noise in the sky and ring gaps.
+    float peak=max(rgb.r,max(rgb.g,rgb.b));
+    alpha=min(1.,peak/.5);
+    gl_FragColor=vec4(rgb,alpha)*(opacity*smoothstep(.024,.06,peak));
+    return;
   }else{
     vec2 q=p*1.05;
     if(kind==3) q*=vec2(2.48,1.24);
@@ -92,7 +96,7 @@ void main(){
     alpha=1.-smoothstep(1.-edge,1.+edge,r);
     float sun=dot(vec3(q,z),lightDir);
     float tone=.36+.64*sqrt(max(0.,sun));
-    if(kind==0) tone*=mix(.15,1.,smoothstep(-.055,.055,sun));
+    if(kind==0) alpha*=smoothstep(-.055,.055,sun);
     if(kind==1){
       float land=sin(q.x*7.+sin(q.y*8.))+sin(10.*q.y+3.*q.x)+.5*sin(23.*q.x-17.*q.y);
       tone*=1.-.35*smoothstep(.3,1.2,land);
@@ -161,7 +165,8 @@ export class Telescope {
 
   draw(renderer, sky, bodies, calendar, time) {
     const {camera, aim, stars} = this, model = sky.config.celestial;
-    this.shaded = dot(aim, bodies.sun.direction) >= Math.cos(FIELD / 2 + bodies.sun.angularDiameter / 2);
+    this.shaded = bodies.sun.opacity > 0 &&
+      dot(aim, bodies.sun.direction) >= Math.cos(FIELD / 2 + bodies.sun.angularDiameter / 2);
     const {x: width, y: height} = renderer.getSize(this.size);
     const diameter = Math.min(.88 * width, .88 * height, height - 144);
     this.diameter = Math.max(1, diameter);

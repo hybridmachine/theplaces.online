@@ -154,3 +154,22 @@ test('a solar crossing shades the field and aiming away resumes the same view', 
   assert.ok(!scope.shaded && drawn === 1);
   scope.dispose(); sky.dispose();
 });
+
+test('a reduced-motion morning sun cannot shade the telescope after night falls', () => {
+  const sky = new SkyDome(THREE, SCENES[0].sky), scope = new Telescope(I, opening, sky);
+  const frozen = (120 + 10/24) * CELESTIAL_DAY;
+  const night = calendar(0, realTime(0, 121 * CELESTIAL_DAY));
+  const bodies = skyBodies(night, {worldMs:frozen});
+  scope.aim = bodies.sun.direction;
+  assert.ok(scope.mount.clears(scope.aim));
+  assert.equal(bodies.sun.opacity, 0);
+  scope.shaded = true;
+  scope.loadPhoto = () => {};
+  let drawn = false;
+  scope.draw({
+    getSize:()=>new THREE.Vector2(800,600), getPixelRatio:()=>1, info:{},
+    clear(){assert.fail('invisible sun cleared the night sky');}, render(){drawn=true;},
+  }, sky, bodies, night, frozen);
+  assert.ok(drawn && !scope.shaded);
+  scope.dispose(); sky.dispose();
+});

@@ -22,7 +22,17 @@ export async function checkTelescope(browser, base, directory, check) {
   const open = async (tier, phone, query = '') => {
     const page = await browser.newPage({viewport: phone ? {width:390,height:844} : {width:1280,height:800}, hasTouch:phone});
     page.on('pageerror', e => errors.push(e.message));
-    page.on('console', m => { if (m.type() === 'error' && !m.text().includes('Failed to load resource')) errors.push(m.text()); });
+    const blocked = new Set();
+    if (tier === 'plain' && !query) await page.route('**/lakeside-telescope-v1/*.webp', route => {
+      blocked.add(route.request().url());
+      return route.abort();
+    });
+    page.on('console', m => {
+      if (m.type() !== 'error') return;
+      const url = m.location().url;
+      if (blocked.has(url) && m.text().startsWith('Failed to load resource')) return;
+      errors.push(tier + ' ' + url + ' ' + m.text());
+    });
     await page.addInitScript(() => localStorage.setItem('a-view:place:lakeside-cottage', JSON.stringify({
       version:2, place:'cabin', floor:1, position:[3.5,8.2], yaw:2*Math.PI-1.05, pitch:-.23,
     })));
@@ -36,7 +46,6 @@ export async function checkTelescope(browser, base, directory, check) {
   for (const [tier, phone] of [['full',false],['light',true],['plain',false]]) {
     const page = await open(tier, phone);
     const key = phone ? 'phone' : tier;
-    if (tier === 'plain') await page.route('**/lakeside-telescope-v1/*.webp', r => r.abort());
     const button = page.locator('#scope-button');
     const pose = await page.evaluate(() => JSON.stringify(window.__space.state));
     if (tier === 'full') {
@@ -44,10 +53,16 @@ export async function checkTelescope(browser, base, directory, check) {
       await shot(page, 'room');
     }
     const lazy = await page.evaluate(() => !performance.getEntriesByType('resource').some(e => /telescope/.test(e.name)));
+    await button.evaluate(b => {
+      b.addEventListener('click', () => {
+        window.__space.loadingPrompt = b.textContent === 'Cancel' && !b.hasAttribute('aria-describedby') &&
+          document.querySelector('#eyepiece').hidden;
+      }, {once:true});
+    });
     const start = await page.evaluate(() => performance.now());
     if (phone) await button.tap();
     else { await button.focus(); await page.keyboard.press('Enter'); }
-    await page.waitForFunction(() => window.__space.observing && window.__space.scope.planets);
+    await page.waitForFunction(() => window.__space.observing && !document.querySelector('#eyepiece').hidden);
     const openMs = Math.round(await page.evaluate(() => performance.now()) - start);
     const moved = await page.evaluate(() => window.__space.scope.aim);
     await page.keyboard.down('ArrowUp'); await waitRender(page); await page.keyboard.up('ArrowUp');
@@ -131,10 +146,28 @@ export async function checkTelescope(browser, base, directory, check) {
     await waitRender(page);
     const restored = await page.evaluate(pose => {
       const s = window.__space;
-      return !s.observing && !s.route && JSON.stringify(s.state) === pose && !s.sky.object3d.children.includes(s.scope.stars);
+      return !s.observing && !s.route && JSON.stringify(s.state) === pose && !s.sky.object3d.children.includes(s.scope.stars) &&
+        document.querySelector('#eyepiece').hidden && !document.querySelector('#scope-button').hasAttribute('aria-describedby');
     },pose);
+    // In the same task as a cached open or close the canvas still shows the previous frame.
+    const entering = await button.evaluate(b => {
+      b.click();
+      return window.__space.loadingPrompt && document.querySelector('#eyepiece').hidden && !b.hasAttribute('aria-describedby');
+    });
+    await waitRender(page);
+    const leaving = await button.evaluate(b => {
+      const s = window.__space, mask = document.querySelector('#eyepiece');
+      const active = !mask.hidden && b.getAttribute('aria-describedby') === 'scope-help' &&
+        Math.abs(mask.getBoundingClientRect().width - s.scope.diameter) < 1;
+      b.click();
+      return active && !mask.hidden;
+    });
+    await waitRender(page);
+    const transitions = entering && leaving && await page.locator('#eyepiece').isHidden() &&
+      !await button.getAttribute('aria-describedby');
     check('Telescope loads on demand, aims and returns to the walking pose on ' + tier,
-      lazy && aimed && restored && timing.scopeMs <= 1.1 * timing.yardMs, {lazy,aimed,restored,openMs,...timing});
+      lazy && aimed && restored && transitions && timing.scopeMs <= 1.1 * timing.yardMs,
+      {lazy,aimed,restored,transitions,openMs,...timing});
     if (tier === 'full') {
       // Resume the unmodified app clock for interaction tests.
       await page.locator('#pause-button').click();

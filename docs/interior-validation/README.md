@@ -79,14 +79,16 @@ The suite appends checks 136–147. Run them independently against the temporary
 `INTERIOR_VALIDATION_DIR="$(mktemp -d)" node scripts/check-telescope-browser.mjs`.
 The [focused run](telescope-results.json) passed 12/12 in headless Chrome. The six fixtures pin the displayed time and
 aim with clouds suppressed, then compare a 32 × 32 pixel sample with and without the planet. Live use has normal weather.
-The plain-tier run blocks all four WebPs to exercise the procedural replacements. These are desktop Chrome measurements,
+The plain-tier run blocks all four WebPs to exercise the procedural replacements. Only those aborted requests are
+exempt from the console error check. Each tier also checks that Cancel appears on first load and that the mask and
+accessible hint change with the rendered view on repeat entry and exit. These are desktop Chrome measurements,
 including touch emulation. They give no physical phone or Safari measurements.
 
 | Tier and viewport | Opening including input and load | Eyepiece frame | Yard frame |
 | --- | ---: | ---: | ---: |
-| Full, 1280 × 800 | 91 ms | 0.93 ms | 10.57 ms |
-| Light, 390 × 844 touch | 122 ms | 0.63 ms | 2.91 ms |
-| Plain, 1280 × 800 | 60 ms | 0.88 ms | 3.51 ms |
+| Full, 1280 × 800 | 64 ms | 0.81 ms | 13.60 ms |
+| Light, 390 × 844 touch | 147 ms | 0.54 ms | 3.57 ms |
+| Plain, 1280 × 800 | 55 ms | 0.68 ms | 4.16 ms |
 
 Frame costs use the median of five batches of ten forced frames, with clouds restored and a final GPU readback.
 Ten reentries in the full-tier run kept 70 geometries, 33 textures and 48 programs. The tests cover pause, reduced motion,

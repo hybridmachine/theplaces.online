@@ -156,9 +156,9 @@ were 563 world days for Mars, 221 for Jupiter, 227 for Saturn, 201 for Uranus an
 partial fields and weather. The Venus fixture uses the edge of the eyepiece at dawn.
 
 The [focused report](../../interior-validation/telescope-results.json) passed all 12 browser checks, including
-six pixel comparisons per rendering configuration. The full-tier desktop opening took 91 ms including input.
-The median forced frame took 0.93 ms versus 10.57 ms in the yard. See [measurements and captures](../../interior-validation/README.md#telescope-december-12)
-for the other tiers. Two additional unit tests cover solar shading and star alignment. All 922 Node tests and
+six pixel comparisons per rendering configuration. The full-tier desktop opening took 64 ms including input.
+The median forced frame took 0.81 ms versus 13.60 ms in the yard. See [measurements and captures](../../interior-validation/README.md#telescope-december-12)
+for the other tiers. Unit tests cover solar shading, an invisible frozen Sun at night and star alignment. All 923 Node tests and
 136 syntax checks passed. The deployment scripts passed individual Bash syntax checks and ShellCheck 0.11.0.
 Touch coverage is Chrome emulation. Physical phones, Safari and Firefox have not been measured.
 
@@ -166,3 +166,7 @@ The [broader regression run](../../interior-validation/telescope-regression.json
 original ten telescope checks. The two later browser checks passed in the separate 12-check run.
 The room used 8 furniture meshes, built in 32.9 ms median (35 ms limit) and kept the upper queue at 102.9 ms
 (120 ms limit). No runtime packages, new world events, database changes or server requests for orbital data were added.
+
+After review, the mask and accessible aiming hint follow the rendered frame. A separate idle check in Chrome
+confirmed the controls fade near the tripod and Step back stays clickable at the eyepiece. The updated captures
+show the twilight sky through Venus's unlit side and softer edges on the four photographed planets.

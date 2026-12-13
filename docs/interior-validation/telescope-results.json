@@ -6,9 +6,10 @@
       "lazy": true,
       "aimed": true,
       "restored": true,
-      "openMs": 91,
-      "scopeMs": 0.9299999952316285,
-      "yardMs": 10.57000000476837
+      "transitions": true,
+      "openMs": 64,
+      "scopeMs": 0.8100000023841858,
+      "yardMs": 13.6
     }
   },
   {
@@ -39,9 +40,10 @@
       "lazy": true,
       "aimed": true,
       "restored": true,
-      "openMs": 122,
-      "scopeMs": 0.6300000071525573,
-      "yardMs": 2.9099999904632567
+      "transitions": true,
+      "openMs": 147,
+      "scopeMs": 0.5399999976158142,
+      "yardMs": 3.5700000047683718
     }
   },
   {
@@ -59,9 +61,10 @@
       "lazy": true,
       "aimed": true,
       "restored": true,
-      "openMs": 60,
-      "scopeMs": 0.8799999952316284,
-      "yardMs": 3.509999990463257
+      "transitions": true,
+      "openMs": 55,
+      "scopeMs": 0.6800000071525574,
+      "yardMs": 4.159999990463257
     }
   },
   {
@@ -78,21 +81,21 @@
       "shots": {
         "full": {
           "angle": 4.942528004787429,
-          "changed": 3010,
+          "changed": 2725,
           "clears": true,
           "photo": false,
           "visible": true
         },
         "phone": {
           "angle": 4.942528004787429,
-          "changed": 1178,
+          "changed": 955,
           "clears": true,
           "photo": false,
           "visible": true
         },
         "plain": {
           "angle": 4.942528004787429,
-          "changed": 3010,
+          "changed": 2725,
           "clears": true,
           "photo": false,
           "visible": true
@@ -157,7 +160,7 @@
         },
         "phone": {
           "angle": 0.02115828912622363,
-          "changed": 2388,
+          "changed": 2322,
           "clears": true,
           "photo": true,
           "visible": true
@@ -186,14 +189,14 @@
       "shots": {
         "full": {
           "angle": 0.005669681108179434,
-          "changed": 2974,
+          "changed": 3022,
           "clears": true,
           "photo": true,
           "visible": true
         },
         "phone": {
           "angle": 0.005669681108179434,
-          "changed": 1405,
+          "changed": 1495,
           "clears": true,
           "photo": true,
           "visible": true
@@ -222,14 +225,14 @@
       "shots": {
         "full": {
           "angle": 0.012705033797523975,
-          "changed": 2015,
+          "changed": 2022,
           "clears": true,
           "photo": true,
           "visible": true
         },
         "phone": {
           "angle": 0.012705033797523975,
-          "changed": 581,
+          "changed": 573,
           "clears": true,
           "photo": true,
           "visible": true
@@ -258,14 +261,14 @@
       "shots": {
         "full": {
           "angle": 0.011467726757372523,
-          "changed": 1430,
+          "changed": 1400,
           "clears": true,
           "photo": true,
           "visible": true
         },
         "phone": {
           "angle": 0.011467726757372523,
-          "changed": 431,
+          "changed": 387,
           "clears": true,
           "photo": true,
           "visible": true

@@ -148,7 +148,11 @@ dialog.notes-panel{
 .observing :is(.edge-shade,#walk-help-button,.scene-caption h1,.eyebrow,.conditions){display:none}
 .observing #welcome,.observing #toast:not(.show){visibility:hidden}
 .observing .scene-footer{flex-direction:row;align-items:center;justify-content:space-between;bottom:0;padding:0 3vw 10px;gap:8px}
-.observing .tools{margin:0;align-self:center}
+.observing .tools{margin:0;align-self:center;transition:opacity 1.5s}
+/* Keep the exit and aiming hint available while the other controls fade. */
+.observing .scene-footer.quiet{opacity:1}
+.observing .scene-footer.quiet .tools{opacity:0}
+.observing .scene-footer.quiet #scope-button{pointer-events:auto}
 .observing .topbar{padding:12px 3vw}
 .observing .live-status{top:23px;left:50%;transform:translateX(-50%);white-space:nowrap}
 #scope-help{font-size:13px;color:#dbd1b9}

@@ -59,6 +59,7 @@ matchMedia('(pointer:coarse)').addEventListener('change', () => {
   if (painter.shown) refreshWalkingHelp();
 });
 const scopeButton = $('#scope-button'), eyepiece = $('#eyepiece');
+let focusAfterEscape = false;
 function syncScope() {
   const active = !!painter.observing, pending = !!painter.openingScope;
   const visible = active || pending || !!painter.canObserve;
@@ -69,6 +70,8 @@ function syncScope() {
     scopeButton.classList.toggle('loading', pending);
     scopeButton.textContent = active ? 'Step back' : pending ? 'Cancel' : 'Look through telescope';
     $('#scope-help').hidden = !active;
+    if (active) scopeButton.setAttribute('aria-describedby', 'scope-help');
+    else scopeButton.removeAttribute('aria-describedby');
     eyepiece.hidden = !active;
     document.body.classList.toggle('observing', active);
     if (restoreFocus) helpButton.focus({preventScroll:true});
@@ -81,22 +84,36 @@ function syncScope() {
     const hint = painter.scope.shaded ? 'Sun in view. Lens shaded. Aim away.' : 'Drag or use arrows to aim';
     setText('#scope-help',hint);
   }
+  if (focusAfterEscape) {
+    focusAfterEscape = false;
+    if (visible) scopeButton.focus({preventScroll:true});
+  }
 }
-scopeButton.onclick = async () => {
+scopeButton.onclick = () => {
   setWalkingHelp(false); gesture = null;
   $('#toast').classList.remove('show');
   if (painter.observing || painter.openingScope) painter.stepBack();
-  else await painter.observe();
-  syncScope();
+  else painter.observe();
+  // Only the loading prompt can change before the canvas is redrawn.
+  // Both the mask and its description follow the next rendered frame.
+  if (painter.openingScope) syncScope();
 };
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !isDialogOpen() && (painter.observing || painter.openingScope)) {
-    gesture = null; painter.stepBack(); syncScope(); scopeButton.focus({preventScroll:true});
+    gesture = null; painter.stepBack(); focusAfterEscape = true;
   }
   if (event.key === 'Escape' && !walkingInstructions.hidden) setWalkingHelp(false);
 });
 function isDialogOpen(){return [...document.querySelectorAll('dialog')].some(d=>d.open);}
-function wake(){document.querySelectorAll('.chrome').forEach(e=>e.classList.remove('quiet'));clearTimeout(quietTimer);quietTimer=setTimeout(()=>{if(scopeButton.hidden&&walkingInstructions.hidden&&!isDialogOpen()&&!study&&!pausedAt&&connection==='live'&&!document.querySelector('.chrome :focus-visible'))document.querySelectorAll('.chrome').forEach(e=>e.classList.add('quiet'));},12_000);}
+function wake(){
+  document.querySelectorAll('.chrome').forEach(e=>e.classList.remove('quiet'));
+  clearTimeout(quietTimer);
+  quietTimer=setTimeout(()=>{
+    if(!painter.openingScope && walkingInstructions.hidden && !isDialogOpen() && !study &&
+       !pausedAt && connection==='live' && !document.querySelector('.chrome :focus-visible'))
+      document.querySelectorAll('.chrome').forEach(e=>e.classList.add('quiet'));
+  },12_000);
+}
 addEventListener('pointermove',wake,{passive:true});addEventListener('pointerdown',wake,{passive:true});addEventListener('keydown',wake);addEventListener('focusin',wake);
 function openPanel(id){setWalkingHelp(false);painter.stopTapWalk?.();$(id).showModal();wake();}
 $('#about-button').onclick=()=>openPanel('#about-dialog');
