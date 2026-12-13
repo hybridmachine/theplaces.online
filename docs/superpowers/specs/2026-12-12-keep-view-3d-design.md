@@ -54,6 +54,10 @@ No persistent drawing buffer, second scene render, additional frame loop, ordina
 
 Compare a stable rendered frame to the preview and the preview to the decoded download for the yard, a cabin window and the eyepiece. Include a bright daytime sky to reveal mask leaks and a planet near the rim to catch a crop error. Confirm that a visitor can keep a view, type a note, save it and resume from the same place by keyboard and touch. Verify the original painting independently. Record the measurements and any device gaps in **As built** after implementation.
 
+## Review follow-up
+
+If capture becomes unavailable while the camera has focus, move focus to Step back at the eyepiece or Follow while walking. Keep the toolbar on one row just above 480 px. A retry during shading should explain that capture is temporarily unavailable. The eyepiece compositor must leave the original canvas scale and clip intact.
+
 ## As built
 
 The camera now works in the yard, cabin, telescope and painting. The dialog binds each request to the renderer and view kind. If either changes before capture, the visitor must explicitly retry. The 3D path copies the finished canvas once, drawing the CSS edge shading or the eyepiece in capture coordinates. No persistent drawing buffer, runtime dependency, network upload or database change was added.
@@ -63,3 +67,5 @@ The camera now works in the yard, cabin, telescope and painting. The dialog bind
 All 925 Node tests, 137 syntax checks, per-file Bash parsing and ShellCheck 0.12.0 passed. The HTTP catch-up test required loopback access. Browser coverage used headless Chrome on macOS with emulated touch. Physical phones, native mobile save dialogs, Firefox and Safari remain unverified.
 
 The [wider run and timing repeats](../../keep-view-validation/README.md#wider-regression-and-timing-repeats) recorded 142 of 147 checks passing with no page errors. The study and sky-room medians missed their budgets by 0.3 ms and 0.2 ms, and three comparisons between furnishing levels exceeded frame-time limits at one or more poses. All affected measurements met the original limits in isolation. The study and sky room took 34.2 ms and 32.3 ms in the repeat, compared with 34.4 ms and 32.6 ms on the original branch.
+
+The [PR #50 follow-up](../../keep-view-validation/README.md#pr-50-follow-up) passed 53 of 53 3D checks. The camera uses its compact icon up to 600 px. Disabling the focused camera preserves keyboard navigation, shaded retries explain temporary unavailability, and drawing the eyepiece restores the canvas state.

@@ -21,6 +21,10 @@ For the telescope, the test compares a browser screenshot of the masked field wi
 
 The checks also cover keyboard and touch input, Escape and focus, a late planet texture, rotation, solar shading during capture, doorway fade, private study, pause, reduced motion and WebGL loss before or after the copy. The four toolbar states were checked at 320 × 568, 390 × 844, 568 × 320, 844 × 390 and 1280 × 800.
 
+### PR #50 follow-up
+
+The [review run](review-results.json) passed all 53 checks with no page errors. The four toolbar states also held one row at 481 × 800 with the compact camera button. The new checks verify that focus moves from the camera to Follow during a door fade and to Step back during solar shading, that retrying during shading explains why capture is unavailable, and that the high-DPI lens leaves the canvas transform and clipping region intact.
+
 ### Wider regression and timing repeats
 
 The [full space suite](space-regression.json) passed **142 of 147** checks on an Apple M1 with no page errors. All five misses involved timing. Its draw-call assertions passed. The table preserves the original results alongside isolated measurements taken after the suite finished.

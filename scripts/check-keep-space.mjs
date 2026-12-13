@@ -5,7 +5,7 @@ import {cases as sightings} from './check-telescope-browser.mjs';
 
 const room = {place:'cabin',floor:0,position:[4.2,3],yaw:Math.PI,pitch:0};
 const tripod = {place:'cabin',floor:1,position:[3.5,8.2],yaw:2*Math.PI-1.05,pitch:-.23};
-const sizes = [[320,568],[390,844],[568,320],[844,390],[1280,800]];
+const sizes = [[320,568],[390,844],[481,800],[568,320],[844,390],[1280,800]];
 
 async function frame(page) {
   const last=await page.evaluate(()=>window.__space.lastStep);
@@ -64,7 +64,10 @@ export async function checkKeepSpace({browser,base,directory,check,errors,sharp,
       const draw=CanvasRenderingContext2D.prototype.drawImage;
       window.copies=0;
       CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
-        if(source.id==='space')window.copies++;
+        if(source.id==='space'){
+          window.copies++;
+          window.captureContext=this;
+        }
         return draw.call(this,source,...args);
       };
     },pose);
@@ -89,6 +92,8 @@ export async function checkKeepSpace({browser,base,directory,check,errors,sharp,
       await page.setViewportSize({width,height});
       await frame(page);
       const issue=await page.evaluate(()=>{
+        if(innerWidth<=600 && document.querySelector('#keep-button .tool-label').getClientRects().length)
+          return 'camera label crowds the compact toolbar';
         const buttons=[...document.querySelectorAll('.tools button,#scope-button')].filter(e=>e.getClientRects().length);
         const rows=new Set();
         for(const b of buttons){
@@ -196,8 +201,10 @@ export async function checkKeepSpace({browser,base,directory,check,errors,sharp,
   await toolbar(cabin,'Cabin');
   check('Living room includes the live window',await cabin.evaluate(()=>window.__space.live.includes('living')));
   await capture(cabin,'living-window','Cabin');
-  await cabin.locator('#arrival-button').click();
+  // Trigger the fade without transferring focus away from the camera.
+  await cabin.locator('#arrival-button').evaluate(button=>button.click());
   await cabin.waitForFunction(()=>window.__space.passage.busy && document.querySelector('#keep-button').disabled);
+  check('Doorway fade moves camera focus to Follow',await cabin.evaluate(()=>document.activeElement.id==='follow-button'));
   await cabin.waitForFunction(()=>window.__space.state.place==='yard' && !document.querySelector('#keep-button').disabled);
   check('Return fade blocks capture until arrival',await cabin.evaluate(()=>!window.__space.passage.busy));
   await cabin.close();
@@ -253,23 +260,43 @@ export async function checkKeepSpace({browser,base,directory,check,errors,sharp,
   await late.locator('#keep-button').tap();await ready(late);
   const original=await preview(late),meta=await caption(late);
   const size=await sharp(dataBytes(original)).metadata();
+  check('High-DPI lens restores canvas scale and clip',await late.evaluate(()=>{
+    const ctx=window.captureContext,corner=ctx.getImageData(0,0,1,1);
+    ctx.clearRect(0,0,1,1);
+    const cleared=ctx.getImageData(0,0,1,1).data[3]===0;
+    ctx.putImageData(corner,0,0);
+    return ctx.getTransform().isIdentity && cleared;
+  }));
   release();
   await late.waitForFunction(()=>window.__space.scope.discs.find(d=>d.name==='Saturn').material.uniforms.hasPhoto.value);
   await late.setViewportSize({width:844,height:390});await frame(late);
   check('Late Saturn portrait and rotation retain the capped high-DPI preview',
     size.width===624 && size.height===1350 && original===await preview(late) && meta===await caption(late));
   await close(late);
-  // Put the sun on the axis for one frame between requesting and copying.
+  // First shade the lens with the camera focused, then interrupt a capture.
   await late.evaluate(()=>{
     const t=window.__space.scope;
     const draw=t.draw.bind(t);
-    t.draw=(renderer,sky,bodies,...rest)=>draw(renderer,sky,{...bodies,sun:{...bodies.sun,opacity:1,direction:t.aim}},...rest);
+    const shaded=(renderer,sky,bodies,...rest)=>draw(renderer,sky,{...bodies,sun:{...bodies.sun,opacity:1,direction:t.aim}},...rest);
+    window.shadeLens=()=>{t.draw=shaded;};
     window.restoreLens=()=>{t.draw=draw;};
+    window.shadeLens();
+  });
+  await frame(late);
+  check('Solar shading moves camera focus to Step back',await late.evaluate(()=>document.activeElement.id==='scope-button'));
+  await late.evaluate(()=>window.restoreLens());await frame(late);
+  await late.evaluate(()=>{
     document.querySelector('#keep-button').click();
+    window.shadeLens();
   });
   await late.waitForSelector('#keep-retry-capture:visible');
   check('Shade interrupts the request and disables capture',await late.locator('#keep-button').isDisabled() &&
     await late.locator('#keep-download').isDisabled() && await late.locator('#keep-details').isHidden());
+  await late.locator('#keep-retry-capture').click();
+  await late.waitForSelector('#keep-retry-capture:visible');
+  check('Retry while shaded explains temporary unavailability',
+    (await late.locator('#keep-status').textContent()).includes('cannot be kept right now') &&
+    await late.locator('#keep-download').isDisabled());
   await late.evaluate(()=>window.restoreLens());await frame(late);
   await late.locator('#keep-retry-capture').click();await ready(late);
   check('Explicit retry recovers the same eyepiece', (await caption(late)).includes('Telescope'));

@@ -48,8 +48,11 @@ export function captureFrame(painter, result, modes={}) {
   if (kind==='painting') staticPainting = drawPainting(ctx,painter,result);
   else {
     if (!result?.calendar || painter.renderer.getContext().isContextLost()) throw new Error('No complete 3D frame');
-    if (kind==='telescope') drawEyepiece(ctx,gpu,painter.scope.diameter);
-    else ctx.drawImage(gpu,0,0,pixels.width,pixels.height);
+    if (kind==='telescope') {
+      ctx.save();
+      try { drawEyepiece(ctx,gpu,painter.scope.diameter); }
+      finally { ctx.restore(); }
+    } else ctx.drawImage(gpu,0,0,pixels.width,pixels.height);
   }
   if (kind!=='telescope') edgeShade(ctx);
   const metadata = captureMetadata(painter.captureScene,result?.calendar,{...modes,kind,staticPainting,reducedMotion:!painter.motion});

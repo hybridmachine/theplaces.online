@@ -93,9 +93,16 @@ function syncScope() {
     if (visible) scopeButton.focus({preventScroll:true});
   }
 }
+function setKeepDisabled(disabled) {
+  if (keepView.button.disabled === disabled) return;
+  if (disabled && document.activeElement === keepView.button) {
+    (scopeButton.hidden ? $('#follow-button') : scopeButton).focus({preventScroll:true});
+  }
+  keepView.button.disabled = disabled;
+}
 scopeButton.onclick = () => {
   setWalkingHelp(false); gesture = null;
-  keepView.button.disabled = true; // Wait for the canvas and mask to change together.
+  setKeepDisabled(true); // Wait for the canvas and mask to change together.
   $('#toast').classList.remove('show');
   if (painter.observing || painter.openingScope) painter.stepBack();
   else painter.observe();
@@ -210,8 +217,7 @@ function frame(timestamp){
       validUntil:Math.min(shown.validUntil,shown.nextCommitAt??Infinity)});
   }
   const kind=painter.captureKind;
-  const unavailable=kind===null || (kind!=='painting' && !rendered);
-  if(keepView.button.disabled!==unavailable)keepView.button.disabled=unavailable;
+  setKeepDisabled(kind===null || (kind!=='painting' && !rendered));
   if(keepView.pending)keepView.rendered(painter,rendered,{study,paused:pausedAt!==null,disconnected:client.isExpired(),reconnecting:connection!=='live'});
   if(timestamp-lastLabels>4000){lastLabels=timestamp;updateLabels();}
 }

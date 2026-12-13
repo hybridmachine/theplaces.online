@@ -51,8 +51,11 @@ export class KeepView {
     if (!this.pending || !this.dialog.open) return;
     const request=this.pending;
     this.pending=false;
-    if(request.painter!==painter || request.kind!==painter.captureKind || request.kind===null) {
-      this.status.textContent='The view changed before it could be kept. Try again when the view you want is visible.';
+    const kind=painter.captureKind;
+    if(request.painter!==painter || request.kind!==kind || kind===null) {
+      this.status.textContent=kind===null
+        ? 'This view cannot be kept right now. Try again when it is visible.'
+        : 'The view changed before it could be kept. Try again when the view you want is visible.';
       this.retryCapture.hidden=false;
       return;
     }

@@ -74,6 +74,8 @@
   .tools #follow-button .tool-label{display:inline;font-size:12px}
   .tools #follow-button{margin-right:auto}
   .tools #keep-button{margin-right:0}
+  /* Leave room for Back to view and the telescope exit. */
+  #world.walkable ~ .scene-footer #keep-button .tool-label{display:none}
   .tools:has(#keep-button:not([hidden])) #follow-button .tool-label{display:none}
 }
 
@@ -82,9 +84,7 @@
   .tools:has(#arrival-button:not([hidden])) :is(#arrival-button,#follow-button){padding-inline:6px}
 }
 
-/* In the yard and cabin the Return button shares the row with the camera. */
 @media(max-width:480px){
-  #world.walkable ~ .scene-footer #keep-button .tool-label{display:none}
   .observing .tools:has(#arrival-button:not([hidden])){margin-inline:0}
 }
 @media(max-width:360px){
