@@ -80,7 +80,16 @@
 @media(max-width:400px){
   .tools:has(#arrival-button:not([hidden])){width:auto;margin-inline:-12px;gap:4px}
   .tools:has(#arrival-button:not([hidden])) :is(#arrival-button,#follow-button){padding-inline:6px}
-  .tools:has(#arrival-button:not([hidden])) #follow-button .icon{display:none}
+}
+
+/* In the yard and cabin the Return button shares the row with the camera. */
+@media(max-width:480px){
+  #world.walkable ~ .scene-footer #keep-button .tool-label{display:none}
+  .observing .tools:has(#arrival-button:not([hidden])){margin-inline:0}
+}
+@media(max-width:360px){
+  #world.walkable ~ .scene-footer #arrival-button .phone-return-label{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+  #world.walkable ~ .scene-footer #arrival-button .icon{display:inline-flex}
 }
 
 /* The full-width chrome leaves uncovered parts of the painting available to tap. */

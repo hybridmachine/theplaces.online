@@ -49,7 +49,7 @@
         <span class="phone-return-label">Back to view</span>
       </button>
       <button class="tool" id="follow-button" aria-label="Follow this place" aria-pressed="false" data-tip="Follow this place"><span class="icon" data-icon="bookmark"></span><span class="tool-label">Follow</span></button>
-      <button class="tool" id="keep-button" aria-label="Keep this view" data-tip="Keep this view"><span class="icon" data-icon="camera"></span><span class="tool-label">Keep this view</span></button>
+      <button class="tool" id="keep-button" aria-label="Keep this view" aria-haspopup="dialog" aria-controls="keep-dialog" data-tip="Keep this view" disabled><span class="icon" data-icon="camera"></span><span class="tool-label">Keep this view</span></button>
       <span class="tool-divider"></span>
       <button class="tool icon-only" id="sound-button" aria-label="Turn on sound" aria-pressed="false" data-tip="Sound off"><span class="icon" data-icon="sound"></span></button>
       <button class="tool icon-only" id="pause-button" aria-label="Pause this view" aria-pressed="false" data-tip="Pause this view"><span class="icon" data-icon="pause"></span></button>
@@ -71,7 +71,7 @@
       <p>Your view is held here. The world carries on.</p>
       <label for="keep-note">A note to remember it by <span>(optional)</span></label>
       <textarea id="keep-note" rows="3" maxlength="160" placeholder="What caught your eye?" aria-describedby="keep-count keep-note-help"></textarea>
-      <div class="keep-note-info"><span id="keep-note-help">Your note appears beneath the painting.</span><span id="keep-count">0 / 160</span></div>
+      <div class="keep-note-info"><span id="keep-note-help">Your note appears beneath the image.</span><span id="keep-count">0 / 160</span></div>
     </div>
     <p id="keep-status" role="status" aria-live="polite"></p>
     <div class="keep-actions">

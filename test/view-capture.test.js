@@ -1,9 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {captureMetadata,wrapCaption,NOTE_LIMIT,MAX_CAPTURE_EDGE} from '../public/view-capture.js';
+import {captureMetadata,captureSize,wrapCaption,NOTE_LIMIT,MAX_CAPTURE_EDGE} from '../public/view-capture.js';
 import {SCENES,calendar,viewConditions} from '../shared/world.js';
 
 const scene=SCENES[0],epoch=1_800_000_000_000;
+test('3D view labels qualify the displayed time without replacing its provenance',()=>{
+  const c=calendar(epoch,epoch);
+  for (const [kind,label] of [['yard','Yard'],['cabin','Cabin'],['telescope','Telescope']]) {
+    assert.equal(captureMetadata(scene,c,{kind}).modeLabel,label+' / Live view');
+    const held=captureMetadata(scene,c,{kind,reconnecting:true,reducedMotion:true});
+    assert.equal(held.modeLabel,label+' / Last displayed view / Reconnecting / Reduced motion');
+    assert.ok(Object.isFrozen(held));
+  }
+  const night=captureMetadata(scene,viewConditions(epoch,epoch,'night').calendar,
+    {kind:'telescope',study:'night',paused:true,disconnected:true});
+  assert.equal(night.modeLabel,'Telescope / Private light study: Night / Paused view / Connection lost');
+  assert.equal(night.dateLabel,'Study time: Year 1 / Day 136 / 00:30');
+});
+test('capture sizes preserve orientation and never enlarge the backing buffer',()=>{
+  assert.deepEqual(captureSize(390,844),{width:390,height:844});
+  assert.deepEqual(captureSize(3840,2160),{width:2560,height:1440});
+  assert.deepEqual(captureSize(2160,3840),{width:1440,height:2560});
+  assert.throws(()=>captureSize(0,800));
+});
 test('capture date uses the rendered calendar and the same one-based day as field notes',()=>{
   const c=calendar(epoch,epoch),metadata=captureMetadata(scene,c,{capturedAt:123});
   assert.equal(metadata.dateLabel,'Year 1 / Day 136 / 15:30');

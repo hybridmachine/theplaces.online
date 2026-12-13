@@ -29,7 +29,11 @@ let painter=new URLSearchParams(location.search).get('space')==='0'?new Painting
 const audio=new Ambience();
 const client=new WorldClient({onSnapshot:accept});
 const fieldNotes=new FieldNotes({forgetPlace:storage=>painter.forgetPlace?painter.forgetPlace():forgetStoredPlace(storage)});
-const keepView=new KeepView({onDownload:url=>toast('Download started.',url)});
+const keepView=new KeepView({
+  getPainter:()=>painter,
+  onOpen:()=>{setWalkingHelp(false);gesture=null;painter.clearMotion?.();},
+  onDownload:url=>toast('Download started.',url)
+});
 let snapshot=null,pausedSnapshot=null,pausedAt=null,study=null,lastRender=0,lastLabels=0,connection='connecting',toastTimer,quietTimer;
 let followed=false;try{followed=localStorage.getItem('a-view:follow:lakeside-cottage')==='true';}catch{}
 const now=()=>pausedAt??client.now();
@@ -91,6 +95,7 @@ function syncScope() {
 }
 scopeButton.onclick = () => {
   setWalkingHelp(false); gesture = null;
+  keepView.button.disabled = true; // Wait for the canvas and mask to change together.
   $('#toast').classList.remove('show');
   if (painter.observing || painter.openingScope) painter.stepBack();
   else painter.observe();
@@ -121,6 +126,10 @@ $('#notes-button').onclick=()=>{openPanel('#notes-dialog');fieldNotes.open();};
 document.querySelectorAll('dialog').forEach(dialog=>{
   dialog.querySelector('.close-panel').onclick=()=>dialog.close();dialog.addEventListener('close',wake);
   dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
+});
+// A live sun crossing may have shaded the lens while the visitor wrote a note.
+keepView.dialog.addEventListener('close',()=>{
+  if(keepView.button.disabled && painter.observing)scopeButton.focus({preventScroll:true});
 });
 function updateFollow(){
   $('#follow-button').setAttribute('aria-pressed',String(followed));$('#follow-button').setAttribute('aria-label',followed?'Unfollow this place':'Follow this place');$('#follow-button').dataset.tip=followed?'Following this place':'Follow this place';
@@ -200,6 +209,9 @@ function frame(timestamp){
       birdActive:painter.birdActive,cottageActive:painter.cottageActive&&painter.motion,
       validUntil:Math.min(shown.validUntil,shown.nextCommitAt??Infinity)});
   }
+  const kind=painter.captureKind;
+  const unavailable=kind===null || (kind!=='painting' && !rendered);
+  if(keepView.button.disabled!==unavailable)keepView.button.disabled=unavailable;
   if(keepView.pending)keepView.rendered(painter,rendered,{study,paused:pausedAt!==null,disconnected:client.isExpired(),reconnecting:connection!=='live'});
   if(timestamp-lastLabels>4000){lastLabels=timestamp;updateLabels();}
 }
@@ -261,13 +273,11 @@ async function refreshWalkingHelp(announce = false) {
     $('#toast').textContent = text;
   }
 }
-// Keep this view composites the 2D painting, so the 3D view does not offer it yet.
 function showSpace(on){
   $('#space').hidden = !on;
   $('#arrival-button').hidden = !on || !painter.awayFromArrival;
   helpButton.hidden = $('#walk-help').hidden = !on;
   setWalkingHelp(false);
-  $('#keep-button').hidden = on;
   $('#world').classList.toggle('walkable', on);
   fieldNotes.inYard = on;
   fieldNotes.render();

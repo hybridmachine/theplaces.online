@@ -11,6 +11,8 @@ import {BirdRenderer} from './bird-renderer.js';
 import {sampleCoincidence} from '/shared/coincidences.js';
 
 export class Painting {
+  get captureKind() { return 'painting'; }
+  get captureScene() { return this.scene; }
   constructor(canvas, lifeCanvas, { scene = SCENES[0], fallback = document.querySelector('#fallback') } = {}) {
     this.canvas=canvas;this.lifeCanvas=lifeCanvas;this.ctx=lifeCanvas.getContext('2d');this.pan=.38;
     this.scene=scene;this.fallback=fallback;this.ready=false;this.generation=0;this.disposed=false;

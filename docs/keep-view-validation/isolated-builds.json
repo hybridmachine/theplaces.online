@@ -1,0 +1,171 @@
+{
+  "baseline": "a8d0e55",
+  "method": "Three alternating full-tier fresh visits per version, 1440 x 810, day study. Load at the front door as in check 71 and record the queued sets used by checks 90 and 116. Intercept changed public files for baseline. No captures during timing.",
+  "runs": [
+    {
+      "version": "feature",
+      "rooms": {
+        "kitchen": 22.9,
+        "dining": 18.8,
+        "study": 34.2,
+        "passage": 3.4,
+        "master": 12.5,
+        "bath-ground": 8.2,
+        "laundry": 6.5,
+        "pantry": 13.7,
+        "landing": 8.1,
+        "nook": 20,
+        "bedroom-2": 8.6,
+        "bedroom-3": 8.3,
+        "sky-room": 31.2,
+        "bath-upper": 6.4,
+        "linen": 13.3,
+        "box-room": 6.2
+      }
+    },
+    {
+      "version": "baseline",
+      "rooms": {
+        "kitchen": 22.5,
+        "dining": 18.5,
+        "study": 34.4,
+        "passage": 3.2,
+        "master": 12.5,
+        "bath-ground": 8.2,
+        "laundry": 6.1,
+        "pantry": 14.3,
+        "landing": 8.1,
+        "nook": 19.8,
+        "bedroom-2": 8.6,
+        "bedroom-3": 8.4,
+        "sky-room": 32.6,
+        "bath-upper": 6.5,
+        "linen": 13.1,
+        "box-room": 5.7
+      }
+    },
+    {
+      "version": "baseline",
+      "rooms": {
+        "kitchen": 24.4,
+        "dining": 18.6,
+        "study": 33.7,
+        "passage": 3.3,
+        "master": 11.9,
+        "bath-ground": 8.2,
+        "laundry": 6.7,
+        "pantry": 13.9,
+        "landing": 8.1,
+        "nook": 19.9,
+        "bedroom-2": 8.7,
+        "bedroom-3": 7.7,
+        "sky-room": 32.8,
+        "bath-upper": 6.5,
+        "linen": 12.9,
+        "box-room": 5.9
+      }
+    },
+    {
+      "version": "feature",
+      "rooms": {
+        "kitchen": 22.8,
+        "dining": 18.4,
+        "study": 33.9,
+        "passage": 3.3,
+        "master": 12.2,
+        "bath-ground": 8.1,
+        "laundry": 6.5,
+        "pantry": 13.6,
+        "landing": 8,
+        "nook": 19.6,
+        "bedroom-2": 8.6,
+        "bedroom-3": 8.2,
+        "sky-room": 32.3,
+        "bath-upper": 6.8,
+        "linen": 12.5,
+        "box-room": 6.1
+      }
+    },
+    {
+      "version": "feature",
+      "rooms": {
+        "kitchen": 22.6,
+        "dining": 18.5,
+        "study": 34.3,
+        "passage": 3.7,
+        "master": 11.9,
+        "bath-ground": 7.9,
+        "laundry": 6.4,
+        "pantry": 13.2,
+        "landing": 8,
+        "nook": 19.8,
+        "bedroom-2": 8.6,
+        "bedroom-3": 8.1,
+        "sky-room": 32.4,
+        "bath-upper": 6.6,
+        "linen": 12.8,
+        "box-room": 5.2
+      }
+    },
+    {
+      "version": "baseline",
+      "rooms": {
+        "kitchen": 22.5,
+        "dining": 18.6,
+        "study": 34.4,
+        "passage": 3.3,
+        "master": 12.7,
+        "bath-ground": 8.1,
+        "laundry": 6.4,
+        "pantry": 13.5,
+        "landing": 8.3,
+        "nook": 19.7,
+        "bedroom-2": 8.6,
+        "bedroom-3": 8,
+        "sky-room": 32.4,
+        "bath-upper": 6.6,
+        "linen": 14,
+        "box-room": 6.1
+      }
+    }
+  ],
+  "errors": [],
+  "medians": {
+    "baseline": {
+      "kitchen": 22.5,
+      "dining": 18.6,
+      "study": 34.4,
+      "passage": 3.3,
+      "master": 12.5,
+      "bath-ground": 8.2,
+      "laundry": 6.4,
+      "pantry": 13.9,
+      "landing": 8.1,
+      "nook": 19.8,
+      "bedroom-2": 8.6,
+      "bedroom-3": 8,
+      "sky-room": 32.6,
+      "bath-upper": 6.5,
+      "linen": 13.1,
+      "box-room": 5.9
+    },
+    "feature": {
+      "kitchen": 22.8,
+      "dining": 18.5,
+      "study": 34.2,
+      "passage": 3.4,
+      "master": 12.2,
+      "bath-ground": 8.1,
+      "laundry": 6.5,
+      "pantry": 13.6,
+      "landing": 8,
+      "nook": 19.8,
+      "bedroom-2": 8.6,
+      "bedroom-3": 8.2,
+      "sky-room": 32.3,
+      "bath-upper": 6.6,
+      "linen": 12.8,
+      "box-room": 6.1
+    }
+  }
+}

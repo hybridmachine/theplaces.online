@@ -1,14 +1,14 @@
 import {captureFrame,drawPostcard,pngBlob,NOTE_LIMIT} from './view-capture.js';
 
 export class KeepView {
-  constructor({root=document,onDownload=()=>{}}={}) {
+  constructor({root=document,getPainter,onOpen=()=>{},onDownload=()=>{}}) {
     const $=id=>root.querySelector(`#keep-${id}`);
     this.dialog=$('dialog');this.button=$('button');this.preview=$('preview');
     this.details=$('details');this.status=$('status');this.note=$('note');this.count=$('count');
     this.download=$('download');this.openImage=$('open-image');this.lastImage=$('last-image');
     this.retryCapture=$('retry-capture');this.retryExport=$('retry-export');
     this.session=0;this.version=0;this.pending=false;this.capture=null;this.prepared=null;this.lastURL=null;
-    this.onDownload=onDownload;
+    this.getPainter=getPainter;this.onOpen=onOpen;this.onDownload=onDownload;
     this.fitViewport=()=>{
       const view=globalThis.visualViewport;
       this.dialog.style.setProperty('--keep-height',`${view?.height ?? innerHeight}px`);
@@ -35,18 +35,27 @@ export class KeepView {
   }
   open() {
     if (this.dialog.open) return;
+    this.onOpen();
     this.session++;this.note.value='';this.count.textContent=`0 / ${NOTE_LIMIT}`;
     this.fitViewport();this.dialog.showModal();this.requestCapture();
   }
   requestCapture() {
-    this.pending=true;this.details.hidden=true;this.retryCapture.hidden=true;this.retryExport.hidden=true;
+    const painter=this.getPainter();
+    this.pending={painter,kind:painter.captureKind};
+    this.details.hidden=true;this.retryCapture.hidden=true;this.retryExport.hidden=true;
     this.clearPrepared();this.status.textContent='Preparing this view…';
   }
   // app.js calls this once at the end of the next complete render. All later
   // edits and retries operate on the private pixels, even while the world moves.
   rendered(painter,result,modes) {
     if (!this.pending || !this.dialog.open) return;
+    const request=this.pending;
     this.pending=false;
+    if(request.painter!==painter || request.kind!==painter.captureKind || request.kind===null) {
+      this.status.textContent='The view changed before it could be kept. Try again when the view you want is visible.';
+      this.retryCapture.hidden=false;
+      return;
+    }
     try {
       this.capture=captureFrame(painter,result,modes);
       const {pixels,metadata:m}=this.capture;
