@@ -190,6 +190,10 @@ docs/interior-validation/*.jpg
 !docs/interior-validation/furnish-fallback-box-room.jpg
 !docs/interior-validation/furnish-fallback-linen.jpg
 
+# Wall pictures, saved cabin views
+!docs/interior-validation/picture-nook.jpg
+!docs/interior-validation/picture-fuji.jpg
+
 # Telescope review, selected desktop and touch fixtures
 !docs/interior-validation/telescope-room.jpg
 !docs/interior-validation/telescope-full-Venus.jpg

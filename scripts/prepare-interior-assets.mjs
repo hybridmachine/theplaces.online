@@ -6,6 +6,9 @@ import {createHash} from 'node:crypto';
 import {existsSync} from 'node:fs';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {INTERIOR_ART, interiorArtFiles} from '../shared/lakeside-interior-art.js';
+import {PICTURES, FRAME_WIDTH, PICTURE_SIZE} from '../shared/lakeside-pictures.js';
+import {LAKESIDE_INTERIOR} from '../shared/lakeside-interior.js';
+import {KINDS} from '../shared/furniture.js';
 import {SEEDS} from './interior-painter/painter.js';
 
 const {chromium} = createRequire(import.meta.url)('playwright');
@@ -24,6 +27,28 @@ if (only && (!only.length || only.some(s => !known.has(s)))) {
 }
 const hasPlate = slot => existsSync(new URL(`${slot}.png`, plates));
 const wanted = all.filter(f => (only ? only.includes(f.slot) : true));
+
+// Fit the entire reproduction inside the physical frame. The UV rectangle can have a
+// different aspect ratio, so convert the fitted dimensions to pixels on each axis separately.
+async function pictureInputs() {
+  const dir = at('artwork/lakeside-interior-v1/pictures/');
+  const {sources} = JSON.parse(await readFile(new URL('sources.json', dir), 'utf8'));
+  const cells = [], used = new Set();
+  for (const piece of LAKESIDE_INTERIOR.furniture.filter(e => e.kind === 'picture' || e.kind === 'picture-large')) {
+    const {left, top, w, h, object} = PICTURES[piece.id];
+    if (used.has(object) || left < 8 || top < 8 || left + w > PICTURE_SIZE - 8 || top + h > PICTURE_SIZE - 8 ||
+        cells.some(c => left < c.left + c.w + 16 && left + w + 16 > c.left && top < c.top + c.h + 16 && top + h + 16 > c.top))
+      throw new Error('Invalid picture cell for ' + piece.id);
+    used.add(object);
+    const data = await readFile(new URL(object + '.jpg', dir));
+    const hash = createHash('sha256').update(data).digest('hex');
+    if (sources[object]?.sha256 !== hash) throw new Error('Unverified picture ' + object);
+    const width = piece.along[1] - piece.along[0] - 2 * FRAME_WIDTH, height = KINDS[piece.kind].height - 2 * FRAME_WIDTH;
+    cells.push({left, top, w, h, width, height, object, hash, data: data.toString('base64')});
+  }
+  if (cells.length !== Object.keys(PICTURES).length || used.size !== Object.keys(sources).length) throw new Error('Unassigned picture');
+  return cells;
+}
 
 const served = path => path.startsWith('scripts/interior-painter/') || path.startsWith('shared/');
 const types = {js: 'text/javascript', png: 'image/png', html: 'text/html'};
@@ -69,9 +94,27 @@ try {
     }
     const stormB64 = stormBytes ? stormBytes.toString('base64') : null;
     try {
-      const bytes = Buffer.from(await page.evaluate(async ({slot, width, height, plate: b64, storm: stormData, quality}) => {
+      const quality = INTERIOR_ART.surfaces[want.slot].quality ?? INTERIOR_ART.quality;
+      const pictures = want.slot === 'wall-art' ? await pictureInputs() : null;
+      const bytes = Buffer.from(await page.evaluate(async ({slot, width, height, plate: b64, storm: stormData, pictures, quality}) => {
         let canvas;
-        if (b64) {
+        if (pictures) {
+          canvas = document.createElement('canvas');
+          canvas.width = width; canvas.height = height;
+          const g = canvas.getContext('2d');
+          g.fillStyle = '#f4ecd9'; g.fillRect(0, 0, width, height);
+          g.imageSmoothingQuality = 'high';
+          for (const c of pictures) {
+            const image = new Image();
+            image.src = 'data:image/jpeg;base64,' + c.data;
+            await image.decode();
+            const scale = Math.min((c.width - .064) / image.width, (c.height - .064) / image.height);
+            const w = image.width * scale * c.w / c.width, h = image.height * scale * c.h / c.height;
+            const x = c.left + (c.w - w) / 2, y = c.top + (c.h - h) / 2;
+            g.fillStyle = '#bcae94'; g.fillRect(x - 1, y - 1, w + 2, h + 2);
+            g.drawImage(image, x, y, w, h);
+          }
+        } else if (b64) {
           const image = new Image(); image.src = `data:image/png;base64,${b64}`; await image.decode();
           if (image.naturalWidth < width || image.naturalHeight < height) {
             throw new Error(`plate is ${image.naturalWidth}×${image.naturalHeight}, need at least ${width}×${height}`);
@@ -87,14 +130,15 @@ try {
         }
         if (canvas.width !== width || canvas.height !== height) throw new Error(`exported ${canvas.width}×${canvas.height}, want ${width}×${height}`);
         return [...await window.encode(canvas, 'image/webp', quality)];
-      }, {...want, plate: plate ? (await readFile(new URL(`${want.slot}.png`, plates))).toString('base64') : null, storm: stormB64, quality: INTERIOR_ART.quality}));
+      }, {...want, pictures, plate: plate ? (await readFile(new URL(`${want.slot}.png`, plates))).toString('base64') : null, storm: stormB64, quality}));
       if (bytes.subarray(8, 12).toString('latin1') !== 'WEBP') throw new Error('the browser did not encode WebP');
       await writeFile(new URL(want.file, out), bytes);
-      const source = plate ? 'plate' : stormBytes ? 'procedural+plate' : 'procedural';
+      const source = pictures ? 'collection' : plate ? 'plate' : stormBytes ? 'procedural+plate' : 'procedural';
       entries.set(want.slot, {
         ...want,
-        seed: plate ? null : SEEDS[want.slot] ?? 0,
+        seed: pictures || plate ? null : SEEDS[want.slot] ?? 0,
         source,
+        ...(pictures ? {quality, inputs: Object.fromEntries(pictures.map(c => [c.object, c.hash]))} : {}),
         ...(stormBytes ? {plate: stormPlateRel, plateSha256: createHash('sha256').update(stormBytes).digest('hex')} : {}),
         bytes: bytes.length,
         sha256: createHash('sha256').update(bytes).digest('hex'),
@@ -125,7 +169,8 @@ try {
     for (const [k, t] of tiles.entries()) {
       const image = await load(t);
       const x = pad + (k % cols) * (box + pad), y = pad + Math.floor(k / cols) * (box + label + pad);
-      for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) g.drawImage(image, x + i * cell, y + j * cell, cell, cell);
+      if (t.slot === 'wall-art') g.drawImage(image, x, y, box, box);
+      else for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) g.drawImage(image, x + i * cell, y + j * cell, cell, cell);
       g.fillStyle = '#222';
       g.fillText(`${t.slot} (${t.width}×${t.height}, ${t.source}, ${(t.bytes / 1024).toFixed(0)} KB)`, x, y + box + 16);
     }

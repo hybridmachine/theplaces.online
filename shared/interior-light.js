@@ -61,16 +61,19 @@ export function createLightField(interior, openings) {
   // Whether the line from `p` to `q` (both with their heights) passes under the head of every opening it goes through: where it
   // crosses either face of an opening's wall within the opening's span, it is no higher than the door head. (`clear` is plan only,
   // and would let light over the lintel onto the ceiling beyond.)
-  const heads = [0, 1].map(f => I.openings.filter(op => op.floor === f));
+  // Thousands of picture and furniture vertices see the same two faces of each lintel.
+  // Cache the planes once. A segment below the head at both ends cannot hit a lintel.
+  const heads = [0, 1].map(f => I.openings.filter(op => op.floor === f).flatMap(op => {
+    const i = op.line === 'a' ? 0 : 1;
+    return [op.at - I.wall / 2, op.at + I.wall / 2].map(x => ({i, j: 1 - i, x, lo: op.span[0], hi: op.span[1]}));
+  }));
   const under = (floor, p, q) => {
     const top = floor * I.floorRise + I.doorHead + 1e-6;
-    for (const op of heads[floor]) {
-      const i = op.line === 'a' ? 0 : 1, j = 1 - i;
-      for (const x of [op.at - I.wall / 2, op.at + I.wall / 2]) {
-        if ((p[i] - x) * (q[i] - x) >= 0) continue;
-        const t = (x - p[i]) / (q[i] - p[i]), c = p[j] + t * (q[j] - p[j]);
-        if (c > op.span[0] && c < op.span[1] && p[2] + t * (q[2] - p[2]) > top) return false;
-      }
+    if (p[2] <= top && q[2] <= top) return true;
+    for (const {i, j, x, lo, hi} of heads[floor]) {
+      if ((p[i] - x) * (q[i] - x) >= 0) continue;
+      const t = (x - p[i]) / (q[i] - p[i]), c = p[j] + t * (q[j] - p[j]);
+      if (c > lo && c < hi && p[2] + t * (q[2] - p[2]) > top) return false;
     }
     return true;
   };

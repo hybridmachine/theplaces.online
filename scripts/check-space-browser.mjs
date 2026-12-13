@@ -1,3 +1,4 @@
+import {checkPictures} from './check-pictures-browser.mjs';
 import {checkTelescope} from './check-telescope-browser.mjs';
 import {createRequire} from 'node:module';
 import {mkdir,mkdtemp,rm,writeFile} from 'node:fs/promises';
@@ -2290,6 +2291,7 @@ try{
     {interior0:{...memOffState,quiet:memOffQuiet},default:{...memDefState,quiet:memDefQuiet}});
   }
   await checkTelescope(browser,base,interiorDirectory,check);
+  await checkPictures(browser,base,interiorDirectory,check);
   if(errors.length)console.log(`Page errors: ${errors.join(' | ')}`);
 }finally{await browser.close();stopNoon();await writeFile(`${directory}/space-browser-results.json`,JSON.stringify({results,errors},null,2)+'\n');
   if(interiorFrom!==null)await writeFile(`${interiorDirectory}/browser-results.json`,JSON.stringify({results:results.slice(interiorFrom),errors},null,2)+'\n');}

@@ -87,6 +87,7 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   const hasReal = !!interiorArt?.surfaces;
   const mapOf = (slot, fallback = 'hills') => interiorArt?.surfaces?.[slot] ?? art?.surfaces?.[fallback] ?? null;
   const withMap = (slot, fallback = 'hills') => { const m = mapOf(slot, fallback); return m ? {map: m} : {}; };
+  let pictureTex = interiorArt?.surfaces?.['wall-art'] ?? null;
   let atlasTex = interiorArt?.surfaces?.['explorer-atlas'] ?? null;
   const atlasMap = () => atlasTex ? {map: atlasTex} : {};
   const linear = rgb => new THREE.Color().setRGB(...rgb, THREE.LinearSRGBColorSpace);
@@ -108,8 +109,9 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     const wicker = new THREE.MeshLambertMaterial({...withMap('wicker'), vertexColors: true, color: linear(boardsK)});
     const hearthstone = new THREE.MeshLambertMaterial({...withMap('hearthstone', 'stone'), vertexColors: true, color: linear(stoneK)});
     const clearGlass = new THREE.MeshLambertMaterial({...CLEAR_GLASS.lambert, color: linear(boardsK)});
+    const wallArt = new THREE.MeshLambertMaterial({map: pictureTex, vertexColors: true, color: linear(boardsK)});
     const explorerAtlas = new THREE.MeshLambertMaterial({...atlasMap(), vertexColors: true, color: linear(boardsK)});
-    return {plaster, ...wallpapers, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone, clearGlass, explorerAtlas,
+    return {plaster, ...wallpapers, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone, clearGlass, wallArt, explorerAtlas,
       surface: wood, plastered: plaster, leafed: cloth};
   };
   let light = null, made;
@@ -132,8 +134,9 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     const wicker = light.material({...withMap('wicker')});
     const hearthstone = light.material({...withMap('hearthstone', 'stone')});
     const clearGlass = light.material(hasReal ? CLEAR_GLASS.real : CLEAR_GLASS.legacy);
+    const wallArt = light.material({map: pictureTex});
     const explorerAtlas = light.material({...atlasMap(), ...(hasReal ? {sheen: .04, gloss: 10} : {})});
-    made = {plaster, ...wallpapers, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone, clearGlass, explorerAtlas,
+    made = {plaster, ...wallpapers, floorboards, wood, woodLeaf, casement, cloth, rug, porcelain, metal, wicker, hearthstone, clearGlass, wallArt, explorerAtlas,
       surface: wood, plastered: plaster, leafed: cloth};
   } catch (error) {
     console.warn("The cabin's light could not be set up; its rooms stay evenly lit.", error);
@@ -665,6 +668,13 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
       fireplace.fallBack(flat); fittings.fallBack(flat); for (const s of sets) s.fallBack(flat);
       light.dispose(); light = null;
       scene.add(new THREE.HemisphereLight(SKY, GROUND, LIGHT));
+    },
+    setWallArt(tex) {
+      if (disposed || !tex || pictureTex === tex) return;
+      pictureTex = tex;
+      const material = (flatMaterials ?? made).wallArt;
+      material.map = tex;
+      material.needsUpdate = true;
     },
     // Binds the lazily loaded `explorer-atlas` texture onto the sky room's atlas material (lit and fallback).
     setExplorerAtlas(tex) {

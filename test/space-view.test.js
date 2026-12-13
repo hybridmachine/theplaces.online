@@ -10,7 +10,7 @@ import {cottageFixture, createCottageState} from '../shared/cottage.js';
 import {pathLightLevel} from '../shared/path-lights.js';
 import {viewConditions} from '../shared/world.js';
 import {WorldStore} from '../src/store.js';
-import {sceneText} from '../public/scene-description.js';
+import {sceneText, SceneDescriber} from '../public/scene-description.js';
 import {stepIndoors} from '../shared/walker.js';
 import {bareInterior, obstaclesOf, withoutRooms} from '../shared/furniture.js';
 import {canStep, floorArea} from '../shared/interior.js';
@@ -1106,4 +1106,58 @@ test('started indoors in bath-upper, box-room or linen builds all eight floor-1 
   assert.equal(entered.view.furnished, false, 'bath-upper reports furnished false before floor 1 is built');
   assert.doesNotMatch(sceneText(snap, 0, {room: entered.view.room, furnished: entered.view.furnished}).description, /bathtub lies/);
   entered.view.inside.dispose();
+});
+
+test('wall art binds after fallback, announces only built pieces and disposes once', async t => {
+  const {view, THREE} = await rig();
+  const texture = new THREE.Texture();
+  let calls = 0, disposed = 0;
+  texture.addEventListener('dispose', () => disposed++);
+  view.loadInteriorSurfaceFn = async (_, renderer, slot) => {
+    calls++;
+    assert.equal(slot, 'wall-art');
+    return texture;
+  };
+  const request = view.loadWallArt();
+  assert.equal(view.loadWallArt(), request);
+  assert.deepEqual(view.pictureTitles, []);
+  view.inside.fallBack();
+  await request;
+  assert.equal(calls, 1);
+  assert.equal(view.inside.scene.getObjectByName('furniture-pictures').material.map, texture);
+  assert.deepEqual(view.pictureTitles, ['Lake George', 'Autumn Oaks', 'Camp Fire']);
+  Object.defineProperty(view, 'skippedPieces', {value:['picture-2']});
+  const snapshot = {world:{epoch:0,nest:{stage:'built'}}};
+  const options = {room:view.room, furnished:true, pictureTitles:view.pictureTitles};
+  const descriptions = [];
+  const scene = new SceneDescriber({describe: d => descriptions.push(d), announce: () => {}});
+  scene.update(snapshot, 0, {...options, pictureTitles:[]});
+  assert.equal(scene.rendered(snapshot, 0, options), true);
+  assert.equal(scene.rendered(snapshot, 0, options), false);
+  assert.doesNotMatch(descriptions[0], /Lake George/);
+  const text = descriptions[1];
+  assert.match(text, /Lake George/);
+  assert.doesNotMatch(text, /Autumn Oaks/);
+  assert.doesNotMatch(sceneText(snapshot, 0, {...options, furnished:false}).description, /Lake George/);
+  view.state = {place:'cabin', floor:1, position:[3.5,4]};
+  assert.deepEqual(view.pictureTitles, []);
+  view.inside.buildRest(1);
+  assert.equal(view.pictureTitles.length, 2);
+  const prev = globalThis.removeEventListener;
+  globalThis.removeEventListener = () => {};
+  t.after(() => { if (prev === undefined) delete globalThis.removeEventListener; else globalThis.removeEventListener = prev; });
+  view.releaseScene(null);
+  assert.equal(disposed, 1);
+});
+
+test('a late picture texture is released if its cabin was discarded', async () => {
+  const {view} = await rig();
+  let disposed = 0;
+  view.loadInteriorSurfaceFn = async () => ({dispose() { disposed++; }});
+  const pending = view.loadWallArt();
+  view.inside.dispose();
+  view.inside = null;
+  await pending;
+  assert.equal(disposed, 1);
+  assert.deepEqual(view.pictureTitles, []);
 });

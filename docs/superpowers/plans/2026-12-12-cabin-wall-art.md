@@ -1,0 +1,27 @@
+# Cabin wall art implementation plan
+
+**Implemented · 12 December 2026** · [Design and hanging schedule](../specs/2026-12-12-cabin-wall-art-design.md) · [Selection sheet](../specs/2026-12-12-cabin-wall-art.jpg)
+
+## 1. Prove the source and size budget
+
+- [x] Turn the 22 linked records into a source manifest under `artwork/lakeside-interior-v1/`. Fetch each object by its numeric Met ID from `https://collectionapi.metmuseum.org/public/collection/v1/objects/{id}`. Confirm the accession, public-domain flag, image availability and exact reproduction against the selection. Credit both collaborators on each lunar photograph. Use the two separate Atkins object IDs.
+- [x] Save local inputs for repeatable offline export. Record artist, title, date, medium, accession, object URL, image URL, museum credit, CC0 policy link, retrieval date, checksum and any border crop. Link from `ARTWORK.md`. Preserve the original aspect ratios, colors, seals and paper edges.
+- [x] Try the spec's 2048² layout with all 22 images before building the renderer. Extend `scripts/prepare-interior-assets.mjs` using the existing dev-only Playwright pipeline. Bypass tile normalization and seam blending. Produce a labeled proof and inspect the darkest oil, both blues, the moon's rim and the Japanese lettering at target size.
+- [x] Add the independent lazy slot in `shared/lakeside-interior-art.js`, with rectangular cell data shared by exporter and renderer. Support `--only wall-art`. Fail on missing inputs, bad hashes, duplicate assignments, overlaps or out-of-bounds cells. Record input hashes, output size, SHA-256 and cache tag. Re-export twice and compare. Tune encoding or packing if the complete bundle exceeds 2,500,000 bytes. Leave unrelated assets unchanged.
+
+## 2. Fit and light a representative group
+
+- [x] Test the wide Kensett, the dining pair and the stair cyanotypes. Compare doorway views with close inspection. Confirm the proposed main picture scale, paper contrast against wallpaper and the tread-relative heights in the completed arrangements.
+- [x] Add `picture-large` to `shared/furniture.js`. Reuse the `picture` recipe and resolve each artwork by stable ID. Keep the existing 11 piece IDs. Apply the final 22 spans and heights in `shared/lakeside-interior.js`. Do not change the walker, stair, collision rectangles or queue order.
+- [x] In `public/space/interior/furniture.js`, separate the frame geometry from the picture face explicitly. Replace the current split-panel slicing for pictures only. Fit the art inside the mat, use local UVs with the correct vertical orientation, and retain per-vertex light weights. Assert one picture surface per affected set at most, no new surface elsewhere, and no change to mirrors or sky-room art.
+- [x] Extend `public/space/interior/index.js` and `space-view.js` using `loadInteriorSurface`. Deduplicate pending requests, bind to already built and later rooms, dispose late results and release the texture exactly once. Keep the loaded map through `fallBack()` even if it arrives after the material swap. Test failure independently of both the core textures and explorer atlas.
+- [x] Gate any new `public/scene-description.js` text on actual room and artwork availability, including skipped pieces. Preserve normal viewing and local PNG export without introducing remote resources or new controls.
+
+## 3. Check the complete cottage
+
+- [x] Extend `test/interior-art.test.js`, `test/interior-furniture.test.js` and `test/space-view.test.js`, including scene descriptions. Rerun the existing blueprint and furniture checks. Cover one-to-one assignments, both frame heights, clear spans, ceiling and window clearance, unchanged walking routes, unique atlas cells, intact light data, missing images, disposal and deterministic builds. Register every new JS or MJS file in `package.json` under `scripts.check`.
+- [x] Run `npm run check` and `npm test` with a throwaway `A_VIEW_DB`. Append browser checks to `scripts/check-space-browser.mjs` without renumbering. Use temporary output directories, port 4190 and a separate temporary database per the [browser workflow](../../../.agents/skills/browser-validation/SKILL.md).
+- [x] Compare six before and after views. Capture all 22 pictures from 19 desktop viewpoints by day and lamplight. Check the living room and nook at phone width. Walk the stairs both ways to check handrail overlap and floor culling. Confirm the two cyanotypes stay visible at their own treads. Move them along the wall if needed.
+- [x] Check full, light and plain tiers, bare and disabled interiors, direct upstairs start, delayed or corrupt artwork, shader fallback, the unchanged sky room and **Keep this view**. Confirm zero museum requests and no picture download on yard arrival or in 2D.
+- [x] Compare measured mesh counts, calls and paired day/night timings with the current build. Preserve first build ≤80 ms over bare, queued ground floor <180 ms, upper floor ≤120 ms and speed poses ≤1.1× yard. Check paired slice delta ≤+0.05, ABBA non-visible delta ≤+0.01 with zero added calls and visible delta ≤+0.02. Investigate any exceeded limits before adjusting the design.
+- [x] Retain representative captures and matching results only. Update `ARTWORK.md`, `README.md`, `CLAUDE.md`, `DESIGN.md` and validation notes where affected. Append **As built** to the spec with actual counts, placements, bytes, timings and limitations. Run per-file `bash -n` and both npm checks. ShellCheck is unavailable locally.
