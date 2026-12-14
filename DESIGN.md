@@ -189,3 +189,5 @@ With the shared world and lasting change confirmed, next select the painterly re
 ### Old Oak walking preview
 
 A small shell in the existing oak conceals a second local coordinate frame. The stair follows the walking line around a semicircle. The folding door preserves lateral offset and pitch and rotates the visitor’s heading by 151° at the fade midpoint. Indoor surface identity distinguishes places at the same horizontal position. This is visitor-local geometry with no server actions. See the [design and measurements](docs/superpowers/specs/2026-12-13-old-oak-treehouse-design.md).
+
+The lower circuits meet at the Entrance Hall and Great Fork. The Workshop approach runs south of stair A. A visitor can follow a loop in either direction or step into the Water Porch, Reading Nook or Old Gallery. The Nest Hide window maps local steps to the actual south branch.

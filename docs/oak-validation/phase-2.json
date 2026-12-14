@@ -1,0 +1,350 @@
+{
+  "results": [
+    {
+      "name": "Culled Old Oak adds no yard draw calls",
+      "pass": true,
+      "detail": {
+        "before": {
+          "ms": 0.21666666865348816,
+          "calls": 33
+        },
+        "after": {
+          "ms": 0.22499999403953552,
+          "calls": 33
+        }
+      }
+    },
+    {
+      "name": "A lit Great Fork frames the live yard",
+      "pass": true,
+      "detail": {
+        "meshes": 13,
+        "afterEntry": 29,
+        "bytes": 402821,
+        "buildMs": 27.09999990463257,
+        "live": [
+          "oak-lake"
+        ],
+        "lit": true,
+        "kind": "treehouse"
+      }
+    },
+    {
+      "name": "lookout at 07",
+      "pass": true,
+      "detail": {
+        "room": "07",
+        "live": [
+          "oak-lookout"
+        ],
+        "bird": false,
+        "twig": false,
+        "nest": 36,
+        "description": "Inside the Old Oak, in the Cottage Lookout. A window faces the cottage. "
+      }
+    },
+    {
+      "name": "porch at 11",
+      "pass": true,
+      "detail": {
+        "room": "11",
+        "live": [
+          "oak-water"
+        ],
+        "bird": false,
+        "twig": false,
+        "nest": 36,
+        "description": "Inside the Old Oak, in the Water Porch. The south window looks over the lake. "
+      }
+    },
+    {
+      "name": "nest-empty at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": false,
+        "twig": false,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "Yard presenter at the nest, empty",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": false,
+        "twig": false,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-perched at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": false,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "Yard presenter at the nest, perched",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": false,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-delivery at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "Yard presenter at the nest, delivery",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-shift--0.9 at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-shift--0.5 at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-shift-0.5 at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-shift-0.9 at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "Forward key from garden to table and back",
+      "pass": true,
+      "detail": [
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "landing",
+        "01",
+        "01",
+        "02",
+        "02",
+        "02",
+        "02",
+        "02",
+        "01",
+        "landing",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "yard"
+      ]
+    },
+    {
+      "name": "Restore the Entrance Hall on desktop",
+      "pass": true,
+      "detail": {
+        "place": "treehouse",
+        "position": [
+          -3,
+          -8.5
+        ],
+        "yaw": 0,
+        "pitch": 0.08,
+        "surface": "01"
+      }
+    },
+    {
+      "name": "Phone taps from garden to table and back",
+      "pass": true,
+      "detail": [
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "landing",
+        "01",
+        "01",
+        "02",
+        "02",
+        "02",
+        "02",
+        "02",
+        "01",
+        "landing",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "yard"
+      ]
+    },
+    {
+      "name": "Restore the Entrance Hall on phone",
+      "pass": true,
+      "detail": {
+        "place": "treehouse",
+        "position": [
+          -3,
+          -8.5
+        ],
+        "yaw": 0,
+        "pitch": 0.08,
+        "surface": "01"
+      }
+    },
+    {
+      "name": "A failed deferred build returns to the landing",
+      "pass": true,
+      "detail": {
+        "state": {
+          "place": "yard",
+          "surface": "landing",
+          "position": [
+            3.13283687090533,
+            6.966427574133097
+          ],
+          "yaw": 5.777039824101231,
+          "pitch": 0.08
+        },
+        "failed": true,
+        "kind": "oakStair"
+      }
+    },
+    {
+      "name": "Old Oak fallback interior=0",
+      "pass": true,
+      "detail": {
+        "tree": false,
+        "failed": false,
+        "kind": "yard",
+        "live": []
+      }
+    },
+    {
+      "name": "Old Oak fallback oakFail=exterior",
+      "pass": true,
+      "detail": {
+        "tree": false,
+        "failed": false,
+        "kind": "yard",
+        "live": []
+      }
+    },
+    {
+      "name": "Old Oak fallback oakFail=rooms",
+      "pass": true,
+      "detail": {
+        "tree": true,
+        "failed": true,
+        "kind": "oakStair",
+        "live": []
+      }
+    },
+    {
+      "name": "Old Oak fallback oakFail=windows",
+      "pass": true,
+      "detail": {
+        "tree": true,
+        "failed": false,
+        "kind": "treehouse",
+        "live": []
+      }
+    },
+    {
+      "name": "No Old Oak page errors",
+      "pass": true,
+      "detail": []
+    }
+  ]
+}

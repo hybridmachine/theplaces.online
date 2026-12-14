@@ -16,8 +16,8 @@ import {liveOpenings, viewOpenings} from '../../shared/window-views.js';
 import {createWindowViews, createOakWindows} from './window-views.js';
 import {createViewBudget} from './view-budget.js';
 import {doorWanted} from '../../shared/threshold.js';
-import {oakGlideClear, OAK_BASE} from '../../shared/treehouse.js';
-import {stepOak as stepRooms, oakEye as roomEye} from '../../shared/oak-rooms.js';
+import {oakGlideClear, oakLanding, OAK_BASE, OAK_OUT} from '../../shared/treehouse.js';
+import {oakNames, stepOak as stepRooms, oakEye as roomEye} from '../../shared/oak-rooms.js';
 import {stepOak, oakEye, WALK, eyePosition, glide, glideClear, indoorEye, stepIndoors, stepWalker} from '../../shared/walker.js';
 import {SCENES, viewConditions} from '../../shared/world.js';
 import {SKY_CAMERA} from '../../shared/celestial-projection.js';
@@ -251,14 +251,24 @@ export class SpaceView {
       const start = performance.now();
       this.pickOak = pickOak;
       this.oakInside = buildOakRooms(THREE, {art:this.art, interiorArt:{surfaces:{wood}}, bare:this.oakBare});
-      this.oakWindows = createOakWindows(THREE, {space:this.space, inside:this.oakInside, yardScene:this.scene,
+      this.oakWindows = createOakWindows(THREE, {space:this.space, dressing:this.dressing, inside:this.oakInside, yardScene:this.scene,
         yard:this.yard, life:this.life, sky:this.sky});
       this.oakBuildMs = performance.now() - start;
-    }).catch(error => {
-      this.oakFailed = true;
-      this.oakInside?.dispose(); this.oakInside = null;
-      console.warn('The Old Oak door stays shut.', error);
-    });
+      this.oakFirstMeshes = this.oakInside.scene.children.filter(o => o.isMesh).length;
+    }).catch(error => this.dropOak(error));
+  }
+  dropOak(error) {
+    this.oakFailed = true;
+    this.oakWindows?.dispose(); this.oakWindows = null;
+    this.oakInside?.dispose(); this.oakInside = null;
+    this.stopTapWalk();
+    if (this.state.place === 'treehouse') {
+      this.keys.release();
+      this.state = {place:'yard', surface:'landing', position:oakLanding(.62),
+        yaw:Math.atan2(...OAK_OUT), pitch:this.state.pitch};
+      this.yard.setOakDoor(0);
+    }
+    console.warn('The Old Oak door stays shut.', error);
   }
   drawOak(calendar, sky) {
     this.oakInside.setSky(sky);
@@ -538,9 +548,11 @@ export class SpaceView {
   // The name of the room the visitor is in, or null in the yard (or without the interior).
   get oakDescription() {
     if (this.state.place === 'treehouse') {
-      const name = this.state.surface === '01' ? 'Entrance Hall' : 'Great Fork';
+      const name = oakNames[this.state.surface];
       return 'Inside the Old Oak, in the ' + name + '. ' +
-        (this.live.includes('oak-lake') ? 'The south window looks over the lake. ' : '');
+        (this.live.includes('oak-lake') || this.live.includes('oak-water') ? 'The south window looks over the lake. ' :
+          this.live.includes('oak-lookout') ? 'A window faces the cottage. ' :
+          this.live.includes('oak-nest') ? 'A low window looks onto the nesting branch. ' : '');
     }
     if (this.state.surface === 'landing') return 'On the Old Oak landing. ';
     if (this.state.surface === 'stair') return 'On the curved stair of the Old Oak. ';
@@ -757,6 +769,10 @@ export class SpaceView {
     const motionSeconds = this.motion ? realSeconds : this.frozenMotion;
     this.lastMotion = motionSeconds;
     const indoors = this.state.place === 'cabin' && !!this.inside;
+    if (this.state.place === 'treehouse') {
+      try { this.oakInside.update(this.state); }
+      catch (error) { this.dropOak(error); }
+    }
     const tree = this.state.place === 'treehouse';
     const eye = tree ? roomEye(this.state, this.space.eyeHeight) : indoors ? indoorEye(this.interior, this.state, this.space.eyeHeight)
       : this.treehouse ? oakEye(this.space, this.state) : eyePosition(this.space, this.state);
