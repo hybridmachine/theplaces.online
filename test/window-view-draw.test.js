@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
-import {createWindowViews} from '../public/space/window-views.js';
+import {createOakWindows, createWindowViews} from '../public/space/window-views.js';
 import {toThree} from '../public/space/geometry.js';
 import {verticalFov} from '../public/space/space-view.js';
 import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.js';
@@ -133,4 +133,61 @@ test('a view\'s screen rectangle holds only the part of its pane in front of the
   // Wholly off screen (behind the visitor): an empty rectangle that holds no pixel.
   const [behind] = views.prepare(visitor([4.2, 3, 1.6], 0), ['living'], () => 1);
   assert.deepEqual(behind.rect, [0, 0, 0, 0]);
+});
+
+test('the Great Fork draws the same yard without hiding the cottage or losing prior host visibility', t => {
+  const warnings = t.mock.method(console, 'warn', () => {});
+  for (const fail of [false, true]) for (const initiallyVisible of [false, true]) {
+    const rig = recorder(), {yard, renderer, yardScene} = rig, inside = {scene: new THREE.Scene()};
+    let visible = initiallyVisible;
+    yard.setTreehouseShown = value => { const previous = visible; visible = value; return previous; };
+    renderer.getContext = () => ({getContextAttributes: () => ({stencil: true})});
+    renderer.setRenderTarget = () => {};
+    renderer.clearDepth = () => {};
+    const windows = createOakWindows(THREE, {...rig, inside, space: S});
+    const draw = renderer.render, main = visitor([3.6, -4.5, 5.68], Math.PI);
+    const pane = inside.scene.getObjectByName('pane-oak-lake');
+    const passes = [];
+    renderer.render = (scene, camera) => {
+      passes.push({scene, visible, marker: pane.material.stencilWrite});
+      draw(scene, camera);
+      if (fail && scene === yardScene) throw new Error('yard draw failed');
+    };
+    const ids = windows.render(renderer, main, {surface: '02'}, 2);
+    assert.deepEqual(ids, fail ? [] : ['oak-lake']);
+    assert.equal(visible, initiallyVisible);
+    assert.deepEqual(yard.calls, []);
+    assert.deepEqual(passes[0], {scene: inside.scene, visible: initiallyVisible, marker: true});
+    assert.deepEqual(passes[1], {scene: yardScene, visible: false, marker: true});
+    if (fail) {
+      assert.deepEqual(passes[2], {scene: inside.scene, visible: initiallyVisible, marker: false});
+      assert.deepEqual(windows.render(renderer, main, {surface: '02'}, 2), []);
+      assert.equal(passes.length, 4);
+    }
+    assert.deepEqual(windows.render(renderer, main, {surface: '02'}, 0), []);
+    assert.equal(pane.material.stencilWrite, false);
+    assert.equal(pane.material.transparent, false);
+    windows.dispose();
+    assert.equal(inside.scene.children.length, 0);
+  }
+  assert.equal(warnings.mock.callCount(), 2);
+});
+
+test('a missing stencil leaves the oak glass opaque without affecting the next cabin view', t => {
+  const warnings = t.mock.method(console, 'warn', () => {});
+  const rig = recorder(), {renderer} = rig, inside = {scene: new THREE.Scene()};
+  renderer.getContext = () => ({getContextAttributes: () => ({stencil: false})});
+  renderer.setRenderTarget = () => {};
+  const windows = createOakWindows(THREE, {...rig, inside, space: S});
+  for (let i = 0; i < 2; i++) {
+    assert.deepEqual(windows.render(renderer, visitor([3.6, -4.5, 5.68], Math.PI), {surface: '02'}, 2), []);
+    assert.equal(inside.scene.getObjectByName('pane-oak-lake').material.stencilWrite, false);
+  }
+  assert.equal(warnings.mock.callCount(), 1);
+  assert.deepEqual(rig.yard.calls, []);
+  windows.dispose();
+  const cabin = make(rig);
+  cabin.prepare(visitor([4.2, 3, 1.6], Math.PI), ['living'], () => 1);
+  cabin.draw(renderer);
+  assert.deepEqual(rig.yard.calls, [false, true]);
 });

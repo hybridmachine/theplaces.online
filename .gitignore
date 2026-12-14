@@ -204,3 +204,16 @@ docs/interior-validation/*.jpg
 !docs/interior-validation/telescope-full-Neptune.jpg
 !docs/interior-validation/telescope-phone-Saturn.jpg
 !docs/interior-validation/telescope-landscape.jpg
+
+# Old Oak walk review
+docs/oak-validation/*.jpg
+!docs/oak-validation/arrival.jpg
+!docs/oak-validation/arrival-dusk.jpg
+!docs/oak-validation/garden.jpg
+!docs/oak-validation/garden-dusk.jpg
+!docs/oak-validation/approach.jpg
+!docs/oak-validation/landing.jpg
+!docs/oak-validation/rise.jpg
+!docs/oak-validation/table.jpg
+!docs/oak-validation/returning.jpg
+!docs/oak-validation/lake.jpg

@@ -219,3 +219,5 @@ were excluded because the specific source images lacked sufficiently clear publi
 ## The Old Oak storyboard
 
 The [treehouse storyboard](docs/storyboards/old-oak-treehouse.pptx) uses the existing yard captures [at arrival](docs/space-validation/review/arrival-day-full.jpg) and [at dusk](docs/space-validation/review/arrival-dusk-full.jpg) on slides 2 and 20. OpenAI’s ImageGen tool in Codex (`image_gen.imagegen`) produced the two architectural cutaways and six first-person concept paintings. The exterior also draws on the [garden view](docs/space-validation/review/garden-behind-day-full.jpg). The PowerPoint file embeds these eight illustrations as JPEGs at quality 90. They appear only in the design deck.
+
+The playable oak uses procedural geometry, existing yard bark and panels, and the cabin’s repeating wood surface loaded on approach. If unavailable, the yard’s painted hills texture supplies the board grain. For walking clearance the preview hides intersecting leaf cards and one decorative twig, restoring the original mesh on removal. The authored limbs and nest remain fixed.

@@ -165,7 +165,7 @@ $('#return-live').onclick=()=>{study=null;document.querySelectorAll('[data-light
 
 const setText=(selector,text)=>{if($(selector).textContent!==text)$(selector).textContent=text;};
 const scene=new SceneDescriber({describe:text=>setText('#scene-description',text),announce:text=>setText('#scene-announcement',text)});
-const sceneOptions=()=>({scope:painter.observing?(painter.scope.shaded?'shaded':'open'):null,study,paused:pausedAt!==null,disconnected:client.isExpired(),staticCottage:!painter.cottageActive,reducedMotion:!painter.motion,birdUnavailable:!painter.birdRenderer.valid,coincidenceActive:painter.coincidenceActive,room:painter.room??null,lit:painter.lit??null,furnished:!!painter.furnished,pictureTitles:painter.pictureTitles??[],skippedPieces:painter.skippedPieces??[]});
+const sceneOptions=()=>({oak:painter.oakDescription,scope:painter.observing?(painter.scope.shaded?'shaded':'open'):null,study,paused:pausedAt!==null,disconnected:client.isExpired(),staticCottage:!painter.cottageActive,reducedMotion:!painter.motion,birdUnavailable:!painter.birdRenderer.valid,coincidenceActive:painter.coincidenceActive,room:painter.room??null,lit:painter.lit??null,furnished:!!painter.furnished,pictureTitles:painter.pictureTitles??[],skippedPieces:painter.skippedPieces??[]});
 function accept(data){
   // WorldClient has checked ordering and anchored the shared clock before this callback.
   snapshot=data;connection='live';
@@ -199,7 +199,7 @@ function frame(timestamp){
     const displayedNow=now(),shown=pausedSnapshot??snapshot,result=painter.render(shown,displayedNow,study);
     rendered=result;
     syncScope();
-    if (painter.shown && (painter.state.place !== helpPlace || painter.insideFailed !== helpInsideFailed || painter.canObserve !== helpScope)) {
+    if (painter.shown && (painter.state.place !== helpPlace || painter.insideFailed !== helpInsideFailed || painter.oakFailed !== helpOakFailed || painter.canObserve !== helpScope)) {
       refreshWalkingHelp();
       wake();
     }
@@ -247,7 +247,8 @@ world.addEventListener('pointerup', event => {
   gesture = null;
   if (tapped && !painter.observing && !painter.openingScope && event.pointerType !== 'mouse' && painter.shown && !painter.passage?.busy && painter.walkToScreen) {
     if (!painter.walkToScreen(event.clientX, event.clientY)) {
-      toast(painter.state.place === 'cabin' ? 'Tap a clear spot on the floor to walk there.' : 'Tap a clear spot on the ground to walk there.');
+      toast(painter.state.place === 'treehouse' || painter.state.surface
+        ? 'Tap a clear floor or stair tread to walk there.' : painter.state.place === 'cabin' ? 'Tap a clear spot on the floor to walk there.' : 'Tap a clear spot on the ground to walk there.');
     }
   }
 });
@@ -264,11 +265,11 @@ async function openSpace(){
   try{const {SpaceView}=await import('./space/space-view.js');return new SpaceView($('#space'),{onFailure:()=>usePainting().catch(error=>console.error(error))});}
   catch(error){console.warn('The 3D view is unavailable; showing the painting.',error);return new Painting($('#painting'),$('#life'));}
 }
-let helpPlace, helpInsideFailed, helpScope, helpRequest = 0;
+let helpPlace, helpInsideFailed, helpOakFailed, helpScope, helpRequest = 0;
 async function refreshWalkingHelp(announce = false) {
   const view = painter, place = view.state.place;
   const request = ++helpRequest;
-  helpPlace = place; helpInsideFailed = view.insideFailed; helpScope = view.canObserve;
+  helpPlace = place; helpInsideFailed = view.insideFailed; helpOakFailed = view.oakFailed; helpScope = view.canObserve;
   const movement = await view.walkHint();
   const text = view.canObserve ? movement + ' Choose Look through telescope, then drag or use the arrow keys to aim.' : movement;
   if (request !== helpRequest || painter !== view || view.state.place !== place) return;

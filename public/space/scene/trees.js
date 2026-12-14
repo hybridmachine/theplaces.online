@@ -109,6 +109,13 @@ export function buildOak(THREE, {space, dressing, art}) {
   // the limbs take the trunk's tint, so the bark runs on unbroken where they leave it
   const limbs = merged([...limbParts, ...twigs]), lp = limbs.getAttribute('position'), lc = limbs.getAttribute('color');
   for (let i = 0; i < lp.count; i++) lc.setXYZ(i, ...barkTint([lp.getX(i), -lp.getZ(i), lp.getY(i)]));
+  // Keep decorative twigs distinguishable from the authored branches if the landing is fitted.
+  let start = limbParts.reduce((sum, g) => sum + g.index.count, 0);
+  limbs.userData.twigs = twigs.map(g => {
+    const first = start;
+    start += g.index.count;
+    return {first, count: g.index.count};
+  });
   object.add(mesh('trunk', merged(trunkParts), bark), mesh('limbs', limbs, bark), leafMesh);
   return {object, dispose: () => disposeAll(object)};
 }

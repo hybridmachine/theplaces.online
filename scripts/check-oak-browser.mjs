@@ -1,0 +1,146 @@
+// Standalone or appended to the space suite. All walks use the real movement and passage code.
+import {chromium} from 'playwright';
+import {mkdir, writeFile} from 'node:fs/promises';
+import {oakPoint, oakLanding, oakApproach, OAK_OUT, OAK_DOOR} from '../shared/treehouse.js';
+
+const heading = Math.atan2(-OAK_OUT[0], -OAK_OUT[1]);
+const yard = (position, yaw, pitch, surface) => ({place:'yard', position, yaw, pitch, surface});
+const room = (surface, position, yaw, pitch) => ({place:'treehouse', surface, position, yaw, pitch});
+const poses = {
+  arrival:yard([0,0],Math.PI/2,0), garden:yard([14.4,12.6],Math.atan2(-.8,-4.2),-.2),
+  approach:yard(oakApproach(2),heading + Math.PI,.12), midway:yard(oakPoint(10),heading + Math.PI/2,.2,'stair'),
+  landing:yard(oakLanding(.55),heading+Math.PI,-.32,'landing'), door:yard(oakLanding(1.16),heading,-.12,'landing'),
+  rise:room('01',[-3,-8.5],0,.08), table:room('02',[-1,-3.8],1.1,.03), gallery:room('02',[2.4,-4.6],.28,.53),
+  lake:room('02',[3.6,-4.5],Math.PI,-.23), returning:room('01',[-3,-7.1],Math.PI,-.32)
+};
+const frame = async page => {
+  const step = await page.evaluate(() => window.__space.lastStep);
+  await page.waitForFunction(t => window.__space.lastStep > t, step);
+};
+const stand = async (page, pose) => {
+  await page.evaluate(async pose => {
+    const s = window.__space;
+    if (pose.place === 'treehouse') await s.loadOak();
+    s.state = pose;
+  }, pose);
+  await frame(page);
+};
+
+// Turn and press forward, or aim a centre-screen tap at a visible tread, floor or door.
+// The test driver supplies the directions. Nothing sets the walker's position after the start.
+async function roundTrip(page, touch) {
+  await stand(page, poses.approach);
+  const steps = [2,5,8,11,14,17,19];
+  const flight = steps.map(i => ({point:oakPoint(i-.5), step:i}));
+  const path = [{point:[-3,-7.8],z:4.08},{point:[-3,-4.25],z:4.08},{point:[.5,-4.25],z:4.08},{point:[3.5,-4.25],z:4.08}];
+  const route = [...flight, {point:oakLanding(.62),landing:true}, {point:OAK_DOOR,door:'treehouse'},
+    ...path, ...path.slice(0,-1).reverse(), {point:[-3,-10.5],door:'yard'},
+    ...[19,15,11,7,3].map(i => ({point:oakPoint(i-.5), step:i})), {point:oakApproach(1.3),grass:true}];
+  return page.evaluate(async ({route,touch}) => {
+    const s=window.__space, {OAK_BASE}=await import('/shared/treehouse.js');
+    const visited=[], delay=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    const key=down=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code:'KeyW'}));
+    for (const target of route) {
+      const [x,y]=target.point, start=performance.now();
+      const dist=()=>Math.hypot(x-s.state.position[0],y-s.state.position[1]);
+      const yaw=()=>Math.atan2(x-s.state.position[0],y-s.state.position[1]);
+      const z=target.door ? (target.door==='yard'?4.7:OAK_BASE+4.7)
+        : target.z ?? OAK_BASE+(target.landing?3.6:(target.step||0)*.18);
+      s.lookBy((s.state.yaw-yaw())/.004,(Math.atan2(z-s.camera.position.y,dist())-s.state.pitch)/.004);
+      const last=s.lastStep;
+      while (s.lastStep===last) await delay();
+      if (touch) {
+        if (!s.walkToScreen(innerWidth/2,innerHeight/2)) throw Error('Tap missed '+JSON.stringify({target,state:s.state}));
+      } else key(true);
+      try {
+        while (target.door ? s.state.place!==target.door : touch ? s.route : dist()>.155) {
+          if (performance.now()-start>7500) throw Error('Walk stalled '+JSON.stringify({target,state:s.state}));
+          if (!touch && !target.door) s.look[0]=yaw()-s.state.yaw;
+          await delay();
+        }
+      } finally { key(false); }
+      while (s.passage.busy) await delay();
+      if (!target.door && dist()>.32) throw Error('Stopped short '+JSON.stringify({target,state:s.state}));
+      visited.push(s.state.surface ?? s.state.place);
+    }
+    return visited;
+  },{route,touch});
+}
+
+export async function checkOak(browser, base, dir, check) {
+  await mkdir(dir,{recursive:true});
+  const errors=[];
+  async function open(query, phone=false) {
+    const page=await browser.newPage({viewport:phone?{width:390,height:844}:{width:1000,height:600},
+      hasTouch:phone,reducedMotion:phone?'reduce':'no-preference'});
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text())) errors.push(m.text());});
+    await page.route('https://fonts.googleapis.com/**',r=>r.abort());
+    await page.goto(base+'/?check&'+query);
+    await page.waitForFunction(()=>window.__space?.shown && window.__space.lastStep!==null);
+    await page.locator('.chrome, .welcome, #toast, dialog').evaluateAll(nodes=>nodes.forEach(n=>n.style.visibility='hidden'));
+    return page;
+  }
+  const speed=async page=>{
+    await stand(page, yard([10,12],0,0));
+    return page.evaluate(()=>{
+      const s=window.__space,r=s.renderer,g=r.getContext();
+      const draw=()=>r.render(s.scene,s.camera);
+      draw();g.finish();const t=performance.now();
+      for(let i=0;i<12;i++)draw();
+      g.finish();
+      return {ms:(performance.now()-t)/12,calls:r.info.render.calls};
+    });
+  };
+  const off=await open('tier=full&oak=0'), before=await speed(off);
+  await off.close();
+  const page=await open('oak=1&tier=full'), after=await speed(page);
+  check('Culled Old Oak adds no yard draw calls',before.calls===after.calls,{before,after});
+  for (const [name,pose] of Object.entries(poses)) {
+    await page.locator('[data-light="day"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true')b.click();});
+    await stand(page,pose);
+    await page.screenshot({path:dir+'/'+name+'.jpg',quality:86});
+    if(name==='lake'){
+      const detail=await page.evaluate(()=>{
+        const s=window.__space;
+        let meshes=0;s.oakInside.scene.traverse(o=>{if(o.isMesh) meshes++;});
+        const bytes=performance.getEntriesByType('resource').filter(r=>/oak-|treehouse|wood\.webp/.test(r.name)).reduce((n,r)=>n+r.encodedBodySize,0);
+        return {meshes,bytes,buildMs:s.oakBuildMs,live:s.liveViews,lit:s.oakInside.lit,kind:s.captureKind};
+      });
+      check('A lit Great Fork frames the live yard',detail.live.includes('oak-lake')&&detail.kind==='treehouse'&&detail.lit,detail);
+    }
+  }
+  for(const name of ['arrival','garden','table']){
+    await page.locator('[data-light="dusk"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true')b.click();});
+    await stand(page,poses[name]); await page.screenshot({path:dir+'/'+name+'-dusk.jpg',quality:86});
+  }
+  for(const phone of [false,true]){
+    const visitor=phone?await open('oak=1&tier=light',true):page;
+    const walk=await roundTrip(visitor,phone);
+    check((phone?'Phone taps':'Forward key')+' from garden to table and back',walk.includes('02')&&walk.at(-1)==='yard',walk);
+    await stand(visitor,poses.rise);
+    await visitor.evaluate(()=>window.__space.flushPlace());await visitor.reload();
+    await visitor.waitForFunction(()=>window.__space?.shown);
+    const saved=await visitor.evaluate(()=>window.__space.state);
+    check('Restore the Entrance Hall on '+(phone?'phone':'desktop'),saved.surface==='01',saved);
+    await visitor.close();
+  }
+  for(const flag of ['interior=0','oakFail=exterior','oakFail=rooms','oakFail=windows']){
+    const p=await open('oak=1&tier=plain&'+flag);
+    if(flag.endsWith('rooms')) {await stand(p,poses.landing);await p.evaluate(()=>window.__space.loadOak());}
+    if(flag.endsWith('windows')) await stand(p,poses.lake);
+    const d=await p.evaluate(()=>{const s=window.__space;return {tree:s.treehouse,failed:!!s.oakFailed,kind:s.captureKind,live:s.liveViews};});
+    check('Old Oak fallback '+flag,flag.endsWith('rooms')?d.failed&&d.kind==='oakStair':flag.endsWith('windows')?d.kind==='treehouse'&&!d.live.length:!d.tree&&d.kind==='yard',d);
+    await p.close();
+  }
+  check('No Old Oak page errors',errors.length===0,errors);
+}
+if(import.meta.main){
+  const browser=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE,args:['--use-gl=angle']});
+  const dir=process.env.OAK_VALIDATION_DIR||'docs/oak-validation',results=[];
+  try{
+    await checkOak(browser,process.env.SKY_PREVIEW_URL||'http://127.0.0.1:4190',dir,(name,pass,detail)=>{
+      console.log(pass?'PASS':'FAIL',name,detail);results.push({name,pass,detail});if(!pass)process.exitCode=1;
+    });
+  }finally{await browser.close();await writeFile(dir+'/browser-results.json',JSON.stringify({results},null,2)+'\n');}
+}

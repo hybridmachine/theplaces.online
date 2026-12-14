@@ -117,7 +117,7 @@ if (unknown.length || !STUDIES.includes(study) || !TIERS.includes(tier)) {
   process.exit(2);
 }
 
-const directory = 'docs/space-validation/review', base = process.env.SKY_PREVIEW_URL || 'http://127.0.0.1:4190';
+const directory = (process.env.SPACE_VALIDATION_DIR || 'docs/space-validation') + '/review', base = process.env.SKY_PREVIEW_URL || 'http://127.0.0.1:4190';
 await mkdir(directory, {recursive: true});
 const browser = await chromium.launch({headless: true, ...(process.env.BROWSER_EXECUTABLE ? {executablePath: process.env.BROWSER_EXECUTABLE} : {}),
   args: process.env.SKY_GPU === 'metal' ? ['--enable-gpu', '--use-gl=angle', '--use-angle=metal'] : ['--use-gl=angle']});
@@ -167,7 +167,7 @@ try {
   // The study buttons do nothing until the first world snapshot has arrived, so press until one takes.
   await page.waitForFunction(s => { const b = document.querySelector(`[data-light="${s}"]`); b.click(); return b.getAttribute('aria-pressed') === 'true'; }, study, {timeout: 15_000, polling: 250});
   // The interface stays out of the picture.
-  await page.addStyleTag({content: '.chrome, .welcome, #toast, dialog { visibility: hidden !important; }'});
+  await page.locator('.chrome, .welcome, #toast, dialog').evaluateAll(nodes => nodes.forEach(n => n.style.visibility = 'hidden'));
   const press = name => page.waitForFunction(s => { const b = document.querySelector(`[data-light="${s}"]`); if (b.getAttribute('aria-pressed') !== 'true') b.click(); return b.getAttribute('aria-pressed') === 'true'; }, name, {timeout: 15_000, polling: 250});
   // What the snapshot cannot be told by a fixture, set from here: handed to the life as each frame goes in (see LIFE above).
   if (lifeRun) await page.evaluate(() => {

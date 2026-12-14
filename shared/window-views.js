@@ -1,4 +1,4 @@
-// Where each of the cabin's openings looks out from, and how a point in the interior frame is carried into the yard. Pure: no three.js.
+// Where each opening looks out from, and how a point in an interior frame is carried into the yard. Pure: no three.js.
 // The carry is a turn about the vertical plus a shift, never a tilt or a scale: the pane's centre goes to its anchor in the yard.
 import {ceilingHeight, roomAt, wallSegments} from './interior.js';
 import {cabinFrame, openingCentre} from './lakeside-dressing.js';
@@ -13,6 +13,19 @@ const DOOR_CLEAR = .02, DOOR_REACH = .6;
 
 // Rotate [a, d, z] about the vertical by `turn`, counter-clockwise seen from above (z is kept).
 const turned = (o, [a, d, z]) => [a * Math.cos(o.turn) - d * Math.sin(o.turn), a * Math.sin(o.turn) + d * Math.cos(o.turn), z];
+
+// Unlike the entrance jamb, the Great Fork looks due south. Keep the opening itself in local
+// metres so both the joinery and its stencil use the same limits, independent of the yard grade.
+export const OAK_LAKE_PANE = Object.freeze({
+  id: 'oak-lake', room: '02', centre: Object.freeze([3.6, -5.5, 5.94]), half: Object.freeze([1.8, 1.06]),
+});
+
+export function oakViewOpenings(space) {
+  const [x, y] = space.oak.position, grade = terrainHeight(space, x, y);
+  const lake = {...OAK_LAKE_PANE, across: [1, 0, 0], up: [0, 0, 1], outward: [0, -1, 0],
+    anchor: [x, y - 2.2, grade + OAK_LAKE_PANE.centre[2]], turn: 0};
+  return Object.freeze([Object.freeze(lake)]);
+}
 
 // The openings in the order living, study, dining, bedroom-2, bedroom-3, sky-room, door; frozen.
 export function viewOpenings(I, space, dressing) {
@@ -154,8 +167,16 @@ export function inSight(o, interior, state, eye) {
 // stands open.
 export function liveOpenings(openings, interior, state, view, {limit = 0, doorOpen = 0}) {
   const room = roomAt(interior, state.floor, state.position), joined = room && (room.id === 'hall' || room.id === 'landing');
+  return largestOpenings(openings.filter(o =>
+    (o.id !== 'door' || doorOpen > 0) && (o.floor === state.floor || joined) && inSight(o, interior, state, view.eye)), view, limit);
+}
+
+export function liveOakOpenings(openings, state, view, limit) {
+  return largestOpenings(openings.filter(o => o.room === state.surface), view, limit);
+}
+
+function largestOpenings(openings, view, limit) {
   return openings
-    .filter(o => (o.id !== 'door' || doorOpen > 0) && (o.floor === state.floor || joined) && inSight(o, interior, state, view.eye))
     .map(o => [o.id, screenShare(o, view)])
     .filter(([, s]) => s > MIN_SHARE)
     .sort((p, q) => q[1] - p[1])

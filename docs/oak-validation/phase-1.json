@@ -1,0 +1,163 @@
+{
+  "results": [
+    {
+      "name": "Culled Old Oak adds no yard draw calls",
+      "pass": true,
+      "detail": {
+        "before": {
+          "ms": 0.38333333532015484,
+          "calls": 15
+        },
+        "after": {
+          "ms": 0.49166666467984516,
+          "calls": 15
+        }
+      }
+    },
+    {
+      "name": "A lit Great Fork frames the live yard",
+      "pass": true,
+      "detail": {
+        "meshes": 10,
+        "bytes": 390347,
+        "buildMs": 76.29999995231628,
+        "live": [
+          "oak-lake"
+        ],
+        "lit": true,
+        "kind": "treehouse"
+      }
+    },
+    {
+      "name": "Forward key from garden to table and back",
+      "pass": true,
+      "detail": [
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "landing",
+        "01",
+        "01",
+        "02",
+        "02",
+        "02",
+        "02",
+        "02",
+        "01",
+        "landing",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "yard"
+      ]
+    },
+    {
+      "name": "Restore the Entrance Hall on desktop",
+      "pass": true,
+      "detail": {
+        "place": "treehouse",
+        "position": [
+          -3,
+          -8.5
+        ],
+        "yaw": 0,
+        "pitch": 0.08,
+        "surface": "01"
+      }
+    },
+    {
+      "name": "Phone taps from garden to table and back",
+      "pass": true,
+      "detail": [
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "landing",
+        "01",
+        "01",
+        "02",
+        "02",
+        "02",
+        "02",
+        "02",
+        "01",
+        "landing",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "yard"
+      ]
+    },
+    {
+      "name": "Restore the Entrance Hall on phone",
+      "pass": true,
+      "detail": {
+        "place": "treehouse",
+        "position": [
+          -3,
+          -8.5
+        ],
+        "yaw": 0,
+        "pitch": 0.08,
+        "surface": "01"
+      }
+    },
+    {
+      "name": "Old Oak fallback interior=0",
+      "pass": true,
+      "detail": {
+        "tree": false,
+        "failed": false,
+        "kind": "yard",
+        "live": []
+      }
+    },
+    {
+      "name": "Old Oak fallback oakFail=exterior",
+      "pass": true,
+      "detail": {
+        "tree": false,
+        "failed": false,
+        "kind": "yard",
+        "live": []
+      }
+    },
+    {
+      "name": "Old Oak fallback oakFail=rooms",
+      "pass": true,
+      "detail": {
+        "tree": true,
+        "failed": true,
+        "kind": "oakStair",
+        "live": []
+      }
+    },
+    {
+      "name": "Old Oak fallback oakFail=windows",
+      "pass": true,
+      "detail": {
+        "tree": true,
+        "failed": false,
+        "kind": "treehouse",
+        "live": []
+      }
+    },
+    {
+      "name": "No Old Oak page errors",
+      "pass": true,
+      "detail": []
+    }
+  ]
+}

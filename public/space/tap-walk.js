@@ -1,4 +1,6 @@
 // Screen picks use the same yard and cabin coordinate frames as the rendered camera.
+import {oakRoute as roomRoute} from '../../shared/oak-rooms.js';
+import {oakPick, oakRoute} from './oak-tap.js';
 import {Raycaster} from '../assets/vendor/three-0.170.0.module.js';
 import {doorPosition} from '../../shared/lakeside-dressing.js';
 import {doorOutward} from '../../shared/threshold.js';
@@ -15,14 +17,29 @@ export function pickDestination(view, x, y) {
   const ray = new Raycaster();
   ray.setFromCamera({x: 2 * (x - rect.left) / rect.width - 1, y: 1 - 2 * (y - rect.top) / rect.height}, view.camera);
   const {terrain, wall, cabin, lake, oak, garden, wheelbarrow} = view.yard.parts;
-  const surfaces = inside ? view.inside.scene.children : [terrain, wall, cabin, lake, oak, garden, wheelbarrow];
+  const tree = view.state.place === 'treehouse';
+  const surfaces = tree ? view.oakInside.scene.children : inside ? view.inside.scene.children : [terrain, wall, cabin, lake, oak, garden, wheelbarrow];
+  if (!tree && !inside && view.treehouse) surfaces.push(view.yard.parts.treehouse);
+  // An alpha-cut leaf card can be transparent at the tap, or behind the near plane.
+  // Keep solid branches and guard rails in the pick so a tap cannot cross them.
+  if (view.treehouse) ray.near = view.camera.near;
   const hit = ray.intersectObjects(surfaces).find(({object}) => {
+    if (view.treehouse && object.name === 'leaves') return false;
     for (let part = object; part; part = part.parent) {
       if (!part.visible || (inside && ['grounding', 'lamp-light', 'fire-light'].includes(part.name))) return false;
     }
     return object.isMesh;
   });
   if (!hit) return null;
+  if (tree) return view.pickOak(hit);
+  if (view.treehouse && !inside) {
+    for (let part = hit.object; part; part = part.parent) {
+      if (part === view.yard.parts.treehouse) {
+        const target = oakPick(hit);
+        return view.oakFailed && target?.heading !== undefined ? null : target;
+      }
+    }
+  }
   const name = hit.object.name;
   if (view.passage && !view.insideFailed && ['door', 'doorway', 'door-leaf', 'pane-door'].includes(name)) {
     if (inside) return {point: [view.interior.door.a, .34], heading: Math.PI};
@@ -51,8 +68,8 @@ function indoorSegment(plan, state, target) {
 
 // Most taps are a single segment. For a yard obstacle, find a short detour on a local grid.
 // Every link, including the final approach, passes the same ground test as Return.
-function yardRoute(space, start, goal) {
-  const direct = (a, b) => glideClear(space, a, b);
+function yardRoute(space, start, goal, clear = glideClear) {
+  const direct = (a, b) => clear(space, a, b);
   if (direct(start, goal)) return [goal];
   const frontier = [{point: start, previous: null, length: 0, cost: distance(start, goal)}];
   const best = new Map([['0,0', 0]]);
@@ -80,6 +97,11 @@ function yardRoute(space, start, goal) {
 
 export function tapRoute(view, target) {
   if (!target) return null;
+  if (view.state.place === 'treehouse' || (view.state.place === 'yard' && view.treehouse)) {
+    const tree = view.state.place === 'treehouse';
+    const points = tree ? roomRoute(view.state, target, view.oakInside.skipped) : oakRoute(view, target, yardRoute);
+    return points && {points, heading: target.heading, oak: tree || !!target.surface};
+  }
   const points = view.state.place === 'yard' ? yardRoute(view.space, view.state.position, target.point)
     : indoorSegment(view.walkPlan, view.state, target) ? [target.point] : null;
   return points && {points, heading: target.heading};
