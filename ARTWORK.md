@@ -215,3 +215,7 @@ cwebp -q 94 NAME.png -o NAME.webp
 
 Venus and Mars use original shader work. The Mariner 10 false-colour composite and the mixed-credit Hubble Mars panel
 were excluded because the specific source images lacked sufficiently clear public-domain evidence.
+
+## The Old Oak storyboard
+
+The [treehouse storyboard](docs/storyboards/old-oak-treehouse.pptx) uses the existing yard captures [at arrival](docs/space-validation/review/arrival-day-full.jpg) and [at dusk](docs/space-validation/review/arrival-dusk-full.jpg) on slides 2 and 20. The built-in image generation tool produced the two architectural cutaways and six first-person concept paintings. The exterior also draws on the [garden view](docs/space-validation/review/garden-behind-day-full.jpg). These illustrations live in the design deck only.
