@@ -9,6 +9,7 @@
 // function or operations, and the locked EQUAL test with KEEP operations stands for the whole draw.
 // three.js is handed in, so this runs in Node.
 import {sheet, toThree} from './geometry.js';
+import {isHeart} from '../../shared/oak-heartwood.js';
 import {canopyEye, carry, cutPlane, liveOakOpenings, oakViewOpenings, screenRect} from '../../shared/window-views.js';
 
 const fromThree = v => [v.x, -v.z, v.y];   // three (x, y, z) back to the interior's [a, d, z]
@@ -114,11 +115,11 @@ export function createOakWindows(THREE, {space, dressing, inside, yardScene, yar
       life.aim(camera);
     }
   }
-  function drawRooms(renderer, camera, canopy) {
+  function drawRooms(renderer, camera, canopy, outdoors) {
     const {scene} = inside, {background} = scene, {autoClear} = renderer;
     try {
       if (canopy) renderer.autoClear = false;
-      else if (inside.outdoors) scene.background = glass.color;
+      else if (outdoors) scene.background = glass.color;
       renderer.render(scene, camera);
     } finally {
       renderer.autoClear = autoClear;
@@ -148,8 +149,11 @@ export function createOakWindows(THREE, {space, dressing, inside, yardScene, yar
         } catch (error) { drop(error); ids = []; }
       }
       // A visitor facing a nearby window keeps it live before a distant glimpse of sky.
+      // Looking back through the arch may keep the gallery built. The enclosed
+      // shaft itself never needs a second outdoor draw behind its small apertures.
+      const outdoors = inside.outdoors && !isHeart(state.surface);
       let canopy = false;
-      if (inside.outdoors && ids.length < limit && !canopyFailed) {
+      if (outdoors && ids.length < limit && !canopyFailed) {
         try { drawCanopy(renderer, camera); canopy = true; }
         catch (error) {
           canopyFailed = true;
@@ -157,13 +161,13 @@ export function createOakWindows(THREE, {space, dressing, inside, yardScene, yar
         }
       }
       mark(ids);
-      drawRooms(renderer, camera, canopy);
+      drawRooms(renderer, camera, canopy, outdoors);
       if (ids.length) {
         try { renderer.clearDepth(); views.draw(renderer); }
         catch (error) {
           drop(error); ids = []; mark(ids);
           canopy = false;
-          drawRooms(renderer, camera, canopy);
+          drawRooms(renderer, camera, canopy, outdoors);
         }
       }
       return canopy ? ['oak-canopy', ...ids] : ids;

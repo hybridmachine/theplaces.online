@@ -1,5 +1,6 @@
 // Local plan metres relative to the oak's base. Each rectangle owns the solid
 // parts of its perimeter. A passage is open only at matching cuts on both sides.
+import {heartArc, heartBlocks, heartHeight, heartNames, heartNext, heartTreadHeight, isHeart, validHeart} from './oak-heartwood.js';
 import {stepOn} from './walker.js';
 
 function freeze(value) {
@@ -29,6 +30,7 @@ export const oakFlights = freeze([
 ]);
 export const flightA = oakFlights[0];
 export const oakNames = freeze({
+  ...heartNames,
   '01': 'Entrance Hall', '02': 'Great Fork', '03': 'Little Kitchen', '04': 'Tea Room',
   '05': 'Workshop', '07': 'Cottage Lookout', '08': 'Nest Hide', '09': 'Fern Passage',
   '10': 'Lake Gallery', '11': 'Water Porch', '13': 'Library', '14': 'Reading Nook',
@@ -198,7 +200,7 @@ export function oakSurface(p, skipped = [], r = .23, base = FORK) {
     if (x < w || x > e || y < s || y > n) continue;
     if ((x < w + r && !clear(room.west, y, r)) || (x > e - r && !clear(room.east, y, r)) ||
         (y < s + r && !clear(room.south, x, r)) || (y > n - r && !clear(room.north, x, r))) return null;
-    if (room.id === '02' && (Math.hypot(x, y) < 2.4 + r || blocked(p, [0, -2.51, 1.46, .18], r))) return null;
+    if (room.id === '02' && heartBlocks(p, r)) return null;
     if (room.id === '21' && blocked(p, [0, 0, 8.1, 6.1], r)) return null;
     if (oakFlights.some(f => flightBlocks(f, p, r, room.id))) return null;
     for (const [id, bounds] of fittingsIn.get(room)) {
@@ -212,6 +214,8 @@ export function oakSurface(p, skipped = [], r = .23, base = FORK) {
 // Called at walker substep scale. A flight has exactly two legal seams.
 export function oakNext(state, p, skipped = [], r = .23) {
   const {surface, position} = state;
+  if (isHeart(surface)) return heartNext(state, p, r);
+  if (surface === '02' && heartNext(state, p, r)) return '29';
   const active = flights.get(surface);
   if (active) {
     if (onFlight(active, p, r)) return surface;
@@ -231,6 +235,7 @@ export function oakNext(state, p, skipped = [], r = .23) {
 export function validOakPose(state, skipped = [], r = .23) {
   if (state?.place !== 'treehouse' || !Array.isArray(state.position) || state.position.length !== 2 ||
       !state.position.every(Number.isFinite) || !Number.isFinite(state.yaw) || !Number.isFinite(state.pitch)) return false;
+  if (isHeart(state.surface)) return validHeart(state, r);
   const f = flights.get(state.surface);
   if (f) return onFlight(f, state.position, r);
   return floorOf.has(state.surface) && state.surface === oakSurface(state.position, skipped, r, floorOf.get(state.surface));
@@ -239,6 +244,7 @@ export function validOakPose(state, skipped = [], r = .23) {
 export function oakEye({position, surface}, eyeHeight = 1.6) {
   const e = entrance, f = flights.get(surface);
   let floor = floorOf.get(surface);
+  if (isHeart(surface)) floor = heartHeight({position, surface});
   if (surface === '01') floor = e.floor + e.rise * Math.max(0, Math.min(e.count, (position[1] - e.start) / e.run));
   if (surface === '24') floor = highBridgeHeight(position[0]);
   if (f) floor = f.base + f.rises * f.rise * (.5 + along(f, position) / f.length);
@@ -257,17 +263,22 @@ export function stepOak(state, input, dt, skipped = []) {
 
 // A floor pick never tunnels through a rail or through to another storey.
 export function oakRoute(state, target, skipped = []) {
-  const [x, y] = state.position, [dx, dy] = [target.point[0] - x, target.point[1] - y];
-  const count = Math.max(1, Math.ceil(Math.hypot(dx, dy) / .07));
+  const points = isHeart(state.surface) ? heartArc(state, target) : [target.point];
+  if (!points) return null;
   let pose = state;
-  for (let i = 1; i <= count; i++) {
-    const position = [x + dx * i / count, y + dy * i / count];
-    const surface = oakNext(pose, position, skipped);
-    if (!surface) return null;
-    pose = {surface, position};
+  for (const point of points) {
+    const [x, y] = pose.position, dx = point[0] - x, dy = point[1] - y;
+    const count = Math.max(1, Math.ceil(Math.hypot(dx, dy) / .07));
+    for (let i = 1; i <= count; i++) {
+      const position = [x + dx * i / count, y + dy * i / count];
+      const surface = oakNext(pose, position, skipped);
+      if (!surface) return null;
+      pose = {surface, position};
+    }
   }
+  if (isHeart(pose.surface) && Math.abs(target.height - heartTreadHeight(pose)) < .001) return points;
   const height = oakEye(pose, 0)[2];
-  return target.height === undefined || Math.abs(target.height - height) < .2 ? [target.point] : null;
+  return target.height === undefined || Math.abs(target.height - height) < .2 ? points : null;
 }
 
 export function onOakDeck({surface, position:[x,y]}) {

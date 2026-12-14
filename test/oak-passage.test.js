@@ -53,3 +53,19 @@ test('only built and valid oak surfaces restore, with distinct yard and hall ide
     assert.equal(memory(true).load(),null);
   }
 });
+
+test('place memory keeps coincident spiral turns distinct and rejects the open well', () => {
+  let data;
+  const storage={setItem(k,v){data=v;},getItem(){return data;}};
+  const memory=()=>new PlaceMemory({space,storage,interior,treehouse:true});
+  for (const surface of ['30:0','30:1','30:2']) {
+    const pose={...hall,surface,position:[-1.7,0]};
+    memory().flush(pose);
+    assert.deepEqual(memory().load(),pose);
+    for (const invalid of [{surface:'30:3'},{position:[0,0]},{surface:'31'},
+      {surface:'31',position:[0,100]},{surface:'31',position:[-.3,2.3]}]) {
+      data=JSON.stringify({version:3,...pose,...invalid});
+      assert.equal(memory().load(),null);
+    }
+  }
+});

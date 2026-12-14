@@ -227,3 +227,5 @@ Lower bough furnishings use the same lit geometry and wood surface. The Nest Hid
 Upper rooms continue the lit timber geometry. The Ancient Hollow carries a branching carving and the Forgotten Hall has an overgrown closed doorway. The table seen from the gallery is the lower hall’s original mesh.
 
 The Crown and open decks frame the existing sky, lake and cottage. Both crossings are built from timber geometry. The sag of the High Bridge is fixed, with no added camera sway.
+
+The Heartwood uses curved timber, a polished inner rail and stone on the last turn. The slit at the Knothole and Green Landing’s opening use the yard itself. The Ancient Hollow and root door share one procedural carving. The ledger, ring and ironwork are modeled in the room.

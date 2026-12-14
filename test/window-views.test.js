@@ -4,7 +4,7 @@ import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.js';
 import {ceilingHeight, floorArea, indoorHeight, onStair, roomAt, wallSegments} from '../shared/interior.js';
 import {verticalFov} from '../public/space/space-view.js';
 import {LAKESIDE_SPACE as S} from '../shared/lakeside-space.js';
-import {LAKESIDE_DRESSING as D, cabinFrame, oakPlan, openingCentre, ridgePoint} from '../shared/lakeside-dressing.js';
+import {LAKESIDE_DRESSING as D, cabinFrame, oakPlan, openingCentre, ridgePoint, scatter} from '../shared/lakeside-dressing.js';
 import {canopyEye, OAK_PANES, oakViewOpenings, liveOakOpenings, viewOpenings, carry, carryDirection, cutPlane, LIVE_CAP, screenRect, screenShare, liveOpenings, inSight} from '../shared/window-views.js';
 import {oakRooms, oakSurface} from '../shared/oak-rooms.js';
 import {leafClearance, lifeLayout, woodClearance} from '../shared/lakeside-life.js';
@@ -352,8 +352,9 @@ test('the Great Fork faces lake south independently of the door, with yard scale
   assert.deepEqual(liveOakOpenings([o], {surface: '02'}, V(eye, Math.PI), 0), []);
 });
 
-test('each oak pane fits the matching wall opening and leaves the sill solid', () => {
+test('each lower bough pane fits the matching wall opening and leaves the sill solid', () => {
   for (const [kind, pane] of Object.entries(OAK_PANES)) {
+    if (kind === 'knothole' || kind === 'green') continue;
     const room = oakRooms.find(room => room.id === pane.room && !room.connector);
     const [x, y, z] = pane.centre, [w, h] = pane.half;
     const east = room.east?.some(cut => cut[2] === kind);
@@ -361,6 +362,35 @@ test('each oak pane fits the matching wall opening and leaves the sill solid', (
     assert.equal(east ? x : y, room.bounds[east ? 1 : 2]);
     assert.ok(z - h > room.base && z + h <= room.top);
     assert.equal(oakSurface([x, y]), null);
+  }
+});
+
+test('Green and Knothole face out from their own pauses, only at that turn', () => {
+  const openings = oakViewOpenings(S,D);
+  const grade = terrainHeight(S,...S.oak.position);
+  for (const [surface, yaw, h] of [['green', 5*Math.PI/3, 2.72], ['knothole', Math.PI, 0]]) {
+    const o = openings.find(p => p.room === surface);
+    const out = [Math.sin(yaw),Math.cos(yaw),0];
+    const eye = [3*out[0],3*out[1],h+1.6], v = V(eye,yaw);
+    near(o.centre.slice(0,2), out.slice(0,2).map(a => a*3.9));
+    near(cutPlane(o).normal, out);
+    assert.ok(Math.abs(dot(o.across, out)) < 1e-8);
+    assert.deepEqual(liveOakOpenings(openings,{surface},v,2), ['oak-'+surface]);
+    assert.deepEqual(liveOakOpenings(openings,{surface:'keeper'},v,2), []);
+    const [x,y,z] = o.anchor;
+    if (surface === 'knothole') {
+      assert.equal(o.centre[2],S.eyeHeight);
+      const grass = scatter(S,D,'grass');
+      assert.ok(z - terrainHeight(S,x,y) > o.half[1]);
+      assert.ok(grass.some(t => t.y < y && y-t.y < .45 && Math.abs(t.x-x) < .15 &&
+        terrainHeight(S,t.x,t.y)+t.scale*.75 > z), 'a real tuft reaches into the slit');
+    } else {
+      near(carry(o,eye),[S.oak.position[0]+eye[0], S.oak.position[1]+eye[1], grade+eye[2]]);
+      const target = [x+3*out[0], y+3*out[1], z];
+      const plan = oakPlan(S,D);
+      assert.ok(woodClearance(plan, o.anchor, target) > 1);
+      assert.ok(leafClearance(plan, S.oak.position, o.anchor, target) < 1);
+    }
   }
 });
 

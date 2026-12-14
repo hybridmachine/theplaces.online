@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
+import {buildOakRooms, pickOak} from '../public/space/oak-rooms.js';
+import {toThree} from '../public/space/geometry.js';
+import {niches, spiralHeight, spiralPoint} from '../shared/oak-heartwood.js';
+
+function tour(t) {
+  const inside = buildOakRooms(THREE);
+  t.after(() => inside.dispose());
+  const at = (surface, position) => {
+    inside.update({surface, position});
+    inside.scene.updateMatrixWorld();
+  };
+  const hit = (p, d, reach = 30) => {
+    const ray = new THREE.Raycaster(new THREE.Vector3(...toThree(p)), new THREE.Vector3(...toThree(d)).normalize(), 0, reach);
+    return ray.intersectObjects(inside.scene.children).find(h => h.object.visible);
+  };
+  const floor = (xy, z) => {
+    const h = hit([...xy,z+2.2],[0,0,-1],2.21);
+    assert.ok(h && pickOak(h) && Math.abs(h.point.y-z)<.001, [xy,z,h?.object.name,h?.point.y].join(' '));
+  };
+  return {inside, at, hit, floor};
+}
+
+test('the small arch opens into the well and frames a clear return to the table', t => {
+  const {at,hit,floor} = tour(t);
+  at('02',[0,-3]);
+  for (const x of [-.66,0,.66]) assert.ok(!hit([x,-3,5.68],[0,1,0],1.62));
+  assert.ok(hit([.9,-3,5.68],[0,1,0],1));
+  at('29',[0,-2.59]);
+  floor([.2,-2.05],4.08);
+  const table = hit([0,-2.59,5.68],[3.35,.34,-.84],4);
+  assert.ok(table && table.point.x>2.55 && table.point.x<4.15);
+  assert.ok(!hit([.18,-1.24,5.68],[0,1,-4.35],10.5));
+  assert.ok(hit([0,0,5],[0,0,-1],16));
+});
+
+test('all three spiral turns have pickable treads, headroom and continuous guards', t => {
+  const {inside, at, hit, floor} = tour(t);
+  for (let i=1; i<=72; i++) {
+    const s=i-.5, turn=Math.floor(s/24);
+    at('30:'+turn, spiralPoint(s));
+    assert.equal(inside.visible('31'), turn===2);
+    for (const r of [1.1,1.7,2.34]) floor(spiralPoint(s,r),spiralHeight(i));
+    const xy=spiralPoint(s);
+    const rail=hit([...xy,spiralHeight(s)+1.05],[-xy[0],-xy[1],0],.8);
+    assert.ok(rail && rail.distance>.65,'continuous handrail on tread '+i);
+  }
+});
+
+test('all niches open beyond the cylinder and provide clearance under the next turn', t => {
+  const {at, hit, floor} = tour(t);
+  for (const {id,step,z} of niches) {
+    at(id,spiralPoint(step,3));
+    for (const offset of [-.62,0,.62]) {
+      floor(spiralPoint(step,3,offset),z);
+      assert.ok(!hit([...spiralPoint(step,1.7,offset),z+1.6],[...spiralPoint(step,1),0],1.75),id);
+    }
+    const slit=id==='knothole' || id==='green';
+    const ray=hit([...spiralPoint(step,3),z+1.6],[...spiralPoint(step,1),0],.91);
+    assert.equal(!ray,slit,id);
+  }
+});
+
+test('the last turn leads to a solid closed door and an unobstructed turning circle', t => {
+  const {at,hit,floor} = tour(t);
+  for (const surface of ['30:2','31']) {
+    at(surface,[0,surface==='31' ? -3.2 : -1.7]);
+    const door = hit([0,-1.7,-6.56],[0,-1,0],3.1);
+    assert.ok(door && door.distance>2.8 && !pickOak(door));
+  }
+  for (let i=0;i<24;i++) {
+    const [x,y] = spiralPoint(i,1);
+    floor([x,y-3.2],-8.16);
+  }
+});
+
+test('the root returns and door fittings clear the near plane at both side walls', t => {
+  const {at,hit} = tour(t);
+  at('31',[0,-3]);
+  for (const sign of [-1,1]) {
+    for (const y of [-2.54,-3.88]) {
+      const root=hit([sign*1.77,y,-6.56],[sign,0,0],.25);
+      assert.ok(root && root.distance>.1, 'wall root at '+root?.distance);
+    }
+    const lamp=hit([sign*.9,-4.47,-6.56],[0,-1,0],.25);
+    assert.ok(lamp && lamp.distance>.1, 'door lamp at '+lamp?.distance);
+  }
+});
+
+test('the upper hall stays behind the arch in views from the lower turns', t => {
+  const {at,hit} = tour(t);
+  for (const i of [35,59]) {
+    const xy=spiralPoint(i), z=spiralHeight(i)+1.6;
+    at(i===35 ? '30:1' : '30:2',xy);
+    const arch=hit([...xy,z],[-xy[0],-2.38-xy[1],6.2-z]);
+    assert.ok(arch,'looking up from step '+i);
+  }
+});

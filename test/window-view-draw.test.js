@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {createOakWindows, createWindowViews} from '../public/space/window-views.js';
 import {buildOakRooms} from '../public/space/oak-rooms.js';
+import {rootDoor, hollowDoor} from '../public/space/oak-details.js';
+import {niches, spiralPoint} from '../shared/oak-heartwood.js';
 import {oakEye, validOakPose} from '../shared/oak-rooms.js';
 import {toThree} from '../public/space/geometry.js';
 import {verticalFov} from '../public/space/space-view.js';
@@ -292,4 +294,54 @@ test('the built Crown leaves the cottage ridge and the open lake visible past th
     assert.ok(!hit, 'yard sight blocked by ' + hit?.object.name + ' at ' + hit?.point.toArray());
   }
   inside.dispose();
+});
+
+test('the root door closes its whole aperture with the Ancient Hollow carving and nothing behind', () => {
+  const boxes = [], rods = [];
+  const kit = {box(...args) { boxes.push(args); }, rod(points) { rods.push(points); }};
+  rootDoor(kit);
+  assert.ok(boxes.some(([x,y,z,w,d,h]) => x === 0 && Math.abs(z + 7.06) < .001 && w === 1.2 && h === 2.2));
+  for (const [,y,,,d] of boxes) {
+    assert.ok(y - d/2 >= -4.700001 && y + d/2 < -4.57);
+  }
+  for (const points of rods) for (const [,y,,r] of points) {
+    assert.ok(y - r >= -4.700001 && y + r < -4.57, 'joinery at ' + [y,r]);
+  }
+  const carving = [];
+  hollowDoor({...kit, rod(points) { carving.push(points); }}, {id:'20', base:7.32, bounds:[7,14,6.5,11.5]});
+  const relative = line => line.map(([x,,z,r]) => [x-line[0][0], z-line[0][2], r].map(c => Math.round(1000*c)));
+  const cuts = new Set(rods.map(line => JSON.stringify(relative(line))));
+  assert.ok(carving.length > 5);
+  for (const line of carving) {
+    assert.ok(cuts.has(JSON.stringify(relative(line))), 'missing branch or ring');
+  }
+});
+
+test('both live apertures sit in their actual niche walls and revert to flat glass', t => {
+  const rig = recorder(), {yard, renderer} = rig;
+  const inside = buildOakRooms(THREE);
+  yard.setTreehouseShown = () => true;
+  renderer.getContext = () => ({getContextAttributes: () => ({stencil: true})});
+  renderer.setRenderTarget = () => {};
+  renderer.clearDepth = () => {};
+  const windows = createOakWindows(THREE, {...rig, inside, space:S});
+  t.after(() => { windows.dispose(); inside.dispose(); });
+  for (const {id, step} of niches.filter(n => n.id === 'green' || n.id === 'knothole')) {
+    const pose = {place:'treehouse', surface:id, position:spiralPoint(step,3), yaw:Math.atan2(...spiralPoint(step)), pitch:0};
+    assert.ok(validOakPose(pose));
+    inside.update(pose);
+    const camera = visitor(oakEye(pose), pose.yaw);
+    assert.deepEqual(windows.render(renderer,camera,pose,2), ['oak-'+id]);
+    inside.scene.updateMatrixWorld();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(0,0),camera);
+    const hit = ray.intersectObjects(inside.scene.children).find(h => h.object.visible);
+    assert.equal(hit?.object.name,'pane-oak-'+id);
+    close(hit.distance,.9,.001);
+    ray.ray.origin.y -= .8;
+    const wall = ray.intersectObjects(inside.scene.children).find(h => h.object.visible);
+    assert.ok(wall && wall.object !== hit.object && Math.abs(wall.distance - hit.distance) < .03, 'solid wall below ' + id);
+    assert.deepEqual(windows.render(renderer,camera,pose,0), []);
+    assert.equal(hit.object.material.stencilWrite, false);
+  }
 });

@@ -92,7 +92,7 @@ The space and interior work carries explicit budgets (first-build milliseconds, 
 
 ### Old Oak
 
-Use `?oak=1` to enable the preview. The yard still owns the small shell, stair and landing. The expanded scene loads on approach. See `shared/treehouse.js` for yard geometry, `shared/oak-rooms.js` for local surfaces, and `public/space/oak-rooms.js` for the lit builder. Version 3 place records include a surface. Cabin and grass saves retain their formats. Both doors use one passage fade. Tree windows render the same yard clock through a separate mapping and hide only their own exterior.
+The treehouse opens by default with 3D interiors. Use `?oak=0` to disable it independently. The yard still owns the small shell, stair and landing. The expanded scene loads on approach. See `shared/treehouse.js` for yard geometry, `shared/oak-rooms.js` for local surfaces, and `public/space/oak-rooms.js` for the lit builder. Version 3 place records include a surface. Cabin and grass saves retain their formats. Both doors use one passage fade. Tree windows render the same yard clock through a separate mapping and hide only their own exterior.
 
 Run `node scripts/check-oak-browser.mjs` with the server on 4190 and `OAK_VALIDATION_DIR` pointing at a temporary directory. It also runs at the end of the space suite. With `?check&oak=1`, use `&oakFail=exterior|rooms|windows` to exercise degraded states.
 
@@ -101,3 +101,5 @@ The lower boughs use matching cuts in room and connector rectangles. Oak room ID
 A flight has a surface ID of its own. Its lower and upper room IDs determine legal approach ends. Use the flight schedule to derive the risers, walking ramp, overhead opening and guard returns. A tap must finish at the selected elevation. Do not infer the storey from horizontal coordinates alone.
 
 The canopy uses a mapped yard camera for outdoor views. Keep rain centred at the same carried eye. Use the bridge height function for walking, rails, deck and tap elevation. Keep upper and lower room sets distinct when matching portals at the same horizontal location.
+
+The Heartwood uses a 72-step coordinate in `shared/oak-heartwood.js`. The turn is part of the saved surface (`30:0`, `30:1`, `30:2`). Resolve movement from the last accepted step. The selected tread height can reject a tap but cannot change turns. The four alcoves, 29 at the arch and 31 at the bottom are level surfaces. Stop at the shut root door.

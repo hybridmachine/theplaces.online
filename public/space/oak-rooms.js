@@ -1,5 +1,7 @@
+import {isHeart} from '../../shared/oak-heartwood.js';
+import {buildHeartwood, forkCollar, heartLights} from './oak-heartwood.js';
 import {guards, crossing, lanternBeam} from './oak-decks.js';
-import {furnishUpper, furnishCanopy, hollowDoor} from './oak-details.js';
+import {furnishUpper, furnishCanopy, hollowDoor, rootDoor} from './oak-details.js';
 import {OAK_PANES} from '../../shared/window-views.js';
 import {outdoors, oakEye, entrance, FORK, oakFittings, oakRooms, upperRooms, upperFittings, oakFlights, canopyRooms, crownRooms, canopyFittings, crownFittings, CANOPY, CROWN} from '../../shared/oak-rooms.js';
 import {mergeGeometries, sheet, tube, toThree} from './geometry.js';
@@ -115,7 +117,7 @@ const seenFrom = sightLines(rooms);
 export function pickOak(hit) {
   if (!hit) return null;
   if (hit.object.name.startsWith('oak-door')) return {point: [-3, -10.2], heading: Math.PI};
-  if (hit.object.name !== 'oak-floor' || hit.face.normal.y < .5) return null;
+  if (!['oak-floor','oak-stone-floor'].includes(hit.object.name) || hit.face.normal.y < .5) return null;
   return {point: [hit.point.x, -hit.point.z], height: hit.point.y};
 }
 
@@ -124,12 +126,13 @@ export function pickOak(hit) {
 export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
   const scene = new THREE.Scene(), batches = new Map(), skipped = bare ? [...Object.keys(oakFittings), ...Object.keys(upperFittings), ...Object.keys(canopyFittings), ...Object.keys(crownFittings)] : [];
   let lights = lamps, pane = null, dim = false;
-  const maps = {oak: interiorArt?.surfaces?.wood ?? art?.surfaces?.hills, bark: art?.surfaces?.bark};
+  const maps = {oak: interiorArt?.surfaces?.wood ?? art?.surfaces?.hills, bark: art?.surfaces?.bark, stone: art?.surfaces?.stone};
   let light;
-  try { light = createInteriorLight(THREE, {rooms: 1}); } catch { light = null; }
+  try { light = createInteriorLight(THREE, {rooms: 2}); } catch { light = null; }
 
   function lit(g, colour, name = 'joinery') {
     const {position: p, normal, color: colours} = g.attributes;
+    const heart = lights === heartLights;
     const weights = new Float32Array(p.count * 4), spill = new Float32Array(p.count * 2);
     const colors = colours ?? new THREE.BufferAttribute(new Float32Array(p.count * 3).fill(1), 3);
     for (let i = 0; i < p.count; i++) {
@@ -137,16 +140,20 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       const toward = (a, b, h) => {
         const u = a - x, v = b - y, w = h - z, d = Math.hypot(u, v, w);
         const facing = (u * normal.getX(i) - v * normal.getZ(i) + w * normal.getY(i)) / (d || 1);
+        // The three overlapping runs of stair interrupt light from one
+        // another. Keep each pool local to its lantern and the adjacent steps.
+        if (heart) return (.36 + .64 * Math.max(0,facing)) * Math.max(0,1-d/4.3)**2 / (1+.26*d*d);
         return (.52 + .48 * Math.max(0, facing)) / (1 + .18 * d * d);
       };
-      const day = pane ? toward(...pane.centre) : y < -5.5 ? toward(-2, -10, 5.3) : toward(3.6, -5.5, 5.94);
+      const day = heart ? Math.max(0,Math.min(.21,(z + .6)*.045)) : pane ? toward(...pane.centre) : y < -5.5 ? toward(-2, -10, 5.3) : toward(3.6, -5.5, 5.94);
       let warmth = 0;
       for (const lamp of lights) warmth += toward(...lamp);
       const tint = colour ?? [1, 1, 1];
       const shade = .84 + .15 * normal.getY(i) + .08 * normal.getX(i);
       for (let j = 0; j < 3; j++) colors.array[i * 3 + j] *= shade * tint[j];
-      weights[4 * i] = (dim ? .16 : .48) + day;
-      weights[4 * i + 1] = (dim ? .12 : .27) + warmth;
+      weights[4 * i] = heart ? day : (dim ? .16 : .48) + day;
+      weights[4 * i + 3] = heart ? 1 : 0;
+      weights[4 * i + 1] = heart ? .04 + warmth : (dim ? .12 : .27) + warmth;
       spill[2 * i + 1] = -1;
     }
     g.setAttribute('color', colors);
@@ -294,7 +301,10 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
         rail(-4,3 * sign,8,0,room.base);
       }
     } else {
-      floor(w,e,s,n,room.base);
+      if (room.id === '02') {
+        for (const bounds of panels(room.bounds,[[-4,4,-4,4]])) floor(...bounds,room.base);
+        forkCollar({THREE,lit,rod,box});
+      } else floor(w,e,s,n,room.base);
       if (room.base >= CANOPY || outdoors(room))
         box((w+e)/2,(s+n)/2,room.base-.092,e-w,n-s,.18,dark);
     }
@@ -388,16 +398,8 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
   for (const room of oakRooms) if (room.id === '01' || room.id === '02') buildRoom(room);
 
   // The fork holds up the high crossing. Its waist leaves both walks clear.
-  rod([[0, 0, FORK, 2.4], [0, 0, 6.7, 2.33], [-.27, .1, 9.2, 1.85], [-.34, .1, 10.46, 1.25], [-.48, .1, 13.8, .94], [-.91, .14, 16.8, .2]], [2, 1.68, 1.22], 'bark', 40);
-  rod([[.5, 0, 6.3, 1], [2, -1.36, 7.9, .75], [3.4, -1.9, 10.05, .44], [6.8, -1.95, 10.25, .21]], [2, 1.68, 1.22], 'bark', 16);
-  box(0, -2.415, FORK + .96, 1.3, .14, 1.92, dark);
-  for (let i = -3; i <= 3; i++) {
-    const h = 1.56 + Math.sqrt(.36 - (.17 * i) ** 2);
-    box(.17 * i, -2.51, FORK + h / 2, .16, .07, h, timber);
-  }
-  const arch = [[-.64, -2.51, FORK, .09]];
-  for (let i = 0; i <= 14; i++) arch.push([-.64 * Math.cos(i * Math.PI / 14), -2.51, FORK + 1.56 + .64 * Math.sin(i * Math.PI / 14), .09]);
-  rod([...arch, [.64, -2.51, FORK, .09]], pale);
+  rod([[0, 0, 6.68, 2.4], [0, 0, 6.77, 2.39], [-.27, .1, 9.2, 1.85], [-.34, .1, 10.46, 1.25], [-.48, .1, 13.8, .94], [-.91, .14, 16.8, .2]], [2, 1.68, 1.22], 'bark', 40);
+  rod([[.5, 0, 7.5, .77], [2, -1.36, 7.9, .75], [3.4, -1.9, 10.05, .44], [6.8, -1.95, 10.25, .21]], [2, 1.68, 1.22], 'bark', 16);
 
   function rail(x, y, u, v, z, rise = 0) {
     const n = Math.ceil(Math.hypot(u, v) / .65);
@@ -566,7 +568,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
   let visible = new Set(built);
   function flush(id) {
     for (const [name, batch] of batches) {
-      const map = (name === 'bark' ? maps.bark : maps.oak) ?? null;
+      const map = (name === 'bark' ? maps.bark : name.includes('stone') ? maps.stone : maps.oak) ?? null;
       const material = light ? light.material({map}) : flat(map);
       const mesh = new THREE.Mesh(mergeGeometries(THREE, batch), material);
       mesh.name = name;
@@ -579,10 +581,24 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
   }
   flush(null); // Keep the entrance and hall together.
   function update({position, surface}) {
-    visible = seenFrom(position, surface);
+    // The well has no ceiling between turns. A steep view through the
+    // vestibule can reach the hall from well below grade.
+    visible = seenFrom(position, isHeart(surface) ? '02' : surface);
+    if (isHeart(surface) || visible.has('02')) {
+      for (const id of ['29','30','green','knothole']) visible.add(id);
+      if (surface === '30:2') visible.add('31');
+    }
     visible.add(surface);
     for (const id of visible) {
       if (built.has(id)) continue;
+      if (id === '30' || id === '31') {
+        lights = heartLights;
+        pane = null;
+        dim = true;
+        const kit = {THREE, lit, rod, box, face};
+        if (id === '30') buildHeartwood(kit);
+        else rootDoor(kit);
+      }
       for (const room of rooms) {
         if (room.id !== id) continue;
         buildRoom(room);
@@ -622,7 +638,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
   setDoor(0);
   function setLight({calendar}) {
     const sun = calendar.light;
-    light?.set({day: [.95, .98, 1].map(c => c * sun), lamps: [1 - .72 * sun], fill: [.28, .26, .24], fire: 0});
+    light?.set({day: [.95, .98, 1].map(c => c * sun), lamps: [1 - .72 * sun, 1.38], fill: [.28, .26, .24], fire: 0});
   }
   setLight({calendar: {light: 1}});
   return {scene, skipped, update, visible: id => visible.has(id),
