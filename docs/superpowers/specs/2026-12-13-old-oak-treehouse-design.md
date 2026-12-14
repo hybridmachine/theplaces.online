@@ -73,3 +73,12 @@ The [validation notes](../../oak-validation/README.md) distinguish the focused w
 [Phase 1](../../oak-validation/phase-1.json) passed 11/11 focused browser checks. The first build took 76.3 ms with 10 meshes and 390,347 encoded bytes in the resource sample. The lake pose used 1 live pane. At the woods pose, the preview changed 15 calls to 15 and 0.383 ms to 0.492 ms. The keyboard and phone checks both start on the grass two metres before the first tread. The yard timings are a single pair under load, not a speed guarantee.
 
 All 947 Node tests passed locally. Shell syntax checks, ShellCheck and the syntax list passed.
+
+### Phase 2 · Lower boughs
+
+Fourteen numbered rooms now have walking surfaces. Sight through the open doorways determines which rooms to build and draw. A failed deferred build puts the visitor on the landing. The Nest Hide eye is at (18, −6) in the local plan. The mapping uses the yard nest anchor with measured central wood clearance of 0.098 m. The east leaf clearance ratio falls to 0.786 at +0.90 m. The browser fixtures replace only the local frame sample for empty, perched and twig-carrying views.
+
+
+[Phase 2](../../oak-validation/phase-2.json) passed 24/24 focused browser checks. The first build took 27.1 ms with 13 meshes and 402,821 encoded bytes in the resource sample. The lake pose used 1 live pane. At the woods pose, the preview changed 33 calls to 33 and 0.217 ms to 0.225 ms. Both circuits passed in both directions in movement tests. Window poses are independent browser captures. Reducing the jamb depth to 10 cm kept the nearest trim outside the camera near plane.
+
+Local shell syntax, ShellCheck, npm run check and all 957 Node tests passed.

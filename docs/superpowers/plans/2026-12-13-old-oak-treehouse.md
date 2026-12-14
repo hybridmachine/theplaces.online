@@ -56,9 +56,9 @@ Each phase ends at a walkable stopping point. Keep the preview opt-in while rout
 
 ## Phase 2 · Open the lower boughs and the nest window
 
-- [ ] Open the east loop first. Walk **02 → 05 Workshop → 07 Cottage Lookout → 08 Nest Hide → 09 Fern Passage → 10 Lake Gallery → 01 → 02**. Connect 10 back to 02 and add 11 Water Porch. Let the dim approach to 08 make the real nest easy to find.
-- [ ] Implement A10 at yard eye (4.738, 3.091, 8.080) looking toward rim (4.738, 1.591, 7.630), in metres above the lake for the last coordinate. Test the center and offsets ±0.50 and ±0.90 m in wind. The center ray has only about 0.10 m wood clearance. Eastern leaves may cross the rim. Inspect empty, perched and delivery states at the same displayed time as the yard. Never trigger a visit.
-- [ ] Open the west loop through **13 Library → 16 Lantern Walk → 04 Tea Room → 03 Little Kitchen → 02**. Link 04 to 01 and 14 Reading Nook to 13. Extend north from 02 to 17 Old Gallery. Protect the stair footprints for B–E before placing furniture.
+- [x] Open the east loop first. Walk **02 → 05 Workshop → 07 Cottage Lookout → 08 Nest Hide → 09 Fern Passage → 10 Lake Gallery → 01 → 02**. Connect 10 back to 02 and add 11 Water Porch. Let the dim approach to 08 make the real nest easy to find.
+- [x] Implement A10 at yard eye (4.738, 3.091, 8.080) looking toward rim (4.738, 1.591, 7.630), in metres above the lake for the last coordinate. Test the center and offsets ±0.50 and ±0.90 m in wind. The center ray has only about 0.10 m wood clearance. Eastern leaves may cross the rim. Inspect empty, perched and delivery states at the same displayed time as the yard. Never trigger a visit.
+- [x] Open the west loop through **13 Library → 16 Lantern Walk → 04 Tea Room → 03 Little Kitchen → 02**. Link 04 to 01 and 14 Reading Nook to 13. Extend north from 02 to 17 Old Gallery. Protect the stair footprints for B–E before placing furniture.
 
 **Exit** — Complete both loops in both directions, reach the Water Porch and Reading Nook and watch the nest without moving any branch or bird route. Repeat after furnishing.
 

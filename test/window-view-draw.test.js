@@ -191,3 +191,27 @@ test('a missing stencil leaves the oak glass opaque without affecting the next c
   cabin.draw(renderer);
   assert.deepEqual(rig.yard.calls, [false, true]);
 });
+
+test('deferred oak panes follow their rooms, then reuse the yard scene at the A10 eye', () => {
+  const rig = recorder(), {yard, renderer, yardScene} = rig;
+  let active = '01';
+  const inside = {scene: new THREE.Scene(), visible: id => active === id};
+  renderer.getContext = () => ({getContextAttributes: () => ({stencil: true})});
+  renderer.setRenderTarget = () => {};
+  renderer.clearDepth = () => {};
+  yard.setTreehouseShown = () => true;
+  const windows = createOakWindows(THREE, {...rig, inside, space: S, dressing: D});
+  const main = visitor([18, -6, 5.68], Math.PI, -Math.atan(.3));
+  const pane = inside.scene.getObjectByName('pane-oak-nest');
+  assert.deepEqual(windows.render(renderer, main, {surface: '08'}, 2), []);
+  assert.equal(pane.visible, false);
+  active = '08';
+  assert.deepEqual(windows.render(renderer, main, {surface: '08'}, 2), ['oak-nest']);
+  assert.equal(pane.visible, true);
+  const [, , camera, at] = renderer.log.find(([name, scene]) => name === 'render' && scene === yardScene);
+  assert.equal(at.stencil.func[1], pane.material.stencilRef);
+  assert.ok(camera.position.distanceTo(v3([4.738, 3.091, 8.080])) < .0005);
+  assert.ok(v3([4.738, 1.591, 7.630]).project(camera).setZ(0).length() < .001);
+  assert.equal(at.cabin, true);
+  windows.dispose();
+});

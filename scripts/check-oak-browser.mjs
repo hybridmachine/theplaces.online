@@ -67,6 +67,44 @@ async function roundTrip(page, touch) {
   },{route,touch});
 }
 
+// Feed the existing life presenters local fixture samples. The same frame goes through
+// each pane. The check never requests a world action or replaces the yard bird model.
+async function lowerViews(page,dir,check) {
+  const capture=async(name,pose,id)=>{
+    await stand(page,pose);
+    const at=await page.evaluate(()=>{
+      const s=window.__space;
+      return {room:s.state.surface,live:s.liveViews,bird:s.birdActive,twig:s.scene.getObjectByName('twig')?.visible,
+        nest:s.scene.getObjectByName('nest')?.userData.strokes,description:s.oakDescription};
+    });
+    await page.screenshot({path:dir+'/'+name+'.jpg',quality:86});
+    check(name+' at '+pose.surface,at.room===pose.surface&&at.live.includes(id)&&at.description.includes('Old Oak'),at);
+    return at;
+  };
+  await capture('lookout',room('07',[19,1],1.728,-.31),'oak-lookout');
+  await capture('porch',room('11',[4.5,-13],Math.PI,-.32),'oak-water');
+  await page.evaluate(async()=>{
+    const s=window.__space, {createBirdState}=await import('/shared/bird.js');
+    const update=s.life.update;
+    s.life.update=frame=>{
+      const now=9970, action=s.sample==='delivery'?{start:0,end:10000}:null;
+      const world={...frame.snapshot.world,action,nest:{...frame.snapshot.world.nest,materials:10}};
+      const fixture=s.sample==='empty'?null:{bird:{state:createBirdState(0,true),now}};
+      update({...frame,snapshot:{...frame.snapshot,world},fixture});
+    };
+    s.restore=()=>{s.life.update=update;delete s.sample;delete s.restore;};
+  });
+  const nest=dx=>room('08',[18+dx,-6],Math.PI+Math.atan2(dx,1.5),-Math.atan2(.45,Math.hypot(1.5,dx)));
+  for(const sample of ['empty','perched','delivery']){
+    await page.evaluate(s=>window.__space.sample=s,sample);
+    const d=await capture('nest-'+sample,nest(0),'oak-nest');
+    check('Yard presenter at the nest, '+sample,d.nest===30&&d.bird===(sample!=='empty')&&
+      (!d.bird||d.twig===(sample==='delivery')),d);
+  }
+  for(const dx of [-.9,-.5,.5,.9]) await capture('nest-shift-'+dx,nest(dx),'oak-nest');
+  await page.evaluate(()=>window.__space.restore());
+}
+
 export async function checkOak(browser, base, dir, check) {
   await mkdir(dir,{recursive:true});
   const errors=[];
@@ -105,11 +143,12 @@ export async function checkOak(browser, base, dir, check) {
         const s=window.__space;
         let meshes=0;s.oakInside.scene.traverse(o=>{if(o.isMesh) meshes++;});
         const bytes=performance.getEntriesByType('resource').filter(r=>/oak-|treehouse|wood\.webp/.test(r.name)).reduce((n,r)=>n+r.encodedBodySize,0);
-        return {meshes,bytes,buildMs:s.oakBuildMs,live:s.liveViews,lit:s.oakInside.lit,kind:s.captureKind};
+        return {meshes:s.oakFirstMeshes,afterEntry:meshes,bytes,buildMs:s.oakBuildMs,live:s.liveViews,lit:s.oakInside.lit,kind:s.captureKind};
       });
       check('A lit Great Fork frames the live yard',detail.live.includes('oak-lake')&&detail.kind==='treehouse'&&detail.lit,detail);
     }
   }
+  await lowerViews(page,dir,check);
   for(const name of ['arrival','garden','table']){
     await page.locator('[data-light="dusk"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true')b.click();});
     await stand(page,poses[name]); await page.screenshot({path:dir+'/'+name+'-dusk.jpg',quality:86});
@@ -123,6 +162,12 @@ export async function checkOak(browser, base, dir, check) {
     await visitor.waitForFunction(()=>window.__space?.shown);
     const saved=await visitor.evaluate(()=>window.__space.state);
     check('Restore the Entrance Hall on '+(phone?'phone':'desktop'),saved.surface==='01',saved);
+    if (phone) {
+      await visitor.evaluate(()=>{window.__space.oakInside.update=()=>{throw Error('Deferred room fixture');};});
+      await frame(visitor);
+      const safe=await visitor.evaluate(()=>{const s=window.__space;return {state:s.state,failed:s.oakFailed,kind:s.captureKind};});
+      check('A failed deferred build returns to the landing',safe.failed&&safe.state.surface==='landing'&&safe.kind==='oakStair',safe);
+    }
     await visitor.close();
   }
   for(const flag of ['interior=0','oakFail=exterior','oakFail=rooms','oakFail=windows']){

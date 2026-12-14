@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
-import {oakEye, oakRoute, stepOak, validOakPose, oakSurface, oakFittings} from '../shared/oak-rooms.js';
+import {oakEye, oakRoute, stepOak, validOakPose, oakSurface, oakFittings, oakRooms, oakNames} from '../shared/oak-rooms.js';
 import {buildOakRooms, pickOak} from '../public/space/oak-rooms.js';
 
 const entry = {place: 'treehouse', surface: '01', position: [-3, -10.03], yaw: 0, pitch: .2};
@@ -36,7 +36,9 @@ test('a 90 cm walker can circle Heartwood, reach both side doors and return when
         queue.push(p);
       }
     }
-    for (const p of [[-4.5, -7.5], [-1.5, -7.5], [-3, -6], [-3.5, 0], [0, 4], [3, 0], [5.25, -2], [3, -4.5]]) {
+    for (const p of [[-4.5, -7.5], [-1.5, -7.5], [-3, -6], [-3.5, 0], [0, 4], [3, 0], [5.25, -2], [3, -4.5],
+      [-9,-6], [-13,-9.5], [11,1], [18,1], [18,-6], [12,-9], [4.5,-9.25], [4.5,-13],
+      [-12,1], [-18.5,1], [-17,-5.5], [0,7.75]]) {
       assert.ok(seen.has(String(p)), 'unreachable ' + p);
     }
     for (const p of [[0, 0], [5.35, 1], [-4.5, -6], [-3, -10.5]]) assert.equal(oakSurface(p, skipped), null);
@@ -87,4 +89,51 @@ test('the built shell receives vertex light, exposes a pickable door and has a f
   const bare = buildOakRooms(THREE, {bare: true});
   assert.deepEqual(bare.skipped, Object.keys(oakFittings));
   bare.dispose();
+});
+
+// Follow both circuits through the actual doors. The points include the
+// dog-legs where an entrance falls on a different face of the next room.
+const east = [[-3,-4], [4.4,-4], [6.6,-2.75], [8.85,-2.75], [8.85,1], [14.5,1], [18,1],
+  [18,-5.25], [12,-5.25], [12,-9], [8,-9], [8,-7.65], [-3,-7.65], [-3,-4]];
+const west = [[-3,-4], [-3.8,1], [-18,1], [-15,1], [-15,-1.8], [-17,-1.8],
+  [-17,-9.25], [-12,-9.25], [-12,-8.4], [-9,-8.4], [-9,-6], [-8,-6], [-8,-3.8], [-3,-3.8]];
+test('each lower opening leads to a matching cut and future stair runs are free of fittings', () => {
+  assert.deepEqual(new Set(oakRooms.map(r => r.id)), new Set(Object.keys(oakNames)));
+  for (const room of oakRooms) {
+    const [w, e, s, n] = room.bounds;
+    for (const [edge, at, reverse, side] of [['north', n, 'south', 2], ['south', s, 'north', 3],
+      ['west', w, 'east', 1], ['east', e, 'west', 0]]) {
+      for (const [u, width, kind] of room[edge] ?? []) {
+        if (kind) continue;
+        const matching = oakRooms.filter(r => r.bounds[side] === at &&
+          r[reverse]?.some(([c, span, joinery]) => !joinery && u === c && span === width));
+        assert.equal(matching.length, 1, room.id + ' ' + edge);
+        assert.ok(width >= 1.2);
+      }
+    }
+  }
+  for (const [x, y, ns] of [[-12, 1, true], [12, 1, true], [5, -9.25, false], [0, 7.9, false]]) {
+    for (const [cx, cy, w, d] of Object.values(oakFittings)) {
+      assert.ok(Math.abs(x - cx) >= w / 2 + (ns ? .78 : 3.5) ||
+        Math.abs(y - cy) >= d / 2 + (ns ? 3.5 : .78), 'future flight at ' + [x, y]);
+    }
+  }
+});
+
+test('walk the lower boughs in either direction, with fittings or with them skipped', () => {
+  for (const skipped of [[], Object.keys(oakFittings)]) {
+    for (const path of [east, west]) for (const route of [path, path.toReversed()]) {
+      let state = {...entry, position: route[0], surface: '02'};
+      for (const point of route.slice(1)) {
+        const from = state.position;
+        assert.deepEqual(oakRoute(state, {point, height: 4.08}, skipped), [point], 'tap ' + from + ' to ' + point);
+        const dx = point[0] - from[0], dy = point[1] - from[1], dist = Math.hypot(dx, dy);
+        state.yaw = Math.atan2(dx, dy);
+        const steps = Math.ceil(dist / .14);
+        for (let i = 0; i < steps; i++) state = stepOak(state, {forward: 1}, dist / steps / 1.4, skipped);
+        assert.ok(Math.hypot(state.position[0] - point[0], state.position[1] - point[1]) < .001);
+        assert.ok(validOakPose(state, skipped));
+      }
+    }
+  }
 });

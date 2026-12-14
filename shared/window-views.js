@@ -2,6 +2,7 @@
 // The carry is a turn about the vertical plus a shift, never a tilt or a scale: the pane's centre goes to its anchor in the yard.
 import {ceilingHeight, roomAt, wallSegments} from './interior.js';
 import {cabinFrame, openingCentre} from './lakeside-dressing.js';
+import {lifeLayout} from './lakeside-life.js';
 import {terrainHeight} from './space.js';
 
 const norm = ([x, y, z]) => { const n = Math.hypot(x, y, z); return [x / n, y / n, z / n]; };
@@ -14,17 +15,29 @@ const DOOR_CLEAR = .02, DOOR_REACH = .6;
 // Rotate [a, d, z] about the vertical by `turn`, counter-clockwise seen from above (z is kept).
 const turned = (o, [a, d, z]) => [a * Math.cos(o.turn) - d * Math.sin(o.turn), a * Math.sin(o.turn) + d * Math.cos(o.turn), z];
 
-// Unlike the entrance jamb, the Great Fork looks due south. Keep the opening itself in local
-// metres so both the joinery and its stencil use the same limits, independent of the yard grade.
-export const OAK_LAKE_PANE = Object.freeze({
-  id: 'oak-lake', room: '02', centre: Object.freeze([3.6, -5.5, 5.94]), half: Object.freeze([1.8, 1.06]),
+// Local metres for both the joinery and its stencil, independent of the yard grade.
+const oakPane = (kind, room, centre, half) => Object.freeze({
+  id: 'oak-' + kind, room, centre: Object.freeze(centre), half: Object.freeze(half),
+});
+export const OAK_PANES = Object.freeze({
+  lake: oakPane('lake', '02', [3.6, -5.5, 5.94], [1.8, 1.06]),
+  lookout: oakPane('lookout', '07', [20, 1, 5.68], [1.2, .9]),
+  nest: oakPane('nest', '08', [18, -6.5, 5.48], [.9, .55]),
+  water: oakPane('water', '11', [4.5, -14, 5.68], [2.2, .9]),
 });
 
-export function oakViewOpenings(space) {
+export function oakViewOpenings(space, dressing) {
   const [x, y] = space.oak.position, grade = terrainHeight(space, x, y);
-  const lake = {...OAK_LAKE_PANE, across: [1, 0, 0], up: [0, 0, 1], outward: [0, -1, 0],
-    anchor: [x, y - 2.2, grade + OAK_LAKE_PANE.centre[2]], turn: 0};
-  return Object.freeze([Object.freeze(lake)]);
+  const [nx, ny] = lifeLayout(space, dressing).bird.locations.nest.point;
+  const pane = (o, a, d, east = false) => Object.freeze({...o, across: east ? [0, 1, 0] : [1, 0, 0],
+    up: [0, 0, 1], outward: east ? [1, 0, 0] : [0, -1, 0], anchor: [a, d, grade + o.centre[2]], turn: 0});
+  return Object.freeze([
+    pane(OAK_PANES.lake, x, y - 2.2),
+    pane(OAK_PANES.lookout, x + 8.5, y + 4, true),
+    // A10: glass one metre north of the real nest. Stand half a metre inside for the central sight.
+    pane(OAK_PANES.nest, nx, ny + 1),
+    pane(OAK_PANES.water, x, y - 10.5),
+  ]);
 }
 
 // The openings in the order living, study, dining, bedroom-2, bedroom-3, sky-room, door; frozen.

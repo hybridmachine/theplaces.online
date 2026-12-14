@@ -80,8 +80,8 @@ export function createWindowViews(THREE, {openings, yardScene, yard, life, sky, 
 // The oak has its own scene, panes and failure boundary. Mark visible glass after drawing the
 // rooms, then discard depth so a room *beyond* this virtual opening cannot occlude the yard.
 // No oak geometry is drawn after the yard, and the stencil retains all foreground occlusion.
-export function createOakWindows(THREE, {space, inside, yardScene, yard, life, sky}) {
-  const openings = oakViewOpenings(space);
+export function createOakWindows(THREE, {space, dressing, inside, yardScene, yard, life, sky}) {
+  const openings = oakViewOpenings(space, dressing);
   const glass = new THREE.MeshBasicMaterial({side: THREE.DoubleSide});
   const panes = openings.map((o, k) => {
     const geometry = sheet(THREE, (s, t) => o.centre.map((c, i) =>
@@ -91,7 +91,7 @@ export function createOakWindows(THREE, {space, inside, yardScene, yard, life, s
     inside.scene.add(mesh);
     const marker = new THREE.MeshBasicMaterial({side: THREE.DoubleSide, colorWrite: false, stencilWrite: true,
       stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp, stencilRef: k + 1});
-    return {id: o.id, mesh, marker};
+    return {id: o.id, room: o.room, mesh, marker};
   });
   const stencilOf = id => panes.find(p => p.id === id).marker.stencilRef;
   let views, failed = false;
@@ -104,7 +104,8 @@ export function createOakWindows(THREE, {space, inside, yardScene, yard, life, s
     render(renderer, camera, state, limit) {
       renderer.setRenderTarget(null);
       glass.color.setRGB(...(yard.sky?.horizon ?? [.6, .65, .65]), THREE.SRGBColorSpace);
-      let ids = failed ? [] : liveOakOpenings(openings, state, {eye: fromThree(camera.position), yaw: -camera.rotation.y,
+      for (const pane of panes) pane.mesh.visible = inside.visible?.(pane.room) ?? true;
+      let ids = failed || inside.visible?.(state.surface) === false ? [] : liveOakOpenings(openings, state, {eye: fromThree(camera.position), yaw: -camera.rotation.y,
         pitch: camera.rotation.x, fov: camera.fov * Math.PI / 180, aspect: camera.aspect}, limit);
       if (ids.length) {
         try {

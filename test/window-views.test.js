@@ -4,8 +4,10 @@ import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.js';
 import {ceilingHeight, floorArea, indoorHeight, onStair, roomAt, wallSegments} from '../shared/interior.js';
 import {verticalFov} from '../public/space/space-view.js';
 import {LAKESIDE_SPACE as S} from '../shared/lakeside-space.js';
-import {LAKESIDE_DRESSING as D, cabinFrame, openingCentre} from '../shared/lakeside-dressing.js';
-import {oakViewOpenings, liveOakOpenings, viewOpenings, carry, carryDirection, cutPlane, LIVE_CAP, screenRect, screenShare, liveOpenings, inSight} from '../shared/window-views.js';
+import {LAKESIDE_DRESSING as D, cabinFrame, oakPlan, openingCentre} from '../shared/lakeside-dressing.js';
+import {OAK_PANES, oakViewOpenings, liveOakOpenings, viewOpenings, carry, carryDirection, cutPlane, LIVE_CAP, screenRect, screenShare, liveOpenings, inSight} from '../shared/window-views.js';
+import {oakRooms, oakSurface} from '../shared/oak-rooms.js';
+import {leafClearance, lifeLayout, woodClearance} from '../shared/lakeside-life.js';
 import {terrainHeight} from '../shared/space.js';
 
 const O = viewOpenings(I, S, D), by = id => O.find(o => o.id === id), f = cabinFrame(S, D);
@@ -348,4 +350,56 @@ test('the Great Fork faces lake south independently of the door, with yard scale
   assert.deepEqual(liveOakOpenings([o], {surface: '02'}, V(eye, Math.PI), 1), [o.id]);
   assert.deepEqual(liveOakOpenings([o], {surface: '02'}, V(eye, 0), 1), []);
   assert.deepEqual(liveOakOpenings([o], {surface: '02'}, V(eye, Math.PI), 0), []);
+});
+
+test('each oak pane fits the matching wall opening and leaves the sill solid', () => {
+  for (const [kind, pane] of Object.entries(OAK_PANES)) {
+    const room = oakRooms.find(room => room.id === pane.room && !room.connector);
+    const [x, y, z] = pane.centre, [w, h] = pane.half;
+    const east = room.east?.some(cut => cut[2] === kind);
+    assert.deepEqual((east ? room.east : room.south).find(cut => cut[2] === kind), [east ? y : x, 2 * w, kind]);
+    assert.equal(east ? x : y, room.bounds[east ? 1 : 2]);
+    assert.ok(z - h > room.base && z + h <= room.top);
+    assert.equal(oakSurface([x, y]), null);
+  }
+});
+
+test('A10 aligns with the real nest rim, through the clear opening at centre and four side stops', () => {
+  const o = oakViewOpenings(S, D).find(p => p.id === 'oak-nest');
+  const plan = oakPlan(S, D), [x, y, z] = lifeLayout(S, D).bird.locations.nest.point;
+  const rim = [x, y, z + .1];
+  near(rim, [4.738, 1.591, 7.630], .0005);
+  assert.equal(o.room, '08');
+  near(o.half, [.9, .55]);
+  assert.ok(Math.abs(o.centre[2] - o.half[1] - 4.08 - .85) < 1e-9);
+  for (const [dx, leaves] of [[-.9, 1.11], [-.5, 1.16], [0, 1.09], [.5, .92], [.9, .79]]) {
+    const local = [18 + dx, -6, 5.68], eye = carry(o, local);
+    assert.equal(oakSurface(local.slice(0, 2), [], .45), '08');
+    near(eye, [4.738 + dx, 3.091, 8.080], .0005);
+    const {point, normal} = cutPlane(o);
+    const t = dot(sub(point, eye), normal) / dot(sub(rim, eye), normal);
+    assert.ok(t > 0 && t < 1);
+    const hit = eye.map((a, i) => a + t * (rim[i] - a));
+    assert.ok(Math.abs(hit[0] - point[0]) < o.half[0]);
+    assert.ok(Math.abs(hit[2] - point[2]) < o.half[1]);
+    assert.ok(woodClearance(plan, eye, rim) > .097);
+    assert.ok(Math.abs(leafClearance(plan, S.oak.position, eye, rim) - leaves) < .005);
+    const view = V(local, Math.PI + Math.atan2(dx, 1.5), -Math.atan2(.45, Math.hypot(dx, 1.5)));
+    assert.deepEqual(liveOakOpenings(oakViewOpenings(S, D), {surface: '08'}, view, 2), ['oak-nest']);
+  }
+});
+
+test('Cottage Lookout and Water Porch face out through clear sightlines on opposite sides of the crown', () => {
+  const openings = oakViewOpenings(S, D), plan = oakPlan(S, D);
+  for (const [id, surface, local, outward, target] of [
+    ['oak-lookout', '07', [19, 1, 5.68], [1, 0, 0], [...S.cabin.center, 5]],
+    ['oak-water', '11', [4.5, -13, 5.68], [0, -1, 0], [4.5, -18, 0]],
+  ]) {
+    const o = openings.find(p => p.id === id), eye = carry(o, local), direction = sub(target, eye);
+    near(cutPlane(o).normal, outward);
+    assert.ok(woodClearance(plan, eye, target) > 1);
+    assert.ok(leafClearance(plan, S.oak.position, eye, target) > 1);
+    const view = V(local, Math.atan2(direction[0], direction[1]), Math.atan2(direction[2], Math.hypot(...direction.slice(0, 2))));
+    assert.deepEqual(liveOakOpenings(openings, {surface}, view, 2), [id]);
+  }
 });

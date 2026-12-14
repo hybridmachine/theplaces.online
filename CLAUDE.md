@@ -95,3 +95,5 @@ The space and interior work carries explicit budgets (first-build milliseconds, 
 Use `?oak=1` to enable the preview. The yard still owns the small shell, stair and landing. The expanded scene loads on approach. See `shared/treehouse.js` for yard geometry, `shared/oak-rooms.js` for local surfaces, and `public/space/oak-rooms.js` for the lit builder. Version 3 place records include a surface. Cabin and grass saves retain their formats. Both doors use one passage fade. Tree windows render the same yard clock through a separate mapping and hide only their own exterior.
 
 Run `node scripts/check-oak-browser.mjs` with the server on 4190 and `OAK_VALIDATION_DIR` pointing at a temporary directory. It also runs at the end of the space suite. With `?check&oak=1`, use `&oakFail=exterior|rooms|windows` to exercise degraded states.
+
+The lower boughs use matching cuts in room and connector rectangles. Oak room IDs are strings. Each frame the builder loads rooms on visible paths through those cuts. Keep openings in sync with collision and `OAK_PANES`. The Nest Hide uses the existing yard bird and nest presenters, including in the focused browser fixtures.
