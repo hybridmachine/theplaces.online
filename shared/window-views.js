@@ -26,6 +26,13 @@ export const OAK_PANES = Object.freeze({
   water: oakPane('water', '11', [4.5, -14, 5.68], [2.2, .9]),
 });
 
+// A05 places the Crown centre at (-11,-2). Carry the whole open canopy as one
+// translation, so the horizon never jumps at a stair, bridge or landing seam.
+export function canopyEye(space, [a,d,h]) {
+  const [x,y] = space.oak.position;
+  return [x + (a + 11), y + (d + 2), terrainHeight(space, x, y) + h];
+}
+
 export function oakViewOpenings(space, dressing) {
   const [x, y] = space.oak.position, grade = terrainHeight(space, x, y);
   const [nx, ny] = lifeLayout(space, dressing).bird.locations.nest.point;

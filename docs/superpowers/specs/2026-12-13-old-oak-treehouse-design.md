@@ -90,3 +90,13 @@ A–E each rise 3.24 m in 18 rises over 17 treads. The Library’s upper shelves
 [Phase 3](../../oak-validation/phase-3.json) passed 34/34 focused browser checks. The first build took 27.1 ms with 13 meshes and 417,217 encoded bytes in the resource sample. The lake pose used 1 live pane. At the woods pose, the preview changed 17 calls to 17 and 0.133 ms to 0.217 ms. The initial mesh count excludes later rooms. The browser sequence includes all five climbs and reverse descents and reloads in the middle of A.
 
 Local shell syntax, ShellCheck, npm run check and all 968 Node tests passed.
+
+### Phase 4 · High canopy and Crown
+
+F–H complete the straight stair schedule. The east rim of 21 now extends 60 cm past 02 so the gallery retains a 1.45 m path alongside A. Two 16 × 1.60 m walks span the branches. The High Bridge uses a 40 cm parabolic sag and two new openings frame the lantern on 16 through the actual rooms. The hall crossing runs south of the central bough. Low lamps in the upper passages now leave 2.205 m clear.
+
+The 8 m square Crown at +13.80 m uses a view of the actual yard. Its visible room set includes the Weather Loft and Observatory Deck, omitting the expanded hall beyond the parapet. The mapping switches on the ascent before the eye clears the deck. A conservative sky background shares the live pane budget. A separate footprint test places the rain and describes the open decks.
+
+[Phase 4](../../oak-validation/phase-4.json) passed 44/44 focused browser checks. The first build took 20.6 ms with 13 meshes and 430,418 encoded bytes in the resource sample. The lake pose used 2 live views. At the woods pose, the preview changed 17 calls to 17 and 0.158 ms to 0.142 ms. The lamp on 16 is a small detail seen through the rails. The camera ray on the southern crossing hits the Great Fork floor at 4.08 m. Movement checks run both circuits from F to G and back.
+
+Local shell syntax, ShellCheck, npm run check and all 982 Node tests passed.

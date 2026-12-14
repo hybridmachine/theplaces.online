@@ -9,7 +9,7 @@
 // function or operations, and the locked EQUAL test with KEEP operations stands for the whole draw.
 // three.js is handed in, so this runs in Node.
 import {sheet, toThree} from './geometry.js';
-import {carry, cutPlane, liveOakOpenings, oakViewOpenings, screenRect} from '../../shared/window-views.js';
+import {canopyEye, carry, cutPlane, liveOakOpenings, oakViewOpenings, screenRect} from '../../shared/window-views.js';
 
 const fromThree = v => [v.x, -v.z, v.y];   // three (x, y, z) back to the interior's [a, d, z]
 
@@ -77,9 +77,9 @@ export function createWindowViews(THREE, {openings, yardScene, yard, life, sky, 
   };
 }
 
-// The oak has its own scene, panes and failure boundary. Mark visible glass after drawing the
-// rooms, then discard depth so a room *beyond* this virtual opening cannot occlude the yard.
-// No oak geometry is drawn after the yard, and the stencil retains all foreground occlusion.
+// The oak has its own scene, panes and failure boundary. A yard backdrop can show beyond
+// open rails. Draw the rooms over it, marking visible glass. Discard depth before drawing
+// through the glass so a room beyond a virtual opening cannot occlude its yard view.
 export function createOakWindows(THREE, {space, dressing, inside, yardScene, yard, life, sky}) {
   const openings = oakViewOpenings(space, dressing);
   const glass = new THREE.MeshBasicMaterial({side: THREE.DoubleSide});
@@ -94,6 +94,37 @@ export function createOakWindows(THREE, {space, dressing, inside, yardScene, yar
     return {id: o.id, room: o.room, mesh, marker};
   });
   const stencilOf = id => panes.find(p => p.id === id).marker.stencilRef;
+  // Above the gallery, the same world surrounds every open side. Paint it once
+  // behind the decks, then start a fresh depth buffer for the expanded rooms.
+  let outside, canopyFailed = false;
+  function drawCanopy(renderer, camera) {
+    outside ??= new THREE.PerspectiveCamera();
+    outside.copy(camera, false);
+    outside.position.set(...toThree(canopyEye(space, fromThree(camera.position))));
+    outside.updateMatrixWorld();
+    const shown = yard.setTreehouseShown(false);
+    try {
+      sky.centreOn(outside.position);
+      life.aim(outside);
+      renderer.render(yardScene, outside);
+      renderer.clearDepth();
+    } finally {
+      yard.setTreehouseShown(shown ?? true);
+      sky.centreOn(camera.position);
+      life.aim(camera);
+    }
+  }
+  function drawRooms(renderer, camera, canopy) {
+    const {scene} = inside, {background} = scene, {autoClear} = renderer;
+    try {
+      if (canopy) renderer.autoClear = false;
+      else if (inside.outdoors) scene.background = glass.color;
+      renderer.render(scene, camera);
+    } finally {
+      renderer.autoClear = autoClear;
+      scene.background = background;
+    }
+  }
   let views, failed = false;
   const drop = error => {
     failed = true; views?.dispose(); views = null;
@@ -116,16 +147,26 @@ export function createOakWindows(THREE, {space, dressing, inside, yardScene, yar
           views.prepare(camera, ids, stencilOf);
         } catch (error) { drop(error); ids = []; }
       }
+      // A visitor facing a nearby window keeps it live before a distant glimpse of sky.
+      let canopy = false;
+      if (inside.outdoors && ids.length < limit && !canopyFailed) {
+        try { drawCanopy(renderer, camera); canopy = true; }
+        catch (error) {
+          canopyFailed = true;
+          console.warn('The canopy will keep a plain horizon.', error);
+        }
+      }
       mark(ids);
-      renderer.render(inside.scene, camera);
+      drawRooms(renderer, camera, canopy);
       if (ids.length) {
         try { renderer.clearDepth(); views.draw(renderer); }
         catch (error) {
           drop(error); ids = []; mark(ids);
-          renderer.render(inside.scene, camera);
+          canopy = false;
+          drawRooms(renderer, camera, canopy);
         }
       }
-      return ids;
+      return canopy ? ['oak-canopy', ...ids] : ids;
     },
     dispose() {
       views?.dispose();

@@ -151,7 +151,7 @@ async function flightWalks(page,dir,check) {
   });
   check('The gallery sightline reaches the original table',below.hall&&Math.abs(below.height-4.84)<.12,below);
   for (const [name,pose] of [
-    ['ancient-hollow',room('20',[10.5,10],0,-.16)],
+    ['ancient-hollow',room('20',[10.5,10.35],0,-.21)],
     ['overgrown',room('18',[0,9.55],0,-.2)],
     ['high-shelves',room('13b',[-10,3.8],-2.4,-.38)]
   ]) {
@@ -166,6 +166,54 @@ async function flightWalks(page,dir,check) {
   const saved=await page.evaluate(()=>({s:window.__space.state.surface,h:window.__space.camera.position.y}));
   check('Resume on A between floors',saved.s==='A'&&Math.abs(saved.h-7.3)<.01,saved);
   await page.locator('.chrome, .welcome, #toast, dialog').evaluateAll(nodes=>nodes.forEach(n=>n.style.visibility='hidden'));
+}
+
+// Measure the actual camera along the High Bridge with normal movement and
+// look back from its midpoint. Keep screenshots on the same daylight study.
+async function canopyViews(page,dir,check) {
+  await stand(page,room('24',[-8.5,9],Math.PI/2,-.12));
+  for(const direction of [1,-1]){
+    const key=direction>0?'w':'s';
+    await page.keyboard.down('Shift');
+    await page.keyboard.down(key);
+    let result;
+    try {
+      result=await page.evaluate(async direction=>{
+        const s=window.__space,start=performance.now();
+        let lowest=Infinity,highest=-Infinity;
+        while(true){
+          const [x,y]=s.state.position;
+          if(s.state.surface!=='24'||Math.abs(y-9)>.01||s.state.pitch!==-.12) throw Error('Left bridge '+JSON.stringify(s.state));
+          lowest=Math.min(lowest,s.camera.position.y);highest=Math.max(highest,s.camera.position.y);
+          if(direction*(x+1)>=7.25) return {lowest,highest,x};
+          if(performance.now()-start>15000) throw Error('Stopped on bridge '+JSON.stringify(s.state));
+          await new Promise(resolve=>requestAnimationFrame(resolve));
+        }
+      },direction);
+    }finally{await page.keyboard.up(key);await page.keyboard.up('Shift');}
+    check('High Bridge at walking height '+(direction>0?'east':'west'),Math.abs(result.lowest-11.76)<.005&&result.highest>12.07,result);
+  }
+  for(const [name,pose] of [
+    ['lantern-walk',room('24',[-1,9],Math.atan2(-16,-14.5),Math.atan2(6.63-11.76,Math.hypot(16,14.5)))],
+    ['hall-crossing',room('crossing',[-3.3,-1.78],.08,-1.14)],
+    ['crown-cottage',room('28',[-7.43,-2],1.38,-.71)],
+    ['crown-bench',room('28',[-11.7,-2],Math.PI*1.5,-.27)],
+    ['crown-lake',room('28',[-11.6,-5.5],Math.PI,-.36)]
+  ]){
+    await stand(page,pose);
+    const data=await page.evaluate(async()=>{
+      const s=window.__space;
+      const {validOakPose}=await import('/shared/oak-rooms.js');
+      const {Raycaster}=await import('/assets/vendor/three-0.170.0.module.js');
+      const ray=new Raycaster();ray.setFromCamera({x:0,y:0},s.camera);
+      const hit=ray.intersectObjects(s.oakInside.scene.children).find(h=>h.object.visible);
+      return {surface:s.state.surface,valid:validOakPose(s.state),live:s.liveViews,kind:s.captureKind,
+        hit:hit?.object.userData.room,object:hit?.object.name,point:hit?.point.toArray()};
+    });
+    await page.screenshot({path:dir+'/'+name+'.jpg',quality:86});
+    check(name+' sightline',data.valid&&data.kind==='treehouse'&&data.surface===pose.surface&&
+      (name!=='lantern-walk'||data.hit==='16')&&(name!=='hall-crossing'||data.object==='oak-floor'&&Math.abs(data.point[1]-4.08)<.001)&&(pose.surface!=='28'||data.live.includes('oak-canopy')),data);
+  }
 }
 
 export async function checkOak(browser, base, dir, check) {
@@ -206,17 +254,21 @@ export async function checkOak(browser, base, dir, check) {
         const s=window.__space;
         let meshes=0;s.oakInside.scene.traverse(o=>{if(o.isMesh) meshes++;});
         const bytes=performance.getEntriesByType('resource').filter(r=>/oak-|treehouse|wood\.webp/.test(r.name)).reduce((n,r)=>n+r.encodedBodySize,0);
-        return {meshes:s.oakFirstMeshes,afterEntry:meshes,bytes,buildMs:s.oakBuildMs,live:s.liveViews,lit:s.oakInside.lit,kind:s.captureKind};
+        return {description:s.oakDescription,meshes:s.oakFirstMeshes,afterEntry:meshes,bytes,buildMs:s.oakBuildMs,live:s.liveViews,lit:s.oakInside.lit,kind:s.captureKind};
       });
-      check('A lit Great Fork frames the live yard',detail.live.includes('oak-lake')&&detail.kind==='treehouse'&&detail.lit,detail);
+      check('A lit Great Fork frames the live yard',detail.live.includes('oak-lake')&&detail.description.includes('lake')&&detail.kind==='treehouse'&&detail.lit,detail);
     }
   }
   await lowerViews(page,dir,check);
+  await page.locator('[data-light="day"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true')b.click();});
+  await canopyViews(page,dir,check);
   await flightWalks(page,dir,check);
   for(const name of ['arrival','garden','table']){
     await page.locator('[data-light="dusk"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true')b.click();});
     await stand(page,poses[name]); await page.screenshot({path:dir+'/'+name+'-dusk.jpg',quality:86});
   }
+  await stand(page,room('28',[-10,1.2],Math.PI,-.6));
+  await page.screenshot({path:dir+'/crown-return-dusk.jpg',quality:86});
   for(const phone of [false,true]){
     const visitor=phone?await open('oak=1&tier=light',true):page;
     const walk=await roundTrip(visitor,phone);

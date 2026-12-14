@@ -225,3 +225,5 @@ The playable oak uses procedural geometry, existing yard bark and panels, and th
 Lower bough furnishings use the same lit geometry and wood surface. The Nest Hide has no separate picture of a nest. The opening frames the existing procedural bowl, bird and branches at the yard’s displayed time.
 
 Upper rooms continue the lit timber geometry. The Ancient Hollow carries a branching carving and the Forgotten Hall has an overgrown closed doorway. The table seen from the gallery is the lower hall’s original mesh.
+
+The Crown and open decks frame the existing sky, lake and cottage. Both crossings are built from timber geometry. The sag of the High Bridge is fixed, with no added camera sway.

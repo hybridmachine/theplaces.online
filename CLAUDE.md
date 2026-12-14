@@ -99,3 +99,5 @@ Run `node scripts/check-oak-browser.mjs` with the server on 4190 and `OAK_VALIDA
 The lower boughs use matching cuts in room and connector rectangles. Oak room IDs are strings. Each frame the builder loads rooms on visible paths through those cuts. Keep openings in sync with collision and `OAK_PANES`. The Nest Hide uses the existing yard bird and nest presenters, including in the focused browser fixtures.
 
 A flight has a surface ID of its own. Its lower and upper room IDs determine legal approach ends. Use the flight schedule to derive the risers, walking ramp, overhead opening and guard returns. A tap must finish at the selected elevation. Do not infer the storey from horizontal coordinates alone.
+
+The canopy uses a mapped yard camera for outdoor views. Keep rain centred at the same carried eye. Use the bridge height function for walking, rails, deck and tap elevation. Keep upper and lower room sets distinct when matching portals at the same horizontal location.

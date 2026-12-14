@@ -1,6 +1,7 @@
-import {furnishUpper, hollowDoor} from './oak-details.js';
+import {guards, crossing, lanternBeam} from './oak-decks.js';
+import {furnishUpper, furnishCanopy, hollowDoor} from './oak-details.js';
 import {OAK_PANES} from '../../shared/window-views.js';
-import {entrance, FORK, oakFittings, oakRooms, upperRooms, upperFittings, oakFlights} from '../../shared/oak-rooms.js';
+import {outdoors, oakEye, entrance, FORK, oakFittings, oakRooms, upperRooms, upperFittings, oakFlights, canopyRooms, crownRooms, canopyFittings, crownFittings, CANOPY, CROWN} from '../../shared/oak-rooms.js';
 import {mergeGeometries, sheet, tube, toThree} from './geometry.js';
 import {createInteriorLight} from './interior/light.js';
 
@@ -11,7 +12,8 @@ const scale = (rgb, n) => rgb.map(c => c * n);
 
 const contains = ({bounds: [w,e,s,n]}, [x,y]) => w <= x && x <= e && s <= y && y <= n;
 
-const rooms = [...oakRooms, ...upperRooms];
+const rooms = [...oakRooms, ...upperRooms, ...canopyRooms, ...crownRooms];
+const highIds = new Set([...canopyRooms, ...crownRooms].map(room => room.id));
 const flights = oakFlights.map(f => {
   const below = rooms.find(room => room.id === f.from && !room.connector);
   return {...f, ceiling: Math.min(below.top, f.base + f.rises * f.rise - .22)};
@@ -45,7 +47,7 @@ function sightLines(rooms) {
       for (const [u,width,kind] of room[edge] ?? []) {
         if (kind) continue;
         const at = (offset, depth) => horizontal ? [u + offset, fixed + depth] : [fixed + depth, u + offset];
-        const next = rooms.find(r => (r.base <= FORK) === (room.base <= FORK) && contains(r, at(0, sign * .01)));
+        const next = rooms.find(r => Math.max(FORK, r.base) === Math.max(FORK, room.base) && contains(r, at(0, sign * .01)));
         if (next) links.get(room).push({next, a: at(-width/2 - .1, 0), b: at(width/2 + .1, 0), fixed, horizontal});
       }
     }
@@ -85,11 +87,25 @@ function sightLines(rooms) {
     for (const room of rooms) {
       if ((room.id === surface || room.id === stair?.from || room.id === stair?.to) && contains(room, [x,y])) through(room);
     }
+    // The Crown overlooks the actual cottage. Keep H and its connected decks
+    // intact at the opening while the yard supplies the distant horizon.
+    if (surface === '28' || (surface === 'H' && oakEye({position: [x,y], surface})[2] >= CROWN - .14))
+      return new Set(['28','27','26']);
+    if (highIds.has(surface) || ['F','G','H'].includes(surface)) {
+      // A look over the parapet can see all the way down to a lower door.
+      for (const room of rooms) if (!room.connector && ['02','21','20'].includes(room.id)) through(room);
+      for (const id of highIds) visible.add(id);
+      visible.add('16');
+    }
     // One half owns the stair and the other owns the slab. Keep both
     // pieces when a line of sight has already crossed another opening.
     for (const f of flights) if (visible.has(f.from) || visible.has(f.to)) {
       visible.add(f.from);
       visible.add(f.to);
+    }
+    if (visible.has('21')) {
+      visible.add('landing');
+      visible.add('crossing');
     }
     return visible;
   };
@@ -106,7 +122,7 @@ export function pickOak(hit) {
 // The hall has its own daylight and lantern field but uses the cabin's vertex
 // shader and shares the yard's textures. Nothing here owns the textures.
 export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
-  const scene = new THREE.Scene(), batches = new Map(), skipped = bare ? [...Object.keys(oakFittings), ...Object.keys(upperFittings)] : [];
+  const scene = new THREE.Scene(), batches = new Map(), skipped = bare ? [...Object.keys(oakFittings), ...Object.keys(upperFittings), ...Object.keys(canopyFittings), ...Object.keys(crownFittings)] : [];
   let lights = lamps, pane = null, dim = false;
   const maps = {oak: interiorArt?.surfaces?.wood ?? art?.surfaces?.hills, bark: art?.surfaces?.bark};
   let light;
@@ -179,6 +195,10 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
     const wall = (a, b, low = base, high = top) => {
       if (b - a < .001 || high - low < .001) return;
       face(p(a, low), size(b - a, 0, 0), [0, 0, high - low], size(0, sign, 0), pale);
+      // The weather loft and sleeping loft can be seen from either side.
+      if (base >= CANOPY || room.id === '16') {
+        face(p(a, low, -.002), size(b - a, 0, 0), [0, 0, high - low], size(0, -sign, 0), timber);
+      }
       if (low === base) {
         beam((a + b) / 2, base + .13, b - a, .26, dark, .02, .04);
         let count = high === top ? Math.ceil((b - a) / 1.8) : 1;
@@ -211,6 +231,24 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       }
       cursor = b;
     }
+    // A clerestory above the gallery and a guarded low opening beneath
+    // the bookshelves preserve the diagonal from the bridge to Lantern Walk.
+    // These are fixed windows, never portals the visitor can walk through.
+    const gallery = room.id === '21' && edge === 'west';
+    const library = room.id === '13b' && !room.connector && edge === 'south';
+    if (gallery || library) {
+      const [a,b,low,high] = gallery ? [2.45,4.65,9.22,10.45] : [-14.85,-12.85,7.51,9.18];
+      wall(cursor,a);
+      wall(a,b,base,low);
+      wall(a,b,high);
+      for (const u of [a,b]) beam(u,(low+high)/2,.09,high-low,dark);
+      for (const z of [low,high]) beam((a+b)/2,z,b-a,.085,timber);
+      if (library) {
+        for (const z of [base+.67,base+1.02]) beam((a+b)/2,z,b-a,.075,dark);
+        for (const u of [a+.5,b-.5]) beam(u,base+.61,.05,.84,timber);
+      }
+      cursor=b;
+    }
     wall(cursor, end);
   }
   // Face the same cut from both rooms. Landing nosings, handrails and treads
@@ -236,8 +274,13 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
 
   function deck(room, upward, downward) {
     const [w,e,s,n] = room.bounds;
+    if (room.id === '24' || room.id === 'crossing') {
+      crossing({box,face,rod},room);
+      return;
+    }
     const voidBelow = room.id === '21' && !room.connector;
     if (downward) {
+      if (downward.id === 'F') stair(downward);
       const cuts = [stairHole(downward)];
       if (voidBelow) cuts.push([-4,4,-3,3]);
       const thickness = room.base - downward.ceiling;
@@ -250,13 +293,26 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
         rail(4 * sign,-3,0,6,room.base);
         rail(-4,3 * sign,8,0,room.base);
       }
-    } else floor(w,e,s,n,room.base);
-    if (!upward) face([w,s,room.top], [e-w,0,0], [0,n-s,0], [0,0,-1], timber);
+    } else {
+      floor(w,e,s,n,room.base);
+      if (room.base >= CANOPY || outdoors(room))
+        box((w+e)/2,(s+n)/2,room.base-.092,e-w,n-s,.18,dark);
+    }
+    if (upward && room.id === '21') {
+      // The hall opens directly into the canopy, with a partial F landing
+      // and two slim walks carrying the views across the void.
+      return;
+    }
+    if (outdoors(room)) return;
+    if (!upward) {
+      face([w,s,room.top], [e-w,0,0], [0,n-s,0], [0,0,-1], timber);
+      if (room.base >= CANOPY || room.id === '16') box((w+e)/2,(s+n)/2,room.top+.06,e-w,n-s,.115,dark);
+    }
     else {
       stair(upward);
       // Unequal plans (the study overhangs the workshop) need ceiling infill
       // wherever the landing above doesn't reach a wall below.
-      const above = upperRooms.find(r => r.id === upward.to && !r.connector);
+      const above = rooms.find(r => r.id === upward.to && !r.connector);
       for (const [l,r,b,t] of panels(room.bounds,[above.bounds])) {
         face([l,b,upward.ceiling], [r-l,0,0], [0,t-b,0], [0,0,-1], timber);
       }
@@ -266,16 +322,28 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
   function buildRoom(room) {
     const [w, e, s, n] = room.bounds;
     const x = (w + e) / 2, y = (s + n) / 2;
+    if (room.id === '21') room = {...room, top: CANOPY};
     const upward = !room.connector && flights.find(f => f.from === room.id);
     const downward = !room.connector && flights.find(f => f.to === room.id);
-    if (room.id === '21') {
+    if (outdoors(room)) {
+      dim = false;
+      pane = null;
+      lights = [];
+      if (room.id === '16') {
+        lanternBeam({box},room);
+        const z = room.base + 2.55;
+        lights = [[x,y,z]];
+        rod([[x,y,z,.016],[x,y,room.top,.016]],dark);
+        lamp(x,y,z);
+      }
+    } else if (room.id === '21') {
       lights = lamps;
       pane = null;
       dim = false;
     } else if (room.id !== '01' && room.id !== '02') {
       pane = Object.values(OAK_PANES).find(p => p.room === room.id);
       dim = room.id === '08' || room.id === '09';
-      const z = Math.min(room.top - .25, room.base + 2.55);
+      const z = Math.min(room.top - .2, room.base + 2.55);
       const lx = upward?.ns ? w + .86 : x, ly = upward && !upward.ns ? s + .65 : y;
       lights = room.connector ? [] : [[lx, ly, z]];
       if (!room.connector) {
@@ -285,7 +353,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
           box(x, t, room.top - .095, e - w, .16, .19, dark);
           for (const sign of [-1, 1]) {
             const a = x + sign * (e - w) / 2;
-            rod([[a, t, room.top - .45, .065], [a - sign * .6, t, room.top - .12, .075]], timber);
+            rod([[a, t, room.top - .30, .055], [a - sign * .6, t, room.top - .12, .075]], timber);
           }
         }
         rod([[lx, ly, z, .016], [lx, ly, upward?.ceiling ?? room.top, .016]], dark);
@@ -306,6 +374,10 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       }
       face([w, s, room.top], [e - w, 0, 0], [0, n - s, 0], [0, 0, -1], timber);
     } else deck(room, upward, downward);
+    if (outdoors(room)) {
+      guards({box,rod},room);
+      return;
+    }
     side(room, 'west', false, w, s, n, 1);
     side(room, 'east', false, e, s, n, -1);
     side(room, 'south', true, s, w, e, 1);
@@ -316,7 +388,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
   for (const room of oakRooms) if (room.id === '01' || room.id === '02') buildRoom(room);
 
   // The fork holds up the high crossing. Its waist leaves both walks clear.
-  rod([[0, 0, FORK, 2.4], [0, 0, 6.7, 2.33], [-.27, .1, 9.2, 1.89], [-.6, .55, 13.1, 1.6]], [2, 1.68, 1.22], 'bark', 40);
+  rod([[0, 0, FORK, 2.4], [0, 0, 6.7, 2.33], [-.27, .1, 9.2, 1.85], [-.34, .1, 10.46, 1.25], [-.48, .1, 13.8, .94], [-.91, .14, 16.8, .2]], [2, 1.68, 1.22], 'bark', 40);
   rod([[.5, 0, 6.3, 1], [2, -1.36, 7.9, .75], [3.4, -1.9, 10.05, .44], [6.8, -1.95, 10.25, .21]], [2, 1.68, 1.22], 'bark', 16);
   box(0, -2.415, FORK + .96, 1.3, .14, 1.92, dark);
   for (let i = -3; i <= 3; i++) {
@@ -332,16 +404,14 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
     for (let i = 0; i <= n; i++) box(x + u * i / n, y + v * i / n, z + .51 + rise * i / n, .072, .072, 1.02);
     for (const h of [.45, 1]) rod([[x, y, z + h, .05], [x + u, y + v, z + h + rise, .05]], pale);
   }
-  // A high crossing rests on a living fork above the gallery.
-  for (const sign of [-1, 1]) rail(-7, -1.95 + sign * .78, 14, 0, 10.56);
-  box(0, -1.95, 10.44, 14, 1.6, .24, dark);
 
   function lamp(x, y, h) {
     box(x, y, h, .19, .29, .27, glass);
     for (const z of [h - .16, h + .16]) box(x, y, z, .27, .36, .05, brass);
   }
   for (const [x, y, h] of lamps) {
-    const ceiling = y < -5.5 ? 6.7 : h < 7 && (Math.abs(x) >= 4 || Math.abs(y) >= 3) ? 7.10 : 13.08;
+    const ceiling = y < -5.5 ? 6.7 : h < 7 && (Math.abs(x) >= 4 || Math.abs(y) >= 3) ? 7.10 : CANOPY - .12;
+    if (h > 9) box((x+7)/2,y,ceiling,7-x,.1,.1,dark);
     rod([[x, y, h, .018], [x, y, ceiling, .018]], dark);
     lamp(x, y, h);
   }
@@ -518,9 +588,12 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
         buildRoom(room);
         if (!room.connector && !bare) {
           const upper = room.base > FORK;
-          for (const [key, footprint] of Object.entries(upper ? upperFittings : oakFittings)) {
+          const fittings = room.base === CROWN ? crownFittings : room.base === CANOPY ? canopyFittings
+            : upper ? upperFittings : oakFittings;
+          for (const [key, footprint] of Object.entries(fittings)) {
             if (!contains(room, footprint)) continue;
-            if (upper) furnishUpper({box, rod, lit, THREE}, key, footprint, room.base);
+            if (room.base >= CANOPY) furnishCanopy({box, rod, lit, THREE}, key, footprint, room.base);
+            else if (upper) furnishUpper({box, rod, lit, THREE}, key, footprint, room.base);
             else furnish(key, footprint, room.base);
           }
         }
@@ -552,7 +625,8 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
     light?.set({day: [.95, .98, 1].map(c => c * sun), lamps: [1 - .72 * sun], fill: [.28, .26, .24], fire: 0});
   }
   setLight({calendar: {light: 1}});
-  return {scene, skipped, update, visible: id => visible.has(id), get lit() { return !!light; }, setLight,
+  return {scene, skipped, update, visible: id => visible.has(id),
+    get outdoors() { return visible.has('16') || visible.has('21') || [...highIds].some(id => visible.has(id)); }, get lit() { return !!light; }, setLight,
     setDoor,
     setSky({horizon}) { scene.getObjectByName('round-glass').material.color.setRGB(...horizon, THREE.SRGBColorSpace); },
     fallBack() {

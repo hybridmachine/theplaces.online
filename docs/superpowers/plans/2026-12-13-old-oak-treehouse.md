@@ -84,9 +84,9 @@ Each phase ends at a walkable stopping point. Keep the preview opt-in while rout
 
 ## Phase 4 · Cross the high canopy and reach the Crown
 
-- [ ] Open F and G at +10.56 m. Link F to the hall crossing and 23 Canopy Garden. Connect **25 → 22 Sleeping Loft → 27 Weather Loft → 23**, with 26 Observatory Deck off 27. The 16 m crossing between 22 and 27 looks into the Great Fork.
-- [ ] Complete the circuit via **25 → 24 High Bridge → 23**. Give this second bridge a 16 × 1.60 m deck with about 0.40 m midpoint sag. Use the same curve for planks, rails, tap targets and eye height. Keep both landings readable. From the midpoint, test the diagonal view southwest toward the lower Lantern Walk at (−17, −5.5) before adding foliage. No automatic sway.
-- [ ] Open H from 27 to the 8 × 8 m Crown at +13.80 m. Set the west bench against a limb. Check the lake to the south, cottage to the east and the route back to H past the 1.05 m rail. Keep the real yard oak at 14 m.
+- [x] Open F and G at +10.56 m. Link F to the hall crossing and 23 Canopy Garden. Connect **25 → 22 Sleeping Loft → 27 Weather Loft → 23**, with 26 Observatory Deck off 27. The 16 m crossing between 22 and 27 looks into the Great Fork.
+- [x] Complete the circuit via **25 → 24 High Bridge → 23**. Give this second bridge a 16 × 1.60 m deck with about 0.40 m midpoint sag. Use the same curve for planks, rails, tap targets and eye height. Keep both landings readable. From the midpoint, test the diagonal view southwest toward the lower Lantern Walk at (−17, −5.5) before adding foliage. No automatic sway.
+- [x] Open H from 27 to the 8 × 8 m Crown at +13.80 m. Set the west bench against a limb. Check the lake to the south, cottage to the east and the route back to H past the 1.05 m rail. Keep the real yard oak at 14 m.
 
 **Exit** — Ascend by F and return by G, then reverse. From each bridge, identify a different place already visited. Verify the Crown horizon and the return path at dusk.
 

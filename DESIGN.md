@@ -193,3 +193,5 @@ A small shell in the existing oak conceals a second local coordinate frame. The 
 The lower circuits meet at the Entrance Hall and Great Fork. The Workshop approach runs south of stair A. A visitor can follow a loop in either direction or step into the Water Porch, Reading Nook or Old Gallery. The Nest Hide window maps local steps to the actual south branch.
 
 The Upper Gallery wraps an 8 × 6 m opening over the Great Fork. The view down shares the lower scene and its table. Five straight stairs link the two levels. Doorways, floor openings, flight guards and landings share the flight schedule.
+
+Two routes cross the canopy. The straight crossing looks down into the Great Fork. The High Bridge sags 40 cm, with a view back to the lower Lantern Walk. The Crown sits above the Weather Loft. The expanded tree has its own plan, while the surrounding yard retains the original oak.

@@ -4,8 +4,8 @@ import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.js';
 import {ceilingHeight, floorArea, indoorHeight, onStair, roomAt, wallSegments} from '../shared/interior.js';
 import {verticalFov} from '../public/space/space-view.js';
 import {LAKESIDE_SPACE as S} from '../shared/lakeside-space.js';
-import {LAKESIDE_DRESSING as D, cabinFrame, oakPlan, openingCentre} from '../shared/lakeside-dressing.js';
-import {OAK_PANES, oakViewOpenings, liveOakOpenings, viewOpenings, carry, carryDirection, cutPlane, LIVE_CAP, screenRect, screenShare, liveOpenings, inSight} from '../shared/window-views.js';
+import {LAKESIDE_DRESSING as D, cabinFrame, oakPlan, openingCentre, ridgePoint} from '../shared/lakeside-dressing.js';
+import {canopyEye, OAK_PANES, oakViewOpenings, liveOakOpenings, viewOpenings, carry, carryDirection, cutPlane, LIVE_CAP, screenRect, screenShare, liveOpenings, inSight} from '../shared/window-views.js';
 import {oakRooms, oakSurface} from '../shared/oak-rooms.js';
 import {leafClearance, lifeLayout, woodClearance} from '../shared/lakeside-life.js';
 import {terrainHeight} from '../shared/space.js';
@@ -402,4 +402,18 @@ test('Cottage Lookout and Water Porch face out through clear sightlines on oppos
     const view = V(local, Math.atan2(direction[0], direction[1]), Math.atan2(direction[2], Math.hypot(...direction.slice(0, 2))));
     assert.deepEqual(liveOakOpenings(openings, {surface}, view, 2), [id]);
   }
+});
+
+test('the Crown stays above the real 14 m oak, with a clear line over the east rail to the cottage roof', () => {
+  const grade = terrainHeight(S, ...S.oak.position), z = 13.8 + S.eyeHeight;
+  near(canopyEye(S, [-11, -2, z]), [...S.oak.position, grade + z]);
+  const eye = canopyEye(S, [-7.43, -2, z]), roof = ridgePoint(S, D, 0);
+  const plan = oakPlan(S, D);
+  assert.equal(S.oak.height, 14);
+  assert.ok(eye[2] > grade + S.oak.height);
+  assert.ok(leafClearance(plan, S.oak.position, eye, roof) > 1);
+  assert.ok(woodClearance(plan, eye, roof) > 1);
+  assert.ok(S.eyeHeight + .43 * (roof[2]-eye[2]) / (roof[0]-eye[0]) > 1.05);
+  const bridge = canopyEye(S, [-1, 9, 10.16 + S.eyeHeight]);
+  near(sub(bridge, eye), [6.43, 11, -3.64]);
 });
