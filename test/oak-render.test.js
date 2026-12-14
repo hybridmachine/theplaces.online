@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
-import {oakRooms, oakFittings, FORK} from '../shared/oak-rooms.js';
-import {buildOakRooms} from '../public/space/oak-rooms.js';
+import {oakRooms, oakFittings, FORK, oakFlights, upperRooms, upperFittings} from '../shared/oak-rooms.js';
+import {buildOakRooms, pickOak} from '../public/space/oak-rooms.js';
 import {toThree} from '../public/space/geometry.js';
 
 const hits = (inside, point, direction, reach = 80) => {
@@ -19,7 +19,7 @@ test('distant branches are deferred, built once, shaded and disposed with the ha
   assert.ok(inside.visible('02') && !inside.visible('08'));
   assert.ok(inside.scene.children.length > entry);
   const tour = () => {
-    for (const room of oakRooms) {
+    for (const room of [...oakRooms, ...upperRooms]) {
       const [w,e,s,n] = room.bounds;
       at(inside, [(w + e) / 2, (s + n) / 2], room.id);
       assert.ok(inside.visible(room.id));
@@ -76,5 +76,74 @@ test('jambs stay beyond the near plane from the closest legal positions', () => 
     const hit = hits(inside, [...point,FORK + 1.6],dir)[0];
     assert.ok(hit.distance > .1 && hit.distance < .2, room + ' jamb at ' + hit.distance);
   }
+  inside.dispose();
+});
+
+test('all five stair openings clear the full climb and have pickable treads and guarded returns', () => {
+  const inside = buildOakRooms(THREE);
+  for (const f of oakFlights) {
+    const {x,y,ns,length,rise,rises,base,id} = f;
+    const point = (along, across) => [x + (ns ? across : along), y + (ns ? along : across)];
+    const run = length / (rises - 1), upper = base + rise * rises;
+    for (let i=0; i<rises-1; i++) {
+      const along = (i+.5)*run - length/2, h = base + (i+1)*rise;
+      at(inside, point(along,0), id);
+      assert.ok(inside.visible(f.to) && inside.visible(f.from), 'both levels on ' + id);
+      for (const across of [-.66, 0, .66]) {
+        const eye = [...point(along,across),h+2.2];
+        const hit = hits(inside,eye,[0,0,-1],2.21)[0];
+        assert.ok(hit && Math.abs(hit.point.y-h)<.001 && pickOak(hit), 'tread ' + [id,i,across,hit?.point.y]);
+        assert.equal(hits(inside,[...point(along,across),h+.01],[0,0,1],2.19).length,0, 'headroom ' + [id,i,across]);
+      }
+    }
+    at(inside, point(length/2+.5,0), f.to);
+    const face = (u,v) => ns ? [v,u,0] : [u,v,0];
+    assert.ok(hits(inside,[...point(-length/2-.4,0),upper+.45],face(1,0),.5).length, id+' guard');
+    for (const sign of [-1,1]) assert.ok(hits(inside,[x,y,upper+.45],face(0,sign),.85).length, id+' return');
+    assert.ok(!hits(inside,[...point(length/2+.4,0),upper+.45],face(-1,0),.5).length, id+' open landing');
+  }
+  inside.dispose();
+});
+
+test('upper fixtures have visible solids and bare mode clears their footprints', () => {
+  const inside=buildOakRooms(THREE), bare=buildOakRooms(THREE,{bare:true});
+  for (const [key,[x,y]] of Object.entries(upperFittings)) {
+    const room=upperRooms.find(({bounds:[w,e,s,n]})=>x>w && x<e && y>s && y<n);
+    for (const model of [inside,bare]) {
+      at(model,[x,y],room.id);
+      const hit=hits(model,[x,y,room.base+2.21],[0,0,-1])[0];
+      assert.equal(hit?.object.name === 'oak-floor',model === bare,key);
+    }
+  }
+  inside.dispose(); bare.dispose();
+});
+
+test('the east rim clears the living bough and the table remains visible through the gallery', () => {
+  const inside = buildOakRooms(THREE);
+  at(inside,[4.3,-2],'21');
+  for (let x=4.3;x<6.9;x+=.2) for (let y=-2.45;y<-1.25;y+=.2) {
+    assert.equal(hits(inside,[x,y,7.33],[0,0,1],2.19).length,0, 'low bough at ' + [x,y]);
+  }
+  at(inside,[3.1,-3.36],'21');
+  const runner = hits(inside,[3.1,-3.36,8.92],[0,Math.cos(1.2),-Math.sin(1.2)])[0];
+  assert.ok(Math.abs(runner.point.y - 4.872) < .002);
+  inside.dispose();
+});
+
+test('ceilings meet the walls even where the next storey overhangs', () => {
+  const inside = buildOakRooms(THREE);
+  for (const [id,x,y,dy] of [['10',2,-9,-2.5], ['13',-10,1,3.5], ['05',9.5,1,3.5], ['17',3,8,2]]) {
+    at(inside,[x,y],id);
+    const hit = hits(inside,[x,y,5.68],[0,dy,7.05-5.68])[0];
+    assert.ok(hit && hit.point.y <= 7.051, id + ' ceiling seam ' + hit?.point.y);
+  }
+  inside.dispose();
+});
+
+test('the Ancient Hollow carving sits between posts', () => {
+  const inside = buildOakRooms(THREE);
+  at(inside,[10.5,10],'20');
+  const panel = hits(inside,[10.5,10,7.32 + 1.69],[0,1,0])[0];
+  assert.ok(Math.abs(panel.distance - 1.44) < .001);
   inside.dispose();
 });

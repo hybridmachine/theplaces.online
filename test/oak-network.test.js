@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {oakNext, oakRooms, upperRooms, oakFlights, oakFittings, upperFittings, oakEye} from '../shared/oak-rooms.js';
+import {furnishUpper, hollowDoor} from '../public/space/oak-details.js';
+
+const radius = .45;
+const entry = {surface: '01', position: [-3, -10]};
+const links = [
+  ['02','05','07','08','09','10','01','02'], ['02','10','11'],
+  ['02','13','16','04','03','02'], ['01','04'], ['13','14'], ['02','17'],
+  ['21','13b','15','19','18','20','06','21'], ['21','18'], ['21','12'],
+];
+const pair = (a,b) => a < b ? a + ':' + b : b + ':' + a;
+const key = ({surface, position}) => surface + ':' + position;
+
+// Use the walker's actual 10 cm substeps. Check every new step and every doorway in both directions. Include the
+// surface in the key: crossing a stair footprint on a different floor cannot finish the flood.
+function flood(start, skipped, allowed = null) {
+  const queue = [start], seen = new Set([key(start)]), edges = new Set();
+  for (let i = 0; i < queue.length; i++) {
+    const from = queue[i], [x,y] = from.position;
+    for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const p = [(x * 10 + dx) / 10, (y * 10 + dy) / 10];
+      const surface = oakNext(from, p, skipped, radius);
+      if (!surface || (allowed && !allowed.has(surface))) continue;
+      const next = {surface, position: p};
+      const id = key(next), crossed = surface !== from.surface;
+      if (crossed || !seen.has(id)) {
+        const reverse = oakNext(next, from.position, skipped, radius);
+        if (reverse !== from.surface) assert.fail('one-way step ' + key(from) + ' to ' + id);
+      }
+      if (crossed) {
+        const change = Math.abs(oakEye(next, 0)[2] - oakEye(from, 0)[2]);
+        if (!(change < .1)) assert.fail('height jump of ' + change + ' on ' + key(from) + ' to ' + id);
+        edges.add(pair(from.surface, surface));
+      }
+      if (seen.has(id)) continue;
+      seen.add(id);
+      queue.push(next);
+    }
+  }
+  return {queue, edges};
+}
+
+function checkLinks(edges, paths) {
+  for (const sequence of paths) for (let i = 1; i < sequence.length; i++) {
+    const link = pair(sequence[i-1], sequence[i]);
+    assert.ok(edges.has(link), 'no clear passage through ' + link);
+  }
+}
+
+for (const bare of [false, true]) test('90 cm round trip to every room and flight, ' + (bare ? 'bare' : 'furnished'), () => {
+  const skipped = bare ? [...Object.keys(oakFittings), ...Object.keys(upperFittings)] : [];
+  const {queue, edges} = flood(entry, skipped);
+  for (const room of [...oakRooms, ...upperRooms]) {
+    const [w,e,s,n] = room.bounds;
+    assert.ok(queue.some(({surface, position: [x,y]}) => surface === room.id && x > w && x < e && y > s && y < n),
+      'unreachable ' + room.id + ' at ' + room.bounds);
+  }
+  checkLinks(edges, links);
+  assert.deepEqual(oakFlights.map(f => f.id), ['A','B','C','D','E']);
+  for (const f of oakFlights) {
+    checkLinks(edges, [[f.from, f.id, f.to]]);
+    const steps = queue.filter(s => s.surface === f.id);
+    const bins = new Set(steps.map(s => Math.round((oakEye(s, 0)[2] - f.base) / f.rise)));
+    for (let i = 1; i < f.rises; i++) assert.ok(bins.has(i), 'skipped tread ' + f.id + i);
+  }
+  // Prove 21 can reach each stair head and the old hollows without going downstairs first.
+  const upper = new Set(upperRooms.map(r => r.id));
+  const top = flood(queue.find(s => s.surface === '21'), skipped, upper);
+  checkLinks(top.edges, links.filter(path => upper.has(path[0])));
+});
+
+test('the upper fittings respect their solid footprints and the old door stays shallow', () => {
+  const vertices = [];
+  const kit = {
+    box(x,y,z,w,d,h) { vertices.push([x-w/2,y-d/2,z-h/2], [x+w/2,y+d/2,z+h/2]); },
+    rod(points) { for (const [x,y,z,r] of points) vertices.push([x-r,y-r,z], [x+r,y+r,z]); },
+  };
+  for (const [id, footprint] of Object.entries(upperFittings)) {
+    vertices.length = 0;
+    const [x,y,w,d] = footprint;
+    furnishUpper(kit, id, footprint, 7.32);
+    assert.ok(vertices.length, id);
+    for (const [u,v,h] of vertices) {
+      assert.ok(Math.abs(u-x) <= w/2 + 1e-6 && Math.abs(v-y) <= d/2 + 1e-6 && h >= 7.32, id + ' at ' + [u,v,h]);
+    }
+  }
+  for (const id of ['18','20']) {
+    vertices.length = 0;
+    const room = upperRooms.find(r => r.id === id && !r.connector);
+    hollowDoor(kit, room);
+    assert.ok(vertices.length);
+    // The camera can walk within 0.23 m of the wall and needs 0.10 m of near-plane clearance.
+    for (const [,y] of vertices) assert.ok(Math.abs(y-room.bounds[3]) < .13, id + ' at ' + y);
+  }
+});
