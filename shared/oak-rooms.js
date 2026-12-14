@@ -12,7 +12,7 @@ function freeze(value) {
 
 export const FORK = 4.08;
 export const entrance = freeze({start: -9.55, run: .34, rise: .16, count: 3, floor: 3.6});
-export const GALLERY = 7.32;
+export const GALLERY = 7.32, CANOPY = 10.56, CROWN = 13.8;
 // Flights ascend north or east. The long opening in the floor above runs
 // from the first riser to the last, leaving both approaches at full height.
 const flight = (id, from, to, x, y, ns, base = FORK) =>
@@ -23,6 +23,9 @@ export const oakFlights = freeze([
   flight('C', '05', '06', 12, 1, true),
   flight('D', '10', '12', 5, -9.25, false),
   flight('E', '17', '18', 0, 7.9, false),
+  flight('F', '21', 'landing', -1, 4.3, false, GALLERY),
+  flight('G', '20', '25', 10.5, 9, false, GALLERY),
+  flight('H', '27', '28', -10, -2, true, CANOPY),
 ]);
 export const flightA = oakFlights[0];
 export const oakNames = freeze({
@@ -32,6 +35,10 @@ export const oakNames = freeze({
   '16': 'Lantern Walk', '17': 'Old Gallery',
   '06': 'Naturalist’s Study', '12': 'Rain Room', '13b': 'Library high shelves', '15': 'Scriptorium',
   '18': 'Forgotten Hall', '19': 'Rootwork Passage', '20': 'Ancient Hollow', '21': 'Upper Gallery',
+  '22': 'Sleeping Loft', '23': 'Canopy Garden', '24': 'High Bridge', '25': 'Aviary Walk',
+  '26': 'Observatory Deck', '27': 'Weather Loft', '28': 'Crown',
+  landing: 'Canopy Landing', crossing: 'Hall Crossing',
+  F: 'Gallery stair', G: 'Ancient Hollow stair', H: 'Weather Loft stair',
   A: 'Great Fork stair', B: 'Library stair', C: 'Workshop stair', D: 'Lake Gallery stair', E: 'Old Gallery stair',
 });
 
@@ -91,11 +98,12 @@ export const oakFittings = freeze({
 // A03. The Workshop and Study each gain 0.50 m at both ends so C has
 // the same clear landings as B. The other room envelopes retain A03 sizes.
 const upper = (id, bounds, cuts, connector = false) =>
-  ({id, bounds, base: GALLERY, top: id === '21' ? 13.08 : 10.24, connector, ...cuts});
+  ({id, bounds, base: GALLERY, top: id === '21' ? 13.08 : id === '18' || id === '19' || (id === '20' && connector) ? 9.91 : 10.24, connector, ...cuts});
 const bridge = (id, bounds, cuts) => upper(id, bounds, cuts, true);
 export const upperRooms = freeze([
-  upper('21', [-7, 7, -5.5, 5.5], {west: gap(1), east: gap(3.8), north: gap(2.5), south: gap(3)}),
-  bridge('06', [7, 9, 3, 4.5], {west: gap(3.8), east: gap(3.8)}),
+  // Overhang the hall by 60 cm to leave 1.45 m clear beside A once F opens.
+  upper('21', [-7, 7.6, -5.5, 5.5], {west: gap(1), east: gap(3.8), north: gap(2.5), south: gap(3)}),
+  bridge('06', [7.6, 9, 3, 4.5], {west: gap(3.8), east: gap(3.8)}),
   upper('06', [9, 15, -2.5, 4.5], {west: gap(3.8), north: gap(10.5)}),
   bridge('12', [2.25, 3.75, -6.5, -5.5], {north: gap(3), south: gap(3)}),
   upper('12', [1.5, 8.5, -11.5, -6.5], {north: gap(3)}),
@@ -118,10 +126,44 @@ export const upperFittings = freeze({
   desk: [-12, 9.5, 2, .8], roots: [-6, 8.85, 2.9, .24],
 });
 
-const levels = new Map([[FORK, oakRooms], [GALLERY, upperRooms]]);
+// A04–05. The southern crossing clears the living fork. Extend 22 to meet
+// it and leave the Weather Loft's H landings 1.375 m beyond the last tread.
+const deck = (id, bounds, cuts, connector = false) => ({id, bounds, base: CANOPY, top: 13.5, connector, ...cuts});
+export const canopyRooms = freeze([
+  deck('landing', [-4.5, 4.2, 3.25, 5.4], {south: gap(3.4)}),
+  deck('landing', [-12.75, 4.2, 1.75, 3.25], {north: [[-12, 1.2], [3.4, 1.2]], south: [[-12, 1.2], [3.4, 1.2]]}, true),
+  deck('landing', [2.6, 4.2, -1.45, 1.75], {north: gap(3.4), south: gap(3.4)}, true),
+  deck('crossing', [-8, 8, -3.05, -1.45], {west: gap(-2.25, 1.6), east: gap(-2.25, 1.6), north: gap(3.4)}),
+  deck('22', [8, 14, -3.25, 3.25], {west: gap(-2.25, 1.6), north: gap(11)}),
+  deck('25', [10.25, 11.75, 3.25, 6.5], {south: gap(11), north: gap(11)}, true),
+  deck('25', [7, 14, 6.5, 11.5], {south: gap(11), west: gap(9, 1.6)}),
+  deck('24', [-9, 7, 8.2, 9.8], {west: gap(9, 1.6), east: gap(9, 1.6)}),
+  deck('23', [-17, -9, 6, 12], {south: gap(-12), east: gap(9, 1.6)}),
+  deck('23', [-12.75, -11.25, 3.25, 6], {north: gap(-12), south: gap(-12)}, true),
+  deck('27', [-12.75, -11.25, 1.5, 1.75], {north: gap(-12), south: gap(-12)}, true),
+  deck('27', [-14, -8, -5.5, 1.5], {north: gap(-12), east: gap(-2.25, 1.6), west: gap(-2)}),
+  deck('26', [-15.5, -14, -2.75, -1.25], {east: gap(-2), west: gap(-2)}, true),
+  deck('26', [-20.5, -15.5, -4.5, .5], {east: gap(-2)}),
+]);
+export const crownRooms = freeze([{id: '28', bounds: [-15, -7, -6, 2], base: CROWN, top: 17}]);
+export const canopyFittings = freeze({
+  bed: [13.2, 0, 1.25, 2.1], planter: [-15.9, 9, 1.2, 4], perch: [13.7, 10.8, .4, .8],
+  telescope: [-19.4, -2, .95, .95], weather: [-13.5, -4, .7, 1.8],
+});
+export const crownFittings = freeze({crownBench: [-14.35, -2, .9, 2.6]});
+
+// Static parabola, shared with the rails and boards. The 16 m chord
+// touches both level landings and dips 40 cm at the midpoint.
+export const highBridgeHeight = x => CANOPY - .4 * (1 - ((x + 1) / 8) ** 2);
+
+const levels = new Map([[FORK, oakRooms], [GALLERY, upperRooms], [CANOPY, canopyRooms], [CROWN, crownRooms]]);
+export const outdoors = room => (room.id === '16' && !room.connector)
+  || (room.base >= CANOPY && (room.connector || !['22','27'].includes(room.id)));
+
+const fittings = new Map([[FORK, oakFittings], [GALLERY, upperFittings], [CANOPY, canopyFittings], [CROWN, crownFittings]]);
 const floorOf = new Map(), fittingsIn = new Map();
 for (const [base, rooms] of levels) {
-  const pieces = Object.entries(base === FORK ? oakFittings : upperFittings);
+  const pieces = Object.entries(fittings.get(base));
   for (const room of rooms) {
     floorOf.set(room.id, base);
     const [w, e, s, n] = room.bounds;
@@ -198,6 +240,7 @@ export function oakEye({position, surface}, eyeHeight = 1.6) {
   const e = entrance, f = flights.get(surface);
   let floor = floorOf.get(surface);
   if (surface === '01') floor = e.floor + e.rise * Math.max(0, Math.min(e.count, (position[1] - e.start) / e.run));
+  if (surface === '24') floor = highBridgeHeight(position[0]);
   if (f) floor = f.base + f.rises * f.rise * (.5 + along(f, position) / f.length);
   return [...position, floor + eyeHeight];
 }
@@ -225,4 +268,12 @@ export function oakRoute(state, target, skipped = []) {
   }
   const height = oakEye(pose, 0)[2];
   return target.height === undefined || Math.abs(target.height - height) < .2 ? [target.point] : null;
+}
+
+export function onOakDeck({surface, position:[x,y]}) {
+  return levels.get(floorOf.get(surface))?.some(room => {
+    if (room.id !== surface || !outdoors(room)) return false;
+    const [w,e,s,n] = room.bounds;
+    return x >= w && x <= e && y >= s && y <= n;
+  }) ?? false;
 }

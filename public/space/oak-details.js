@@ -103,3 +103,76 @@ export function hollowDoor(kit, room) {
     }
   }
 }
+
+// Furniture on the open boughs. Each piece fits its authored, collision-checked footprint.
+export function furnishCanopy({box, rod}, id, [x, y, w, d], z) {
+  const block = (a,b,h,width,depth,height,tint) => box(x+a, y+b, z+h, width, depth, height, tint);
+  const line = (pts, tint, name) => rod(pts.map(([a,b,h,r]) => [x+a,y+b,z+h,r]), tint, name);
+  const post = (a,b,h,r,top,s,tint) => line([[a,b,h,r],[a,b,top,s]],tint);
+  if (id === 'bed') {
+    for (const a of [-1,1]) for (const b of [-1,1]) post(a*(w/2-.06), b*(d/2-.06), 0, .054, b>0 ? 1 : .56, .043, walnut);
+    block(0,0,.31,w,d,.14,bark);
+    block(0,0,.46,w-.12,d-.14,.2,paper);
+    block(0,d/2-.06,.67,w-.08,.085,.56,walnut);
+    block(0,.67,.62,.84,.46,.155,paper);
+    block(0,-.32,.56,w-.03,1.41,.095,blue);
+    for (let i = -2; i <= 2; i++) block(0,-.32+i*.25,.612,w-.035,.045,.012,straw);
+  } else if (id === 'planter') {
+    // A pair of trellises and espaliered fruit trees lead onto the high bridge.
+    block(0,0,.235,w,d,.47,walnut);
+    block(0,0,.47,w-.09,d-.1,.045,bark);
+    for (const h of [.1,.4]) block(0,0,h,w,d,.06,brass);
+    for (const b of [-1,1]) {
+      for (const u of [-.74,.74]) post(-.42,b+u,.44,.034,2.36,.034,walnut);
+      for (const h of [1.03,1.56,2.1]) block(-.42,b,h,.046,1.56,.042,straw);
+      post(-.09,b,.45,.088,2.28,.018,walnut);
+      for (let i = 0; i < 3; i++) for (const s of [-1,1]) {
+        const h = 1.03+i*.51;
+        line([[-.09,b,h-.14,.041],[-.17,b+s*.3,h,.026],[-.29,b+s*.72,h+.1,.016]],walnut);
+        for (let j = 0; j < 4; j++) {
+          const u = b+s*(.17+j*.16);
+          line([[-.26,u,h,.02],[.013,u,h+.13,.105],[.19,u+s*.1,h+.2,.009]], (i+j)%2 ? fern : sage);
+          if ((i+j)%3 === 0) post(.065,u,h-.017,.066,h+.093,.055,rust);
+        }
+      }
+    }
+  } else if (id === 'perch') {
+    post(0,0,0,.105,1.25,.05,walnut);
+    block(0,0,1.24,w,d,.07,bark);
+    for (const sign of [-1,1]) {
+      post(0,sign*.26,1.25,.022,1.63,.022,straw);
+      line([[-.16,sign*.26,1.62,.029],[0,sign*.26,1.76,.029],[.16,sign*.26,1.62,.029]],walnut);
+    }
+    for (let i = -3; i <= 3; i++) block(i*.053,0,1.77-.041*Math.abs(i),.066,d,.046,rust);
+    post(0,0,1.28,.08,1.34,.117,brass);
+  } else if (id === 'telescope') {
+    for (let i = 0; i < 3; i++) {
+      const t = i*2*Math.PI/3;
+      line([[.4*Math.cos(t),.4*Math.sin(t),0,.031],[0,0,1.22,.042]],walnut);
+    }
+    block(0,0,1.25,.19,.21,.18,brass);
+    line([[-.34,0,1.55,.105],[.25,0,1.22,.071]],blue);
+    line([[-.36,0,1.56,.11],[-.29,0,1.52,.11]],brass);
+    line([[.25,0,1.22,.049],[.4,0,1.135,.033]],ink);
+  } else if (id === 'weather') {
+    // A bank of brass gauges with enamel faces and a small wind vane.
+    block(0,0,.51,w,d,1.02,walnut);
+    block(0,0,1.21,.34,d-.13,.53,bark);
+    for (const u of [-.5,0,.5]) {
+      block(.175,u,1.23,.048,.418,.412,brass);
+      block(.204,u,1.23,.024,.37,.365,paper);
+      line([[.228,u,1.23,.017],[.228,u+.139*Math.sin(u*4),1.23+.139*Math.cos(u*4),.009]],ink);
+    }
+    post(0,0,1.45,.033,2.12,.023,brass);
+    line([[0,-.56,1.99,.025],[0,.48,1.99,.022],[0,.65,1.99,.005]],brass);
+    block(0,-.42,1.99,.035,.34,.22,rust);
+  } else if (id === 'crownBench') {
+    // A low seat cut around the fork, with an old bough rising behind its back.
+    for (const b of [-.98,.98]) for (const a of [-.07,.31]) post(a,b,0,.063,.41,.054,bark);
+    for (let i = 0; i < 4; i++) block(-.09+i*.147,0,.445,.14,d,.084,straw);
+    for (const b of [-.99,0,.99]) block(-.135,b,.77,.084,.071,.73,walnut);
+    for (const h of [.77,.955]) block(-.112,0,h,.077,d,.16,straw);
+    line([[-.23,-.32,0,.213],[-.28,-.15,.84,.165],[-.29,-.27,1.84,.146],[-.28,-.86,2.62,.107],[-.27,-1.2,3.05,.061]],straw,'bark');
+    line([[-.29,-.22,1.55,.141],[-.285,.41,2.06,.11],[-.225,1.14,2.34,.064]],straw,'bark');
+  }
+}

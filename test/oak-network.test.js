@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {oakNext, oakRooms, upperRooms, oakFlights, oakFittings, upperFittings, oakEye} from '../shared/oak-rooms.js';
-import {furnishUpper, hollowDoor} from '../public/space/oak-details.js';
+import {oakNext, oakRooms, upperRooms, oakFlights, oakFittings, upperFittings, canopyFittings, crownFittings, canopyRooms, crownRooms, oakEye} from '../shared/oak-rooms.js';
+import {furnishUpper, hollowDoor, furnishCanopy} from '../public/space/oak-details.js';
 
 const radius = .45;
 const entry = {surface: '01', position: [-3, -10]};
@@ -9,6 +9,7 @@ const links = [
   ['02','05','07','08','09','10','01','02'], ['02','10','11'],
   ['02','13','16','04','03','02'], ['01','04'], ['13','14'], ['02','17'],
   ['21','13b','15','19','18','20','06','21'], ['21','18'], ['21','12'],
+  ['landing','crossing','22','25','24','23','landing','27','crossing'], ['27','26'],
 ];
 const pair = (a,b) => a < b ? a + ':' + b : b + ':' + a;
 const key = ({surface, position}) => surface + ':' + position;
@@ -50,15 +51,15 @@ function checkLinks(edges, paths) {
 }
 
 for (const bare of [false, true]) test('90 cm round trip to every room and flight, ' + (bare ? 'bare' : 'furnished'), () => {
-  const skipped = bare ? [...Object.keys(oakFittings), ...Object.keys(upperFittings)] : [];
+  const skipped = bare ? [...Object.keys(oakFittings), ...Object.keys(upperFittings), ...Object.keys(canopyFittings), ...Object.keys(crownFittings)] : [];
   const {queue, edges} = flood(entry, skipped);
-  for (const room of [...oakRooms, ...upperRooms]) {
+  for (const room of [...oakRooms, ...upperRooms, ...canopyRooms, ...crownRooms]) {
     const [w,e,s,n] = room.bounds;
     assert.ok(queue.some(({surface, position: [x,y]}) => surface === room.id && x > w && x < e && y > s && y < n),
       'unreachable ' + room.id + ' at ' + room.bounds);
   }
   checkLinks(edges, links);
-  assert.deepEqual(oakFlights.map(f => f.id), ['A','B','C','D','E']);
+  assert.deepEqual(oakFlights.map(f => f.id), [...'ABCDEFGH']);
   for (const f of oakFlights) {
     checkLinks(edges, [[f.from, f.id, f.to]]);
     const steps = queue.filter(s => s.surface === f.id);
@@ -69,21 +70,25 @@ for (const bare of [false, true]) test('90 cm round trip to every room and fligh
   const upper = new Set(upperRooms.map(r => r.id));
   const top = flood(queue.find(s => s.surface === '21'), skipped, upper);
   checkLinks(top.edges, links.filter(path => upper.has(path[0])));
+  const canopy = new Set(canopyRooms.map(r => r.id));
+  const loop = flood(queue.find(s => s.surface === 'landing'), skipped, canopy);
+  checkLinks(loop.edges, links.filter(path => canopy.has(path[0])));
 });
 
-test('the upper fittings respect their solid footprints and the old door stays shallow', () => {
+test('the upper and crown fittings respect their solid footprints and the old door stays shallow', () => {
   const vertices = [];
   const kit = {
     box(x,y,z,w,d,h) { vertices.push([x-w/2,y-d/2,z-h/2], [x+w/2,y+d/2,z+h/2]); },
     rod(points) { for (const [x,y,z,r] of points) vertices.push([x-r,y-r,z], [x+r,y+r,z]); },
   };
-  for (const [id, footprint] of Object.entries(upperFittings)) {
+  for (const [pieces, build, base] of [[upperFittings, furnishUpper, 7.32], [canopyFittings, furnishCanopy, 10.56],
+    [crownFittings, furnishCanopy, 13.8]]) for (const [id, footprint] of Object.entries(pieces)) {
     vertices.length = 0;
     const [x,y,w,d] = footprint;
-    furnishUpper(kit, id, footprint, 7.32);
+    build(kit, id, footprint, base);
     assert.ok(vertices.length, id);
     for (const [u,v,h] of vertices) {
-      assert.ok(Math.abs(u-x) <= w/2 + 1e-6 && Math.abs(v-y) <= d/2 + 1e-6 && h >= 7.32, id + ' at ' + [u,v,h]);
+      assert.ok(Math.abs(u-x) <= w/2 + 1e-6 && Math.abs(v-y) <= d/2 + 1e-6 && h >= base, id + ' at ' + [u,v,h]);
     }
   }
   for (const id of ['18','20']) {

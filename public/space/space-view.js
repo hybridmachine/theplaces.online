@@ -12,12 +12,12 @@ import {TELESCOPE, LAKESIDE_INTERIOR, SLICE_4C, SLICE_4D, SLICE_4E, SLICE_4F} fr
 import {onStair, roomAt, stairFoot, stairTop} from '../../shared/interior.js';
 import {bareInterior, withoutPieces, withoutRooms} from '../../shared/furniture.js';
 import {DIALS, interiorDials} from '../../shared/interior-light.js';
-import {liveOpenings, viewOpenings} from '../../shared/window-views.js';
+import {canopyEye, liveOpenings, viewOpenings} from '../../shared/window-views.js';
 import {createWindowViews, createOakWindows} from './window-views.js';
 import {createViewBudget} from './view-budget.js';
 import {doorWanted} from '../../shared/threshold.js';
 import {oakGlideClear, oakLanding, OAK_BASE, OAK_OUT} from '../../shared/treehouse.js';
-import {oakNames, stepOak as stepRooms, oakEye as roomEye} from '../../shared/oak-rooms.js';
+import {oakNames, onOakDeck, stepOak as stepRooms, oakEye as roomEye} from '../../shared/oak-rooms.js';
 import {stepOak, oakEye, WALK, eyePosition, glide, glideClear, indoorEye, stepIndoors, stepWalker} from '../../shared/walker.js';
 import {SCENES, viewConditions} from '../../shared/world.js';
 import {SKY_CAMERA} from '../../shared/celestial-projection.js';
@@ -553,7 +553,8 @@ export class SpaceView {
       return 'Inside the Old Oak, in the ' + name + '. ' +
         (this.live.includes('oak-lake') || this.live.includes('oak-water') ? 'The south window looks over the lake. ' :
           this.live.includes('oak-lookout') ? 'A window faces the cottage. ' :
-          this.live.includes('oak-nest') ? 'A low window looks onto the nesting branch. ' : '');
+          this.live.includes('oak-nest') ? 'A low window looks onto the nesting branch. ' :
+          onOakDeck(this.state) && this.live.includes('oak-canopy') ? 'The deck opens to the sky above the yard. ' : '');
     }
     if (this.state.surface === 'landing') return 'On the Old Oak landing. ';
     if (this.state.surface === 'stair') return 'On the curved stair of the Old Oak. ';
@@ -800,7 +801,15 @@ export class SpaceView {
     this.applyLight(c, w, bodies, horizon);
     // Indoors the rain falls round the cabin's outside, centred over it at its eaves so the streaks stand above the roof windows
     // too: it is seen through every window and never in a room.
-    const rainAt = tree ? this.oakRain ??= new THREE.Vector3(...toThree([...this.space.oak.position, OAK_BASE + 8])) : indoors ? this.rainAt ??= new THREE.Vector3(...toThree([...this.space.cabin.center, cabinFrame(this.space, this.dressing).eave])) : null;
+    let rainAt = null;
+    if (tree) {
+      if (onOakDeck(this.state)) {
+        rainAt = this.canopyRain ??= new THREE.Vector3();
+        rainAt.set(...toThree(canopyEye(this.space, eye)));
+      } else rainAt = this.oakRain ??= new THREE.Vector3(...toThree([...this.space.oak.position, OAK_BASE + 8]));
+    } else if (indoors) {
+      rainAt = this.rainAt ??= new THREE.Vector3(...toThree([...this.space.cabin.center, cabinFrame(this.space, this.dressing).eave]));
+    }
     this.life.update(lifeFrame({snapshot, now, study, motion: this.motion, motionSeconds, realSeconds, camera: this.camera, conditions, fixture, rainAt}));
     // Indoors the rooms are drawn instead of the yard, which (sky, light and life) carries on all the same, and is drawn again
     // through each live pane into the same frame.

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
-import {oakRooms, oakFittings, FORK, oakFlights, upperRooms, upperFittings} from '../shared/oak-rooms.js';
+import {oakRooms, oakFittings, FORK, oakFlights, upperRooms, upperFittings, canopyRooms, crownRooms, highBridgeHeight} from '../shared/oak-rooms.js';
 import {buildOakRooms, pickOak} from '../public/space/oak-rooms.js';
 import {toThree} from '../public/space/geometry.js';
 
@@ -19,7 +19,7 @@ test('distant branches are deferred, built once, shaded and disposed with the ha
   assert.ok(inside.visible('02') && !inside.visible('08'));
   assert.ok(inside.scene.children.length > entry);
   const tour = () => {
-    for (const room of [...oakRooms, ...upperRooms]) {
+    for (const room of [...oakRooms, ...upperRooms, ...canopyRooms, ...crownRooms]) {
       const [w,e,s,n] = room.bounds;
       at(inside, [(w + e) / 2, (s + n) / 2], room.id);
       assert.ok(inside.visible(room.id));
@@ -79,7 +79,7 @@ test('jambs stay beyond the near plane from the closest legal positions', () => 
   inside.dispose();
 });
 
-test('all five stair openings clear the full climb and have pickable treads and guarded returns', () => {
+test('all eight stair openings clear the full climb and have pickable treads and guarded returns', () => {
   const inside = buildOakRooms(THREE);
   for (const f of oakFlights) {
     const {x,y,ns,length,rise,rises,base,id} = f;
@@ -145,5 +145,71 @@ test('the Ancient Hollow carving sits between posts', () => {
   at(inside,[10.5,10],'20');
   const panel = hits(inside,[10.5,10,7.32 + 1.69],[0,1,0])[0];
   assert.ok(Math.abs(panel.distance - 1.44) < .001);
+  inside.dispose();
+});
+
+test('both crossings carry the walking line, the deck, handrail and full headroom', () => {
+  const inside = buildOakRooms(THREE);
+  for (const [id, x, y] of [['crossing',0,-2.25],['24',-1,9]]) {
+    at(inside,[x,y],id);
+    assert.ok(inside.outdoors);
+    for (let i=-15;i<=15;i++) {
+      const u=x+i/2, h=id==='24'?highBridgeHeight(u):10.56;
+      for (const side of [-.52,0,.52]) {
+        const hit=hits(inside,[u,y+side,h+2.2],[0,0,-1],2.21)[0];
+        assert.ok(hit && Math.abs(hit.point.y-h)<.002 && pickOak(hit),[id,u,side,hit?.object.name,hit?.point.y].join(', '));
+        assert.equal(hits(inside,[u,y+side,h+.01],[0,0,1],2.19).length,0,'headroom '+[id,u,side]);
+      }
+      if (id==='24') for (const sign of [-1,1]) {
+        assert.ok(hits(inside,[u,y,h+1],[0,sign,0],.87).length,'rail '+[u,sign]);
+      }
+    }
+  }
+  inside.dispose();
+});
+test('the high bridge sightline reaches Lantern Walk and the Crown horizon stays open', () => {
+  const inside = buildOakRooms(THREE);
+  at(inside,[-1,9],'24');
+  assert.ok(inside.visible('16'));
+  const lantern=hits(inside,[-1,9,11.76],[-16,-14.5,6.63-11.76])[0];
+  assert.equal(lantern?.object.userData.room,'16','first hit on '+lantern?.object.userData.room);
+  assert.ok(Math.abs(lantern.point.y-6.63)<.12);
+  at(inside,[-11.7,-2],'28');
+  for (const dir of [[1,0,0],[0,-1,0]]) assert.equal(hits(inside,[-11.7,-2,15.4],dir).length,0);
+  inside.dispose();
+});
+
+test('G, F, the living fork and the lantern persist across the bridge seams', () => {
+  const inside=buildOakRooms(THREE);
+  for (const [surface,x] of [['23',-9.01],['24',-8.99],['24',6.99],['25',7.01]]) {
+    at(inside,[x,9],surface);
+    assert.ok(['02','16','20','21','landing'].every(id=>inside.visible(id)),surface+' missing room');
+    const G=hits(inside,[6.99,9,12.16],[8.375-6.99,0,-.6])[0];
+    assert.equal(G?.object.userData.room,'20');
+    const F=hits(inside,[-3.125,3.2,11.56],[0,1,0],.4)[0];
+    assert.equal(F?.object.userData.room,'landing');
+    assert.equal(hits(inside,[-1,9,11.76],[.52,-8.9,2.04])[0]?.object.name,'bark');
+  }
+  inside.dispose();
+});
+
+test('the shortened ceilings along the bridge retain lamp clearance', () => {
+  const inside=buildOakRooms(THREE);
+  for (const [surface,x,y] of [['19',-6,8],['18',0,6.65]]) {
+    at(inside,[x,y],surface);
+    const ceiling=hits(inside,[x,y,7.32],[0,0,1])[0];
+    assert.ok(ceiling.distance>=2.2,[surface,ceiling.distance].join(' '));
+  }
+  inside.dispose();
+});
+
+test('the Crown horizon stays stable past the last step of H', () => {
+  const inside=buildOakRooms(THREE);
+  for (const [surface,y] of [['H',-.5],['H',.124],['28',.126]]) {
+    at(inside,[-10,y],surface);
+    assert.ok(inside.visible('27') && inside.visible('28'));
+    assert.equal(inside.visible('02'),false);
+    assert.equal(hits(inside,[-10,y,15.39],[9.52,.1-y,-1.59]).length,0);
+  }
   inside.dispose();
 });

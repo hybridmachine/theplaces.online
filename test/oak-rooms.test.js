@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
-import {oakEye, oakRoute, stepOak, validOakPose, oakSurface, oakFittings, oakRooms, oakNames, upperFittings} from '../shared/oak-rooms.js';
+import {oakEye, oakRoute, stepOak, validOakPose, oakSurface, oakFittings, oakRooms, oakNames, upperFittings, canopyFittings, crownFittings} from '../shared/oak-rooms.js';
 import {buildOakRooms, pickOak} from '../public/space/oak-rooms.js';
 
 const entry = {place: 'treehouse', surface: '01', position: [-3, -10.03], yaw: 0, pitch: .2};
@@ -87,7 +87,7 @@ test('the built shell receives vertex light, exposes a pickable door and has a f
   assert.ok(!rooms.lit);
   rooms.dispose();
   const bare = buildOakRooms(THREE, {bare: true});
-  assert.deepEqual(bare.skipped, [...Object.keys(oakFittings), ...Object.keys(upperFittings)]);
+  assert.deepEqual(bare.skipped, [...Object.keys(oakFittings), ...Object.keys(upperFittings), ...Object.keys(canopyFittings), ...Object.keys(crownFittings)]);
   bare.dispose();
 });
 

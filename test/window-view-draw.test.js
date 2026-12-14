@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {createOakWindows, createWindowViews} from '../public/space/window-views.js';
+import {buildOakRooms} from '../public/space/oak-rooms.js';
+import {oakEye, validOakPose} from '../shared/oak-rooms.js';
 import {toThree} from '../public/space/geometry.js';
 import {verticalFov} from '../public/space/space-view.js';
 import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.js';
 import {LAKESIDE_SPACE as S} from '../shared/lakeside-space.js';
-import {LAKESIDE_DRESSING as D} from '../shared/lakeside-dressing.js';
-import {viewOpenings, carry, carryDirection, cutPlane} from '../shared/window-views.js';
+import {LAKESIDE_DRESSING as D, ridgePoint} from '../shared/lakeside-dressing.js';
+import {canopyEye, viewOpenings, carry, carryDirection, cutPlane} from '../shared/window-views.js';
 
 const openings = viewOpenings(I, S, D), byId = id => openings.find(o => o.id === id);
 const v3 = p => new THREE.Vector3(...toThree(p));
@@ -214,4 +216,80 @@ test('deferred oak panes follow their rooms, then reuse the yard scene at the A1
   assert.ok(v3([4.738, 1.591, 7.630]).project(camera).setZ(0).length() < .001);
   assert.equal(at.cabin, true);
   windows.dispose();
+});
+
+test('the open deck draws over the shared yard, restoring the camera and host even on failure', t => {
+  const warnings = t.mock.method(console, 'warn', () => {});
+  for (const mode of ['live', 'disabled', 'failed']) {
+    const rig = recorder(), {yard, renderer, yardScene, sky, life} = rig;
+    const inside = {scene: new THREE.Scene(), outdoors: true};
+    const main = visitor([-7.43, -2, 15.4], 1.38, -.71);
+    let host = true, depthCleared = false;
+    yard.setTreehouseShown = shown => { const old = host; host = shown; return old; };
+    renderer.setRenderTarget = () => {};
+    renderer.clearDepth = () => { depthCleared = true; };
+    const draw = renderer.render, passes = [];
+    renderer.render = (scene, camera) => {
+      draw(scene, camera);
+      passes.push({scene, camera, host, depthCleared, clearing:renderer.autoClear, sky:scene.background});
+      if (scene === yardScene && mode === 'failed') throw new Error('optional yard failed');
+    };
+    const windows = createOakWindows(THREE, {...rig, inside, space:S});
+    const ids = windows.render(renderer, main, {surface:'28'}, mode === 'disabled' ? 0 : 2);
+    assert.deepEqual(ids, mode === 'live' ? ['oak-canopy'] : []);
+    assert.equal(passes.length, mode === 'disabled' ? 1 : 2);
+    if (mode !== 'disabled') {
+      const outside = passes[0];
+      assert.equal(outside.scene, yardScene);
+      assert.equal(outside.host, false);
+      assert.ok(outside.camera.position.distanceTo(v3([8.07, 4.5, 17.8])) < .001);
+      assert.ok(outside.camera.quaternion.equals(main.quaternion));
+      assert.equal(life.aimed.at(-1), main);
+      assert.ok(sky.at.at(-1).equals(main.position));
+    }
+    const final = passes.at(-1);
+    assert.equal(final.scene, inside.scene);
+    assert.equal(final.camera, main);
+    assert.equal(final.host, true);
+    assert.equal(final.clearing, mode !== 'live');
+    if (mode === 'live') assert.ok(final.depthCleared);
+    else assert.ok(final.sky?.isColor);
+    assert.equal(inside.scene.background, null);
+    assert.equal(renderer.autoClear, true);
+    assert.deepEqual(yard.calls, []);
+    windows.dispose();
+  }
+  assert.equal(warnings.mock.callCount(), 1);
+});
+
+test('the canopy and live glass share the tier cap, favouring the pane in the visitor’s room', () => {
+  const rig = recorder(), {yard, renderer} = rig;
+  const inside = {scene: new THREE.Scene(), outdoors: true};
+  yard.setTreehouseShown = () => true;
+  renderer.getContext = () => ({getContextAttributes: () => ({stencil: true})});
+  renderer.setRenderTarget = () => {};
+  renderer.clearDepth = () => {};
+  const windows = createOakWindows(THREE, {...rig, inside, space:S});
+  const main = visitor([3.6,-4.5,5.68], Math.PI);
+  const draw = limit => windows.render(renderer, main, {surface:'02'}, limit);
+  assert.deepEqual(draw(2), ['oak-canopy', 'oak-lake']);
+  assert.deepEqual(draw(1), ['oak-lake']);
+  assert.deepEqual(draw(0), []);
+  assert.equal(renderer.log.filter(([event, scene]) => event === 'render' && scene === rig.yardScene).length, 3);
+  windows.dispose();
+});
+
+test('the built Crown leaves the cottage ridge and the open lake visible past the deck', () => {
+  const inside = buildOakRooms(THREE);
+  for (const [position, target] of [[[-7.43,-2], ridgePoint(S,D,0)], [[-11.6,-5.5], [3.9,-46,0]]]) {
+    const state = {place:'treehouse', surface:'28', position, yaw:0, pitch:0};
+    assert.ok(validOakPose(state));
+    inside.update(state);
+    assert.ok(inside.outdoors);
+    inside.scene.updateMatrixWorld();
+    const eye = oakEye(state), dir = v3(target).sub(v3(canopyEye(S, eye))).normalize();
+    const hit = new THREE.Raycaster(v3(eye), dir).intersectObjects(inside.scene.children).find(h => h.object.visible);
+    assert.ok(!hit, 'yard sight blocked by ' + hit?.object.name + ' at ' + hit?.point.toArray());
+  }
+  inside.dispose();
 });

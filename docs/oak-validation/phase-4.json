@@ -1,0 +1,698 @@
+{
+  "results": [
+    {
+      "name": "Culled Old Oak adds no yard draw calls",
+      "pass": true,
+      "detail": {
+        "before": {
+          "ms": 0.15833333134651184,
+          "calls": 17
+        },
+        "after": {
+          "ms": 0.14166666070620218,
+          "calls": 17
+        }
+      }
+    },
+    {
+      "name": "A lit Great Fork frames the live yard",
+      "pass": true,
+      "detail": {
+        "description": "Inside the Old Oak, in the Great Fork. The south window looks over the lake. ",
+        "meshes": 13,
+        "afterEntry": 45,
+        "bytes": 430418,
+        "buildMs": 20.600000023841858,
+        "live": [
+          "oak-canopy",
+          "oak-lake"
+        ],
+        "lit": true,
+        "kind": "treehouse"
+      }
+    },
+    {
+      "name": "lookout at 07",
+      "pass": true,
+      "detail": {
+        "room": "07",
+        "live": [
+          "oak-lookout"
+        ],
+        "bird": false,
+        "twig": false,
+        "nest": 36,
+        "description": "Inside the Old Oak, in the Cottage Lookout. A window faces the cottage. "
+      }
+    },
+    {
+      "name": "porch at 11",
+      "pass": true,
+      "detail": {
+        "room": "11",
+        "live": [
+          "oak-canopy",
+          "oak-water"
+        ],
+        "bird": false,
+        "twig": false,
+        "nest": 36,
+        "description": "Inside the Old Oak, in the Water Porch. The south window looks over the lake. "
+      }
+    },
+    {
+      "name": "nest-empty at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": false,
+        "twig": false,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "Yard presenter at the nest, empty",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": false,
+        "twig": false,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-perched at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": false,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "Yard presenter at the nest, perched",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": false,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-delivery at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "Yard presenter at the nest, delivery",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-shift--0.9 at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-shift--0.5 at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-shift-0.5 at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-shift-0.9 at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "High Bridge at walking height east",
+      "pass": true,
+      "detail": {
+        "lowest": 11.760002540160057,
+        "highest": 12.1115625,
+        "x": 6.300080000114426
+      }
+    },
+    {
+      "name": "High Bridge at walking height west",
+      "pass": true,
+      "detail": {
+        "lowest": 11.760002480040043,
+        "highest": 12.093069800050442,
+        "x": -8.260239999771114
+      }
+    },
+    {
+      "name": "lantern-walk sightline",
+      "pass": true,
+      "detail": {
+        "surface": "24",
+        "valid": true,
+        "live": [
+          "oak-canopy"
+        ],
+        "kind": "treehouse",
+        "hit": "16",
+        "object": "joinery",
+        "point": [
+          -16.905000686645508,
+          6.6604591548442675,
+          5.413906872272486
+        ]
+      }
+    },
+    {
+      "name": "hall-crossing sightline",
+      "pass": true,
+      "detail": {
+        "surface": "crossing",
+        "valid": true,
+        "live": [
+          "oak-canopy"
+        ],
+        "kind": "treehouse",
+        "hit": null,
+        "object": "oak-floor",
+        "point": [
+          -3.0032409056522624,
+          4.079999923706055,
+          -1.9215717249790367
+        ]
+      }
+    },
+    {
+      "name": "crown-cottage sightline",
+      "pass": true,
+      "detail": {
+        "surface": "28",
+        "valid": true,
+        "live": [
+          "oak-canopy"
+        ],
+        "kind": "treehouse"
+      }
+    },
+    {
+      "name": "crown-bench sightline",
+      "pass": true,
+      "detail": {
+        "surface": "28",
+        "valid": true,
+        "live": [
+          "oak-canopy"
+        ],
+        "kind": "treehouse",
+        "hit": "28",
+        "object": "joinery",
+        "point": [
+          -14.423500061035156,
+          14.646249200052376,
+          2
+        ]
+      }
+    },
+    {
+      "name": "crown-lake sightline",
+      "pass": true,
+      "detail": {
+        "surface": "28",
+        "valid": true,
+        "live": [
+          "oak-canopy"
+        ],
+        "kind": "treehouse"
+      }
+    },
+    {
+      "name": "Climb and back down A",
+      "pass": true,
+      "detail": {
+        "up": {
+          "trace": [
+            "02",
+            "A",
+            "21"
+          ],
+          "delta": 0.061293176470588406,
+          "pitch": 0.14,
+          "height": 8.92
+        },
+        "down": {
+          "trace": [
+            "21",
+            "A",
+            "02"
+          ],
+          "delta": 0.061293176470588406,
+          "pitch": 0.14,
+          "height": 5.68
+        }
+      }
+    },
+    {
+      "name": "Climb and back down B",
+      "pass": true,
+      "detail": {
+        "up": {
+          "trace": [
+            "13",
+            "B",
+            "13b"
+          ],
+          "delta": 0.06129317647058663,
+          "pitch": 0.14,
+          "height": 8.92
+        },
+        "down": {
+          "trace": [
+            "13b",
+            "B",
+            "13"
+          ],
+          "delta": 0.06257392949900975,
+          "pitch": 0.14,
+          "height": 5.68
+        }
+      }
+    },
+    {
+      "name": "Climb and back down C",
+      "pass": true,
+      "detail": {
+        "up": {
+          "trace": [
+            "05",
+            "C",
+            "06"
+          ],
+          "delta": 0.06458654108922524,
+          "pitch": 0.14,
+          "height": 8.92
+        },
+        "down": {
+          "trace": [
+            "06",
+            "C",
+            "05"
+          ],
+          "delta": 0.06385468230931934,
+          "pitch": 0.14,
+          "height": 5.68
+        }
+      }
+    },
+    {
+      "name": "Climb and back down D",
+      "pass": true,
+      "detail": {
+        "up": {
+          "trace": [
+            "10",
+            "D",
+            "12"
+          ],
+          "delta": 0.06458654108922524,
+          "pitch": 0.14,
+          "height": 8.92
+        },
+        "down": {
+          "trace": [
+            "12",
+            "D",
+            "10"
+          ],
+          "delta": 0.06385468230931934,
+          "pitch": 0.14,
+          "height": 5.68
+        }
+      }
+    },
+    {
+      "name": "Climb and back down E",
+      "pass": true,
+      "detail": {
+        "up": {
+          "trace": [
+            "17",
+            "E",
+            "18"
+          ],
+          "delta": 0.06367171755981538,
+          "pitch": 0.14,
+          "height": 8.92
+        },
+        "down": {
+          "trace": [
+            "18",
+            "E",
+            "17"
+          ],
+          "delta": 0.0631228235294099,
+          "pitch": 0.14,
+          "height": 5.68
+        }
+      }
+    },
+    {
+      "name": "Climb and back down F",
+      "pass": true,
+      "detail": {
+        "up": {
+          "trace": [
+            "21",
+            "F",
+            "landing"
+          ],
+          "delta": 0.06385468230931934,
+          "pitch": 0.14,
+          "height": 12.16
+        },
+        "down": {
+          "trace": [
+            "landing",
+            "F",
+            "21"
+          ],
+          "delta": 0.06440357633972127,
+          "pitch": 0.14,
+          "height": 8.92
+        }
+      }
+    },
+    {
+      "name": "Climb and back down G",
+      "pass": true,
+      "detail": {
+        "up": {
+          "trace": [
+            "20",
+            "G",
+            "25"
+          ],
+          "delta": 0.0642206115902173,
+          "pitch": 0.14,
+          "height": 12.16
+        },
+        "down": {
+          "trace": [
+            "25",
+            "G",
+            "20"
+          ],
+          "delta": 0.0638546825274311,
+          "pitch": 0.14,
+          "height": 8.92
+        }
+      }
+    },
+    {
+      "name": "Climb and back down H",
+      "pass": true,
+      "detail": {
+        "up": {
+          "trace": [
+            "27",
+            "H",
+            "28"
+          ],
+          "delta": 0.06330578827891564,
+          "pitch": 0.14,
+          "height": 15.4
+        },
+        "down": {
+          "trace": [
+            "28",
+            "H",
+            "27"
+          ],
+          "delta": 0.06293985877990771,
+          "pitch": 0.14,
+          "height": 12.16
+        }
+      }
+    },
+    {
+      "name": "The gallery sightline reaches the original table",
+      "pass": true,
+      "detail": {
+        "hall": true,
+        "object": "joinery",
+        "height": 4.872000217437743
+      }
+    },
+    {
+      "name": "Upper route at ancient-hollow",
+      "pass": true,
+      "detail": {
+        "current": "20"
+      }
+    },
+    {
+      "name": "Upper route at overgrown",
+      "pass": true,
+      "detail": {
+        "current": "18"
+      }
+    },
+    {
+      "name": "Upper route at high-shelves",
+      "pass": true,
+      "detail": {
+        "current": "13b"
+      }
+    },
+    {
+      "name": "Resume on A between floors",
+      "pass": true,
+      "detail": {
+        "s": "A",
+        "h": 7.300000000000001
+      }
+    },
+    {
+      "name": "Forward key from garden to table and back",
+      "pass": true,
+      "detail": [
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "landing",
+        "01",
+        "01",
+        "02",
+        "02",
+        "02",
+        "02",
+        "02",
+        "01",
+        "landing",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "yard"
+      ]
+    },
+    {
+      "name": "Restore the Entrance Hall on desktop",
+      "pass": true,
+      "detail": {
+        "place": "treehouse",
+        "position": [
+          -3,
+          -8.5
+        ],
+        "yaw": 0,
+        "pitch": 0.08,
+        "surface": "01"
+      }
+    },
+    {
+      "name": "Phone taps from garden to table and back",
+      "pass": true,
+      "detail": [
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "landing",
+        "01",
+        "01",
+        "02",
+        "02",
+        "02",
+        "02",
+        "02",
+        "01",
+        "landing",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "yard"
+      ]
+    },
+    {
+      "name": "Restore the Entrance Hall on phone",
+      "pass": true,
+      "detail": {
+        "place": "treehouse",
+        "position": [
+          -3,
+          -8.5
+        ],
+        "yaw": 0,
+        "pitch": 0.08,
+        "surface": "01"
+      }
+    },
+    {
+      "name": "A failed deferred build returns to the landing",
+      "pass": true,
+      "detail": {
+        "state": {
+          "place": "yard",
+          "surface": "landing",
+          "position": [
+            3.13283687090533,
+            6.966427574133097
+          ],
+          "yaw": 5.777039824101231,
+          "pitch": 0.08
+        },
+        "failed": true,
+        "kind": "oakStair"
+      }
+    },
+    {
+      "name": "Old Oak fallback interior=0",
+      "pass": true,
+      "detail": {
+        "tree": false,
+        "failed": false,
+        "kind": "yard",
+        "live": []
+      }
+    },
+    {
+      "name": "Old Oak fallback oakFail=exterior",
+      "pass": true,
+      "detail": {
+        "tree": false,
+        "failed": false,
+        "kind": "yard",
+        "live": []
+      }
+    },
+    {
+      "name": "Old Oak fallback oakFail=rooms",
+      "pass": true,
+      "detail": {
+        "tree": true,
+        "failed": true,
+        "kind": "oakStair",
+        "live": []
+      }
+    },
+    {
+      "name": "Old Oak fallback oakFail=windows",
+      "pass": true,
+      "detail": {
+        "tree": true,
+        "failed": false,
+        "kind": "treehouse",
+        "live": []
+      }
+    },
+    {
+      "name": "No Old Oak page errors",
+      "pass": true,
+      "detail": []
+    }
+  ]
+}
