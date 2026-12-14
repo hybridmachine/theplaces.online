@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {niches, spiralPoint} from '../shared/oak-heartwood.js';
 import {oakNext, oakRooms, upperRooms, oakFlights, oakFittings, upperFittings, canopyFittings, crownFittings, canopyRooms, crownRooms, oakEye} from '../shared/oak-rooms.js';
 import {furnishUpper, hollowDoor, furnishCanopy} from '../public/space/oak-details.js';
 
@@ -7,6 +8,8 @@ const radius = .45;
 const entry = {surface: '01', position: [-3, -10]};
 const links = [
   ['02','05','07','08','09','10','01','02'], ['02','10','11'],
+  ['02','29','30:0','30:1','30:2','31'], ['30:0','green'], ['30:0','listening'],
+  ['30:1','knothole'], ['30:2','keeper'],
   ['02','13','16','04','03','02'], ['01','04'], ['13','14'], ['02','17'],
   ['21','13b','15','19','18','20','06','21'], ['21','18'], ['21','12'],
   ['landing','crossing','22','25','24','23','landing','27','crossing'], ['27','26'],
@@ -59,6 +62,14 @@ for (const bare of [false, true]) test('90 cm round trip to every room and fligh
       'unreachable ' + room.id + ' at ' + room.bounds);
   }
   checkLinks(edges, links);
+  const stops = [...niches.map(({id, step}) => [id, spiralPoint(step, 3)]), ['31', [0,-3.2]], ['31', [0,-4.2]]];
+  for (const [id, [x,y]] of stops) {
+    assert.ok(queue.some(({surface, position: [a,b]}) => surface === id && Math.hypot(x-a, y-b) < .08),
+      'unreachable stop ' + id + ' at ' + [x,y]);
+  }
+  const visited = new Set(queue.map(p => p.surface.split(':')[0]));
+  for (let i = 1; i <= 31; i++) assert.ok(visited.has(String(i).padStart(2, '0')), 'room ' + i);
+  assert.ok(visited.has('13b'));
   assert.deepEqual(oakFlights.map(f => f.id), [...'ABCDEFGH']);
   for (const f of oakFlights) {
     checkLinks(edges, [[f.from, f.id, f.to]]);

@@ -113,3 +113,5 @@ That process started before the pause/reentry and landscape/context-loss checks 
 145 checks it loaded (135 existing and 10 telescope checks). The final focused run covers the expanded 12.
 The sky-room median was 32.9 ms for 8 meshes. Its day and night frames cost 0.167× and 0.158× the yard,
 with 40 draws versus 32 on the 4d baseline. Upstairs queued builds totalled 102.9 ms.
+
+For the Old Oak rollout, see the [cabin timing repeats](../oak-validation/README.md#cabin-regression-and-timing-repeats). They include the initial misses at 107 and 119 and the larger paired runs with the exterior visible.

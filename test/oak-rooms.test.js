@@ -50,7 +50,7 @@ test('taps stop at closed joinery, flight rails, the central shaft and the table
   assert.deepEqual(oakRoute(entry, {point: [-3, -4], height: 4.08}), [[-3, -4]]);
   assert.equal(oakRoute(entry, {point: [-3, -4], height: 7.32}), null);
   assert.equal(oakSurface([.65,-2.55]), null);
-  assert.equal(oakRoute(at([0,-4]), {point:[0,-2.63]}), null);
+  assert.deepEqual(oakRoute(at([0,-4]), {point:[0,-2.3]}), [[0,-2.3]]);
   assert.equal(oakRoute(at([-3, 0]), {point: [3, 0]}), null);
   assert.equal(oakRoute(at([5.35, -2]), {point: [5.35, 4], height: 4.08}), null);
   const [x, y] = oakFittings.table;
@@ -95,7 +95,7 @@ test('the built shell receives vertex light, exposes a pickable door and has a f
 // dog-legs where an entrance falls on a different face of the next room.
 const east = [[-3,-4], [4.4,-4], [6.6,-3.25], [8.85,-3.25], [8.85,3.8], [13.4,3.8], [13.4,1], [14.5,1], [18,1],
   [18,-5.25], [12,-5.25], [12,-9], [8,-9], [8,-7.65], [-3,-7.65], [-3,-4]];
-const west = [[-3,-4], [-3.8,1], [-10,1], [-10,-1.8], [-14,-1.8], [-14,1], [-18,1], [-15,1], [-15,-1.8], [-17,-1.8],
+const west = [[-3,-4], [-4,-2.5], [-4.35,1], [-10,1], [-10,-1.8], [-14,-1.8], [-14,1], [-18,1], [-15,1], [-15,-1.8], [-17,-1.8],
   [-17,-9.25], [-12,-9.25], [-12,-8.4], [-9,-8.4], [-9,-6], [-8,-6], [-8,-3.8], [-3,-3.8]];
 test('each lower opening leads to a matching cut and stair runs are free of fittings', () => {
   for (const room of oakRooms) assert.ok(oakNames[room.id]);

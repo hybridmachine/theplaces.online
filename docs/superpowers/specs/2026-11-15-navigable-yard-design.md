@@ -136,3 +136,7 @@ Light studies, local pause, field notes, sound, and scene descriptions keep work
 - The painterly filter's algorithm and resolution.
 - Card counts, texture sizes and how textures are cut from existing artwork.
 - Storage key name, write timing, and the URL switch's name.
+
+## As built · Old Oak extension
+
+The [Old Oak](2026-12-13-old-oak-treehouse-design.md#as-built) adds an exterior stair and a separate local scene. Its saved places distinguish the yard, cabin and treehouse. The original painting remains available with `?space=0` and the yard alone with `?interior=0`.

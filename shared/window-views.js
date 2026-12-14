@@ -3,6 +3,7 @@
 import {ceilingHeight, roomAt, wallSegments} from './interior.js';
 import {cabinFrame, openingCentre} from './lakeside-dressing.js';
 import {lifeLayout} from './lakeside-life.js';
+import {spiralPoint, spiralHeight} from './oak-heartwood.js';
 import {terrainHeight} from './space.js';
 
 const norm = ([x, y, z]) => { const n = Math.hypot(x, y, z); return [x / n, y / n, z / n]; };
@@ -19,11 +20,14 @@ const turned = (o, [a, d, z]) => [a * Math.cos(o.turn) - d * Math.sin(o.turn), a
 const oakPane = (kind, room, centre, half) => Object.freeze({
   id: 'oak-' + kind, room, centre: Object.freeze(centre), half: Object.freeze(half),
 });
+const green = [...spiralPoint(8,1),0];
 export const OAK_PANES = Object.freeze({
   lake: oakPane('lake', '02', [3.6, -5.5, 5.94], [1.8, 1.06]),
   lookout: oakPane('lookout', '07', [20, 1, 5.68], [1.2, .9]),
   nest: oakPane('nest', '08', [18, -6.5, 5.48], [.9, .55]),
   water: oakPane('water', '11', [4.5, -14, 5.68], [2.2, .9]),
+  green: oakPane('green', 'green', [...spiralPoint(8,3.9), spiralHeight(8)+1.53], [.39, .44]),
+  knothole: oakPane('knothole', 'knothole', [...spiralPoint(24,3.9), spiralHeight(24)+1.6], [.37, .14]),
 });
 
 // A05 places the Crown centre at (-11,-2). Carry the whole open canopy as one
@@ -36,14 +40,19 @@ export function canopyEye(space, [a,d,h]) {
 export function oakViewOpenings(space, dressing) {
   const [x, y] = space.oak.position, grade = terrainHeight(space, x, y);
   const [nx, ny] = lifeLayout(space, dressing).bird.locations.nest.point;
-  const pane = (o, a, d, east = false) => Object.freeze({...o, across: east ? [0, 1, 0] : [1, 0, 0],
-    up: [0, 0, 1], outward: east ? [1, 0, 0] : [0, -1, 0], anchor: [a, d, grade + o.centre[2]], turn: 0});
+  const south = [0,-1,0], east = [1,0,0];
+  const pane = (o, a, d, outward = south, h = grade + o.centre[2]) =>
+    Object.freeze({...o, across: [-outward[1],outward[0],0], up: [0,0,1], outward, anchor: [a,d,h], turn: 0});
   return Object.freeze([
     pane(OAK_PANES.lake, x, y - 2.2),
-    pane(OAK_PANES.lookout, x + 8.5, y + 4, true),
+    pane(OAK_PANES.lookout, x + 8.5, y + 4, east),
     // A10: glass one metre north of the real nest. Stand half a metre inside for the central sight.
     pane(OAK_PANES.nest, nx, ny + 1),
     pane(OAK_PANES.water, x, y - 10.5),
+    pane(OAK_PANES.green, x + OAK_PANES.green.centre[0], y + OAK_PANES.green.centre[1], green),
+    // The slit meets the visitor's standing eye inside and the growing tips of
+    // the real grass outside. The near turf falls away toward the lake.
+    pane(OAK_PANES.knothole, x, y - 1.2, south, terrainHeight(space, x, y - 1.2) + .23),
   ]);
 }
 

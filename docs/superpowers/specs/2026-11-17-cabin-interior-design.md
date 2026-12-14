@@ -212,3 +212,7 @@ All five parts are implemented and merged/enabled by default:
 - **Part 3 (Light):** vertex-authored light field (`shared/interior-light.js`, `public/space/interior/light.js`), fireplace (`fireplace.js`), and lamp fittings (`fittings.js`) with zero scene light sources (`2026-11-20-cabin-interior-part-3-light-design.md`).
 - **Part 4 (Furnishing, slices 4a–4f):** `shared/furniture.js`, `shared/sight.js`, `public/space/interior/furniture-kit.js`, `public/space/interior/furniture.js`, furnishing all 18 rooms across 17 merged sets (`76,627` vertices in `65` meshes) with two-stage lazy queuing and unseen-room hiding (`2026-11-21` through `2026-11-24` specs `4a`–`4f`).
 - **Part 5 (Default on, ABBA hardening & close-out docs):** `interiorSwitch` flipped to on-by-default with `?interior=0` opt-out (mirroring `?space=0`), interleaved paused-tab speed/ABBA timing in `scripts/check-space-browser.mjs` (135 checks), and updated `README.md`, `DESIGN.md`, `ARTWORK.md`, `CLAUDE.md`, and `docs/interior-validation/README.md` (`2026-11-25-cabin-interior-part-5-default-design.md`).
+
+### Old Oak extension
+
+The [treehouse](2026-12-13-old-oak-treehouse-design.md#as-built) shares the passage, window budget and lighting code. Its portals and walking surfaces have a separate plan. The [paired timing repeats](../../oak-validation/README.md#cabin-regression-and-timing-repeats) cover the two ground-floor comparisons that initially exceeded budget.

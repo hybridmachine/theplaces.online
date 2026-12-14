@@ -1,0 +1,629 @@
+{
+  "snapshot": "0e592ed",
+  "passed": 161,
+  "total": 163,
+  "errors": [],
+  "failures": [
+    {
+      "n": 107,
+      "name": "The five existing speed poses, day and night (ABBA pairing vs &furnish=4c): at most +0.01 of a yard frame and no added draw calls (or at most +0.02 and the new room's meshes where new pieces are in view)",
+      "passed": false,
+      "pairs": 12,
+      "calls": {
+        "s0": [
+          48,
+          48
+        ],
+        "s1": [
+          57,
+          57
+        ],
+        "s2": [
+          48,
+          48
+        ],
+        "s3": [
+          34,
+          34
+        ],
+        "s4": [
+          19,
+          19
+        ]
+      },
+      "quiet": true,
+      "ratios": [
+        {
+          "k": "s0-day",
+          "diff": 0.007,
+          "limit": 0.01
+        },
+        {
+          "k": "s0-night",
+          "diff": -0.006,
+          "limit": 0.01
+        },
+        {
+          "k": "s1-day",
+          "diff": -0.008,
+          "limit": 0.01
+        },
+        {
+          "k": "s1-night",
+          "diff": 0.013,
+          "limit": 0.01
+        },
+        {
+          "k": "s2-day",
+          "diff": 0.022,
+          "limit": 0.01
+        },
+        {
+          "k": "s2-night",
+          "diff": 0.003,
+          "limit": 0.01
+        },
+        {
+          "k": "s3-day",
+          "diff": -0.004,
+          "limit": 0.01
+        },
+        {
+          "k": "s3-night",
+          "diff": 0.004,
+          "limit": 0.01
+        },
+        {
+          "k": "s4-day",
+          "diff": 0.005,
+          "limit": 0.01
+        },
+        {
+          "k": "s4-night",
+          "diff": 0.005,
+          "limit": 0.01
+        }
+      ]
+    },
+    {
+      "n": 119,
+      "name": "All six ground-floor speed poses, day and night (ABBA pairing vs &furnish=4d): at most +0.01 of a yard frame and 0 added draw calls",
+      "passed": false,
+      "pairs": 12,
+      "calls": {
+        "s0": [
+          48,
+          48
+        ],
+        "s1": [
+          57,
+          57
+        ],
+        "s2": [
+          48,
+          48
+        ],
+        "s3": [
+          34,
+          34
+        ],
+        "s4": [
+          19,
+          19
+        ],
+        "s5": [
+          15,
+          15
+        ]
+      },
+      "quiet": true,
+      "ratios": [
+        {
+          "k": "s0-day",
+          "diff": -0.005,
+          "limit": 0.01
+        },
+        {
+          "k": "s0-night",
+          "diff": 0.021,
+          "limit": 0.01
+        },
+        {
+          "k": "s1-day",
+          "diff": -0.02,
+          "limit": 0.01
+        },
+        {
+          "k": "s1-night",
+          "diff": 0.001,
+          "limit": 0.01
+        },
+        {
+          "k": "s2-day",
+          "diff": 0.004,
+          "limit": 0.01
+        },
+        {
+          "k": "s2-night",
+          "diff": 0.001,
+          "limit": 0.01
+        },
+        {
+          "k": "s3-day",
+          "diff": 0.004,
+          "limit": 0.01
+        },
+        {
+          "k": "s3-night",
+          "diff": 0.003,
+          "limit": 0.01
+        },
+        {
+          "k": "s4-day",
+          "diff": 0.003,
+          "limit": 0.01
+        },
+        {
+          "k": "s4-night",
+          "diff": 0.004,
+          "limit": 0.01
+        },
+        {
+          "k": "s5-day",
+          "diff": -0.001,
+          "limit": 0.01
+        },
+        {
+          "k": "s5-night",
+          "diff": -0.004,
+          "limit": 0.01
+        }
+      ]
+    }
+  ],
+  "repeats": [
+    {
+      "snapshot": "0e592ed",
+      "oak": false,
+      "n": 107,
+      "name": "The five existing speed poses, day and night (ABBA pairing vs &furnish=4c): at most +0.01 of a yard frame and no added draw calls (or at most +0.02 and the new room's meshes where new pieces are in view)",
+      "passed": false,
+      "pairs": 12,
+      "calls": {
+        "s0": [
+          48,
+          48
+        ],
+        "s1": [
+          57,
+          57
+        ],
+        "s2": [
+          48,
+          48
+        ],
+        "s3": [
+          34,
+          34
+        ],
+        "s4": [
+          19,
+          19
+        ]
+      },
+      "quiet": true,
+      "ratios": [
+        {
+          "k": "s0-day",
+          "diff": 0.003,
+          "limit": 0.01
+        },
+        {
+          "k": "s0-night",
+          "diff": -0.016,
+          "limit": 0.01
+        },
+        {
+          "k": "s1-day",
+          "diff": -0.004,
+          "limit": 0.01
+        },
+        {
+          "k": "s1-night",
+          "diff": 0.018,
+          "limit": 0.01
+        },
+        {
+          "k": "s2-day",
+          "diff": -0.002,
+          "limit": 0.01
+        },
+        {
+          "k": "s2-night",
+          "diff": 0.007,
+          "limit": 0.01
+        },
+        {
+          "k": "s3-day",
+          "diff": 0.004,
+          "limit": 0.01
+        },
+        {
+          "k": "s3-night",
+          "diff": -0.001,
+          "limit": 0.01
+        },
+        {
+          "k": "s4-day",
+          "diff": 0,
+          "limit": 0.01
+        },
+        {
+          "k": "s4-night",
+          "diff": 0.002,
+          "limit": 0.01
+        }
+      ]
+    },
+    {
+      "snapshot": "0e592ed",
+      "oak": false,
+      "n": 107,
+      "name": "The five existing speed poses, day and night (ABBA pairing vs &furnish=4c): at most +0.01 of a yard frame and no added draw calls (or at most +0.02 and the new room's meshes where new pieces are in view)",
+      "passed": false,
+      "pairs": 36,
+      "calls": {
+        "s0": [
+          48,
+          48
+        ],
+        "s1": [
+          57,
+          57
+        ],
+        "s2": [
+          48,
+          48
+        ],
+        "s3": [
+          34,
+          34
+        ],
+        "s4": [
+          19,
+          19
+        ]
+      },
+      "quiet": true,
+      "ratios": [
+        {
+          "k": "s0-day",
+          "diff": 0.011,
+          "limit": 0.01
+        },
+        {
+          "k": "s0-night",
+          "diff": 0.009,
+          "limit": 0.01
+        },
+        {
+          "k": "s1-day",
+          "diff": 0,
+          "limit": 0.01
+        },
+        {
+          "k": "s1-night",
+          "diff": 0.002,
+          "limit": 0.01
+        },
+        {
+          "k": "s2-day",
+          "diff": 0.002,
+          "limit": 0.01
+        },
+        {
+          "k": "s2-night",
+          "diff": -0.001,
+          "limit": 0.01
+        },
+        {
+          "k": "s3-day",
+          "diff": -0.001,
+          "limit": 0.01
+        },
+        {
+          "k": "s3-night",
+          "diff": -0.002,
+          "limit": 0.01
+        },
+        {
+          "k": "s4-day",
+          "diff": 0.001,
+          "limit": 0.01
+        },
+        {
+          "k": "s4-night",
+          "diff": 0.001,
+          "limit": 0.01
+        }
+      ]
+    },
+    {
+      "snapshot": "0e592ed",
+      "oak": false,
+      "n": 119,
+      "name": "All six ground-floor speed poses, day and night (ABBA pairing vs &furnish=4d): at most +0.01 of a yard frame and 0 added draw calls",
+      "passed": true,
+      "pairs": 12,
+      "calls": {
+        "s0": [
+          48,
+          48
+        ],
+        "s1": [
+          57,
+          57
+        ],
+        "s2": [
+          48,
+          48
+        ],
+        "s3": [
+          34,
+          34
+        ],
+        "s4": [
+          19,
+          19
+        ],
+        "s5": [
+          15,
+          15
+        ]
+      },
+      "quiet": true,
+      "ratios": [
+        {
+          "k": "s0-day",
+          "diff": 0.003,
+          "limit": 0.01
+        },
+        {
+          "k": "s0-night",
+          "diff": 0.01,
+          "limit": 0.01
+        },
+        {
+          "k": "s1-day",
+          "diff": -0.013,
+          "limit": 0.01
+        },
+        {
+          "k": "s1-night",
+          "diff": -0.003,
+          "limit": 0.01
+        },
+        {
+          "k": "s2-day",
+          "diff": 0.001,
+          "limit": 0.01
+        },
+        {
+          "k": "s2-night",
+          "diff": -0.002,
+          "limit": 0.01
+        },
+        {
+          "k": "s3-day",
+          "diff": -0.005,
+          "limit": 0.01
+        },
+        {
+          "k": "s3-night",
+          "diff": -0.001,
+          "limit": 0.01
+        },
+        {
+          "k": "s4-day",
+          "diff": 0.001,
+          "limit": 0.01
+        },
+        {
+          "k": "s4-night",
+          "diff": 0.002,
+          "limit": 0.01
+        },
+        {
+          "k": "s5-day",
+          "diff": 0.002,
+          "limit": 0.01
+        },
+        {
+          "k": "s5-night",
+          "diff": 0,
+          "limit": 0.01
+        }
+      ]
+    },
+    {
+      "snapshot": "16dc617",
+      "oak": true,
+      "n": 107,
+      "name": "The five existing speed poses, day and night (ABBA pairing vs &furnish=4c): at most +0.01 of a yard frame and no added draw calls (or at most +0.02 and the new room's meshes where new pieces are in view)",
+      "passed": true,
+      "pairs": 48,
+      "calls": {
+        "s0": [
+          53,
+          53
+        ],
+        "s1": [
+          62,
+          62
+        ],
+        "s2": [
+          48,
+          48
+        ],
+        "s3": [
+          34,
+          34
+        ],
+        "s4": [
+          19,
+          19
+        ]
+      },
+      "quiet": true,
+      "ratios": [
+        {
+          "k": "s0-day",
+          "diff": -0.001,
+          "limit": 0.01
+        },
+        {
+          "k": "s0-night",
+          "diff": 0.009,
+          "limit": 0.01
+        },
+        {
+          "k": "s1-day",
+          "diff": -0.005,
+          "limit": 0.01
+        },
+        {
+          "k": "s1-night",
+          "diff": 0.004,
+          "limit": 0.01
+        },
+        {
+          "k": "s2-day",
+          "diff": 0.003,
+          "limit": 0.01
+        },
+        {
+          "k": "s2-night",
+          "diff": 0,
+          "limit": 0.01
+        },
+        {
+          "k": "s3-day",
+          "diff": 0.002,
+          "limit": 0.01
+        },
+        {
+          "k": "s3-night",
+          "diff": 0.002,
+          "limit": 0.01
+        },
+        {
+          "k": "s4-day",
+          "diff": 0,
+          "limit": 0.01
+        },
+        {
+          "k": "s4-night",
+          "diff": 0.001,
+          "limit": 0.01
+        }
+      ]
+    },
+    {
+      "snapshot": "16dc617",
+      "oak": true,
+      "n": 119,
+      "name": "All six ground-floor speed poses, day and night (ABBA pairing vs &furnish=4d): at most +0.01 of a yard frame and 0 added draw calls",
+      "passed": true,
+      "pairs": 48,
+      "calls": {
+        "s0": [
+          53,
+          53
+        ],
+        "s1": [
+          62,
+          62
+        ],
+        "s2": [
+          48,
+          48
+        ],
+        "s3": [
+          34,
+          34
+        ],
+        "s4": [
+          19,
+          19
+        ],
+        "s5": [
+          15,
+          15
+        ]
+      },
+      "quiet": true,
+      "ratios": [
+        {
+          "k": "s0-day",
+          "diff": -0.006,
+          "limit": 0.01
+        },
+        {
+          "k": "s0-night",
+          "diff": 0.006,
+          "limit": 0.01
+        },
+        {
+          "k": "s1-day",
+          "diff": 0.005,
+          "limit": 0.01
+        },
+        {
+          "k": "s1-night",
+          "diff": 0.004,
+          "limit": 0.01
+        },
+        {
+          "k": "s2-day",
+          "diff": 0.003,
+          "limit": 0.01
+        },
+        {
+          "k": "s2-night",
+          "diff": -0.001,
+          "limit": 0.01
+        },
+        {
+          "k": "s3-day",
+          "diff": 0.002,
+          "limit": 0.01
+        },
+        {
+          "k": "s3-night",
+          "diff": 0.002,
+          "limit": 0.01
+        },
+        {
+          "k": "s4-day",
+          "diff": 0,
+          "limit": 0.01
+        },
+        {
+          "k": "s4-night",
+          "diff": 0.001,
+          "limit": 0.01
+        },
+        {
+          "k": "s5-day",
+          "diff": 0.001,
+          "limit": 0.01
+        },
+        {
+          "k": "s5-night",
+          "diff": 0.001,
+          "limit": 0.01
+        }
+      ]
+    }
+  ]
+}

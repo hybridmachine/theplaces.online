@@ -1,4 +1,5 @@
 // Standalone or appended to the space suite. All walks use the real movement and passage code.
+import {niches, spiralHeight, spiralPoint} from '../shared/oak-heartwood.js';
 import {chromium} from 'playwright';
 import {mkdir, writeFile} from 'node:fs/promises';
 import {oakPoint, oakLanding, oakApproach, OAK_OUT, OAK_DOOR} from '../shared/treehouse.js';
@@ -195,7 +196,7 @@ async function canopyViews(page,dir,check) {
   }
   for(const [name,pose] of [
     ['lantern-walk',room('24',[-1,9],Math.atan2(-16,-14.5),Math.atan2(6.63-11.76,Math.hypot(16,14.5)))],
-    ['hall-crossing',room('crossing',[-3.3,-1.78],.08,-1.14)],
+    ['hall-crossing',room('crossing',[.6,-1.79],.45,-.89)],
     ['crown-cottage',room('28',[-7.43,-2],1.38,-.71)],
     ['crown-bench',room('28',[-11.7,-2],Math.PI*1.5,-.27)],
     ['crown-lake',room('28',[-11.6,-5.5],Math.PI,-.36)]
@@ -216,6 +217,158 @@ async function canopyViews(page,dir,check) {
   }
 }
 
+// Aim the phone at tread centres on opposite sides of a turn boundary.
+async function phoneSpiral(page,check) {
+  await stand(page,room('30:0',spiralPoint(22.5),0,-.7));
+  for(const step of [26.5,22.5]){
+    const expected=step>24?'30:1':'30:0';
+    const hit=await page.evaluate(async ({point,height})=>{
+      const s=window.__space, [x,y]=s.state.position, dx=point[0]-x,dy=point[1]-y;
+      const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+      s.look=[Math.atan2(dx,dy)-s.state.yaw,Math.atan2(height-s.camera.position.y,Math.hypot(dx,dy))-s.state.pitch];
+      const last=s.lastStep;
+      while(s.lastStep===last) await frame();
+      const clicked=s.walkToScreen(innerWidth/2,innerHeight/2), start=performance.now();
+      while(s.route&&performance.now()-start<5000) await frame();
+      return {clicked,state:s.state,distance:Math.hypot(point[0]-s.state.position[0],point[1]-s.state.position[1])};
+    },{point:spiralPoint(step),height:spiralHeight(Math.ceil(step))});
+    check('Phone tap across the turn to step '+step,hit.clicked&&hit.distance<.22&&hit.state.surface===expected,hit);
+  }
+}
+
+// Slide 20. Follow the actual first-person controls. The driver only supplies
+// yaw and key presses, including the turns in and out of each niche.
+async function completeWalk(page,check) {
+  const east=[[-3,-4],[4.4,-4],[6.6,-3.25],[8.85,-3.25],[8.85,3.8],[13.4,3.8],[13.4,1],
+    [14.5,1],[18,1],[18,-5.25],[12,-5.25],[12,-9],[8,-9],[8,-7.65],[-3,-7.65],[-3,-4]];
+  const descent=[[0,-4],spiralPoint(0)];
+  for(let i=1;i<=72;i++) {
+    descent.push(spiralPoint(i));
+    if(niches.some(n=>n.step===i)) descent.push(spiralPoint(i,3),spiralPoint(i));
+  }
+  descent.push([0,-3.15]);
+  const targets=[...east,...descent,...descent.slice(0,-1).reverse(),[-3,-4],[-3,-7.8],
+    [-3,-10.5],...[19,16,13,10,7,4,1].map(i=>oakPoint(i-.5)),oakApproach(1.3)];
+  await stand(page,room('02',east[0],0,-.21));
+  const trip=await page.evaluate(async targets=>{
+    const s=window.__space, trace=[], frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    const key=(code,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}));
+    const pitch=s.state.pitch;
+    let lowest=Infinity, drift=0;
+    key('ShiftLeft',true);
+    key('KeyW',true);
+    try {
+      for(const [x,y] of targets){
+        const start=performance.now(), door=y===-10.5;
+        while(true) {
+          const {surface,place,position,yaw}=s.state;
+          const id=surface??place;
+          if(trace.at(-1)!==id) trace.push(id);
+          if(place==='treehouse') lowest=Math.min(lowest,s.camera.position.y);
+          drift=Math.max(drift,Math.abs(s.state.pitch-pitch));
+          if(performance.now()-start>9500) throw Error('Tour stalled at '+JSON.stringify({x,y,state:s.state,trace}));
+          const dx=x-position[0],dy=y-position[1];
+          if(door ? place==='yard' : Math.hypot(dx,dy)<.125) break;
+          s.look[0]=Math.atan2(dx,dy)-yaw;
+          await frame();
+        }
+        if(door) while(s.passage.busy) await frame();
+      }
+    } finally { key('KeyW',false);key('ShiftLeft',false); }
+    return {trace,lowest,drift};
+  },targets);
+  const ids=['02','05','07','08','09','10','01','02','29','30:0','green','listening','knothole',
+    'keeper','30:2','31','30:2','30:1','30:0','29','02','01','landing','stair','yard'];
+  let i=0;
+  for(const id of trip.trace) if(id===ids[i]) i++;
+  check('Nest loop, every niche, root door and back to the garden',i===ids.length&&trip.drift<1e-7&&Math.abs(trip.lowest+6.56)<.001,trip);
+}
+
+async function heartwoodViews(page,dir,check) {
+  const poses=[
+    ['heartwood',room('29',[.16,-1.27],0,-1.2)],
+    ...niches.map(n=>[n.id,room(n.id,spiralPoint(n.step,3),Math.PI+n.step*Math.PI/12,n.id==='keeper'?-.47:-.08)]),
+    ['last-turn',room('30:2',spiralPoint(69),-Math.PI*.89,-.30)],
+    ['root-door',room('31',[0,-2.63],Math.PI,-.20)],
+    ['root-carving',room('31',[0,-3.75],Math.PI,-.26)]
+  ];
+  for (const [name,pose] of poses) {
+    await stand(page,pose);
+    const d=await page.evaluate(async()=>{
+      const s=window.__space, {validOakPose}=await import('/shared/oak-rooms.js');
+      return {id:s.state.surface,valid:validOakPose(s.state),live:s.liveViews,door:s.oakInside.visible('31'),
+        eye:s.camera.position.y,description:s.oakDescription};
+    });
+    await page.screenshot({path:dir+'/'+name+'.jpg',quality:86});
+    check('Heartwood view at '+name,d.valid&&d.id===pose.surface&&!d.description.includes('undefined')&&
+      (!['green','knothole'].includes(name)||d.live.includes('oak-'+name))&&
+      (pose.surface==='31'?d.door:pose.surface==='30:2'||!d.door),d);
+  }
+  await keepOak(page,check);
+  for(const step of [5,29,53]) {
+    const surface='30:'+Math.floor(step/24);
+    await stand(page,room(surface,spiralPoint(step),1.2,-.22));
+    await page.evaluate(()=>window.__space.flushPlace());
+    await page.reload();
+    await page.waitForFunction(()=>window.__space?.shown&&window.__space.lastStep!==null);
+    const saved=await page.evaluate(()=>({state:window.__space.state,eye:window.__space.camera.position.y,
+      door:window.__space.oakInside.visible('31')}));
+    check('Resume at step '+step,saved.state.surface===surface&&saved.state.pitch===-.22&&
+      Math.abs(saved.eye-spiralHeight(step)-1.60)<.001&&(step>48||!saved.door),saved);
+  }
+  await page.locator('.chrome, .welcome, #toast, dialog').evaluateAll(nodes=>nodes.forEach(n=>n.style.visibility='hidden'));
+}
+// Exercise the actual Keep dialog in a paused view, including PNG preparation.
+async function keepOak(page,check) {
+  await page.locator('#pause-button').evaluate(b=>b.click());
+  await page.locator('#keep-button').evaluate(b=>b.click());
+  await page.waitForFunction(()=>!document.querySelector('#keep-download').disabled);
+  const kept=await page.evaluate(()=>{
+    const canvas=document.querySelector('#keep-preview');
+    return {mode:document.querySelector('#keep-mode').textContent,width:canvas.width,
+      colours:new Set(new Uint32Array(canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.buffer)).size};
+  });
+  check('Keep a paused Old Oak view',kept.mode.includes('Old Oak')&&kept.mode.includes('Paused view')&&kept.colours>100,kept);
+  await page.locator('#keep-cancel').evaluate(b=>b.click());
+  await page.locator('#pause-button').evaluate(b=>b.click());
+}
+
+async function cabinAfterOak(page,check) {
+  const door=await page.evaluate(async()=>{
+    const {doorPosition}=await import('/shared/lakeside-dressing.js');
+    const {doorOutward}=await import('/shared/threshold.js');
+    const {space,dressing}=window.__space, [x,y]=doorPosition(space,dressing), [u,v]=doorOutward(space);
+    return {place:'yard',position:[x+.6*u,y+.6*v],yaw:Math.atan2(-u,-v),pitch:0};
+  });
+  await stand(page,door);
+  await page.waitForFunction(()=>window.__space.inside);
+  await page.keyboard.down('w');
+  try { await page.waitForFunction(()=>window.__space.state.place==='cabin'); }
+  finally { await page.keyboard.up('w'); }
+  await page.waitForFunction(()=>!window.__space.passage.busy);
+  await stand(page,{place:'cabin',floor:0,position:[4.2,3],yaw:Math.PI,pitch:0});
+  const cabin=await page.evaluate(()=>({live:window.__space.liveViews,kind:window.__space.captureKind}));
+  check('Cabin door and live window after the Old Oak',cabin.kind==='cabin'&&cabin.live.includes('living'),cabin);
+}
+
+async function degradedOak(open,check) {
+  const p=await open('tier=plain&oak=1&bare=1');
+  let missing=0;
+  await p.route('**/wood.webp*',r=>{missing++;return r.fulfill({contentType:'image/webp',body:'invalid'});});
+  await stand(p,poses.lake);
+  const detail=await p.evaluate(()=>{
+    const s=window.__space, list=s.renderer.info.programs;
+    list.push({cacheKey:'interior-light-fixture',diagnostics:{runnable:false}});
+    try { s.checkLight(s.oakInside); } finally { list.pop(); }
+    return {untextured:!s.oakWood,flat:!s.oakInside.lit,skipped:s.oakInside.skipped.length};
+  });
+  await stand(p,poses.table);
+  const kind=await p.evaluate(()=>window.__space.captureKind);
+  check('Corrupt wood, missing furnishings and failed light program',missing>0&&detail.untextured&&detail.flat&&detail.skipped>0&&kind==='treehouse',{missing,...detail,kind});
+  await p.close();
+}
+
+
 export async function checkOak(browser, base, dir, check) {
   await mkdir(dir,{recursive:true});
   const errors=[];
@@ -230,8 +383,9 @@ export async function checkOak(browser, base, dir, check) {
     await page.locator('.chrome, .welcome, #toast, dialog').evaluateAll(nodes=>nodes.forEach(n=>n.style.visibility='hidden'));
     return page;
   }
-  const speed=async page=>{
-    await stand(page, yard([10,12],0,0));
+  const speed=async (page,pose=yard([10,12],0,0))=>{
+    await page.locator('[data-light="day"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true') b.click();});
+    await stand(page,pose);
     return page.evaluate(()=>{
       const s=window.__space,r=s.renderer,g=r.getContext();
       const draw=()=>r.render(s.scene,s.camera);
@@ -242,11 +396,32 @@ export async function checkOak(browser, base, dir, check) {
     });
   };
   const off=await open('tier=full&oak=0'), before=await speed(off);
+  const yardOff={arrival:await speed(off,poses.arrival),garden:await speed(off,poses.garden)};
+  const absent=await off.evaluate(()=>!window.__space.treehouse&&!window.__space.yard.parts.treehouse);
   await off.close();
-  const page=await open('oak=1&tier=full'), after=await speed(page);
-  check('Culled Old Oak adds no yard draw calls',before.calls===after.calls,{before,after});
+  const painting=await browser.newPage();
+  await painting.route('https://fonts.googleapis.com/**',r=>r.abort());
+  await painting.goto(base+'/?oak=1&space=0');
+  const flat=await painting.evaluate(()=>({hidden:document.querySelector('#space').hidden,
+    requested:performance.getEntriesByType('resource').some(r=>/three-|oak-|treehouse|\/space\//.test(r.name))}));
+  await painting.close();
+  const page=await open('tier=full'), after=await speed(page);
+  const yardOn={arrival:await speed(page,poses.arrival),garden:await speed(page,poses.garden)};
+  check('Culled Old Oak adds no yard draw calls',before.calls===after.calls,{before,after,yardOff,yardOn});
   for (const [name,pose] of Object.entries(poses)) {
     await page.locator('[data-light="day"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true')b.click();});
+    // Separate the initial shell from the deferred geometry in the first room frame.
+    if(name==='rise') await page.evaluate(async()=>{
+      const s=window.__space;
+      await s.loadOak();
+      const model=s.oakInside, update=model.update;
+      model.update=state=>{
+        const start=performance.now();
+        update(state);
+        s.firstUpdateMs=performance.now()-start;
+        model.update=update;
+      };
+    });
     await stand(page,pose);
     await page.screenshot({path:dir+'/'+name+'.jpg',quality:86});
     if(name==='lake'){
@@ -254,15 +429,21 @@ export async function checkOak(browser, base, dir, check) {
         const s=window.__space;
         let meshes=0;s.oakInside.scene.traverse(o=>{if(o.isMesh) meshes++;});
         const bytes=performance.getEntriesByType('resource').filter(r=>/oak-|treehouse|wood\.webp/.test(r.name)).reduce((n,r)=>n+r.encodedBodySize,0);
-        return {description:s.oakDescription,meshes:s.oakFirstMeshes,afterEntry:meshes,bytes,buildMs:s.oakBuildMs,live:s.liveViews,lit:s.oakInside.lit,kind:s.captureKind};
+        return {enabled:s.treehouse,description:s.oakDescription,meshes:s.oakFirstMeshes,afterEntry:meshes,firstUpdateMs:s.firstUpdateMs,bytes,buildMs:s.oakBuildMs,live:s.liveViews,lit:s.oakInside.lit,kind:s.captureKind};
       });
-      check('A lit Great Fork frames the live yard',detail.live.includes('oak-lake')&&detail.description.includes('lake')&&detail.kind==='treehouse'&&detail.lit,detail);
+      check('A lit Great Fork frames the live yard',detail.enabled&&detail.live.includes('oak-lake')&&detail.description.includes('lake')&&detail.kind==='treehouse'&&detail.lit&&detail.buildMs<100&&detail.live.length<=3,detail);
     }
   }
+  check('Opting out removes both oak geometry and movement',absent,{absent});
+  check('The painting loads without 3D or oak modules',flat.hidden&&!flat.requested,flat);
   await lowerViews(page,dir,check);
   await page.locator('[data-light="day"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true')b.click();});
   await canopyViews(page,dir,check);
   await flightWalks(page,dir,check);
+  await page.locator('[data-light="day"]').evaluate(b=>b.click());
+  await heartwoodViews(page,dir,check);
+  await completeWalk(page,check);
+  await cabinAfterOak(page,check);
   for(const name of ['arrival','garden','table']){
     await page.locator('[data-light="dusk"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true')b.click();});
     await stand(page,poses[name]); await page.screenshot({path:dir+'/'+name+'-dusk.jpg',quality:86});
@@ -273,6 +454,7 @@ export async function checkOak(browser, base, dir, check) {
     const visitor=phone?await open('oak=1&tier=light',true):page;
     const walk=await roundTrip(visitor,phone);
     check((phone?'Phone taps':'Forward key')+' from garden to table and back',walk.includes('02')&&walk.at(-1)==='yard',walk);
+    if (phone) await phoneSpiral(visitor,check);
     await stand(visitor,poses.rise);
     await visitor.evaluate(()=>window.__space.flushPlace());await visitor.reload();
     await visitor.waitForFunction(()=>window.__space?.shown);
@@ -294,6 +476,7 @@ export async function checkOak(browser, base, dir, check) {
     check('Old Oak fallback '+flag,flag.endsWith('rooms')?d.failed&&d.kind==='oakStair':flag.endsWith('windows')?d.kind==='treehouse'&&!d.live.length:!d.tree&&d.kind==='yard',d);
     await p.close();
   }
+  await degradedOak(open,check);
   check('No Old Oak page errors',errors.length===0,errors);
 }
 if(import.meta.main){

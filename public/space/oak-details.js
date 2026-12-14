@@ -1,3 +1,6 @@
+import {spiralHeight, spiralPoint} from '../../shared/oak-heartwood.js';
+import {OAK_PANES} from '../../shared/window-views.js';
+
 // The small fittings of the upper boughs use the same lit timber batches as their rooms.
 // Positions below are in local plan metres. Each assembly stays in its collision footprint.
 const bark = [.31, .18, .10], walnut = [.72, .43, .24], straw = [1.45, 1.02, .61];
@@ -174,5 +177,91 @@ export function furnishCanopy({box, rod}, id, [x, y, w, d], z) {
     for (const h of [.77,.955]) block(-.112,0,h,.077,d,.16,straw);
     line([[-.23,-.32,0,.213],[-.28,-.15,.84,.165],[-.29,-.27,1.84,.146],[-.28,-.86,2.62,.107],[-.27,-1.2,3.05,.061]],straw,'bark');
     line([[-.29,-.22,1.55,.141],[-.285,.41,2.06,.11],[-.225,1.14,2.34,.064]],straw,'bark');
+  }
+}
+
+// A shallow pierced lantern, fixed to the back wall. The same iron caps and
+// handle identify it on the way down. Light weights are assigned by the room.
+function lantern(rod, x, y, z, across) {
+  const point = (a,h,r) => [x+a*across[0], y+a*across[1], z+h, r];
+  const column = (profile, tint) => rod(profile.map(([h,r]) => point(0,h,r)), tint);
+  column([[-.125,.036],[-.08,.045],[.08,.045],[.125,.036]], [8.6,4.9,1.62]);
+  column([[-.165,.003],[-.133,.052],[-.106,.052]], brass);
+  column([[.105,.052],[.127,.052],[.178,.011]], brass);
+  for (const s of [-1,1]) rod([point(s*.047,-.128,.008),point(s*.047,.127,.008)], ink);
+  rod(Array.from({length: 17}, (_,i) => point(.046*Math.sin(i*Math.PI/8),.2+.046*Math.cos(i*Math.PI/8),.007)), bark);
+}
+
+// The outer face of this slab is the last plane of the world. Even the iron
+// straps, small pull ring and worn carving stay on the visitor's side of it.
+export function rootDoor(kit) {
+  const {box, rod} = kit, floor = spiralHeight(72), wall = -4.7;
+  const block = (x,y,h,w,d,height,tint) => box(x,wall+y,floor+h,w,d,height,tint);
+  block(0,.01,1.1,1.2,.02,2.2,ink);
+  for (let i = -3; i <= 3; i++) {
+    block(i*1.2/7,.035,1.1,1.2/7-.005,.03,2.19,[.78+.16*Math.cos(i*4),.45,.24]);
+  }
+  // A smoke-dark inset picks out the three roots of the same fork as in 20.
+  block(0,.055,1.34,.91,.012,.91,bark);
+  branchCarving(kit,0,wall+.061,floor+1.34,1);
+  for (const h of [.36,1.97]) {
+    block(.22,.066,h,.76,.03,.092,ink);
+    block(.548,.082,h,.061,.053,.188,ink);
+    for (const a of [-.11,.17,.45]) {
+      rod([[a,wall+.079,floor+h,.017],[a,wall+.096,floor+h,.012]],brass);
+    }
+  }
+  block(-.427,.061,.88,.11,.025,.165,ink);
+  block(-.427,.088,.915,.05,.05,.04,brass);
+  rod(Array.from({length: 25}, (_,i) => [-.427+.066*Math.sin(i*Math.PI/12),
+    wall+.101, floor+.85+.066*Math.cos(i*Math.PI/12), .012]), brass);
+  for (const x of [-.9,.9]) {
+    block(x,.015,1.62,.145,.03,.43,bark);
+    block(x,.048,1.84,.045,.074,.025,ink);
+    lantern(rod, x,wall+.071,floor+1.6,[1,0]);
+  }
+}
+
+// A07. All decoration follows the landing's radial frame. The broad leaves of the
+// ledger are propped on the Keeper's shallow writing shelf, inside its 18 cm depth.
+export function nicheDetails({box, rod, lit, THREE}, {id, step, z}) {
+  const at = (a,h,r,depth = .05) => [...spiralPoint(step,3.9-depth,a), z+h, r];
+  lantern(rod, ...spiralPoint(step,3.829,.57), z+1.8, spiralPoint(step,0,1));
+  rod([at(.57,2.02,.015,.015), at(.57,2.02,.015,.09)], ink);
+  const pane = OAK_PANES[id];
+  if (pane) {
+    const [w,h] = pane.half, centre = pane.centre[2]-z;
+    for (const sign of [-1,1]) {
+      const height = centre + sign*(h+.041), a = sign*(w+.041);
+      rod([at(-w-.07,height,.04), at(w+.07,height,.04)], straw);
+      rod([at(a,centre-h,.039), at(a,centre+h,.039)], walnut);
+    }
+  } else if (id === 'listening') {
+    // The rings of a cut bough interrupt the grain in the quiet recess.
+    for (let i = 1; i <= 6; i++) {
+      const r = i*.074;
+      rod(Array.from({length: 33}, (_,j) => {
+        const t = Math.PI*j/16;
+        return at(-.11+r*Math.cos(t),1.4+.94*r*Math.sin(t)+.018*Math.sin(3*t),.012,.009);
+      }), i%2 ? bark : straw);
+    }
+  } else if (id === 'keeper') {
+    box(0,-3.81,z+1,1,.18,.065,walnut);
+    for (const x of [-.38,.38]) rod([[x,-3.87,z+.71,.023],[x,-3.75,z+.97,.025]],brass);
+    const angle = .45, c = Math.cos(angle), s = Math.sin(angle);
+    const page = (a,h,w,height,depth,tint) => {
+      const g = new THREE.BoxGeometry(w,height,.006);
+      g.rotateX(angle).translate(a,z+1.16+c*h+s*depth,3.821+s*h-c*depth);
+      lit(g,tint);
+    };
+    page(0,0,.53,.28,0,rust);
+    for (const sign of [-1,1]) {
+      page(sign*.123,0,.236,.253,.009,paper);
+      for (let i = -3; i <= 3; i++) {
+        page(sign*.123,.028*i,.164+.027*Math.sin(i),.005,.015,ink);
+      }
+    }
+    box(.375,-3.811,z+1.082,.10,.095,.10,ink);
+    rod([[.375,-3.811,z+1.13,.008],[.416,-3.822,z+1.27,.026],[.455,-3.83,z+1.39,.002]],paper);
   }
 }

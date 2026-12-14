@@ -100,7 +100,7 @@ export class SpaceView {
     this.keys = new WalkKeys(window, {blocked: () => [...document.querySelectorAll('dialog')].some(d => d.open)});
     let storage = null; try { storage = localStorage; } catch {}
     const flags = new URLSearchParams(location.search);
-    this.treehouse = !!interior && flags.get('oak') === '1';
+    this.treehouse = !!interior && flags.get('oak') !== '0';
     this.oakFailure = flags.has('check') ? flags.get('oakFail') : null;
     this.oakBare = flags.has('check') && flags.get('bare') === '1';
     this.memory = new PlaceMemory({storage, space, treehouse:this.treehouse, ...(interior ? {interior} : {})});
@@ -551,7 +551,9 @@ export class SpaceView {
       if (/^[A-H]$/.test(id)) return 'Inside the Old Oak, on stair ' + id + '. ';
       const name = oakNames[id];
       return 'Inside the Old Oak, in the ' + name + '. ' +
-        (this.live.includes('oak-lake') || this.live.includes('oak-water') ? 'The south window looks over the lake. ' :
+        (this.live.includes('oak-green') ? 'Leaves fill the little window. ' :
+          this.live.includes('oak-knothole') ? 'The slit looks across the grass. ' :
+          this.live.includes('oak-lake') || this.live.includes('oak-water') ? 'The south window looks over the lake. ' :
           this.live.includes('oak-lookout') ? 'A window faces the cottage. ' :
           this.live.includes('oak-nest') ? 'A low window looks onto the nesting branch. ' :
           onOakDeck(this.state) && this.live.includes('oak-canopy') ? 'The deck opens to the sky above the yard. ' : '');

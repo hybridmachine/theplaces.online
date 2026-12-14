@@ -186,7 +186,7 @@ Initial performance goals are 60 fps on a representative desktop and 30 fps on a
 
 With the shared world and lasting change confirmed, next select the painterly reference direction, the region and species, target screen/device priorities, and how much long-term adversity belongs in the tone. Those choices determine asset production and ecological detail. Hosting vendor, precise framework versions, and a large scene editor can wait until the visual and persistence experiments establish what is actually needed.
 
-### Old Oak walking preview
+### Walking the Old Oak
 
 A small shell in the existing oak conceals a second local coordinate frame. The stair follows the walking line around a semicircle. The folding door preserves lateral offset and pitch and rotates the visitor’s heading by 151° at the fade midpoint. Indoor surface identity distinguishes places at the same horizontal position. This is visitor-local geometry with no server actions. See the [design and measurements](docs/superpowers/specs/2026-12-13-old-oak-treehouse-design.md).
 
@@ -195,3 +195,5 @@ The lower circuits meet at the Entrance Hall and Great Fork. The Workshop approa
 The Upper Gallery wraps an 8 × 6 m opening over the Great Fork. The view down shares the lower scene and its table. Five straight stairs link the two levels. Doorways, floor openings, flight guards and landings share the flight schedule.
 
 Two routes cross the canopy. The straight crossing looks down into the Great Fork. The High Bridge sags 40 cm, with a view back to the lower Lantern Walk. The Crown sits above the Weather Loft. The expanded tree has its own plan, while the surrounding yard retains the original oak.
+
+The Heartwood stair winds clockwise around a two-metre well. Its four pauses sit outside the shaft. Green Landing returns a little daylight to the first turn, the Knothole meets the grass, and the last turn passes the Keeper’s desk. The Ancient Hollow carving appears again on the shut door, 21.96 m below the Crown. The visitor controls pitch throughout.
