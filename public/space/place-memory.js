@@ -1,3 +1,5 @@
+import {oakValid} from '../../shared/treehouse.js';
+import {validOakPose} from '../../shared/oak-rooms.js';
 import {walkable} from '../../shared/space.js';
 import {WALK} from '../../shared/walker.js';
 import {floorArea, onStair} from '../../shared/interior.js';
@@ -7,18 +9,18 @@ export {PLACE_KEY};
 export const STILL_MS = 3000;
 const MAX_TEXT = 512, TAU = Math.PI * 2;
 
-const placeOf = s => s.place === 'cabin' ? 'cabin' : 'yard';
-const same = (a, b) => !!a && !!b && placeOf(a) === placeOf(b) && a.floor === b.floor && a.position[0] === b.position[0] && a.position[1] === b.position[1] && a.yaw === b.yaw && a.pitch === b.pitch;
-const plain = s => placeOf(s) === 'cabin'
+const placeOf = s => s.place ?? 'yard';
+const same = (a, b) => !!a && !!b && placeOf(a) === placeOf(b) && a.floor === b.floor && a.surface === b.surface && a.position[0] === b.position[0] && a.position[1] === b.position[1] && a.yaw === b.yaw && a.pitch === b.pitch;
+export const plain = s => placeOf(s) === 'cabin'
   ? {place: 'cabin', floor: s.floor, position: [s.position[0], s.position[1]], yaw: s.yaw, pitch: s.pitch}
-  : {place: 'yard', position: [s.position[0], s.position[1]], yaw: s.yaw, pitch: s.pitch};
-const serialize = (s, savedAt) => JSON.stringify(s.place === 'cabin'
+  : {place: placeOf(s), ...(s.surface ? {surface:s.surface} : {}), position: [s.position[0], s.position[1]], yaw: s.yaw, pitch: s.pitch};
+const serialize = (s, savedAt) => JSON.stringify(s.surface ? {version: 3, ...s, savedAt} : s.place === 'cabin'
   ? {version: 2, ...s, savedAt} : {version: 1, position: s.position, yaw: s.yaw, pitch: s.pitch, savedAt});
 
 // Remembers where a visitor stopped. Any storage failure ends all further storage use for this instance.
 export class PlaceMemory {
-  constructor({storage, space, interior = null, clock = Date.now}) {
-    this.storage = storage; this.space = space; this.interior = interior; this.clock = clock;
+  constructor({storage, space, interior = null, treehouse = false, clock = Date.now}) {
+    this.treehouse = treehouse; this.storage = storage; this.space = space; this.interior = interior; this.clock = clock;
     this.dead = !storage; this.written = null; this.noted = null; this.stillSince = null; this.forgotten = null;
   }
   #use(fn) {
@@ -31,12 +33,20 @@ export class PlaceMemory {
     let r; try { r = JSON.parse(text); } catch { return null; }
     if (!r || typeof r !== 'object') return null;
     const cabin = r.version === 2 && r.place === 'cabin' && !!this.interior;
-    if (r.version !== 1 && !cabin) return null;
+    const oak = r.version === 3 && this.treehouse && typeof r.surface === 'string'
+      && (r.place === 'treehouse' || (r.place === 'yard' && ['landing','stair'].includes(r.surface)));
+    if (r.version !== 1 && !cabin && !oak) return null;
     const {position: p, yaw, pitch, floor} = r;
     if (!Array.isArray(p) || p.length !== 2 || !p.every(Number.isFinite) || !Number.isFinite(yaw) || !Number.isFinite(pitch)) return null;
-    if (!cabin && !walkable(this.space, p)) return null;
+
     if (Math.abs(pitch) > WALK.pitchLimit) return null;
     const turned = ((yaw % TAU) + TAU) % TAU;
+    if (oak) {
+      const state = {...plain(r), yaw: turned};
+      if (!(state.place === 'yard' ? oakValid(this.space, state) : validOakPose(state))) return null;
+      return this.written = state;
+    }
+    if (!cabin && !(this.treehouse ? oakValid(this.space, {position:p}) : walkable(this.space, p))) return null;
     if (!cabin) return this.written = {place: 'yard', position: [p[0], p[1]], yaw: turned, pitch};
     if (floor !== 0 && floor !== 1) return null;
     if (!floorArea(this.interior, floor, p) && !onStair(this.interior, p)) return null;

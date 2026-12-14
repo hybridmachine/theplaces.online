@@ -89,3 +89,9 @@ The space and interior work carries explicit budgets (first-build milliseconds, 
 - Validation captures are committed selectively: `.gitignore` ignores each `docs/*-validation/` directory's images and re-includes named representative frames. A new capture meant to be kept needs its own `!` line there.
 - `README.md` documents behaviour and honest limits per feature and is kept current with the code; `ARTWORK.md` records artwork provenance.
 - Deployment (`scripts/deploy.sh`, `deploy/`, `docs/deployment.md`) targets Ubuntu with Caddy and systemd, backs up SQLite before activating a release, and is covered by `test/deploy.test.js`.
+
+### Old Oak
+
+Use `?oak=1` to enable the preview. The yard still owns the small shell, stair and landing. The expanded scene loads on approach. See `shared/treehouse.js` for yard geometry, `shared/oak-rooms.js` for local surfaces, and `public/space/oak-rooms.js` for the lit builder. Version 3 place records include a surface. Cabin and grass saves retain their formats. Both doors use one passage fade. Tree windows render the same yard clock through a separate mapping and hide only their own exterior.
+
+Run `node scripts/check-oak-browser.mjs` with the server on 4190 and `OAK_VALIDATION_DIR` pointing at a temporary directory. It also runs at the end of the space suite. With `?check&oak=1`, use `&oakFail=exterior|rooms|windows` to exercise degraded states.

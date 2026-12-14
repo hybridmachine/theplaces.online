@@ -3,7 +3,7 @@ import {clockLabel} from '../shared/world.js';
 export const NOTE_LIMIT = 160;
 export const MAX_CAPTURE_EDGE = 2560;
 const studies = {dawn:'Dawn', day:'Afternoon', dusk:'Dusk', night:'Night', rain:'Rain'};
-const views = {yard:'Yard', cabin:'Cabin', telescope:'Telescope'};
+const views = {yard:'Yard', treehouse:'Old Oak', oakStair:'Old Oak stair', cabin:'Cabin', telescope:'Telescope'};
 
 // Metadata comes from the completed render, never a later clock sample.
 export function captureMetadata(scene, calendar, {kind='painting', study=null, paused=false, disconnected=false, reconnecting=false, staticPainting=false, reducedMotion=false, capturedAt=Date.now()}={}) {

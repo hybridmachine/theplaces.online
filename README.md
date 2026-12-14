@@ -200,7 +200,9 @@ The shader locally displaces existing lake paint with subdued broken arcs, using
 
 ## Walking the yard and cabin
 
-**Design study.** [The Old Oak storyboard (PowerPoint)](docs/storyboards/old-oak-treehouse.pptx) explores a future treehouse in the yard. Slides 1–9 show the walk from the path to the door beneath the roots. Slides 10–19 give proposed dimensions for the 3D model, with room coordinates in the speaker notes. The treehouse is not yet playable.
+**[The Old Oak preview](http://127.0.0.1:4173/?oak=1)** opens a curved stair on the garden side of the oak. Walk forward at the little door, climb three shallow steps and circle the trunk in the Great Fork. On touchscreens tap a tread, floor or door and drag to look. Return by the same stair or use Return to arrival. [Storyboard](docs/storyboards/old-oak-treehouse.pptx) · [Plan](docs/superpowers/plans/2026-12-13-old-oak-treehouse.md) · [Walk checks](docs/oak-validation/README.md)
+
+The other branches are still closed. A missing exterior leaves the original yard. A failed hall load keeps the little door closed. A failed window shows opaque glass. The preview requires the 3D view and interiors, and a saved treehouse place falls back to arrival with the preview off.
 
 Open **http://127.0.0.1:4173/** to walk the yard and enter the cabin in 3D under the shared sky. The 3D view is the default and falls back to the painting if it cannot start. **http://127.0.0.1:4173/?space=0** opens the painting directly; that page never loads three.js, the 3D view's modules or its art. **http://127.0.0.1:4173/?interior=0** opens the 3D yard alone with the cabin door kept shut (no stencil buffer, no interior built).
 

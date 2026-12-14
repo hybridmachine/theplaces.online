@@ -13,17 +13,19 @@ import {onStair, roomAt, stairFoot, stairTop} from '../../shared/interior.js';
 import {bareInterior, withoutPieces, withoutRooms} from '../../shared/furniture.js';
 import {DIALS, interiorDials} from '../../shared/interior-light.js';
 import {liveOpenings, viewOpenings} from '../../shared/window-views.js';
-import {createWindowViews} from './window-views.js';
+import {createWindowViews, createOakWindows} from './window-views.js';
 import {createViewBudget} from './view-budget.js';
 import {doorWanted} from '../../shared/threshold.js';
-import {WALK, eyePosition, glide, glideClear, indoorEye, stepIndoors, stepWalker} from '../../shared/walker.js';
+import {oakGlideClear, OAK_BASE} from '../../shared/treehouse.js';
+import {stepOak as stepRooms, oakEye as roomEye} from '../../shared/oak-rooms.js';
+import {stepOak, oakEye, WALK, eyePosition, glide, glideClear, indoorEye, stepIndoors, stepWalker} from '../../shared/walker.js';
 import {SCENES, viewConditions} from '../../shared/world.js';
 import {SKY_CAMERA} from '../../shared/celestial-projection.js';
 import {sampleCloudLayers, skyBodies} from '../../shared/sky.js';
 import {SkyDome, overcast} from './sky-dome.js';
 import {pickDestination, tapRoute, tapInput} from './tap-walk.js';
 import {WalkKeys, walkHint} from './walk-keys.js';
-import {PlaceMemory} from './place-memory.js';
+import {PlaceMemory, plain as pose} from './place-memory.js';
 import {PainterlyPass, canPaint} from './painterly-pass.js';
 import {TIERS, createTierMeter} from './tier.js';
 import {createLife, lifeFrame} from './life/index.js';
@@ -45,10 +47,6 @@ const LIGHT = {day: {sky: '#dfe7ea', ground: '#7d7660', hemisphere: 1.7, sun: '#
   night: {sky: '#5d74a6', ground: '#262c3a', hemisphere: 1.1, moon: '#a9b8d6', direct: .7}};
 // Full overcast takes this share from the sky's light, by day and night alike; cloud takes its own share from the sun or moon.
 const OVERCAST_SHADE = .35, CLOUD_SHADE = .65;
-// A visitor's state: in the yard, or in the cabin on a floor. A pose with no place is in the yard.
-const pose = s => s.place === 'cabin'
-  ? {place: 'cabin', floor: s.floor, position: [s.position[0], s.position[1]], yaw: s.yaw, pitch: s.pitch}
-  : {place: 'yard', position: [s.position[0], s.position[1]], yaw: s.yaw, pitch: s.pitch};
 const clamp01 = x => Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0;
 // For the scene description: above LAMP_SEEN of full a room's lamp counts as lit (the hall's night lamp burning low is), and below
 // these the fire counts as out (by its level, not its flickering light) and its embers as cold.
@@ -101,7 +99,11 @@ export class SpaceView {
     // Walking: held keys, drag deltas gathered since the last frame, an optional glide home, and the remembered place.
     this.keys = new WalkKeys(window, {blocked: () => [...document.querySelectorAll('dialog')].some(d => d.open)});
     let storage = null; try { storage = localStorage; } catch {}
-    this.memory = new PlaceMemory({storage, space, ...(interior ? {interior} : {})});
+    const flags = new URLSearchParams(location.search);
+    this.treehouse = !!interior && flags.get('oak') === '1';
+    this.oakFailure = flags.has('check') ? flags.get('oakFail') : null;
+    this.oakBare = flags.has('check') && flags.get('bare') === '1';
+    this.memory = new PlaceMemory({storage, space, treehouse:this.treehouse, ...(interior ? {interior} : {})});
     // The cabin's rooms are built when first wanted (inside: their scene; insideFailed: a build that threw, for good); the
     // passage swings the door and carries the visitor through it.
     this.inside = null; this.insideFailed = false;
@@ -165,6 +167,8 @@ export class SpaceView {
   get captureKind() {
     if (!this.shown || this.failed || this.disposed || this.passage?.busy || this.openingScope) return null;
     if (this.observing) return this.scope.shaded ? null : 'telescope';
+    if (this.state.place === 'treehouse') return this.oakInside ? 'treehouse' : null;
+    if (this.state.surface) return 'oakStair';
     return this.state.place === 'cabin' && this.inside ? 'cabin' : 'yard';
   }
   get captureScene() { return SCENES[0]; }
@@ -201,7 +205,11 @@ export class SpaceView {
     if (this.disposed) return false;
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.FogExp2('#d3d3bf', FOG_DENSITY);
     this.camera = new THREE.PerspectiveCamera(MAX_VERTICAL_FOV, 1, .1, 4000); this.camera.rotation.order = 'YXZ';
-    this.yard = buildScene(THREE, {space: this.space, dressing: this.dressing, art}); this.scene.add(this.yard.group);
+    this.yard = buildScene(THREE, {space: this.space, dressing: this.dressing, art,
+      treehouse:this.treehouse && this.oakFailure !== 'exterior'});
+    this.scene.add(this.yard.group);
+    this.treehouse = !!this.yard.parts.treehouse;
+    if (!this.treehouse && this.state.surface) this.state = pose(this.arrival);
     if (this.state.place === 'cabin' && this.interior) {
       await this.prefetchInteriorArt(renderer);
       if (this.state.floor === 1 && !this.interiorArtFailed) await this.prefetchExplorerAtlas(renderer);
@@ -210,6 +218,11 @@ export class SpaceView {
     }
     this.life = createLife(THREE, {scene: this.scene, yard: this.yard, space: this.space, dressing: this.dressing, art, layout: lifeLayout(this.space, this.dressing)});
     this.sky = new SkyDome(THREE, this.skyConfig); this.scene.add(this.sky.object3d);
+    if (this.state.place === 'treehouse') {
+      await this.loadOak(renderer);
+      if (this.disposed) return false;
+      if (!this.oakInside) this.state = pose(this.arrival);
+    }
     this.hemisphere = new THREE.HemisphereLight(); this.direct = new THREE.DirectionalLight(); this.scene.add(this.hemisphere, this.direct);
     this.colours = {day: {}, night: {}};
     for (const [time, values] of Object.entries(LIGHT)) for (const [key, value] of Object.entries(values))
@@ -221,6 +234,39 @@ export class SpaceView {
     this.renderer = renderer;
     addEventListener('resize', this.resize); this.resize();
     return true;
+  }
+  // The expanded rooms never join the yard. Re-entering reuses this single scene.
+  loadOak(renderer = this.renderer) {
+    return this.oakLoading ??= Promise.all([
+      import('./oak-rooms.js'),
+      this.interiorArt?.surfaces?.wood ?? loadInteriorSurface(THREE, renderer, 'wood', undefined, {timeoutMs:2500})
+        .then(texture => {
+          if (this.disposed) texture.dispose();
+          else this.oakWood = texture;
+          return texture;
+        }, () => null)
+    ]).then(([{buildOakRooms, pickOak}, wood]) => {
+      if (this.disposed) return;
+      if (this.oakFailure === 'rooms') throw new Error('Hall build fixture');
+      const start = performance.now();
+      this.pickOak = pickOak;
+      this.oakInside = buildOakRooms(THREE, {art:this.art, interiorArt:{surfaces:{wood}}, bare:this.oakBare});
+      this.oakWindows = createOakWindows(THREE, {space:this.space, inside:this.oakInside, yardScene:this.scene,
+        yard:this.yard, life:this.life, sky:this.sky});
+      this.oakBuildMs = performance.now() - start;
+    }).catch(error => {
+      this.oakFailed = true;
+      this.oakInside?.dispose(); this.oakInside = null;
+      console.warn('The Old Oak door stays shut.', error);
+    });
+  }
+  drawOak(calendar, sky) {
+    this.oakInside.setSky(sky);
+    this.oakInside.setLight({calendar,sky});
+    const limit = this.oakFailure === 'windows' ? 0 : this.budget.limit(this.tier);
+    const ids = this.oakWindows.render(this.renderer, this.camera, this.state, limit);
+    this.checkLight(this.oakInside);
+    return ids;
   }
   // Indoors renders straight to the MSAA canvas (bypassing PainterlyPass so realistic cabin textures stay crisp and hardware-antialiased),
   // so PainterlyPass only ever runs outdoors and needs no stencil buffer, and live window views are never barred by multisampled FBO extensions.
@@ -404,19 +450,20 @@ export class SpaceView {
   // After each indoor draw of the lit surfaces: three logs a program that fails to compile or link and draws nothing with it,
   // so the affected meshes would vanish. Because distinct sheen finishes compile lazily on first appearance in frustum, every
   // newly seen `interior-light-` program is checked; if any reports `runnable: false`, the rooms fall back to flat light with one warning.
-  checkLight() {
-    if (!this.inside?.lit) return;
+  checkLight(inside = this.inside) {
+    if (!inside?.lit) return;
     const list = this.renderer.info?.programs;
     if (!list?.length) return;
-    this.checkedLightPrograms ??= new WeakSet();
+    const checked = inside === this.oakInside ? this.oakPrograms ??= new WeakSet() : this.checkedLightPrograms ??= new WeakSet();
     for (const p of list) {
-      if (this.checkedLightPrograms.has(p)) continue;
+      if (checked.has(p)) continue;
       if (!String(p.cacheKey).includes('interior-light-')) continue;
-      this.checkedLightPrograms.add(p);
+      checked.add(p);
       this.lightChecked = true;
       if (p.diagnostics?.runnable === false) {
-        this.inside.fallBack();
-        console.warn("The cabin's light could not be set up; its rooms stay evenly lit.");
+        inside.fallBack();
+        console.warn(inside === this.oakInside ? 'The Old Oak rooms will stay evenly lit.'
+          : "The cabin's light could not be set up; its rooms stay evenly lit.");
         return;
       }
     }
@@ -489,6 +536,16 @@ export class SpaceView {
   // Ids of any furniture pieces skipped during build so accessible descriptions omit undrawn pieces.
   get skippedPieces() { return this.inside?.skipped ?? []; }
   // The name of the room the visitor is in, or null in the yard (or without the interior).
+  get oakDescription() {
+    if (this.state.place === 'treehouse') {
+      const name = this.state.surface === '01' ? 'Entrance Hall' : 'Great Fork';
+      return 'Inside the Old Oak, in the ' + name + '. ' +
+        (this.live.includes('oak-lake') ? 'The south window looks over the lake. ' : '');
+    }
+    if (this.state.surface === 'landing') return 'On the Old Oak landing. ';
+    if (this.state.surface === 'stair') return 'On the curved stair of the Old Oak. ';
+    return '';
+  }
   get room() { return this.interior && this.state.place === 'cabin' ? roomAt(this.interior, this.state.floor, this.state.position)?.name ?? null : null; }
   // What is lit in the room the visitor is in: {room (its name), lamp (its level above LAMP_SEEN of full), fire ('burning', 'embers' or 'cold' in
   // the living room, null elsewhere)}; null in the yard, without the interior, or before the rooms' light was first worked out.
@@ -572,7 +629,7 @@ export class SpaceView {
   }
   get awayFromArrival() {
     const a = this.arrival, s = this.state;
-    return s.place === 'cabin' || Math.hypot(s.position[0] - a.position[0], s.position[1] - a.position[1]) > .035
+    return s.place !== 'yard' || Math.hypot(s.position[0] - a.position[0], s.position[1] - a.position[1]) > .035
       || Math.abs(Math.sin((s.yaw - a.yaw) / 2)) > .009 || Math.abs(s.pitch - a.pitch) > .018;
   }
   stopTapWalk() { this.route = null; }
@@ -588,22 +645,25 @@ export class SpaceView {
     this.look = [0, 0];
     if (this.passage?.busy) return;
     // Indoors there is no straight way home: fade, then stand at the arrival pose.
-    if (this.state.place === 'cabin') { this.glideFrom = null; this.passage.send(pose(this.arrival)); return; }
+    if (this.state.place !== 'yard' || this.state.surface) { this.glideFrom = null; this.passage.send(pose(this.arrival)); return; }
     // A glide can be stopped partway, so it is taken only where the straight way home is all walkable; otherwise the visitor is set down there.
-    if (this.motion && glideClear(this.space, this.state.position, this.arrival.position)) { this.glideFrom = pose(this.state); this.glideStart = performance.now(); }
+    if (this.motion && (this.treehouse ? oakGlideClear : glideClear)(this.space, this.state.position, this.arrival.position)) { this.glideFrom = pose(this.state); this.glideStart = performance.now(); }
     else { this.glideFrom = null; this.state = pose(this.arrival); }
   }
   // Before init has loaded the remembered place, the arrival pose must not overwrite it.
   // The first-visit hint, naming the walking keys as printed on this keyboard where the browser can tell.
   async walkHint() {
-    const touch = matchMedia('(pointer: coarse)').matches, indoors = this.state.place === 'cabin';
+    const touch = matchMedia('(pointer: coarse)').matches, indoors = this.state.place !== 'yard';
     const movement = touch ? `Tap the ${indoors ? 'floor' : 'path'} to walk. Drag to look around.` : await walkHint();
+    if (this.oakFailed && !indoors) return movement + ' The Old Oak door is closed. Follow the stair back down to the garden.';
+    if (this.treehouse && !indoors && !this.oakFailed)
+      return movement + (touch ? ' Tap a tread to climb the Old Oak or a door to enter.' : ' Walk up the curved stair behind the Old Oak. Face a door and walk forward to enter.');
     if (!indoors && (!this.interior || this.insideFailed)) return movement;
     const door = touch ? 'Tap the front door' : 'Face the front door and walk forward';
     return `${movement} ${door} to ${indoors ? 'leave' : 'enter'}.`;
   }
   get hasPlaceToSave() { return this.placed && (this.awayFromArrival || !!this.memory.written); }
-  flushPlace() { if (this.hasPlaceToSave) this.memory.flush(this.state); }
+  flushPlace() { if (!this.passage?.busy && this.hasPlaceToSave) this.memory.flush(this.state); }
   forgetPlace() { return this.memory.forget(this.placed && this.awayFromArrival ? this.state : null); }
   // Advances the visitor by the real time since the previous frame; the world's clock (paused or studied) plays no part.
   step() {
@@ -616,7 +676,7 @@ export class SpaceView {
       return;
     }
     const looked = this.looked;
-    if (this.insideFailed && this.route?.heading !== undefined) this.stopTapWalk();
+    if (this.route?.heading !== undefined && (this.route.oak ? this.oakFailed : this.insideFailed)) this.stopTapWalk();
     if (this.route && !this.passage?.busy) {
       const input = tapInput(this.route, this.state, dt);
       if (input) { keys = input; look = input.look ?? look; walking = true; }
@@ -632,11 +692,12 @@ export class SpaceView {
     if (keys.atDoor) movement.forward = 0;
     if (crossing) { /* held where they are */ }
     else if (this.state.place === 'cabin') this.state = stepIndoors(this.walkPlan, this.state, movement, dt);
+    else if (this.state.place === 'treehouse') this.state = stepRooms(this.state, movement, dt, this.oakInside.skipped);
     else if (this.glideFrom) {
       const k = (t - this.glideStart) / (WALK.glideSeconds * 1000);
       this.state = pose(glide(this.glideFrom, this.arrival, k));
       if (k >= 1) this.glideFrom = null;
-    } else this.state = pose(stepWalker(this.space, this.state, movement, dt));
+    } else this.state = pose((this.treehouse ? stepOak : stepWalker)(this.space, this.state, movement, dt));
     if (this.route && !crossing && !keys.atDoor && dt > 0) {
       const [x, y] = this.route.points[0];
       const remaining = Math.hypot(x - this.state.position[0], y - this.state.position[1]);
@@ -653,7 +714,8 @@ export class SpaceView {
         if (nearCabin || wanted) this.prefetchInteriorArt();
         if (wanted && !this.interiorArtLoading) this.buildInside();
       }
-      const {door, veil, move} = this.passage.frame(this.state, crossing ? {forward: 0} : keys, t / 1000, {ready: !!this.inside});
+      if (this.treehouse && this.state.place === 'yard' && this.state.surface) this.loadOak();
+      const {door, oakDoor, veil, move} = this.passage.frame(this.state, crossing ? {forward: 0} : keys, t / 1000, {ready: !!this.inside, oakReady:!!this.oakInside});
       if (move) { this.stopTapWalk(); this.state = pose(move); this.glideFrom = null; moved = true; }
       // (floor 0 flushes on entry; floor 1 drains quietly in background frames and flushes when approaching or climbing the stair)
       if (this.state.place === 'cabin' && this.inside) {
@@ -670,6 +732,10 @@ export class SpaceView {
           else this.inside.buildNext();
         }
       } else if (hadInside) this.inside?.buildNext();
+      if (this.treehouse) {
+        this.yard.setOakDoor(oakDoor);
+        this.oakInside?.setDoor(oakDoor);
+      }
       this.door = this.inside ? door : 0; this.yard.setDoor(this.door);
       this.canvas.style.opacity = String(1 - veil);
     }
@@ -691,7 +757,10 @@ export class SpaceView {
     const motionSeconds = this.motion ? realSeconds : this.frozenMotion;
     this.lastMotion = motionSeconds;
     const indoors = this.state.place === 'cabin' && !!this.inside;
-    this.camera.position.set(...toThree(indoors ? indoorEye(this.interior, this.state, this.space.eyeHeight) : eyePosition(this.space, this.state)));
+    const tree = this.state.place === 'treehouse';
+    const eye = tree ? roomEye(this.state, this.space.eyeHeight) : indoors ? indoorEye(this.interior, this.state, this.space.eyeHeight)
+      : this.treehouse ? oakEye(this.space, this.state) : eyePosition(this.space, this.state);
+    this.camera.position.set(...toThree(eye));
     this.camera.rotation.y = -this.state.yaw; this.camera.rotation.x = this.state.pitch;
     const bodies = skyBodies(c, {seed: this.skyConfig.seed, model: this.skyConfig.celestial, worldMs: celestialTime});
     const clouds = sampleCloudLayers({realSeconds, motionSeconds, weather: w, config: this.skyConfig});
@@ -711,20 +780,20 @@ export class SpaceView {
     this.applyLight(c, w, bodies, horizon);
     // Indoors the rain falls round the cabin's outside, centred over it at its eaves so the streaks stand above the roof windows
     // too: it is seen through every window and never in a room.
-    const rainAt = indoors ? this.rainAt ??= new THREE.Vector3(...toThree([...this.space.cabin.center, cabinFrame(this.space, this.dressing).eave])) : null;
+    const rainAt = tree ? this.oakRain ??= new THREE.Vector3(...toThree([...this.space.oak.position, OAK_BASE + 8])) : indoors ? this.rainAt ??= new THREE.Vector3(...toThree([...this.space.cabin.center, cabinFrame(this.space, this.dressing).eave])) : null;
     this.life.update(lifeFrame({snapshot, now, study, motion: this.motion, motionSeconds, realSeconds, camera: this.camera, conditions, fixture, rainAt}));
     // Indoors the rooms are drawn instead of the yard, which (sky, light and life) carries on all the same, and is drawn again
     // through each live pane into the same frame.
     if (this.inside) this.updateSight();
-    const ids = this.live = indoors ? this.drawIndoors() : [];
-    if (!indoors) { if (this.passMode === 'off' || !this.pass) this.renderer.render(this.scene, this.camera); else this.pass.render(this.scene, this.camera, {water: true, views: null}); }
+    const ids = this.live = tree ? this.drawOak(c, {zenith,horizon}) : indoors ? this.drawIndoors() : [];
+    if (!indoors && !tree) { if (this.passMode === 'off' || !this.pass) this.renderer.render(this.scene, this.camera); else this.pass.render(this.scene, this.camera, {water: true, views: null}); }
     // Frames across the door are not measured. The rooms are far cheaper to draw than the yard, so frames indoors may step the
     // tier down but never lock it: the yard is still measured the first time the visitor is out there.
     // With several openings live the meter is held, and the view budget sheds openings first.
     if (this.shown && !this.passage?.busy) {
       const t = performance.now(), tier = this.meter.tier;
-      this.budget.frame(t, {indoors, live: ids.length});
-      const next = this.meter.frame(t, {indoors, hold: indoors && ids.length > 1});
+      this.budget.frame(t, {indoors:indoors || tree, live: ids.length});
+      const next = this.meter.frame(t, {indoors:indoors || tree, hold: (indoors || tree) && ids.length > 1});
       if (next !== tier) { this.setPass(TIER_PASS[next]); this.releasePass(); }
     }
     return conditions;
@@ -753,7 +822,7 @@ export class SpaceView {
   // Everything init made for the GPU, given back; safe to call again.
   releaseScene(renderer) {
     removeEventListener('resize', this.resize);
-    for (const part of ['views', 'life', 'inside', 'yard', 'loadedWallArt', 'explorerAtlas', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass']) { this[part]?.dispose?.(); this[part] = null; }
+    for (const part of ['oakWindows', 'oakInside', 'oakWood', 'views', 'life', 'inside', 'yard', 'loadedWallArt', 'explorerAtlas', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass']) { this[part]?.dispose?.(); this[part] = null; }
     this.wallArtRequest = null; this.pictureCache = null;
     this.interiorArtLoading = null; this.explorerAtlasLoading = null; this.viewDraw = null; this.checkedLightPrograms = null; this.lightChecked = false;
     renderer?.dispose(); this.renderer = null;

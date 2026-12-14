@@ -1,3 +1,4 @@
+import {oakHeight, oakNext} from './treehouse.js';
 import {edgeDistance, terrainHeight, walkable} from './space.js';
 import {canStep, floorAfter, indoorHeight} from './interior.js';
 
@@ -82,3 +83,18 @@ export function glide(from, to, t) {
   if (dYaw > Math.PI) dYaw -= TAU; else if (dYaw < -Math.PI) dYaw += TAU;
   return {position: [mix(from.position[0], to.position[0]), mix(from.position[1], to.position[1])], yaw: wrap(from.yaw + dYaw * k), pitch: mix(from.pitch, to.pitch)};
 }
+
+export function stepOak(space, state, input, dt) {
+  let surface = state.surface, next;
+  const pose = stepOn({
+    walkable: (to, from) => {
+      next = oakNext(space, surface, from, to);
+      return next !== false;
+    },
+    moved: () => { surface = next; },
+    edgeDistance: p => edgeDistance(space, p), softMargin: space.softMargin
+  }, state, input, dt);
+  return surface ? {place: 'yard', surface, ...pose} : {place: 'yard', ...pose};
+}
+
+export const oakEye = (space, state) => [...state.position, oakHeight(space, state) + space.eyeHeight];

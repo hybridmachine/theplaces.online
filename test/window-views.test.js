@@ -5,7 +5,7 @@ import {ceilingHeight, floorArea, indoorHeight, onStair, roomAt, wallSegments} f
 import {verticalFov} from '../public/space/space-view.js';
 import {LAKESIDE_SPACE as S} from '../shared/lakeside-space.js';
 import {LAKESIDE_DRESSING as D, cabinFrame, openingCentre} from '../shared/lakeside-dressing.js';
-import {viewOpenings, carry, carryDirection, cutPlane, LIVE_CAP, screenRect, screenShare, liveOpenings, inSight} from '../shared/window-views.js';
+import {oakViewOpenings, liveOakOpenings, viewOpenings, carry, carryDirection, cutPlane, LIVE_CAP, screenRect, screenShare, liveOpenings, inSight} from '../shared/window-views.js';
 import {terrainHeight} from '../shared/space.js';
 
 const O = viewOpenings(I, S, D), by = id => O.find(o => o.id === id), f = cabinFrame(S, D);
@@ -332,4 +332,20 @@ test("a sight line that clears the stair's low treads is not hidden by the fligh
   assert.equal(inSight(study, {...I, floorRise: 600}, state, [7.2, 2.6, 1.6]), false, 'under a steeper flight');
   // Higher up the flight the treads stand above a standing eye: the door, seen from beyond the stair's top end, stays hidden.
   assert.equal(inSight(by('door'), I, {...state, position: [10.5, 6.3]}, [10.5, 6.3, 1.6]), false, 'behind the stair box');
+});
+
+test('the Great Fork faces lake south independently of the door, with yard scale and one grade offset', () => {
+  const [o] = oakViewOpenings(S);
+  assert.equal(o.id, 'oak-lake');
+  assert.deepEqual(o.centre, [3.6, -5.5, 5.94]);
+  assert.deepEqual(o.half, [1.8, 1.06]);
+  near(carryDirection(o, [0, -1, 0]), [0, -1, 0]);
+  const grade = terrainHeight(S, ...S.oak.position);
+  near(carry(o, o.centre), [4.5, 2.3, grade + o.centre[2]]);
+  const eye = [3.6, -4.5, 5.68], p = carry(o, eye);
+  near(p, [4.5, 3.3, grade + 5.68]);
+  near(sub(carry(o, [4.1, -4.5, 5.68]), p), [.5, 0, 0]);
+  assert.deepEqual(liveOakOpenings([o], {surface: '02'}, V(eye, Math.PI), 1), [o.id]);
+  assert.deepEqual(liveOakOpenings([o], {surface: '02'}, V(eye, 0), 1), []);
+  assert.deepEqual(liveOakOpenings([o], {surface: '02'}, V(eye, Math.PI), 0), []);
 });

@@ -185,3 +185,7 @@ Initial performance goals are 60 fps on a representative desktop and 30 fps on a
 ## Next design decisions
 
 With the shared world and lasting change confirmed, next select the painterly reference direction, the region and species, target screen/device priorities, and how much long-term adversity belongs in the tone. Those choices determine asset production and ecological detail. Hosting vendor, precise framework versions, and a large scene editor can wait until the visual and persistence experiments establish what is actually needed.
+
+### Old Oak walking preview
+
+A small shell in the existing oak conceals a second local coordinate frame. The stair follows the walking line around a semicircle. The folding door preserves lateral offset and pitch and rotates the visitor’s heading by 151° at the fade midpoint. Indoor surface identity distinguishes places at the same horizontal position. This is visitor-local geometry with no server actions. See the [design and measurements](docs/superpowers/specs/2026-12-13-old-oak-treehouse-design.md).

@@ -1,3 +1,4 @@
+import {checkOak} from './check-oak-browser.mjs';
 import {checkPictures} from './check-pictures-browser.mjs';
 import {checkTelescope} from './check-telescope-browser.mjs';
 import {createRequire} from 'node:module';
@@ -2292,6 +2293,7 @@ try{
   }
   await checkTelescope(browser,base,interiorDirectory,check);
   await checkPictures(browser,base,interiorDirectory,check);
+  await checkOak(browser,base,process.env.OAK_VALIDATION_DIR || directory + '/oak',check);
   if(errors.length)console.log(`Page errors: ${errors.join(' | ')}`);
 }finally{await browser.close();stopNoon();await writeFile(`${directory}/space-browser-results.json`,JSON.stringify({results,errors},null,2)+'\n');
   if(interiorFrom!==null)await writeFile(`${interiorDirectory}/browser-results.json`,JSON.stringify({results:results.slice(interiorFrom),errors},null,2)+'\n');}
