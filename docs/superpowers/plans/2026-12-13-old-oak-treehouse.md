@@ -64,7 +64,7 @@ Each phase ends at a walkable stopping point. Keep the preview opt-in while rout
 
 ## Phase 3 · Climb to the upper rooms
 
-- [ ] Build A from 02 to 21 Upper Gallery first. At +7.32 m, look down through the opening at the same table. Then connect the remaining flights using the schedule below. Each flight has 18 rises of 0.18 m, 17 treads of 0.25 m and 1.40 m clear width.
+- [x] Build A from 02 to 21 Upper Gallery first. At +7.32 m, look down through the opening at the same table. Then connect the remaining flights using the schedule below. Each flight has 18 rises of 0.18 m, 17 treads of 0.25 m and 1.40 m clear width.
 
 | Flight | From → to | Local center (m) | Axis |
 | --- | --- | --- | --- |
@@ -77,8 +77,8 @@ Each phase ends at a walkable stopping point. Keep the preview opt-in while rout
 | G | 20 Ancient Hollow → 25 Aviary Walk | (10.5, 9) | E–W |
 | H | 27 Weather Loft → 28 Crown | (−10, −2) | N–S |
 
-- [ ] Open 21 to the high shelves, 06, 12 and 18. Follow **13 → 15 Scriptorium → 19 Rootwork Passage → 18 → 20 Ancient Hollow**. Connect 20 to 06 and leave the old overgrown doorway closed. Introduce the branch carving here. Reserve F and G for phase 4.
-- [ ] Preserve the revised 7 m widths of 17, 20 and 25 and at least 1.375 m beyond each end of D, E and G on both levels. Check overhead openings, railing returns and exit space for every other flight independently. Validate with furniture and limbs in place.
+- [x] Open 21 to the high shelves, 06, 12 and 18. Follow **13 → 15 Scriptorium → 19 Rootwork Passage → 18 → 20 Ancient Hollow**. Connect 20 to 06 and leave the old overgrown doorway closed. Introduce the branch carving here. Reserve F and G for phase 4.
+- [x] Preserve the revised 7 m widths of 17, 20 and 25 and at least 1.375 m beyond each end of D, E and G on both levels. Check overhead openings, railing returns and exit space for every other flight independently. Validate with furniture and limbs in place.
 
 **Exit** — Return to 02 via each of A–E. From 21, recognize the first entrance below. Check sightline culling from the hall, gallery and mid-flight before extending the canopy.
 

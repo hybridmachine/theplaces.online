@@ -545,10 +545,11 @@ export class SpaceView {
   }
   // Ids of any furniture pieces skipped during build so accessible descriptions omit undrawn pieces.
   get skippedPieces() { return this.inside?.skipped ?? []; }
-  // The name of the room the visitor is in, or null in the yard (or without the interior).
   get oakDescription() {
     if (this.state.place === 'treehouse') {
-      const name = oakNames[this.state.surface];
+      const id = this.state.surface;
+      if (/^[A-H]$/.test(id)) return 'Inside the Old Oak, on stair ' + id + '. ';
+      const name = oakNames[id];
       return 'Inside the Old Oak, in the ' + name + '. ' +
         (this.live.includes('oak-lake') || this.live.includes('oak-water') ? 'The south window looks over the lake. ' :
           this.live.includes('oak-lookout') ? 'A window faces the cottage. ' :
@@ -667,6 +668,9 @@ export class SpaceView {
   async walkHint() {
     const touch = matchMedia('(pointer: coarse)').matches, indoors = this.state.place !== 'yard';
     const movement = touch ? `Tap the ${indoors ? 'floor' : 'path'} to walk. Drag to look around.` : await walkHint();
+    if (this.state.place === 'treehouse')
+      return movement + (touch ? ' Tap a tread to climb or descend. Tap the entrance door to go outside.' :
+        ' Walk onto a stair to climb or descend. Walk forward at the entrance door to go outside.');
     if (this.oakFailed && !indoors) return movement + ' The Old Oak door is closed. Follow the stair back down to the garden.';
     if (this.treehouse && !indoors && !this.oakFailed)
       return movement + (touch ? ' Tap a tread to climb the Old Oak or a door to enter.' : ' Walk up the curved stair behind the Old Oak. Face a door and walk forward to enter.');

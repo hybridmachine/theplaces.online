@@ -105,6 +105,69 @@ async function lowerViews(page,dir,check) {
   await page.evaluate(()=>window.__space.restore());
 }
 
+// Start on the lower landing. Use the same held-key path for the ascent and
+// for backing down. Sample only after a real frame has reached the canvas.
+async function flightWalks(page,dir,check) {
+  const flights=await page.evaluate(async()=>(await import('/shared/oak-rooms.js')).oakFlights);
+  for(const {id,from,to,x,y,base,ns,length} of flights) {
+    const axis=ns?1:0, start=[x,y], end=[x,y];
+    start[axis]-=length/2+.55;
+    end[axis]+=length/2+.25;
+    await stand(page,room(from,start,ns?0:Math.PI/2,.14));
+    const leg=async (forward,target)=>{
+      const key=forward?'w':'s';
+      await page.keyboard.down('Shift');
+      await page.keyboard.down(key);
+      try {
+        return await page.evaluate(async ({axis,forward,target,id})=>{
+          const view=window.__space, trace=[], before=performance.now();
+          let delta=0, lastHeight=view.camera.position.y;
+          while(true) {
+            const {surface,position,pitch}=view.state;
+            const height=view.camera.position.y;
+            if(trace.at(-1)!==surface) trace.push(surface);
+            delta=Math.max(delta,Math.abs(lastHeight-height));
+            lastHeight=height;
+            if ((forward?1:-1)*(position[axis]-target)>=-.12)
+              return {trace,delta,pitch,height};
+            if(performance.now()-before>6000) throw Error('Stalled on '+id+' '+JSON.stringify(view.state));
+            await new Promise(resolve=>requestAnimationFrame(resolve));
+          }
+        },{axis,forward,target:target[axis],id});
+      } finally { await page.keyboard.up(key);await page.keyboard.up('Shift'); }
+    };
+    const up=await leg(true,end), down=await leg(false,start);
+    check('Climb and back down '+id,[up,down].every(leg=>leg.trace.includes(id)&&leg.delta<.28&&leg.pitch===.14)
+      && up.trace.at(-1)===to && down.trace.at(-1)===from
+      && Math.abs(up.height-(base+3.24+1.6))<.001 && Math.abs(down.height-(base+1.6))<.001,{up,down});
+  }
+  await stand(page,room('21',[3.1,-3.36],0,-1.2));
+  await page.screenshot({path:dir+'/gallery-table.jpg',quality:86});
+  const below=await page.evaluate(async()=>{
+    const s=window.__space,{Raycaster}=await import('/assets/vendor/three-0.170.0.module.js');
+    const ray=new Raycaster(); ray.setFromCamera({x:0,y:0},s.camera);
+    const hit=ray.intersectObjects(s.oakInside.scene.children).find(h=>h.object.visible);
+    return {hall:s.oakInside.visible('02'),object:hit?.object.name,height:hit?.point.y};
+  });
+  check('The gallery sightline reaches the original table',below.hall&&Math.abs(below.height-4.84)<.12,below);
+  for (const [name,pose] of [
+    ['ancient-hollow',room('20',[10.5,10],0,-.16)],
+    ['overgrown',room('18',[0,9.55],0,-.2)],
+    ['high-shelves',room('13b',[-10,3.8],-2.4,-.38)]
+  ]) {
+    await stand(page,pose);
+    await page.screenshot({path:dir+'/'+name+'.jpg',quality:86});
+    const current=await page.evaluate(()=>window.__space.state.surface);
+    check('Upper route at '+name,current===pose.surface,{current});
+  }
+  await stand(page,room('A',[5.35,1],0,.15));
+  await page.evaluate(()=>window.__space.flushPlace());
+  await page.reload();await page.waitForFunction(()=>window.__space?.shown&&window.__space.lastStep!==null);
+  const saved=await page.evaluate(()=>({s:window.__space.state.surface,h:window.__space.camera.position.y}));
+  check('Resume on A between floors',saved.s==='A'&&Math.abs(saved.h-7.3)<.01,saved);
+  await page.locator('.chrome, .welcome, #toast, dialog').evaluateAll(nodes=>nodes.forEach(n=>n.style.visibility='hidden'));
+}
+
 export async function checkOak(browser, base, dir, check) {
   await mkdir(dir,{recursive:true});
   const errors=[];
@@ -149,6 +212,7 @@ export async function checkOak(browser, base, dir, check) {
     }
   }
   await lowerViews(page,dir,check);
+  await flightWalks(page,dir,check);
   for(const name of ['arrival','garden','table']){
     await page.locator('[data-light="dusk"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true')b.click();});
     await stand(page,poses[name]); await page.screenshot({path:dir+'/'+name+'-dusk.jpg',quality:86});

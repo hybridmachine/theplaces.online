@@ -97,3 +97,5 @@ Use `?oak=1` to enable the preview. The yard still owns the small shell, stair a
 Run `node scripts/check-oak-browser.mjs` with the server on 4190 and `OAK_VALIDATION_DIR` pointing at a temporary directory. It also runs at the end of the space suite. With `?check&oak=1`, use `&oakFail=exterior|rooms|windows` to exercise degraded states.
 
 The lower boughs use matching cuts in room and connector rectangles. Oak room IDs are strings. Each frame the builder loads rooms on visible paths through those cuts. Keep openings in sync with collision and `OAK_PANES`. The Nest Hide uses the existing yard bird and nest presenters, including in the focused browser fixtures.
+
+A flight has a surface ID of its own. Its lower and upper room IDs determine legal approach ends. Use the flight schedule to derive the risers, walking ramp, overhead opening and guard returns. A tap must finish at the selected elevation. Do not infer the storey from horizontal coordinates alone.

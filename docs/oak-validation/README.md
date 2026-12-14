@@ -12,3 +12,7 @@ The timing sample draws the yard directly twelve times at a north-facing woods p
 [Phase 2](phase-2.json) passed 24/24 focused browser checks. The first build took 27.1 ms with 13 meshes and 402,821 encoded bytes in the resource sample. The lake pose used 1 live pane. At the woods pose, the preview changed 33 calls to 33 and 0.217 ms to 0.225 ms.
 
 [lookout](lookout.jpg) · [porch](porch.jpg) · [nest-empty](nest-empty.jpg) · [nest-perched](nest-perched.jpg) · [nest-delivery](nest-delivery.jpg) · [nest-shift-0.9](nest-shift-0.9.jpg)
+
+[Phase 3](phase-3.json) passed 34/34 focused browser checks. The first build took 27.1 ms with 13 meshes and 417,217 encoded bytes in the resource sample. The lake pose used 1 live pane. At the woods pose, the preview changed 17 calls to 17 and 0.133 ms to 0.217 ms.
+
+[gallery-table](gallery-table.jpg) · [ancient-hollow](ancient-hollow.jpg) · [overgrown](overgrown.jpg) · [high-shelves](high-shelves.jpg)

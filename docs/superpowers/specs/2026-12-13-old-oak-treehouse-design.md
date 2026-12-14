@@ -82,3 +82,11 @@ Fourteen numbered rooms now have walking surfaces. Sight through the open doorwa
 [Phase 2](../../oak-validation/phase-2.json) passed 24/24 focused browser checks. The first build took 27.1 ms with 13 meshes and 402,821 encoded bytes in the resource sample. The lake pose used 1 live pane. At the woods pose, the preview changed 33 calls to 33 and 0.217 ms to 0.225 ms. Both circuits passed in both directions in movement tests. Window poses are independent browser captures. Reducing the jamb depth to 10 cm kept the nearest trim outside the camera near plane.
 
 Local shell syntax, ShellCheck, npm run check and all 957 Node tests passed.
+
+### Phase 3 · Upper boughs
+
+A–E each rise 3.24 m in 18 rises over 17 treads. The Library’s upper shelves use surface 13b. Extending the Workshop and Naturalist’s Study to 7 m deep gives C 1.375 m beyond each end. The east hall exit moved to −3.25 m. Floor slabs meet the actual ceiling below, including the overhangs. At the tested gallery pose the central camera ray hits the original table runner at 4.872 m. The movement flood uses 10 cm steps with 45 cm radius on both storeys, furnished and bare.
+
+[Phase 3](../../oak-validation/phase-3.json) passed 34/34 focused browser checks. The first build took 27.1 ms with 13 meshes and 417,217 encoded bytes in the resource sample. The lake pose used 1 live pane. At the woods pose, the preview changed 17 calls to 17 and 0.133 ms to 0.217 ms. The initial mesh count excludes later rooms. The browser sequence includes all five climbs and reverse descents and reloads in the middle of A.
+
+Local shell syntax, ShellCheck, npm run check and all 968 Node tests passed.
