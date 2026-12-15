@@ -1,0 +1,3276 @@
+{
+  "results": [
+    {
+      "name": "Culled Old Oak adds no yard draw calls",
+      "pass": true,
+      "detail": {
+        "before": {
+          "ms": 0.11666666467984517,
+          "calls": 15
+        },
+        "after": {
+          "ms": 0.13333333532015482,
+          "calls": 15
+        },
+        "yardOff": {
+          "arrival": {
+            "ms": 0.20000000794728598,
+            "calls": 40
+          },
+          "garden": {
+            "ms": 0.1083333392937978,
+            "calls": 36
+          }
+        },
+        "yardOn": {
+          "arrival": {
+            "ms": 0.23333333929379782,
+            "calls": 43
+          },
+          "garden": {
+            "ms": 0.125,
+            "calls": 40
+          }
+        }
+      }
+    },
+    {
+      "name": "A lit Great Fork frames the live yard",
+      "pass": true,
+      "detail": {
+        "enabled": true,
+        "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+        "meshes": 22,
+        "afterEntry": 68,
+        "firstUpdateMs": 51.800000071525574,
+        "bytes": 523245,
+        "buildMs": 48.89999997615814,
+        "live": [
+          "oak-canopy",
+          "oak-lake"
+        ],
+        "lit": true,
+        "kind": "treehouse"
+      }
+    },
+    {
+      "name": "Opting out removes both oak geometry and movement",
+      "pass": true,
+      "detail": {
+        "absent": true
+      }
+    },
+    {
+      "name": "The painting loads without 3D or oak modules",
+      "pass": true,
+      "detail": {
+        "hidden": true,
+        "requested": false
+      }
+    },
+    {
+      "name": "lookout at 07",
+      "pass": true,
+      "detail": {
+        "room": "07",
+        "live": [
+          "oak-lookout"
+        ],
+        "bird": false,
+        "twig": false,
+        "nest": 36,
+        "description": "Inside the Old Oak, in the Cottage Lookout. A window faces the cottage. "
+      }
+    },
+    {
+      "name": "porch at 11",
+      "pass": true,
+      "detail": {
+        "room": "11",
+        "live": [
+          "oak-canopy",
+          "oak-water"
+        ],
+        "bird": false,
+        "twig": false,
+        "nest": 36,
+        "description": "Inside the Old Oak, in the Water Porch. The south window looks over the lake. "
+      }
+    },
+    {
+      "name": "nest-empty at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": false,
+        "twig": false,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "Yard presenter at the nest, empty",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": false,
+        "twig": false,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-perched at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": false,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "Yard presenter at the nest, perched",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": false,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-delivery at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "Yard presenter at the nest, delivery",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-shift--0.9 at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-shift--0.5 at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-shift-0.5 at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "nest-shift-0.9 at 08",
+      "pass": true,
+      "detail": {
+        "room": "08",
+        "live": [
+          "oak-nest"
+        ],
+        "bird": true,
+        "twig": true,
+        "nest": 30,
+        "description": "Inside the Old Oak, in the Nest Hide. A low window looks onto the nesting branch. "
+      }
+    },
+    {
+      "name": "High Bridge at walking height east",
+      "pass": true,
+      "detail": {
+        "lowest": 11.760002420639958,
+        "highest": 12.1115625,
+        "x": 6.299119999885547
+      }
+    },
+    {
+      "name": "High Bridge at walking height west",
+      "pass": true,
+      "detail": {
+        "lowest": 11.760002246759987,
+        "highest": 12.092982204829557,
+        "x": -8.26072000017166
+      }
+    },
+    {
+      "name": "lantern-walk sightline",
+      "pass": true,
+      "detail": {
+        "surface": "24",
+        "valid": true,
+        "live": [
+          "oak-canopy"
+        ],
+        "kind": "treehouse",
+        "hit": "16",
+        "object": "joinery",
+        "point": [
+          -16.905000686645508,
+          6.6604591548442675,
+          5.413906872272486
+        ]
+      }
+    },
+    {
+      "name": "hall-crossing sightline",
+      "pass": true,
+      "detail": {
+        "surface": "crossing",
+        "valid": true,
+        "live": [
+          "oak-canopy"
+        ],
+        "kind": "treehouse",
+        "hit": null,
+        "object": "oak-floor",
+        "point": [
+          3.446689687934229,
+          4.079999923706055,
+          -4.1030956128173015
+        ]
+      }
+    },
+    {
+      "name": "crown-cottage sightline",
+      "pass": true,
+      "detail": {
+        "surface": "28",
+        "valid": true,
+        "live": [
+          "oak-canopy"
+        ],
+        "kind": "treehouse"
+      }
+    },
+    {
+      "name": "crown-bench sightline",
+      "pass": true,
+      "detail": {
+        "surface": "28",
+        "valid": true,
+        "live": [
+          "oak-canopy"
+        ],
+        "kind": "treehouse",
+        "hit": "28",
+        "object": "joinery",
+        "point": [
+          -14.423500061035156,
+          14.646249200052376,
+          2
+        ]
+      }
+    },
+    {
+      "name": "crown-lake sightline",
+      "pass": true,
+      "detail": {
+        "surface": "28",
+        "valid": true,
+        "live": [
+          "oak-canopy"
+        ],
+        "kind": "treehouse"
+      }
+    },
+    {
+      "name": "Climb and back down A",
+      "pass": true,
+      "detail": {
+        "up": {
+          "trace": [
+            "02",
+            "A",
+            "21"
+          ],
+          "delta": 0.07993760406703032,
+          "pitch": 0.14,
+          "height": 8.92
+        },
+        "down": {
+          "trace": [
+            "21",
+            "A",
+            "02"
+          ],
+          "delta": 0.08165286674401884,
+          "pitch": 0.14,
+          "height": 5.68
+        }
+      }
+    },
+    {
+      "name": "Climb and back down B",
+      "pass": true,
+      "detail": {
+        "up": {
+          "trace": [
+            "13",
+            "B",
+            "13b"
+          ],
+          "delta": 0.0642206115902173,
+          "pitch": 0.14,
+          "height": 8.92
+        },
+        "down": {
+          "trace": [
+            "13b",
+            "B",
+            "13"
+          ],
+          "delta": 0.06458654130733699,
+          "pitch": 0.14,
+          "height": 5.68
+        }
+      }
+    },
+    {
+      "name": "Climb and back down C",
+      "pass": true,
+      "detail": {
+        "up": {
+          "trace": [
+            "05",
+            "C",
+            "06"
+          ],
+          "delta": 0.06440357655783302,
+          "pitch": 0.14,
+          "height": 8.92
+        },
+        "down": {
+          "trace": [
+            "06",
+            "C",
+            "05"
+          ],
+          "delta": 0.06348875281030963,
+          "pitch": 0.14,
+          "height": 5.68
+        }
+      }
+    },
+    {
+      "name": "Climb and back down D",
+      "pass": true,
+      "detail": {
+        "up": {
+          "trace": [
+            "10",
+            "D",
+            "12"
+          ],
+          "delta": 0.0638546825274311,
+          "pitch": 0.14,
+          "height": 8.92
+        },
+        "down": {
+          "trace": [
+            "12",
+            "D",
+            "10"
+          ],
+          "delta": 0.06348875281030963,
+          "pitch": 0.14,
+          "height": 5.68
+        }
+      }
+    },
+    {
+      "name": "Climb and back down E",
+      "pass": true,
+      "detail": {
+        "up": {
+          "trace": [
+            "17",
+            "E",
+            "18"
+          ],
+          "delta": 0.06476950583873098,
+          "pitch": 0.14,
+          "height": 8.92
+        },
+        "down": {
+          "trace": [
+            "18",
+            "E",
+            "17"
+          ],
+          "delta": 0.06458654130733699,
+          "pitch": 0.14,
+          "height": 5.68
+        }
+      }
+    },
+    {
+      "name": "Climb and back down F",
+      "pass": true,
+      "detail": {
+        "up": {
+          "trace": [
+            "21",
+            "F",
+            "landing"
+          ],
+          "delta": 0.06458654130733699,
+          "pitch": 0.14,
+          "height": 12.16
+        },
+        "down": {
+          "trace": [
+            "landing",
+            "F",
+            "21"
+          ],
+          "delta": 0.06440357655783302,
+          "pitch": 0.14,
+          "height": 8.92
+        }
+      }
+    },
+    {
+      "name": "Climb and back down G",
+      "pass": true,
+      "detail": {
+        "up": {
+          "trace": [
+            "20",
+            "G",
+            "25"
+          ],
+          "delta": 0.06422061180832905,
+          "pitch": 0.14,
+          "height": 12.16
+        },
+        "down": {
+          "trace": [
+            "25",
+            "G",
+            "20"
+          ],
+          "delta": 0.06403764705882331,
+          "pitch": 0.14,
+          "height": 8.92
+        }
+      }
+    },
+    {
+      "name": "Climb and back down H",
+      "pass": true,
+      "detail": {
+        "up": {
+          "trace": [
+            "27",
+            "H",
+            "28"
+          ],
+          "delta": 0.06458654130733699,
+          "pitch": 0.14,
+          "height": 15.4
+        },
+        "down": {
+          "trace": [
+            "28",
+            "H",
+            "27"
+          ],
+          "delta": 0.06422061180832905,
+          "pitch": 0.14,
+          "height": 12.16
+        }
+      }
+    },
+    {
+      "name": "The gallery sightline reaches the original table",
+      "pass": true,
+      "detail": {
+        "hall": true,
+        "object": "linen",
+        "height": 4.872000217437745
+      }
+    },
+    {
+      "name": "Upper route at ancient-hollow",
+      "pass": true,
+      "detail": {
+        "current": "20"
+      }
+    },
+    {
+      "name": "Upper route at overgrown",
+      "pass": true,
+      "detail": {
+        "current": "18"
+      }
+    },
+    {
+      "name": "Upper route at high-shelves",
+      "pass": true,
+      "detail": {
+        "current": "13b"
+      }
+    },
+    {
+      "name": "Resume on A between floors",
+      "pass": true,
+      "detail": {
+        "s": "A",
+        "h": 7.300000000000001
+      }
+    },
+    {
+      "name": "Heartwood view at heartwood",
+      "pass": true,
+      "detail": {
+        "id": "29",
+        "valid": true,
+        "live": [],
+        "door": false,
+        "eye": 5.68,
+        "description": "Inside the Old Oak, in the Heartwood Vestibule. "
+      }
+    },
+    {
+      "name": "Heartwood view at green",
+      "pass": true,
+      "detail": {
+        "id": "green",
+        "valid": true,
+        "live": [
+          "oak-green"
+        ],
+        "door": false,
+        "eye": 4.32,
+        "description": "Inside the Old Oak, in the Green Landing. Leaves fill the little window. "
+      }
+    },
+    {
+      "name": "Heartwood view at listening",
+      "pass": true,
+      "detail": {
+        "id": "listening",
+        "valid": true,
+        "live": [],
+        "door": false,
+        "eye": 2.96,
+        "description": "Inside the Old Oak, in the Listening Landing. "
+      }
+    },
+    {
+      "name": "Heartwood view at knothole",
+      "pass": true,
+      "detail": {
+        "id": "knothole",
+        "valid": true,
+        "live": [
+          "oak-knothole"
+        ],
+        "door": false,
+        "eye": 1.6,
+        "description": "Inside the Old Oak, in the Knothole. The slit looks across the grass. "
+      }
+    },
+    {
+      "name": "Heartwood view at keeper",
+      "pass": true,
+      "detail": {
+        "id": "keeper",
+        "valid": true,
+        "live": [],
+        "door": false,
+        "eye": -2.48,
+        "description": "Inside the Old Oak, in the Keeper’s Landing. "
+      }
+    },
+    {
+      "name": "Heartwood view at last-turn",
+      "pass": true,
+      "detail": {
+        "id": "30:2",
+        "valid": true,
+        "live": [],
+        "door": true,
+        "eye": -6.050000000000001,
+        "description": "Inside the Old Oak, in the Spiral Staircase. "
+      }
+    },
+    {
+      "name": "Heartwood view at root-door",
+      "pass": true,
+      "detail": {
+        "id": "31",
+        "valid": true,
+        "live": [],
+        "door": true,
+        "eye": -6.5600000000000005,
+        "description": "Inside the Old Oak, in the Root Landing. "
+      }
+    },
+    {
+      "name": "Heartwood view at root-carving",
+      "pass": true,
+      "detail": {
+        "id": "31",
+        "valid": true,
+        "live": [],
+        "door": true,
+        "eye": -6.5600000000000005,
+        "description": "Inside the Old Oak, in the Root Landing. "
+      }
+    },
+    {
+      "name": "Keep a paused Old Oak view",
+      "pass": true,
+      "detail": {
+        "mode": "Old Oak / Private light study: Afternoon / Paused view",
+        "width": 1000,
+        "colours": 72087
+      }
+    },
+    {
+      "name": "Resume at step 5",
+      "pass": true,
+      "detail": {
+        "state": {
+          "place": "treehouse",
+          "position": [
+            -1.642073904691416,
+            -0.43999237667428565
+          ],
+          "yaw": 1.2000000000000002,
+          "pitch": -0.22,
+          "surface": "30:0"
+        },
+        "eye": 4.83,
+        "door": false
+      }
+    },
+    {
+      "name": "Resume at step 29",
+      "pass": true,
+      "detail": {
+        "state": {
+          "place": "treehouse",
+          "position": [
+            -1.6420739046914157,
+            -0.43999237667428676
+          ],
+          "yaw": 1.2000000000000002,
+          "pitch": -0.22,
+          "surface": "30:1"
+        },
+        "eye": 0.7499999999999996,
+        "door": false
+      }
+    },
+    {
+      "name": "Resume at step 53",
+      "pass": true,
+      "detail": {
+        "state": {
+          "place": "treehouse",
+          "position": [
+            -1.6420739046914152,
+            -0.43999237667428864
+          ],
+          "yaw": 1.2000000000000002,
+          "pitch": -0.22,
+          "surface": "30:2"
+        },
+        "eye": -3.3299999999999996,
+        "door": true
+      }
+    },
+    {
+      "name": "Nest loop, every niche, root door and back to the garden",
+      "pass": true,
+      "detail": {
+        "trace": [
+          "02",
+          "05",
+          "07",
+          "08",
+          "09",
+          "10",
+          "01",
+          "02",
+          "29",
+          "30:0",
+          "green",
+          "30:0",
+          "listening",
+          "30:0",
+          "knothole",
+          "30:0",
+          "30:1",
+          "keeper",
+          "30:1",
+          "30:2",
+          "31",
+          "30:2",
+          "keeper",
+          "30:2",
+          "30:1",
+          "knothole",
+          "30:1",
+          "30:0",
+          "listening",
+          "30:0",
+          "green",
+          "30:0",
+          "29",
+          "02",
+          "01",
+          "landing",
+          "stair",
+          "yard"
+        ],
+        "lowest": -6.5600000000000005,
+        "drift": 0
+      }
+    },
+    {
+      "name": "Cabin door and live window after the Old Oak",
+      "pass": true,
+      "detail": {
+        "live": [
+          "living"
+        ],
+        "kind": "cabin"
+      }
+    },
+    {
+      "name": "Forward key from garden to table and back",
+      "pass": true,
+      "detail": [
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "landing",
+        "01",
+        "01",
+        "02",
+        "02",
+        "02",
+        "01",
+        "landing",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "yard"
+      ]
+    },
+    {
+      "name": "Restore the Entrance Hall on desktop",
+      "pass": true,
+      "detail": {
+        "place": "treehouse",
+        "position": [
+          4,
+          -8.5
+        ],
+        "yaw": 0,
+        "pitch": 0.08,
+        "surface": "01"
+      }
+    },
+    {
+      "name": "Phone taps from garden to table and back",
+      "pass": true,
+      "detail": [
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "landing",
+        "01",
+        "01",
+        "02",
+        "02",
+        "02",
+        "01",
+        "landing",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "stair",
+        "yard"
+      ]
+    },
+    {
+      "name": "Phone tap across the turn to step 26.5",
+      "pass": true,
+      "detail": {
+        "clicked": true,
+        "state": {
+          "place": "treehouse",
+          "position": [
+            -1.0244917830828593,
+            -1.3554313814936274
+          ],
+          "yaw": 4.843288674284263,
+          "pitch": -0.9475534352647618,
+          "surface": "30:1"
+        },
+        "distance": 0.012390214343657604
+      }
+    },
+    {
+      "name": "Phone tap across the turn to step 22.5",
+      "pass": true,
+      "detail": {
+        "clicked": true,
+        "state": {
+          "place": "treehouse",
+          "position": [
+            0.6505618320542577,
+            -1.5705952048881473
+          ],
+          "yaw": 1.6985486610625387,
+          "pitch": -0.5388639068895249,
+          "surface": "30:0"
+        },
+        "distance": 2.9907685541362823e-9
+      }
+    },
+    {
+      "name": "Restore the Entrance Hall on phone",
+      "pass": true,
+      "detail": {
+        "place": "treehouse",
+        "position": [
+          4,
+          -8.5
+        ],
+        "yaw": 0,
+        "pitch": 0.08,
+        "surface": "01"
+      }
+    },
+    {
+      "name": "A failed deferred build returns to the landing",
+      "pass": true,
+      "detail": {
+        "state": {
+          "place": "yard",
+          "surface": "landing",
+          "position": [
+            3.13283687090533,
+            6.966427574133097
+          ],
+          "yaw": 5.777039824101231,
+          "pitch": 0.08
+        },
+        "failed": true,
+        "kind": "oakStair"
+      }
+    },
+    {
+      "name": "Old Oak fallback interior=0",
+      "pass": true,
+      "detail": {
+        "tree": false,
+        "failed": false,
+        "kind": "yard",
+        "live": []
+      }
+    },
+    {
+      "name": "Old Oak fallback oakFail=exterior",
+      "pass": true,
+      "detail": {
+        "tree": false,
+        "failed": false,
+        "kind": "yard",
+        "live": []
+      }
+    },
+    {
+      "name": "Old Oak fallback oakFail=rooms",
+      "pass": true,
+      "detail": {
+        "tree": true,
+        "failed": true,
+        "kind": "oakStair",
+        "live": []
+      }
+    },
+    {
+      "name": "Old Oak fallback oakFail=windows",
+      "pass": true,
+      "detail": {
+        "tree": true,
+        "failed": false,
+        "kind": "treehouse",
+        "live": []
+      }
+    },
+    {
+      "name": "Corrupt wood, missing furnishings and failed light program",
+      "pass": true,
+      "detail": {
+        "missing": 1,
+        "untextured": true,
+        "flat": true,
+        "skipped": 26,
+        "kind": "treehouse"
+      }
+    },
+    {
+      "name": "No Old Oak page errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "Great Fork review at walking height, full",
+      "pass": true,
+      "detail": [
+        {
+          "name": "fork-curve",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4.65,
+              -5.1
+            ],
+            "yaw": 0.31,
+            "pitch": 0.13,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-descent",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              6.18,
+              2.95
+            ],
+            "yaw": 2.951592653589793,
+            "pitch": -0.87,
+            "surface": "21"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Upper Gallery. Tall arched windows rise beside the stair under a canopy of oak ribs. ",
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "14",
+            "20",
+            "25"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-turn",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              6.989571704577861,
+              -0.2894972751927969
+            ],
+            "yaw": 5.793185307179586,
+            "pitch": 0.04,
+            "surface": "A"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, on the curved stair between the Great Fork and the Upper Gallery. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "14",
+            "19"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-curve-dusk",
+          "study": "dusk",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4.65,
+              -5.1
+            ],
+            "yaw": 0.31,
+            "pitch": 0.13,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-arrival",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4,
+              -5.93
+            ],
+            "yaw": 0,
+            "pitch": 0.04,
+            "surface": "01"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Entrance Hall. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-herbarium",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4.95,
+              -6.28
+            ],
+            "yaw": 1.5707963267948966,
+            "pitch": -0.24,
+            "surface": "01"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Entrance Hall. ",
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "07"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-sweep",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4,
+              -5.16
+            ],
+            "yaw": 0,
+            "pitch": 0.08,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-walk",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4,
+              -4.42
+            ],
+            "yaw": 0,
+            "pitch": 0.02,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "20",
+            "25"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-arrival-dusk",
+          "study": "dusk",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4,
+              -5.93
+            ],
+            "yaw": 0,
+            "pitch": 0.04,
+            "surface": "01"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Entrance Hall. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-arrival-rain",
+          "study": "rain",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4,
+              -5.93
+            ],
+            "yaw": 0,
+            "pitch": 0.04,
+            "surface": "01"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Entrance Hall. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-arrival-night",
+          "study": "night",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4,
+              -5.93
+            ],
+            "yaw": 0,
+            "pitch": 0.04,
+            "surface": "01"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Entrance Hall. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-threshold",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4,
+              -5.46
+            ],
+            "yaw": 0,
+            "pitch": 0.16,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-boughs",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4,
+              -5.21
+            ],
+            "yaw": 0,
+            "pitch": 0.35,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-arch",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              0.05,
+              -5.12
+            ],
+            "yaw": 0.36,
+            "pitch": 0.17,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "20",
+            "25"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-back",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              5,
+              -4.6
+            ],
+            "yaw": 5.343185307179587,
+            "pitch": 0.22,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-rise",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4,
+              -8.5
+            ],
+            "yaw": 0,
+            "pitch": 0.08,
+            "surface": "01"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Entrance Hall. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-table",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              -1,
+              -3.8
+            ],
+            "yaw": 1.1,
+            "pitch": 0.03,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "20",
+            "25"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-gallery",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              3.87,
+              -4.9
+            ],
+            "yaw": 0,
+            "pitch": -0.82,
+            "surface": "21"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Upper Gallery. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-east",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              6.21,
+              -3.6
+            ],
+            "yaw": 4.933185307179587,
+            "pitch": -1.2,
+            "surface": "21"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Upper Gallery. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-lake",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              3.57,
+              4.45
+            ],
+            "yaw": 0,
+            "pitch": -0.23,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "20",
+            "25",
+            "16",
+            "15"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-return",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4,
+              -7.1
+            ],
+            "yaw": 3.141592653589793,
+            "pitch": -0.32,
+            "surface": "01"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Entrance Hall. ",
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "07",
+            "16"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-setting",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4.23,
+              -3.28
+            ],
+            "yaw": 6.183185307179587,
+            "pitch": -0.4,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "20",
+            "25"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-wide",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              1.04,
+              -5.17
+            ],
+            "yaw": 0.26,
+            "pitch": 0.04,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "20",
+            "25"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-vault",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              2.45,
+              -4.74
+            ],
+            "yaw": 0.39,
+            "pitch": 0.48,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "20",
+            "25"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-south",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              3.37,
+              0.17
+            ],
+            "yaw": 3.141592653589793,
+            "pitch": 0.12,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arched windows rise beside the stair under a canopy of oak ribs. ",
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "14",
+            "20",
+            "25"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-crown",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              8.1,
+              0.5
+            ],
+            "yaw": 4.5231853071795864,
+            "pitch": 0.74,
+            "surface": "21"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Upper Gallery. Tall arched windows rise beside the stair under a canopy of oak ribs. ",
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "14"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-stair",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              0.62,
+              -4.83
+            ],
+            "yaw": 0.66,
+            "pitch": 0.14,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "20",
+            "25"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-hall",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              1.52,
+              -5.16
+            ],
+            "yaw": 0.39,
+            "pitch": 0.22,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "20",
+            "25"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-lantern",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4.75,
+              -2.22
+            ],
+            "yaw": 5.323185307179586,
+            "pitch": 0.67,
+            "surface": "crossing"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Hall Crossing. The deck opens to the sky above the yard. ",
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "20",
+            "25",
+            "16",
+            "27",
+            "26",
+            "28",
+            "22",
+            "24",
+            "23"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-high",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4.38,
+              -4.7
+            ],
+            "yaw": 6.203185307179586,
+            "pitch": 0.52,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-loft",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              3.05,
+              0.34
+            ],
+            "yaw": 2.65,
+            "pitch": 0.67,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arched windows rise beside the stair under a canopy of oak ribs. ",
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "14",
+            "20",
+            "25"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-crossing",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              0.3,
+              -2.2
+            ],
+            "yaw": 1.98,
+            "pitch": 0.12,
+            "surface": "crossing"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Hall Crossing. The deck opens to the sky above the yard. ",
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "20",
+            "25",
+            "16",
+            "27",
+            "26",
+            "28",
+            "22",
+            "24",
+            "23"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-back-dusk",
+          "study": "dusk",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              5,
+              -4.6
+            ],
+            "yaw": 5.343185307179587,
+            "pitch": 0.22,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-rain",
+          "study": "rain",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              0.05,
+              -5.12
+            ],
+            "yaw": 0.36,
+            "pitch": 0.17,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "20",
+            "25"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-night",
+          "study": "night",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              0.05,
+              -5.12
+            ],
+            "yaw": 0.36,
+            "pitch": 0.17,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "20",
+            "25"
+          ],
+          "hall": true
+        }
+      ]
+    },
+    {
+      "name": "Wind moves leaves and daylight together at the Great Fork",
+      "pass": true,
+      "detail": {
+        "moving": {
+          "floor": 23061,
+          "leaves": 8989,
+          "repeat": 0,
+          "nightFloor": 0,
+          "nightLeaves": 6970
+        },
+        "still": {
+          "floor": 0,
+          "leaves": 0,
+          "repeat": 0,
+          "nightFloor": 0,
+          "nightLeaves": 0
+        }
+      }
+    },
+    {
+      "name": "Great Fork review at walking height, light",
+      "pass": true,
+      "detail": [
+        {
+          "name": "fork-phone-curve",
+          "study": "day",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4.65,
+              -5.1
+            ],
+            "yaw": 0.53,
+            "pitch": 0.13,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "light",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-phone-arrival",
+          "study": "day",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4,
+              -6.35
+            ],
+            "yaw": 0,
+            "pitch": 0.06,
+            "surface": "01"
+          },
+          "valid": true,
+          "tier": "light",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Entrance Hall. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "07"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-phone-stair",
+          "study": "day",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              1.52,
+              -5.16
+            ],
+            "yaw": 0.62,
+            "pitch": 0.28,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "light",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "20",
+            "25"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-phone",
+          "study": "day",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              0.05,
+              -5.12
+            ],
+            "yaw": 0.36,
+            "pitch": 0.17,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "light",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "20",
+            "25"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-phone-table",
+          "study": "day",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              -1,
+              -3.8
+            ],
+            "yaw": 1.1,
+            "pitch": 0.03,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "light",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "30",
+            "20",
+            "25"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-phone-return",
+          "study": "night",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4,
+              -7.1
+            ],
+            "yaw": 3.141592653589793,
+            "pitch": -0.32,
+            "surface": "01"
+          },
+          "valid": true,
+          "tier": "light",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Entrance Hall. ",
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "04",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "07",
+            "16"
+          ],
+          "hall": true
+        }
+      ]
+    },
+    {
+      "name": "Great Fork review at walking height, plain",
+      "pass": true,
+      "detail": [
+        {
+          "name": "fork-bare",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              0.05,
+              -5.12
+            ],
+            "yaw": 0.36,
+            "pitch": 0.17,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "plain",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "17",
+            "18",
+            "20",
+            "12",
+            "landing",
+            "25",
+            "crossing",
+            "29",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-bare-arrival",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4,
+              -5.93
+            ],
+            "yaw": 0,
+            "pitch": 0.04,
+            "surface": "01"
+          },
+          "valid": true,
+          "tier": "plain",
+          "lit": true,
+          "paintedLeaves": 1549,
+          "description": "Inside the Old Oak, in the Entrance Hall. Tall arches frame the lake beside the stair. ",
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "17",
+            "18",
+            "12",
+            "landing",
+            "crossing",
+            "29",
+            "04"
+          ],
+          "hall": true
+        }
+      ]
+    },
+    {
+      "name": "Keep a paused Old Oak view",
+      "pass": true,
+      "detail": {
+        "mode": "Old Oak / Private light study: Night / Paused view",
+        "width": 1000,
+        "colours": 72364
+      }
+    },
+    {
+      "name": "No Great Fork page errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "Phone taps follow the Great Fork curve up and down",
+      "pass": true,
+      "detail": [
+        {
+          "i": 3,
+          "clicked": true,
+          "state": {
+            "place": "treehouse",
+            "position": [
+              6.320495086685111,
+              -1.6247583989444527
+            ],
+            "yaw": 0.4939248225776226,
+            "pitch": -0.2128367860594528,
+            "surface": "A"
+          },
+          "distance": 0.014279161244046712,
+          "expected": "A"
+        },
+        {
+          "i": 7,
+          "clicked": true,
+          "state": {
+            "place": "treehouse",
+            "position": [
+              6.902167688068957,
+              -0.6869553900123221
+            ],
+            "yaw": 0.5551765103084805,
+            "pitch": -0.6311521979861064,
+            "surface": "A"
+          },
+          "distance": 2.087725716349644e-7,
+          "expected": "A"
+        },
+        {
+          "i": 11,
+          "clicked": true,
+          "state": {
+            "place": "treehouse",
+            "position": [
+              6.910971006885993,
+              0.35586976376166635
+            ],
+            "yaw": 1.024690746698198e-7,
+            "pitch": -0.6745676883491654,
+            "surface": "A"
+          },
+          "distance": 0.03230791874986757,
+          "expected": "A"
+        },
+        {
+          "i": 15,
+          "clicked": true,
+          "state": {
+            "place": "treehouse",
+            "position": [
+              6.325346426139089,
+              1.3113283417741934
+            ],
+            "yaw": 5.733316196078258,
+            "pitch": -0.664979541870207,
+            "surface": "A"
+          },
+          "distance": 2.6757349523567223e-7,
+          "expected": "A"
+        },
+        {
+          "i": 18,
+          "clicked": true,
+          "state": {
+            "place": "treehouse",
+            "position": [
+              6.180000021989774,
+              2.816679999899862
+            ],
+            "yaw": 6.187456377047914,
+            "pitch": -0.6363306061889915,
+            "surface": "21"
+          },
+          "distance": 0.008320000100166619,
+          "expected": "21"
+        },
+        {
+          "i": 15,
+          "clicked": true,
+          "state": {
+            "place": "treehouse",
+            "position": [
+              6.325346272061763,
+              1.3113287174920583
+            ],
+            "yaw": 3.045337979729682,
+            "pitch": -0.9555835056407281,
+            "surface": "A"
+          },
+          "distance": 1.4827293568420163e-7,
+          "expected": "A"
+        },
+        {
+          "i": 11,
+          "clicked": true,
+          "state": {
+            "place": "treehouse",
+            "position": [
+              6.889172587437138,
+              0.4165343852728638
+            ],
+            "yaw": 2.583703061658897,
+            "pitch": -1.142029145216025,
+            "surface": "A"
+          },
+          "distance": 0.0323079395308681,
+          "expected": "A"
+        },
+        {
+          "i": 7,
+          "clicked": true,
+          "state": {
+            "place": "treehouse",
+            "position": [
+              6.902167797272655,
+              -0.6869551413584429
+            ],
+            "yaw": 3.1298167292841477,
+            "pitch": -1.1339826747873951,
+            "surface": "A"
+          },
+          "distance": 7.124233928689377e-8,
+          "expected": "A"
+        },
+        {
+          "i": 3,
+          "clicked": true,
+          "state": {
+            "place": "treehouse",
+            "position": [
+              6.335276973899112,
+              -1.5939512412464476
+            ],
+            "yaw": 3.699482270868046,
+            "pitch": -1.1281856041330385,
+            "surface": "A"
+          },
+          "distance": 0.020014747245025246,
+          "expected": "A"
+        },
+        {
+          "i": 0,
+          "clicked": true,
+          "state": {
+            "place": "treehouse",
+            "position": [
+              6.180003213940546,
+              -3.1122389986412253
+            ],
+            "yaw": 3.2426657607957408,
+            "pitch": -0.9361920810328368,
+            "surface": "02"
+          },
+          "distance": 0.012761001763500056,
+          "expected": "02"
+        }
+      ]
+    },
+    {
+      "name": "No curved stair page errors",
+      "pass": true,
+      "detail": []
+    }
+  ]
+}

@@ -298,7 +298,13 @@ test('the built Crown leaves the cottage ridge and the open lake visible past th
 
 test('the root door closes its whole aperture with the Ancient Hollow carving and nothing behind', () => {
   const boxes = [], rods = [];
-  const kit = {box(...args) { boxes.push(args); }, rod(points) { rods.push(points); }};
+  const kit = {THREE,box(...args) { boxes.push(args); },rod(points) { rods.push(points); },
+    lit(g) {
+      g.computeBoundingBox();
+      const {min,max}=g.boundingBox;
+      assert.ok(max.z<=4.700001 && min.z>4.57,'door relief at '+[min.z,max.z]);
+      g.dispose();
+    }};
   rootDoor(kit);
   assert.ok(boxes.some(([x,y,z,w,d,h]) => x === 0 && Math.abs(z + 7.06) < .001 && w === 1.2 && h === 2.2));
   for (const [,y,,,d] of boxes) {
@@ -309,11 +315,13 @@ test('the root door closes its whole aperture with the Ancient Hollow carving an
   }
   const carving = [];
   hollowDoor({...kit, rod(points) { carving.push(points); }}, {id:'20', base:7.32, bounds:[7,14,6.5,11.5]});
-  const relative = line => line.map(([x,,z,r]) => [x-line[0][0], z-line[0][2], r].map(c => Math.round(1000*c)));
+  // Compare within a micron. The two room origins round half-millimetre
+  // offsets in opposite directions if we quantize to whole millimetres.
+  const relative = line => line.map(([x,,z,r]) => [x-line[0][0], z-line[0][2], r].map(c => Math.round(1e6*c)));
   const cuts = new Set(rods.map(line => JSON.stringify(relative(line))));
   assert.ok(carving.length > 5);
   for (const line of carving) {
-    assert.ok(cuts.has(JSON.stringify(relative(line))), 'missing branch or ring');
+    assert.ok(cuts.has(JSON.stringify(relative(line))), 'missing branch or leaf');
   }
 });
 

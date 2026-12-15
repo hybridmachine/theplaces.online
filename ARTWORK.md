@@ -243,3 +243,5 @@ Upper rooms continue the lit timber geometry. The Ancient Hollow carries a branc
 The Crown and open decks frame the existing sky, lake and cottage. Both crossings are built from timber geometry. The sag of the High Bridge is fixed, with no added camera sway.
 
 The Heartwood uses curved timber, a polished inner rail and stone on the last turn. The slit at the Knothole and Green Landing’s opening use the yard itself. The Ancient Hollow and root door share one procedural carving. The ledger, ring and ironwork are modeled in the room.
+
+The [stair and root arch](docs/superpowers/specs/2026-12-15-heartwood-design.md) use the existing wood, bark and stone maps. The shaft grain bends with height, the rail carries the cabin material’s sheen and each stone has a shaped rim. Curves in shallow relief carry the roots over the door. Dark strokes sunk into the planks and narrow highlights suggest the carved branches. The lanterns use the existing interior light field. Slides 8 and 9 supplied the reference compositions.

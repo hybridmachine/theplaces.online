@@ -217,3 +217,36 @@ The [full Chrome walk](garden-stair-walk.json) passed 71/71. The woods pose kept
 | Garden stair | 2.087 / 2.200 | 1.612 / 1.613 | 2.119 / 2.138 | 1.556 / 1.563 | 54.7 / 56.4 | 52.8 / 53.7 | 107.4 / 109.2 | 166.7 / 174.5 |
 
 Neither version came in under the proposed 100 ms combined target. All paired pages kept 46, 23, 43 and 15 calls respectively. The woods still submit 312 more triangles for the tree itself. Triangle counts in the live yard vary between the visual review and this timing run.
+
+### Heartwood and Root Landing
+
+[Design](../superpowers/specs/2026-12-15-heartwood-design.md) · [Repaired handrail](heart-repair.jpg) · [Night descent](heart-lower.jpg) · [Last tread](heart-last.jpg) · [Door detail](heart-cut.jpg) · [Phone](heart-door-phone.jpg) · [Return](heart-return.jpg)
+
+| Walk | Before | After |
+| --- | --- | --- |
+| Down the well | ![Original well](heart-well-before.jpg) | ![Turned newel and polished rail](heart-well.jpg) |
+| Towards Green Landing | ![Original landing](heart-rail-before.jpg) | ![Lantern and worn treads](heart-rail.jpg) |
+| Root Landing | ![Original door](heart-door-before.jpg) | ![Left lantern and arch under the roots](heart-door.jpg) |
+| Ancient Hollow | ![Original panel](heart-hollow-before.jpg) | ![Tree repeated from the door](heart-hollow.jpg) |
+
+Run `node scripts/check-oak-browser.mjs --heart` with the temporary preview server and output settings. [Before](heart-before.json) and [after](heart-review.json) passed 37/37 checks each. Positions and angles match in all 36 pairs. There are twelve views per tier including the entrance, upward view and return. Full and bare plain are 1000 × 600. Light uses 390 × 844 with touch and reduced motion. The lower stair uses night, the rest daylight.
+
+In the [first trial](heart-first-entry.json), building all three turns in the entrance took 118.3 and 120.2 ms for build and first update combined. The next pass deferred the lower two turns until the visitor leaves 01. The continuous rail still draws as one piece. The entrance retained 37 calls and went from 189,792 to 189,986 triangles. The cost shifts into the first hall frame.
+
+[Paired timings](heart-timings.json) used five fresh pages per version in full-tier Chrome with adjacent pairs alternating order. Playwright served the three oak rendering modules from 79ecf0f for the baseline. Times are median / worst in ms. Entry starts after loading the shell. Each change of pose waits for the next rendered step and WebGL finish, so frame scheduling is included. The hall sample faces north from [4, −5.36], distinct from the oblique approach in the short review.
+
+| Version | Build | First update | Combined | First rise | First hall | First door view |
+| --- | --- | --- | --- | --- | --- | --- |
+| 79ecf0f | 47.3 / 47.5 | 54.2 / 57.8 | 101.5 / 104.7 | 191.6 / 193.6 | 16.6 / 17.7 | 14.2 / 20.5 |
+| Heartwood | 47.6 / 47.8 | 50.8 / 51.4 | 98.6 / 99.0 | 175.5 / 176.6 | 28.8 / 29.3 | 8.4 / 23.9 |
+
+After warming a direct room draw and reading one pixel, each pose timed 16 draws and a second readback. These exclude live window updates, page composition and the painterly pass.
+
+| View | Calls before → after | Triangles before → after | Before ms | After ms |
+| --- | --- | --- | --- | --- |
+| Hall | 39 → 42 | 196,878 → 215,394 | 2.081 / 2.181 | 2.081 / 2.119 |
+| Well | 23 → 28 | 169,486 → 198,596 | 0.462 / 0.469 | 0.519 / 0.519 |
+| Door | 6 → 11 | 28,640 → 54,416 | 0.156 / 0.163 | 0.244 / 0.250 |
+| Hollow | 4 → 4 | 7,368 → 8,672 | 0.144 / 0.144 | 0.138 / 0.144 |
+
+The [full Chrome walk](heart-walk.json) passed 71/71. Keyboard movement entered all four recesses on the descent and again on the climb, with a low eye height of −6.56 m and zero pitch drift. Phone taps crossed the turn in both directions. Reloading at steps 5, 29 and 53 retained the correct turn. The woods kept 15 calls with or without the oak. The oak resource sample reached 523,245 encoded bytes, up 10,485 over the garden stair. There are no new texture files. Build took 48.9 ms and the first update 51.8 ms. These met the build gate but together missed the proposed combined target by 0.7 ms, even though all five paired loads finished under it.

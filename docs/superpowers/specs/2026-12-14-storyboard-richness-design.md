@@ -70,3 +70,7 @@ The [Nest Hide](2026-12-14-nest-hide-design.md#as-built) now frames the real yar
 ## As built · Phase 2, garden stair
 
 The [garden stair](2026-12-15-garden-stair-design.md#as-built) completes phase 2. [Matched views](../../oak-validation/README.md#garden-stair) show the new forked supports, worn boards, roots and leaded light. All thirty pairs kept their draw counts. Median direct yard time from the garden rose from 2.019 to 2.087 ms. The oak walk passed 71/71. Combined build and first update still exceeded the proposed 100 ms target on both versions. Heartwood and the root door are next.
+
+## As built · Phase 3, Heartwood and Root Landing
+
+The [spiral and closed door](2026-12-15-heartwood-design.md#as-built) now share light between the stair lamps, polished rail and worn treads. [Matched views](../../oak-validation/README.md#heartwood-and-root-landing) include the carving in the Ancient Hollow and at the roots. The full oak walk passed 71/71. Median build plus first update fell to 98.6 ms. Deferring the lower turns added 12.2 ms to the median first hall frame. The separate walk measured 100.7 ms combined. The High Bridge and Crown are next.

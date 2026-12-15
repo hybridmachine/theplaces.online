@@ -209,3 +209,5 @@ In the [Nest Hide](docs/superpowers/specs/2026-12-14-nest-hide-design.md), a rol
 Two routes cross the canopy. The straight crossing looks down into the Great Fork. The High Bridge sags 40 cm, with a view back to the lower Lantern Walk. The Crown sits above the Weather Loft. The expanded tree has its own plan, while the surrounding yard retains the original oak.
 
 The Heartwood stair winds clockwise around a two-metre well. Its four pauses sit outside the shaft. Green Landing returns a little daylight to the first turn, the Knothole meets the grass, and the last turn passes the Keeper’s desk. The Ancient Hollow carving appears again on the shut door, 21.96 m below the Crown. The visitor controls pitch throughout.
+
+The [Heartwood visual pass](docs/superpowers/specs/2026-12-15-heartwood-design.md) follows the spiral with a continuous polished rail and turned posts. From the entrance the small arch masks the lower two flights. Their geometry loads on leaving the entrance. The door sits beneath a ring of dressed stones and shallow root relief, with the main lantern on the left and a smaller one on the way back.

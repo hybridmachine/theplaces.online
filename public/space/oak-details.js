@@ -1,4 +1,4 @@
-import {sheet} from './geometry.js';
+import {sheet, tube} from './geometry.js';
 import {spiralHeight, spiralPoint} from '../../shared/oak-heartwood.js';
 import {OAK_PANES} from '../../shared/window-views.js';
 
@@ -72,19 +72,31 @@ export function furnishUpper({box, rod}, id, [x, y, w, d], z) {
   }
 }
 
-// A fork and two smaller forks above three roots. The root door uses this same carving.
-// 'face' is the y coordinate of the wood surface, 'out' points toward the visitor.
+// Sink the dark part of each cut into the boards. A narrow, pale lip on
+// one edge picks up the light. Both versions share every branch and leaf.
 export function branchCarving({rod}, x, face, z, out = -1) {
-  const cut = (points, tint = straw) => rod(points.map(([a,h,r]) => [x+a, face+out*.008, z+h, r]), tint);
-  const ring = Array.from({length: 33}, (_,i) =>
-    [.41*Math.sin(i*Math.PI/16), .41*Math.cos(i*Math.PI/16), .015]);
-  cut(ring, brass);
-  cut([[0,-.34,.016],[-.018,-.18,.05],[.023,.015,.035],[0,.31,.008]]);
+  const cut = points => {
+    rod(points.map(([a,h,r]) => [x+a,face-out*r*.44,z+h,r]),[.105,.049,.028],undefined,6);
+    rod(points.map(([a,h,r]) => [x+a+r*.75,face+out*.002,z+h-r*.47,r*.37]),straw,undefined,5);
+  };
+  cut([[.006,-.39,.003],[-.013,-.29,.021],[.008,-.14,.018],[-.027,.003,.015],
+    [.01,.135,.012],[.076,.226,.008],[.082,.31,.005],[.115,.42,.001]]);
   for (const s of [-1,1]) {
-    cut([[-.014,-.17,.032],[s*.12,-.21,.022],[s*.22,-.28,.009]]);
-    cut([[.018,-.03,.033],[s*.16,.09,.023],[s*.21,.27,.008]]);
-    cut([[s*.16,.09,.021],[s*.32,.15,.008]]);
+    const line=pts=>cut(pts.map(([a,h,r])=>[a*s,h+(a>.06?s*.022:0),r]));
+    line([[0,-.225,.015],[.043,-.288,.013],[.135,-.318,.007],[.206,-.372,.001]]);
+    line([[.045,-.29,.009],[.079,-.354,.005],[.118,-.399,.001]]);
+    line([[.003,-.17,.015],[.059,-.08,.013],[.138,.01,.011],[.221,.052,.008],[.32,.063,.006],[.423,.123,.001]]);
+    line([[.119,-.015,.01],[.165,.086,.008],[.165,.173,.006],[.222,.25,.002]]);
+    line([[-.019,.019,.011],[.071,.134,.01],[.168,.168,.007],[.278,.178,.005],[.369,.27,.001]]);
+    line([[.066,.124,.007],[.091,.232,.005],[.15,.33,.001]]);
+    line([[.221,.052,.006],[.272,.117,.004],[.304,.196,.001]]);
+    for(const [a,h,angle] of [[.317,.063,-.5],[.38,.10,1],[.222,.242,1],[.15,.329,1.2],
+      [.33,.231,1.64],[.304,.19,.51],[.244,.082,1.5],[.165,.09,2.24],[.15,.028,.12],[.084,.236,2]]) {
+      const u=Math.cos(angle)*.056,v=Math.sin(angle)*.056;
+      line([[a,h,.002],[a+.45*u-.11*v,h+.45*v+.11*u,.012],[a+u,h+v,.001]]);
+    }
   }
+  cut([[-.02,.026,.009],[-.048,.155,.008],[-.025,.267,.005],[-.065,.366,.001]]);
 }
 
 export function hollowDoor(kit, room) {
@@ -183,52 +195,159 @@ export function furnishCanopy({box, rod}, id, [x, y, w, d], z) {
 
 // A shallow pierced lantern, fixed to the back wall. The same iron caps and
 // handle identify it on the way down. Light weights are assigned by the room.
-function lantern(rod, x, y, z, across) {
-  const point = (a,h,r) => [x+a*across[0], y+a*across[1], z+h, r];
-  const column = (profile, tint) => rod(profile.map(([h,r]) => point(0,h,r)), tint);
-  column([[-.125,.036],[-.08,.045],[.08,.045],[.125,.036]], [8.6,4.9,1.62]);
-  column([[-.165,.003],[-.133,.052],[-.106,.052]], brass);
-  column([[.105,.052],[.127,.052],[.178,.011]], brass);
-  for (const s of [-1,1]) rod([point(s*.047,-.128,.008),point(s*.047,.127,.008)], ink);
-  rod(Array.from({length: 17}, (_,i) => point(.046*Math.sin(i*Math.PI/8),.2+.046*Math.cos(i*Math.PI/8),.007)), bark);
+export function wallLantern(rod, [x,y,z], across, size=1) {
+  const point = (a,h,r,d=0) => [x+size*(a*across[0]-d*across[1]), y+size*(a*across[1]+d*across[0]), z+h*size, r*size];
+  const column = (profile, tint) => rod(profile.map(([h,r]) => point(0,h,r)), tint,undefined,6);
+  column([[-.109,.05],[.102,.065]], [10,3.3,.59]);
+  const iron=[.059,.067,.083];
+  column([[-.18,.001],[-.156,.024],[-.132,.02],[-.116,.075],[-.096,.074]],iron);
+  column([[.089,.086],[.112,.085],[.169,.023],[.19,.008]],iron);
+  for(const h of [-.099,.095]) column([[h-.006,h<0?.075:.087],[h+.006,h<0?.075:.087]],brass);
+  for (const s of [-1,1]) {
+    rod([point(s*.058,-.105,.009),point(s*.075,.106,.009)],ink,undefined,5);
+    rod([point(s*.031,-.105,.005,.052),point(s*.039,.106,.005,.064)],iron,undefined,5);
+    if(size>1) rod([point(s*.03,-.093,.003,.055),point(-s*.038,.094,.003,.066)],iron,undefined,4);
+  }
+  rod(Array.from({length: 11}, (_,i) => point(.038*Math.sin(i*Math.PI/5),.218+.04*Math.cos(i*Math.PI/5),.008)),ink,undefined,5);
+  rod([point(0,.224,.012,-.11),point(0,.255,.011,-.035),point(0,.25,.01,.019),point(0,.232,.006,.028)],ink,undefined,5);
 }
 
-// The outer face of this slab is the last plane of the world. Even the iron
-// straps, small pull ring and worn carving stay on the visitor's side of it.
-export function rootDoor(kit) {
-  const {box, rod} = kit, floor = spiralHeight(72), wall = -4.7;
-  const block = (x,y,h,w,d,height,tint) => box(x,wall+y,floor+h,w,d,height,tint);
-  block(0,.01,1.1,1.2,.02,2.2,ink);
-  for (let i = -3; i <= 3; i++) {
-    block(i*1.2/7,.035,1.1,1.2/7-.005,.03,2.19,[.78+.16*Math.cos(i*4),.45,.24]);
+const rootFloor=spiralHeight(72), wall=-4.7;
+export const rootLamp=[1.135,wall+.067,rootFloor+1.56];
+
+// A narrow rim of chipped stone turns into a ring of voussoirs at the
+// spring line. Keep the joints dark even in the flat light fallback.
+function rootArch({THREE,lit,rod},spring) {
+  const stone=(point,key)=>{
+    const depth=.097+.012*Math.sin(13.7*key);
+    const inset=[0,.025,.052,.5,.944,.98,1];
+    const relief=[.004,.72,.92,1,.96,.68,.004];
+    const shade=[.26,.6,.94,1,.82,.47,.23];
+    const tone=.92+.18*Math.sin(4*key);
+    const g=sheet(THREE,(s,t)=>{
+      const i=Math.round(t*6), u=.006+.988*inset[Math.round(s*6)];
+      const [x,h]=point(u,inset[i]);
+      const d=depth*relief[i]*relief[Math.round(s*6)];
+      return [x,wall+.005+d,rootFloor+h];
+    },{ns:6,nt:6,outward:[0,1,0],uvAt:([x,,z])=>[x*.27+key*.3,z*.27]});
+    const color=g.attributes.color;
+    for(let i=0;i<color.count;i++) {
+      const v=tone*shade[i%7]*shade[Math.floor(i/7)];
+      color.setXYZ(i,v,v,v);
+    }
+    lit(g,[1.48,1.33,1.16],'stone');
+  };
+  for(const sign of [-1,1]) for(let i=0;i<5;i++) {
+    stone((s,t)=>[sign*(.645+t*(.32+.026*Math.sin(i*5+sign))),(i+s)*spring/5],sign*(i+2));
   }
-  // A smoke-dark inset picks out the three roots of the same fork as in 20.
-  block(0,.055,1.34,.91,.012,.91,bark);
-  branchCarving(kit,0,wall+.061,floor+1.34,1);
-  for (const h of [.36,1.97]) {
-    block(.22,.066,h,.76,.03,.092,ink);
-    block(.548,.082,h,.061,.053,.188,ink);
-    for (const a of [-.11,.17,.45]) {
-      rod([[a,wall+.079,floor+h,.017],[a,wall+.096,floor+h,.012]],brass);
+  for(let i=0;i<11;i++) {
+    stone((s,t)=>{
+      const a=(i+s)*Math.PI/11;
+      const r=.645+t*(i===5?.312:.292+.019*Math.cos(5*i));
+      return [r*Math.cos(a),spring+r*Math.sin(a)];
+    },i+8);
+  }
+  for(const [r,d,size,c] of [[.619,.048,.029,bark],[.597,.056,.012,walnut]]) {
+    const rim=Array.from({length:33},(_,i)=>[r*Math.cos(i*Math.PI/32),wall+d,rootFloor+spring+r*Math.sin(i*Math.PI/32),size]);
+    rod([[r,wall+d,rootFloor,size],...rim,[-r,wall+d,rootFloor,size]],c);
+  }
+}
+
+// Split roots form shallow relief, broad in the wall plane and always
+// within the original 13 cm clearance in front of the closed door.
+function rootShoulders({THREE,lit,rod}) {
+  const stem=(sign,path,depth,tint)=>{
+    const curve=new THREE.CatmullRomCurve3(path.map(([x,h,r])=>new THREE.Vector3(
+      x+sign*.066*Math.sin(6*h+x),h,r)));
+    const n=path.length*3;
+    const points=curve.getPoints(n);
+    const g=sheet(THREE,(s,t)=>{
+      const i=Math.round(s*n),{x,y:h,z:r}=points[i];
+      const a=points[Math.max(i-1,0)],b=points[Math.min(i+1,n)];
+      const angle=Math.atan2(b.y-a.y,b.x-a.x);
+      const u=r*Math.cos(Math.PI*t), bulge=Math.sin(Math.PI*t)*Math.min(1,r*13);
+      return [sign*(x-u*Math.sin(angle)),wall+.003+depth*bulge,rootFloor+h+u*Math.cos(angle)];
+    },{ns:n,nt:8,swapUv:true,outward:[0,1,0],tile:.78,
+      colour:([,y])=>{
+        const c=.18+.82*(y-wall)/depth;
+        return [c,c,c];
+      }});
+    lit(g,tint,'bark');
+  };
+  for(const sign of [-1,1]) {
+    const knot=sign<0?.08:-.04;
+    stem(sign,[[1.44,-.18,.22],[1.68,.29,.164],[1.71,.52,.158],[1.55,.85,.12],[1.38,1.04,.11],
+      [1.43,1.31,.148],[1.5+knot,1.5,.167],[1.38+knot,1.76,.142],[1.2,2,.12],[.91,2.13,.14],
+      [.52,2.27,.098],[.19,2.34,.04],[.004,2.37,.005]],.123,[2.25,1.51,.82]);
+    stem(sign,[[1.04,-.05,.018],[1.2,.42,.055],[1.37,.61,.088],[1.38,1,.062],[1.56,1.17,.071],
+      [1.68,1.44,.11],[1.76,1.69,.127],[1.72,2.05,.14],[1.58,2.52,.184]],.094,[1.64,1.09,.73]);
+    stem(sign,[[1.89,.44,.018],[1.8,.74,.088],[1.61,.87,.075],[1.42,1.18,.048],
+      [sign>0?1.45:1.28,1.55,.04],[1.22,1.93,.062],[.83,2.16,.053],[.63,2.52,.097]],.111,[1.86,1.18,.57]);
+    stem(sign,[[.81,2.25,.009],[1.16,2.21,.061],[1.34,2.15,.104],
+      [1.56,1.93,.098],[1.86,1.91,.14],[2.14,1.94,.117]],.117,[1.98,1.34,.81]);
+  }
+  // Fronds trace the pocket just below the brighter lamp.
+  for(let i=-2;i<=2;i++) {
+    const at=(t,a,r)=>[1.39+i*.131*t-.14*t*t+a,wall+.048+.063*Math.sin(t*2),rootFloor+.62+t*(.69-.039*i*i)-.15*t*t-a*i*.4,r];
+    rod([at(0,0,.009),at(.31,0,.008),at(.61,0,.006),at(1,0,.001)],fern,undefined,5);
+    for(let j=1;j<7;j++) for(const side of [-1,1]) {
+      const t=j/8, u=side*(.014+.046*Math.sin(t*Math.PI));
+      rod([at(t,0,.003),at(t+.045,u*.54,.012),at(t+.115,u,.001)],j%2?fern:[.22,.44,.16],undefined,4);
     }
   }
-  block(-.427,.061,.88,.11,.025,.165,ink);
-  block(-.427,.088,.915,.05,.05,.04,brass);
-  rod(Array.from({length: 25}, (_,i) => [-.427+.066*Math.sin(i*Math.PI/12),
-    wall+.101, floor+.85+.066*Math.cos(i*Math.PI/12), .012]), brass);
-  for (const x of [-.9,.9]) {
-    block(x,.015,1.62,.145,.03,.43,bark);
-    block(x,.048,1.84,.045,.074,.025,ink);
-    lantern(rod, x,wall+.071,floor+1.6,[1,0]);
+}
+
+export function rootDoor(kit) {
+  const {THREE,lit,box,rod}=kit, spring=1.404;
+  const block=(x,y,h,w,d,height,tint)=>box(x,wall+y,rootFloor+h,w,d,height,tint);
+  block(0,.007,1.1,1.2,.014,2.2,ink);
+  for(let i=-3;i<=3;i++) {
+    const plank=sheet(THREE,(s,t)=>{
+      const x=(i+s-.5)*1.2/7+.003*(1-2*s);
+      const h=spring+Math.sqrt(.601**2-x*x);
+      return [x,wall+.042,rootFloor+h*t];
+    },{ns:6,nt:10,outward:[0,1,0],uvAt:([x,,z])=>[z*.67,x+i*.21],
+      colour:([x,,z])=>{
+        const edge=Math.abs(x-i*1.2/7)>.078;
+        const v=(edge?.64:1)*Math.min(1,.39+3*(z-rootFloor),.45+4*(.6-Math.abs(x)));
+        return [v,v,v];
+      }});
+    lit(plank,[.88+.13*Math.cos(4*i),.54,.31]);
   }
+  rootArch(kit,spring);
+  rootShoulders(kit);
+  branchCarving(kit,0,wall+.042,rootFloor+1.34,1);
+  const rivet=(x,h,r)=>rod([[x,wall+.067,rootFloor+h,r],[x,wall+.083,rootFloor+h,r],[x,wall+.092,rootFloor+h,.002]],brass);
+  for(const h of [.39,1.68]) {
+    block(-.415,.056,h,.414,.023,.071,ink);
+    block(-.584,.074,h,.054,.052,.177,ink);
+    for(const axis of [-1,1]) {
+      rod([[-.31,wall+.062,rootFloor+h,.023],[-.256,wall+.062,rootFloor+h+.068*axis,.014],
+        [-.23,wall+.062,rootFloor+h+.061*axis,.004]],ink);
+    }
+    rod([[-.281,wall+.061,rootFloor+h,.043],[-.177,wall+.061,rootFloor+h,.004]],ink);
+    for(const x of [-.26,-.35,-.466,-.548]) rivet(x,h,.012);
+  }
+  for(let i=-3;i<=3;i++) rod([[i*.17,wall+.04,rootFloor+.099,.013],[i*.17,wall+.054,rootFloor+.099,.004]],ink);
+  block(.392,.055,.98,.11,.022,.132,ink);
+  rod([[.392,wall+.061,rootFloor+.93,.026],[.392,wall+.061,rootFloor+1.05,.053],[.392,wall+.061,rootFloor+1.138,.001]],ink);
+  rivet(.392,1.042,.027);
+  for(const [y,r,tint] of [[.078,.021,ink],[.088,.014,[1.11,.63,.28]]]) {
+    rod(Array.from({length:33},(_,i)=>[.392+.076*Math.sin(i*Math.PI/16),wall+y,rootFloor+.959+.081*Math.cos(i*Math.PI/16),r]),tint,'polish');
+  }
+  // Flatten the sconce against the jamb so the glass clears a passing eye.
+  wallLantern((points,tint,name,sides)=>{
+    const g=tube(THREE,points,{sides});
+    g.translate(0,0,rootLamp[1]).scale(1,1,.37).translate(0,0,-rootLamp[1]);
+    lit(g,tint,name);
+  },rootLamp,[1,0],1.37);
 }
 
 // A07. All decoration follows the landing's radial frame. The broad leaves of the
 // ledger are propped on the Keeper's shallow writing shelf, inside its 18 cm depth.
 export function nicheDetails({box, rod, lit, THREE}, {id, step, z}) {
   const at = (a,h,r,depth = .05) => [...spiralPoint(step,3.9-depth,a), z+h, r];
-  lantern(rod, ...spiralPoint(step,3.829,.57), z+1.8, spiralPoint(step,0,1));
-  rod([at(.57,2.02,.015,.015), at(.57,2.02,.015,.09)], ink);
+  wallLantern(rod,[...spiralPoint(step,3.829,.57),z+1.8],spiralPoint(step,0,-1),.78);
   const pane = OAK_PANES[id];
   if (pane) {
     const [w,h] = pane.half, centre = pane.centre[2]-z;

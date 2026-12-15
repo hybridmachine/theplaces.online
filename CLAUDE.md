@@ -115,3 +115,5 @@ A flight has a surface ID of its own. Its lower and upper room IDs determine leg
 The canopy uses a mapped yard camera for outdoor views. Keep rain centred at the same carried eye. Use the bridge height function for walking, rails, deck and tap elevation. Keep upper and lower room sets distinct when matching portals at the same horizontal location.
 
 The Heartwood uses a 72-step coordinate in `shared/oak-heartwood.js`. The turn is part of the saved surface (`30:0`, `30:1`, `30:2`). Resolve movement from the last accepted step. The selected tread height can reject a tap but cannot change turns. The four alcoves, 29 at the arch and 31 at the bottom are level surfaces. Stop at the shut root door.
+
+In the renderer, 29 carries the first turn and continuous rail. The lower flights in 30 wait until the visitor leaves 01. Only 30:2 and 31 show the carved root door. Keep the jamb relief within 13 cm of the wall and the carving shared with 20. Pass `--heart` to the oak browser check for matched views of the hall, descent and both carvings on full, light phone and bare plain.

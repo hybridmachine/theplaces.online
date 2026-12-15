@@ -153,15 +153,16 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
         const dd=u*u+v*v+w*w;
         if (heart && dd>=4.3*4.3) continue;
         const d=Math.sqrt(dd), facing=Math.max(0,(u*nx+v*ny+w*nz)/(d||1));
-        if (heart) warmth+=(.36+.64*facing)*(1-d/4.3)**2/(1+.26*dd);
+        if (heart) warmth+=(lamp[3]??1)*(.4+.6*facing)*(1-d/4.3)**2*(1.18+3/(1+9*dd))/(1+.45*dd);
         else if (hall) warmth+=(.3+.7*facing)/(1+.62*dd);
         else warmth+=(.52+.48*facing)/(1+.18*dd);
       }
       let shade=.84+.15*nz+.08*nx;
       if (heart) {
-        weights[4*i]=Math.max(0,Math.min(.21,(z+.6)*.045));
-        weights[4*i+1]=.04+warmth;
+        weights[4*i]=Math.max(0,Math.min(.18,(z+.6)*.045));
+        weights[4*i+1]=.012+warmth;
         weights[4*i+3]=1;
+        shade*=.57+.43*Math.min(1,warmth*1.8);
       } else {
         const source=pane?.centre ?? (y < -5.5 ? transom : OAK_PANES.lake.centre);
         const u=source[0]-x, v=source[1]-y, w=source[2]-z, dd=u*u+v*v+w*w;
@@ -219,7 +220,12 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
     lit(g, colour, name);
   }
   function rod(points, colour = timber, name, sides = 8) {
-    lit(tube(THREE, points, {sides}), colour, name);
+    const g=tube(THREE, points, {sides});
+    if(name==='polish') {
+      const {uv}=g.attributes;
+      for(let i=0;i<uv.count;i++) uv.setXY(i,uv.getY(i)*.6,uv.getX(i));
+    }
+    lit(g, colour, name);
   }
   function floor(w, e, s, n, z, colour = timber, name = 'oak-floor') {
     const count = Math.ceil((n - s) / .24), step = (n - s) / count;
@@ -691,7 +697,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       const mask=name==='canopy-glass', walk=name==='walk-glass';
       const plain = mask || walk || ['glaze','bronze','leaves','linen','flame','paper'].includes(name);
       const map = name==='oak-sprays' ? art.cards : plain ? null : (name === 'bark' ? maps.bark : name.includes('stone') ? maps.stone : maps.oak) ?? null;
-      const finish = name==='glaze' ? {sheen:.36,gloss:48} :
+      const finish = name==='polish' ? {sheen:.42,gloss:26} : name==='glaze' ? {sheen:.36,gloss:48} :
         name==='bronze' ? {sheen:.42,metallic:.74,gloss:32} : {};
       const material = mask ? new THREE.MeshBasicMaterial({colorWrite:false}) :
         walk ? new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.18,depthWrite:false}) :
@@ -720,19 +726,23 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
     // vestibule can reach the hall from well below grade.
     visible = seenFrom(position, isHeart(surface) ? '02' : surface);
     if (isHeart(surface) || visible.has('02')) {
-      for (const id of ['29','30','green','knothole']) visible.add(id);
+      for (const id of ['29','green','knothole']) visible.add(id);
+      // From 01 the eye is at least 3.1 m south of the shaft. Even
+      // grazing the arch floor, sight drops at most 1.6 m per 3.1 m.
+      // The second turn is hidden. Build it on the way into the hall.
+      if(surface!=='01') visible.add('30');
       if (surface === '30:2') visible.add('31');
     }
     visible.add(surface);
     for (const id of visible) {
       if (built.has(id)) continue;
-      if (id === '30' || id === '31') {
+      if (id === '29' || id === '30' || id === '31') {
         lights = heartLights;
         pane = null;
         dim = true;
         const kit = {THREE, lit, rod, box, face};
-        if (id === '30') buildHeartwood(kit);
-        else rootDoor(kit);
+        if (id === '31') rootDoor(kit);
+        else buildHeartwood(kit,id==='29');
       }
       for (const room of rooms) {
         if (room.id !== id) continue;
