@@ -74,8 +74,10 @@ export function buildCover(THREE, {space, dressing, art}) {
   const object = new THREE.Group(); object.name = 'cover';
   const material = coverMaterial(THREE, art.cards), matrix = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   const at = new THREE.Vector3(), scale = new THREE.Vector3(), colour = new THREE.Color();
+  let reeds;
   for (const [kind, spec] of Object.entries(KINDS)) {
     const items = scatter(space, dressing, kind), geometry = crossedCards(THREE), cells = new Float32Array(items.length * 3), sways = new Float32Array(items.length * 3);
+    if (kind === 'reeds') reeds = items;
     const mesh = new THREE.InstancedMesh(geometry, material, items.length); mesh.name = kind;
     // each one's colour, proportions and sway are seeded by `index`, its place in the full laying, not by where it falls in this list
     items.forEach(({x, y, scale: s, turn, cell, index}, i) => {
@@ -96,7 +98,7 @@ export function buildCover(THREE, {space, dressing, art}) {
     mesh.computeBoundingSphere(); mesh.computeBoundingBox();
     object.add(mesh);
   }
-  return {object, dispose() {
+  return {object, reeds, dispose() {
     object.traverse(o => { o.geometry?.dispose(); o.dispose?.(); });
     material.dispose();
   }};

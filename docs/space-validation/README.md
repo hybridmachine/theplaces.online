@@ -2,6 +2,8 @@
 
 Recorded November 16, 2026 (the painted look, branch `claude/painted-look`) and November 17, 2026 (the living things, branch `claude/living-yard`), against `?space=1`. The server ran from this worktree against a disposable SQLite database; production state and deployment were untouched. The checks and captures used Node.js 26.7.0, Playwright 1.65.1 and its Chromium headless shell with `--use-gl=angle`, which selected "ANGLE Metal Renderer: Apple M1" on an Apple M1 laptop.
 
+For the December 15 shore and hill comparisons, see [Under the same sky](#under-the-same-sky).
+
 ## What this is
 
 The yard drawn from painted geometry: ground, lake, drystone wall, the stone cabin under a slate roof, the old oak, a band of woods and a small grove beyond the wall, ground cover, and four rings of far hills, all textured from the WebP art bundle in `public/assets/lakeside-space-v1/` (13 files, 1,821,202 bytes), under the shared procedural sky, through a painterly pass. A tier meter steps the pass down on a slow device: `full` (the pass at full filter resolution), `light` (the pass at 0.6 of it), `plain` (no pass). This pack is for the owner to decide whether the look is good enough.
@@ -70,7 +72,7 @@ Judged by eye against `public/assets/lakeside-day.png` with the overlay. The oak
 24. Two frames 1.5 s apart differ over the oak's crown (the projected centres of its sprays); with reduced motion emulated they are identical there.
 25. Under the rain study the mean luminance over the path ahead is lower than under the day study, `life.status.rain` is `'active'`, and a view along the front wall from 0.2 m outside it, under the eave (the layout's own `sheltered()` gives 0 there), equals the same view with the rain presenter's object hidden, while in the open hiding it changes the picture.
 26. With `fixture.coincidence = coincidenceFixture(4, id)` for each of the three spots (no study, motion on) the lake over the spot differs from the same frame with the ring taken away (drawn in the same call, so nothing has moved), and `coincidenceActive` is true.
-27. With `fixture.bird` at the oak perch, the nest, the sheltering place, the roof perch and mid-way along the roof flight, hiding the `bird` group changes pixels at its projected place, seen from where the bird is actually seen: the perch and roof perch from the arrival pose aimed at them, the nest from beneath the crown (any of 2.5 m out at 60° and 270°, 4 m out at 90° and 300° from the oak; all four show it), the sheltering bird from 5.5 m out at bearing 315° behind the oak, and the flight from 3 m west and 4 m south of its point. From the arrival pose, aimed at the sheltering bird, hiding the group changes no pixels: the trunk stands in the way.
+27. With `fixture.bird` at the oak perch, the nest, the sheltering place, the roof perch and mid-way along the roof flight, hiding the `bird` group changes pixels at its projected place, seen from where the bird is actually seen: the perch and roof perch from the arrival pose aimed at them, the nest from beneath the crown (any of 2.5 m out at 60° and 270°, 4 m out at 90° and 300° from the oak; all four show it), the sheltering bird from 5.5 m out at 290° beside the stair and 315° with the building hidden, and the flight from 3 m west and 4 m south of its point. From the arrival pose, aimed at the sheltering bird, hiding the group changes no pixels: the trunk stands in the way.
 28. Under a study with no fixture, `life.status.bird` is `'idle'` and the bird group is not visible.
 29. No page errors or console errors from the living things in checks 23–28.
 30. With the rain presenter's update and the ripple presenter's build stubbed to throw (the two files are replaced by the check's routes), the yard still draws, those two report `'failed'` and every other presenter reports `'active'` or `'idle'`, with no page error.
@@ -122,7 +124,7 @@ Slot by slot:
 - **Oak.** The crown is full from the arrival pose, but from beneath (`canopy`) the limbs meet the trunk as tubes from one ring and the bark is coarse streaks. At night the oak's leaves stay noticeably light against the dark sky (`arrival-night-full`).
 - **Cabin.** The eave is now a dark brushed band without plank joints, but seen from right under the gable (`woods-end-northeast`) the verge's underside is still a large dark brushed plane, though lighter than the eaves'. The shrubs at the cabin's foot are cut from the woods cells and show straight card edges at the gable ends (`gable-north`).
 - **Ground cover.** The foreground grass is shorter and tamer than the painting's knee-high verge (kept low so the path and the cabin's foot stay in view), and the flower heads are flat close up. The meadow texture smears into streaks at grazing angles (`gable-south`, `cabin-back`).
-- **Lake.** Paler and flatter than the painting's: a pale grey-blue with fine regular ripple lines, no reflected hills or sky.
+- **Lake in November.** The pale grey-blue water had fine regular ripple lines. The [December pass](#under-the-same-sky) added reflections of the hills and sky.
 - **Hills.** The nearest ridge now rolls, but the far ridges are still pale, smooth and alike; the mist is sparse compared with the painting's valley drifts. Under rain the ridges stay greener than the grey sky.
 - **Sky under rain.** The rain clouds have hard, posterised edges (`arrival-rain-full`), the most computer-made thing in the pack.
 - **Dusk and dawn.** Both are dim and grey at the arrival pose; neither has the painting's warmth.
@@ -156,3 +158,41 @@ For the cabin's clear-noon capture (check 52; the cabin interior is now on by de
 The check reads `SKY_PREVIEW_URL` (default `http://127.0.0.1:4190`), `BROWSER_EXECUTABLE`, `SKY_GPU` and `SPACE_VALIDATION_DIR` (default `docs/space-validation`); the capture script reads `SKY_PREVIEW_URL`, `BROWSER_EXECUTABLE` and `SKY_GPU`. Playwright is a development-only, optional tool. The check rewrites [arrival.png](arrival.png) and [remembered.png](remembered.png); the review pack and the comparison image are kept in Git.
 
 The [Old Oak walk checks](../oak-validation/README.md) follow the original 152 space checks. They cover the garden approach, both entrances, the live nest and canopy, the Heartwood return walk, saved turns, capture and rendering fallbacks.
+
+## Under the same sky
+
+December 15, 2026 · [Design](../superpowers/specs/2026-12-15-lake-design.md) · [Keep this view](../storyboards/keep-this-view.pptx) · [Before measurements](lake-before.json) · [After measurements](lake-review.json)
+
+The earlier lake put rings around the visitor. From high in the oak they filled the view. The clearest difference at the water’s edge is how the reeds meet the dark shallows and the pale strokes beyond. The rain study shows the same cloud breaks in the sky and water.
+
+| View | 037cf3f | Lake pass |
+| --- | --- | --- |
+| At the reeds | [Before](review/lake-bank-before.jpg) | [After](review/lake-bank.jpg) |
+| From the Crown | [Before](review/lake-crown-before.jpg) | [After](review/lake-crown.jpg) |
+| Open water | [Before](review/lake-south-before.jpg) | [After](review/lake-south.jpg) |
+| Path to the cottage | [Before](review/lake-arrival-before.jpg) | [After](review/lake-arrival.jpg) |
+
+Other views include [rain](review/lake-rain.jpg), [night](review/lake-night.jpg), [evening light](review/lake-dusk.jpg), [the Great Fork](review/lake-fork.jpg), [the cabin](review/lake-cabin.jpg), [phone](review/lake-phone.jpg), [plain tier](review/lake-plain.jpg) and [the missing cloud atlas](review/lake-clear.jpg).
+
+The [capture script](../../scripts/check-lake-browser.mjs) checks 14 poses per tier and two with the cloud atlas blocked. Run it against a temporary database server with `SKY_PREVIEW_URL`, `BROWSER_EXECUTABLE` and a temporary `SPACE_VALIDATION_DIR`. Both passes returned 44/44 with zero page or shader errors. Pose, light study, sky colours, lamp, viewport, tier, cloud visibility and active window names matched across all 44. Full and plain used 1000 × 600. Light used touch emulation at 390 × 844 with reduced motion.
+
+**Measuring rings.** In the raw south view at [6, −6.5], sample 240 radii from 3.20 to 10.37 m along each of 81 bearings spanning about 60°. Compare brightness at each sample with the mean 6.8 cm nearer and farther out. Averaging that contrast across bearings retains concentric bands and suppresses isolated strokes. The mean square of the average fell from 55.4% to 4.0% of total mean square contrast. The shared component fell from 3.05 to 1.04 RMS brightness units. Total contrast rose from 4.10 to 5.22. The measure describes this patch of water only.
+
+**Draw cost.** [Five pairs](lake-timings.json) of fresh full-tier Chrome pages alternated which version went first. The earlier page served the six changed runtime modules from 037cf3f. Each sample draws the yard directly 16 times at 1000 × 600 after a warm draw, with a one-pixel readback before and after the batch. These timings exclude the painterly pass, page loop and live window rendering. The open water view costs about 0.33 ms more per draw at the median. The stones add 2,940 triangles to the existing drystone draw.
+
+| Pose | Calls both | Triangles before → after | Median ms before → after | Worst ms before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Arrival | 43 | 352,036 → 354,976 | 2.28 → 2.19 | 2.34 → 2.30 |
+| Bank | 12 | 309,212 → 312,152 | 1.31 → 1.46 | 1.58 → 1.50 |
+| South | 12 | 309,212 → 312,152 | 0.99 → 1.32 | 1.02 → 1.38 |
+| Woods | 15 | 321,272 → 324,212 | 1.49 → 1.60 | 1.59 → 1.61 |
+
+The four reflected profiles share one approximate bearing. The far waterline remains straighter and the ridges simpler than in the reference. At steep angles a few strokes still meet on a diagonal. The reflection leaves out individual trees, buildings, stars and discs. Hard edges in the rainy sky also show in the water. All these views are from headless Chrome. Physical phones, Safari and Firefox remain unverified.
+
+**Full walk.** The [first run](lake-walk.json) passed 222/223 checks with zero page errors. This file retains every verdict and selected details. All 644 samples from the four 40-second walks were on legal ground. Switching off each of the three fish rings changed 1,812, 1,821 and 1,930 sampled pixels respectively. At 1440 × 810 the median full frame at arrival took 10.5 ms by day and 10.6 ms in rain. The cabin’s paired speed checks passed, as did all 12 telescope and 71 Old Oak checks. The separate [3D Keep run](lake-keep.json) passed 53/53. The Old Oak build took 53.2 ms and the first update 63.3 ms. Their sum exceeded the proposed 100 ms target. The single failed check was the old bird sightline behind the oak, investigated below.
+
+### Shelter beside the stair
+
+The 315° camera from the original yard points through the underside of the landing. The [sightline comparison and rerun](shelter-walk.json) retain the failed probes. At 5.5 m, hiding the bird changed zero pixels at 315° in both 2963a01 and this revision. With `?oak=0` it changed 262. From 290° at the same radius the changes were 316, 318 and 333 pixels respectively. Both places are legal on the grass.
+
+Check 27 now tests the original 315° view with the building hidden, adds the clear 290° view with the stair present and keeps the occlusion test from the arrival. The bird, house and visitor in the game are unchanged by this test correction. The first 29 checks all passed on the rerun. The bird changed 263 pixels at the original bearing, 316 beside the stair and zero from arrival. Checks 30–223 passed in the earlier run and were not repeated.

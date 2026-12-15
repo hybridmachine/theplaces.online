@@ -82,3 +82,7 @@ The [High Bridge](2026-12-15-high-bridge-design.md#as-built) now carries bound r
 ## As built · Phase 4, Crown
 
 The [Crown](2026-12-15-crown-design.md#as-built) now has a fan-backed seat under the west fork and a slimmer rail above the cottage. [Matched views](../../oak-validation/README.md#a-seat-in-the-crown) include the climb, seat, roof and open lake. All 71 oak checks passed. Eight phone taps followed the route from H to the lake and back. The bench gained two draws. One hall to bridge jump took 293.6 ms. A second set of five peaked at 82.1 ms. Median combined build and first update took 97.6 ms in the first set and 98.0 ms in the repeat. The longer walk measured 104.1 ms. Next, review the cottage approach and shore, including the conspicuous concentric bands visible from the Crown.
+
+## As built · Phase 5, lake and shore
+
+The [water](2026-12-15-lake-design.md#as-built) now carries the live cloud layers, the cooler profiles of the four hills and the shadows at the foot of the reeds. The [bank, Crown, lake and arrival comparisons](../../space-validation/README.md#under-the-same-sky) show the change at two heights. The old radial pattern fell from 55.4% to 4.0% of mean square local contrast on the sampled water. Direct open-water draws rose from 0.99 to 1.32 ms with no extra calls. All 44 poses matched and all three fish rings remained visible. The full walk’s 53.2 ms oak build plus 63.3 ms update still exceed the proposed combined target. Cottage eaves and planting remain for another pass.

@@ -205,7 +205,8 @@ export class SpaceView {
     if (this.disposed) return false;
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.FogExp2('#d3d3bf', FOG_DENSITY);
     this.camera = new THREE.PerspectiveCamera(MAX_VERTICAL_FOV, 1, .1, 4000); this.camera.rotation.order = 'YXZ';
-    this.yard = buildScene(THREE, {space: this.space, dressing: this.dressing, art,
+    this.sky = new SkyDome(THREE, this.skyConfig);
+    this.yard = buildScene(THREE, {space: this.space, dressing: this.dressing, art, cloudUniforms: this.sky.cloudMaterial.uniforms,
       treehouse:this.treehouse && this.oakFailure !== 'exterior'});
     this.scene.add(this.yard.group);
     this.treehouse = !!this.yard.parts.treehouse;
@@ -217,7 +218,7 @@ export class SpaceView {
       this.buildInside(renderer);
     }
     this.life = createLife(THREE, {scene: this.scene, yard: this.yard, space: this.space, dressing: this.dressing, art, layout: lifeLayout(this.space, this.dressing)});
-    this.sky = new SkyDome(THREE, this.skyConfig); this.scene.add(this.sky.object3d);
+    this.scene.add(this.sky.object3d);
     if (this.state.place === 'treehouse') {
       await this.loadOak(renderer);
       if (this.disposed) return false;

@@ -211,3 +211,7 @@ Two routes cross the canopy. The straight crossing looks down into the Great For
 The Heartwood stair winds clockwise around a two-metre well. Its four pauses sit outside the shaft. Green Landing returns a little daylight to the first turn, the Knothole meets the grass, and the last turn passes the Keeper’s desk. The Ancient Hollow carving appears again on the shut door, 21.96 m below the Crown. The visitor controls pitch throughout.
 
 The [Heartwood visual pass](docs/superpowers/specs/2026-12-15-heartwood-design.md) follows the spiral with a continuous polished rail and turned posts. From the entrance the small arch masks the lower two flights. Their geometry loads on leaving the entrance. The door sits beneath a ring of dressed stones and shallow root relief, with the main lantern on the left and a smaller one on the way back.
+
+### Water seen from above and below
+
+The [lake](docs/superpowers/specs/2026-12-15-lake-design.md) ties the Great Fork, Crown and shore to the same sky. A visitor on the bank sees the dark bases of the reeds and a far shore broken by bright strokes. On the deck those strokes spread into broad patches of blue. The reflected ridges follow the geometry of the four hills. Cloud shapes follow the sky clock, with the same stillness under reduced motion. The fish can still break the water in all three places.

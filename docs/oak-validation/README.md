@@ -1,5 +1,21 @@
 # The Old Oak walk
 
+## December 15 storyboard comparisons
+
+Each pair uses the same viewpoint before and after that part of the walk changed. The last pair revisits the view from the Crown after the lake pass.
+
+| Along the walk | Before | After |
+| --- | --- | --- |
+| [Garden stair](#garden-stair) | [Landing](garden-hood-before.jpg) | [Leaded light and lantern](garden-hood.jpg) |
+| [Nest Hide](#nest-hide) | [Window](hide-room-before.jpg) | [Bowed sill and desk](hide-room.jpg) |
+| [Heartwood](#heartwood-and-root-landing) | [Root Landing](heart-door-before.jpg) | [Carving under the arch](heart-door.jpg) |
+| [High Bridge](#high-bridge-and-canopy-garden) | [Crossing](bridge-west-before.jpg) | [Rope rails under the boughs](bridge-west.jpg) |
+| [Canopy Garden](#high-bridge-and-canopy-garden) | [West bed](bridge-orchard-before.jpg) | [Ferns and hanging fruit](bridge-orchard.jpg) |
+| [Crown](#a-seat-in-the-crown) | [West bench](crown-seat-bench-before.jpg) | [Fan back and cushion](crown-seat-bench.jpg) |
+| [Lake from above](../space-validation/README.md#under-the-same-sky) | [Open water](../space-validation/review/lake-crown-before.jpg) | [Reflected hills](../space-validation/review/lake-crown.jpg) |
+
+## Running the walk
+
 Run `node scripts/check-oak-browser.mjs` with a throwaway database on port 4190. Use `OAK_VALIDATION_DIR` for temporary captures. The same checks follow the space suite. The driver aims the view and uses the forward key on desktop and screen picks at 390 × 844 with reduced motion. After placing the visitor at the approach it never assigns a position during the round trip. Each report includes the sequence of surfaces, reload checks and fallback cases.
 
 The timing sample draws the yard directly twelve times at a north-facing woods pose and synchronizes with WebGL. This measures submission and completion of the scene draw, excluding the painterly pass and page loop. The byte sample totals encoded resource bodies for oak-named modules and the wood surface, including modules also loaded without the preview. Build time excludes downloads. Hardware, browser scheduling and concurrent tests affect timings.

@@ -247,6 +247,61 @@ test('every swaying card carries its sway, and the cabin dabs stay put', () => {
   scene.dispose();
 });
 
+test('the reflected skyline samples the built crests and borrows the live cloud layers', () => {
+  const art = stubArt(), sky = new SkyDome(THREE, SCENES[0].sky), cloudUniforms = sky.cloudMaterial.uniforms;
+  const scene = buildScene(THREE, {space: S, dressing: D, art, cloudUniforms});
+  const u = scene.parts.lake.material.uniforms, slopes = u.ridgeSlopes.value;
+  for (const [key, uniform] of Object.entries(cloudUniforms)) assert.equal(u[key], uniform);
+  assert.equal(u.strokes.value, art.surfaces.water);
+  assert.equal(u.broad.value, art.surfaces.hills);
+  assert.equal(slopes.wrapS, THREE.RepeatWrapping);
+  const {width, data} = slopes.image, {position, ridge} = scene.parts.hills.getObjectByName('ridges').geometry.attributes;
+  const [cx, cy] = u.hillCentre.value.toArray();
+  const crests = [[], [], [], []], inverse = u.inverseRadius.value.toArray();
+  for (let i = 0; i < ridge.count; i++) {
+    if (Math.abs(ridge.getX(i)) > 1e-6) continue;
+    const r = Math.hypot(position.getX(i) - cx, -position.getZ(i) - cy);
+    const k = inverse.findIndex(f => Math.abs(f * r - 1) < .00001);
+    crests[k].push(position.getY(i) / r);
+  }
+  for (const [k, values] of crests.entries()) {
+    assert.ok(values.length > width);
+    for (let j = 0; j < width; j++) {
+      const t = (j + .5) / width * (values.length - 1), i = Math.floor(t);
+      const expected = values[i] + (values[i + 1] - values[i]) * (t - i);
+      assert.ok(Math.abs(data[4 * j + k] / 1020 - expected) < .0005);
+    }
+  }
+  const disposed = [];
+  for (const texture of [slopes, u.shallows.value, u.strokes.value, u.broad.value]) {
+    texture.addEventListener('dispose', () => disposed.push(texture));
+  }
+  scene.dispose();
+  assert.equal(disposed.length, 2);
+  assert.ok(disposed.includes(slopes) && disposed.includes(u.shallows.value));
+  sky.dispose();
+});
+
+test('reed shadows follow the scatter and the loose stones stay below the walking edge', () => {
+  const scene = buildScene(THREE, {space: S, dressing: D, art: stubArt()}), u = scene.parts.lake.material.uniforms;
+  assert.equal(u.atlas, undefined);
+  const {width, height, data} = u.shallows.value.image, [x0, y0, sx, sy] = u.shoreGrid.value.toArray();
+  const cell = (x, y) => 2 * (Math.floor(width * (x - x0) * sx) + width * Math.floor(height * (y - y0) * sy));
+  for (const {x, y} of scatter(S, D, 'reeds')) assert.ok(data[cell(x, y) + 1] > 160);
+  assert.ok(data[cell(8, -7)] > 240);
+  assert.equal(data[cell(8, -14)], 0);
+  const p = scene.parts.wall.getObjectByName('stones').geometry.attributes.position;
+  let count = 0;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = -p.getZ(i);
+    if (shoreDistance(S, x, y) >= 1) continue; // wall proper
+    assert.ok(terrainHeight(S, x, y) < S.waterEdge);
+    count++;
+  }
+  assert.ok(count > 1000);
+  scene.dispose();
+});
+
 test('a ripple can be set and cleared on the lake without touching another scene', () => {
   const a = buildScene(THREE, {space: S, dressing: D, art: stubArt()}), b = buildScene(THREE, {space: S, dressing: D, art: stubArt()});
   const u = scene => scene.parts.lake.material.uniforms;

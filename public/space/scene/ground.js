@@ -2,13 +2,14 @@ import {terrainHeight} from '../../../shared/space.js';
 import {groundBlend} from '../../../shared/lakeside-dressing.js';
 import {SPACE_ART} from '../../../shared/lakeside-space-art.js';
 import {cardBatch, cardMaterial, LAKE_LEVEL, toThree, V} from '../geometry.js';
-import {hash, lin, noise, smoothstep} from './noise.js';
+import {CLOUD_LAYERS} from '../sky-dome.js';
+import {hash, lin, noise, smoothstep, stream} from './noise.js';
 
 // The painted ground: terrain blending meadow, path earth and shore stones; the lake as horizontal strokes in the sky's colour;
 // the yard wall in dry stone with coping and moss along its top. World axes x east, y north, z up, metres; three is passed in.
 
 const GRID = {x0: -60, x1: 140, y0: -60, y1: 70}, REACH = 1500, SKIRT = 10;
-const WALL = {height: 1.1, half: .25, minGround: .3}, LAKE_ARCS = 19;
+const WALL = {height: 1.1, half: .25, minGround: .3};
 const jitter = (k, seed) => hash(k, 7, seed);
 
 // The slow tint laid over the meadow: warm and cool drifts tens of metres across, lighter and darker patches inside them.
@@ -105,8 +106,8 @@ function terrainMaterial(THREE, art) {
   return m;
 }
 
-// The lake: the stroke texture laid on arcs round the viewer (so its strokes always lie across the view) over a slower
-// world-fixed layer, carried by the sky's colours: the body of the water in the horizon's light, the sky in it at grazing angles.
+// Neighbouring fields of fixed brushwork meet on the lake. The viewing direction
+// changes their weights, never the position of individual strokes.
 // Clipped like the built-in materials by renderer.clippingPlanes (three's clipping chunks); with none set they compile away.
 const LAKE_VERTEX = `varying vec3 vWorld;
 #include <fog_pars_vertex>
@@ -119,6 +120,15 @@ void main() {
 }`;
 const LAKE_FRAGMENT = `uniform sampler2D strokes; uniform vec3 zenith, horizon, dayHorizon; uniform float metres, rippleSeed; uniform vec4 ripple; varying vec3 vWorld;
 #include <common>
+#ifdef LAKE_CLOUDS
+${CLOUD_LAYERS}
+#endif
+uniform sampler2D broad;
+uniform sampler2D ridgeSlopes;
+uniform sampler2D shallows;
+uniform vec4 shoreGrid;
+uniform vec2 hillCentre;
+uniform vec4 inverseRadius;
 #include <fog_pars_fragment>
 #include <clipping_planes_pars_fragment>
 // The rings a rising fish leaves, ported from lakeRipple in public/ripple-shader.js with the same numbers. p is the offset from
@@ -144,24 +154,83 @@ vec3 lakeRipple( vec2 p ) {
   vec2 direction = p / max( .08, radius );
   return vec3( direction * slope * .85, edge * .027 - slope * .012 ) * bounded;
 }
+// Blend two neighbouring bearings, 22.5 degrees apart. Both sample
+// fixed positions on the lake, even while the eye turns. Take gradients
+// before choosing the sector so a boundary never blurs the brushwork.
+// The water tile has a pale band at its wrap. Subtract the broad tone
+// (16 samples across the tile) and lose detail as it becomes subpixel.
+float detail(vec2 dx,vec2 dy) {
+  return 1.-smoothstep(.024,.085,max(length(dx),length(dy)));
+}
+vec3 brush(vec2 uv,float sector,vec2 dx,vec2 dy) {
+  // Give each bearing a fixed offset. Wrap before offsetting so both
+  // halves of the south-facing view use the same strokes at the join.
+  sector=mod(sector,16.);
+  float a=sector*PI/8.;
+  vec2 axis=vec2(cos(a),sin(a));
+  mat2 basis=mat2(axis,vec2(-axis.y,axis.x));
+  mat2 scale=mat2(3.26,0.,0.,1.04)*basis;
+  vec2 p=scale*uv+sector*vec2(.273,.617);
+  return (textureGrad(strokes,p,scale*dx,scale*dy).rgb-textureLod(strokes,p,6.).rgb)
+    *detail(scale*dx,scale*dy);
+}
 void main() {
   #include <clipping_planes_fragment>
-  vec3 rings = lakeRipple( ( vec2( vWorld.x, -vWorld.z ) - ripple.xy ) / max( ripple.z, .001 ) );
-  vec3 toEye = cameraPosition - vWorld; float dist = length( toEye ); vec3 view = toEye / dist;
-  float fresnel = .1 + .45 * pow( 1. - clamp( view.y, 0., 1. ), 5. );
-  vec2 p = vec2( vWorld.x - cameraPosition.x, cameraPosition.z - vWorld.z ); float r = max( length( p ), .5 ), r2 = r * r;
-  const float ARC = ${LAKE_ARCS}. / 6.2831853;
-  vec2 arcs = vec2( atan( p.y, p.x ) * ARC, log( r ) * 7. ) + rings.xy * 1.2;
-  // Gradients taken from p, which is smooth, so the angle's wrap does not show as a seam of blurred strokes.
-  vec2 px = dFdx( p ), py = dFdy( p );
-  vec2 gx = vec2( ( p.x * px.y - p.y * px.x ) / r2 * ARC, dot( p, px ) / r2 * 7. ), gy = vec2( ( p.x * py.y - p.y * py.x ) / r2 * ARC, dot( p, py ) / r2 * 7. );
-  vec3 mean = texture( strokes, vec2( .5 ), 16. ).rgb;
-  vec3 near = textureGrad( strokes, arcs, gx, gy ).rgb / mean;
-  // Broad, soft patches fixed to the water, so it does not slide as a whole with the viewer.
-  vec3 slow = texture( strokes, vec2( vWorld.x, -vWorld.z ) / ( metres * 2. ) + rings.xy * 1.2, 4. ).rgb / mean;
-  vec3 sky = mix( horizon, zenith, .4 + .6 * smoothstep( 0., .4, view.y ) );
-  vec3 body = mean * horizon / dayHorizon;
-  vec3 colour = mix( body, sky * 1.02, fresnel ) * mix( vec3( 1. ), near, .55 ) * mix( vec3( 1. ), slow, .3 );
+  vec2 world=vec2(vWorld.x,-vWorld.z);
+  vec3 rings=lakeRipple((world-ripple.xy)/max(ripple.z,.001));
+  vec3 ray=vWorld-cameraPosition;
+  vec3 reflected=normalize(vec3(ray.x,-ray.y,ray.z));
+  vec2 along=vec2(ray.x,-ray.z)/max(.001,length(ray.xz));
+  vec2 uv=world/metres+rings.xy*.24;
+  vec3 mean=textureLod(strokes,vec2(.5),10.).rgb;
+  // Stretch the distant hills' shorter dabs across the lake. Their
+  // breaks stay readable beyond the reach of the fine brush.
+  vec2 driftUV=mat2(.142,-.09,.06,.49)*uv;
+  vec3 slow=texture(broad,driftUV,2.).rgb/textureLod(broad,vec2(.5),9.).rgb;
+  float sector=atan(along.x,along.y)*8./PI;
+  uv+=.032*(slow.rg-1.)+.004*sin(uv.yx*vec2(29.,41.));
+  vec2 dx=dFdx(uv), dy=dFdy(uv);
+  vec3 paint=1.+mix(brush(uv,floor(sector),dx,dy),brush(uv,floor(sector)+1.,dx,dy),
+    smoothstep(.06,.94,fract(sector)))/mean;
+  float wave=dot(paint-1.,vec3(.3,.59,.11));
+  float swell=slow.g-1.;
+  float tilt=.086*wave+.089*swell;
+  vec3 sampleDir=normalize(reflected+vec3(.055*swell,tilt,.049*wave));
+  vec3 sky=mix(horizon,zenith,smoothstep(.0,.5,sampleDir.y));
+  #ifdef LAKE_CLOUDS
+  // Both sky and lake use the same cloud atlas, tint and clock. No
+  // layer is initialised until the optional atlas has actually loaded.
+  if(layer0.z>0. && sampleDir.y>.035) {
+    vec4 clouds=sampleClouds(sampleDir);
+    vec3 reflectedSky=clouds.rgb+(1.-clouds.a)*sRGBTransferOETF(vec4(sky,1.)).rgb;
+    sky=mix(sky,sRGBTransferEOTF(vec4(reflectedSky,1.)).rgb,.74);
+  }
+  #endif
+  // Trace a ray from the mirrored eye up to each ridge. One bearing
+  // through the middle range approximates parallax across all four.
+  vec2 eye=vec2(cameraPosition.x,-cameraPosition.z)-hillCentre;
+  vec2 bearing=along+eye/630.;
+  float azimuth=atan(bearing.x,bearing.y)/6.2831853;
+  vec4 slopes=.25*texture(ridgeSlopes,vec2(azimuth,.5));
+  vec4 crests=(slopes-ray.y*inverseRadius)/(1.-dot(eye,along)*inverseRadius);
+  float elevation=(reflected.y+tilt*.51)/max(.01,length(reflected.xz));
+  vec4 hills=smoothstep(vec4(elevation-.018),vec4(elevation+.018),crests);
+  float shade=max(max(hills.x,.73*hills.y),max(.47*hills.z,.29*hills.w));
+  vec3 bank=horizon*vec3(.227,.297,.386);
+  vec3 reflection=mix(sky,bank,shade);
+  vec3 body=mean*horizon/dayHorizon*vec3(.63,.75,.85);
+  float fresnel=.18+.61*pow(1.-clamp(reflected.y,0.,1.),3.);
+  vec3 colour=mix(body,reflection,fresnel)*mix(vec3(1.),paint,.67)*mix(vec3(1.),slow,.41);
+  // A broken cast of colour under the reed beds. Reach a little
+  // farther along the reflected ray at a grazing angle.
+  vec2 root=(world-shoreGrid.xy)*shoreGrid.zw;
+  vec2 edge=texture(shallows,root).rg;
+  float reach=min(4.,.52/max(.01,reflected.y));
+  vec2 drift=along*reach*clamp(.66+wave*1.3,.08,1.)+vec2(swell,wave)*.48;
+  float reeds=texture(shallows,root+drift*shoreGrid.zw).g;
+  float shallow=smoothstep(.1,.96,edge.r+.17*wave+.21*swell);
+  colour=mix(colour,body*vec3(.51,.52,.36),shallow*.64);
+  colour*=1.-vec3(.74,.73,.82)*max(edge.g,.72*reeds);
   colour += colour * rings.z * 30.;
   gl_FragColor = vec4( colour, 1. );
   #include <tonemapping_fragment>
@@ -170,7 +239,48 @@ void main() {
 }`;
 const DAY_HORIZON = [211, 211, 191].map(v => v / 255);
 
-function lake(THREE, art) {
+// The yard's shoreline runs from west to east.
+function bankAt(space, x) {
+  const k = space.shoreline.findIndex(p => p[0] > x);
+  if (k < 1) return null;
+  const [a, b] = space.shoreline[k - 1], [c, d] = space.shoreline[k];
+  return b + (d - b) * (x - a) / (c - a);
+}
+
+// One sample per 30 cm around the yard. Red measures proximity to
+// the bank, green the cast of the reed beds and half-submerged stones.
+function shoreGrid(THREE, space, reeds, stones) {
+  const width = 256, height = 96, step = .3;
+  const x0 = Math.min(...space.wall.map(p => p[0])) - 11;
+  const y0 = Math.min(...space.wall.map(p => p[1])) - 2;
+  const data = new Uint8Array(width * height * 2);
+  for (let i = 0; i < width; i++) {
+    const bank = bankAt(space, x0 + (i + .5) * step);
+    if (bank === null) continue;
+    const fade = smoothstep(0, 10, Math.min(i, width - 1 - i));
+    for (let j = 0; j < height; j++) {
+      const distance = bank - y0 - (j + .5) * step;
+      data[2 * (i + width * j)] = 255 * (1 - smoothstep(0, 3.6, distance)) * fade;
+    }
+  }
+  const cast = (x, y, radius, strength) => {
+    const u = (x - x0) / step - .5, v = (y - y0) / step - .5, r = radius / step;
+    for (let i = Math.max(0, Math.ceil(u - r)); i <= u + r && i < width; i++) {
+      for (let j = Math.max(0, Math.ceil(v - r)); j <= v + r && j < height; j++) {
+        const k = 2 * (i + width * j) + 1;
+        data[k] = Math.max(data[k], strength * (1 - smoothstep(.05, r, Math.hypot(i - u, j - v))));
+      }
+    }
+  };
+  for (const {x, y, scale} of reeds) cast(x, y, .84 * scale, 255);
+  for (const {x, y, radius} of stones) cast(x, y, .23 + radius * 1.72, 205);
+  const texture = new THREE.DataTexture(data, width, height, THREE.RGFormat);
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return {texture, transform: new THREE.Vector4(x0, y0, 1 / (width * step), 1 / (height * step))};
+}
+
+function lake(THREE, art, profile, cloudUniforms, shore) {
   const z = LAKE_LEVEL, corners = [[-REACH, -REACH], [REACH, -REACH], [REACH, REACH], [-REACH, REACH]].flatMap(([x, y]) => toThree([x, y, z]));
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3));
@@ -182,6 +292,17 @@ function lake(THREE, art) {
       dayHorizon: {value: linear(DAY_HORIZON)}, metres: {value: SPACE_ART.surfaces.water.metres}, strokes: {value: null},
       ripple: {value: new THREE.Vector4(0, 0, 1, 0)}, rippleSeed: {value: 0}}])});
   material.uniforms.strokes.value = art.surfaces.water; // merge clones uniform values; the texture must stay the shared one
+  material.uniforms.broad = {value: art.surfaces.hills};
+  material.uniforms.ridgeSlopes = {value: profile.texture};
+  material.uniforms.shallows = {value: shore.texture};
+  material.uniforms.shoreGrid = {value: shore.transform};
+  material.addEventListener('dispose', () => shore.texture.dispose());
+  material.uniforms.hillCentre = {value: profile.centre};
+  material.uniforms.inverseRadius = {value: profile.inverseRadius};
+  if (cloudUniforms) {
+    Object.assign(material.uniforms, cloudUniforms);
+    material.defines.LAKE_CLOUDS = 1;
+  }
   const mesh = new THREE.Mesh(g, material); mesh.name = 'lake';
   const colour = new THREE.Color();
   mesh.userData.setSky = ({zenith, horizon}) => {
@@ -194,6 +315,43 @@ function lake(THREE, art) {
     else material.uniforms.ripple.value.w = 0;
   };
   return mesh;
+}
+
+// Pockets of washed stone at the toes of the reeds, sharing the wall's
+// drystone draw. Keep even the landward lip short of the walking edge.
+function shoreStones(space, position, uv, color, index, tile) {
+  const random = stream(136, 4), n = 7, stonesAtBank = [];
+  for (const centre of [-12, -9, -3, .5, 4, 7.7, 9.2, 14, 15, 18, 22, 27, 29, 34, 37]) {
+    const count = 3 + Math.floor(random() * 6);
+    for (let i = 0; i < count; i++) {
+      const x = centre + (random() - .5) * 1.9, bank = bankAt(space, x);
+      if (bank === null) continue;
+      const radius = .06 + .26 * random() ** 2, wide = radius * (.56 + .38 * random());
+      const y = bank - radius * .77 - .55 * random() ** 2, high = radius * (.24 + .32 * random());
+      stonesAtBank.push({x, y, radius});
+      const angle = .3 + (random() - .5) * 1.35, c = Math.cos(angle), s = Math.sin(angle);
+      const shade = .62 + random() * .89, warmth = .82 + random() * .33;
+      const first = position.length / 3;
+      const vertex = (dx, dy, z, light) => {
+        position.push(...toThree([x + dx*c - dy*s, y + dx*s + dy*c, z]));
+        uv.push((x + dx) / tile, (y + dy + z * .5) / tile);
+        color.push(light * shade, light * shade * .98, light * shade * warmth);
+      };
+      const foot = terrainHeight(space, x, y) - radius * .3;
+      for (let j = 0; j < n; j++) {
+        const a = (j + .45 * random()) * Math.PI * 2 / n, r = .72 + .28 * random();
+        const dx = radius * r * Math.cos(a), dy = wide * r * Math.sin(a);
+        vertex(dx, dy, foot, .16);
+        vertex(dx, dy, .006, .39);
+        vertex(dx * .63, dy * .63, high * (.58 + .4 * random()), 1);
+        const l = first + j * 3, m = first + (j + 1) % n * 3;
+        for (let k = 0; k < 2; k++) index.push(l + k, m + k, l + k + 1, l + k + 1, m + k, m + k + 1);
+        index.push(l + 2, m + 2, first + n * 3);
+      }
+      vertex(.09 * radius, 0, high, 1.06);
+    }
+  }
+  return stonesAtBank;
 }
 
 // The yard wall in pieces about 1 m long that follow the ground, skipped where it falls below the water's edge; each piece is
@@ -249,6 +407,7 @@ function wall(THREE, space, art) {
     }
     run += len;
   });
+  const stonesAtBank = shoreStones(space, position, uv, color, index, tile);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3)); g.setIndex(index); g.computeVertexNormals();
@@ -256,14 +415,15 @@ function wall(THREE, space, art) {
   const stones = new THREE.Mesh(g, new THREE.MeshLambertMaterial({map: art.surfaces.drystone, vertexColors: true})); stones.name = 'stones';
   const coping = new THREE.Mesh(cards.geometry(THREE), cardMaterial(THREE, art.cards, SPACE_ART)); coping.name = 'coping';
   group.add(stones, coping);
-  return group;
+  return {group, stonesAtBank};
 }
 
 // {terrain, lake, wall, setSky, setWet, setRipple}. `art` is the loaded bundle (see art-loader.js).
-export function buildGround(THREE, {space, dressing, art}) {
+export function buildGround(THREE, {space, dressing, art, profile, cloudUniforms, reeds}) {
   const terrain = new THREE.Mesh(terrainGeometry(THREE, space, dressing), terrainMaterial(THREE, art)); terrain.name = 'terrain';
-  const water = lake(THREE, art);
+  const masonry = wall(THREE, space, art);
+  const water = lake(THREE, art, profile, cloudUniforms, shoreGrid(THREE, space, reeds, masonry.stonesAtBank));
   const wet = terrain.material.userData.wet.value;
-  return {terrain, lake: water, wall: wall(THREE, space, art), setSky: water.userData.setSky, setRipple: water.userData.setRipple,
+  return {terrain, lake: water, wall: masonry.group, setSky: water.userData.setSky, setRipple: water.userData.setRipple,
     setWet({path = 0, stone = 0}) { wet.set(path, stone); }};
 }

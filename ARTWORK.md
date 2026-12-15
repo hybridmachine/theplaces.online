@@ -245,3 +245,7 @@ The Crown and open decks frame the existing sky, lake and cottage. The [Crown se
 The Heartwood uses curved timber, a polished inner rail and stone on the last turn. The slit at the Knothole and Green Landing’s opening use the yard itself. The Ancient Hollow and root door share one procedural carving. The ledger, ring and ironwork are modeled in the room.
 
 The [stair and root arch](docs/superpowers/specs/2026-12-15-heartwood-design.md) use the existing wood, bark and stone maps. The shaft grain bends with height, the rail carries the cabin material’s sheen and each stone has a shaped rim. Curves in shallow relief carry the roots over the door. Dark strokes sunk into the planks and narrow highlights suggest the carved branches. The lanterns use the existing interior light field. Slides 8 and 9 supplied the reference compositions.
+
+### Lake and shore
+
+The [water study](docs/space-validation/README.md#under-the-same-sky) uses the original water tile for short strokes, the hills tile for broader strokes and the wall’s drystone for the 84 loose stones. The stone groups use stream 136, lane 4. Reflected clouds sample the sky’s existing atlas. At yard construction the four ridge profiles supply 512 RGBA samples and the bank, stones and reed beds supply 256 × 96 RG samples. Together they occupy 51,200 bytes of uncompressed data before driver overhead. The thirteen yard assets still total 1,821,202 bytes. There are no new source plates or exports.

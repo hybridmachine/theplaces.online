@@ -68,6 +68,8 @@ Each optional layer validates its own assets and, on any failure (missing bundle
 
 Coordinates: blueprints use an interior/plan frame `[a, d, z]` (a across, d depth, z up); three.js is y-up, and code converts as `[a, z, -d]` (`geometry.js`'s `toThree`). Walking is rule-based, not physics: `shared/walker.js` steps a pose against the blueprint's rooms, openings and obstacles.
 
+The lake in `scene/ground.js` reads a one-row profile from `scene/hills.js` and a local grid of the shoreline, reed roots and stones. The ridge and lake materials own those textures respectively. The live cloud uniforms and GLSL sampler come from `sky-dome.js`. Keep the same clock and atlas for the sky and water. A scene without cloud uniforms or a missing atlas still shows the gradient and hills. To check the bank, the three tiers, live windows and the Crown, run `node scripts/check-lake-browser.mjs` with a temporary `SPACE_VALIDATION_DIR` and the usual temporary database server. The [lake review](docs/space-validation/README.md#under-the-same-sky) explains its contrast measurement.
+
 The cabin interior is built lazily by `interior/index.js` (`buildInterior`) when the visitor nears the door:
 
 - **Blueprint and rules.** `shared/lakeside-interior.js` is one frozen blueprint (rooms, openings, windows, fittings, furniture, named `spots`). `shared/interior.js` validates it with numbered rules (reachability, clear ways through at walker width, window and lamp clearances); the specs and tests cite the rule numbers. Moving a piece of furniture can fail a rule far from where it stands.

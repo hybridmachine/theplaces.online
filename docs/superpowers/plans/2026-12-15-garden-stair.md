@@ -10,3 +10,7 @@
 6. Compare the root tint against the ground and the cottage approach. Check the new stub from underneath and verify that the grass and terrain shade together.
 
 All six steps are complete. See [As built](../specs/2026-12-15-garden-stair-design.md#as-built) for results and limits.
+
+## Shelter sightline
+
+Replay the full walk’s check 27 on the starting point, current scene and yard without the house. Compare the same fixture at 5.5 m from 315° and 290°. If the landing alone masks the first view, sample both sides of the obstruction and retain the old test with the landing hidden. Verify the revised check separately after the full suite.

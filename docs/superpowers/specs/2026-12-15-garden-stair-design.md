@@ -23,3 +23,11 @@ The stair now climbs past fluted roots to a timber hood over the little door. Cu
 All 30 matched views kept their draw counts. At the garden pose the full tier kept 46 calls and added 16,390 triangles in the visual review. Over five paired loads the median direct draw rose from 2.019 to 2.087 ms. Median combined build and first update reached 107.4 ms against a proposed target under 100 ms. The full walk measured 49.7 ms to build and 54.6 ms to update.
 
 The short review passed 4/4 on each version and the complete oak walk passed 71/71. Shell syntax checks, `npm run check` and 1,014/1,014 Node tests passed. ShellCheck was unavailable. This pass used headless Chrome with phone emulation. Physical phones, other browsers and the complete space and cabin benchmarks remain unverified.
+
+## Checking the shelter from the grass
+
+The December 15 space walk found that the old 315° view of the sheltered bird looks through the solid landing. Replaying 2963a01 gave the same result. The bird still appears there with the oak house switched off. Keep that check and the hidden view from the arrival. Also look from a standable position just west of the landing, at the same radius, with the entire staircase visible. Do not move the bird, reduce the pixel threshold, cut a hole in the landing or change the visitor’s position in the game.
+
+### As built
+
+The [shelter study](../../space-validation/README.md#shelter-beside-the-stair) confirmed the blocked angle on both 2963a01 and the revised stair. With the house hidden, the old bearing changed 263 pixels. With the house present, the added 290° bearing changed 316. The arrival remained fully occluded. All 29 checks in the rerun passed. Only the browser test changed in response to this finding.
