@@ -191,3 +191,29 @@ The [full Chrome walk](hide-walk.json) passed 71/71 checks. The woods pose kept 
 | Nest Hide | 47.3 / 50.1 | 58.7 / 63.4 | 105.4 / 113.5 | 190.0 / 200.7 | 57.5 / 60.9 |
 
 After one warm draw and a WebGL finish, each page timed 24 direct room draws followed by another finish. These exclude the live yard, page loop and compositing. The doorway changed from five calls and 3,876 triangles to six and 13,676. Median time per draw changed from 0.017 to 0.021 ms. The sill kept five calls and 0.021 ms. Physical phones, other browsers and the full space benchmark remain unverified in this pass.
+
+### Garden stair
+
+[Slide 3 design](../superpowers/specs/2026-12-15-garden-stair-design.md) · [Dusk](garden-stair-dusk.jpg) · [Night](garden-lamp.jpg) · [From below](garden-under.jpg) · [Phone](garden-stair-phone.jpg)
+
+| Garden walk | Before | After |
+| --- | --- | --- |
+| Below the fork | ![Original garden stair](garden-stair-before.jpg) | ![Curved knees and amber doorway](garden-stair.jpg) |
+| On the first turn | ![Dark bark on the treads](garden-ascent-before.jpg) | ![Worn tread edges and turned rail](garden-ascent.jpg) |
+| Two steps below the landing | ![Original gable](garden-hood-before.jpg) | ![Leaded glass and caged lantern](garden-hood.jpg) |
+| Beside the trunk | ![Original trunk](garden-roots-before.jpg) | ![Moss in the hollows and shade on the grass](garden-roots.jpg) |
+
+Use `node scripts/check-oak-browser.mjs --garden` with the temporary server and output settings. [Before](garden-stair-before.json) and [after](garden-stair-review.json) each passed 4/4 checks. Each review covers ten poses on full and plain at 1000 × 600 and on light at 390 × 844 with touch and reduced motion. The recorded positions, viewing angles and draw counts match in all thirty pairs. The full garden view from [−0.5, 12.8] at yaw 2.52 and pitch 0.27 kept 46 calls and rose from 336,366 to 352,756 triangles. The short review times use twelve direct yard draws and a WebGL finish. They exclude the painterly pass.
+
+The clearance tests shoot 60 downward rays onto the treads, 71 up from the grass under the saddle and 625 from the landing. The exterior still keeps clear of the authored limbs, bird routes and folded door. The original stair bends farther out than the one in the painting. The root flares stay inside the collision circle, and the living branch stub stays on the tree with the house disabled. The glass and reflected light are painted effects. They have no occupancy cycle.
+
+The [full Chrome walk](garden-stair-walk.json) passed 71/71. The woods pose kept 15 calls with the house on and off. The oak resource sample reached 512,760 encoded bytes, up 5,552 from the Nest Hide walk. No new art files load. The build took 49.7 ms and the first room update 54.6 ms. The build passed its gate. Together they took 104.3 ms.
+
+[Paired timings](garden-stair-timings.json) used five fresh full-tier pages per version at 1000 × 600. Adjacent pairs alternated order. Chrome used the previous treehouse, trees, ground and cover modules from 3fcd229 for the baseline. Each sample warms one yard draw, reads back a pixel, then times 16 direct draws and another readback. This excludes the painterly pass. The last column times the first rise after loading the oak, through the next step and a WebGL finish. Times are median / worst in ms.
+
+| Version | Garden | Hood | Arrival | Woods | Build | First update | Combined | First rise |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 3fcd229 | 2.019 / 2.063 | 1.538 / 1.581 | 2.081 / 2.125 | 1.575 / 1.662 | 54.7 / 55.3 | 52.3 / 60.2 | 107.6 / 113.8 | 168.1 / 191.4 |
+| Garden stair | 2.087 / 2.200 | 1.612 / 1.613 | 2.119 / 2.138 | 1.556 / 1.563 | 54.7 / 56.4 | 52.8 / 53.7 | 107.4 / 109.2 | 166.7 / 174.5 |
+
+Neither version came in under the proposed 100 ms combined target. All paired pages kept 46, 23, 43 and 15 calls respectively. The woods still submit 312 more triangles for the tree itself. Triangle counts in the live yard vary between the visual review and this timing run.

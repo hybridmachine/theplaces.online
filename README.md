@@ -200,7 +200,7 @@ The shader locally displaces existing lake paint with subdued broken arcs, using
 
 ## Walking the yard, cabin and Old Oak
 
-**[The Old Oak](http://127.0.0.1:4173/)** opens a curved stair on the garden side of the oak. Walk forward at the little door, climb three shallow steps and circle the trunk in the Great Fork. On touchscreens tap a tread, floor or door and drag to look. Return by the same stair or use Return to arrival. [Storyboard](docs/storyboards/old-oak-treehouse.pptx) · [Plan](docs/superpowers/plans/2026-12-13-old-oak-treehouse.md) · [Walk checks](docs/oak-validation/README.md)
+**[The Old Oak](http://127.0.0.1:4173/)** opens a curved stair on the garden side of the oak. Follow the worn rail up to the lantern and the round, leaded window. Walk forward at the little door, climb three shallow steps and circle the trunk in the Great Fork. On touchscreens tap a tread, floor or door and drag to look. Return by the same stair or use Return to arrival. [Storyboard](docs/storyboards/old-oak-treehouse.pptx) · [Plan](docs/superpowers/plans/2026-12-13-old-oak-treehouse.md) · [Walk checks](docs/oak-validation/README.md)
 
 Inside the [Great Fork](docs/superpowers/specs/2026-12-14-storyboard-richness-design.md), look up from the ferns at the roots to the [leafy boughs above the lanterns](docs/oak-validation/light-boughs.jpg). Stand beside the tea table and watch the golden patches on the boards move with the breeze. Clouds soften the light and the patches fade at night. Reduced motion holds the leaves and dapple still. Look back from the gallery to see the same table through the rails. [Compare the storyboard and the walk](docs/oak-validation/light-comparison.jpg).
 

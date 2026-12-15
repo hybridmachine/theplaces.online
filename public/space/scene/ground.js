@@ -13,10 +13,17 @@ const jitter = (k, seed) => hash(k, 7, seed);
 
 // The slow tint laid over the meadow: warm and cool drifts tens of metres across, lighter and darker patches inside them.
 const WARM = [1.1, 1.04, .8], COOL = [.84, .96, 1];
-export function groundTint(x, y) {
+export function groundTint(x, y, oak) {
   const n = .5 * noise(x / 46, y / 46, 11) + .32 * noise(x / 17, y / 17, 12) + .18 * noise(x / 6.5, y / 6.5, 13), t = smoothstep(.28, .72, n);
   const k = .84 + .3 * noise(x / 23 + 50, y / 23, 14);
-  return COOL.map((c, i) => (c + (WARM[i] - c) * t) * k);
+  // The same contact shade belongs on grass blades and the ground
+  // between them. Keep the broken outer edge local to the oak.
+  let shade = 1;
+  if (oak) {
+    const r2 = (x - oak.position[0]) ** 2 + (y - oak.position[1]) ** 2;
+    if (r2 < 9) shade = .26 + .74 * smoothstep(.48, 2.4 + .6 * noise(x, y, 16), Math.sqrt(r2));
+  }
+  return COOL.map((c, i) => (c + (WARM[i] - c) * t) * k * shade);
 }
 
 // A 1 m grid over the yard inside a 10 m skirt out to the hill ring, one watertight mesh with shared border vertices.
@@ -27,7 +34,7 @@ function terrainGeometry(THREE, space, dressing) {
   const {x0, x1, y0, y1} = GRID, nx = x1 - x0 + 1, ny = y1 - y0 + 1, E = REACH, S = SKIRT;
   const position = [], uv = [], paint = [], color = [], index = [], coarse = new Map();
   const vertex = (x, y, fine) => {
-    position.push(...toThree([x, y, terrainHeight(space, x, y)])); uv.push(x, y); color.push(...groundTint(x, y));
+    position.push(...toThree([x, y, terrainHeight(space, x, y)])); uv.push(x, y); color.push(...groundTint(x, y, space.oak));
     // Outside the grid the skirt is all meadow.
     const b = fine ? groundBlend(space, dressing, x, y) : {earth: 0, shore: 0};
     paint.push(b.earth, b.earth < 1 ? b.shore / (1 - b.earth) : 0, noise(x / 9, y / 9, 15));

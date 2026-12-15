@@ -518,7 +518,41 @@ async function reviewHide(page,dir,check,suffix='') {
     d.meshes>0&&(d.file.startsWith('hide-desk')||d.live.includes('oak-nest'))),shots);
 }
 
-export async function checkOak(browser, base, dir, check, {forkOnly=false,hideOnly=false}={}) {
+async function reviewGardenStair(page,dir,check,suffix) {
+  const garden=yard([-.5,12.8],2.52,.27);
+  const hood=yard(oakPoint(18),2.78,.41,'stair');
+  const shots=[];
+  for(const [name,pose,study='day'] of [
+    ['garden-stair',garden], ['garden-dusk',garden,'dusk'],
+    ['garden-hood',hood], ['garden-lamp',hood,'night'],
+    ['garden-ascent',yard(oakPoint(5),-1.29,.12,'stair')],
+    ['garden-descent',poses.landing], ['garden-foot',poses.approach],
+    ['garden-under',yard([1.3,9.7],2.54,.43)],
+    ['garden-roots',yard([1.6,5.7],1.97,-.32)],
+    ['garden-path',poses.arrival,'dusk']
+  ]) {
+    await page.locator('[data-light="'+study+'"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true') b.click();});
+    await stand(page,pose);
+    const detail=await page.evaluate(async()=>{
+      const s=window.__space, r=s.renderer, gl=r.getContext();
+      const {oakValid}=await import('/shared/treehouse.js');
+      const draw=()=>r.render(s.scene,s.camera);
+      draw();gl.finish();
+      const start=performance.now();
+      for(let i=0;i<12;i++) draw();
+      gl.finish();
+      return {pose:s.state,tier:s.tier,valid:oakValid(s.space,s.state),enabled:s.treehouse,
+        ms:(performance.now()-start)/12,calls:r.info.render.calls,triangles:r.info.render.triangles};
+    });
+    const file=name+suffix;
+    shots.push({file,study,viewport:page.viewportSize(),...detail});
+    await frame(page);
+    await page.screenshot({path:dir+'/'+file+'.jpg',quality:94});
+  }
+  check('Garden stair on '+shots[0].tier,shots.every(d=>d.enabled&&d.valid&&d.pose.place==='yard'),shots);
+}
+
+export async function checkOak(browser, base, dir, check, {forkOnly=false,hideOnly=false,gardenOnly=false}={}) {
   await mkdir(dir,{recursive:true});
   const errors=[];
   async function open(query, phone=false) {
@@ -531,6 +565,15 @@ export async function checkOak(browser, base, dir, check, {forkOnly=false,hideOn
     await page.waitForFunction(()=>window.__space?.shown && window.__space.lastStep!==null);
     await page.locator('.chrome, .welcome, #toast, dialog').evaluateAll(nodes=>nodes.forEach(n=>n.style.visibility='hidden'));
     return page;
+  }
+  if(gardenOnly) {
+    for(const [tier,suffix] of [['full',''],['light','-phone'],['plain','-plain']]) {
+      const page=await open('tier='+tier,suffix==='-phone');
+      await reviewGardenStair(page,dir,check,suffix);
+      await page.close();
+    }
+    check('No garden stair page errors',errors.length===0,errors);
+    return;
   }
   if(hideOnly) {
     for(const [query,suffix] of [['tier=full',''],['tier=light','-phone'],['tier=plain&bare=1','-bare']]) {
@@ -678,6 +721,6 @@ if(import.meta.main){
   try{
     await checkOak(browser,process.env.SKY_PREVIEW_URL||'http://127.0.0.1:4190',dir,(name,pass,detail)=>{
       console.log(pass?'PASS':'FAIL',name,detail);results.push({name,pass,detail});if(!pass)process.exitCode=1;
-    },{forkOnly:process.argv.includes('--fork'),hideOnly:process.argv.includes('--hide')});
+    },{forkOnly:process.argv.includes('--fork'),hideOnly:process.argv.includes('--hide'),gardenOnly:process.argv.includes('--garden')});
   }finally{await browser.close();await writeFile(dir+'/browser-results.json',JSON.stringify({results},null,2)+'\n');}
 }

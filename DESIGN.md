@@ -192,6 +192,8 @@ A small shell in the existing oak conceals a second local coordinate frame. The 
 
 The lower circuits meet at the Entrance Hall and Great Fork. The Workshop approach runs south of stair A. A visitor can follow a loop in either direction or step into the Water Porch, Reading Nook or Old Gallery. The Nest Hide window maps local steps to the actual south branch.
 
+The [garden stair](docs/superpowers/specs/2026-12-15-garden-stair-design.md) rests on forked supports beneath the landing. The light above the door and a lantern on the right illuminate the wood along the last few steps. The original twenty tread sectors still determine the walk and tap targets.
+
 The [Great Fork visual pass](docs/superpowers/specs/2026-12-14-storyboard-richness-design.md) adds a shaped outer trunk, gallery braces and a furnished table within the existing walking plan. Local daylight and lantern weights share the cabin lighting shader. Clouds reduce the mottled light under the boughs. A flat fallback preserves the geometry and drops shader-only patterns.
 
 The [leaf canopy](docs/superpowers/specs/2026-12-14-great-fork-foliage-design.md) follows the high branches and spills over the edges of the gallery and arched windows. The open centre of the lake bay keeps the water visible from the entrance.

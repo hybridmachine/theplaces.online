@@ -57,6 +57,22 @@ test('grass stays usable beneath high treads but cannot connect directly to them
     assert.equal(state.surface, 'stair');
   }
 });
+
+test('the rails and nosings leave all twenty treads pickable from both edges and the centre', () => {
+  const art=stubArt(), house=buildTreehouse(THREE,{art});
+  const {object}=house, treads=object.getObjectByName('oak-stair');
+  assert.equal(treads.geometry.index.count,20*4*3);
+  assert.notEqual(treads.material.map,object.getObjectByName('oak-rails').material.map);
+  for(let i=0;i<20;i++) for(const offset of [-.44,0,.44]) {
+    const [x,y]=oakPoint(i+.5,offset);
+    const ray=new THREE.Raycaster(new THREE.Vector3(x,OAK_BASE+(i+1)*.18+1.6,-y),new THREE.Vector3(0,-1,0));
+    const hit=ray.intersectObject(object)[0];
+    assert.equal(hit.object,treads,'step '+i);
+    assert.deepEqual(oakPick(hit),{point:oakPoint(i+.5),surface:'stair'});
+  }
+  house.dispose();
+  art.dispose();
+});
 test('a tap follows every tread in either direction, including reversal and a fast, backwards descent', () => {
   const door = {point: oakLanding(.34), surface: 'landing'};
   const travel = (initial, to, backwards) => {
@@ -160,6 +176,15 @@ test('the built shoots clear all five Nest Hide views and both flight approaches
 test('the optional exterior restores the original ground, removes taps and disposes its own resources once', () => {
   const scene = buildScene(THREE, {space: S, dressing: D, art: stubArt(), treehouse: true});
   const {treehouse, terrain, oak} = scene.parts;
+  // Walk the grass from below the landing towards the short limb which
+  // supports the saddle. The stair and tree are separate render batches.
+  for(let i=-11;i<=12;i++) for(const offset of [-.45,0,.45]) {
+    const p=oakLanding(i/10,offset);
+    if(!oakValid(S,yard(p))) continue;
+    const from=new THREE.Vector3(p[0],terrainHeight(S,...p)+.02,-p[1]);
+    const ray=new THREE.Raycaster(from,new THREE.Vector3(0,1,0),0,2.18);
+    assert.equal(ray.intersectObjects([oak.getObjectByName('limbs'),treehouse]).length,0,p.join(','));
+  }
   const eye = ([x, y], h) => new THREE.Vector3(x, OAK_BASE + h, -y);
   const first = (from, to) => new THREE.Raycaster(from, to.sub(from).normalize()).intersectObjects([oak, treehouse])[0].object.name;
   const leaves = oak.getObjectByName('leaves').geometry.index.array;

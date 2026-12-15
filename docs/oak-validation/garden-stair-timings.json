@@ -1,0 +1,272 @@
+[
+  {
+    "version": "base",
+    "approach": {
+      "ms": 2.0625,
+      "calls": 46,
+      "triangles": 337518
+    },
+    "hood": {
+      "ms": 1.5812499970197678,
+      "calls": 23,
+      "triangles": 327166
+    },
+    "arrival": {
+      "ms": 2.125,
+      "calls": 43,
+      "triangles": 335194
+    },
+    "woods": {
+      "ms": 1.6624999940395355,
+      "calls": 15,
+      "triangles": 320960
+    },
+    "update": 60.200000047683716,
+    "entry": 191.39999997615814,
+    "build": 48.799999952316284,
+    "combined": 109
+  },
+  {
+    "version": "new",
+    "approach": {
+      "ms": 1.9249999970197678,
+      "calls": 46,
+      "triangles": 353044
+    },
+    "hood": {
+      "ms": 1.4874999970197678,
+      "calls": 23,
+      "triangles": 342692
+    },
+    "arrival": {
+      "ms": 1.9562499970197678,
+      "calls": 43,
+      "triangles": 350720
+    },
+    "woods": {
+      "ms": 1.4500000029802322,
+      "calls": 15,
+      "triangles": 321272
+    },
+    "update": 53.699999928474426,
+    "entry": 174.5,
+    "build": 46.300000071525574,
+    "combined": 100
+  },
+  {
+    "version": "new",
+    "approach": {
+      "ms": 2.2000000029802322,
+      "calls": 46,
+      "triangles": 353044
+    },
+    "hood": {
+      "ms": 1.6125000044703484,
+      "calls": 23,
+      "triangles": 342692
+    },
+    "arrival": {
+      "ms": 2.1375000029802322,
+      "calls": 43,
+      "triangles": 350720
+    },
+    "woods": {
+      "ms": 1.5562499985098839,
+      "calls": 15,
+      "triangles": 321272
+    },
+    "update": 52.800000071525574,
+    "entry": 166.39999997615814,
+    "build": 56.39999997615814,
+    "combined": 109.20000004768372
+  },
+  {
+    "version": "base",
+    "approach": {
+      "ms": 2.03125,
+      "calls": 46,
+      "triangles": 337518
+    },
+    "hood": {
+      "ms": 1.5249999985098839,
+      "calls": 23,
+      "triangles": 327166
+    },
+    "arrival": {
+      "ms": 2.0812499970197678,
+      "calls": 43,
+      "triangles": 335194
+    },
+    "woods": {
+      "ms": 1.5750000029802322,
+      "calls": 15,
+      "triangles": 320960
+    },
+    "update": 51.59999990463257,
+    "entry": 164.60000002384186,
+    "build": 55.09999990463257,
+    "combined": 106.69999980926514
+  },
+  {
+    "version": "base",
+    "approach": {
+      "ms": 1.9874999970197678,
+      "calls": 46,
+      "triangles": 337518
+    },
+    "hood": {
+      "ms": 1.5437500029802322,
+      "calls": 23,
+      "triangles": 327166
+    },
+    "arrival": {
+      "ms": 2.0812499970197678,
+      "calls": 43,
+      "triangles": 335194
+    },
+    "woods": {
+      "ms": 1.5562499985098839,
+      "calls": 15,
+      "triangles": 320960
+    },
+    "update": 52.299999952316284,
+    "entry": 167,
+    "build": 55.300000071525574,
+    "combined": 107.60000002384186
+  },
+  {
+    "version": "new",
+    "approach": {
+      "ms": 2.087499998509884,
+      "calls": 46,
+      "triangles": 353044
+    },
+    "hood": {
+      "ms": 1.6124999970197678,
+      "calls": 23,
+      "triangles": 342692
+    },
+    "arrival": {
+      "ms": 2.100000001490116,
+      "calls": 43,
+      "triangles": 350720
+    },
+    "woods": {
+      "ms": 1.5562499985098839,
+      "calls": 15,
+      "triangles": 321272
+    },
+    "update": 52.799999952316284,
+    "entry": 166.70000004768372,
+    "build": 54.59999990463257,
+    "combined": 107.39999985694885
+  },
+  {
+    "version": "new",
+    "approach": {
+      "ms": 2.1062499955296516,
+      "calls": 46,
+      "triangles": 353044
+    },
+    "hood": {
+      "ms": 1.6124999970197678,
+      "calls": 23,
+      "triangles": 342692
+    },
+    "arrival": {
+      "ms": 2.125,
+      "calls": 43,
+      "triangles": 350720
+    },
+    "woods": {
+      "ms": 1.5625,
+      "calls": 15,
+      "triangles": 321272
+    },
+    "update": 52.799999952316284,
+    "entry": 170.69999992847443,
+    "build": 54.700000047683716,
+    "combined": 107.5
+  },
+  {
+    "version": "base",
+    "approach": {
+      "ms": 2.0187500044703484,
+      "calls": 46,
+      "triangles": 337518
+    },
+    "hood": {
+      "ms": 1.5125000029802322,
+      "calls": 23,
+      "triangles": 327166
+    },
+    "arrival": {
+      "ms": 2.118749998509884,
+      "calls": 43,
+      "triangles": 335194
+    },
+    "woods": {
+      "ms": 1.5812499970197678,
+      "calls": 15,
+      "triangles": 320960
+    },
+    "update": 59.09999990463257,
+    "entry": 172.70000004768372,
+    "build": 54.699999928474426,
+    "combined": 113.799999833107
+  },
+  {
+    "version": "base",
+    "approach": {
+      "ms": 1.9437499940395355,
+      "calls": 46,
+      "triangles": 337518
+    },
+    "hood": {
+      "ms": 1.5375000014901161,
+      "calls": 23,
+      "triangles": 327166
+    },
+    "arrival": {
+      "ms": 2.068750001490116,
+      "calls": 43,
+      "triangles": 335194
+    },
+    "woods": {
+      "ms": 1.5687499940395355,
+      "calls": 15,
+      "triangles": 320960
+    },
+    "update": 52.299999952316284,
+    "entry": 168.10000002384186,
+    "build": 53.700000047683716,
+    "combined": 106
+  },
+  {
+    "version": "new",
+    "approach": {
+      "ms": 2.024999998509884,
+      "calls": 46,
+      "triangles": 353044
+    },
+    "hood": {
+      "ms": 1.6000000014901161,
+      "calls": 23,
+      "triangles": 342692
+    },
+    "arrival": {
+      "ms": 2.118749998509884,
+      "calls": 43,
+      "triangles": 350720
+    },
+    "woods": {
+      "ms": 1.5625,
+      "calls": 15,
+      "triangles": 321272
+    },
+    "update": 51.700000047683716,
+    "entry": 165.79999995231628,
+    "build": 55.5,
+    "combined": 107.20000004768372
+  }
+]

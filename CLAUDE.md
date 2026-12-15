@@ -96,6 +96,8 @@ The treehouse opens by default with 3D interiors. Use `?oak=0` to disable it ind
 
 Run `node scripts/check-oak-browser.mjs` with the server on 4190 and `OAK_VALIDATION_DIR` pointing at a temporary directory. It also runs at the end of the space suite. With `?check&oak=1`, use `&oakFail=exterior|rooms|windows` to exercise degraded states.
 
+Pass `--garden` to the oak browser check for the matched yard walk on full, light phone and plain tiers. Keep each exterior tread at four triangles, top then riser. Put trim in the rail batch. Keep `amberSpill` in the same coordinates as the folding door and the jamb glass. The north branch stub belongs to the yard and must clear the grass route under the landing even without the stair.
+
 The Great Fork uses `public/space/great-fork.js` for the relief around the shaft, fitted woodwork, lamps, plants, table and hall shader. The rug and floor seams use local coordinates. Keep their alignment with `oakFittings.table` and the gallery sightline when editing the hall. Run `node scripts/check-oak-browser.mjs --fork` with the same temporary server and output settings for a short full-tier visual review and a phone tap round trip on A. The complete oak walk also reviews phone, bare and paused views.
 
 The painted oak sprays and hall sunlight share the yard's `art.cards` atlas. Keep the leaf shader's top row in sync with `SPACE_ART.cards.cells.oak`. Keep the whole quads clear of the walks, name their mesh `leaves` for tap handling and preserve alpha cutouts on light failure. Without the atlas, folded leaves and procedural dapple still work.

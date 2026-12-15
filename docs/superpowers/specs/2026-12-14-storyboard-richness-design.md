@@ -66,3 +66,7 @@ The final syntax check and 998/998 Node tests passed. The focused oak walk passe
 ## As built · Phase 2, Nest Hide
 
 The [Nest Hide](2026-12-14-nest-hide-design.md#as-built) now frames the real yard fork with a rolled reveal and a bowed sill. [Matched views](../../oak-validation/README.md#nest-hide) show the room, book and nest. The full oak walk passed 71/71 and the focused review 16/16. The doorway gained one draw. Median first view of 08 rose from 48.2 to 57.5 ms. The garden stair remains the next phase 2 review.
+
+## As built · Phase 2, garden stair
+
+The [garden stair](2026-12-15-garden-stair-design.md#as-built) completes phase 2. [Matched views](../../oak-validation/README.md#garden-stair) show the new forked supports, worn boards, roots and leaded light. All thirty pairs kept their draw counts. Median direct yard time from the garden rose from 2.019 to 2.087 ms. The oak walk passed 71/71. Combined build and first update still exceeded the proposed 100 ms target on both versions. Heartwood and the root door are next.
