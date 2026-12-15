@@ -91,8 +91,13 @@ export function tube(THREE, points, {sides = 8, tile = 1} = {}) {
     if (carried && V.len(carried) > 1e-6) { r1 = V.norm(carried); r2 = V.cross(d, r1); }
     prev = r1;
     for (let s = 0; s <= sides; s++) {
-      const t = s / sides * TAU, dir = V.add(V.scale(r1, Math.cos(t)), r2, Math.sin(t));
-      position.push(...toThree(V.add(c, dir, pt[3]))); normal.push(...toThree(dir)); color.push(1, 1, 1);
+      // Write directly in Three axes. The curved window mouldings alone
+      // create thousands of these vertices on first entry.
+      const t = s / sides * TAU, u = Math.cos(t), v = Math.sin(t);
+      const x = r1[0]*u + r2[0]*v, y = r1[1]*u + r2[1]*v, z = r1[2]*u + r2[2]*v;
+      position.push(c[0]+x*pt[3], c[2]+z*pt[3], -(c[1]+y*pt[3]));
+      normal.push(x, z, -y);
+      color.push(1, 1, 1);
       uv.push(s / sides * pt[3] * TAU / tile, along / tile);
     }
   });

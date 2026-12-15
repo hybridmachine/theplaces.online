@@ -192,7 +192,15 @@ A small shell in the existing oak conceals a second local coordinate frame. The 
 
 The lower circuits meet at the Entrance Hall and Great Fork. The Workshop approach runs south of stair A. A visitor can follow a loop in either direction or step into the Water Porch, Reading Nook or Old Gallery. The Nest Hide window maps local steps to the actual south branch.
 
-The Upper Gallery wraps an 8 × 6 m opening over the Great Fork. The view down shares the lower scene and its table. Five straight stairs link the two levels. Doorways, floor openings, flight guards and landings share the flight schedule.
+The [Great Fork visual pass](docs/superpowers/specs/2026-12-14-storyboard-richness-design.md) adds a shaped outer trunk, gallery braces and a furnished table within the existing walking plan. Local daylight and lantern weights share the cabin lighting shader. Clouds reduce the mottled light under the boughs. A flat fallback preserves the geometry and drops shader-only patterns.
+
+The [leaf canopy](docs/superpowers/specs/2026-12-14-great-fork-foliage-design.md) follows the high branches and spills over the edges of the gallery and arched windows. The open centre of the lake bay keeps the water visible from the entrance.
+
+The [Great Fork sunlight](docs/superpowers/specs/2026-12-14-great-fork-light-design.md) warms the underside of the boughs and glances off the floor. Three groups of leaves bend as a gust passes through. Their displacements shift three overlapping projections of the oak silhouettes across the bark, stairs, table and boards. The wind follows the yard’s motion clock. Cloud cover and daylight control brightness independently. The shapes approximate the shadows of the crown, so an individual twig has no exact shadow.
+
+The [entrance](docs/superpowers/specs/2026-12-14-great-fork-arrival-design.md) rises east of Heartwood. The 4.6 m opening frames the lake beyond the table, with stair A to the right. The Upper Gallery wraps a 9.43 × 7.10 m central opening, extended east around the [curved stair](docs/superpowers/specs/2026-12-14-great-fork-stair-design.md). Three tangent arcs shape the walk, the fanned steps and the gallery glass. The view down shares the lower scene and its table. Four other straight stairs link the two levels. Doorways, floor openings, flight guards and landings share the flight schedule.
+
+Clear panels on joists surround the opening beside stair A. The [east window pair](docs/superpowers/specs/2026-12-14-great-fork-canopy-design.md) spans both storeys. Three arches in a 7.2 m bay share one lake stencil. A half turn carries the local north window, the visitor’s eye and the clipping plane to the southward view over the real lake. The other arched lights reveal the live canopy behind the rooms.
 
 Two routes cross the canopy. The straight crossing looks down into the Great Fork. The High Bridge sags 40 cm, with a view back to the lower Lantern Walk. The Crown sits above the Weather Loft. The expanded tree has its own plan, while the surrounding yard retains the original oak.
 

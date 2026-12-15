@@ -12,23 +12,57 @@ function freeze(value) {
 }
 
 export const FORK = 4.08;
-export const entrance = freeze({start: -9.55, run: .34, rise: .16, count: 3, floor: 3.6});
+export const entrance = freeze({x: 4, width: 4.6, start: -9.55, run: .34, rise: .16, count: 3, floor: 3.6});
 export const GALLERY = 7.32, CANOPY = 10.56, CROWN = 13.8;
 // Flights ascend north or east. The long opening in the floor above runs
 // from the first riser to the last, leaving both approaches at full height.
 const flight = (id, from, to, x, y, ns, base = FORK) =>
   ({id, from, to, x, y, ns, base, width: 1.4, length: 4.25, rises: 18, rise: .18});
 export const oakFlights = freeze([
-  flight('A', '02', '21', 5.35, 1, true),
+  {...flight('A', '02', '21', 6.18, -.15, true), turn: 42 * Math.PI / 180},
   flight('B', '13', '13b', -12, 1, true),
   flight('C', '05', '06', 12, 1, true),
-  flight('D', '10', '12', 5, -9.25, false),
+  flight('D', '10', '12', 5, -13.75, false),
   flight('E', '17', '18', 0, 7.9, false),
   flight('F', '21', 'landing', -1, 4.3, false, GALLERY),
   flight('G', '20', '25', 10.5, 9, false, GALLERY),
   flight('H', '27', '28', -10, -2, true, CANOPY),
 ]);
 export const flightA = oakFlights[0];
+// A turns right, left through twice the angle, then right again. The
+// centres are two radii apart at each join. Length is the plan depth,
+// as on the other flights. Each quarter has the same walking distance.
+const {turn, length: depth, x: jamb, y: mid} = flightA;
+const radius = depth / (4 * Math.sin(turn));
+const outerCentre = jamb + radius, middleCentre = outerCentre - 2 * radius * Math.cos(turn);
+export function stairPoint(f, t, side = 0) {
+  const d = (t - .5) * f.length;
+  if (!f.turn || t <= 0 || t >= 1) return f.ns ? [f.x+side,f.y+d] : [f.x+d,f.y+side];
+  const middle = t >= .25 && t <= .75;
+  const angle = 4 * turn * (t - (middle ? .5 : t < .25 ? 0 : 1));
+  const r = radius + (middle ? side : -side);
+  const cx = middle ? middleCentre : outerCentre;
+  const cy = middle ? mid : mid + Math.sign(d) * depth/2;
+  return [cx + (middle ? r : -r)*Math.cos(angle), cy + r*Math.sin(angle)];
+}
+
+// Invert the radial tread lines. The common normal of adjacent arcs
+// chooses which centre to measure from, even at the inside handrail.
+export function stairCoordinates([x,y]) {
+  const dy = y-mid;
+  if (Math.abs(dy) >= depth/2) return [.5+dy/depth, x-jamb];
+  const middle = Math.abs(dy) <= (x-middleCentre) * Math.tan(turn);
+  const dx = middle ? x-middleCentre : outerCentre-x;
+  const v = middle ? dy : dy - (dy < 0 ? -1 : 1)*depth/2;
+  const t = (middle ? .5 : dy < 0 ? 0 : 1) + Math.atan2(v,dx)/(4*turn);
+  return [t, (Math.hypot(dx,v)-radius)*(middle ? 1 : -1)];
+}
+
+// The void extends to the inner newels. Between the landings the
+// gallery stops at the outer rail, leaving the whole sweep open.
+export const galleryVoid = freeze([-4, flightA.x-flightA.width/2-.05, -4.1, 3]);
+const [west, east, south, north] = galleryVoid;
+const galleryGuard = [(west+east)/2, (south+north)/2, east-west+.1, north-south+.1];
 export const oakNames = freeze({
   ...heartNames,
   '01': 'Entrance Hall', '02': 'Great Fork', '03': 'Little Kitchen', '04': 'Tea Room',
@@ -45,34 +79,34 @@ export const oakNames = freeze({
 });
 
 // Gaps on each edge: centre, width, optional joinery. Only a bare gap connects rooms.
-// A02 rectangles retain their authored centres. Short links share the destination's
-// identity, so no additional surface number is needed to restore a walk in transit.
+// Short links share the destination's identity so a walk can resume in transit.
 const room = (id, bounds, cuts, connector = false) => ({id, bounds, base: FORK, top: 7, connector, ...cuts});
 const link = (id, bounds, cuts) => room(id, bounds, cuts, true);
 const gap = (u, w = 1.2) => [[u, w]];
 export const oakRooms = freeze([
-  {id: '01', bounds: [-5, -1, -10.5, -6.5], base: 3.6, top: 6.7,
-    south: [[-3, 1.2, 'door']], west: gap(-7.65), east: gap(-7.65), north: gap(-3, 1.8)},
-  {id: '01', bounds: [-3.9, -2.1, -6.5, -5.5], base: FORK, top: 6.7, connector: true,
-    south: gap(-3, 1.8), north: gap(-3, 1.8)},
-  {id: '02', bounds: [-7, 7, -5.5, 5.5], base: FORK, top: GALLERY,
-    south: [[-3, 1.8], [.8, 1.2], [3.6, 3.6, 'lake']],
-    west: [[-3.8, 1.2], [1, 1.2]], east: gap(-3.25), north: gap(0)},
+  // The entrance rises on the open side of Heartwood. The broad arch
+  // centres the approach on the water between the trunk and stair A.
+  {id: '01', bounds: [1.5, 6.5, -10.5, -5.5], base: entrance.floor, top: 7.1,
+    south: [[entrance.x, 1.2, 'door']], west: gap(-7.65), east: gap(-7.65), north: gap(entrance.x, entrance.width)},
+  {id: '02', bounds: [-7, 8.9, -5.5, 5.5], base: FORK, top: GALLERY,
+    south: [[entrance.x, entrance.width], [7.25, 1.2]],
+    west: [[-3.8, 1.2], [1, 1.2]], east: gap(-3.25), north: [[0,1.2], [4.5,7.2,'lake']]},
   // The Workshop entrance sits south of A's foot, never in the narrow strip beside its rail.
-  link('05', [7, 10, -4, -2.5], {west: gap(-3.25), north: gap(8.85)}),
-  room('05', [8, 14, -2.5, 4.5], {south: gap(8.85), east: gap(1)}),
+  link('05', [8.9, 11, -4, -2.5], {west: gap(-3.25), north: gap(10.25)}),
+  room('05', [9, 14, -2.5, 4.5], {south: gap(10.25), east: gap(1)}),
   link('07', [14, 16, .25, 1.75], {west: gap(1), east: gap(1)}),
   room('07', [16, 20, -1, 3], {west: gap(1), south: gap(18), east: [[1, 2.4, 'lookout']]}),
   link('08', [17.25, 18.75, -3.5, -1], {north: gap(18), south: gap(18)}),
   room('08', [16.5, 19.5, -6.5, -3.5], {north: gap(18), west: gap(-5.25), south: [[18, 1.8, 'nest']]}),
   link('09', [11, 16.5, -6, -4.5], {east: gap(-5.25), south: gap(12)}),
-  room('09', [11, 13, -11, -6], {north: gap(12), west: gap(-9)}),
-  link('10', [9, 11, -9.75, -8.25], {east: gap(-9), west: gap(-9)}),
-  room('10', [0, 9, -11.5, -7], {east: gap(-9), south: gap(4.5), west: gap(-7.65), north: gap(.8)}),
-  link('10', [-1, 0, -8.4, -7], {east: gap(-7.65), west: gap(-7.65)}),
-  link('10', [.05, 1.55, -7, -5.5], {north: gap(.8), south: gap(.8)}),
-  link('11', [3.75, 5.25, -12, -11.5], {north: gap(4.5), south: gap(4.5)}),
-  room('11', [2, 7, -14, -12], {north: gap(4.5), south: [[4.5, 4.4, 'water']]}),
+  room('09', [11, 13, -15.5, -6], {north: gap(12), west: gap(-13.5)}),
+  // Set the waterside rooms behind the entrance and keep the short cut
+  // to the Great Fork along its east side.
+  link('10', [9, 11, -14.25, -12.75], {east: gap(-13.5), west: gap(-13.5)}),
+  room('10', [0, 9, -16, -11.5], {east: gap(-13.5), south: gap(4.5), north: gap(7.25)}),
+  link('10', [6.5, 8, -11.5, -5.5], {north: gap(7.25), west: gap(-7.65), south: gap(7.25)}),
+  link('11', [3.75, 5.25, -16.5, -16], {north: gap(4.5), south: gap(4.5)}),
+  room('11', [2, 7, -18.5, -16.5], {north: gap(4.5), south: [[4.5, 4.4, 'water']]}),
   link('13', [-8.5, -7, .25, 1.75], {west: gap(1), east: gap(1)}),
   room('13', [-15.5, -8.5, -2.5, 4.5], {east: gap(1), west: [[-1.8, 1.2], [1, 1.2]]}),
   link('14', [-17, -15.5, .25, 1.75], {west: gap(1), east: gap(1)}),
@@ -82,7 +116,7 @@ export const oakRooms = freeze([
   link('16', [-18, -15.5, -10, -8.5], {north: gap(-17), east: gap(-9.25)}),
   room('04', [-15.5, -10.5, -11.5, -7.5], {west: gap(-9.25), east: gap(-8.4)}),
   link('04', [-10.5, -7, -9.3, -7.5], {west: gap(-8.4), east: gap(-8.4), north: gap(-9)}),
-  link('04', [-7, -5, -9.3, -6.9], {west: gap(-8.4), east: gap(-7.65)}),
+  link('04', [-7, 1.5, -9.3, -6.9], {west: gap(-8.4), east: gap(-7.65)}),
   room('03', [-11, -7, -7.5, -4.5], {south: gap(-9), north: gap(-8)}),
   link('03', [-9, -7, -4.5, -3], {south: gap(-8), east: gap(-3.8)}),
   room('17', [-3.5, 3.5, 5.5, 10], {south: gap(0)}),
@@ -90,25 +124,23 @@ export const oakRooms = freeze([
 
 // Footprints as centre, width and depth, in metres.
 export const oakFittings = freeze({
-  table: [3.35, -2.25, 1.56, 1.1], chair: [-5.1, -.65, .65, .65], shelves: [-6.7, -1.3, .48, 2.4],
-  counter: [-10.68, -6, .56, 2.7], tea: [-13, -10.56, 1.3, .85], workbench: [10.36, -2.03, 1.6, .78],
+  table: [4.12, -1.56, 1.56, 1.1], chair: [-5.1, -.65, .65, .65], shelves: [-6.7, -1.3, .48, 2.4],
+  counter: [-10.68, -6, .56, 2.7], tea: [-13, -10.56, 1.3, .85], workbench: [10.36, 4.03, 1.6, .78],
   scope: [19.3, 2.15, .55, .55], sketchbook: [19.15, -4.35, .54, .95], ferns: [12.78, -8.1, .36, 2.8],
-  display: [2, -11.16, 2.7, .55], bench: [2.37, -13, .62, 1.5], books: [-14.2, 4.2, 2.45, .52],
+  display: [2, -15.66, 2.7, .55], bench: [2.37, -17.5, .62, 1.5], books: [-14.2, 4.2, 2.45, .52],
   armchair: [-19.43, 1, .85, .95], lantern: [-17.82, -5.5, .29, .4], antique: [-1.85, 9.6, 1.3, .72],
 });
 
-// A03. The Workshop and Study each gain 0.50 m at both ends so C has
-// the same clear landings as B. The other room envelopes retain A03 sizes.
+// Match the north and south limits of the Study to the Workshop for C's landings.
 const upper = (id, bounds, cuts, connector = false) =>
   ({id, bounds, base: GALLERY, top: id === '21' ? 13.08 : id === '18' || id === '19' || (id === '20' && connector) ? 9.91 : 10.24, connector, ...cuts});
 const bridge = (id, bounds, cuts) => upper(id, bounds, cuts, true);
 export const upperRooms = freeze([
-  // Overhang the hall by 60 cm to leave 1.45 m clear beside A once F opens.
-  upper('21', [-7, 7.6, -5.5, 5.5], {west: gap(1), east: gap(3.8), north: gap(2.5), south: gap(3)}),
-  bridge('06', [7.6, 9, 3, 4.5], {west: gap(3.8), east: gap(3.8)}),
-  upper('06', [9, 15, -2.5, 4.5], {west: gap(3.8), north: gap(10.5)}),
-  bridge('12', [2.25, 3.75, -6.5, -5.5], {north: gap(3), south: gap(3)}),
-  upper('12', [1.5, 8.5, -11.5, -6.5], {north: gap(3)}),
+  // The east aisle runs past the new stair to the Study door.
+  upper('21', [-7, 8.9, -5.5, 5.5], {west: gap(1), east: gap(3.8), north: gap(2.5), south: gap(3)}),
+  upper('06', [8.9, 15, -2.5, 4.5], {west: gap(3.8), north: gap(10.5)}),
+  bridge('12', [2.25, 3.75, -11, -5.5], {north: gap(3), south: gap(3)}),
+  upper('12', [1.5, 8.5, -16, -11], {north: gap(3)}),
   bridge('13b', [-8.5, -7, .25, 1.75], {west: gap(1), east: gap(1)}),
   upper('13b', [-15.5, -8.5, -2.5, 4.5], {east: gap(1), north: gap(-10)}),
   bridge('15', [-10.75, -9.25, 4.5, 6], {south: gap(-10), north: gap(-10)}),
@@ -124,7 +156,7 @@ export const upperRooms = freeze([
 ]);
 
 export const upperFittings = freeze({
-  study: [14.6, .5, .6, 2.2], rain: [6, -11.15, 2, .5], highBooks: [-15.17, 2, .56, 3.9],
+  study: [14.6, .5, .6, 2.2], rain: [6, -15.65, 2, .5], highBooks: [-15.17, 2, .56, 3.9],
   desk: [-12, 9.5, 2, .8], roots: [-6, 8.85, 2.9, .24],
 });
 
@@ -177,14 +209,16 @@ const blocked = ([x, y], [cx, cy, width, depth], r) =>
   Math.abs(x - cx) < width / 2 + r && Math.abs(y - cy) < depth / 2 + r;
 const clear = (gaps, along, r) => gaps?.some(([c, w, kind]) => !kind && Math.abs(along - c) <= w / 2 - r);
 const along = (f, [x, y]) => f.ns ? y - f.y : x - f.x;
-const across = (f, [x, y]) => Math.abs(f.ns ? x - f.x : y - f.y);
+const across = (f, p) => Math.abs(f.turn ? stairCoordinates(p)[1] : f.ns ? p[0]-f.x : p[1]-f.y);
 const onFlight = (f, p, r) => Math.abs(along(f, p)) <= f.length / 2 && across(f, p) <= f.width / 2 - r;
 const flights = new Map(oakFlights.map(f => [f.id, f]));
 
-// The same projected rectangle is solid on the floor below, a fenced
+// The same projected footprint is solid on the floor below, a fenced
 // opening above, and walkable only while actually on its numbered stair.
 function flightBlocks(f, p, r, room) {
   if (room !== f.from && room !== f.to) return false;
+  if (f.turn && room === f.to && p[0] >= east && Math.abs(p[1]-mid) < depth/2)
+    return stairCoordinates(p)[1] < f.width/2+.1+r;
   const lane = across(f, p);
   if (lane >= f.width / 2 + .1 + r) return false;
   const run = along(f, p) * (room === f.from ? 1 : -1);
@@ -201,7 +235,7 @@ export function oakSurface(p, skipped = [], r = .23, base = FORK) {
     if ((x < w + r && !clear(room.west, y, r)) || (x > e - r && !clear(room.east, y, r)) ||
         (y < s + r && !clear(room.south, x, r)) || (y > n - r && !clear(room.north, x, r))) return null;
     if (room.id === '02' && heartBlocks(p, r)) return null;
-    if (room.id === '21' && blocked(p, [0, 0, 8.1, 6.1], r)) return null;
+    if (room.id === '21' && blocked(p, galleryGuard, r)) return null;
     if (oakFlights.some(f => flightBlocks(f, p, r, room.id))) return null;
     for (const [id, bounds] of fittingsIn.get(room)) {
       if (!skipped.includes(id) && blocked(p, bounds, r)) return null;
@@ -247,7 +281,7 @@ export function oakEye({position, surface}, eyeHeight = 1.6) {
   if (isHeart(surface)) floor = heartHeight({position, surface});
   if (surface === '01') floor = e.floor + e.rise * Math.max(0, Math.min(e.count, (position[1] - e.start) / e.run));
   if (surface === '24') floor = highBridgeHeight(position[0]);
-  if (f) floor = f.base + f.rises * f.rise * (.5 + along(f, position) / f.length);
+  if (f) floor = f.base + f.rises * f.rise * (f.turn ? stairCoordinates(position)[0] : .5 + along(f, position) / f.length);
   return [...position, floor + eyeHeight];
 }
 
@@ -261,9 +295,33 @@ export function stepOak(state, input, dt, skipped = []) {
   return {place: 'treehouse', ...next, surface};
 }
 
+// A long chord can cut through the balusters. Join a landing to its
+// open end, follow the fan of treads, then walk to the final floor pick.
+function stairRoute(state, {point, height}) {
+  const {surface,position} = state;
+  const f = flightA, top = f.base + f.rise*f.rises;
+  if (![f.from,f.id,f.to].includes(surface)) return [point];
+  const [t, side] = stairCoordinates(point);
+  const on = t >= 0 && t <= 1 && Math.abs(side) <= f.width/2;
+  const up = height !== undefined && Math.abs(height-top)<.001;
+  const down = height !== undefined && Math.abs(height-f.base)<.001;
+  if (surface !== f.id && !on && !(surface === f.from ? up : down)) return [point];
+  const start = surface === f.id ? stairCoordinates(position) : [surface === f.from ? 0 : 1,0];
+  const end = on ? [t,side] : [up ? 1 : 0,0];
+  const steps = Math.max(1,Math.ceil(Math.abs(end[0]-start[0])*(f.rises-1)));
+  const points = surface === f.id ? [] : [stairPoint(f,start[0])];
+  for (let i=1; i<steps; i++) {
+    const u = i/steps;
+    points.push(stairPoint(f,start[0]+(end[0]-start[0])*u,start[1]+(end[1]-start[1])*u));
+  }
+  if (!on) points.push(stairPoint(f,end[0]));
+  points.push(point);
+  return points;
+}
+
 // A floor pick never tunnels through a rail or through to another storey.
 export function oakRoute(state, target, skipped = []) {
-  const points = isHeart(state.surface) ? heartArc(state, target) : [target.point];
+  const points = isHeart(state.surface) ? heartArc(state, target) : stairRoute(state, target);
   if (!points) return null;
   let pose = state;
   for (const point of points) {

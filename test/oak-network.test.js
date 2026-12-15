@@ -5,7 +5,7 @@ import {oakNext, oakRooms, upperRooms, oakFlights, oakFittings, upperFittings, c
 import {furnishUpper, hollowDoor, furnishCanopy} from '../public/space/oak-details.js';
 
 const radius = .45;
-const entry = {surface: '01', position: [-3, -10]};
+const entry = {surface: '01', position: [4, -10]};
 const links = [
   ['02','05','07','08','09','10','01','02'], ['02','10','11'],
   ['02','29','30:0','30:1','30:2','31'], ['30:0','green'], ['30:0','listening'],

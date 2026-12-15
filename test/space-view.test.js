@@ -19,6 +19,26 @@ import {pickDestination} from '../public/space/tap-walk.js';
 const close = (actual, expected, tolerance = 1e-6) => actual.forEach((v, i) => assert.ok(Math.abs(v - expected[i]) <= tolerance, `${actual} ≉ ${expected}`));
 const CLEAR = {cloud: .18, rain: 0}, RAIN = {cloud: .9, rain: .8};
 
+test('the Great Fork brightens only the view through the windows and restores yard light on failure', () => {
+  const hemisphere={intensity:1.7},direct={intensity:2.3};
+  const levels=()=>[hemisphere.intensity,direct.intensity];
+  const yard=levels();
+  const view={
+    hemisphere,direct,camera:{position:{y:5.68}},state:{position:[4,-5.93]},
+    oakInside:{setSky(){},setLight({motionSeconds}){assert.equal(motionSeconds,117);return 1;},visible:()=>true},
+    oakWindows:{render:levels},budget:{limit:()=>2},checkLight(){},
+  };
+  const draw=()=>SpaceView.prototype.drawOak.call(view,{light:1},{},CLEAR,117);
+  assert.ok(draw().every((x,i)=>x>yard[i]));
+  assert.deepEqual(levels(),yard);
+  view.camera.position.y=1;
+  assert.deepEqual(draw(),yard);
+  view.camera.position.y=5.68;
+  view.oakWindows.render=()=>{throw Error('window fixture');};
+  assert.throws(draw,/window fixture/);
+  assert.deepEqual(levels(),yard);
+});
+
 test('the vertical field of view keeps 100° across and never opens past 75°', () => {
   assert.ok(Math.abs(verticalFov(16 / 9) - 67.67) <= .1, String(verticalFov(16 / 9)));
   assert.equal(verticalFov(390 / 844), 75);

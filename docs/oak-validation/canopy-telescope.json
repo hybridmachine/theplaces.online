@@ -1,0 +1,294 @@
+[
+  {
+    "name": "Telescope loads on demand, aims and returns to the walking pose on full",
+    "pass": true,
+    "detail": {
+      "lazy": true,
+      "aimed": true,
+      "restored": true,
+      "transitions": true,
+      "openMs": 71,
+      "scopeMs": 0.8699999928474427,
+      "yardMs": 11.45
+    }
+  },
+  {
+    "name": "Telescope pause, drag, reduced motion, repeat entry and Return to arrival",
+    "pass": true,
+    "detail": {
+      "paused": true,
+      "reduced": true,
+      "cycles": {
+        "before": {
+          "geometries": 71,
+          "textures": 34,
+          "programs": 49
+        },
+        "after": {
+          "geometries": 71,
+          "textures": 34,
+          "programs": 49
+        },
+        "reused": true
+      }
+    }
+  },
+  {
+    "name": "Telescope loads on demand, aims and returns to the walking pose on light",
+    "pass": true,
+    "detail": {
+      "lazy": true,
+      "aimed": true,
+      "restored": true,
+      "transitions": true,
+      "openMs": 130,
+      "scopeMs": 0.5399999976158142,
+      "yardMs": 2.990000009536743
+    }
+  },
+  {
+    "name": "Touch landscape keeps the eyepiece circular and context loss restores the painting",
+    "pass": true,
+    "detail": {
+      "fit": true,
+      "fallback": true
+    }
+  },
+  {
+    "name": "Telescope loads on demand, aims and returns to the walking pose on plain",
+    "pass": true,
+    "detail": {
+      "lazy": true,
+      "aimed": true,
+      "restored": true,
+      "transitions": true,
+      "openMs": 57,
+      "scopeMs": 0.6800000071525574,
+      "yardMs": 5.35
+    }
+  },
+  {
+    "name": "Venus clears the skylight and changes the rendered pixels on desktop, touch and procedural fallback",
+    "pass": true,
+    "detail": {
+      "fixture": [
+        1403,
+        7,
+        0,
+        132.5,
+        32.5
+      ],
+      "shots": {
+        "full": {
+          "angle": 4.942528004787429,
+          "changed": 2725,
+          "clears": true,
+          "photo": false,
+          "visible": true
+        },
+        "phone": {
+          "angle": 4.942528004787429,
+          "changed": 955,
+          "clears": true,
+          "photo": false,
+          "visible": true
+        },
+        "plain": {
+          "angle": 4.942528004787429,
+          "changed": 2725,
+          "clears": true,
+          "photo": false,
+          "visible": true
+        }
+      }
+    }
+  },
+  {
+    "name": "Mars clears the skylight and changes the rendered pixels on desktop, touch and procedural fallback",
+    "pass": true,
+    "detail": {
+      "fixture": [
+        806,
+        20,
+        10,
+        137.1,
+        52.5
+      ],
+      "shots": {
+        "full": {
+          "angle": 0.0243203977064273,
+          "changed": 2505,
+          "clears": true,
+          "photo": false,
+          "visible": true
+        },
+        "phone": {
+          "angle": 0.0243203977064273,
+          "changed": 834,
+          "clears": true,
+          "photo": false,
+          "visible": true
+        },
+        "plain": {
+          "angle": 0.0243203977064273,
+          "changed": 2505,
+          "clears": true,
+          "photo": false,
+          "visible": true
+        }
+      }
+    }
+  },
+  {
+    "name": "Jupiter clears the skylight and changes the rendered pixels on desktop, touch and procedural fallback",
+    "pass": true,
+    "detail": {
+      "fixture": [
+        311,
+        3,
+        0,
+        133.7,
+        55.3
+      ],
+      "shots": {
+        "full": {
+          "angle": 0.02115828912622363,
+          "changed": 2920,
+          "clears": true,
+          "photo": true,
+          "visible": true
+        },
+        "phone": {
+          "angle": 0.02115828912622363,
+          "changed": 2322,
+          "clears": true,
+          "photo": true,
+          "visible": true
+        },
+        "plain": {
+          "angle": 0.02115828912622363,
+          "changed": 3072,
+          "clears": true,
+          "photo": false,
+          "visible": true
+        }
+      }
+    }
+  },
+  {
+    "name": "Saturn clears the skylight and changes the rendered pixels on desktop, touch and procedural fallback",
+    "pass": true,
+    "detail": {
+      "fixture": [
+        1703,
+        3,
+        0,
+        138.4,
+        51.6
+      ],
+      "shots": {
+        "full": {
+          "angle": 0.005669681108179434,
+          "changed": 3022,
+          "clears": true,
+          "photo": true,
+          "visible": true
+        },
+        "phone": {
+          "angle": 0.005669681108179434,
+          "changed": 1495,
+          "clears": true,
+          "photo": true,
+          "visible": true
+        },
+        "plain": {
+          "angle": 0.005669681108179434,
+          "changed": 2953,
+          "clears": true,
+          "photo": false,
+          "visible": true
+        }
+      }
+    }
+  },
+  {
+    "name": "Uranus clears the skylight and changes the rendered pixels on desktop, touch and procedural fallback",
+    "pass": true,
+    "detail": {
+      "fixture": [
+        332,
+        21,
+        30,
+        134.9,
+        53.9
+      ],
+      "shots": {
+        "full": {
+          "angle": 0.012705033797523975,
+          "changed": 2022,
+          "clears": true,
+          "photo": true,
+          "visible": true
+        },
+        "phone": {
+          "angle": 0.012705033797523975,
+          "changed": 573,
+          "clears": true,
+          "photo": true,
+          "visible": true
+        },
+        "plain": {
+          "angle": 0.012705033797523975,
+          "changed": 2176,
+          "clears": true,
+          "photo": false,
+          "visible": true
+        }
+      }
+    }
+  },
+  {
+    "name": "Neptune clears the skylight and changes the rendered pixels on desktop, touch and procedural fallback",
+    "pass": true,
+    "detail": {
+      "fixture": [
+        1680,
+        2,
+        0,
+        153.6,
+        40.8
+      ],
+      "shots": {
+        "full": {
+          "angle": 0.011467726757372523,
+          "changed": 1400,
+          "clears": true,
+          "photo": true,
+          "visible": true
+        },
+        "phone": {
+          "angle": 0.011467726757372523,
+          "changed": 387,
+          "clears": true,
+          "photo": true,
+          "visible": true
+        },
+        "plain": {
+          "angle": 0.011467726757372523,
+          "changed": 1658,
+          "clears": true,
+          "photo": false,
+          "visible": true
+        }
+      }
+    }
+  },
+  {
+    "name": "Six distinct planets, no prompt in a bare room and no telescope errors",
+    "pass": true,
+    "detail": {
+      "errors": [],
+      "unavailable": true
+    }
+  }
+]

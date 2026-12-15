@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
-import {oakRooms, oakFittings, FORK, oakFlights, upperRooms, upperFittings, canopyRooms, crownRooms, highBridgeHeight} from '../shared/oak-rooms.js';
+import {oakRooms, oakFittings, FORK, GALLERY, CANOPY, CROWN, oakSurface, stairPoint, flightA, oakFlights, upperRooms, upperFittings, canopyRooms, crownRooms, highBridgeHeight} from '../shared/oak-rooms.js';
 import {buildOakRooms, pickOak} from '../public/space/oak-rooms.js';
 import {toThree} from '../public/space/geometry.js';
 
@@ -15,7 +15,7 @@ test('distant branches are deferred, built once, shaded and disposed with the ha
   const inside = buildOakRooms(THREE);
   assert.equal(inside.visible('08'), false);
   const entry = inside.scene.children.length;
-  at(inside, [-3, -10], '01');
+  at(inside, [4, -10], '01');
   assert.ok(inside.visible('02') && !inside.visible('08'));
   assert.ok(inside.scene.children.length > entry);
   const tour = () => {
@@ -56,7 +56,7 @@ test('each solid footprint stands on visible flooring and disappears in bare mod
 });
 test('the nest and eastern and southern outlooks have clear apertures above solid sills', () => {
   const inside = buildOakRooms(THREE);
-  for (const [id,x,y,z,u,v] of [['08',18,-6.5,5.48,0,-1],['07',20,1,5.68,1,0],['11',4.5,-14,5.68,0,-1]]) {
+  for (const [id,x,y,z,u,v] of [['08',18,-6.5,5.48,0,-1],['07',20,1,5.68,1,0],['11',4.5,-18.5,5.68,0,-1]]) {
     at(inside, [x-u, y-v], id);
     for (const across of [-.7, 0, .7]) {
       const p = [x-u + across*v, y-v - across*u];
@@ -70,7 +70,7 @@ test('the nest and eastern and southern outlooks have clear apertures above soli
 test('jambs stay beyond the near plane from the closest legal positions', () => {
   const inside = buildOakRooms(THREE);
   for (const [room, point, dir] of [
-    ['08', [17.035, -6.27], [0,-1,0]], ['05', [13.77,.335], [1,0,0]], ['11', [3.836,-12.23], [0,1,0]]
+    ['08', [17.035, -6.27], [0,-1,0]], ['05', [13.77,.335], [1,0,0]], ['11', [3.836,-16.73], [0,1,0]]
   ]) {
     at(inside, point, room);
     const hit = hits(inside, [...point,FORK + 1.6],dir)[0];
@@ -83,7 +83,7 @@ test('all eight stair openings clear the full climb and have pickable treads and
   const inside = buildOakRooms(THREE);
   for (const f of oakFlights) {
     const {x,y,ns,length,rise,rises,base,id} = f;
-    const point = (along, across) => [x + (ns ? across : along), y + (ns ? along : across)];
+    const point = (along, across) => stairPoint(f,.5+along/length,across);
     const run = length / (rises - 1), upper = base + rise * rises;
     for (let i=0; i<rises-1; i++) {
       const along = (i+.5)*run - length/2, h = base + (i+1)*rise;
@@ -99,10 +99,28 @@ test('all eight stair openings clear the full climb and have pickable treads and
     at(inside, point(length/2+.5,0), f.to);
     const face = (u,v) => ns ? [v,u,0] : [u,v,0];
     assert.ok(hits(inside,[...point(-length/2-.4,0),upper+.45],face(1,0),.5).length, id+' guard');
-    for (const sign of [-1,1]) assert.ok(hits(inside,[x,y,upper+.45],face(0,sign),.85).length, id+' return');
+    // The curved inner rail faces the open hall, with no upper walkway behind it.
+    for (const sign of [-1,1]) {
+      const z = f.turn && sign<0 ? base+(upper-base)/2+1 : upper+.45;
+      assert.ok(hits(inside,[...point(0,0),z],face(0,sign),.85).length, id+' return');
+    }
     assert.ok(!hits(inside,[...point(length/2+.4,0),upper+.45],face(-1,0),.5).length, id+' open landing');
   }
   inside.dispose();
+});
+
+test('looking down from the gallery, the nosings leave the first descending taps clear', t => {
+  const inside = buildOakRooms(THREE);
+  t.after(()=>inside.dispose());
+  const p = stairPoint(flightA,1.2);
+  at(inside,p,'21');
+  const eye = [...p,flightA.base+flightA.rise*flightA.rises+1.6];
+  for (const i of [17,16,15,14,13]) {
+    const point = [...stairPoint(flightA,(i-.5)/17),flightA.base+flightA.rise*i];
+    const hit = hits(inside,eye,point.map((n,j)=>n-eye[j]))[0];
+    const tap = pickOak(hit);
+    assert.ok(tap && Math.abs(tap.height-point[2])<.001,'descending to tread '+i);
+  }
 });
 
 test('upper fixtures have visible solids and bare mode clears their footprints', () => {
@@ -120,19 +138,19 @@ test('upper fixtures have visible solids and bare mode clears their footprints',
 
 test('the east rim clears the living bough and the table remains visible through the gallery', () => {
   const inside = buildOakRooms(THREE);
-  at(inside,[4.3,-2],'21');
-  for (let x=4.3;x<6.9;x+=.2) for (let y=-2.45;y<-1.25;y+=.2) {
+  at(inside,[8,-2],'21');
+  for (let x=7.75;x<8.67;x+=.2) for (let y=-2.45;y<-1.25;y+=.2) {
     assert.equal(hits(inside,[x,y,7.33],[0,0,1],2.19).length,0, 'low bough at ' + [x,y]);
   }
-  at(inside,[3.1,-3.36],'21');
-  const runner = hits(inside,[3.1,-3.36,8.92],[0,Math.cos(1.2),-Math.sin(1.2)])[0];
+  at(inside,[3.87,-4.9],'21');
+  const runner = hits(inside,[3.87,-4.9,8.92],[0,Math.cos(.82),-Math.sin(.82)])[0];
   assert.ok(Math.abs(runner.point.y - 4.872) < .002);
   inside.dispose();
 });
 
 test('ceilings meet the walls even where the next storey overhangs', () => {
   const inside = buildOakRooms(THREE);
-  for (const [id,x,y,dy] of [['10',2,-9,-2.5], ['13',-10,1,3.5], ['05',9.5,1,3.5], ['17',3,8,2]]) {
+  for (const [id,x,y,dy] of [['10',2,-13.5,-2.5], ['13',-10,1,3.5], ['05',9.5,1,3.5], ['17',3,8,2]]) {
     at(inside,[x,y],id);
     const hit = hits(inside,[x,y,5.68],[0,dy,7.05-5.68])[0];
     assert.ok(hit && hit.point.y <= 7.051, id + ' ceiling seam ' + hit?.point.y);
@@ -212,4 +230,155 @@ test('the Crown horizon stays stable past the last step of H', () => {
     assert.equal(hits(inside,[-10,y,15.39],[9.52,.1-y,-1.59]).length,0);
   }
   inside.dispose();
+});
+
+test('Great Fork shoulders support the south gallery clear of the walks and lake', t => {
+  const inside = buildOakRooms(THREE, {bare:true});
+  t.after(()=>inside.dispose());
+  at(inside,[.05,-5.12],'02');
+  for (const sign of [-1,1]) {
+    for (const x of [2.55,3,3.45]) for (const y of [-2.85,-1.95,0]) {
+      assert.equal(hits(inside,[sign*x,y,FORK+.01],[0,0,1],2.19).length,0);
+    }
+    const bearing=hits(inside,[sign*2.85,sign>0?-1.56:-2.22,FORK+2.2],[0,0,1],1.2)[0];
+    assert.equal(bearing?.object.name,'bark');
+  }
+  for (const x of [2.32,3.6,5.28]) {
+    assert.equal(hits(inside,[x,-4.75,5.68],[0,-1,0],.8).length,0);
+  }
+});
+
+test('painted sprays clear the hall, the upper walks and both flights under the crown', t => {
+  const cards=new THREE.Texture(), inside=buildOakRooms(THREE,{art:{cards}});
+  t.after(()=>inside.dispose());
+  at(inside,[4,-5.16],'02');
+  inside.scene.updateMatrixWorld();
+  const foliage=inside.scene.children.filter(m=>m.material.map===cards);
+  assert.equal(foliage.length,1);
+  const [mesh]=foliage, p=mesh.geometry.attributes.position;
+  assert.equal(mesh.name,'leaves');
+  at(inside,[-1,9],'24');
+  assert.equal(hits(inside,[-1,9,11.76],[-16,-14.5,6.63-11.76])[0]?.object.userData.room,'16');
+  at(inside,[.6,-1.79],'crossing');
+  const below=hits(inside,[.6,-1.79,CANOPY+1.6],[Math.sin(.45),Math.cos(.45),Math.tan(-.89)])[0];
+  assert.equal(below?.object.name,'oak-floor');
+  assert.ok(Math.abs(below.point.y-FORK)<.001);
+  const bands=new Set();
+  for(let i=0;i<p.count;i++) {
+    const x=p.getX(i), y=-p.getZ(i), h=p.getY(i);
+    bands.add(h<GALLERY?'fork':h<CANOPY?'gallery':'crown');
+    for(const floor of [FORK,GALLERY,CANOPY,CROWN]) {
+      if(h<floor-.1 || h>floor+2.2) continue;
+      assert.ok(!oakSurface([x,y],[],.23,floor),'leaf in walking space at '+[x,y,h]);
+    }
+  }
+  assert.equal(bands.size,3);
+  const ray=new THREE.Raycaster(undefined,new THREE.Vector3(0,1,0),0,2.2);
+  for(const f of oakFlights.filter(f=>f.id==='A'||f.id==='F')) {
+    for(let i=0;i<=100;i++) for(const side of [-.47,0,.47]) {
+      const [x,y]=stairPoint(f,i/100,side);
+      ray.ray.origin.set(x,f.base+f.rise*Math.ceil(f.rises*i/100),-y);
+      assert.equal(ray.intersectObject(mesh).length,0,'leaves over '+f.id+' at '+[i,side]);
+    }
+  }
+  inside.fallBack();
+  assert.equal(mesh.material.map,cards);
+  assert.equal(mesh.material.side,THREE.DoubleSide);
+  assert.ok(mesh.material.alphaTest>0);
+});
+
+test('the crown and its projected gaps share a repeatable wind sample, even when the sun goes in', t => {
+  const cards=new THREE.Texture(), inside=buildOakRooms(THREE,{art:{cards}});
+  t.after(()=>inside.dispose());
+  const sprays=inside.scene.children.find(m=>m.material.map===cards);
+  const compile=mesh=>{
+    const {vertexShader,fragmentShader}=THREE.ShaderLib.basic;
+    const shader={uniforms:{},vertexShader,fragmentShader};
+    mesh.material.onBeforeCompile(shader);
+    return shader.uniforms;
+  };
+  const {forkWind,forkSun}=compile(sprays);
+  for(const name of ['oak-floor','bark','joinery']) {
+    const receiver=compile(inside.scene.getObjectByName(name));
+    assert.equal(receiver.forkWind,forkWind);
+    assert.equal(receiver.forkSun,forkSun);
+  }
+  function sample(motionSeconds,cloud=.18) {
+    inside.setLight({calendar:{light:1},weather:{cloud},motionSeconds});
+    return forkWind.value.map(v=>v.toArray());
+  }
+  const lull=sample(111), gust=sample(117);
+  assert.notDeepEqual(lull,gust);
+  assert.deepEqual(sample(111),lull);
+  assert.deepEqual(sample(117,.9),gust);
+  assert.equal(forkSun.value,0);
+  const {position,sway}=sprays.geometry.attributes;
+  for(let i=0;i<position.count;i++) {
+    const [dx,dy,dz]=gust[Math.min(2,Math.floor(sway.getY(i)*3))];
+    const scale=sway.getX(i)*sway.getZ(i);
+    assert.ok(scale>0);
+    const xy=[position.getX(i)+scale*dx,-position.getZ(i)+scale*dy];
+    const height=position.getY(i)+scale*dz;
+    for(const floor of [FORK,GALLERY,CANOPY,CROWN]) {
+      if(height>=floor-.1&&height<=floor+2.2) assert.ok(!oakSurface(xy,[],.23,floor));
+    }
+  }
+});
+
+test('hall sunlight follows the displayed weather and the table is absent in the bare hall', t => {
+  for (const bare of [true,false]) {
+    const cards=bare ? null : new THREE.Texture();
+    const inside=buildOakRooms(THREE,{bare,art:{cards}});
+    t.after(()=>inside.dispose());
+    const material=inside.scene.getObjectByName('oak-floor').material;
+    const shader={uniforms:{},vertexShader:THREE.ShaderLib.basic.vertexShader,fragmentShader:THREE.ShaderLib.basic.fragmentShader};
+    material.onBeforeCompile(shader);
+    const {forkSun,furnished}=shader.uniforms;
+    assert.equal(shader.uniforms.forkCanopy?.value??null,cards);
+    assert.equal(furnished.value,!bare);
+    assert.equal(!!inside.scene.getObjectByName('glaze'),!bare);
+    for (const [light,cloud,expected] of [[1,.2,1],[1,1,0],[0,.2,0],[.5,.2,.25]]) {
+      inside.setLight({calendar:{light},weather:{cloud}});
+      assert.equal(forkSun.value,expected);
+    }
+    inside.fallBack();
+    assert.equal(inside.scene.getObjectByName('leaves').material.side,THREE.DoubleSide);
+    assert.ok(pickOak(hits(inside,[2.4,-3.12,5.4],[0,0,-1])[0]));
+  }
+});
+
+test('the stair lights span both storeys above solid sills and retain the yard behind the frame', t => {
+  const inside=buildOakRooms(THREE);
+  t.after(()=>inside.dispose());
+  at(inside,[1.52,-5.16],'02');
+  const east=z=>hits(inside,[7.9,-1.3,z],[1,0,0],1.2)[0]?.object;
+  for(const flat of [false,true]) {
+    if(flat) inside.fallBack();
+    for(const z of [5.6,6.4,7.6,8.5]) {
+      const pane=east(z);
+      assert.equal(pane?.name,'canopy-glass');
+      assert.equal(pane.material.colorWrite,false);
+      assert.ok(pane.material.depthWrite && pane.renderOrder<0);
+    }
+    for(const z of [4.2,10.3]) assert.equal(east(z)?.name,'joinery');
+  }
+  const upper=inside.scene.children.find(o=>o.userData.room==='21' && o.name==='joinery');
+  upper.geometry.computeBoundingBox();
+  assert.ok(upper.geometry.boundingBox.max.y>17, 'roof ring above 17 m');
+});
+
+test('the glazed gallery carries floor picks and leaves the stair and central void open', t => {
+  const inside=buildOakRooms(THREE);
+  t.after(()=>inside.dispose());
+  at(inside,[3.87,-4.9],'21');
+  for(const flat of [false,true]) {
+    if(flat) inside.fallBack();
+    for(const [x,y] of [[.6,-4.6],[3.87,-4.9],[6.21,-3.6],[8.1,.5]]) {
+      const hit=hits(inside,[x,y,8.92],[0,0,-1],1.61)[0];
+      assert.ok(hit?.object.material.transparent);
+      assert.ok(Math.abs(pickOak(hit).height-7.32)<.001);
+    }
+    for(const x of [3.55,5.35,6.6])
+      assert.equal(hits(inside,[x,0,7.42],[0,0,-1],.2).length,0);
+  }
 });

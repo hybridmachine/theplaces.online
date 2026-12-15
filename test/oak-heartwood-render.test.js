@@ -30,8 +30,9 @@ test('the small arch opens into the well and frames a clear return to the table'
   assert.ok(hit([.9,-3,5.68],[0,1,0],1));
   at('29',[0,-2.59]);
   floor([.2,-2.05],4.08);
-  const table = hit([0,-2.59,5.68],[3.35,.34,-.84],4);
-  assert.ok(table && table.point.x>2.55 && table.point.x<4.15);
+  const table = hit([0,-2.59,5.68],[4.5,.5,-.84],5);
+  assert.equal(table?.object.name,'linen');
+  assert.ok(Math.abs(table.point.y-4.872)<.002);
   assert.ok(!hit([.18,-1.24,5.68],[0,1,-4.35],10.5));
   assert.ok(hit([0,0,5],[0,0,-1],16));
 });
@@ -96,5 +97,17 @@ test('the upper hall stays behind the arch in views from the lower turns', t => 
     at(i===35 ? '30:1' : '30:2',xy);
     const arch=hit([...xy,z],[-xy[0],-2.38-xy[1],6.2-z]);
     assert.ok(arch,'looking up from step '+i);
+  }
+});
+
+test('the carved arch preserves the opening, headroom and the inside of the shaft', t => {
+  const {at,hit} = tour(t);
+  at('29',[0,-2.4]);
+  for (const x of [-.62,0,.62]) {
+    for (const z of [4.12,5.68,6.27]) assert.ok(!hit([x,-3,z],[0,1,0],1.65));
+  }
+  for (const step of [2,4,6,10,14,17,20,22]) {
+    const ray=hit([0,0,6.46],[...spiralPoint(step),0]);
+    assert.ok(ray && Math.abs(ray.distance-2.4)<.02,'shaft radius at '+step);
   }
 });

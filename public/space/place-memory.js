@@ -1,5 +1,5 @@
 import {oakValid} from '../../shared/treehouse.js';
-import {validOakPose} from '../../shared/oak-rooms.js';
+import {entrance, flightA, stairPoint, validOakPose} from '../../shared/oak-rooms.js';
 import {walkable} from '../../shared/space.js';
 import {WALK} from '../../shared/walker.js';
 import {floorArea, onStair} from '../../shared/interior.js';
@@ -14,8 +14,18 @@ const same = (a, b) => !!a && !!b && placeOf(a) === placeOf(b) && a.floor === b.
 export const plain = s => placeOf(s) === 'cabin'
   ? {place: 'cabin', floor: s.floor, position: [s.position[0], s.position[1]], yaw: s.yaw, pitch: s.pitch}
   : {place: placeOf(s), ...(s.surface ? {surface:s.surface} : {}), position: [s.position[0], s.position[1]], yaw: s.yaw, pitch: s.pitch};
-const serialize = (s, savedAt) => JSON.stringify(s.surface ? {version: 3, ...s, savedAt} : s.place === 'cabin'
+const serialize = (s, savedAt) => JSON.stringify(s.surface ? {version: 3, ...s, ...(s.surface === 'A' ? {curved:true} : {}), savedAt} : s.place === 'cabin'
   ? {version: 2, ...s, savedAt} : {version: 1, position: s.position, yaw: s.yaw, pitch: s.pitch, savedAt});
+
+// Recover pre-realignment positions only if the original surface no
+// longer fits. D keeps its progress and lateral tread offset.
+// The caller validates the result against the current plan and furniture.
+function movedOakPosition({surface,position:[x,y]}) {
+  if (surface === '01' && x >= -5 && x <= -1) return [x + 3 + entrance.x, y];
+  if (['D','10','11','12'].includes(surface)) return [x,y-4.5];
+  if (surface === '21' && x >= -4 && x <= 4 && y <= -3 && y >= -4.4) return [x,y-1.1];
+  return [x,y];
+}
 
 // Remembers where a visitor stopped. Any storage failure ends all further storage use for this instance.
 export class PlaceMemory {
@@ -43,7 +53,18 @@ export class PlaceMemory {
     const turned = ((yaw % TAU) + TAU) % TAU;
     if (oak) {
       const state = {...plain(r), yaw: turned};
-      if (!(state.place === 'yard' ? oakValid(this.space, state) : validOakPose(state))) return null;
+      if (state.place === 'yard') {
+        if (!oakValid(this.space,state)) return null;
+      } else if (state.surface === 'A' && !r.curved) {
+        // Both straight versions overlap the new sweep in plan. Preserve
+        // progress and side offset even when the old point still fits.
+        const [x,y] = p, [cx,cy] = x < 6 ? [5.35,1] : [6.6,-.15];
+        state.position = stairPoint(flightA,.5+(y-cy)/flightA.length,x-cx);
+        if (!validOakPose(state)) return null;
+      } else if (!validOakPose(state)) {
+        state.position=movedOakPosition(state);
+        if (!validOakPose(state)) return null;
+      }
       return this.written = state;
     }
     if (!cabin && !(this.treehouse ? oakValid(this.space, {position:p}) : walkable(this.space, p))) return null;

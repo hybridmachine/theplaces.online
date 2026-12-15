@@ -218,9 +218,21 @@ were excluded because the specific source images lacked sufficiently clear publi
 
 ## The Old Oak storyboard
 
-The [treehouse storyboard](docs/storyboards/old-oak-treehouse.pptx) uses the existing yard captures [at arrival](docs/space-validation/review/arrival-day-full.jpg) and [at dusk](docs/space-validation/review/arrival-dusk-full.jpg) on slides 2 and 20. OpenAI’s ImageGen tool in Codex (`image_gen.imagegen`) produced the two architectural cutaways and six first-person concept paintings. The exterior also draws on the [garden view](docs/space-validation/review/garden-behind-day-full.jpg). The PowerPoint file embeds these eight illustrations as JPEGs at quality 90. They appear only in the design deck.
+The [treehouse storyboard](docs/storyboards/old-oak-treehouse.pptx) uses the existing yard captures [at arrival](docs/space-validation/review/arrival-day-full.jpg) and [at dusk](docs/space-validation/review/arrival-dusk-full.jpg) on slides 2 and 20. OpenAI’s ImageGen tool in Codex (`image_gen.imagegen`) produced the two architectural cutaways and six first-person concept paintings. The exterior also draws on the [garden view](docs/space-validation/review/garden-behind-day-full.jpg). The PowerPoint file embeds these eight illustrations as JPEGs at quality 90. The illustrations appear in the deck and the design comparisons only.
 
 The playable oak uses procedural geometry, existing yard bark and panels, and the cabin’s repeating wood surface loaded on approach. If unavailable, the yard’s painted hills texture supplies the board grain. For walking clearance the preview hides intersecting leaf cards and one decorative twig, restoring the original mesh on removal. The authored limbs and nest remain fixed.
+
+The [Great Fork comparison](docs/oak-validation/fork-comparison.jpg) pairs slide 4 with browser captures. The in-world decoration is original procedural work in `public/space/great-fork.js`. Turned profiles form the lantern cages, table legs and tea things. Folded leaves hang on fixed stems. The framed sprigs use coloured geometry. The rug, board joints, contact shade and filtered daylight use local shader coordinates. No storyboard pixels or new texture files load into the scene.
+
+The [architectural comparison](docs/oak-validation/canopy-comparison.jpg) uses the same slide with matched browser views of the stair and lake. The window heads, radial roof, folded leaves and gallery glazing are procedural geometry. The trees and water outside the arches come from the live yard. No storyboard pixels or additional texture maps are loaded by the walk.
+
+The [entrance comparison](docs/oak-validation/arrival-comparison.jpg) pairs slide 4 with the walk at the new threshold. The lower frames show the last rise on each entrance axis. Both use the same walking lens, pitch, day study and distance from the hall. The water through the three arches is the live lake.
+
+The [winding stair study](docs/oak-validation/stair-comparison.jpg) compares slide 4 with the visitor’s approach and two views from the same point beside the table. The fanned treads, turned balusters, brass bands and curved glass edge are procedural geometry in `public/space/great-fork.js`. The timber uses the existing oak material.
+
+The [foliage study](docs/oak-validation/foliage-comparison.jpg) uses the same slide and matched views from the crossing and tea table. The oak sprays use the first four cells of the yard's existing `cards.webp`. Crossed planes follow the limbs. Their painted silhouettes also filter the light in the hall shader. Small ferns, vines and folded tips use geometry. The mottling on the bark uses local noise and the slope of the surface.
+
+The [light study](docs/oak-validation/light-comparison.jpg) compares the planted hall with the moving sunlight. The shader estimates the glow along each sightline through three shafts of light. Warm reflections on the floor follow the grain and stop at the rug. The sprays and the dapple use the same wind samples. The storyboard appears only in the comparison.
 
 Lower bough furnishings use the same lit geometry and wood surface. The Nest Hide has no separate picture of a nest. The opening frames the existing procedural bowl, bird and branches at the yard’s displayed time.
 

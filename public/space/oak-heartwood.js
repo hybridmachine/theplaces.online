@@ -1,6 +1,7 @@
 import {niches, spiralPoint, spiralHeight} from '../../shared/oak-heartwood.js';
 import {OAK_PANES} from '../../shared/window-views.js';
 import {nicheDetails} from './oak-details.js';
+import {barkProfile, forkTimbers} from './great-fork.js';
 import {sheet} from './geometry.js';
 
 const oak = [.79,.57,.43], dark = [.37,.25,.18], bark = [2,1.68,1.22];
@@ -41,15 +42,19 @@ export function forkCollar({THREE,lit,rod,box}) {
     };
     lit(sheet(THREE,span,{ns,nt:4,uvAt:([x,y])=>[x,y]}),oak,'oak-floor');
     const low=cut(start) ? top+lintel : cut(green) ? green.z+lintel : top;
-    lit(sheet(THREE,(s,t)=>[...spiralPoint(angle(s),shaft),low+(cap-low)*t],{
-      ns,nt:4,outward:([x,y])=>[x,y,0],
+    lit(sheet(THREE,(s,t)=>{
+      const step=angle(s), z=low+(cap-low)*t;
+      const relief=barkProfile(step*Math.PI/12,z);
+      return [...spiralPoint(step,shaft+relief),z];
+    },{
+      ns:ns*2,nt:14,outward:([x,y])=>[x,y,0],tile:1.55,
+      colour:([x,y,z])=>{
+        const v=.52+4*(Math.hypot(x,y)-shaft);
+        return [v,v,v];
+      },
     }),bark,'bark');
   });
-  // A low segmental arch, with the curved part entirely above head height.
-  const arch=[[-.79,-2.34,top,.085]];
-  for (let i=0;i<=16;i++) arch.push([-.79*Math.cos(Math.PI*i/16),-2.34,top+2.26+.25*Math.sin(Math.PI*i/16),.085]);
-  rod([...arch,[.79,-2.34,top,.085]],honey);
-  for (const sign of [-1,1]) box(sign*.82,-2.26,top+1.11,.22,.26,2.22,dark);
+  forkTimbers({rod,box});
 }
 
 const lamps = [4,12,20,28,36,44,52,60,68];

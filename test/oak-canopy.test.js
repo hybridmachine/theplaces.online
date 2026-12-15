@@ -76,7 +76,7 @@ test('rain and descriptions distinguish deck connectors from enclosed rooms', ()
 
 test('the east gallery stays open to a 90 cm walker around A in either direction', () => {
   for (let i=-40;i<=39;i++) {
-    const from = pose('21',6.9,i/10), to = pose('21',6.9,(i+1)/10);
+    const from = pose('21',8.3,i/10), to = pose('21',8.3,(i+1)/10);
     assert.equal(oakNext(from, to.position, [], .45), '21');
     assert.equal(oakNext(to, from.position, [], .45), '21');
   }

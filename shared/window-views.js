@@ -22,10 +22,10 @@ const oakPane = (kind, room, centre, half) => Object.freeze({
 });
 const green = [...spiralPoint(8,1),0];
 export const OAK_PANES = Object.freeze({
-  lake: oakPane('lake', '02', [3.6, -5.5, 5.94], [1.8, 1.06]),
+  lake: oakPane('lake', '02', [4.5, 5.5, 5.73], [3.6, 1.49]),
   lookout: oakPane('lookout', '07', [20, 1, 5.68], [1.2, .9]),
   nest: oakPane('nest', '08', [18, -6.5, 5.48], [.9, .55]),
-  water: oakPane('water', '11', [4.5, -14, 5.68], [2.2, .9]),
+  water: oakPane('water', '11', [4.5, -18.5, 5.68], [2.2, .9]),
   green: oakPane('green', 'green', [...spiralPoint(8,3.9), spiralHeight(8)+1.53], [.39, .44]),
   knothole: oakPane('knothole', 'knothole', [...spiralPoint(24,3.9), spiralHeight(24)+1.6], [.37, .14]),
 });
@@ -41,10 +41,12 @@ export function oakViewOpenings(space, dressing) {
   const [x, y] = space.oak.position, grade = terrainHeight(space, x, y);
   const [nx, ny] = lifeLayout(space, dressing).bird.locations.nest.point;
   const south = [0,-1,0], east = [1,0,0];
-  const pane = (o, a, d, outward = south, h = grade + o.centre[2]) =>
-    Object.freeze({...o, across: [-outward[1],outward[0],0], up: [0,0,1], outward, anchor: [a,d,h], turn: 0});
+  const pane = (o, a, d, outward = south, h = grade + o.centre[2], turn = 0) =>
+    Object.freeze({...o, across: [-outward[1],outward[0],0], up: [0,0,1], outward, anchor: [a,d,h], turn});
   return Object.freeze([
-    pane(OAK_PANES.lake, x, y - 2.2),
+    // Looking straight through the hall carries local north to yard south.
+    // Turn the eye offset with the view so the shore tracks a sideways step.
+    pane(OAK_PANES.lake, x, y - 10.5, [0,1,0], undefined, Math.PI),
     pane(OAK_PANES.lookout, x + 8.5, y + 4, east),
     // A10: glass one metre north of the real nest. Stand half a metre inside for the central sight.
     pane(OAK_PANES.nest, nx, ny + 1),
@@ -201,7 +203,8 @@ export function liveOpenings(openings, interior, state, view, {limit = 0, doorOp
 }
 
 export function liveOakOpenings(openings, state, view, limit) {
-  return largestOpenings(openings.filter(o => o.room === state.surface), view, limit);
+  return largestOpenings(openings.filter(o => o.room === state.surface ||
+    (o.id === 'oak-lake' && ['01','A','21'].includes(state.surface))), view, limit);
 }
 
 function largestOpenings(openings, view, limit) {
