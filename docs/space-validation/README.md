@@ -196,3 +196,30 @@ The four reflected profiles share one approximate bearing. The far waterline rem
 The 315° camera from the original yard points through the underside of the landing. The [sightline comparison and rerun](shelter-walk.json) retain the failed probes. At 5.5 m, hiding the bird changed zero pixels at 315° in both 2963a01 and this revision. With `?oak=0` it changed 262. From 290° at the same radius the changes were 316, 318 and 333 pixels respectively. Both places are legal on the grass.
 
 Check 27 now tests the original 315° view with the building hidden, adds the clear 290° view with the stair present and keeps the occlusion test from the arrival. The bird, house and visitor in the game are unchanged by this test correction. The first 29 checks all passed on the rerun. The bird changed 263 pixels at the original bearing, 316 beside the stair and zero from arrival. Checks 30–223 passed in the earlier run and were not repeated.
+
+## Under the cottage eaves
+
+December 15, 2026 · [Design](../superpowers/specs/2026-12-15-cottage-door-design.md) · [Keep this view, slides 3 and 8](../storyboards/keep-this-view.pptx) · [Original measurements](cottage-before.json) · [Revised measurements](cottage-review.json)
+
+Start with the view from the door. The bevels catch the light under the eaves and the vines follow the side stones. At the beginning of the path these shapes shrink to a dark outline around the entrance.
+
+| View | 656327a | Cottage pass |
+| --- | --- | --- |
+| Doorway | ![Flat front wall](review/cottage-door-before.jpg) | ![Stone surround and six strands of ivy](review/cottage-door.jpg) |
+| Arrival | [Before](review/cottage-arrival-before.jpg) | [After](review/cottage-arrival.jpg) |
+| Shore | [Before](review/cottage-shore-before.jpg) | [After](review/cottage-shore.jpg) |
+
+At dusk compare [lights on](review/cottage-dusk.jpg) and [lights off](review/cottage-unlit.jpg). The [plain tier](review/cottage-plain.jpg) and [touch view](review/cottage-phone.jpg) keep the same geometry.
+
+Both runs of `scripts/check-lake-browser.mjs` passed 44/44 with identical camera poses, studies, lamp levels, tiers, sky colours, cloud availability and live panes. Full and plain ran at 1000 × 600, light at 390 × 844 with touch and reduced motion. The [cabin walk](cottage-walk.json) used checks 32–48 of the space suite. It passed 17/17, including all six windows, the outward view through the door, the casement, rain, parallax and the failed interior fallback. After trimming the leaf cards for oblique views, a second [threshold walk](cottage-threshold.json) passed 8/8 with the final geometry.
+
+**Draw cost.** [Five fresh pairs](cottage-timings.json) alternated the previous and revised cabin module at 1000 × 600. Each sample times 16 direct yard draws with WebGL readback before and after. This omits the page loop, painterly pass and indoor draws. Small differences between medians are within the spread of these runs.
+
+| Pose | Calls both | Triangles before → after | Median ms before → after | Worst ms before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Arrival | 43 | 354,976 → 357,560 | 2.262 → 2.169 | 2.531 → 2.206 |
+| Door | 30 | 320,852 → 323,436 | 1.631 → 1.656 | 1.656 → 1.700 |
+| Shore | 45 | 354,996 → 357,580 | 2.050 → 2.044 | 2.081 → 2.075 |
+| Woods | 15 | 324,212 → 324,212 | 1.625 → 1.600 | 1.669 → 1.606 |
+
+The right-hand branch still looks thin from the side. The cards stay against the wall in wind. The foreground of the reference has more bare earth, small rocks and flowers along the path. Those remain for another study. No physical device or other browser was checked.

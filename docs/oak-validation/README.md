@@ -2,7 +2,7 @@
 
 ## December 15 storyboard comparisons
 
-Each pair uses the same viewpoint before and after that part of the walk changed. The last pair revisits the view from the Crown after the lake pass.
+Each pair uses the same viewpoint before and after that part of the walk changed. The lake pair revisits the view from the Crown after the lake pass.
 
 | Along the walk | Before | After |
 | --- | --- | --- |
@@ -13,6 +13,7 @@ Each pair uses the same viewpoint before and after that part of the walk changed
 | [Canopy Garden](#high-bridge-and-canopy-garden) | [West bed](bridge-orchard-before.jpg) | [Ferns and hanging fruit](bridge-orchard.jpg) |
 | [Crown](#a-seat-in-the-crown) | [West bench](crown-seat-bench-before.jpg) | [Fan back and cushion](crown-seat-bench.jpg) |
 | [Lake from above](../space-validation/README.md#under-the-same-sky) | [Open water](../space-validation/review/lake-crown-before.jpg) | [Reflected hills](../space-validation/review/lake-crown.jpg) |
+| [Cottage](../space-validation/README.md#under-the-cottage-eaves) | [Front wall](../space-validation/review/cottage-door-before.jpg) | [Vines and lintel](../space-validation/review/cottage-door.jpg) |
 
 ## Running the walk
 

@@ -482,7 +482,8 @@ test('the front door is shut by default, swings inward when opened, and shows a 
 test('the front door stays in sight through its swing, over a dark recess cut into the wall, and covers the opening when shut', () => {
   const scene = buildScene(THREE, {space: S, dressing: D, art: stubArt()}), cabin = scene.parts.cabin, door = cabin.getObjectByName('door');
   const f = cabinFrame(S, D), {along, width, height} = D.cabin.door, out = V.scale(f.v, f.front);
-  const seen = ['walls', 'roof', 'openings'].map(name => cabin.getObjectByName(name)).concat(scene.parts.terrain);
+  // Include the vine stems and the full leaf cards, even their transparent margins.
+  const seen = ['walls', 'roof', 'eaves', 'dabs', 'openings'].map(name => cabin.getObjectByName(name)).concat(scene.parts.terrain);
   // The leaf's middle, in world axes, wherever it has swung.
   const middle = () => { door.updateWorldMatrix(true, false); door.geometry.computeBoundingBox(); return fromThree(door.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(door.matrixWorld)); };
   // An eye 3 m out from a point of the door along the wall's outward normal, at eye height over the ground there.

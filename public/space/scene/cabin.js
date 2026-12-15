@@ -2,7 +2,7 @@ import {terrainHeight} from '../../../shared/space.js';
 import {PROUD, cabinFrame} from '../../../shared/lakeside-dressing.js';
 import {lifeLayout} from '../../../shared/lakeside-life.js';
 import {SPACE_ART} from '../../../shared/lakeside-space-art.js';
-import {basis, cardBatch, cardMaterial, mergeGeometries, sheet, toThree, V} from '../geometry.js';
+import {basis, cardBatch, cardMaterial, mergeGeometries, sheet, toThree, tube, V} from '../geometry.js';
 import {clamp01, hash, lin, noise, stream} from './noise.js';
 
 // The cabin in paint: stone walls a little out of true under an overhanging, sagging slate roof, a chimney, the door and
@@ -36,10 +36,14 @@ export function buildCabin(THREE, {space, dressing, art}) {
   // Across a gable end at `a`, from the one eave's edge (s = 0) to the other's (s = 1), so the verge meets both eaves exactly.
   const gableSpan = (a, s) => -reachOut(a, -1) + (reachOut(a, -1) + reachOut(a, 1)) * s;
   const fascia = (a, side) => FASCIA * (.75 + .6 * noise(a * 1.4, side * 5, 49));
-  // Stone darkens toward the ground and in slow patches.
-  const stoneTint = p => {
+  // Follow the dip of the eaves with a cooler shadow on the stone.
+  const centre = at(0, 0, 0);
+  const stoneTint = (p, underRoof = true) => {
+    const local = V.sub(p, centre);
+    const depth = roofZ(V.dot(local, u), V.dot(local, v)) - p[2];
+    const sky = underRoof ? clamp01((depth - .09) / .55) : 1;
     const k = (.86 + .22 * noise(p[0] * .9, p[1] * .9 + p[2] * .7, 45)) * (.72 + .28 * clamp01((p[2] - terrainHeight(space, p[0], p[1])) / .7));
-    return [k, k * .98, k * .94];
+    return [k * (.23 + .77 * sky), k * (.26 + .72 * sky), k * (.33 + .61 * sky)];
   };
 
   const merged = list => { const g = mergeGeometries(THREE, list); for (const x of list) x.dispose(); return g; };
@@ -105,6 +109,44 @@ export function buildCabin(THREE, {space, dressing, art}) {
       {ns: 16, nt: 12, tile: STONE_TILE, outward: V.scale(u, side), colour: stoneTint}));
   }
 
+  // Dressed stones set into the leaning wall. The narrow bevel catches
+  // light along the heads and sills. Leave the panel and hinge edges free.
+  const masonry = stream(dressing.seed + 8, 12);
+  const block = (a, z, width, height, depth) => {
+    const bevel = .014, gain = .79 + .36 * masonry(), tile = STONE_TILE * 1.28;
+    const point = (s, t, off, trim = 0) => wallPoint(doorSide, true,
+      a + (s - .5) * (width - trim * 2), doorSide * W, z + trim + (height - trim * 2) * t, off);
+    const colour = p => shade(stoneTint(p), gain);
+    const ns = Math.ceil(width / .22), nt = Math.ceil(height / .22);
+    walls.push(sheet(THREE, (s, t) => point(s, t, depth, bevel),
+      {ns, nt, tile, outward, colour, uvOffset: [masonry(), masonry()]}));
+    for (const end of [0, 1]) {
+      const sign = end * 2 - 1;
+      for (const horizontal of [true, false]) {
+        const normal = horizontal ? [0, 0, sign] : V.scale(u, sign);
+        walls.push(sheet(THREE, (s, t) => {
+          const off = t === 0 ? -.03 : t === 1 ? depth : depth - bevel;
+          return point(horizontal ? s : end, horizontal ? end : s, off, t === 1 ? bevel : 0);
+        }, {ns: horizontal ? ns : nt, nt: 2, tile, outward: normal, colour}));
+      }
+    }
+  };
+  const head = doorGround + door.height + .024;
+  block(door.along, head, door.width + .62, .195, .128);
+  for (const side of [-1, 1]) {
+    const edge = door.along + side * (door.width / 2 + .032);
+    const foot = ground(edge + side * .12, doorSide * W) - .13;
+    const count = Math.ceil((head - foot) / .32);
+    for (let i = 0; i < count; i++) {
+      const width = .171 + .069 * masonry(), h = (head - foot) / count;
+      block(edge + side * width / 2, foot + i * h, width, h - .006, .079 + .026 * masonry());
+    }
+  }
+  for (const w of dressing.cabin.windows) if (w.face === door.face) {
+    block(w.along, doorGround + w.sill - .135, w.width + .24, .118, .153);
+    block(w.along, doorGround + w.sill + w.height + .024, w.width + .27, .14, .082);
+  }
+
   // ── roof: two slopes overhanging the eaves and gables, an eave board along each side and a verge board at each end ──
   const roof = [], boards = [], A0 = -L - OG, A1 = L + OG;
   // The eave and verge boards are dark and loosely brushed, so nothing on them reads as a row of planks.
@@ -140,7 +182,7 @@ export function buildCabin(THREE, {space, dressing, art}) {
       stack.push(sheet(THREE, (s, t) => {
         const h = (h0 + (h1 - h0) * t) * (1 - taper * t);
         return at(chimney.along + h * (p[0] + (q[0] - p[0]) * s), h * (p[1] + (q[1] - p[1]) * s), z0 + (z1 - z0) * t);
-      }, {ns: 2, nt, tile: STONE_TILE, outward: V.norm(out), colour: pt => shade(stoneTint(pt), .75 + .25 * clamp01((top - pt[2]) / 1.2))}));
+      }, {ns: 2, nt, tile: STONE_TILE, outward: V.norm(out), colour: pt => shade(stoneTint(pt, false), .75 + .25 * clamp01((top - pt[2]) / 1.2))}));
     }
     if (ends) for (const [z, dir] of [[z0, -1], [z1, 1]]) {
       const h = dir > 0 ? h1 * (1 - taper) : h0;
@@ -250,6 +292,44 @@ export function buildCabin(THREE, {space, dressing, art}) {
       dabs.add(V.add(V.add(corner, normal, .015), axis, -(alongLong ? ea : eb) * (half - .05)), V.scale(axis, half), [0, 0, .07 + r() * .03], cells.dab[1],
         shade(STONE, k * .8), shade(STONE, k * 1.02), normal, r() < .5);
     }
+  }
+
+  // Wall-bound sprays rise from the shrubs and trail over one end
+  // of the lintel. They hide with the building in live window views.
+  const ivy = stream(dressing.seed + 9, 12);
+  const vine = (count, curve, scale) => {
+    const stem = [];
+    for (let j = 0; j <= count; j++) {
+      const t = j / count, [a, z] = curve(t);
+      const p = wallPoint(doorSide, true, a, doorSide * W, z, .149 + .012 * Math.sin(t * 17));
+      stem.push([...p, scale * (.017 - .012 * t)]);
+      const size = scale * (.065 + .151 * ivy()) * (1 - .53 * t ** 5);
+      const tilt = (ivy() - .5) * 1.7, axis = V.add(V.scale(u, Math.cos(tilt)), [0, 0, 1], Math.sin(tilt));
+      // Allow an oblique view past the projecting leaves. Limit the
+      // whole tilted card by its reach towards the opening.
+      const reach = j % 2 ? 1 : -1;
+      const across = Math.abs(a - door.along) - door.width / 2 - .13;
+      const span = (1 - Math.sign(a - door.along) * reach * .58) * Math.cos(tilt) + .84 * Math.abs(Math.sin(tilt));
+      const radius = Math.min(size, Math.max(across / span, (z - head) / 1.8));
+      const leaf = V.add(V.add(p, outward, ivy() * .065), axis, reach * radius * .58);
+      const tone = (.31 + ivy() * .54) * (z > head ? .71 : 1);
+      dabs.add(leaf, V.scale(axis, radius), V.scale(V.cross(v, axis), radius * .84),
+        cells.oak[j % 4], shade([.18, .27, .15], tone), shade([.71, .84, .57], tone),
+        V.norm(V.add(outward, [0, 0, 1], ivy())), ivy() < .5);
+    }
+    const wood = tube(THREE, stem, {sides: 5, tile: BRUSH_TILE});
+    const c = wood.attributes.color;
+    for (let i = 0; i < c.count; i++) c.setXYZ(i, .16, .135, .067);
+    boards.push(wood);
+  };
+  for (const side of [-1, 1]) {
+    const along = t => door.along + side * (door.width / 2 + .39 + .082 * Math.sin(11 * t + side));
+    const foot = ground(along(0), doorSide * W) - .14;
+    const height = t => foot + t * (head + .17 - foot);
+    vine(41, t => [along(t), height(t)], 1);
+    vine(19, t => [along(1) - side * (side < 0 ? .97 : .52) * t, height(1) + .064 * Math.sin(5 * t)], .88);
+    const fork = side < 0 ? .52 : .68;
+    vine(14, t => [along(fork) + side * .39 * t, height(fork) + .28 * Math.sin(3.4 * t) - .17 * t], .69);
   }
 
   // ── shrubs at the cabin's foot, at the front corners, beside the door and behind, as clusters of bushy woods cards ──

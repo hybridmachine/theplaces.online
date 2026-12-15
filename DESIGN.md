@@ -215,3 +215,5 @@ The [Heartwood visual pass](docs/superpowers/specs/2026-12-15-heartwood-design.m
 ### Water seen from above and below
 
 The [lake](docs/superpowers/specs/2026-12-15-lake-design.md) ties the Great Fork, Crown and shore to the same sky. A visitor on the bank sees the dark bases of the reeds and a far shore broken by bright strokes. On the deck those strokes spread into broad patches of blue. The reflected ridges follow the geometry of the four hills. Cloud shapes follow the sky clock, with the same stillness under reduced motion. The fish can still break the water in all three places.
+
+The cottage entrance in the [approach study](docs/superpowers/specs/2026-12-15-cottage-door-design.md) has a worn lintel and two climbing vines. The cool shade follows the roofline. From the lake the stone sills pick out the windows, which retain the cottage’s changing light and moving casement.

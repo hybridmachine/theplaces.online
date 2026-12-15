@@ -86,3 +86,7 @@ The [Crown](2026-12-15-crown-design.md#as-built) now has a fan-backed seat under
 ## As built · Phase 5, lake and shore
 
 The [water](2026-12-15-lake-design.md#as-built) now carries the live cloud layers, the cooler profiles of the four hills and the shadows at the foot of the reeds. The [bank, Crown, lake and arrival comparisons](../../space-validation/README.md#under-the-same-sky) show the change at two heights. The old radial pattern fell from 55.4% to 4.0% of mean square local contrast on the sampled water. Direct open-water draws rose from 0.99 to 1.32 ms with no extra calls. All 44 poses matched and all three fish rings remained visible. The full walk’s 53.2 ms oak build plus 63.3 ms update still exceed the proposed combined target. Cottage eaves and planting remain for another pass.
+
+## As built · Phase 5, cottage door
+
+The [front wall](2026-12-15-cottage-door-design.md#as-built) now carries a stone lintel, dressed side stones, sills and climbing sprays under the shaded roof. [Paired frames](../../space-validation/README.md#under-the-cottage-eaves) show the threshold, the path and the lake bank. Door draws kept 30 calls and went from a median 1.631 to 1.656 ms. The woods pose kept 15 calls. All 44 poses matched and all 17 focused cabin checks passed. After trimming back leaves, all eight threshold checks passed again. The verge still needs the reference’s mix of bare earth, rocks and flowers.

@@ -1,0 +1,704 @@
+{
+  "results": [
+    {
+      "n": 1,
+      "name": "With ?interior=0, 2 s at the door facing it leaves the door shut and builds no interior",
+      "pass": true,
+      "detail": {
+        "shutAngle": 0,
+        "shutBuilt": false,
+        "consoleErrors": [],
+        "pageErrors": []
+      }
+    },
+    {
+      "n": 2,
+      "name": "By default the door opens for a visitor at it; holding W fades out and in and sets them in the entry hall with realistic interior textures loaded",
+      "pass": true,
+      "detail": {
+        "openAngle": 1.45,
+        "entered": {
+          "place": "cabin",
+          "floor": 0,
+          "position": [
+            9,
+            1.1172400000333786
+          ],
+          "yaw": 0,
+          "pitch": 0,
+          "room": "entry hall",
+          "cameraY": 1.6,
+          "opacity": "1"
+        },
+        "darkestOpacity": 0,
+        "samples": 60,
+        "yardMask": 1,
+        "indoorArt": {
+          "loaded": true,
+          "slots": 13,
+          "hasAtlas": false
+        },
+        "expectedInteriorSlots": 13
+      }
+    },
+    {
+      "n": 3,
+      "name": "Holding W from the stair foot reaches floor 1 within 8 s, with the camera 3 m higher",
+      "pass": true,
+      "detail": {
+        "foot": {
+          "place": "cabin",
+          "floor": 0,
+          "position": [
+            10.3,
+            1
+          ],
+          "yaw": 0,
+          "pitch": 0,
+          "room": "entry hall",
+          "cameraY": 1.6,
+          "opacity": "1"
+        },
+        "top": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            10.3,
+            5.479720000100131
+          ],
+          "yaw": 0,
+          "pitch": 0,
+          "room": "landing",
+          "cameraY": 4.6,
+          "opacity": "1",
+          "climbed": true
+        }
+      }
+    },
+    {
+      "n": 4,
+      "name": "After 3.5 s still indoors, a reload returns to the same room and floor",
+      "pass": true,
+      "detail": {
+        "top": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            10.3,
+            5.479720000100131
+          ],
+          "yaw": 0,
+          "pitch": 0,
+          "room": "landing",
+          "cameraY": 4.6,
+          "opacity": "1",
+          "climbed": true
+        },
+        "back": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            10.3,
+            5.479720000100131
+          ],
+          "yaw": 0,
+          "pitch": 0,
+          "room": "landing",
+          "cameraY": 4.6,
+          "opacity": "1"
+        },
+        "stored": {
+          "version": 2,
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            10.3,
+            5.479720000100131
+          ],
+          "yaw": 0,
+          "pitch": 0,
+          "savedAt": 1797335703902
+        }
+      }
+    },
+    {
+      "n": 5,
+      "name": "The Return button from indoors ends at the arrival pose in the yard",
+      "pass": true,
+      "detail": {
+        "cameHome": {
+          "place": "yard",
+          "position": [
+            0,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": 0,
+          "room": null,
+          "cameraY": 3.346256500261598,
+          "opacity": "1"
+        },
+        "arrival": {
+          "position": [
+            0,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": 0
+        }
+      }
+    },
+    {
+      "n": 6,
+      "name": "Walking out through the doorway ends in the yard facing away from the door",
+      "pass": true,
+      "detail": {
+        "outside": {
+          "place": "yard",
+          "position": [
+            17.2920480938512,
+            5.65041587607121
+          ],
+          "yaw": 4.363323129985823,
+          "pitch": 0,
+          "room": null,
+          "cameraY": 3.389640016281044,
+          "opacity": "1"
+        },
+        "outYaw": -1.9198621771937627,
+        "outDistance": 0.9459199999332442
+      }
+    },
+    {
+      "n": 7,
+      "name": "No page or console errors by default or with ?interior=0, and each room capture stands in its room",
+      "pass": true,
+      "detail": {
+        "consoleErrors": [],
+        "pageErrors": [],
+        "roomsSeen": {
+          "living-room": "living room",
+          "kitchen": "kitchen",
+          "sky-room": "sky room"
+        }
+      }
+    },
+    {
+      "n": 8,
+      "name": "With the interior build forced to fail, standing at the door and holding W leaves the door shut and the visitor in the yard, with one warning and no page errors",
+      "pass": true,
+      "detail": {
+        "stuck": {
+          "place": "yard",
+          "position": [
+            17.791139012827593,
+            5.875167744264718
+          ],
+          "yaw": 1.2217304763960306,
+          "pitch": 0,
+          "room": null,
+          "cameraY": 3.3852048038377425,
+          "opacity": "1",
+          "door": 0,
+          "insideFailed": true
+        },
+        "warnings": [
+          "The cabin's interior could not be built; its door stays shut. Error: Interior build requires art surfaces.\n    at buildInterior (http://127.0.0.1:4273/space/interior/index.js:76:29)\n    at SpaceView.buildInside (http://127.0.0.1:4273/space/space-view.js:370:21)\n    at SpaceView.step (http://127.0.0.1:4273/space/space-view.js:756:54)\n    at SpaceView.render (http://127.0.0.1:4273/space/space-view.js:789:26)\n    at frame (http://127.0.0.1:4273/app.js:199:76)"
+        ],
+        "pageErrors": []
+      }
+    },
+    {
+      "n": 9,
+      "name": "Each of the six windows by day, from its room and facing it, is live and shows more than the flat horizon colour",
+      "pass": true,
+      "detail": {
+        "panes": {
+          "living": {
+            "pose": {
+              "floor": 0,
+              "position": [
+                4.2,
+                3
+              ],
+              "yaw": 3.142,
+              "pitch": 0
+            },
+            "box": [
+              724,
+              362,
+              948,
+              602
+            ],
+            "ids": [
+              "living"
+            ],
+            "live": true,
+            "unlike": {
+              "n": 46766,
+              "of": 53760
+            },
+            "varied": {
+              "n": 53348,
+              "of": 53760
+            },
+            "mean": [
+              116,
+              106,
+              75
+            ],
+            "room": "living room"
+          },
+          "study": {
+            "pose": {
+              "floor": 0,
+              "position": [
+                13.8,
+                2.2
+              ],
+              "yaw": 3.142,
+              "pitch": 0
+            },
+            "box": [
+              685,
+              324,
+              987,
+              648
+            ],
+            "ids": [
+              "study"
+            ],
+            "live": true,
+            "unlike": {
+              "n": 87707,
+              "of": 97848
+            },
+            "varied": {
+              "n": 97772,
+              "of": 97848
+            },
+            "mean": [
+              144,
+              138,
+              106
+            ],
+            "room": "study"
+          },
+          "dining": {
+            "pose": {
+              "floor": 0,
+              "position": [
+                10.45,
+                11
+              ],
+              "yaw": -0.396,
+              "pitch": 0
+            },
+            "box": [
+              644,
+              141,
+              1219,
+              800
+            ],
+            "ids": [
+              "dining"
+            ],
+            "live": true,
+            "unlike": {
+              "n": 337794,
+              "of": 378925
+            },
+            "varied": {
+              "n": 376218,
+              "of": 378925
+            },
+            "mean": [
+              99,
+              95,
+              54
+            ],
+            "room": "dining room"
+          },
+          "bedroom-2": {
+            "pose": {
+              "floor": 1,
+              "position": [
+                3.5,
+                5
+              ],
+              "yaw": 3.142,
+              "pitch": 0.486
+            },
+            "box": [
+              718,
+              343,
+              954,
+              541
+            ],
+            "ids": [
+              "bedroom-2"
+            ],
+            "live": true,
+            "unlike": {
+              "n": 45656,
+              "of": 46728
+            },
+            "varied": {
+              "n": 46306,
+              "of": 46728
+            },
+            "mean": [
+              100,
+              103,
+              72
+            ],
+            "room": "second bedroom"
+          },
+          "bedroom-3": {
+            "pose": {
+              "floor": 1,
+              "position": [
+                14.5,
+                5
+              ],
+              "yaw": 3.142,
+              "pitch": 0.486
+            },
+            "box": [
+              718,
+              343,
+              954,
+              541
+            ],
+            "ids": [
+              "bedroom-3"
+            ],
+            "live": true,
+            "unlike": {
+              "n": 45656,
+              "of": 46728
+            },
+            "varied": {
+              "n": 46301,
+              "of": 46728
+            },
+            "mean": [
+              145,
+              159,
+              159
+            ],
+            "room": "third bedroom"
+          },
+          "sky-room": {
+            "pose": {
+              "floor": 1,
+              "position": [
+                3.5,
+                7.6
+              ],
+              "yaw": 0,
+              "pitch": 0.547
+            },
+            "box": [
+              465,
+              238,
+              1207,
+              568
+            ],
+            "ids": [
+              "sky-room"
+            ],
+            "live": true,
+            "unlike": {
+              "n": 237351,
+              "of": 244860
+            },
+            "varied": {
+              "n": 244717,
+              "of": 244860
+            },
+            "mean": [
+              161,
+              178,
+              188
+            ],
+            "room": "sky room"
+          }
+        },
+        "diningSpotStandable": true,
+        "moved": "part 4b moved dining from [10, 9] (beside a chair) to [10.45, 11]"
+      }
+    },
+    {
+      "n": 10,
+      "name": "The open door from the hall is live; from 3 m back in the hall with the leaf shut it is not",
+      "pass": true,
+      "detail": {
+        "doorOpen": {
+          "box": [
+            728,
+            410,
+            944,
+            847
+          ],
+          "ids": [
+            "door"
+          ],
+          "live": true,
+          "unlike": {
+            "n": 94392,
+            "of": 94392
+          },
+          "varied": {
+            "n": 93760,
+            "of": 94392
+          },
+          "mean": [
+            138,
+            129,
+            92
+          ]
+        },
+        "backIds": [
+          "living"
+        ],
+        "leafAngle": 0
+      }
+    },
+    {
+      "n": 11,
+      "name": "The living window from [3.2,3] and from [4.2,3], both standable, shows different yard (more than a tenth of its pane differs; the same spot twice agrees)",
+      "pass": true,
+      "detail": {
+        "spots": [
+          [
+            3.2,
+            3
+          ],
+          [
+            4.2,
+            3
+          ]
+        ],
+        "standable": true,
+        "left": [
+          480,
+          345,
+          736,
+          619
+        ],
+        "right": [
+          708,
+          345,
+          964,
+          619
+        ],
+        "parallaxDiff": {
+          "n": 209,
+          "of": 288
+        },
+        "parallaxControl": {
+          "n": 32,
+          "of": 288
+        },
+        "firstPair": {
+          "spots": [
+            [
+              3.2,
+              3
+            ],
+            [
+              4.2,
+              3
+            ]
+          ],
+          "diff": {
+            "n": 209,
+            "of": 288
+          },
+          "control": {
+            "n": 32,
+            "of": 288
+          }
+        },
+        "moved": "part 2 measured from [3.2, 3] and [5.2, 3]; [5.2, 3] is inside the sofa"
+      }
+    },
+    {
+      "n": 12,
+      "name": "From the kitchen, looking along the wall at the dining window, the pane is live and shows yard or sky, not one flat colour",
+      "pass": true,
+      "detail": {
+        "side": {
+          "box": [
+            818,
+            416,
+            849,
+            536
+          ],
+          "ids": [
+            "dining"
+          ],
+          "live": true,
+          "unlike": {
+            "n": 2305,
+            "of": 3720
+          },
+          "varied": {
+            "n": 3685,
+            "of": 3720
+          },
+          "mean": [
+            152,
+            157,
+            143
+          ]
+        },
+        "sideRoom": "kitchen",
+        "spot": [
+          3.5,
+          10
+        ],
+        "standable": true,
+        "moved": "part 4b moved from [3.2, 10] (beside the dresser) to [3.5, 10]"
+      }
+    },
+    {
+      "n": 13,
+      "name": "From the hall near the entry spot with the door open, the door and the living window are both live and both show more than the flat glass",
+      "pass": true,
+      "detail": {
+        "ids": [
+          "door",
+          "living"
+        ],
+        "boxes": [
+          [
+            239,
+            419,
+            452,
+            828
+          ],
+          [
+            1249,
+            383,
+            1379,
+            576
+          ]
+        ],
+        "unlike": [
+          {
+            "n": 46217,
+            "of": 87117
+          },
+          {
+            "n": 19147,
+            "of": 25090
+          }
+        ],
+        "pose": {
+          "place": "cabin",
+          "floor": 0,
+          "position": [
+            8,
+            3
+          ],
+          "yaw": -2.853568320637768,
+          "pitch": 0
+        }
+      }
+    },
+    {
+      "n": 14,
+      "name": "Under the rain study streaks fall in the living window's pane (at least 1 pixel in 2000 of it) and none in the wall beside it, which is on screen and not blank",
+      "pass": true,
+      "detail": {
+        "pane": {
+          "n": 1243,
+          "of": 70144
+        },
+        "streakMin": 35,
+        "wall": {
+          "n": 0,
+          "of": 109440
+        },
+        "wallVaries": {
+          "n": 107895,
+          "of": 109440
+        },
+        "wallBox": [
+          276,
+          311,
+          596,
+          653
+        ],
+        "rainBox": [
+          708,
+          345,
+          964,
+          619
+        ]
+      }
+    },
+    {
+      "n": 15,
+      "name": "At night the living window's pane is darker than by day",
+      "pass": true,
+      "detail": {
+        "dayLum": 0.419,
+        "nightLum": 0.193
+      }
+    },
+    {
+      "n": 16,
+      "name": "With the casement open, the living window seen from inside differs from the same view with it shut",
+      "pass": true,
+      "detail": {
+        "caseBox": [
+          676,
+          311,
+          996,
+          653
+        ],
+        "caseDiff": {
+          "n": 21838,
+          "of": 109440
+        }
+      }
+    },
+    {
+      "n": 17,
+      "name": "On &tier=plain the living window is live and not flat",
+      "pass": true,
+      "detail": {
+        "plainTier": "plain",
+        "plainPane": {
+          "box": [
+            724,
+            362,
+            948,
+            602
+          ],
+          "ids": [
+            "living"
+          ],
+          "live": true,
+          "unlike": {
+            "n": 46766,
+            "of": 53760
+          },
+          "varied": {
+            "n": 53279,
+            "of": 53760
+          },
+          "mean": [
+            115,
+            106,
+            75
+          ]
+        }
+      }
+    }
+  ],
+  "errors": []
+}

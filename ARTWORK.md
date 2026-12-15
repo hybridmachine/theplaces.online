@@ -249,3 +249,7 @@ The [stair and root arch](docs/superpowers/specs/2026-12-15-heartwood-design.md)
 ### Lake and shore
 
 The [water study](docs/space-validation/README.md#under-the-same-sky) uses the original water tile for short strokes, the hills tile for broader strokes and the wall’s drystone for the 84 loose stones. The stone groups use stream 136, lane 4. Reflected clouds sample the sky’s existing atlas. At yard construction the four ridge profiles supply 512 RGBA samples and the bank, stones and reed beds supply 256 × 96 RG samples. Together they occupy 51,200 bytes of uncompressed data before driver overhead. The thirteen yard assets still total 1,821,202 bytes. There are no new source plates or exports.
+
+### Cottage door
+
+The [lintel and sills](docs/space-validation/README.md#under-the-cottage-eaves) use the wall stone with individual offsets. The six climbing stems use the hills brushwork from the eaves. The 154 sprays borrow the four oak cells from the yard atlas. Stone and foliage use streams 8 and 9 above the dressing seed, both on lane 12. No additional art loads.
