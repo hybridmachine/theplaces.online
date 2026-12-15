@@ -1,4 +1,5 @@
 import {sheet, tube} from './geometry.js';
+import {stream} from './scene/noise.js';
 import {spiralHeight, spiralPoint} from '../../shared/oak-heartwood.js';
 import {OAK_PANES} from '../../shared/window-views.js';
 
@@ -120,8 +121,134 @@ export function hollowDoor(kit, room) {
   }
 }
 
+// Folded leaves and blossom petals share one double-sided mesh. The
+// ridge of each leaf takes more light than the underside of its fold.
+function gardenLeaves({THREE,lit}) {
+  const vertices=[], colours=[], indices=[];
+  return {
+    leaf([x,y,z],[dx,dy,dz],width,tint) {
+      const a=Math.atan2(dy,dx), u=-Math.sin(a)*width, v=Math.cos(a)*width;
+      const start=vertices.length/3;
+      for(const [t,w,h,k] of [[0,0,0,.45],[.45,1,0,.81],[.43,0,.46,1.31],[.45,-1,0,.58],[1,0,0,1.05]]) {
+        vertices.push(x+t*dx+w*u,z+t*dz+h*width,-y-t*dy-w*v);
+        colours.push(tint[0]*k,tint[1]*k,tint[2]*k);
+      }
+      for(const i of [0,1,2,0,2,3,2,1,4,2,4,3]) indices.push(start+i);
+    },
+    finish() {
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+      g.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
+      g.setIndex(indices);
+      g.computeVertexNormals();
+      lit(g,null,'leaves');
+    }
+  };
+}
+
+const greens=[[.27,.49,.055],[.59,.8,.095],[.134,.39,.08],[.37,.61,.057]];
+function orchard(kit,x,y,z) {
+  const {rod,box}=kit, {leaf,finish}=gardenLeaves(kit), random=stream(23,417);
+  const stem=(path,tint)=>rod(path,tint,undefined,6);
+  const point=(a,b,h,r)=>[x+a,y+b,z+h,r];
+  for(const b of [-1,1]) {
+    for(const u of [-.76,.76]) stem([point(-.42,b+u,.44,.034),point(-.42,b+u,2.36,.029)],walnut);
+    for(const h of [1.03,1.56,2.1]) box(x-.42,y+b,z+h,.045,1.6,.037,straw);
+    stem([point(-.09,b,.45,.091),point(-.162,b-.031,1.31,.064),point(-.105,b+.031,2.51,.016)],bark);
+    for(let i=0;i<3;i++) for(const sign of [-1,1]) {
+      const h=1.03+i*.51;
+      const branch=Array.from({length:9},(_,j)=>point(-.14-.017*j,b+sign*j*.092,
+        h-.16*Math.exp(-j)+.045*Math.sin(j*.8+b)+.013*j,.042-.0036*j));
+      stem(branch,walnut);
+      for(const [a,u,v] of branch.slice(1)) {
+        for(let j=0;j<8;j++) {
+          const angle=random()*6.28;
+          leaf([a,u,v],[.115+.226*Math.cos(angle),.17*Math.sin(angle),random()*.4-.145],
+            .047+.052*random(),greens[j%4]);
+        }
+      }
+      for(const j of [1+Math.floor(3*random()),5+Math.floor(3*random())]) {
+        const [a,u,v]=branch[j], h=v-.078-.116*random(), scale=.74+.39*random();
+        stem([[a,u,v,.01],[a+.119,u,h+.05,.006]],bark);
+        const fruit=t=>[a+.12,u,h+t*scale];
+        rod([[-.078,.001],[-.054,.059],[.018,.081],[.062,.064],[.074,.003]]
+          .map(([k,r])=>[...fruit(k),r*scale]),random()<.37?[1.62,.53,.064]:[1.52,.163,.042],'leaves',8);
+        leaf(fruit(.071),[.131,.039*sign,.072],.04,greens[0]);
+        leaf([a+.12+.075*scale,u+.013,h+.027],[.004,.023,.016],.008,[1.86,.85,.34]);
+      }
+    }
+  }
+  // A central tree fern rises above the trained fruit. Shorter fronds
+  // grow at its foot and at the two ends of the bed.
+  stem([point(.09,0,.45,.147),point(-.02,.08,1.49,.108),point(-.08,0,2.49,.137)],bark);
+  for(const b of [-1.29,0,1.29]) {
+    const pot=(h,r)=>point(.097,b,h,r);
+    rod([pot(.48,.156),pot(.73,.224),pot(.756,.24),pot(.81,.239),pot(.814,.002)],[.94,.37,.16],undefined,12);
+    rod([pot(.732,.227),pot(.756,.244)],straw,undefined,12);
+  }
+  for(let i=0;i<230;i++) {
+    const a=random()*.94-.47,b=random()*3.6-1.8;
+    leaf(point(a,b,.492),[.096*Math.sin(i*4),.12*Math.cos(i),.084+random()*.16],.036,greens[i%4]);
+  }
+  for(const [b,base,scale] of [[0,2.44,1],[0,.8,.56],[-1.29,.8,.37],[1.29,.8,.37]]) {
+    for(let i=0;i<(base>2?24:12);i++) {
+      const a=2.4*i, u=Math.cos(a), v=Math.sin(a), lift=(.79+.84*random())*scale;
+      const reach=scale*(1.36+.36*random());
+      const frond=Array.from({length:12},(_,j)=>{
+        const t=j/11;
+        return point((base>2?-.051:.13)+.22*u*t*reach,b+v*reach*t,
+          base+lift*Math.sin((i%3?2.57:3.36)*t)+.17*t,.019*(1-t)+.002);
+      });
+      stem(frond,[.41,.55,.074]);
+      for(let j=1;j<11;j++) for(const side of [-1,1]) {
+        const length=.283*Math.sin(j*.286)*scale;
+        const [x0,y0,z0]=frond[j], [x1,y1,z1]=frond[j+1];
+        leaf(frond[j],[.88*(x1-x0)-side*v*length,.88*(y1-y0)+side*u*length,
+          .84*(z1-z0)-.091*scale],.065*scale,greens[(i+j)%4]);
+      }
+    }
+  }
+  finish();
+}
+
+// Flowering vines rooted in baskets on the outside of the garden rail.
+export function gateFlowers(kit,{base:z,bounds:[,e,s,n]}) {
+  const {rod}=kit,{leaf,finish}=gardenLeaves(kit), random=stream(23,7);
+  const petal=[[1.35,.65,.94],[.81,.38,.86],[1.53,1.23,1.55],[.57,.25,.68]];
+  for(const side of [-1,1]) {
+    const y=(s+n)/2;
+    for(const u of [1.43,2.16,2.79]) {
+      const v=y+side*u;
+      rod([[e+.16,v,z+.67,.054],[e+.16,v,z+.94,.187],[e+.16,v,z+.99,.19],
+        [e+.16,v,z+1,.002]],rust);
+    }
+    for(let i=0;i<22;i++) {
+      const a=1.18+i*.083, top=1.15+.13*Math.sin(i*1.6), h=top+.14;
+      const root=[e+.15,y+side*a,z+.94], b=e+.28+.12*random();
+      rod([[...root,.012],[b,root[1],z+top,.012],[b+.079,root[1],z+h,.004]],fern,'leaves',4);
+      for(let j=0;j<12;j++) {
+        const angle=6.28*random();
+        leaf([b,root[1],z+top-.1*random()],[.22*Math.cos(angle),.21*Math.sin(angle),.42*random()-.19],
+          .073,greens[j%4]);
+      }
+      if(i%2) continue;
+      const length=.31+.79*random();
+      for(let j=0;j<18;j++) {
+        const t=j/18,r=(1-t)*.091;
+        const p=[b+.126+.053*Math.sin(5*t+i),root[1]+.047*Math.cos(i+t*6),z+h-t*length];
+        for(let k=0;k<3;k++) {
+          const angle=j*2.4+k*2.1;
+          leaf(p,[r*Math.cos(angle),r*Math.sin(angle),-.071],.042-.023*t,petal[(j+k+i)%4]);
+        }
+      }
+    }
+  }
+  finish();
+}
+
 // Furniture on the open boughs. Each piece fits its authored, collision-checked footprint.
-export function furnishCanopy({box, rod}, id, [x, y, w, d], z) {
+export function furnishCanopy(kit, id, [x, y, w, d], z) {
+  const {box,rod}=kit;
   const block = (a,b,h,width,depth,height,tint) => box(x+a, y+b, z+h, width, depth, height, tint);
   const line = (pts, tint, name) => rod(pts.map(([a,b,h,r]) => [x+a,y+b,z+h,r]), tint, name);
   const post = (a,b,h,r,top,s,tint) => line([[a,b,h,r],[a,b,top,s]],tint);
@@ -134,24 +261,11 @@ export function furnishCanopy({box, rod}, id, [x, y, w, d], z) {
     block(0,-.32,.56,w-.03,1.41,.095,blue);
     for (let i = -2; i <= 2; i++) block(0,-.32+i*.25,.612,w-.035,.045,.012,straw);
   } else if (id === 'planter') {
-    // A pair of trellises and espaliered fruit trees lead onto the high bridge.
     block(0,0,.235,w,d,.47,walnut);
     block(0,0,.47,w-.09,d-.1,.045,bark);
-    for (const h of [.1,.4]) block(0,0,h,w,d,.06,brass);
-    for (const b of [-1,1]) {
-      for (const u of [-.74,.74]) post(-.42,b+u,.44,.034,2.36,.034,walnut);
-      for (const h of [1.03,1.56,2.1]) block(-.42,b,h,.046,1.56,.042,straw);
-      post(-.09,b,.45,.088,2.28,.018,walnut);
-      for (let i = 0; i < 3; i++) for (const s of [-1,1]) {
-        const h = 1.03+i*.51;
-        line([[-.09,b,h-.14,.041],[-.17,b+s*.3,h,.026],[-.29,b+s*.72,h+.1,.016]],walnut);
-        for (let j = 0; j < 4; j++) {
-          const u = b+s*(.17+j*.16);
-          line([[-.26,u,h,.02],[.013,u,h+.13,.105],[.19,u+s*.1,h+.2,.009]], (i+j)%2 ? fern : sage);
-          if ((i+j)%3 === 0) post(.065,u,h-.017,.066,h+.093,.055,rust);
-        }
-      }
-    }
+    for(const h of [.1,.4]) block(0,0,h,w,d,.04,brass);
+    for(let i=-8;i<=8;i++) block(w/2-.008,i*.23,.237,.016,.014,.46,bark);
+    orchard(kit,x,y,z);
   } else if (id === 'perch') {
     post(0,0,0,.105,1.25,.05,walnut);
     block(0,0,1.24,w,d,.07,bark);

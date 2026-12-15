@@ -2,8 +2,8 @@ import {isHeart} from '../../shared/oak-heartwood.js';
 import {buildHeartwood, forkCollar, heartLights} from './oak-heartwood.js';
 import {overcast} from '../../shared/sky.js';
 import {forkStair, stairGallery, forkVault, forkWindows, panelBay, forkIvy, hallLamp, setForkTable, finishFork, galleryEdge, forkFrame, forkBreeze} from './great-fork.js';
-import {guards, crossing, lanternBeam} from './oak-decks.js';
-import {furnishUpper, furnishCanopy, hollowDoor, rootDoor, nestReveal, fieldBook} from './oak-details.js';
+import {guards, crossing, lanternBeam, gardenRibs, bridgeBoughs} from './oak-decks.js';
+import {furnishUpper, furnishCanopy, gateFlowers, hollowDoor, rootDoor, nestReveal, fieldBook} from './oak-details.js';
 import {OAK_PANES} from '../../shared/window-views.js';
 import {outdoors, oakEye, entrance, FORK, oakFittings, oakRooms, upperRooms, upperFittings, oakFlights, flightA, galleryVoid, canopyRooms, crownRooms, canopyFittings, crownFittings, CANOPY, CROWN} from '../../shared/oak-rooms.js';
 import {mergeGeometries, sheet, tube} from './geometry.js';
@@ -381,7 +381,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
   function deck(room, upward, downward) {
     const [w,e,s,n] = room.bounds;
     if (room.id === '24' || room.id === 'crossing') {
-      crossing({box,face,rod},room);
+      crossing({THREE,lit,box,face,rod},room);
       return;
     }
     const voidBelow = room.id === '21' && !room.connector;
@@ -510,7 +510,12 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       face([w, s, room.top], [e - w, 0, 0], [0, n - s, 0], [0, 0, -1], timber);
     } else deck(room, upward, downward);
     if (outdoors(room)) {
-      guards({box,rod},room);
+      guards({THREE,lit,box,rod},room);
+      if(room.id==='23' && !room.connector) {
+        gardenRibs({rod,box},room);
+        if(!bare) gateFlowers({THREE,lit,rod},room);
+      }
+      if(room.id==='24') bridgeBoughs({THREE,lit,rod},!!art?.cards);
       return;
     }
     side(room, 'west', false, w, s, n, 1);
@@ -695,7 +700,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
   function flush(id) {
     for (const [name, batch] of batches) {
       const mask=name==='canopy-glass', walk=name==='walk-glass';
-      const plain = mask || walk || ['glaze','bronze','leaves','linen','flame','paper'].includes(name);
+      const plain = mask || walk || ['glaze','bronze','leaves','linen','flame','paper','cord'].includes(name);
       const map = name==='oak-sprays' ? art.cards : plain ? null : (name === 'bark' ? maps.bark : name.includes('stone') ? maps.stone : maps.oak) ?? null;
       const finish = name==='polish' ? {sheen:.42,gloss:26} : name==='glaze' ? {sheen:.36,gloss:48} :
         name==='bronze' ? {sheen:.42,metallic:.74,gloss:32} : {};
@@ -704,8 +709,8 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
         light ? light.material({map,...finish}) : flat(map);
       if(name==='leaves' || name==='oak-sprays') material.side=THREE.DoubleSide;
       if(name==='oak-sprays') material.alphaTest=.37;
-      if (light && !mask && !walk && (id===null || id==='21' || id==='08') && !name.startsWith('oak-door') && name!=='round-glass' && name!=='flame')
-        finishFork(material,forkSun,breeze.wind,name,bare,art?.cards,id==='08');
+      if (light && !mask && !walk && [null,'21','08','23','24'].includes(id) && !name.startsWith('oak-door') && name!=='round-glass' && name!=='flame')
+        finishFork(material,forkSun,breeze.wind,name,bare,art?.cards,id);
       const mesh = new THREE.Mesh(mergeGeometries(THREE, batch), material);
       // Reserve the already drawn yard colour before the rooms beyond
       // these fixed lights write any depth. Nearer joinery still draws.

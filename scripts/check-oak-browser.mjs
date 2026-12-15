@@ -552,8 +552,7 @@ async function reviewGardenStair(page,dir,check,suffix) {
   check('Garden stair on '+shots[0].tier,shots.every(d=>d.enabled&&d.valid&&d.pose.place==='yard'),shots);
 }
 
-async function reviewHeartwood(page,dir,check,suffix) {
-  for(const [name,pose,study='day'] of [
+const heartReview=[
     ['entry',room('01',[4,-8.5],-.59,-.1)],
     ['approach',room('02',[2,-4.1],-.85,-.08)],
     ['well',room('29',[.16,-1.27],0,-1.2)],
@@ -566,7 +565,25 @@ async function reviewHeartwood(page,dir,check,suffix) {
     ['cut',room('31',[0,-3.75],Math.PI,-.26)],
     ['return',room('31',[-.84,-4.04],.52,-.12)],
     ['hollow',room('20',[10.5,10.35],0,-.21)]
-  ]) {
+];
+const west=room('24',[5.8,9],-Math.PI/2,-.12);
+const bridgeReview=[
+  ['west',west],['start',room('25',[7.75,9],-Math.PI/2,-.12)],
+  ['middle',room('24',[-1,9],-Math.PI/2,.04)],
+  ['rope',room('24',[-5,8.65],-1.96,-.66)],
+  ['gate',room('24',[-7.25,9],-Math.PI/2,.07)],
+  ['orchard',room('23',[-13.43,9],-Math.PI/2,.02)],
+  ['sky',room('23',[-11.53,9],-Math.PI/2,1.05)],
+  ['east',room('23',[-10.36,9],Math.PI/2,-.09)],
+  ['lantern',room('24',[-1,9],Math.atan2(-16,-14.5),Math.atan2(6.63-11.76,Math.hypot(16,14.5)))],
+  ['below',room('16',[-17,-5.5],Math.atan2(16,14.5),.205)],
+  ['hall',room('crossing',[.6,-1.79],.45,-.89)],
+  ['crown',room('28',[-11.6,-5.5],Math.PI,-.36)],
+  ['rain',west,'rain'],['dusk',west,'dusk']
+];
+
+async function reviewRooms(page,dir,check,suffix,bridge) {
+  for(const [name,pose,study='day'] of bridge?bridgeReview:heartReview) {
     await page.locator('[data-light="'+study+'"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true') b.click();});
     await stand(page,pose);
     const detail=await page.evaluate(async()=>{
@@ -578,17 +595,19 @@ async function reviewHeartwood(page,dir,check,suffix) {
       return {pose:s.state,tier:s.tier,valid:validOakPose(s.state),lit:inside.lit,rooms:[...rooms],
         live:s.liveViews,calls:r.info.render.calls,triangles:r.info.render.triangles};
     });
-    const file='heart-'+name+suffix;
+    const file=(bridge?'bridge-':'heart-')+name+suffix;
     await frame(page);
     await page.screenshot({path:dir+'/'+file+'.jpg',quality:94});
-    check(file,detail.valid&&detail.pose.surface===pose.surface&&detail.lit&&
+    const route=bridge ?
+      (pose.surface!=='24'||['16','23','25'].every(id=>detail.rooms.includes(id))) :
       (name!=='entry'||detail.rooms.some(id=>id==='29'||id==='30'))&&(name!=='approach'||detail.rooms.includes('30'))&&
-      detail.rooms.includes('31')===['31','30:2'].includes(pose.surface)&&
+      detail.rooms.includes('31')===['31','30:2'].includes(pose.surface);
+    check(file,detail.valid&&detail.pose.surface===pose.surface&&detail.lit&&route&&
       detail.live.length<=(detail.tier==='full'?3:2),{file,study,viewport:page.viewportSize(),...detail});
   }
 }
 
-export async function checkOak(browser, base, dir, check, {forkOnly=false,hideOnly=false,gardenOnly=false,heartOnly=false}={}) {
+export async function checkOak(browser, base, dir, check, {forkOnly=false,hideOnly=false,gardenOnly=false,heartOnly=false,bridgeOnly=false}={}) {
   await mkdir(dir,{recursive:true});
   const errors=[];
   async function open(query, phone=false) {
@@ -602,13 +621,13 @@ export async function checkOak(browser, base, dir, check, {forkOnly=false,hideOn
     await page.locator('.chrome, .welcome, #toast, dialog').evaluateAll(nodes=>nodes.forEach(n=>n.style.visibility='hidden'));
     return page;
   }
-  if(heartOnly) {
+  if(heartOnly||bridgeOnly) {
     for(const [query,suffix] of [['tier=full',''],['tier=light','-phone'],['tier=plain&bare=1','-plain']]) {
       const page=await open(query,suffix==='-phone');
-      await reviewHeartwood(page,dir,check,suffix);
+      await reviewRooms(page,dir,check,suffix,bridgeOnly);
       await page.close();
     }
-    check('No Heartwood page errors',errors.length===0,errors);
+    check(bridgeOnly?'No bridge page errors':'No Heartwood page errors',errors.length===0,errors);
     return;
   }
   if(gardenOnly) {
@@ -767,6 +786,6 @@ if(import.meta.main){
     await checkOak(browser,process.env.SKY_PREVIEW_URL||'http://127.0.0.1:4190',dir,(name,pass,detail)=>{
       console.log(pass?'PASS':'FAIL',name,detail);results.push({name,pass,detail});if(!pass)process.exitCode=1;
     },{forkOnly:process.argv.includes('--fork'),hideOnly:process.argv.includes('--hide'),gardenOnly:process.argv.includes('--garden'),
-      heartOnly:process.argv.includes('--heart')});
+      heartOnly:process.argv.includes('--heart'),bridgeOnly:process.argv.includes('--bridge')});
   }finally{await browser.close();await writeFile(dir+'/browser-results.json',JSON.stringify({results},null,2)+'\n');}
 }

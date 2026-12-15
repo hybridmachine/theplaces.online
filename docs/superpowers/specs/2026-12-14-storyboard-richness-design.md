@@ -74,3 +74,7 @@ The [garden stair](2026-12-15-garden-stair-design.md#as-built) completes phase 2
 ## As built · Phase 3, Heartwood and Root Landing
 
 The [spiral and closed door](2026-12-15-heartwood-design.md#as-built) now share light between the stair lamps, polished rail and worn treads. [Matched views](../../oak-validation/README.md#heartwood-and-root-landing) include the carving in the Ancient Hollow and at the roots. The full oak walk passed 71/71. Median build plus first update fell to 98.6 ms. Deferring the lower turns added 12.2 ms to the median first hall frame. The separate walk measured 100.7 ms combined. The High Bridge and Crown are next.
+
+## As built · Phase 4, High Bridge and Canopy Garden
+
+The [High Bridge](2026-12-15-high-bridge-design.md#as-built) now carries bound rope handrails under oak branches to the open garden dome. The [matched views](../../oak-validation/README.md#high-bridge-and-canopy-garden) cover the crossing, flower baskets and fern bed. The oak walk passed 71/71. Midspan eye height stayed at 11.760 m. Median direct west draw rose from 1.019 to 1.587 ms. The first direct jump from hall to bridge rose from 28.8 to 66.8 ms. The Crown bench and lookout are next.

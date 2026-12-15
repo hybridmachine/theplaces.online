@@ -221,6 +221,86 @@ test('the high bridge sightline reaches Lantern Walk and the Crown horizon stays
   inside.dispose();
 });
 
+test('High Bridge planks, rail bindings and overhead sprays clear the whole crossing', t => {
+  const cards=new THREE.Texture(), inside=buildOakRooms(THREE,{art:{cards}});
+  t.after(()=>inside.dispose());
+  at(inside,[-1,9],'24');
+  inside.scene.updateMatrixWorld();
+  const parts=inside.scene.children.filter(m=>['23','24','25'].includes(m.userData.room));
+  const ray=new THREE.Raycaster(undefined,new THREE.Vector3(0,-1,0),0,2.21);
+  for(let i=0;i<64;i++) for(const offset of [.003,.125,.247]) {
+    const x=-9+.25*i+offset, z=highBridgeHeight(x);
+    for(const side of [-.57,0,.57]) {
+      ray.ray.origin.set(x,z+2.2,-9-side);
+      const hit=ray.intersectObjects(parts)[0];
+      assert.ok(hit && pickOak(hit) && Math.abs(hit.point.y-z)<.001,'plank '+[i,offset,side]);
+    }
+  }
+  const rope=parts.find(m=>m.name==='cord');
+  assert.ok(rope);
+  ray.ray.direction.set(0,1,0);
+  for(const x of [-8.83,6.83]) for(const sign of [-1,1]) {
+    ray.ray.origin.set(x,highBridgeHeight(x)-.6,-9-sign*.8);
+    assert.ok(ray.intersectObjects(parts).length,'end bearing at '+x);
+  }
+  const sprays=parts.find(m=>m.material.map===cards);
+  assert.ok(sprays && sprays.name==='leaves');
+  inside.fallBack();
+  assert.equal(sprays.material.map,cards);
+  assert.equal(sprays.material.side,THREE.DoubleSide);
+  assert.ok(sprays.material.alphaTest>0);
+});
+
+test('bridge limbs and garden braces clear neighbouring walks even without the atlas', t => {
+  for(const cards of [null,new THREE.Texture()]) {
+    const inside=buildOakRooms(THREE,{art:{cards}});
+    t.after(()=>inside.dispose());
+    at(inside,[-1,9],'24');
+    for(const mesh of inside.scene.children) {
+      if(!['23','24'].includes(mesh.userData.room)) continue;
+      const p=mesh.geometry.attributes.position;
+      for(let i=0;i<p.count;i++) {
+        const height=p.getY(i);
+        for(const floor of [GALLERY,CANOPY,CROWN]) {
+          if(height<floor+.02 || height>floor+2.2) continue;
+          const xy=[p.getX(i),-p.getZ(i)];
+          if(oakSurface(xy,[],.23,floor)) assert.fail(mesh.name+' at '+[...xy,height]);
+        }
+      }
+    }
+  }
+});
+
+test('garden ribs span the bed and leave both entrances and the open sky clear', t => {
+  for(const bare of [false,true]) {
+    const inside=buildOakRooms(THREE,{bare});
+    t.after(()=>inside.dispose());
+    at(inside,[-12,9],'23');
+    inside.scene.updateMatrixWorld();
+    const garden=inside.scene.children.filter(m=>m.userData.room==='23');
+    const ray=new THREE.Raycaster(undefined,new THREE.Vector3(0,-1,0),0,2.21);
+    const floor=(x,y)=>{
+      ray.ray.origin.set(x,CANOPY+2.2,-y);
+      const hit=ray.intersectObjects(garden)[0];
+      assert.ok(hit && pickOak(hit),'garden at '+[x,y]);
+    };
+    for(const d of [-.36,0,.36]) for(let i=0;i<20;i++) floor(-12+d,4.1+i*.2);
+    for(let i=0;i<=30;i++) for(let j=0;j<=22;j++) {
+      const x=-16.75+i*.25, y=6.25+j*.25;
+      if(!bare && x<=-15.3 && y>=7 && y<=11) continue;
+      floor(x,y);
+    }
+    ray.ray.direction.set(0,1,0);
+    ray.far=8;
+    let sky=0;
+    for(let i=0;i<100;i++) {
+      ray.ray.origin.set(-15.7+i%10*.6,CANOPY+1.6,-6.75-Math.floor(i/10)*.5);
+      if(!ray.intersectObjects(garden).length) sky++;
+    }
+    assert.ok(sky>=65 && sky<100,'open sky samples '+sky);
+  }
+});
+
 test('G, F, the living fork and the lantern persist across the bridge seams', () => {
   const inside=buildOakRooms(THREE);
   for (const [surface,x] of [['23',-9.01],['24',-8.99],['24',6.99],['25',7.01]]) {
@@ -339,6 +419,12 @@ test('the crown and its projected gaps share a repeatable wind sample, even when
   const {forkWind,forkSun}=compile(sprays);
   for(const name of ['oak-floor','bark','joinery']) {
     const receiver=compile(inside.scene.getObjectByName(name));
+    assert.equal(receiver.forkWind,forkWind);
+    assert.equal(receiver.forkSun,forkSun);
+  }
+  at(inside,[-1,9],'24');
+  for(const name of ['oak-floor','leaves','cord']) {
+    const receiver=compile(inside.scene.children.find(m=>m.userData.room==='24' && m.name===name));
     assert.equal(receiver.forkWind,forkWind);
     assert.equal(receiver.forkSun,forkSun);
   }

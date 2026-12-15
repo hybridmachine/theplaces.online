@@ -250,3 +250,39 @@ After warming a direct room draw and reading one pixel, each pose timed 16 draws
 | Hollow | 4 → 4 | 7,368 → 8,672 | 0.144 / 0.144 | 0.138 / 0.144 |
 
 The [full Chrome walk](heart-walk.json) passed 71/71. Keyboard movement entered all four recesses on the descent and again on the climb, with a low eye height of −6.56 m and zero pitch drift. Phone taps crossed the turn in both directions. Reloading at steps 5, 29 and 53 retained the correct turn. The woods kept 15 calls with or without the oak. The oak resource sample reached 523,245 encoded bytes, up 10,485 over the garden stair. There are no new texture files. Build took 48.9 ms and the first update 51.8 ms. These met the build gate but together missed the proposed combined target by 0.7 ms, even though all five paired loads finished under it.
+
+### High Bridge and Canopy Garden
+
+[Design](../superpowers/specs/2026-12-15-high-bridge-design.md) · [First posts](bridge-start.jpg) · [Rope and worn boards](bridge-rope.jpg) · [Open ribs](bridge-sky.jpg) · [Looking back](bridge-east.jpg) · [Phone](bridge-west-phone.jpg) · [Rain](bridge-rain.jpg) · [Dusk](bridge-dusk.jpg)
+
+| Walk | Before | After |
+| --- | --- | --- |
+| From Aviary Walk | ![Original west view](bridge-west-before.jpg) | ![Rope bridge under the oak](bridge-west.jpg) |
+| Midspan | ![Original crossing](bridge-middle-before.jpg) | ![Garden and branches over the crossing](bridge-middle.jpg) |
+| Garden entrance | ![Original landing](bridge-gate-before.jpg) | ![Open arch and trailing flowers](bridge-gate.jpg) |
+| West bed | ![Original trellises](bridge-orchard-before.jpg) | ![Ferns, fruit and folded leaves](bridge-orchard.jpg) |
+
+Use `node scripts/check-oak-browser.mjs --bridge` with a temporary preview database and output directory. The [before](bridge-before.json) and [after](bridge-review.json) runs passed 43/43 each, with identical poses, tiers, viewports and lighting selections across 42 pairs. Each tier covers fourteen views including both directions, Lantern Walk, the straight crossing and the Crown. Full and bare plain use 1000 × 600. Light uses 390 × 844 with touch and reduced motion.
+
+The [first trial](bridge-early.json) drew the new west view in 1.94 and 2.02 ms. Fewer turns of geometry in the bindings, less overlap between leaf sprays and simpler light on the narrow parts brought the median to 1.59 ms. The first jump from the hall to the bridge still costs an extra 38 ms at the median. This jump builds the distant rooms at once. The direct draw timings below exclude that work.
+
+[Five pairs of fresh pages](bridge-timings.json) alternated order in full-tier Chrome. The baseline used the four oak rendering modules from df042e6. All timings are median / worst in ms. The first rise starts after the shell loads. The first bridge view starts in the hall and includes waiting for the next step and WebGL finish.
+
+| Version | Build | First update | Combined | First rise | First bridge view |
+| --- | --- | --- | --- | --- | --- |
+| df042e6 | 48.4 / 49.5 | 52.0 / 55.3 | 101.5 / 104.8 | 182.8 / 200.6 | 28.8 / 36.1 |
+| High Bridge | 47.5 / 48.7 | 51.7 / 53.3 | 99.2 / 102.0 | 184.5 / 196.8 | 66.8 / 86.5 |
+
+One warm draw and pixel readback preceded 16 timed draws and another readback. These measure the rooms alone, excluding the live yard, postprocessing and page composition.
+
+| View | Calls before → after | Triangles before → after | Before ms | After ms |
+| --- | --- | --- | --- | --- |
+| Hall | 42 → 42 | 215,394 → 215,394 | 2.125 / 2.150 | 2.100 / 2.150 |
+| Bridge west | 50 → 55 | 219,278 → 286,296 | 1.019 / 1.038 | 1.587 / 1.988 |
+| Garden entrance | 19 → 24 | 39,524 → 106,542 | 0.225 / 0.231 | 0.663 / 0.675 |
+| West bed | 3 → 7 | 8,244 → 54,462 | 0.144 / 0.150 | 0.381 / 0.388 |
+| Crown | 4 → 4 | 7,312 → 7,312 | 0.100 / 0.106 | 0.094 / 0.094 |
+
+The [full Chrome walk](bridge-walk.json) passed 71/71. The lowest eye height was 11.760 m in both directions with the pitch held at −0.12 radians. The ray from midspan reached room 16 at 6.66 m above the yard. The reverse camera in Lantern Walk still sees nearby foliage because the lower room set omits the bridge. Rays from underneath checked the deck and bearings in the canopy set.
+
+The woods stayed at 15 calls with and without the oak. The resource sample rose by 18,001 encoded bytes to 541,246. The separate walk measured 47.5 ms for the build and 54.1 ms for the first update. The build passed its gate. The combined 101.6 ms exceeded the proposed 100 ms target, as did two of five paired loads.
