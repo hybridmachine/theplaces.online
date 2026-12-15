@@ -274,13 +274,14 @@ export class SpaceView {
     this.oakInside.setSky(sky);
     const sun=this.oakInside.setLight({calendar,sky,weather,motionSeconds});
     const limit = this.oakFailure === 'windows' ? 0 : this.budget.limit(this.tier);
-    // Eyes adapted to the hall see a brighter landscape through the glass.
+    // Eyes adapted to the hall or hide see a brighter landscape through the glass.
     // Ease out towards adjoining rooms and restore the shared yard lights
     // even if a pane or the canopy cannot be drawn.
     const [x,y]=this.state.position;
     const h=this.camera.position.y;
-    const exposure=this.oakInside.visible('02') ? sun*
-      THREE.MathUtils.clamp(Math.min(10-x,x+6,7-y,y+10,h-4,(12-h)*.7),0,1) : 0;
+    const hall=this.oakInside.visible('02') ? Math.min(10-x,x+6,7-y,y+10,h-4,(12-h)*.7) : 0;
+    const hide=this.oakInside.visible('08') ? Math.min(x-16,-3-y,h-4,7-h) : 0;
+    const exposure=sun*THREE.MathUtils.clamp(Math.max(hall,hide),0,1);
     const skyLevel=this.hemisphere.intensity, directLevel=this.direct.intensity;
     try {
       this.hemisphere.intensity*=1+1.45*exposure;

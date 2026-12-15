@@ -234,7 +234,7 @@ The [foliage study](docs/oak-validation/foliage-comparison.jpg) uses the same sl
 
 The [light study](docs/oak-validation/light-comparison.jpg) compares the planted hall with the moving sunlight. The shader estimates the glow along each sightline through three shafts of light. Warm reflections on the floor follow the grain and stop at the rug. The sprays and the dapple use the same wind samples. The storyboard appears only in the comparison.
 
-Lower bough furnishings use the same lit geometry and wood surface. The Nest Hide has no separate picture of a nest. The opening frames the existing procedural bowl, bird and branches at the yard’s displayed time.
+Lower bough furnishings use the same lit geometry and wood surface. The Nest Hide shares the Great Fork’s projected leaf gaps. Its bowed reveal is built from curved timber strips. A pair of feather studies follows the curl of untextured paper. The nest uses one supporting twig and two woven strands per delivered material, with two bark shoots in the yard limb mesh. The Nest Hide has no separate picture of a nest. The opening frames the existing procedural bowl, bird and branches at the yard’s displayed time.
 
 Upper rooms continue the lit timber geometry. The Ancient Hollow carries a branching carving and the Forgotten Hall has an overgrown closed doorway. The table seen from the gallery is the lower hall’s original mesh.
 

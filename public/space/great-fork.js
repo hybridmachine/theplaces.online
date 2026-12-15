@@ -223,7 +223,7 @@ export function forkBreeze(THREE) {
   }};
 }
 
-const forkFragment = `
+const dappleFragment = `
 varying vec3 vForkPoint;
 varying vec3 vForkNormal;
 uniform float forkSun;
@@ -274,6 +274,8 @@ float dapple(vec2 q) {
 #endif
   return (.21+.79*pool)*(.10*forkNoise(a*4.4)+.90*gaps);
 }
+`;
+const forkFragment = dappleFragment + `
 vec3 barkColour(vec3 pigment) {
   vec3 p=vForkPoint;
   vec2 uv=vec2(p.x+.74*p.y,p.z+.4*p.y);
@@ -365,13 +367,40 @@ vec3 forkAir(vec3 colour) {
 }
 `;
 
-// Extend only the hall's static batches. Retain the interior light cache key,
+// Project a low patch through the south opening. The book and the floor
+// share its moving gaps, but only the wood takes the full sun.
+const hideFragment = dappleFragment + `
+vec3 hideLight(vec3 light, bool paper) {
+  vec3 p=vForkPoint;
+  vec3 n=normalize(vForkNormal);
+  float depth=p.y+6.5;
+  vec2 windowPoint=vec2(p.x-18.-.44*depth,p.z-5.48+.54*depth);
+  vec2 edge=abs(windowPoint)/vec2(.9,.55);
+  float sun=1.-smoothstep(.72,1.14,max(edge.x,edge.y));
+  float facing=max(0.,dot(n,normalize(vec3(-.44,-1.,.54))));
+  float up=max(0.,n.z);
+  float shade=paper ? .69 : .32+.21*up;
+  if(p.z<4.09) {
+    float wall=min(depth,1.5-abs(p.x-18.));
+    shade*=.4+.6*smoothstep(.05,.63,wall);
+    if(furnished) shade*=.43+.57*smoothstep(.22,.5,length((p.xy-vec2(19.15,-4.35))*vec2(1.,.63)));
+  }
+  vec3 colour=light*shade;
+  if(forkSun>0. && sun>0.) {
+    float gaps=dapple(windowPoint*1.45+vec2(3.,1.6));
+    colour+=vec3(1.,.74,.43)*forkSun*sun*(.12+facing)*(.13+gaps*(paper ? 1.35 : 7.8));
+  }
+  return colour;
+}
+`;
+
+// Extend the hall and hide batches. Retain the interior light cache key,
 // uniform ownership and error detection. The flat fallback uses vertex tints.
-export function finishFork(material,sun,wind,name,bare,cards) {
+export function finishFork(material,sun,wind,name,bare,cards,hide=false) {
   const patch=material.onBeforeCompile, key=material.customProgramCacheKey();
   const variant=['bark','oak-floor','oak-sprays'].includes(name)?name:'timber';
   if(cards) material.defines={...material.defines,FORK_CANOPY:1};
-  material.customProgramCacheKey=()=>key+'-great-fork-'+variant;
+  material.customProgramCacheKey=()=>key+(hide?'-nest-hide-'+name:'-great-fork-'+variant);
   material.onBeforeCompile=shader=>{
     patch(shader);
     shader.uniforms.forkSun=sun;
@@ -382,6 +411,13 @@ export function finishFork(material,sun,wind,name,bare,cards) {
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vForkPoint; varying vec3 vForkNormal;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvForkPoint=vec3(position.x,-position.z,position.y); vForkNormal=vec3(normal.x,-normal.z,normal.y);');
+    if(hide) {
+      shader.fragmentShader=shader.fragmentShader
+        .replace('#include <common>', '#include <common>\n'+hideFragment)
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= hideLight(vLight,'+
+          (name==='paper')+')/max(vLight,vec3(.001));');
+      return;
+    }
     if(name==='oak-sprays') {
       shader.vertexShader=shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec4 sway; uniform vec3 forkWind[3];')
@@ -528,7 +564,7 @@ export function panelBay({beam,rod},p,a,b,base,high,herbarium) {
       }
     }
   }
-  if(w<.65) return;
+  if(w<.65 || high-base<1) return;
   const z=Math.min(high-.27,base+2.78);
   beam(mid,z,w,.17,walnut,.038,.076);
   beam(mid,z-.093,w,.028,gold,.046,.086);

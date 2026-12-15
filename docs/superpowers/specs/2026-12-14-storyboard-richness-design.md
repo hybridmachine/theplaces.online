@@ -62,3 +62,7 @@ The short gallery view still includes the rail. The runner and flowers show thro
 The [architectural follow-up](2026-12-14-great-fork-canopy-design.md) addresses the height and glazing gap after this review.
 
 The final syntax check and 998/998 Node tests passed. The focused oak walk passed 68/68, 3D Keep 53/53 and telescope 12/12. The final short oak review passed both checks. Median combined build and first update was 86.0 ms, worst 89.8 ms over five runs. First rendered entry after build rose from 108.5 to 120.7 ms at the median. The arch view gained five room draw calls. See the [raw timings](../../oak-validation/fork-timings.json) for the earlier 101.3 ms miss and final comparison. The later locations in this design remain planned.
+
+## As built · Phase 2, Nest Hide
+
+The [Nest Hide](2026-12-14-nest-hide-design.md#as-built) now frames the real yard fork with a rolled reveal and a bowed sill. [Matched views](../../oak-validation/README.md#nest-hide) show the room, book and nest. The full oak walk passed 71/71 and the focused review 16/16. The doorway gained one draw. Median first view of 08 rose from 48.2 to 57.5 ms. The garden stair remains the next phase 2 review.

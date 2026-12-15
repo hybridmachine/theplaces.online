@@ -1,3 +1,4 @@
+import {sheet} from './geometry.js';
 import {spiralHeight, spiralPoint} from '../../shared/oak-heartwood.js';
 import {OAK_PANES} from '../../shared/window-views.js';
 
@@ -264,4 +265,109 @@ export function nicheDetails({box, rod, lit, THREE}, {id, step, z}) {
     box(.375,-3.811,z+1.082,.10,.095,.10,ink);
     rod([[.375,-3.811,z+1.13,.008],[.416,-3.822,z+1.27,.026],[.455,-3.83,z+1.39,.002]],paper);
   }
+}
+
+// A10. The stencil stays rectangular at the wall. Carve back to that
+// rectangle from a rounded inner edge, then roll the lip out into the room.
+export function nestReveal({THREE,lit,rod,box},p) {
+  const {half:[w,h],centre:[x,,z]}=OAK_PANES.nest;
+  const count=64;
+  function rim(t,offset,depth,square=false) {
+    const a=t*Math.PI*2, u=Math.cos(a), v=Math.sin(a);
+    const k=square ? Math.max(Math.abs(u),Math.abs(v)) : (u**4+v**4)**.25;
+    return p(x+(w+offset)*u/k,z+(h+offset)*v/k,depth);
+  }
+  function band(from,to,tint) {
+    lit(sheet(THREE,(t,s)=>{
+      const a=rim(t,...from), b=rim(t,...to);
+      return a.map((v,i)=>v+(b[i]-v)*s);
+    },{ns:count,outward:[0,1,0]}),tint);
+  }
+  const back=[.003,0,true], lip=[-.014,.068], roll=[.02,.099], flat=[.145,.071];
+  band(back,lip,[.17,.074,.04]);
+  band(lip,roll,[.82,.4,.16]);
+  band(roll,flat,[.38,.155,.07]);
+  band(flat,[.22,0],bark);
+  for(const [offset,depth,radius,tint] of [[.019,.1,.012,straw],[.135,.078,.029,walnut],[.18,.045,.012,bark]]) {
+    rod(Array.from({length:count+1},(_,i)=>[...rim(i/count,offset,depth),radius]),tint);
+  }
+  // Bow the ledge in plan, keeping the full depth under the middle only.
+  const sill=z-h, span=w+.27, front=t=>.217-.12*(2*t-1)**2;
+  const point=(t,drop,depth)=>p(x+span*(2*t-1),sill-drop,depth);
+  for(const [a,b,normal,tint] of [
+    [[0,0],[0,1],[0,0,1],straw], [[0,1],[.104,1],[0,1,0],walnut],
+    [[.104,1],[.104,0],[0,0,-1],bark]
+  ]) {
+    lit(sheet(THREE,(t,s)=>point(t,a[0]+s*(b[0]-a[0]),front(t)*(a[1]+s*(b[1]-a[1]))),
+      {ns:24,outward:normal}),tint);
+  }
+  for(const [drop,r,tint] of [[.017,.017,straw],[.088,.019,bark]]) {
+    rod(Array.from({length:25},(_,i)=>[...point(i/24,drop,front(i/24)),r]),tint);
+  }
+  for(const side of [-1,1]) {
+    box(...p(x+side*span,sill-.052,.05),.024,.1,.105,walnut);
+    const knee=(u,d,b,r)=>[...p(x+side*u,sill-d,b),r];
+    rod([knee(.94,.58,.022,.032),knee(.9,.34,.048,.064),knee(.82,.19,.063,.069),knee(.67,.12,.063,.05)],bark);
+    rod([knee(.91,.33,.051,.049),knee(.96,.19,.06,.046),knee(1.07,.12,.055,.032)],walnut);
+    for(const dz of [-.24,0,.24]) {
+      const peg=b=>[...p(x+side*(w+.075),z+dz,b),.014];
+      rod([peg(.05),peg(.096),[...peg(.103).slice(0,3),.001]],straw);
+    }
+  }
+}
+
+// Coordinates on the spread run along the spine and out towards either
+// fore-edge. Project the ink onto the same curved paper as the pages.
+export function fieldBook({THREE,lit,rod,box},x,y,top) {
+  const graphite=[.074,.046,.031], leather=[.46,.12,.056];
+  const block=(a,b,h,w,d,t,tint)=>box(x+a,y+b,top+h,w,d,t,tint);
+  block(0,0,.01,.427,.681,.02,leather);
+  block(0,0,.029,.402,.652,.018,straw);
+  const point=(a,b,lift=0)=>{
+    const u=Math.abs(b)/.325;
+    const curl=Math.max(0,(a+.13)*3.1)**4;
+    const h=.039+.024*Math.sin(Math.PI*u)+.018*u**6*curl;
+    return [x+a,y+b,top+h+lift];
+  };
+  const stroke=(pts,tint=graphite,r=.0015)=>rod(pts.map(([a,b])=>[...point(a,b,.0015),r]),tint,'paper',4);
+  for(const side of [-1,1]) {
+    const edge=t=>t*.4-.2;
+    const page=(t,u)=>point(edge(t),side*.325*u);
+    lit(sheet(THREE,page,{ns:6,nt:24,colour:([,v])=>{
+      const tone=.58+.42*Math.min(1,Math.abs(v-y)*17);
+      return [.92*tone,.74*tone,.51*tone];
+    }}),null,'paper');
+    for(const end of [0,1]) {
+      lit(sheet(THREE,(u,t)=>{
+        const [a,b,h]=page(end,u);
+        return [a,b,h+t*(top+.036-h)];
+      },{ns:24,outward:[end*2-1,0,0]}),[.55,.35,.19],'paper');
+    }
+    // Offset the long flight feather and the shorter barred one.
+    const spine=t=>[-.142+.284*t,side*(.224-.106*t-.029*Math.sin(Math.PI*t))];
+    const vane=(t,k)=>{
+      const [a,b]=spine(t), width=(k>0?.04:.061)*Math.sin(Math.PI*t)**.72;
+      return [a+.038*k*Math.sin(Math.PI*t),b+side*k*width];
+    };
+    for(const k of [-1,1]) {
+      lit(sheet(THREE,(t,u)=>point(...vane(t,k*u),.0009),{ns:20,nt:4}),
+        side>0 ? [.31,.265,.195] : [.13,.17,.17],'paper');
+      for(let i=1;i<18;i++) {
+        const t=i/19;
+        stroke([spine(t),vane(t+.026,k*.49),vane(t+.047,k)],
+          side<0 && i%4===0 ? [.71,.5,.28] : graphite,.0011);
+      }
+    }
+    stroke(Array.from({length:21},(_,i)=>spine(i/20)),[.87,.64,.37],.002);
+    stroke([[-.181,side*.263],spine(0),spine(.12)]);
+    for(let i=0;i<3;i++) {
+      const a=-.142+.014*i;
+      stroke([[a,side*.054],[a+.003,side*.083],[a,side*(.136-.016*i)]],graphite,.0011);
+    }
+  }
+  // A cedar pencil, sharpened at the end towards the glass.
+  const lead=(a,r)=>[x+a,y-.392-.12*a,top+.009,r];
+  rod([lead(-.167,.009),lead(.13,.009)],sage,'paper',6);
+  rod([lead(.13,.009),lead(.154,.003)],straw,'paper',6);
+  rod([lead(.154,.003),lead(.16,.0005)],graphite,'paper',6);
 }

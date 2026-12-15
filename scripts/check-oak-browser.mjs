@@ -494,7 +494,31 @@ async function reviewFork(page,dir,check,views=forkViews) {
     d.pose.surface===views[i][1].surface&&d.live.length<=(d.tier==='full'?3:2)),shots);
 }
 
-export async function checkOak(browser, base, dir, check, {forkOnly=false}={}) {
+async function reviewHide(page,dir,check,suffix='') {
+  const shots=[];
+  for(const [name,position,yaw,pitch,study='day'] of [
+    ['room',[17.5,-4.12],2.67,-.25],
+    ['desk',[18.37,-4.35],Math.PI/2,-.76],
+    ['sill',[18,-6],Math.PI,-.29],
+    ['night',[17.5,-4.12],2.67,-.25,'night']
+  ]) {
+    await page.locator('[data-light="'+study+'"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true') b.click();});
+    await stand(page,room('08',position,yaw,pitch));
+    const detail=await page.evaluate(async()=>{
+      const s=window.__space, {validOakPose}=await import('/shared/oak-rooms.js');
+      const meshes=s.oakInside.scene.children.filter(o=>o.userData.room==='08'&&o.visible);
+      return {pose:s.state,valid:validOakPose(s.state),live:s.liveViews,tier:s.tier,lit:s.oakInside.lit,
+        meshes:meshes.length,triangles:meshes.reduce((n,m)=>n+m.geometry.index.count/3,0)};
+    });
+    const file='hide-'+name+suffix;
+    shots.push({file,study,viewport:page.viewportSize(),...detail});
+    await page.screenshot({path:dir+'/'+file+'.jpg',quality:94});
+  }
+  check('Nest Hide room, desk and sill on '+shots[0].tier,shots.every(d=>d.valid&&d.lit&&d.pose.surface==='08'&&
+    d.meshes>0&&(d.file.startsWith('hide-desk')||d.live.includes('oak-nest'))),shots);
+}
+
+export async function checkOak(browser, base, dir, check, {forkOnly=false,hideOnly=false}={}) {
   await mkdir(dir,{recursive:true});
   const errors=[];
   async function open(query, phone=false) {
@@ -507,6 +531,19 @@ export async function checkOak(browser, base, dir, check, {forkOnly=false}={}) {
     await page.waitForFunction(()=>window.__space?.shown && window.__space.lastStep!==null);
     await page.locator('.chrome, .welcome, #toast, dialog').evaluateAll(nodes=>nodes.forEach(n=>n.style.visibility='hidden'));
     return page;
+  }
+  if(hideOnly) {
+    for(const [query,suffix] of [['tier=full',''],['tier=light','-phone'],['tier=plain&bare=1','-bare']]) {
+      const page=await open(query,suffix==='-phone');
+      await reviewHide(page,dir,check,suffix);
+      if(!suffix) {
+        await page.locator('[data-light="day"]').evaluate(b=>b.click());
+        await lowerViews(page,dir,check);
+      }
+      await page.close();
+    }
+    check('No Nest Hide page errors',errors.length===0,errors);
+    return;
   }
   if(forkOnly) {
     const page=await open('tier=full');
@@ -641,6 +678,6 @@ if(import.meta.main){
   try{
     await checkOak(browser,process.env.SKY_PREVIEW_URL||'http://127.0.0.1:4190',dir,(name,pass,detail)=>{
       console.log(pass?'PASS':'FAIL',name,detail);results.push({name,pass,detail});if(!pass)process.exitCode=1;
-    },{forkOnly:process.argv.includes('--fork')});
+    },{forkOnly:process.argv.includes('--fork'),hideOnly:process.argv.includes('--hide')});
   }finally{await browser.close();await writeFile(dir+'/browser-results.json',JSON.stringify({results},null,2)+'\n');}
 }

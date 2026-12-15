@@ -285,3 +285,11 @@ docs/oak-validation/*.jpg
 !docs/oak-validation/light-night.jpg
 !docs/oak-validation/light-phone.jpg
 !docs/oak-validation/review-fixes.jpg
+!docs/oak-validation/hide-room-before.jpg
+!docs/oak-validation/hide-room.jpg
+!docs/oak-validation/hide-desk-before.jpg
+!docs/oak-validation/hide-desk.jpg
+!docs/oak-validation/hide-perched-before.jpg
+!docs/oak-validation/hide-perched.jpg
+!docs/oak-validation/hide-night.jpg
+!docs/oak-validation/hide-room-phone.jpg

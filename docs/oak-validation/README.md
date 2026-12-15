@@ -166,3 +166,28 @@ One baseline and two new combined samples exceeded 100 ms. The entrance kept 39 
 The [review comparison](review-fixes.jpg) shows the tabletop from the same position before and after the shadow correction. The lower views show the open threshold from above and one of the three pressed sprigs. The earlier studies above preserve their original captures.
 
 The phone walk now starts at [4, −5.93] in the Entrance Hall. It approaches the foot of the curved stair before entering the flight. The route test repeats the walk to every tread and the Upper Gallery with 90 cm clearance. The bare arrival check also verifies that the lake description omits the table.
+
+### Nest Hide
+
+[Design](../superpowers/specs/2026-12-14-nest-hide-design.md) · [Original poses](hide-before.json) · [Review results](hide-review.json) · [Night](hide-night.jpg) · [Phone](hide-room-phone.jpg)
+
+| Slide 6 walk | Before | After |
+| --- | --- | --- |
+| From the doorway | ![Original window](hide-room-before.jpg) | ![Bowed sill and new fork](hide-room.jpg) |
+| At the desk | ![Flat book](hide-desk-before.jpg) | ![Study of two feathers](hide-desk.jpg) |
+| At the sill | ![Bird in the old radial twigs](hide-perched-before.jpg) | ![Bird in the woven rim](hide-perched.jpg) |
+
+Run `node scripts/check-oak-browser.mjs --hide` with the usual temporary server and output directory. The room and desk compare 2963a01 with this pass in the day study at 1000 × 600. Each uses the current world, so the number of materials can change between visits. The bottom pair fixes the bird and ten deliveries using the existing perch fixture. Its first frame was taken after the joinery changes, before the weave, branch and exposure changes. The room itself is outside that close crop.
+
+The short Chrome review passed 16/16 checks including light-tier touch emulation with reduced motion at 390 × 844 and plain-tier bare rooms. Room 08, including its connector, went from two meshes and 1,348 triangles to three and 11,148. The paper and ink share the added mesh. Bare 08 has two meshes and 8,116 triangles. The yard shoots share the original limb draw. The distant nest remains small from the doorway. Approach the sill for the rim and step east for the book.
+
+The [full Chrome walk](hide-walk.json) passed 71/71 checks. The woods pose kept 15 calls. The initial build took 49.1 ms, the first update 53.8 ms and the oak resource sample totalled 507,208 encoded bytes. Combined time was 102.9 ms. The gate on build alone passed. The proposed 100 ms combined target was missed here and in every paired load of both versions.
+
+[Paired timings](hide-timings.json) used five new full-tier 1000 × 600 pages per version, alternating the order of adjacent pairs. Playwright served the six previous rendering modules from 2963a01 for the baseline. Times in ms are median / worst. Entry runs from setting the pose to the next rendered step and a WebGL finish. The first rise follows the initial build. The doorway follows that rise, so its time includes deferred room construction. Frame scheduling affects both.
+
+| Version | Build | First update | Combined | First rise | Hide doorway |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2963a01 | 48.0 / 51.2 | 60.5 / 61.7 | 108.4 / 112.6 | 197.8 / 201.0 | 48.2 / 49.7 |
+| Nest Hide | 47.3 / 50.1 | 58.7 / 63.4 | 105.4 / 113.5 | 190.0 / 200.7 | 57.5 / 60.9 |
+
+After one warm draw and a WebGL finish, each page timed 24 direct room draws followed by another finish. These exclude the live yard, page loop and compositing. The doorway changed from five calls and 3,876 triangles to six and 13,676. Median time per draw changed from 0.017 to 0.021 ms. The sill kept five calls and 0.021 ms. Physical phones, other browsers and the full space benchmark remain unverified in this pass.

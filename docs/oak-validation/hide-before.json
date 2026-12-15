@@ -1,0 +1,333 @@
+{
+  "results": [
+    {
+      "name": "Nest Hide room, desk and sill on full",
+      "pass": true,
+      "detail": [
+        {
+          "file": "hide-room",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              17.5,
+              -4.12
+            ],
+            "yaw": 2.67,
+            "pitch": -0.25,
+            "surface": "08"
+          },
+          "valid": true,
+          "live": [
+            "oak-nest"
+          ],
+          "tier": "full",
+          "lit": true,
+          "meshes": 2,
+          "triangles": 1348
+        },
+        {
+          "file": "hide-desk",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              18.37,
+              -4.35
+            ],
+            "yaw": 1.5707963267948966,
+            "pitch": -0.76,
+            "surface": "08"
+          },
+          "valid": true,
+          "live": [],
+          "tier": "full",
+          "lit": true,
+          "meshes": 2,
+          "triangles": 1348
+        },
+        {
+          "file": "hide-sill",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              18,
+              -6
+            ],
+            "yaw": 3.141592653589793,
+            "pitch": -0.29,
+            "surface": "08"
+          },
+          "valid": true,
+          "live": [
+            "oak-nest"
+          ],
+          "tier": "full",
+          "lit": true,
+          "meshes": 2,
+          "triangles": 1348
+        },
+        {
+          "file": "hide-night",
+          "study": "night",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              17.5,
+              -4.12
+            ],
+            "yaw": 2.67,
+            "pitch": -0.25,
+            "surface": "08"
+          },
+          "valid": true,
+          "live": [
+            "oak-nest"
+          ],
+          "tier": "full",
+          "lit": true,
+          "meshes": 2,
+          "triangles": 1348
+        }
+      ]
+    },
+    {
+      "name": "Nest Hide room, desk and sill on light",
+      "pass": true,
+      "detail": [
+        {
+          "file": "hide-room-phone",
+          "study": "day",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              17.5,
+              -4.12
+            ],
+            "yaw": 2.67,
+            "pitch": -0.25,
+            "surface": "08"
+          },
+          "valid": true,
+          "live": [
+            "oak-nest"
+          ],
+          "tier": "light",
+          "lit": true,
+          "meshes": 2,
+          "triangles": 1348
+        },
+        {
+          "file": "hide-desk-phone",
+          "study": "day",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              18.37,
+              -4.35
+            ],
+            "yaw": 1.5707963267948966,
+            "pitch": -0.76,
+            "surface": "08"
+          },
+          "valid": true,
+          "live": [],
+          "tier": "light",
+          "lit": true,
+          "meshes": 2,
+          "triangles": 1348
+        },
+        {
+          "file": "hide-sill-phone",
+          "study": "day",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              18,
+              -6
+            ],
+            "yaw": 3.141592653589793,
+            "pitch": -0.29,
+            "surface": "08"
+          },
+          "valid": true,
+          "live": [
+            "oak-nest"
+          ],
+          "tier": "light",
+          "lit": true,
+          "meshes": 2,
+          "triangles": 1348
+        },
+        {
+          "file": "hide-night-phone",
+          "study": "night",
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              17.5,
+              -4.12
+            ],
+            "yaw": 2.67,
+            "pitch": -0.25,
+            "surface": "08"
+          },
+          "valid": true,
+          "live": [
+            "oak-nest"
+          ],
+          "tier": "light",
+          "lit": true,
+          "meshes": 2,
+          "triangles": 1348
+        }
+      ]
+    },
+    {
+      "name": "Nest Hide room, desk and sill on plain",
+      "pass": true,
+      "detail": [
+        {
+          "file": "hide-room-bare",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              17.5,
+              -4.12
+            ],
+            "yaw": 2.67,
+            "pitch": -0.25,
+            "surface": "08"
+          },
+          "valid": true,
+          "live": [
+            "oak-nest"
+          ],
+          "tier": "plain",
+          "lit": true,
+          "meshes": 2,
+          "triangles": 1120
+        },
+        {
+          "file": "hide-desk-bare",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              18.37,
+              -4.35
+            ],
+            "yaw": 1.5707963267948966,
+            "pitch": -0.76,
+            "surface": "08"
+          },
+          "valid": true,
+          "live": [],
+          "tier": "plain",
+          "lit": true,
+          "meshes": 2,
+          "triangles": 1120
+        },
+        {
+          "file": "hide-sill-bare",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              18,
+              -6
+            ],
+            "yaw": 3.141592653589793,
+            "pitch": -0.29,
+            "surface": "08"
+          },
+          "valid": true,
+          "live": [
+            "oak-nest"
+          ],
+          "tier": "plain",
+          "lit": true,
+          "meshes": 2,
+          "triangles": 1120
+        },
+        {
+          "file": "hide-night-bare",
+          "study": "night",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              17.5,
+              -4.12
+            ],
+            "yaw": 2.67,
+            "pitch": -0.25,
+            "surface": "08"
+          },
+          "valid": true,
+          "live": [
+            "oak-nest"
+          ],
+          "tier": "plain",
+          "lit": true,
+          "meshes": 2,
+          "triangles": 1120
+        }
+      ]
+    },
+    {
+      "name": "No Nest Hide page errors",
+      "pass": true,
+      "detail": []
+    }
+  ]
+}

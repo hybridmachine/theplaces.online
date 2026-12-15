@@ -1,6 +1,6 @@
 import {shoreDistance, terrainHeight} from '../../../shared/space.js';
 import {alongLine as along, oakPlan, oakWood, smoothLine, woodsPlan} from '../../../shared/lakeside-dressing.js';
-import {SWAY} from '../../../shared/lakeside-life.js';
+import {lifeLayout, SWAY} from '../../../shared/lakeside-life.js';
 import {cellRect, SPACE_ART} from '../../../shared/lakeside-space-art.js';
 import {basis, cardBatch, cardMaterial, mergeGeometries, sheet, toThree, tube, V} from '../geometry.js';
 import {clamp01, hash, mix, noise, smoothstep, stream} from './noise.js';
@@ -56,6 +56,20 @@ export function buildOak(THREE, {space, dressing, art}) {
         twigs.push(tube(THREE, [to.concat(.03), V.add(V.scale(V.add(to, end), .5), [0, 0, .15]).concat(.02), end.concat(.008)], {sides: 4}));
       }
     }
+  }
+
+  // A10 looks along the limb. Let the nest sit in a crook seen from
+  // either end, leaving the north and south approaches open for flight.
+  const [nx,ny,nz]=lifeLayout(space,dressing).bird.locations.nest.point;
+  for(const side of [-1,1]) {
+    const point=(a,b,h,radius)=>[nx+side*a,ny+b,nz+h,radius];
+    const shoot=points=>twigs.push(tube(THREE,smoothLine(points,3),{sides:8,tile:SPACE_ART.surfaces.bark.metres}));
+    const elbow=point(.62,-.26,.12+side*.14,.076);
+    shoot([point(.015,.15,-.31,.145),point(.25,-.035,-.12,.108),elbow,
+      point(.97,-.59,.33+side*.19,.066),point(1.42,-.86,.45+side*.17,.044),
+      point(2.09,-1.28,.98,.008)]);
+    shoot([[...elbow.slice(0,3),.047],point(.78,-.35,.49+side*.11,.033),
+      point(.75,-.6,.78,.022),point(1.15,-.98,1.14,.005)]);
   }
 
   // ── leaves: every clump a loose, flattened, lobed spray of fixed cards in several directions, lit from above and the sun side ──

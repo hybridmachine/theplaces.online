@@ -67,6 +67,30 @@ test('the nest and eastern and southern outlooks have clear apertures above soli
   inside.dispose();
 });
 
+test('the bowed hide leaves the real rim clear and keeps the study on its desk', () => {
+  for (const bare of [false,true]) {
+    const inside=buildOakRooms(THREE,{bare});
+    at(inside,[18,-6],'08');
+    for (const dx of [-.9,-.5,0,.5,.9]) {
+      assert.equal(hits(inside,[18+dx,-6,5.68],[-dx,-1.5,-.45],1.5).length,0);
+    }
+    const lip=x=>hits(inside,[x,-6,4.88],[0,-1,0],.51)[0].distance;
+    assert.ok(lip(18)+.045<lip(18.8));
+    const study=inside.scene.children.find(m=>m.userData.room==='08'&&m.name==='paper');
+    assert.equal(!!study,!bare);
+    if(study) {
+      const [x,y,w,d]=oakFittings.sketchbook;
+      study.geometry.computeBoundingBox();
+      const {min,max}=study.geometry.boundingBox;
+      assert.ok(min.x>x-w/2 && max.x<x+w/2 && -max.z>y-d/2 && -min.z<y+d/2);
+      assert.equal(study.material.map,null);
+      inside.fallBack();
+      assert.equal(hits(inside,[x+.04,y+.08,FORK+1.6],[0,0,-1])[0].object.name,'paper');
+    }
+    inside.dispose();
+  }
+});
+
 test('jambs stay beyond the near plane from the closest legal positions', () => {
   const inside = buildOakRooms(THREE);
   for (const [room, point, dir] of [

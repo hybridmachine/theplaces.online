@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {LAKESIDE_SPACE as S} from '../shared/lakeside-space.js';
 import {LAKESIDE_DRESSING as D, oakPlan} from '../shared/lakeside-dressing.js';
-import {woodClearance, woodDistance, lifeLayout} from '../shared/lakeside-life.js';
+import {woodClearance, woodDistance, lifeLayout, birdPlace} from '../shared/lakeside-life.js';
 import {OAK_DOOR, OAK_OUT, OAK_BASE, oakPoint, oakLanding, oakValid, oakGlideClear, oakStep} from '../shared/treehouse.js';
 import {stepOak, oakEye} from '../shared/walker.js';
 import {oakPick, oakRoute} from '../public/space/oak-tap.js';
@@ -124,6 +124,37 @@ test('A01 joinery clears living wood and the oak flights, with the folding door 
   }
   assert.equal(oakPick({object: house.object.getObjectByName('oak-rails')}), null);
   house.dispose();
+});
+
+test('the built shoots clear all five Nest Hide views and both flight approaches', () => {
+  const scene = buildScene(THREE, {space: S, dressing: D, art: stubArt(), treehouse: true});
+  const wood=scene.parts.oak.getObjectByName('limbs'), g=wood.geometry;
+  const layout=lifeLayout(), [nx,ny,nz]=layout.bird.locations.nest.point;
+  const rim=new THREE.Vector3(nx,nz+.1,-ny);
+  for(const dx of [-.9,-.5,0,.5,.9]) {
+    const from=new THREE.Vector3(nx+dx,nz+.55,-ny-1.5);
+    const ray=new THREE.Raycaster(from,rim.clone().sub(from).normalize(),0,from.distanceTo(rim));
+    assert.equal(ray.intersectObject(wood).length,0,'Nest Hide offset '+dx);
+  }
+  // The layout checks the authored limbs. Sample the decorative twigs
+  // against the same 7 cm body height and 45 mm clearance as life-layout.
+  const vertex=i=>new THREE.Vector3().fromBufferAttribute(g.attributes.position,g.index.getX(i));
+  const triangles=[], closest=new THREE.Vector3();
+  for (const {first,count} of g.userData.twigs) {
+    for (let i=first;i<first+count;i+=3) triangles.push(new THREE.Triangle(vertex(i),vertex(i+1),vertex(i+2)));
+  }
+  for(let i=0;i<=600;i++) {
+    const u=i/600;
+    for(const progress of [{kind:'forage',pick:3*u},{kind:'forage',pick:4+3*u},
+      {kind:'route',routeId:'nest:oak-perch',from:'nest',u,t:u}]) {
+      const {position:[x,y,z]}=birdPlace(progress,layout);
+      const body=new THREE.Vector3(x,z+.07,-y);
+      for(const tri of triangles) {
+        assert.ok(tri.closestPointToPoint(body,closest).distanceToSquared(body)>=.045**2);
+      }
+    }
+  }
+  scene.dispose();
 });
 
 test('the optional exterior restores the original ground, removes taps and disposes its own resources once', () => {

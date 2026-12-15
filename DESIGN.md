@@ -202,6 +202,8 @@ The [entrance](docs/superpowers/specs/2026-12-14-great-fork-arrival-design.md) r
 
 Clear panels on joists surround the opening beside stair A. The [east window pair](docs/superpowers/specs/2026-12-14-great-fork-canopy-design.md) spans both storeys. Three arches in a 7.2 m bay share one lake stencil. A half turn carries the local north window, the visitor’s eye and the clipping plane to the southward view over the real lake. The other arched lights reveal the live canopy behind the rooms.
 
+In the [Nest Hide](docs/superpowers/specs/2026-12-14-nest-hide-design.md), a rolled frame and bowed sill surround the live opening. The Great Fork’s moving leaf pattern reaches the open sketchbook. From the centre and four side stops the view uses the same branch, woven twigs and visiting bird as the yard.
+
 Two routes cross the canopy. The straight crossing looks down into the Great Fork. The High Bridge sags 40 cm, with a view back to the lower Lantern Walk. The Crown sits above the Weather Loft. The expanded tree has its own plan, while the surrounding yard retains the original oak.
 
 The Heartwood stair winds clockwise around a two-metre well. Its four pauses sit outside the shaft. Green Landing returns a little daylight to the first turn, the Knothole meets the grass, and the last turn passes the Keeper’s desk. The Ancient Hollow carving appears again on the shut door, 21.96 m below the Crown. The visitor controls pitch throughout.
