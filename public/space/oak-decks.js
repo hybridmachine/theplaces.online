@@ -149,21 +149,24 @@ export function gardenRibs({rod,box},room) {
   }
 }
 
-// A local extension of the Great Fork. Keep the leaves above the walk,
-// except beyond the north edge where a lower branch cradles the garden.
-export function bridgeBoughs({THREE,lit,rod},painted) {
-  const cards=painted && cardBatch(), random=stream(725,24);
+// Give each deck its own deterministic limbs. They can be built in
+// either order depending on the visitor's route up from the hall.
+function boughs({THREE,lit,rod},painted,seed) {
+  const cards=painted && cardBatch(), random=stream(seed,24);
   const cells=SPACE_ART.cards.cells.oak;
+  let sprayIndex=0;
   const spray=([x,y,z],size,band='high')=>{
     // Keep each cluster on its own sequence. Trimming the number of
     // cards cannot change the next branch's angle or reach.
-    const draw=stream(725+sprayIndex++,27);
+    const draw=stream(seed+sprayIndex++,27);
     for(let j=0;j<(band==='south'?6:5);j++) {
       const a=draw()*tau, u=Math.cos(a),v=Math.sin(a), r=size*(.43+.58*draw());
       const tilt=.32+draw()*1.13, k=r*Math.cos(tilt), h=r*Math.sin(tilt);
       const reach=.47*size*draw(), tone=.72+.66*draw();
       const p=[x+reach*u,y+reach*v,z+(draw()-.5)*size*.74];
-      if(band==='north') p[1]=Math.max(p[1],(p[0]<-6.8?12.24:11.24)+Math.abs(u*r)+Math.abs(v*k));
+      if(band==='west') p[0]=Math.min(p[0],-15.34-Math.abs(v*r)-Math.abs(u*k));
+      else if(band==='crown') p[2]=Math.max(p[2],16.21+h);
+      else if(band==='north') p[1]=Math.max(p[1],(p[0]<-6.8?12.24:11.24)+Math.abs(u*r)+Math.abs(v*k));
       else if(band==='south') {
         p[1]=Math.min(7.96-Math.abs(u*r)-Math.abs(v*k),p[1]);
         p[0]=Math.min(6.8-Math.abs(v*r)-Math.abs(u*k),p[0]);
@@ -181,7 +184,6 @@ export function bridgeBoughs({THREE,lit,rod},painted) {
         [.32,.62,.12],'leaves',4);
     }
   };
-  let sprayIndex=0;
   function branch(points) {
     const wood=new THREE.CatmullRomCurve3(points.map(([x,y,z])=>new THREE.Vector3(x,y,z)));
     rod(curve((points.length-1)*4,t=>{
@@ -190,9 +192,9 @@ export function bridgeBoughs({THREE,lit,rod},painted) {
       return [...wood.getPoint(t).toArray(),r*(1+.087*Math.sin(33*t))];
     }),[2.76,1.92,1.08],'bark',10);
   }
-  function limb(points,band='high') {
+  function limb(points,band='high',firstTwig=2) {
     branch(points);
-    for(let i=2;i<points.length;i++) {
+    for(let i=firstTwig;i<points.length;i++) {
       const [x,y,z,r]=points[i];
       for(const side of [-1,1]) {
         const a=side*1.14+i*.81+random()*.9, reach=1.28+random()*1.54;
@@ -200,7 +202,7 @@ export function bridgeBoughs({THREE,lit,rod},painted) {
           const u=x+t*reach*Math.cos(a)+.28*Math.sin(t*4);
           let v=y+t*reach*Math.sin(a);
           if(band==='north') v=Math.max(11.42,v);
-          else if(x<-3) v=y<9?Math.min(6.3,v):Math.max(11.7,v);
+          else if(band!=='crown' && x<-3) v=y<9?Math.min(6.3,v):Math.max(11.7,v);
           return [u,v,z+t*(.36+Math.sin(i+a)*.37)+.26*Math.sin(t*5),.42*r*(1-t)+.015];
         });
         rod(twig,[2.11,1.53,.88],'bark',6);
@@ -209,6 +211,14 @@ export function bridgeBoughs({THREE,lit,rod},painted) {
       }
     }
   }
+  return {branch,limb,spray,finish() {
+    if(cards) lit(cards.geometry(THREE),null,'oak-sprays');
+  }};
+}
+
+export function bridgeBoughs(kit,painted) {
+  const {rod}=kit;
+  const {branch,limb,spray,finish}=boughs(kit,painted,725);
   limb([[-.69,.1,15.18,.38],[.78,2.58,15.32,.49],[1.6,5,14.84,.42],
     [1.23,6.59,14.02,.35],[.14,8.07,13.84,.27],[-.34,9.74,14.41,.19],
     [-1.84,11.54,14.36,.13],[-3.87,12.8,13.8,.034]]);
@@ -237,13 +247,66 @@ export function bridgeBoughs({THREE,lit,rod},painted) {
     spray(twig[1],.84,'south');
     spray(twig[2],.92,'south');
   }
-  if(cards) lit(cards.geometry(THREE),null,'oak-sprays');
+  finish();
+}
+
+// Behind the bench the tree rises outside the west rail, leaving both
+// the deck and the Observatory passage underneath clear in bare mode.
+export function crownBoughs(kit,painted) {
+  const {limb,branch,spray,finish}=boughs(kit,painted,828);
+  limb([[-14.89,-2.4,13.43,.29],[-15.48,-2.29,13.74,.4],
+    [-15.46,-2.01,14.57,.36],[-15.66,-2.36,15.29,.35],[-15.47,-2.39,15.98,.27],
+    [-15.81,-2.1,16.81,.193],[-15.26,-1.94,17.73,.154],
+    [-14.27,-1.28,17.94,.089],[-13.18,-1.81,18.34,.023]],'crown',5);
+  limb([[-15.53,-2.26,15.03,.28],[-15.72,-1.55,15.69,.29],[-15.62,-.49,16.13,.212],
+    [-14.84,.63,16.74,.15],[-13.35,1.26,17.31,.103],[-11.92,.86,17.52,.026]],'crown');
+  limb([[-15.54,-2.38,15.58,.3],[-15.62,-3.43,16.41,.248],[-14.94,-4.35,16.71,.19],
+    [-13.52,-4.79,17.01,.124],[-12.18,-4.41,17.33,.034]],'crown');
+  for(const path of [
+    [[-15.54,-2.22,14.82,.22],[-16.04,-3.24,15.36,.17],[-16.44,-4.23,15.21,.105],
+      [-16.3,-4.81,15.65,.053],[-16.63,-5.38,15.83,.02]],
+    [[-15.59,-2.22,15.12,.17],[-16.71,-.49,15.43,.151],[-16.85,.26,15.19,.12],
+      [-16.34,1.43,15.28,.067],[-16.76,2.24,15.89,.021]]
+  ]) {
+    branch(path);
+    for(const [x,y,z] of path.slice(2)) {
+      const tip=[x-.45,y+.27,z+.49];
+      kit.rod([[x,y,z,.044],[...tip,.007]],timber,'bark',5);
+      spray(tip,.87,'west');
+      spray([x,y,z],1.01,'west');
+    }
+  }
+  finish();
+}
+
+function crownGuard({rod},{bounds:[w,e,s,n],base:z}) {
+  // Set the east handrail just inboard so it sits below the cottage
+  // roof when looking down. Leave clearance for the near plane.
+  const corners=[[w,s],[e-.055,s],[e-.055,n],[w,n]];
+  for(const [i,[x,y]] of corners.entries()) {
+    const [u,v]=corners[(i+1)%4];
+    const at=(t,h,r)=>[x+(u-x)*t,y+(v-y)*t,z+h,r];
+    for(const [h,r,c] of [[.16,.036,timber],[.935,.025,heart],[1,.044,worn]])
+      rod([at(0,h,r),at(1,h,r)],c,undefined,10);
+    for(let j=0;j<24;j++) {
+      const post=j%8===0, t=j/24;
+      const profile=post?[[0,.067],[.17,.069],[.23,.052],[.82,.047],[.89,.066],[1.04,.06],
+        [1.068,.034],[1.086,.051],[1.126,.062],[1.166,.051],[1.183,.03],[1.188,.002]]:
+        [[.15,.027],[.27,.022],[.32,.036],[.37,.026],[.69,.016],[.83,.027],[.95,.023]];
+      rod(profile.map(([h,r])=>at(t,h,r)),post?timber:worn,undefined,post?9:5);
+      if(post) {
+        rod([at(t,.87,.063),at(t,.899,.069)],bronze);
+        rod([at(t,1.042,.066),at(t,1.057,.049),at(t,1.069,.037)],worn);
+      }
+    }
+  }
 }
 
 // Rail runs are interrupted only at walkable cuts. Follow the actual deck
 // curve beneath the posts, including the short pieces on either side of a spur.
 export function guards(kit,room) {
   if(room.id==='24') return bridgeRopes(kit,room.bounds);
+  if(room.id==='28') return crownGuard(kit,room);
   const {box,rod}=kit;
   const [w,e,s,n] = room.bounds;
   for (const [edge,fixed,start,end,horizontal] of [

@@ -206,7 +206,7 @@ Clear panels on joists surround the opening beside stair A. The [east window pai
 
 In the [Nest Hide](docs/superpowers/specs/2026-12-14-nest-hide-design.md), a rolled frame and bowed sill surround the live opening. The Great Fork’s moving leaf pattern reaches the open sketchbook. From the centre and four side stops the view uses the same branch, woven twigs and visiting bird as the yard.
 
-Two routes cross the canopy. The straight crossing looks down into the Great Fork. The High Bridge sags 40 cm, with a view back to the lower Lantern Walk. Its rope handrails lead the eye towards the open ribs of the Canopy Garden. Oak branches above the crossing leave room to see the dome and the distant hills. The Crown sits above the Weather Loft. The expanded tree has its own plan, while the surrounding yard retains the original oak.
+Two routes cross the canopy. The straight crossing looks down into the Great Fork. The High Bridge sags 40 cm, with a view back to the lower Lantern Walk. Its rope handrails lead the eye towards the open ribs of the Canopy Garden. Oak branches above the crossing leave room to see the dome and the distant hills. The Crown sits above the Weather Loft. A fan-backed seat leans against the west fork. The open side of the deck looks over the cottage and lake. The expanded tree has its own plan, while the surrounding yard retains the original oak.
 
 The Heartwood stair winds clockwise around a two-metre well. Its four pauses sit outside the shaft. Green Landing returns a little daylight to the first turn, the Knothole meets the grass, and the last turn passes the Keeper’s desk. The Ancient Hollow carving appears again on the shut door, 21.96 m below the Crown. The visitor controls pitch throughout.
 

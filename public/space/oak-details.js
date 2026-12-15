@@ -246,6 +246,74 @@ export function gateFlowers(kit,{base:z,bounds:[,e,s,n]}) {
   finish();
 }
 
+// A fan of oak spindles follows the arched back. Its centre sits in a
+// turned boss above the cushion. Local a points out towards the stair.
+function crownBench({THREE,rod,box,lit},x,y,z) {
+  const point=(a,b,h,r)=>[x+a,y+b,z+h,r];
+  const rail=(path,tint=walnut,sides=9)=>rod(path.map(p=>point(...p)),tint,undefined,sides);
+  const arch=b=>1.01+.31*(1-(b/1.19)**2);
+  const crest=(dh,r,tint)=>rail(Array.from({length:33},(_,i)=>{
+    const b=1.19*(i/16-1);
+    return [-.256,b,arch(b)+dh,r];
+  }),tint);
+  const honey=[1.54,.79,.37];
+  crest(0,.063,honey);
+  crest(-.068,.023,walnut);
+  crest(.061,.014,straw);
+  for(const sign of [-1,1]) {
+    const b=1.148*sign;
+    for(const a of [-.2,.309]) {
+      rail([[0,.071],[.041,.082],[.082,.046],[.18,.035],[.258,.061],[.324,.043],[.424,.057]]
+        .map(([h,r])=>[a,b,h,r]),walnut);
+      rail([[a,b,.287,.052],[a,b,.306,.054]],brass);
+    }
+    rail([[-.2,b,.38,.055],[-.23,b,.75,.047],[-.26,b,1.04,.054],
+      [-.26,b,1.102,.034],[-.26,b,1.153,.064],[-.26,b,1.207,.034],[-.26,b,1.218,.001]],honey);
+    rail([[.309,b,.42,.054],[.309,b,.565,.029],[.294,b,.637,.044],[.302,b,.712,.039]]);
+    rail([[-.25,b,.732,.056],[-.01,b,.763,.059],[.185,b,.763,.064],
+      [.311,b,.739,.068],[.348,b,.727,.062],[.365,b,.713,.044],[.372,b,.71,.002]],honey,12);
+    rail([[.36,b,.717,.034],[.378,b,.713,.03],[.383,b,.712,.002]],brass,12);
+    rail([[.04,b,.755,.032],[.145,b,.655,.026],[.282,b,.594,.031]]);
+    for(let i=1;i<=8;i++) {
+      const u=i*.13*sign;
+      rail([[-.18,u*.16,.57,.023],[-.22,u*.63,.8+.16*(1-Math.abs(u)),.017],
+        [-.256,u,arch(u),.03]],i%2?honey:straw,6);
+    }
+  }
+  rail([[-.18,0,.565,.031],[-.256,0,arch(0),.041]],straw);
+  rail([[-.179,-1.18,.571,.047],[-.179,1.18,.571,.047]]);
+  rail([[-.26,0,.591,.143],[-.121,0,.591,.145],[-.105,0,.591,.003]],walnut,20);
+  rail([[-.127,0,.591,.101],[-.081,0,.591,.098],[-.062,0,.591,.002]],brass,20);
+  rail([[-.078,0,.591,.071],[-.058,0,.591,.066],[-.041,0,.591,.002]],honey,16);
+  for(const a of [-.18,.306]) box(x+a,y,z+.348,.077,2.37,.093,walnut);
+  for(let i=0;i<6;i++) box(x-.19+.104*i,y,z+.425,.1,2.43,.075,honey);
+  rail([[.36,-1.205,.423,.036],[.36,1.205,.423,.036]],straw);
+
+  // Rounded, buttoned seat pad with a woven stripe at either end.
+  const ns=16, nt=80;
+  const pad=sheet(THREE,(u,v)=>{
+    const a=(u-.5)*2,b=(v-.5)*2;
+    const tuck=Math.exp(-11*(Math.sin(b*Math.PI*4)**2+Math.cos(a*Math.PI)**2));
+    return [x+.084+.273*a*(1-.14*b**10),y+1.076*b*(1-.03*a**8),
+      z+.461+(.116-.037*tuck)*Math.sqrt((1-a**4)*(1-b**10))];
+  },{ns,nt});
+  for(let j=0;j<=nt;j++) for(let i=0;i<=ns;i++) {
+    const end=Math.min(j,nt-j), k=j*(ns+1)+i;
+    const tint=[2,5,8].includes(end)?straw:end<8?rust:[.29,.48,.225];
+    const v=.22+7.1*(pad.attributes.position.getY(k)-z-.46);
+    pad.attributes.color.setXYZ(k,...tint.map(c=>c*v));
+  }
+  lit(pad,null,'linen');
+  rod(Array.from({length:41},(_,j)=>{
+    const b=j/20-1;
+    return point(.353-.038*b**10,b*1.043,.499,.008);
+  }),straw,'linen',5);
+  for(const a of [-.05,.218]) for(let i=-3;i<=3;i++) {
+    const b=.269*i;
+    rod([point(a,b,.535,.019),point(a,b,.55,.014),point(a,b,.552,.001)],straw,'linen',6);
+  }
+}
+
 // Furniture on the open boughs. Each piece fits its authored, collision-checked footprint.
 export function furnishCanopy(kit, id, [x, y, w, d], z) {
   const {box,rod}=kit;
@@ -296,15 +364,7 @@ export function furnishCanopy(kit, id, [x, y, w, d], z) {
     post(0,0,1.45,.033,2.12,.023,brass);
     line([[0,-.56,1.99,.025],[0,.48,1.99,.022],[0,.65,1.99,.005]],brass);
     block(0,-.42,1.99,.035,.34,.22,rust);
-  } else if (id === 'crownBench') {
-    // A low seat cut around the fork, with an old bough rising behind its back.
-    for (const b of [-.98,.98]) for (const a of [-.07,.31]) post(a,b,0,.063,.41,.054,bark);
-    for (let i = 0; i < 4; i++) block(-.09+i*.147,0,.445,.14,d,.084,straw);
-    for (const b of [-.99,0,.99]) block(-.135,b,.77,.084,.071,.73,walnut);
-    for (const h of [.77,.955]) block(-.112,0,h,.077,d,.16,straw);
-    line([[-.23,-.32,0,.213],[-.28,-.15,.84,.165],[-.29,-.27,1.84,.146],[-.28,-.86,2.62,.107],[-.27,-1.2,3.05,.061]],straw,'bark');
-    line([[-.29,-.22,1.55,.141],[-.285,.41,2.06,.11],[-.225,1.14,2.34,.064]],straw,'bark');
-  }
+  } else if (id === 'crownBench') crownBench(kit,x,y,z);
 }
 
 // A shallow pierced lantern, fixed to the back wall. The same iron caps and

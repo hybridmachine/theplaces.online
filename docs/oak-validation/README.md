@@ -286,3 +286,38 @@ One warm draw and pixel readback preceded 16 timed draws and another readback. T
 The [full Chrome walk](bridge-walk.json) passed 71/71. The lowest eye height was 11.760 m in both directions with the pitch held at −0.12 radians. The ray from midspan reached room 16 at 6.66 m above the yard. The reverse camera in Lantern Walk still sees nearby foliage because the lower room set omits the bridge. Rays from underneath checked the deck and bearings in the canopy set.
 
 The woods stayed at 15 calls with and without the oak. The resource sample rose by 18,001 encoded bytes to 541,246. The separate walk measured 47.5 ms for the build and 54.1 ms for the first update. The build passed its gate. The combined 101.6 ms exceeded the proposed 100 ms target, as did two of five paired loads.
+
+### A seat in the Crown
+
+[Design](../superpowers/specs/2026-12-15-crown-design.md) · [Seat detail](crown-seat-cushion.jpg) · [Lake](crown-seat-lake.jpg) · [Rain](crown-seat-rain.jpg) · [Phone](crown-seat-turn-phone.jpg) · [Bare deck](crown-seat-bench-plain.jpg) · [Return down H](crown-seat-return.jpg)
+
+| Walk | Before | After |
+| --- | --- | --- |
+| Turn from the last step | ![Original landing](crown-seat-turn-before.jpg) | ![Dappled walk to the bench](crown-seat-turn.jpg) |
+| West bench | ![Original seat](crown-seat-bench-before.jpg) | ![Fan back and striped cushion](crown-seat-bench.jpg) |
+| Look up | ![Cut ends](crown-seat-fork-before.jpg) | ![Living fork above the seat](crown-seat-fork.jpg) |
+| Cottage | ![Post in front of the cottage](crown-seat-cottage-before.jpg) | ![Roof beyond the slimmer rail](crown-seat-cottage.jpg) |
+
+Run `node scripts/check-oak-browser.mjs --crown` with a temporary database and output directory. The [baseline](crown-seat-before.json) and [final review](crown-seat-review.json) both passed 41/41. All 39 pairs match in pose, tier, light study and viewport. Each set includes the last step, the bridge looking west and the bench in rain and dusk. Full and bare plain use 1000 × 600. Light uses 390 × 844 with touch and reduced motion. Each frame used one live view. The phone took seven taps from stair H past the bench to the lake rail and back to the landing. The eighth reached the fifteenth tread of H. All eight stopped within 3 cm of their targets on both versions.
+
+[Five fresh pairs](crown-seat-timings.json) alternated order in full-tier Chrome. For the baseline Playwright served the four oak rendering modules from 42f2934. Times are median / worst in ms. The first rise starts after loading the shell. The direct jump from hall to bridge includes the first build of the Crown, waiting for the next step and WebGL finish. It is a stress case for loading several rooms together.
+
+| Version | Build | First update | Combined | First rise | Hall to bridge |
+| --- | --- | --- | --- | --- | --- |
+| 42f2934 | 46.2 / 46.8 | 51.6 / 52.3 | 97.9 / 98.2 | 173.3 / 188.0 | 70.8 / 71.7 |
+| Crown | 45.9 / 46.0 | 51.6 / 52.0 | 97.6 / 97.7 | 173.6 / 186.0 | 80.0 / 293.6 |
+
+After a warm draw and one pixel readback, 16 direct draws and another readback measured the rooms alone. The live yard, painterly pass and page composition are excluded.
+
+| View | Calls before → after | Triangles before → after | Before ms | After ms |
+| --- | --- | --- | --- | --- |
+| Hall | 42 → 42 | 215,394 → 215,394 | 2.269 / 2.306 | 2.237 / 2.369 |
+| Bridge west | 55 → 57 | 286,296 → 305,402 | 1.681 / 2.175 | 1.981 / 2.219 |
+| Turn from H | 7 → 9 | 10,076 → 29,182 | 0.175 / 0.181 | 0.712 / 0.725 |
+| Bench | 7 → 9 | 10,076 → 29,182 | 0.169 / 0.175 | 0.656 / 0.669 |
+| Cottage | 4 → 5 | 7,312 → 19,838 | 0.137 / 0.150 | 0.200 / 0.206 |
+| Lake | 4 → 6 | 7,312 → 23,218 | 0.131 / 0.138 | 0.181 / 0.188 |
+
+An [earlier version](crown-seat-early.json) used a separate floor program for the Crown. Its median jump from the hall to the bridge was 82.5 ms against 70.3 ms for the baseline. The shared deck program reduced the median difference to 9.2 ms. The 293.6 ms jump occurred on the first new page. A [second five pairs](crown-seat-repeat.json) gave 79.6 / 82.1 ms against 71.1 / 91.0 ms. That leaves an 8.5 ms median increase and one unexplained stall across the two runs. The repeat measured 0.650 ms at the bench and 1.712 ms on the bridge, up from 0.169 and 1.700 ms.
+
+The [full oak walk](crown-seat-walk.json) passed 71/71. The keyboard climb of H reached an eye height of 15.40 m and the descent returned to 12.16 m. Pitch stayed at 0.14 radians both ways. The woods kept 15 calls. The encoded resource sample rose by 6,286 bytes to 547,532 without new texture files. The build took 51.3 ms and the first update 52.8 ms. The build met its gate but the combined 104.1 ms missed the proposed 100 ms target even though all ten paired Crown loads met it.

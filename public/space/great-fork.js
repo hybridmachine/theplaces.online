@@ -5,7 +5,7 @@ import {foliageMotion} from '../../shared/foliage.js';
 import {WIND} from '../../shared/lakeside-life.js';
 import {cardBatch, sheet} from './geometry.js';
 import {stream} from './scene/noise.js';
-import {galleryVoid, flightA, stairPoint, entrance, CANOPY, FORK, GALLERY, oakFittings} from '../../shared/oak-rooms.js';
+import {galleryVoid, flightA, stairPoint, entrance, CANOPY, CROWN, FORK, GALLERY, oakFittings, crownFittings} from '../../shared/oak-rooms.js';
 
 const walnut = [.34,.16,.078], gold = [1.38,.75,.29], oak = [.82,.43,.20];
 const bark = [2.48,1.67,1.05];
@@ -407,13 +407,27 @@ vec3 deckLight(vec3 light) {
   vec3 colour=light*vec3(.91,.97,1.)*v;
   if(forkSun>0.) {
     vec2 q=p.xy+sunSlope*(p.z-10.56);
-    #ifdef BRIDGE_BOARDS
+    #ifdef DECK_BOARDS
     float flecks=dapple(q*1.14);
     #else
     float flecks=.19*smoothstep(.22,.8,forkNoise(q*2.+.25*forkWind[0].xy));
     #endif
     colour+=vec3(1.,.76,.41)*forkSun*(.08+facing)*(.13+3.1*flecks);
   }
+  #ifdef DECK_BOARDS
+  // The bridge and garden boards are a full storey below the seat.
+  if(p.z>${(CROWN-.01).toFixed(2)}) {
+    vec2 rim=vec2(3.97,4.)-abs(p.xy-vec2(-11.03,-2.));
+    colour*=.54+.46*smoothstep(0.,.36,min(rim.x,rim.y));
+    if(furnished) {
+      vec2 offset=p.xy-vec2(${crownFittings.crownBench.slice(0,2).map(v=>v.toFixed(2)).join(',')});
+      float pad=length(max(vec2(0.),abs(offset)-vec2(.26,1.09)));
+      float foot=length(abs(offset-vec2(.0545,0.))-vec2(.2545,1.148));
+      colour*=.41+.59*smoothstep(.0,.56,pad);
+      colour*=.32+.68*smoothstep(.03,.16,foot);
+    }
+  }
+  #endif
   return colour;
 }
 `;
@@ -434,10 +448,10 @@ vec3 twist(vec3 base) {
 // uniform ownership and error detection. The flat fallback uses vertex tints.
 export function finishFork(material,sun,wind,name,bare,cards,room) {
   const patch=material.onBeforeCompile, key=material.customProgramCacheKey();
-  const hide=room==='08', deck=(room==='23'||room==='24') && name!=='oak-sprays';
+  const hide=room==='08', deck=['23','24','28'].includes(room) && name!=='oak-sprays';
   const variant=['bark','oak-floor','oak-sprays','cord'].includes(name)?name:'timber';
   if(cards) material.defines={...material.defines,FORK_CANOPY:1};
-  if(deck && name==='oak-floor') material.defines={...material.defines,BRIDGE_BOARDS:1};
+  if(deck && name==='oak-floor') material.defines={...material.defines,DECK_BOARDS:1};
   material.customProgramCacheKey=()=>key+(hide?'-nest-hide-'+name:deck?'-high-deck-'+variant:'-great-fork-'+variant);
   material.onBeforeCompile=shader=>{
     patch(shader);

@@ -2,7 +2,7 @@ import {isHeart} from '../../shared/oak-heartwood.js';
 import {buildHeartwood, forkCollar, heartLights} from './oak-heartwood.js';
 import {overcast} from '../../shared/sky.js';
 import {forkStair, stairGallery, forkVault, forkWindows, panelBay, forkIvy, hallLamp, setForkTable, finishFork, galleryEdge, forkFrame, forkBreeze} from './great-fork.js';
-import {guards, crossing, lanternBeam, gardenRibs, bridgeBoughs} from './oak-decks.js';
+import {guards, crossing, lanternBeam, gardenRibs, bridgeBoughs, crownBoughs} from './oak-decks.js';
 import {furnishUpper, furnishCanopy, gateFlowers, hollowDoor, rootDoor, nestReveal, fieldBook} from './oak-details.js';
 import {OAK_PANES} from '../../shared/window-views.js';
 import {outdoors, oakEye, entrance, FORK, oakFittings, oakRooms, upperRooms, upperFittings, oakFlights, flightA, galleryVoid, canopyRooms, crownRooms, canopyFittings, crownFittings, CANOPY, CROWN} from '../../shared/oak-rooms.js';
@@ -363,6 +363,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
     const {x, y, ns, width, length, rises, rise, base} = f;
     const half = width / 2 + .05, run = length / (rises - 1);
     const top = base + rises * rise;
+    const guard=f.id==='H' ? (x,y,u,v,z)=>galleryEdge({rod},x,y,u,v,z,0) : rail;
     const p = (along, side) => ns ? [x + side, y - length/2 + along] : [x - length/2 + along, y + side];
     const span = (along, across) => ns ? [across, along] : [along, across];
     for (let i = 1; i < rises; i++) {
@@ -372,10 +373,10 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
         i === 4 ? pale : scale(timber, 1.22), 'oak-floor');
     }
     for (const side of [-half, half]) {
-      rail(...p(0,side), ...span(length,0), base, top - base);
-      rail(...p(0,side), ...span(length,0), top);
+      rail(...p(0,side), ...span(length,0), base, top - base, f.id==='H'?timber:pale);
+      guard(...p(0,side), ...span(length,0), top);
     }
-    rail(...p(0,-half), ...span(0,2*half), top);
+    guard(...p(0,-half), ...span(0,2*half), top);
   }
 
   function deck(room, upward, downward) {
@@ -516,6 +517,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
         if(!bare) gateFlowers({THREE,lit,rod},room);
       }
       if(room.id==='24') bridgeBoughs({THREE,lit,rod},!!art?.cards);
+      if(room.id==='28') crownBoughs({THREE,lit,rod},!!art?.cards);
       return;
     }
     side(room, 'west', false, w, s, n, 1);
@@ -538,11 +540,11 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
   rod([[0, 0, 6.68, 2.4], [0, 0, 6.77, 2.39], [-.27, .1, 9.2, 1.85], [-.34, .1, 10.46, 1.25], [-.48, .1, 13.8, .94], [-.91, .14, 16.8, .2]], [2, 1.68, 1.22], 'bark', 40);
   rod([[.5, 0, 7.5, .77], [2, -1.36, 7.9, .75], [3.4, -1.9, 10.05, .44], [6.8, -1.95, 10.25, .21]], [2, 1.68, 1.22], 'bark', 16);
 
-  function rail(x, y, u, v, z, rise = 0) {
+  function rail(x, y, u, v, z, rise = 0, cap = pale) {
     if (lights===lamps) return galleryEdge({rod},x,y,u,v,z,rise);
     const n = Math.ceil(Math.hypot(u, v) / .65);
     for (let i = 0; i <= n; i++) box(x + u * i / n, y + v * i / n, z + .51 + rise * i / n, .072, .072, 1.02);
-    for (const h of [.45, 1]) rod([[x, y, z + h, .05], [x + u, y + v, z + h + rise, .05]], pale);
+    for (const h of [.45, 1]) rod([[x, y, z + h, .05], [x + u, y + v, z + h + rise, .05]], cap);
   }
 
   function lamp(x, y, h) {
@@ -709,7 +711,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
         light ? light.material({map,...finish}) : flat(map);
       if(name==='leaves' || name==='oak-sprays') material.side=THREE.DoubleSide;
       if(name==='oak-sprays') material.alphaTest=.37;
-      if (light && !mask && !walk && [null,'21','08','23','24'].includes(id) && !name.startsWith('oak-door') && name!=='round-glass' && name!=='flame')
+      if (light && !mask && !walk && [null,'21','08','23','24','28'].includes(id) && !name.startsWith('oak-door') && name!=='round-glass' && name!=='flame')
         finishFork(material,forkSun,breeze.wind,name,bare,art?.cards,id);
       const mesh = new THREE.Mesh(mergeGeometries(THREE, batch), material);
       // Reserve the already drawn yard colour before the rooms beyond

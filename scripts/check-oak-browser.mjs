@@ -1,5 +1,5 @@
 // Standalone or appended to the space suite. All walks use the real movement and passage code.
-import {flightA, stairPoint} from '../shared/oak-rooms.js';
+import {CROWN, flightA, oakFlights, stairPoint} from '../shared/oak-rooms.js';
 import {niches, spiralHeight, spiralPoint} from '../shared/oak-heartwood.js';
 import {chromium} from 'playwright';
 import {mkdir, writeFile} from 'node:fs/promises';
@@ -245,6 +245,24 @@ async function phoneFork(page,check) {
   }
   check('Phone taps follow the Great Fork curve up and down',stops.length===10 &&
     stops.every(h=>h.clicked&&h.distance<.12&&h.state.surface===h.expected),stops);
+}
+
+async function phoneCrown(page,check) {
+  const H=oakFlights.find(f=>f.id==='H');
+  await stand(page,room('H',stairPoint(H,.73),0,0));
+  const landing=[-10,.76], turn=[-12.64,.76], seat=[-13.18,-2];
+  const route=[landing,turn,seat,[-13,-5.18],seat,turn,landing];
+  const stops=[];
+  for(const point of route) {
+    const hit=await tapTread(page,point,CROWN);
+    stops.push({...hit,point});
+    if(!hit.clicked || hit.distance>.12 || hit.state.surface!=='28') break;
+  }
+  const point=stairPoint(H,14.5/(H.rises-1));
+  const back=await tapTread(page,point,H.base+15*H.rise);
+  check('Phone taps from H to the Crown seat, lake and back',stops.length===route.length &&
+    stops.every(hit=>hit.clicked&&hit.distance<.12&&hit.state.surface==='28') &&
+    back.clicked&&back.distance<.12&&back.state.surface==='H',{stops,back});
 }
 
 // Aim the phone at tread centres on opposite sides of a turn boundary.
@@ -582,8 +600,30 @@ const bridgeReview=[
   ['rain',west,'rain'],['dusk',west,'dusk']
 ];
 
-async function reviewRooms(page,dir,check,suffix,bridge) {
-  for(const [name,pose,study='day'] of bridge?bridgeReview:heartReview) {
+const bench=room('28',[-11.7,-2],Math.PI*1.5,-.27);
+const crownReview=[
+  ['rise',room('H',[-10,-.45],-.97,.04)],
+  ['turn',room('28',[-10,.78],-2.12,-.15)],
+  ['bench',bench],['seat',room('28',[-12.77,-2.66],-1.11,-.57)],
+  ['fork',room('28',[-12.5,-2],-Math.PI/2,.45)],
+  ['rest',room('28',[-13.4,-1.7],2.4,-.14)],
+  ['cottage',room('28',[-7.43,-2],1.38,-.71)],
+  ['lake',room('28',[-11.6,-5.5],Math.PI,-.36)],
+  ['rail',room('28',[-13.62,-4.9],-2.44,-.36)],
+  ['return',room('28',[-10,1.31],Math.PI,-.78)],
+  ['bridge',west],['dusk',bench,'dusk'],['rain',bench,'rain']
+];
+
+function onReviewRoute(prefix,name,pose,rooms) {
+  if(prefix==='crown') return pose.surface==='24'||['26','27','28'].every(id=>rooms.includes(id))&&!rooms.includes('02');
+  if(prefix==='bridge') return pose.surface!=='24'||['16','23','25'].every(id=>rooms.includes(id));
+  return (name!=='entry'||rooms.some(id=>id==='29'||id==='30'))&&(name!=='approach'||rooms.includes('30'))&&
+    rooms.includes('31')===['31','30:2'].includes(pose.surface);
+}
+
+async function reviewRooms(page,dir,check,suffix,prefix) {
+  const views={heart:heartReview,bridge:bridgeReview,crown:crownReview};
+  for(const [name,pose,study='day'] of views[prefix]) {
     await page.locator('[data-light="'+study+'"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true') b.click();});
     await stand(page,pose);
     const detail=await page.evaluate(async()=>{
@@ -595,19 +635,16 @@ async function reviewRooms(page,dir,check,suffix,bridge) {
       return {pose:s.state,tier:s.tier,valid:validOakPose(s.state),lit:inside.lit,rooms:[...rooms],
         live:s.liveViews,calls:r.info.render.calls,triangles:r.info.render.triangles};
     });
-    const file=(bridge?'bridge-':'heart-')+name+suffix;
+    const file=prefix+'-'+name+suffix;
     await frame(page);
     await page.screenshot({path:dir+'/'+file+'.jpg',quality:94});
-    const route=bridge ?
-      (pose.surface!=='24'||['16','23','25'].every(id=>detail.rooms.includes(id))) :
-      (name!=='entry'||detail.rooms.some(id=>id==='29'||id==='30'))&&(name!=='approach'||detail.rooms.includes('30'))&&
-      detail.rooms.includes('31')===['31','30:2'].includes(pose.surface);
+    const route=onReviewRoute(prefix,name,pose,detail.rooms);
     check(file,detail.valid&&detail.pose.surface===pose.surface&&detail.lit&&route&&
       detail.live.length<=(detail.tier==='full'?3:2),{file,study,viewport:page.viewportSize(),...detail});
   }
 }
 
-export async function checkOak(browser, base, dir, check, {forkOnly=false,hideOnly=false,gardenOnly=false,heartOnly=false,bridgeOnly=false}={}) {
+export async function checkOak(browser, base, dir, check, {forkOnly=false,hideOnly=false,gardenOnly=false,heartOnly=false,bridgeOnly=false,crownOnly=false}={}) {
   await mkdir(dir,{recursive:true});
   const errors=[];
   async function open(query, phone=false) {
@@ -621,13 +658,15 @@ export async function checkOak(browser, base, dir, check, {forkOnly=false,hideOn
     await page.locator('.chrome, .welcome, #toast, dialog').evaluateAll(nodes=>nodes.forEach(n=>n.style.visibility='hidden'));
     return page;
   }
-  if(heartOnly||bridgeOnly) {
+  if(heartOnly||bridgeOnly||crownOnly) {
+    const prefix=crownOnly?'crown':bridgeOnly?'bridge':'heart';
     for(const [query,suffix] of [['tier=full',''],['tier=light','-phone'],['tier=plain&bare=1','-plain']]) {
       const page=await open(query,suffix==='-phone');
-      await reviewRooms(page,dir,check,suffix,bridgeOnly);
+      await reviewRooms(page,dir,check,suffix,prefix);
+      if(crownOnly && suffix==='-phone') await phoneCrown(page,check);
       await page.close();
     }
-    check(bridgeOnly?'No bridge page errors':'No Heartwood page errors',errors.length===0,errors);
+    check('No '+(heartOnly?'Heartwood':prefix)+' page errors',errors.length===0,errors);
     return;
   }
   if(gardenOnly) {
@@ -786,6 +825,6 @@ if(import.meta.main){
     await checkOak(browser,process.env.SKY_PREVIEW_URL||'http://127.0.0.1:4190',dir,(name,pass,detail)=>{
       console.log(pass?'PASS':'FAIL',name,detail);results.push({name,pass,detail});if(!pass)process.exitCode=1;
     },{forkOnly:process.argv.includes('--fork'),hideOnly:process.argv.includes('--hide'),gardenOnly:process.argv.includes('--garden'),
-      heartOnly:process.argv.includes('--heart'),bridgeOnly:process.argv.includes('--bridge')});
+      heartOnly:process.argv.includes('--heart'),bridgeOnly:process.argv.includes('--bridge'),crownOnly:process.argv.includes('--crown')});
   }finally{await browser.close();await writeFile(dir+'/browser-results.json',JSON.stringify({results},null,2)+'\n');}
 }

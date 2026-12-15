@@ -78,3 +78,7 @@ The [spiral and closed door](2026-12-15-heartwood-design.md#as-built) now share 
 ## As built · Phase 4, High Bridge and Canopy Garden
 
 The [High Bridge](2026-12-15-high-bridge-design.md#as-built) now carries bound rope handrails under oak branches to the open garden dome. The [matched views](../../oak-validation/README.md#high-bridge-and-canopy-garden) cover the crossing, flower baskets and fern bed. The oak walk passed 71/71. Midspan eye height stayed at 11.760 m. Median direct west draw rose from 1.019 to 1.587 ms. The first direct jump from hall to bridge rose from 28.8 to 66.8 ms. The Crown bench and lookout are next.
+
+## As built · Phase 4, Crown
+
+The [Crown](2026-12-15-crown-design.md#as-built) now has a fan-backed seat under the west fork and a slimmer rail above the cottage. [Matched views](../../oak-validation/README.md#a-seat-in-the-crown) include the climb, seat, roof and open lake. All 71 oak checks passed. Eight phone taps followed the route from H to the lake and back. The bench gained two draws. One hall to bridge jump took 293.6 ms. A second set of five peaked at 82.1 ms. Median combined build and first update took 97.6 ms in the first set and 98.0 ms in the repeat. The longer walk measured 104.1 ms. Next, review the cottage approach and shore, including the conspicuous concentric bands visible from the Crown.

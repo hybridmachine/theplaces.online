@@ -336,6 +336,62 @@ test('the Crown horizon stays stable past the last step of H', () => {
   inside.dispose();
 });
 
+test('Crown arms frame the seat and clear the landing, deck and two lookout rays', t => {
+  for(const bare of [true,false]) {
+    const cards=bare?null:new THREE.Texture(), inside=buildOakRooms(THREE,{art:{cards},bare});
+    t.after(()=>inside.dispose());
+    at(inside,[-11.7,-2],'28');
+    inside.scene.updateMatrixWorld();
+    const deck=inside.scene.children.filter(m=>m.userData.room==='28');
+    const down=new THREE.Raycaster(undefined,new THREE.Vector3(0,-1,0),0,2.21);
+    const floor=(x,y)=>{
+      down.ray.origin.set(x,CROWN+2.2,-y);
+      return down.intersectObjects(deck)[0];
+    };
+    assert.equal(floor(-14.35,-2).object.name,bare?'oak-floor':'linen');
+    for(let i=0;i<16;i++) for(let j=0;j<16;j++) {
+      const x=-14.75+.5*i,y=-5.75+.5*j;
+      if(!oakSurface([x,y],inside.skipped,.23,CROWN)) continue;
+      assert.ok(pickOak(floor(x,y)),'Crown deck at '+[x,y]);
+    }
+    // A visitor can stand 23 cm from the edge and look down at the yard.
+    for(const [x,y,yaw,pitch] of [[-7.43,-2,1.38,-.71],[-11.6,-5.5,Math.PI,-.36]]) {
+      assert.equal(hits(inside,[x,y,CROWN+1.6],[Math.sin(yaw),Math.cos(yaw),Math.tan(pitch)]).length,0);
+    }
+    const posts=deck.find(m=>m.name==='joinery').geometry.attributes.position;
+    for(let i=0;i<posts.count;i++) {
+      if(posts.getX(i)>-7.23) assert.ok(posts.getX(i)>-7.13,'near plane at east rail');
+    }
+    const H=oakFlights.find(f=>f.id==='H');
+    // From further back each tread partly hides the next one. Aim for
+    // the visible nosing there, then the centre from the top step.
+    for(const [y,offset] of [[1.31,.32],[.72,0]]) for(let i=17;i>=13;i--) {
+      const eye=[-10,y,CROWN+1.6], point=[...stairPoint(H,(i-.5-offset)/17),H.base+H.rise*i];
+      const tap=pickOak(hits(inside,eye,point.map((n,j)=>n-eye[j]))[0]);
+      assert.ok(tap && Math.abs(tap.height-point[2])<.001,'descending H to '+i);
+    }
+    if(cards) {
+      const sprays=deck.find(m=>m.material.map===cards);
+      assert.ok(sprays && sprays.geometry.attributes.sway);
+      const {vertexShader,fragmentShader}=THREE.ShaderLib.basic;
+      const shader={uniforms:{},vertexShader,fragmentShader};
+      sprays.material.onBeforeCompile(shader);
+      const {position,sway}=sprays.geometry.attributes;
+      for(const motionSeconds of [111,117]) {
+        inside.setLight({calendar:{light:1},weather:{cloud:.2},motionSeconds});
+        const wind=shader.uniforms.forkWind.value;
+        for(let i=0;i<position.count;i++) {
+          const gust=wind[Math.min(2,Math.floor(3*sway.getY(i)))], scale=sway.getX(i)*sway.getZ(i);
+          assert.ok(position.getX(i)+scale*gust.x < -15 || position.getY(i)+scale*gust.z > CROWN+2.2);
+        }
+      }
+      inside.fallBack();
+      assert.equal(sprays.material.map,cards);
+      assert.equal(sprays.material.side,THREE.DoubleSide);
+    }
+  }
+});
+
 test('Great Fork shoulders support the south gallery clear of the walks and lake', t => {
   const inside = buildOakRooms(THREE, {bare:true});
   t.after(()=>inside.dispose());
