@@ -235,7 +235,7 @@ async function tapTread(page,point,height) {
 // continuous route, including the first tap across each landing.
 async function phoneFork(page,check) {
   const f = flightA, stops = [];
-  await stand(page,room(f.from,stairPoint(f,-.22),0,-.3));
+  await stand(page,room('01',[4,-5.93],0,.04));
   for (const i of [3,7,11,15,18,15,11,7,3,0]) {
     const t=i===0 ? -.2 : i===18 ? 1.2 : (i-.5)/(f.rises-1);
     const hit=await tapTread(page,stairPoint(f,t),f.base+i*f.rise);
@@ -398,6 +398,7 @@ const forkViews = [
   ['fork-turn',room('A',stairPoint(flightA,.47),-.49,.04)],
   ['fork-curve-dusk',room('02',[4.65,-5.1],.31,.13),'dusk'],
   ['fork-arrival',room('01',[4,-5.93],0,.04)],
+  ['fork-herbarium',room('01',[4.95,-6.28],Math.PI/2,-.24)],
   ['fork-sweep',room('02',[4,-5.16],0,.08)],
   ['fork-walk',room('02',[4,-4.42],0,.02)],
   ['fork-arrival-dusk',room('01',[4,-5.93],0,.04),'dusk'],
@@ -480,7 +481,7 @@ async function reviewFork(page,dir,check,views=forkViews) {
       inside.scene.traverseVisible(o=>{if(o.userData.room) rooms.add(o.userData.room);});
       const sprays=inside.scene.children.find(o=>o.name==='leaves'&&o.material.map===s.art.cards);
       return {pose:s.state,valid:validOakPose(s.state),tier:s.tier,lit:inside.lit,
-        paintedLeaves:sprays?.geometry.attributes.position.count/4||0,
+        paintedLeaves:sprays?.geometry.attributes.position.count/4||0,description:s.oakDescription,
         live:s.liveViews,rooms:[...rooms],hall:inside.visible('02')};
     });
     shots.push({name,study,viewport:page.viewportSize(),...data});
@@ -488,6 +489,7 @@ async function reviewFork(page,dir,check,views=forkViews) {
   }
   check('Great Fork review at walking height, '+shots[0].tier,shots.every((d,i)=>d.valid&&d.lit&&d.hall&&d.paintedLeaves>0&&
     (d.name!=='fork-hall'||d.live.includes('oak-canopy'))&&
+    (d.name!=='fork-bare-arrival'||!/table/.test(d.description))&&
     (!(/arrival|^fork-(rise|sweep|walk)$/.test(d.name))||['oak-lake','oak-canopy'].every(id=>d.live.includes(id)))&&
     d.pose.surface===views[i][1].surface&&d.live.length<=(d.tier==='full'?3:2)),shots);
 }

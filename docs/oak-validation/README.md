@@ -160,3 +160,9 @@ The [Old Oak walk](light-results.json) passed 71/71 checks in Chrome, including 
 | Moving sunlight | 46.8 / 47.3 | 53.3 / 53.7 | 99.9 / 100.6 | 175.1 / 200.7 |
 
 One baseline and two new combined samples exceeded 100 ms. The entrance kept 39 direct room draws and 196,172 triangles. Median draw time changed from 0.083 to 0.092 ms. At the crossing both versions used 31 draws and 0.075 ms. Direct draws exclude the live yard and page loop. Physical phones, other browsers and the full space benchmark remain untested.
+
+### Great Fork review fixes
+
+The [review comparison](review-fixes.jpg) shows the tabletop from the same position before and after the shadow correction. The lower views show the open threshold from above and one of the three pressed sprigs. The earlier studies above preserve their original captures.
+
+The phone walk now starts at [4, −5.93] in the Entrance Hall. It approaches the foot of the curved stair before entering the flight. The route test repeats the walk to every tread and the Upper Gallery with 90 cm clearance. The bare arrival check also verifies that the lake description omits the table.

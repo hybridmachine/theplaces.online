@@ -9,6 +9,7 @@ import {galleryVoid, flightA, stairPoint, entrance, CANOPY, FORK, GALLERY, oakFi
 
 const walnut = [.34,.16,.078], gold = [1.38,.75,.29], oak = [.82,.43,.20];
 const bark = [2.48,1.67,1.05];
+const tableTop = FORK + .76;
 const arc = (count,point) => Array.from({length:count+1},(_,i)=>point(i/count));
 
 export function barkProfile(angle,z) {
@@ -174,7 +175,7 @@ export function forkFrame({rod},p,width,low,high) {
 const floorFragment = `
 vec3 boards(vec3 colour) {
   vec2 p=vForkPoint.xy;
-  if(abs(vForkPoint.z-4.08)>.002 || abs(p.y)>5.5) return colour;
+  if(abs(vForkPoint.z-4.08)>.002) return colour;
   float row=floor(p.y*4.2);
   vec2 board=vec2(p.x*.39+forkHash(vec2(row,10.)),p.y*4.2);
   vec2 edge=abs(fract(board+.5)-.5);
@@ -300,9 +301,13 @@ vec3 forkLight(vec3 light, out float glimmer) {
   vec3 toRing=p-vec3(tableCentre,6.89);
   vec3 toArch=p-vec3(0.,-2.61,6.59);
   float bounce=.95/(1.+dot(toRing,toRing))+.64/(1.+2.*dot(toArch,toArch));
-  float wall=min(min(7.+p.x,8.9-p.x),5.5-abs(p.y));
-  if(p.y < -5.51) wall=min(2.5-abs(p.x-${entrance.x.toFixed(2)}),10.5+p.y);
-  if(p.z<4.09) shade*=.48+.52*smoothstep(.0,.58,min(wall,length(p.xy)-2.4));
+  if(p.z<4.09) {
+    // Inside the opening the closest point on the south wall is a jamb.
+    float x=abs(p.x-${entrance.x.toFixed(2)});
+    float jamb=length(vec2(max(0.,${(entrance.width/2).toFixed(2)}-x),p.y+5.5));
+    float wall=p.y < -5.5 ? min(2.5-x,10.5+p.y) : min(min(7.+p.x,8.9-p.x),5.5-p.y);
+    shade*=.48+.52*smoothstep(.0,.58,min(min(wall,jamb),length(p.xy)-2.4));
+  }
   float underside=1.-smoothstep(6.8,7.1,p.z);
   if(p.z<7.12 && p.z>4.1) shade*=.62+.38*underside;
   vec3 colour=light*shade*vec3(1.,.91,.82)+vec3(1.,.48,.13)*bounce;
@@ -312,7 +317,7 @@ vec3 forkLight(vec3 light, out float glimmer) {
   float fill=.11+.19*above+.22*window+.09*max(0.,-n.z);
   colour+=forkSun*vec3(1.,.76,.51)*fill*(.54+.46*openSky);
   if (p.z>4.09 && p.z<4.4 && n.z<.5) colour*=.48+.52*smoothstep(4.09,4.4,p.z);
-  if(furnished && p.z<4.85) {
+  if(furnished && p.z<${tableTop.toFixed(2)}-.001) {
     vec2 projected=abs(q.xy-tableCentre-vec2(-.36,.28));
     openSky*=smoothstep(-.06,.16,max(projected.x-.78,projected.y-.55));
   }
@@ -441,7 +446,7 @@ export function hallLamp({rod},x,y,z,ring=false) {
 
 export function setForkTable({box,rod}) {
   const [x,y,w,d]=oakFittings.table;
-  const z=FORK+.76;
+  const z=tableTop;
   const block=(a,b,h,l,m,n,c,name)=>box(x+a,y+b,z+h,l,m,n,c,name);
   const lathe=(a,b,h,profile,c,name='glaze',sides=16)=>turned(rod,x+a,y+b,z+h,profile,c,name,sides);
   const handle=(a,b,h,r,c)=>rod(arc(10,t=>[x+a+r*Math.sin(t*Math.PI),y+b,z+h+r*Math.cos(t*Math.PI),.009]),c,'glaze');
@@ -500,8 +505,7 @@ export function panelBay({beam,rod},p,a,b,base,high,herbarium) {
     beam(mid,base+h,w,r*2,tint,.036,.064);
   const n=Math.ceil(w/.48);
   for(let i=1;i<n;i++) beam(a+w*i/n,base+.53,.038,.44,walnut,.027,.038);
-  // Pairs of pressed sprigs in narrow gilt frames in the entrance
-  // and opposite the foot of A. All the relief stays behind the jamb.
+  // Pressed sprigs flank the entrance and face the foot of A.
   if (herbarium && w>.93) {
     const z=base+1.51;
     beam(mid,z,.61,.88,walnut,.032,.064);

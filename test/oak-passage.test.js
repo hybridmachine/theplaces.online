@@ -76,7 +76,9 @@ test('saved entrance, gallery, stair and porch positions follow the new plan and
     ['01',[-2.88,-10.2],[4.12,-10.2]], ['A',[5.45,1.4],stairPoint(flightA,.5+.4/4.25,.1)],
     ['A',[6.6,-.15],stairPoint(flightA,.5)], ['A',[6.8,-1.15],stairPoint(flightA,.5-1/4.25,.2)],
     ['D',[5.5,-9.1],[5.5,-13.6]], ['11',[4.5,-13],[4.5,-17.5]],
-    ['21',[3.1,-3.36],[3.1,-4.46]], ['01',[-3,-30],null], ['A',[0,0],null],
+    ['21',[3.1,-3.36],[3.1,-4.46]], ['21',[0,-4.25],[0,-5.25]],
+    ['21',[0,-3.29],[0,-4.4]], ['21',[0,-4.4],[0,-4.4]],
+    ['01',[-3,-30],null], ['A',[0,0],null],
   ]) {
     const storage={getItem:()=>JSON.stringify({version:3,...hall,surface,position})};
     const pose=new PlaceMemory({space,storage,interior,treehouse:true}).load();

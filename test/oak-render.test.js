@@ -248,6 +248,21 @@ test('Great Fork shoulders support the south gallery clear of the walks and lake
   }
 });
 
+test('pressed sprigs occupy solid bays beside the entrance and stair only when furnished', t => {
+  for(const bare of [true,false]) {
+    const inside=buildOakRooms(THREE,{bare});
+    t.after(()=>inside.dispose());
+    at(inside,[4,-5.93],'01');
+    for(const [eye,direction,wall] of [
+      [[4,-6.275,5.11],[-1,0,0],2.5], [[4,-6.275,5.11],[1,0,0],2.5],
+      [[8.375,-4,5.59],[0,-1,0],1.5],
+    ]) {
+      const relief=wall-hits(inside,eye,direction,wall+.01)[0].distance;
+      assert.ok(bare ? Math.abs(relief)<.001 : relief>.07 && relief<.10);
+    }
+  }
+});
+
 test('painted sprays clear the hall, the upper walks and both flights under the crown', t => {
   const cards=new THREE.Texture(), inside=buildOakRooms(THREE,{art:{cards}});
   t.after(()=>inside.dispose());

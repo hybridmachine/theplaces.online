@@ -569,7 +569,9 @@ export class SpaceView {
       return 'Inside the Old Oak, in the ' + name + '. ' +
         (this.live.includes('oak-green') ? 'Leaves fill the little window. ' :
           this.live.includes('oak-knothole') ? 'The slit looks across the grass. ' :
-          this.live.includes('oak-lake') ? 'Tall arches frame the lake beyond the table, beside the stair. ' :
+          this.live.includes('oak-lake') ? (this.oakInside?.skipped?.includes('table')
+            ? 'Tall arches frame the lake beside the stair. '
+            : 'Tall arches frame the lake beyond the table, beside the stair. ') :
           this.live.includes('oak-water') ? 'The south window looks over the lake. ' :
           this.live.includes('oak-lookout') ? 'A window faces the cottage. ' :
           this.live.includes('oak-nest') ? 'A low window looks onto the nesting branch. ' :

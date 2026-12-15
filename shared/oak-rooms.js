@@ -300,16 +300,19 @@ export function stepOak(state, input, dt, skipped = []) {
 function stairRoute(state, {point, height}) {
   const {surface,position} = state;
   const f = flightA, top = f.base + f.rise*f.rises;
-  if (![f.from,f.id,f.to].includes(surface)) return [point];
+  const below = surface === f.from || surface === '01';
+  if (!below && surface !== f.id && surface !== f.to) return [point];
   const [t, side] = stairCoordinates(point);
   const on = t >= 0 && t <= 1 && Math.abs(side) <= f.width/2;
   const up = height !== undefined && Math.abs(height-top)<.001;
   const down = height !== undefined && Math.abs(height-f.base)<.001;
-  if (surface !== f.id && !on && !(surface === f.from ? up : down)) return [point];
-  const start = surface === f.id ? stairCoordinates(position) : [surface === f.from ? 0 : 1,0];
+  if (surface !== f.id && !on && !(below ? up : down)) return [point];
+  const start = surface === f.id ? stairCoordinates(position) : [below ? 0 : 1,0];
   const end = on ? [t,side] : [up ? 1 : 0,0];
   const steps = Math.max(1,Math.ceil(Math.abs(end[0]-start[0])*(f.rises-1)));
   const points = surface === f.id ? [] : [stairPoint(f,start[0])];
+  // Square up before the newels when approaching diagonally from the entrance.
+  if (surface === '01') points.unshift(stairPoint(f,-.15));
   for (let i=1; i<steps; i++) {
     const u = i/steps;
     points.push(stairPoint(f,start[0]+(end[0]-start[0])*u,start[1]+(end[1]-start[1])*u));

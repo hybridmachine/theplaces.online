@@ -19,6 +19,16 @@ import {pickDestination} from '../public/space/tap-walk.js';
 const close = (actual, expected, tolerance = 1e-6) => actual.forEach((v, i) => assert.ok(Math.abs(v - expected[i]) <= tolerance, `${actual} ≉ ${expected}`));
 const CLEAR = {cloud: .18, rain: 0}, RAIN = {cloud: .9, rain: .8};
 
+test('the live lake description mentions only a furnished Great Fork table', () => {
+  const view=Object.assign(Object.create(SpaceView.prototype),{
+    state:{place:'treehouse',surface:'02'}, live:['oak-lake'], oakInside:{skipped:[]},
+  });
+  assert.match(view.oakDescription,/lake beyond the table/);
+  view.oakInside.skipped.push('table');
+  assert.doesNotMatch(view.oakDescription,/table/);
+  assert.match(view.oakDescription,/lake beside the stair/);
+});
+
 test('the Great Fork brightens only the view through the windows and restores yard light on failure', () => {
   const hemisphere={intensity:1.7},direct={intensity:2.3};
   const levels=()=>[hemisphere.intensity,direct.intensity];

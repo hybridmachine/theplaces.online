@@ -82,15 +82,17 @@ test('A fans across a continuous 90 cm path with legal approaches and no side ex
   }
 });
 
-test('tapping from either landing follows A to every tread and to the opposite floor', () => {
+test('tapping from the entrance or either landing follows A to every tread and the opposite floor', () => {
   const f = flightA;
-  for (const up of [true,false]) for (let i=1;i<=f.rises;i++) {
-    let p=pose(up ? f.from : f.to,stairPoint(f,up ? -.15 : 1.15),.37);
+  for (const surface of ['01',f.from,f.to]) for (let i=1;i<=f.rises;i++) {
+    const up=surface!==f.to;
+    let p=pose(surface,surface==='01' ? [4,-5.93] : stairPoint(f,up ? -.15 : 1.15),.37);
     const t = i===f.rises ? (up ? 1.15 : -.15) : (i-.5)/(f.rises-1);
     const point=stairPoint(f,t,.16);
     const height=f.base+(i===f.rises && !up ? 0 : i)*f.rise;
     const route={points:oakRoute(p,{point,height})};
     assert.ok(route.points);
+    if(surface==='01') assert.deepEqual(route.points[1],stairPoint(f,0));
     for (let frame=0;frame<240;frame++) {
       const input=tapInput(route,p,1/30);
       if (!input) break;

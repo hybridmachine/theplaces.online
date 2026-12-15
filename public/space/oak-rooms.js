@@ -247,7 +247,11 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
         beam((a + b) / 2, base + .13, b - a, .26, dark, .02, .04);
         let count = high === top ? Math.ceil((b - a) / 1.8) : 1;
         if ((room.id==='01'||room.id==='02') && high===top && !room.connector) {
-          const herbarium=!bare && (room.id==='01' ? edge==='north' : edge==='east' && a>-3.25);
+          // The broad arch and stair windows leave only narrow piers.
+          // Use the bays north of the side doors and east of the south passage.
+          const herbarium=!bare && (room.id==='01'
+            ? !horizontal && b===end
+            : edge==='south' && b===end);
           for (let i=0;i<count;i++) panelBay({beam,rod},p,a+i*(b-a)/count,a+(i+1)*(b-a)/count,base,top,herbarium);
         }
         // Centre the Ancient Hollow carving between two posts.
@@ -476,10 +480,12 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       floor(w, e, s, start, z);
       for (let i = 1; i <= count; i++) {
         const y = start + (i - 1) * run, h = z + i * rise;
-        floor(w, e, y, y + run, h, i === 2 ? pale : timber);
+        if (i<count) floor(w, e, y, y + run, h, i === 2 ? pale : timber);
         face([w, y, h - rise], [e - w, 0, 0], [0, 0, rise], [0, -1, 0], dark);
       }
-      floor(w, e, start + count * run, n, FORK);
+      // The last tread and level approach share the hall's shader seams.
+      const landing=start+(count-1)*run;
+      face([w,landing,FORK],[e-w,0,0],[0,n-landing,0],[0,0,1],timber,'oak-floor');
       for (const x of [w + .12, e - .12]) {
         const end=start+count*run;
         rod([[x,s,z+.93,.055],[x,start,z+.93,.055],[x,end,FORK+.93,.055],

@@ -23,7 +23,9 @@ const serialize = (s, savedAt) => JSON.stringify(s.surface ? {version: 3, ...s, 
 function movedOakPosition({surface,position:[x,y]}) {
   if (surface === '01' && x >= -5 && x <= -1) return [x + 3 + entrance.x, y];
   if (['D','10','11','12'].includes(surface)) return [x,y-4.5];
-  if (surface === '21' && x >= -4 && x <= 4 && y <= -3 && y >= -4.4) return [x,y-1.1];
+  // Fit displaced saves between the south wall and the new gallery guard.
+  if (surface === '21' && x >= -4 && x <= 4 && y <= -3 && y >= -4.4)
+    return [x,Math.max(-5.25,Math.min(-4.4,y-1.1))];
   return [x,y];
 }
 
