@@ -96,7 +96,17 @@ The treehouse opens by default with 3D interiors. Use `?oak=0` to disable it ind
 
 Run `node scripts/check-oak-browser.mjs` with the server on 4190 and `OAK_VALIDATION_DIR` pointing at a temporary directory. It also runs at the end of the space suite. With `?check&oak=1`, use `&oakFail=exterior|rooms|windows` to exercise degraded states.
 
+The Great Fork uses `public/space/great-fork.js` for the relief around the shaft, fitted woodwork, lamps, plants, table and hall shader. The rug and floor seams use local coordinates. Keep their alignment with `oakFittings.table` and the gallery sightline when editing the hall. Run `node scripts/check-oak-browser.mjs --fork` with the same temporary server and output settings for a short full-tier visual review and a phone tap round trip on A. The complete oak walk also reviews phone, bare and paused views.
+
+The painted oak sprays and hall sunlight share the yard's `art.cards` atlas. Keep the leaf shader's top row in sync with `SPACE_ART.cards.cells.oak`. Keep the whole quads clear of the walks, name their mesh `leaves` for tap handling and preserve alpha cutouts on light failure. Without the atlas, folded leaves and procedural dapple still work.
+
+Pass the displayed `motionSeconds` into `drawOak` for the leaves and projected sunlight. `forkBreeze` samples the yard's `foliageMotion` and shares the resulting vectors across the hall materials. Keep the brighter window exposure local to the hall draw and restore yard intensities on failure. The `--fork` check compares pixels at fixed times and under reduced motion.
+
+In 02 and 21 the fixed arched lights use depth-only masks facing inward, drawn before the room meshes to preserve the canopy background. The north bay in 02 maps to yard south through a single live stencil. Check both lake and canopy from 01 through 02. Keep the interior door and passage aligned with `entrance.x` and use `galleryVoid` for the opening, deck and guards. Review older saved positions in `place-memory.js` when moving an approach or flight. Keep the clear gallery panels pickable as `oak-floor` from above and the opening over A unobstructed. Check the high bridge ray to Lantern Walk before changing the north and west eaves.
+
 The lower boughs use matching cuts in room and connector rectangles. Oak room IDs are strings. Each frame the builder loads rooms on visible paths through those cuts. Keep openings in sync with collision and `OAK_PANES`. The Nest Hide uses the existing yard bird and nest presenters, including in the focused browser fixtures.
+
+A uses `stairPoint` in `shared/oak-rooms.js` for the fanned treads, handrails, tap path and gallery glass. Fraction 0 is the foot and 1 is the head. `stairCoordinates` recovers progress and signed lateral offset. The 4.25 m plan depth differs from the 4.66 m curved walking distance. Saved positions on A carry a `curved` marker so earlier straight poses can be remapped once.
 
 A flight has a surface ID of its own. Its lower and upper room IDs determine legal approach ends. Use the flight schedule to derive the risers, walking ramp, overhead opening and guard returns. A tap must finish at the selected elevation. Do not infer the storey from horizontal coordinates alone.
 

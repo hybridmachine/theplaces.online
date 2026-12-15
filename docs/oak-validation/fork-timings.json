@@ -1,0 +1,513 @@
+{
+  "base": "6c87acd",
+  "sourceByteChanges": {
+    "space-view": 20,
+    "oak-heartwood": -37,
+    "oak-rooms": 2944,
+    "great-fork": 17715
+  },
+  "beforeBoxReuse": [
+    {
+      "version": "base",
+      "build": 22,
+      "first": 71.5,
+      "combined": 93.5,
+      "entry": 117.29999995231628,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 30,
+          "triangles": 77482,
+          "ms": 0.15833333134651184
+        },
+        "back": {
+          "calls": 29,
+          "triangles": 75826,
+          "ms": 0.07499999801317851
+        },
+        "gallery": {
+          "calls": 27,
+          "triangles": 66490,
+          "ms": 0.08333333333333333
+        }
+      }
+    },
+    {
+      "version": "new",
+      "build": 42.10000002384186,
+      "first": 52.89999997615814,
+      "combined": 95,
+      "entry": 128.10000002384186,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 35,
+          "triangles": 123530,
+          "ms": 0.18333332737286887
+        },
+        "back": {
+          "calls": 34,
+          "triangles": 121874,
+          "ms": 0.09999999403953552
+        },
+        "gallery": {
+          "calls": 32,
+          "triangles": 112538,
+          "ms": 0.09166665871938069
+        }
+      }
+    },
+    {
+      "version": "new",
+      "build": 43.60000002384186,
+      "first": 56.200000047683716,
+      "combined": 99.80000007152557,
+      "entry": 131.89999997615814,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 35,
+          "triangles": 123530,
+          "ms": 0.1999999980131785
+        },
+        "back": {
+          "calls": 34,
+          "triangles": 121874,
+          "ms": 0.11666666467984517
+        },
+        "gallery": {
+          "calls": 32,
+          "triangles": 112538,
+          "ms": 0.10833332935969035
+        }
+      }
+    },
+    {
+      "version": "base",
+      "build": 21.299999952316284,
+      "first": 69.80000007152557,
+      "combined": 91.10000002384186,
+      "entry": 116,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 30,
+          "triangles": 77482,
+          "ms": 0.15833333134651184
+        },
+        "back": {
+          "calls": 29,
+          "triangles": 75826,
+          "ms": 0.08333333333333333
+        },
+        "gallery": {
+          "calls": 27,
+          "triangles": 66490,
+          "ms": 0.06666666269302368
+        }
+      }
+    },
+    {
+      "version": "base",
+      "build": 22,
+      "first": 70.90000009536743,
+      "combined": 92.90000009536743,
+      "entry": 115.79999995231628,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 30,
+          "triangles": 77482,
+          "ms": 0.15833333134651184
+        },
+        "back": {
+          "calls": 29,
+          "triangles": 75826,
+          "ms": 0.09166666865348816
+        },
+        "gallery": {
+          "calls": 27,
+          "triangles": 66490,
+          "ms": 0.06666666269302368
+        }
+      }
+    },
+    {
+      "version": "new",
+      "build": 43.09999990463257,
+      "first": 55.699999928474426,
+      "combined": 98.799999833107,
+      "entry": 129.90000009536743,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 35,
+          "triangles": 123530,
+          "ms": 0.18333332737286887
+        },
+        "back": {
+          "calls": 34,
+          "triangles": 121874,
+          "ms": 0.09999999403953552
+        },
+        "gallery": {
+          "calls": 32,
+          "triangles": 112538,
+          "ms": 0.07499999801317851
+        }
+      }
+    },
+    {
+      "version": "new",
+      "build": 44.10000002384186,
+      "first": 57.200000047683716,
+      "combined": 101.30000007152557,
+      "entry": 142.59999990463257,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 35,
+          "triangles": 123530,
+          "ms": 0.18333332737286887
+        },
+        "back": {
+          "calls": 34,
+          "triangles": 121874,
+          "ms": 0.11666666467984517
+        },
+        "gallery": {
+          "calls": 32,
+          "triangles": 112538,
+          "ms": 0.09166666865348816
+        }
+      }
+    },
+    {
+      "version": "base",
+      "build": 23.699999928474426,
+      "first": 76.20000004768372,
+      "combined": 99.89999997615814,
+      "entry": 118.60000002384186,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 30,
+          "triangles": 77482,
+          "ms": 0.14166666070620218
+        },
+        "back": {
+          "calls": 29,
+          "triangles": 75826,
+          "ms": 0.08333333333333333
+        },
+        "gallery": {
+          "calls": 27,
+          "triangles": 66490,
+          "ms": 0.07499999801317851
+        }
+      }
+    },
+    {
+      "version": "base",
+      "build": 21.100000023841858,
+      "first": 70.79999995231628,
+      "combined": 91.89999997615814,
+      "entry": 113.5,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 30,
+          "triangles": 77482,
+          "ms": 0.16666666666666666
+        },
+        "back": {
+          "calls": 29,
+          "triangles": 75826,
+          "ms": 0.07499999801317851
+        },
+        "gallery": {
+          "calls": 27,
+          "triangles": 66490,
+          "ms": 0.07499999801317851
+        }
+      }
+    },
+    {
+      "version": "new",
+      "build": 41.800000071525574,
+      "first": 55.89999997615814,
+      "combined": 97.70000004768372,
+      "entry": 141.39999997615814,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 35,
+          "triangles": 123530,
+          "ms": 0.19166667262713113
+        },
+        "back": {
+          "calls": 34,
+          "triangles": 121874,
+          "ms": 0.09999999403953552
+        },
+        "gallery": {
+          "calls": 32,
+          "triangles": 112538,
+          "ms": 0.08333333333333333
+        }
+      }
+    }
+  ],
+  "final": [
+    {
+      "version": "base",
+      "build": 21.899999976158142,
+      "first": 66.5,
+      "combined": 88.39999997615814,
+      "entry": 109,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 30,
+          "triangles": 77482,
+          "ms": 0.16666666666666666
+        },
+        "back": {
+          "calls": 29,
+          "triangles": 75826,
+          "ms": 0.07499999801317851
+        },
+        "gallery": {
+          "calls": 27,
+          "triangles": 66490,
+          "ms": 0.07500000794728597
+        }
+      }
+    },
+    {
+      "version": "new",
+      "build": 35.39999997615814,
+      "first": 49.60000002384186,
+      "combined": 85,
+      "entry": 121.59999990463257,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 35,
+          "triangles": 123530,
+          "ms": 0.1999999980131785
+        },
+        "back": {
+          "calls": 34,
+          "triangles": 121874,
+          "ms": 0.10000000397364299
+        },
+        "gallery": {
+          "calls": 32,
+          "triangles": 112538,
+          "ms": 0.08333333333333333
+        }
+      }
+    },
+    {
+      "version": "new",
+      "build": 36.199999928474426,
+      "first": 49.799999952316284,
+      "combined": 85.99999988079071,
+      "entry": 120.70000004768372,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 35,
+          "triangles": 123530,
+          "ms": 0.18333332737286887
+        },
+        "back": {
+          "calls": 34,
+          "triangles": 121874,
+          "ms": 0.10000000397364299
+        },
+        "gallery": {
+          "calls": 32,
+          "triangles": 112538,
+          "ms": 0.08333333333333333
+        }
+      }
+    },
+    {
+      "version": "base",
+      "build": 22.200000047683716,
+      "first": 67.5,
+      "combined": 89.70000004768372,
+      "entry": 108.5,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 30,
+          "triangles": 77482,
+          "ms": 0.14999999602635702
+        },
+        "back": {
+          "calls": 29,
+          "triangles": 75826,
+          "ms": 0.07499999801317851
+        },
+        "gallery": {
+          "calls": 27,
+          "triangles": 66490,
+          "ms": 0.05833333730697632
+        }
+      }
+    },
+    {
+      "version": "base",
+      "build": 21.899999976158142,
+      "first": 65.60000002384186,
+      "combined": 87.5,
+      "entry": 106.80000007152557,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 30,
+          "triangles": 77482,
+          "ms": 0.15000000596046448
+        },
+        "back": {
+          "calls": 29,
+          "triangles": 75826,
+          "ms": 0.08333333333333333
+        },
+        "gallery": {
+          "calls": 27,
+          "triangles": 66490,
+          "ms": 0.05833332737286886
+        }
+      }
+    },
+    {
+      "version": "new",
+      "build": 36.800000071525574,
+      "first": 49.699999928474426,
+      "combined": 86.5,
+      "entry": 117.10000002384186,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 35,
+          "triangles": 123530,
+          "ms": 0.18333332737286887
+        },
+        "back": {
+          "calls": 34,
+          "triangles": 121874,
+          "ms": 0.09999999403953552
+        },
+        "gallery": {
+          "calls": 32,
+          "triangles": 112538,
+          "ms": 0.07499999801317851
+        }
+      }
+    },
+    {
+      "version": "new",
+      "build": 35.5,
+      "first": 49.700000047683716,
+      "combined": 85.20000004768372,
+      "entry": 117.89999997615814,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 35,
+          "triangles": 123530,
+          "ms": 0.19166666269302368
+        },
+        "back": {
+          "calls": 34,
+          "triangles": 121874,
+          "ms": 0.09166666865348816
+        },
+        "gallery": {
+          "calls": 32,
+          "triangles": 112538,
+          "ms": 0.09166666865348816
+        }
+      }
+    },
+    {
+      "version": "base",
+      "build": 22.100000023841858,
+      "first": 67.89999997615814,
+      "combined": 90,
+      "entry": 108.39999997615814,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 30,
+          "triangles": 77482,
+          "ms": 0.15000000596046448
+        },
+        "back": {
+          "calls": 29,
+          "triangles": 75826,
+          "ms": 0.08333333333333333
+        },
+        "gallery": {
+          "calls": 27,
+          "triangles": 66490,
+          "ms": 0.06666666269302368
+        }
+      }
+    },
+    {
+      "version": "base",
+      "build": 21.700000047683716,
+      "first": 67.39999997615814,
+      "combined": 89.10000002384186,
+      "entry": 121.19999992847443,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 30,
+          "triangles": 77482,
+          "ms": 0.15833333134651184
+        },
+        "back": {
+          "calls": 29,
+          "triangles": 75826,
+          "ms": 0.08333333333333333
+        },
+        "gallery": {
+          "calls": 27,
+          "triangles": 66490,
+          "ms": 0.06666667262713115
+        }
+      }
+    },
+    {
+      "version": "new",
+      "build": 39.60000002384186,
+      "first": 50.199999928474426,
+      "combined": 89.79999995231628,
+      "entry": 120.79999995231628,
+      "lit": true,
+      "poses": {
+        "arch": {
+          "calls": 35,
+          "triangles": 123530,
+          "ms": 0.17499999205271402
+        },
+        "back": {
+          "calls": 34,
+          "triangles": 121874,
+          "ms": 0.09166666865348816
+        },
+        "gallery": {
+          "calls": 32,
+          "triangles": 112538,
+          "ms": 0.09166666865348816
+        }
+      }
+    }
+  ]
+}

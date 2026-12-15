@@ -2,7 +2,7 @@
 // Pure: no DOM, no three.js. `seconds` is any monotonic clock; the first frame (and the first after a crossing is asked for)
 // only starts the clock.
 import {OAK_DOOR, OAK_OUT, oakLanding, oakValid} from '../../shared/treehouse.js';
-import {validOakPose} from '../../shared/oak-rooms.js';
+import {entrance, validOakPose} from '../../shared/oak-rooms.js';
 import {THRESHOLD, doorWanted, entering, insidePose, leaving, outsidePose} from '../../shared/threshold.js';
 
 // Indoors the door stands open while the visitor is this close to the hall's entry spot.
@@ -16,7 +16,7 @@ const wrap = a => (a % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
 function oakApproach(state) {
   const [x,y] = state.position;
   if (state.place === 'treehouse' && state.surface === '01')
-    return {offset:x + 3, depth:y + 10.5, heading:Math.PI, entering:false};
+    return {offset:x - entrance.x, depth:y + 10.5, heading:Math.PI, entering:false};
   if (state.place !== 'yard' || state.surface !== 'landing') return null;
   const dx = x - OAK_DOOR[0], dy = y - OAK_DOOR[1], [u,v] = OAK_OUT;
   return {offset:dy*u - dx*v, depth:dx*u + dy*v, heading:yawIn, entering:true};
@@ -40,7 +40,7 @@ export function createPassage({space, dressing, interior, motion}) {
       if (!crossing && near && oakDoor >= ENTER_OPEN && input.forward > 0 && oak.depth <= .43
           && Math.cos(state.yaw - oak.heading) >= Math.cos(THRESHOLD.facing)) {
         const to = oak.entering
-          ? {place:'treehouse', surface:'01', position:[-3 + oak.offset, -10.03], yaw:wrap(state.yaw - yawIn), pitch:state.pitch}
+          ? {place:'treehouse', surface:'01', position:[entrance.x + oak.offset, -10.03], yaw:wrap(state.yaw - yawIn), pitch:state.pitch}
           : {place:'yard', surface:'landing', position:oakLanding(.62, oak.offset), yaw:wrap(state.yaw + yawIn), pitch:state.pitch};
         if (oak.entering ? validOakPose(to) : oakValid(space,to)) passage.send(to);
       }

@@ -270,13 +270,28 @@ export class SpaceView {
     }
     console.warn('The Old Oak door stays shut.', error);
   }
-  drawOak(calendar, sky) {
+  drawOak(calendar, sky, weather, motionSeconds) {
     this.oakInside.setSky(sky);
-    this.oakInside.setLight({calendar,sky});
+    const sun=this.oakInside.setLight({calendar,sky,weather,motionSeconds});
     const limit = this.oakFailure === 'windows' ? 0 : this.budget.limit(this.tier);
-    const ids = this.oakWindows.render(this.renderer, this.camera, this.state, limit);
-    this.checkLight(this.oakInside);
-    return ids;
+    // Eyes adapted to the hall see a brighter landscape through the glass.
+    // Ease out towards adjoining rooms and restore the shared yard lights
+    // even if a pane or the canopy cannot be drawn.
+    const [x,y]=this.state.position;
+    const h=this.camera.position.y;
+    const exposure=this.oakInside.visible('02') ? sun*
+      THREE.MathUtils.clamp(Math.min(10-x,x+6,7-y,y+10,h-4,(12-h)*.7),0,1) : 0;
+    const skyLevel=this.hemisphere.intensity, directLevel=this.direct.intensity;
+    try {
+      this.hemisphere.intensity*=1+1.45*exposure;
+      this.direct.intensity*=1+1.21*exposure;
+      const ids = this.oakWindows.render(this.renderer, this.camera, this.state, limit);
+      this.checkLight(this.oakInside);
+      return ids;
+    } finally {
+      this.hemisphere.intensity=skyLevel;
+      this.direct.intensity=directLevel;
+    }
   }
   // Indoors renders straight to the MSAA canvas (bypassing PainterlyPass so realistic cabin textures stay crisp and hardware-antialiased),
   // so PainterlyPass only ever runs outdoors and needs no stencil buffer, and live window views are never barred by multisampled FBO extensions.
@@ -548,14 +563,19 @@ export class SpaceView {
   get oakDescription() {
     if (this.state.place === 'treehouse') {
       const id = this.state.surface;
-      if (/^[A-H]$/.test(id)) return 'Inside the Old Oak, on stair ' + id + '. ';
+      if (id === 'A') return 'Inside the Old Oak, on the curved stair between the Great Fork and the Upper Gallery. ';
+      if (/^[B-H]$/.test(id)) return 'Inside the Old Oak, on stair ' + id + '. ';
       const name = oakNames[id];
       return 'Inside the Old Oak, in the ' + name + '. ' +
         (this.live.includes('oak-green') ? 'Leaves fill the little window. ' :
           this.live.includes('oak-knothole') ? 'The slit looks across the grass. ' :
-          this.live.includes('oak-lake') || this.live.includes('oak-water') ? 'The south window looks over the lake. ' :
+          this.live.includes('oak-lake') ? (this.oakInside?.skipped?.includes('table')
+            ? 'Tall arches frame the lake beside the stair. '
+            : 'Tall arches frame the lake beyond the table, beside the stair. ') :
+          this.live.includes('oak-water') ? 'The south window looks over the lake. ' :
           this.live.includes('oak-lookout') ? 'A window faces the cottage. ' :
           this.live.includes('oak-nest') ? 'A low window looks onto the nesting branch. ' :
+          (id === '02' || id === '21') && this.live.includes('oak-canopy') ? 'Tall arched windows rise beside the stair under a canopy of oak ribs. ' :
           onOakDeck(this.state) && this.live.includes('oak-canopy') ? 'The deck opens to the sky above the yard. ' : '');
     }
     if (this.state.surface === 'landing') return 'On the Old Oak landing. ';
@@ -816,7 +836,7 @@ export class SpaceView {
     // Indoors the rooms are drawn instead of the yard, which (sky, light and life) carries on all the same, and is drawn again
     // through each live pane into the same frame.
     if (this.inside) this.updateSight();
-    const ids = this.live = tree ? this.drawOak(c, {zenith,horizon}) : indoors ? this.drawIndoors() : [];
+    const ids = this.live = tree ? this.drawOak(c, {zenith,horizon}, w, motionSeconds) : indoors ? this.drawIndoors() : [];
     if (!indoors && !tree) { if (this.passMode === 'off' || !this.pass) this.renderer.render(this.scene, this.camera); else this.pass.render(this.scene, this.camera, {water: true, views: null}); }
     // Frames across the door are not measured. The rooms are far cheaper to draw than the yard, so frames indoors may step the
     // tier down but never lock it: the yard is still measured the first time the visitor is out there.

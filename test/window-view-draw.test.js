@@ -149,7 +149,7 @@ test('the Great Fork draws the same yard without hiding the cottage or losing pr
     renderer.setRenderTarget = () => {};
     renderer.clearDepth = () => {};
     const windows = createOakWindows(THREE, {...rig, inside, space: S});
-    const draw = renderer.render, main = visitor([3.6, -4.5, 5.68], Math.PI);
+    const draw = renderer.render, main = visitor([4.5, 4.5, 5.68], 0);
     const pane = inside.scene.getObjectByName('pane-oak-lake');
     const passes = [];
     renderer.render = (scene, camera) => {
@@ -184,7 +184,7 @@ test('a missing stencil leaves the oak glass opaque without affecting the next c
   renderer.setRenderTarget = () => {};
   const windows = createOakWindows(THREE, {...rig, inside, space: S});
   for (let i = 0; i < 2; i++) {
-    assert.deepEqual(windows.render(renderer, visitor([3.6, -4.5, 5.68], Math.PI), {surface: '02'}, 2), []);
+    assert.deepEqual(windows.render(renderer, visitor([4.5, 4.5, 5.68], 0), {surface: '02'}, 2), []);
     assert.equal(inside.scene.getObjectByName('pane-oak-lake').material.stencilWrite, false);
   }
   assert.equal(warnings.mock.callCount(), 1);
@@ -272,7 +272,7 @@ test('the canopy and live glass share the tier cap, favouring the pane in the vi
   renderer.setRenderTarget = () => {};
   renderer.clearDepth = () => {};
   const windows = createOakWindows(THREE, {...rig, inside, space:S});
-  const main = visitor([3.6,-4.5,5.68], Math.PI);
+  const main = visitor([4.5,4.5,5.68], 0);
   const draw = limit => windows.render(renderer, main, {surface:'02'}, limit);
   assert.deepEqual(draw(2), ['oak-canopy', 'oak-lake']);
   assert.deepEqual(draw(1), ['oak-lake']);
@@ -343,5 +343,40 @@ test('both live apertures sit in their actual niche walls and revert to flat gla
     assert.ok(wall && wall.object !== hit.object && Math.abs(wall.distance - hit.distance) < .03, 'solid wall below ' + id);
     assert.deepEqual(windows.render(renderer,camera,pose,0), []);
     assert.equal(hit.object.material.stencilWrite, false);
+  }
+});
+
+test('walking straight in frames the lake past the table, with Heartwood left and A right', t => {
+  const rig=recorder(), {yard,renderer}=rig, inside=buildOakRooms(THREE,{art:{cards:new THREE.Texture()}});
+  yard.setTreehouseShown=()=>true;
+  renderer.getContext=()=>({getContextAttributes:()=>({stencil:true})});
+  renderer.setRenderTarget=()=>{};
+  renderer.clearDepth=()=>{};
+  const windows=createOakWindows(THREE,{...rig,inside,space:S,dressing:D});
+  t.after(()=>{windows.dispose();inside.dispose();});
+  for (const y of [-8.5,-5.93,-5.16]) {
+    const pose={place:'treehouse',surface:y < -5.5 ? '01' : '02',position:[4,y],yaw:0,pitch:.04};
+    assert.ok(validOakPose(pose));
+    inside.update(pose);
+    const camera=visitor(oakEye(pose),pose.yaw,pose.pitch);
+    assert.deepEqual(windows.render(renderer,camera,pose,2),['oak-canopy','oak-lake']);
+    camera.updateMatrixWorld();
+    inside.scene.updateMatrixWorld();
+    const sight=(point,name)=>{
+      const ndc=v3(point).project(camera);
+      assert.ok(Math.abs(ndc.x)<1 && Math.abs(ndc.y)<1 && Math.abs(ndc.z)<1,point+' outside the frame');
+      const ray=new THREE.Raycaster();
+      ray.setFromCamera(ndc,camera);
+      const hit=ray.intersectObjects(inside.scene.children).find(h=>h.object.visible);
+      assert.equal(hit?.object.name,name,point+' at '+y);
+      return ndc.x;
+    };
+    const trunk=sight([1.8,-1.6,5.55],'bark');
+    const left=sight([3.17,5.5,4.54],'pane-oak-lake');
+    const right=sight([5.12,5.5,4.54],'pane-oak-lake');
+    const stair=sight([6.6,-1.9,4.44],'oak-floor');
+    sight([4.3,-1.7,4.87],'linen');
+    if(y>-6) sight([4.05,-1.56,7.9],'bark');
+    assert.ok(trunk<left && left<0 && right>0 && right<stair);
   }
 });

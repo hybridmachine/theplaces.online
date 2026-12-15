@@ -1,4 +1,5 @@
 // Standalone or appended to the space suite. All walks use the real movement and passage code.
+import {flightA, stairPoint} from '../shared/oak-rooms.js';
 import {niches, spiralHeight, spiralPoint} from '../shared/oak-heartwood.js';
 import {chromium} from 'playwright';
 import {mkdir, writeFile} from 'node:fs/promises';
@@ -11,8 +12,8 @@ const poses = {
   arrival:yard([0,0],Math.PI/2,0), garden:yard([14.4,12.6],Math.atan2(-.8,-4.2),-.2),
   approach:yard(oakApproach(2),heading + Math.PI,.12), midway:yard(oakPoint(10),heading + Math.PI/2,.2,'stair'),
   landing:yard(oakLanding(.55),heading+Math.PI,-.32,'landing'), door:yard(oakLanding(1.16),heading,-.12,'landing'),
-  rise:room('01',[-3,-8.5],0,.08), table:room('02',[-1,-3.8],1.1,.03), gallery:room('02',[2.4,-4.6],.28,.53),
-  lake:room('02',[3.6,-4.5],Math.PI,-.23), returning:room('01',[-3,-7.1],Math.PI,-.32)
+  rise:room('01',[4,-8.5],0,.08), table:room('02',[-1,-3.8],1.1,.03), gallery:room('02',[2.4,-4.6],.28,.53),
+  lake:room('02',[3.57,4.45],0,-.23), returning:room('01',[4,-7.1],Math.PI,-.32)
 };
 const frame = async page => {
   const step = await page.evaluate(() => window.__space.lastStep);
@@ -33,9 +34,9 @@ async function roundTrip(page, touch) {
   await stand(page, poses.approach);
   const steps = [2,5,8,11,14,17,19];
   const flight = steps.map(i => ({point:oakPoint(i-.5), step:i}));
-  const path = [{point:[-3,-7.8],z:4.08},{point:[-3,-4.25],z:4.08},{point:[.5,-4.25],z:4.08},{point:[3.5,-4.25],z:4.08}];
+  const path = [{point:[4,-7.8],z:4.08},{point:[4,-5.12],z:4.08},{point:[4,-3.55],z:4.08}];
   const route = [...flight, {point:oakLanding(.62),landing:true}, {point:OAK_DOOR,door:'treehouse'},
-    ...path, ...path.slice(0,-1).reverse(), {point:[-3,-10.5],door:'yard'},
+    ...path, ...path.slice(0,-1).reverse(), {point:[4,-10.5],door:'yard'},
     ...[19,15,11,7,3].map(i => ({point:oakPoint(i-.5), step:i})), {point:oakApproach(1.3),grass:true}];
   return page.evaluate(async ({route,touch}) => {
     const s=window.__space, {OAK_BASE}=await import('/shared/treehouse.js');
@@ -83,7 +84,7 @@ async function lowerViews(page,dir,check) {
     return at;
   };
   await capture('lookout',room('07',[19,1],1.728,-.31),'oak-lookout');
-  await capture('porch',room('11',[4.5,-13],Math.PI,-.32),'oak-water');
+  await capture('porch',room('11',[4.5,-17.5],Math.PI,-.32),'oak-water');
   await page.evaluate(async()=>{
     const s=window.__space, {createBirdState}=await import('/shared/bird.js');
     const update=s.life.update;
@@ -142,7 +143,7 @@ async function flightWalks(page,dir,check) {
       && up.trace.at(-1)===to && down.trace.at(-1)===from
       && Math.abs(up.height-(base+3.24+1.6))<.001 && Math.abs(down.height-(base+1.6))<.001,{up,down});
   }
-  await stand(page,room('21',[3.1,-3.36],0,-1.2));
+  await stand(page,room('21',[3.87,-4.9],0,-.82));
   await page.screenshot({path:dir+'/gallery-table.jpg',quality:86});
   const below=await page.evaluate(async()=>{
     const s=window.__space,{Raycaster}=await import('/assets/vendor/three-0.170.0.module.js');
@@ -161,7 +162,7 @@ async function flightWalks(page,dir,check) {
     const current=await page.evaluate(()=>window.__space.state.surface);
     check('Upper route at '+name,current===pose.surface,{current});
   }
-  await stand(page,room('A',[5.35,1],0,.15));
+  await stand(page,room('A',stairPoint(flightA,.5),0,.15));
   await page.evaluate(()=>window.__space.flushPlace());
   await page.reload();await page.waitForFunction(()=>window.__space?.shown&&window.__space.lastStep!==null);
   const saved=await page.evaluate(()=>({s:window.__space.state.surface,h:window.__space.camera.position.y}));
@@ -217,21 +218,41 @@ async function canopyViews(page,dir,check) {
   }
 }
 
+async function tapTread(page,point,height) {
+  return page.evaluate(async ({point,height})=>{
+    const s=window.__space, [x,y]=s.state.position, dx=point[0]-x,dy=point[1]-y;
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    s.look=[Math.atan2(dx,dy)-s.state.yaw,Math.atan2(height-s.camera.position.y,Math.hypot(dx,dy))-s.state.pitch];
+    const last=s.lastStep;
+    while(s.lastStep===last) await frame();
+    const clicked=s.walkToScreen(innerWidth/2,innerHeight/2), start=performance.now();
+    while(s.route&&performance.now()-start<5000) await frame();
+    return {clicked,state:s.state,distance:Math.hypot(point[0]-s.state.position[0],point[1]-s.state.position[1])};
+  },{point,height});
+}
+
+// Aim at actual stair surfaces on both legs. Keep the phone on the
+// continuous route, including the first tap across each landing.
+async function phoneFork(page,check) {
+  const f = flightA, stops = [];
+  await stand(page,room('01',[4,-5.93],0,.04));
+  for (const i of [3,7,11,15,18,15,11,7,3,0]) {
+    const t=i===0 ? -.2 : i===18 ? 1.2 : (i-.5)/(f.rises-1);
+    const hit=await tapTread(page,stairPoint(f,t),f.base+i*f.rise);
+    const expected=i===0 ? f.from : i===18 ? f.to : f.id;
+    stops.push({i,...hit,expected});
+    if (!hit.clicked || hit.distance>.12 || hit.state.surface!==expected) break;
+  }
+  check('Phone taps follow the Great Fork curve up and down',stops.length===10 &&
+    stops.every(h=>h.clicked&&h.distance<.12&&h.state.surface===h.expected),stops);
+}
+
 // Aim the phone at tread centres on opposite sides of a turn boundary.
 async function phoneSpiral(page,check) {
   await stand(page,room('30:0',spiralPoint(22.5),0,-.7));
   for(const step of [26.5,22.5]){
     const expected=step>24?'30:1':'30:0';
-    const hit=await page.evaluate(async ({point,height})=>{
-      const s=window.__space, [x,y]=s.state.position, dx=point[0]-x,dy=point[1]-y;
-      const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-      s.look=[Math.atan2(dx,dy)-s.state.yaw,Math.atan2(height-s.camera.position.y,Math.hypot(dx,dy))-s.state.pitch];
-      const last=s.lastStep;
-      while(s.lastStep===last) await frame();
-      const clicked=s.walkToScreen(innerWidth/2,innerHeight/2), start=performance.now();
-      while(s.route&&performance.now()-start<5000) await frame();
-      return {clicked,state:s.state,distance:Math.hypot(point[0]-s.state.position[0],point[1]-s.state.position[1])};
-    },{point:spiralPoint(step),height:spiralHeight(Math.ceil(step))});
+    const hit=await tapTread(page,spiralPoint(step),spiralHeight(Math.ceil(step)));
     check('Phone tap across the turn to step '+step,hit.clicked&&hit.distance<.22&&hit.state.surface===expected,hit);
   }
 }
@@ -239,16 +260,16 @@ async function phoneSpiral(page,check) {
 // Slide 20. Follow the actual first-person controls. The driver only supplies
 // yaw and key presses, including the turns in and out of each niche.
 async function completeWalk(page,check) {
-  const east=[[-3,-4],[4.4,-4],[6.6,-3.25],[8.85,-3.25],[8.85,3.8],[13.4,3.8],[13.4,1],
-    [14.5,1],[18,1],[18,-5.25],[12,-5.25],[12,-9],[8,-9],[8,-7.65],[-3,-7.65],[-3,-4]];
+  const east=[[4,-4],[4.4,-4],[6.6,-3.25],[10.25,-3.25],[10.25,-1.8],[13.4,-1.8],[13.4,1],
+    [14.5,1],[18,1],[18,-5.25],[12,-5.25],[12,-13.5],[8.5,-13.5],[8.5,-12.25],[7.25,-12.25],[7.25,-7.65],[4,-7.65],[4,-4]];
   const descent=[[0,-4],spiralPoint(0)];
   for(let i=1;i<=72;i++) {
     descent.push(spiralPoint(i));
     if(niches.some(n=>n.step===i)) descent.push(spiralPoint(i,3),spiralPoint(i));
   }
   descent.push([0,-3.15]);
-  const targets=[...east,...descent,...descent.slice(0,-1).reverse(),[-3,-4],[-3,-7.8],
-    [-3,-10.5],...[19,16,13,10,7,4,1].map(i=>oakPoint(i-.5)),oakApproach(1.3)];
+  const targets=[...east,...descent,...descent.slice(0,-1).reverse(),[4,-4],[4,-7.8],
+    [4,-10.5],...[19,16,13,10,7,4,1].map(i=>oakPoint(i-.5)),oakApproach(1.3)];
   await stand(page,room('02',east[0],0,-.21));
   const trip=await page.evaluate(async targets=>{
     const s=window.__space, trace=[], frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
@@ -369,7 +390,111 @@ async function degradedOak(open,check) {
 }
 
 
-export async function checkOak(browser, base, dir, check) {
+const forkArch = room('02',[.05,-5.12],.36,.17);
+const forkBack = room('02',[5,-4.6],-.94,.22);
+const forkViews = [
+  ['fork-curve',room('02',[4.65,-5.1],.31,.13)],
+  ['fork-descent',room('21',[6.18,2.95],Math.PI-.19,-.87)],
+  ['fork-turn',room('A',stairPoint(flightA,.47),-.49,.04)],
+  ['fork-curve-dusk',room('02',[4.65,-5.1],.31,.13),'dusk'],
+  ['fork-arrival',room('01',[4,-5.93],0,.04)],
+  ['fork-herbarium',room('01',[4.95,-6.28],Math.PI/2,-.24)],
+  ['fork-sweep',room('02',[4,-5.16],0,.08)],
+  ['fork-walk',room('02',[4,-4.42],0,.02)],
+  ['fork-arrival-dusk',room('01',[4,-5.93],0,.04),'dusk'],
+  ['fork-arrival-rain',room('01',[4,-5.93],0,.04),'rain'],
+  ['fork-arrival-night',room('01',[4,-5.93],0,.04),'night'],
+  ['fork-threshold',room('02',[4,-5.46],0,.16)],
+  ['fork-boughs',room('02',[4,-5.21],0,.35)],
+  ['fork-arch',forkArch], ['fork-back',forkBack], ['fork-rise',poses.rise],
+  ['fork-table',poses.table], ['fork-gallery',room('21',[3.87,-4.9],0,-.82)],
+  ['fork-east',room('21',[6.21,-3.6],-1.35,-1.2)],
+  ['fork-lake',poses.lake], ['fork-return',poses.returning],
+  ['fork-setting',room('02',[4.23,-3.28],-.1,-.4)],
+  ['fork-wide',room('02',[1.04,-5.17],.26,.04)],
+  ['fork-vault',room('02',[2.45,-4.74],.39,.48)],
+  ['fork-south',room('02',[3.37,.17],Math.PI,.12)],
+  ['fork-crown',room('21',[8.1,.5],-1.76,.74)],
+  ['fork-stair',room('02',[.62,-4.83],.66,.14)],
+  ['fork-hall',room('02',[1.52,-5.16],.39,.22)],
+  ['fork-lantern',room('crossing',[4.75,-2.22],-.96,.67)],
+  ['fork-high',room('02',[4.38,-4.7],-.08,.52)],
+  ['fork-loft',room('02',[3.05,.34],2.65,.67)],
+  ['fork-crossing',room('crossing',[.3,-2.2],1.98,.12)],
+  ['fork-back-dusk',forkBack,'dusk'], ['fork-rain',forkArch,'rain'], ['fork-night',forkArch,'night'],
+];
+
+// The lower strip contains only boards. The upper patch contains leaves
+// against bark, away from the live panes. Read before the canvas is cleared.
+async function checkForkWind(page,check) {
+  await stand(page,room('01',[4,-5.93],0,.04));
+  const sample=()=>page.evaluate(async()=>{
+    const s=window.__space, gl=s.renderer.getContext();
+    const snapshot=await new Promise(resolve=>{
+      const render=s.render;
+      s.render=function(...args) {
+        s.render=render;
+        resolve(args[0]);
+        return render.apply(s,args);
+      };
+    });
+    function read(x,y,w,h) {
+      const data=new Uint8Array(w*h*4);
+      gl.readPixels(x,y,w,h,gl.RGBA,gl.UNSIGNED_BYTE,data);
+      return data;
+    }
+    function draw(seconds,study) {
+      s.render(snapshot,snapshot.world.epoch+seconds*1000,study);
+      return {floor:read(100,15,800,54),leaves:read(268,465,164,103)};
+    }
+    // Count pixels with a visible change in the green channel.
+    const changed=(a,b)=>{
+      let count=0;
+      for(let i=1;i<a.length;i+=4) if(Math.abs(a[i]-b[i])>5) count++;
+      return count;
+    };
+    const a=draw(111,'day'), b=draw(117,'day'), repeat=draw(111,'day');
+    const night=draw(111,'night'), later=draw(117,'night');
+    return {floor:changed(a.floor,b.floor),leaves:changed(a.leaves,b.leaves),
+      repeat:changed(a.floor,repeat.floor)+changed(a.leaves,repeat.leaves),
+      nightFloor:changed(night.floor,later.floor),nightLeaves:changed(night.leaves,later.leaves)};
+  });
+  const moving=await sample();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>!window.__space.motion);
+  const still=await sample();
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForFunction(()=>window.__space.motion);
+  check('Wind moves leaves and daylight together at the Great Fork',moving.floor>500&&moving.leaves>100&&
+    moving.nightFloor===0&&moving.nightLeaves>50&&moving.repeat===0&&Object.values(still).every(n=>n===0),{moving,still});
+}
+
+async function reviewFork(page,dir,check,views=forkViews) {
+  const shots=[];
+  for(const [name,pose,study='day'] of views) {
+    await page.locator('[data-light="'+study+'"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true') b.click();});
+    await stand(page,pose);
+    const data=await page.evaluate(async()=>{
+      const s=window.__space, inside=s.oakInside;
+      const {validOakPose}=await import('/shared/oak-rooms.js');
+      const rooms=new Set(['01','02'].filter(id=>inside.visible(id)));
+      inside.scene.traverseVisible(o=>{if(o.userData.room) rooms.add(o.userData.room);});
+      const sprays=inside.scene.children.find(o=>o.name==='leaves'&&o.material.map===s.art.cards);
+      return {pose:s.state,valid:validOakPose(s.state),tier:s.tier,lit:inside.lit,
+        paintedLeaves:sprays?.geometry.attributes.position.count/4||0,description:s.oakDescription,
+        live:s.liveViews,rooms:[...rooms],hall:inside.visible('02')};
+    });
+    shots.push({name,study,viewport:page.viewportSize(),...data});
+    await page.screenshot({path:dir+'/'+name+'.jpg',quality:94});
+  }
+  check('Great Fork review at walking height, '+shots[0].tier,shots.every((d,i)=>d.valid&&d.lit&&d.hall&&d.paintedLeaves>0&&
+    (d.name!=='fork-hall'||d.live.includes('oak-canopy'))&&
+    (d.name!=='fork-bare-arrival'||!/table/.test(d.description))&&
+    (!(/arrival|^fork-(rise|sweep|walk)$/.test(d.name))||['oak-lake','oak-canopy'].every(id=>d.live.includes(id)))&&
+    d.pose.surface===views[i][1].surface&&d.live.length<=(d.tier==='full'?3:2)),shots);
+}
+
+export async function checkOak(browser, base, dir, check, {forkOnly=false}={}) {
   await mkdir(dir,{recursive:true});
   const errors=[];
   async function open(query, phone=false) {
@@ -382,6 +507,17 @@ export async function checkOak(browser, base, dir, check) {
     await page.waitForFunction(()=>window.__space?.shown && window.__space.lastStep!==null);
     await page.locator('.chrome, .welcome, #toast, dialog').evaluateAll(nodes=>nodes.forEach(n=>n.style.visibility='hidden'));
     return page;
+  }
+  if(forkOnly) {
+    const page=await open('tier=full');
+    await reviewFork(page,dir,check);
+    await checkForkWind(page,check);
+    await page.close();
+    const phone=await open('tier=light',true);
+    await phoneFork(phone,check);
+    await phone.close();
+    check('No Great Fork page errors',errors.length===0,errors);
+    return;
   }
   const speed=async (page,pose=yard([10,12],0,0))=>{
     await page.locator('[data-light="day"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true') b.click();});
@@ -428,7 +564,7 @@ export async function checkOak(browser, base, dir, check) {
       const detail=await page.evaluate(()=>{
         const s=window.__space;
         let meshes=0;s.oakInside.scene.traverse(o=>{if(o.isMesh) meshes++;});
-        const bytes=performance.getEntriesByType('resource').filter(r=>/oak-|treehouse|wood\.webp/.test(r.name)).reduce((n,r)=>n+r.encodedBodySize,0);
+        const bytes=performance.getEntriesByType('resource').filter(r=>/oak-|great-fork|treehouse|wood\.webp/.test(r.name)).reduce((n,r)=>n+r.encodedBodySize,0);
         return {enabled:s.treehouse,description:s.oakDescription,meshes:s.oakFirstMeshes,afterEntry:meshes,firstUpdateMs:s.firstUpdateMs,bytes,buildMs:s.oakBuildMs,live:s.liveViews,lit:s.oakInside.lit,kind:s.captureKind};
       });
       check('A lit Great Fork frames the live yard',detail.enabled&&detail.live.includes('oak-lake')&&detail.description.includes('lake')&&detail.kind==='treehouse'&&detail.lit&&detail.buildMs<100&&detail.live.length<=3,detail);
@@ -478,6 +614,26 @@ export async function checkOak(browser, base, dir, check) {
   }
   await degradedOak(open,check);
   check('No Old Oak page errors',errors.length===0,errors);
+  const hall=await open('tier=full');
+  await reviewFork(hall,dir,check);
+  await checkForkWind(hall,check);
+  const mobile=await open('tier=light',true);
+  await reviewFork(mobile,dir,check,[
+    ['fork-phone-curve',room('02',[4.65,-5.1],.53,.13)],
+    ['fork-phone-arrival',room('01',[4,-6.35],0,.06)],
+    ['fork-phone-stair',room('02',[1.52,-5.16],.62,.28)],
+    ['fork-phone',forkArch],['fork-phone-table',poses.table],['fork-phone-return',poses.returning,'night'],
+  ]);
+  const bare=await open('tier=plain&bare=1');
+  await reviewFork(bare,dir,check,[['fork-bare',forkArch],['fork-bare-arrival',room('01',[4,-5.93],0,.04)]]);
+  await bare.close();
+  await stand(hall,forkArch);
+  await keepOak(hall,check);
+  await hall.close();
+  check('No Great Fork page errors',errors.length===0,errors);
+  await phoneFork(mobile,check);
+  check('No curved stair page errors',errors.length===0,errors);
+  await mobile.close();
 }
 if(import.meta.main){
   const browser=await chromium.launch({executablePath:process.env.BROWSER_EXECUTABLE,args:['--use-gl=angle']});
@@ -485,6 +641,6 @@ if(import.meta.main){
   try{
     await checkOak(browser,process.env.SKY_PREVIEW_URL||'http://127.0.0.1:4190',dir,(name,pass,detail)=>{
       console.log(pass?'PASS':'FAIL',name,detail);results.push({name,pass,detail});if(!pass)process.exitCode=1;
-    });
+    },{forkOnly:process.argv.includes('--fork')});
   }finally{await browser.close();await writeFile(dir+'/browser-results.json',JSON.stringify({results},null,2)+'\n');}
 }

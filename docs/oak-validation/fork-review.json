@@ -1,0 +1,584 @@
+{
+  "results": [
+    {
+      "name": "Great Fork review at walking height, full",
+      "pass": true,
+      "detail": [
+        {
+          "name": "fork-arch",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              0.05,
+              -5.12
+            ],
+            "yaw": 0.36,
+            "pitch": 0.17,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "11",
+            "12",
+            "17",
+            "18",
+            "20",
+            "landing",
+            "25",
+            "crossing",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-back",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              5,
+              -4.6
+            ],
+            "yaw": 5.343185307179587,
+            "pitch": 0.22,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "12",
+            "17",
+            "18",
+            "landing",
+            "crossing",
+            "30",
+            "07"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-rise",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              -3,
+              -8.5
+            ],
+            "yaw": 0,
+            "pitch": 0.08,
+            "surface": "01"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "21",
+            "10",
+            "12",
+            "17",
+            "18",
+            "landing",
+            "crossing",
+            "30",
+            "04"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-table",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              -1,
+              -3.8
+            ],
+            "yaw": 1.1,
+            "pitch": 0.03,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "11",
+            "12",
+            "17",
+            "18",
+            "20",
+            "landing",
+            "25",
+            "crossing",
+            "30",
+            "04"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-gallery",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              3.1,
+              -3.36
+            ],
+            "yaw": 0,
+            "pitch": -1.2,
+            "surface": "21"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "11",
+            "12",
+            "17",
+            "18",
+            "landing",
+            "crossing",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-east",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              4.31,
+              -2.47
+            ],
+            "yaw": 4.933185307179587,
+            "pitch": -1.2,
+            "surface": "21"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "12",
+            "17",
+            "18",
+            "landing",
+            "crossing",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-lake",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              3.6,
+              -4.5
+            ],
+            "yaw": 3.141592653589793,
+            "pitch": -0.23,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "12",
+            "17",
+            "18",
+            "landing",
+            "crossing",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-return",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              -3,
+              -7.1
+            ],
+            "yaw": 3.141592653589793,
+            "pitch": -0.32,
+            "surface": "01"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "13",
+            "13b",
+            "21",
+            "10",
+            "12",
+            "17",
+            "18",
+            "20",
+            "landing",
+            "25",
+            "crossing",
+            "30",
+            "04",
+            "16",
+            "09"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-setting",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              3.46,
+              -3.88
+            ],
+            "yaw": 6.183185307179587,
+            "pitch": -0.4,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "12",
+            "17",
+            "18",
+            "20",
+            "landing",
+            "25",
+            "crossing",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-wide",
+          "study": "day",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              1.04,
+              -5.17
+            ],
+            "yaw": 0.26,
+            "pitch": 0.04,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "12",
+            "17",
+            "18",
+            "20",
+            "landing",
+            "25",
+            "crossing",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-back-dusk",
+          "study": "dusk",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              5,
+              -4.6
+            ],
+            "yaw": 5.343185307179587,
+            "pitch": 0.22,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "live": [
+            "oak-canopy",
+            "oak-lake"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "12",
+            "17",
+            "18",
+            "landing",
+            "crossing",
+            "30",
+            "07"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-rain",
+          "study": "rain",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              0.05,
+              -5.12
+            ],
+            "yaw": 0.36,
+            "pitch": 0.17,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "11",
+            "12",
+            "17",
+            "18",
+            "20",
+            "landing",
+            "25",
+            "crossing",
+            "30"
+          ],
+          "hall": true
+        },
+        {
+          "name": "fork-night",
+          "study": "night",
+          "viewport": {
+            "width": 1000,
+            "height": 600
+          },
+          "pose": {
+            "place": "treehouse",
+            "position": [
+              0.05,
+              -5.12
+            ],
+            "yaw": 0.36,
+            "pitch": 0.17,
+            "surface": "02"
+          },
+          "valid": true,
+          "tier": "full",
+          "lit": true,
+          "live": [
+            "oak-canopy"
+          ],
+          "rooms": [
+            "01",
+            "02",
+            "03",
+            "13",
+            "13b",
+            "21",
+            "05",
+            "06",
+            "10",
+            "11",
+            "12",
+            "17",
+            "18",
+            "20",
+            "landing",
+            "25",
+            "crossing",
+            "30"
+          ],
+          "hall": true
+        }
+      ]
+    },
+    {
+      "name": "No Great Fork page errors",
+      "pass": true,
+      "detail": []
+    }
+  ]
+}

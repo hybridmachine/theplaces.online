@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import {LAKESIDE_SPACE as space} from '../shared/lakeside-space.js';
 import {LAKESIDE_DRESSING as dressing} from '../shared/lakeside-dressing.js';
 import {LAKESIDE_INTERIOR as interior} from '../shared/lakeside-interior.js';
+import {flightA, stairPoint} from '../shared/oak-rooms.js';
 import {oakLanding} from '../shared/treehouse.js';
 import {createPassage} from '../public/space/passage.js';
 import {PlaceMemory} from '../public/space/place-memory.js';
 
 const bearing = 151 * Math.PI / 180;
 const landing = {place:'yard', surface:'landing', position:oakLanding(.34, .12), yaw:bearing, pitch:-.2};
-const hall = {place:'treehouse', surface:'01', position:[-2.88,-10.2], yaw:Math.PI, pitch:.2};
+const hall = {place:'treehouse', surface:'01', position:[4.12,-10.2], yaw:Math.PI, pitch:.2};
 function walk(start, motion, forward = 1, oakReady = true) {
   const p = createPassage({space, dressing, interior, motion: () => motion});
   let state = start, moves = 0;
@@ -26,7 +27,7 @@ test('oak jamb transforms heading, pitch and offset exactly once for either moti
     const enter = walk({...landing, yaw:bearing+turn+2*Math.PI}, motion);
     assert.equal(enter.moves,1);
     assert.equal(enter.state.place,'treehouse');
-    near(enter.state.position[0],-2.88); near(enter.state.pitch,-.2);
+    near(enter.state.position[0],4.12); near(enter.state.pitch,-.2);
     near(Math.sin(enter.state.yaw-turn),0); near(Math.cos(enter.state.yaw-turn),1);
     const exit = walk({...hall,yaw:Math.PI+turn},motion);
     assert.equal(exit.moves,1);
@@ -67,5 +68,35 @@ test('place memory keeps coincident spiral turns distinct and rejects the open w
       data=JSON.stringify({version:3,...pose,...invalid});
       assert.equal(memory().load(),null);
     }
+  }
+});
+
+test('saved entrance, gallery, stair and porch positions follow the new plan and are validated', () => {
+  for (const [surface,position,target] of [
+    ['01',[-2.88,-10.2],[4.12,-10.2]], ['A',[5.45,1.4],stairPoint(flightA,.5+.4/4.25,.1)],
+    ['A',[6.6,-.15],stairPoint(flightA,.5)], ['A',[6.8,-1.15],stairPoint(flightA,.5-1/4.25,.2)],
+    ['D',[5.5,-9.1],[5.5,-13.6]], ['11',[4.5,-13],[4.5,-17.5]],
+    ['21',[3.1,-3.36],[3.1,-4.46]], ['21',[0,-4.25],[0,-5.25]],
+    ['21',[0,-3.29],[0,-4.4]], ['21',[0,-4.4],[0,-4.4]],
+    ['01',[-3,-30],null], ['A',[0,0],null],
+  ]) {
+    const storage={getItem:()=>JSON.stringify({version:3,...hall,surface,position})};
+    const pose=new PlaceMemory({space,storage,interior,treehouse:true}).load();
+    if (!target) assert.equal(pose,null);
+    else {
+      assert.equal(pose.surface,surface);
+      target.forEach((v,i)=>near(pose.position[i],v));
+    }
+  }
+});
+
+test('resuming on a curved tread does not reapply the straight stair offset', () => {
+  let data;
+  const storage={getItem:()=>data,setItem:(_,value)=>{data=value;}};
+  const memory=()=>new PlaceMemory({space,storage,interior,treehouse:true});
+  for (const t of [.04,.25,.5,.75,.97]) {
+    const state={...hall,surface:'A',position:stairPoint(flightA,t,-.16)};
+    memory().flush(state);
+    assert.deepEqual(memory().load(),state);
   }
 });

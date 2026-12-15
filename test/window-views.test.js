@@ -6,7 +6,7 @@ import {verticalFov} from '../public/space/space-view.js';
 import {LAKESIDE_SPACE as S} from '../shared/lakeside-space.js';
 import {LAKESIDE_DRESSING as D, cabinFrame, oakPlan, openingCentre, ridgePoint, scatter} from '../shared/lakeside-dressing.js';
 import {canopyEye, OAK_PANES, oakViewOpenings, liveOakOpenings, viewOpenings, carry, carryDirection, cutPlane, LIVE_CAP, screenRect, screenShare, liveOpenings, inSight} from '../shared/window-views.js';
-import {oakRooms, oakSurface} from '../shared/oak-rooms.js';
+import {oakRooms, oakSurface, flightA, stairPoint} from '../shared/oak-rooms.js';
 import {leafClearance, lifeLayout, woodClearance} from '../shared/lakeside-life.js';
 import {terrainHeight} from '../shared/space.js';
 
@@ -339,17 +339,20 @@ test("a sight line that clears the stair's low treads is not hidden by the fligh
 test('the Great Fork faces lake south independently of the door, with yard scale and one grade offset', () => {
   const [o] = oakViewOpenings(S);
   assert.equal(o.id, 'oak-lake');
-  assert.deepEqual(o.centre, [3.6, -5.5, 5.94]);
-  assert.deepEqual(o.half, [1.8, 1.06]);
-  near(carryDirection(o, [0, -1, 0]), [0, -1, 0]);
+  assert.deepEqual(o.centre, [4.5, 5.5, 5.73]);
+  assert.deepEqual(o.half, [3.6, 1.49]);
+  near(carryDirection(o, [0, 1, 0]), [0, -1, 0]);
+  near(cutPlane(o).normal, [0, -1, 0]);
   const grade = terrainHeight(S, ...S.oak.position);
-  near(carry(o, o.centre), [4.5, 2.3, grade + o.centre[2]]);
-  const eye = [3.6, -4.5, 5.68], p = carry(o, eye);
-  near(p, [4.5, 3.3, grade + 5.68]);
-  near(sub(carry(o, [4.1, -4.5, 5.68]), p), [.5, 0, 0]);
-  assert.deepEqual(liveOakOpenings([o], {surface: '02'}, V(eye, Math.PI), 1), [o.id]);
-  assert.deepEqual(liveOakOpenings([o], {surface: '02'}, V(eye, 0), 1), []);
-  assert.deepEqual(liveOakOpenings([o], {surface: '02'}, V(eye, Math.PI), 0), []);
+  near(carry(o, o.centre), [4.5, -6, grade + o.centre[2]]);
+  const eye = [4.5, 4.5, 5.68], p = carry(o, eye);
+  near(p, [4.5, -5, grade + 5.68]);
+  near(sub(carry(o, [5, 4.5, 5.68]), p), [-.5, 0, 0]);
+  for (const [surface,at] of [['01',[4,-8.5,5.68]],['02',eye],['A',[...stairPoint(flightA,.5),7.3]],['21',[4,-4.9,8.92]]]) {
+    assert.deepEqual(liveOakOpenings([o], {surface}, V(at, 0), 1), [o.id]);
+    assert.deepEqual(liveOakOpenings([o], {surface}, V(at, Math.PI), 1), []);
+    assert.deepEqual(liveOakOpenings([o], {surface}, V(at, 0), 0), []);
+  }
 });
 
 test('each lower bough pane fits the matching wall opening and leaves the sill solid', () => {
@@ -357,9 +360,10 @@ test('each lower bough pane fits the matching wall opening and leaves the sill s
     if (kind === 'knothole' || kind === 'green') continue;
     const room = oakRooms.find(room => room.id === pane.room && !room.connector);
     const [x, y, z] = pane.centre, [w, h] = pane.half;
-    const east = room.east?.some(cut => cut[2] === kind);
-    assert.deepEqual((east ? room.east : room.south).find(cut => cut[2] === kind), [east ? y : x, 2 * w, kind]);
-    assert.equal(east ? x : y, room.bounds[east ? 1 : 2]);
+    const edge = ['east','south','north'].find(side => room[side]?.some(cut => cut[2] === kind));
+    const east = edge==='east';
+    assert.deepEqual(room[edge].find(cut => cut[2] === kind), [east ? y : x, 2 * w, kind]);
+    assert.equal(east ? x : y, room.bounds[east ? 1 : edge==='north' ? 3 : 2]);
     assert.ok(z - h > room.base && z + h <= room.top);
     assert.equal(oakSurface([x, y]), null);
   }
@@ -423,7 +427,7 @@ test('Cottage Lookout and Water Porch face out through clear sightlines on oppos
   const openings = oakViewOpenings(S, D), plan = oakPlan(S, D);
   for (const [id, surface, local, outward, target] of [
     ['oak-lookout', '07', [19, 1, 5.68], [1, 0, 0], [...S.cabin.center, 5]],
-    ['oak-water', '11', [4.5, -13, 5.68], [0, -1, 0], [4.5, -18, 0]],
+    ['oak-water', '11', [4.5, -17.5, 5.68], [0, -1, 0], [4.5, -18, 0]],
   ]) {
     const o = openings.find(p => p.id === id), eye = carry(o, local), direction = sub(target, eye);
     near(cutPlane(o).normal, outward);
