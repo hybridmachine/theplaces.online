@@ -62,3 +62,35 @@ The short gallery view still includes the rail. The runner and flowers show thro
 The [architectural follow-up](2026-12-14-great-fork-canopy-design.md) addresses the height and glazing gap after this review.
 
 The final syntax check and 998/998 Node tests passed. The focused oak walk passed 68/68, 3D Keep 53/53 and telescope 12/12. The final short oak review passed both checks. Median combined build and first update was 86.0 ms, worst 89.8 ms over five runs. First rendered entry after build rose from 108.5 to 120.7 ms at the median. The arch view gained five room draw calls. See the [raw timings](../../oak-validation/fork-timings.json) for the earlier 101.3 ms miss and final comparison. The later locations in this design remain planned.
+
+## As built · Phase 2, Nest Hide
+
+The [Nest Hide](2026-12-14-nest-hide-design.md#as-built) now frames the real yard fork with a rolled reveal and a bowed sill. [Matched views](../../oak-validation/README.md#nest-hide) show the room, book and nest. The full oak walk passed 71/71 and the focused review 16/16. The doorway gained one draw. Median first view of 08 rose from 48.2 to 57.5 ms. The garden stair remains the next phase 2 review.
+
+## As built · Phase 2, garden stair
+
+The [garden stair](2026-12-15-garden-stair-design.md#as-built) completes phase 2. [Matched views](../../oak-validation/README.md#garden-stair) show the new forked supports, worn boards, roots and leaded light. All thirty pairs kept their draw counts. Median direct yard time from the garden rose from 2.019 to 2.087 ms. The oak walk passed 71/71. Combined build and first update still exceeded the proposed 100 ms target on both versions. Heartwood and the root door are next.
+
+## As built · Phase 3, Heartwood and Root Landing
+
+The [spiral and closed door](2026-12-15-heartwood-design.md#as-built) now share light between the stair lamps, polished rail and worn treads. [Matched views](../../oak-validation/README.md#heartwood-and-root-landing) include the carving in the Ancient Hollow and at the roots. The full oak walk passed 71/71. Median build plus first update fell to 98.6 ms. Deferring the lower turns added 12.2 ms to the median first hall frame. The separate walk measured 100.7 ms combined. The High Bridge and Crown are next.
+
+## As built · Phase 4, High Bridge and Canopy Garden
+
+The [High Bridge](2026-12-15-high-bridge-design.md#as-built) now carries bound rope handrails under oak branches to the open garden dome. The [matched views](../../oak-validation/README.md#high-bridge-and-canopy-garden) cover the crossing, flower baskets and fern bed. The oak walk passed 71/71. Midspan eye height stayed at 11.760 m. Median direct west draw rose from 1.019 to 1.587 ms. The first direct jump from hall to bridge rose from 28.8 to 66.8 ms. The Crown bench and lookout are next.
+
+## As built · Phase 4, Crown
+
+The [Crown](2026-12-15-crown-design.md#as-built) now has a fan-backed seat under the west fork and a slimmer rail above the cottage. [Matched views](../../oak-validation/README.md#a-seat-in-the-crown) include the climb, seat, roof and open lake. All 71 oak checks passed. Eight phone taps followed the route from H to the lake and back. The bench gained two draws. One hall to bridge jump took 293.6 ms. A second set of five peaked at 82.1 ms. Median combined build and first update took 97.6 ms in the first set and 98.0 ms in the repeat. The longer walk measured 104.1 ms. Next, review the cottage approach and shore, including the conspicuous concentric bands visible from the Crown.
+
+## As built · Phase 5, lake and shore
+
+The [water](2026-12-15-lake-design.md#as-built) now carries the live cloud layers, the cooler profiles of the four hills and the shadows at the foot of the reeds. The [bank, Crown, lake and arrival comparisons](../../space-validation/README.md#under-the-same-sky) show the change at two heights. The old radial pattern fell from 55.4% to 4.0% of mean square local contrast on the sampled water. Direct open-water draws rose from 0.99 to 1.32 ms with no extra calls. All 44 poses matched and all three fish rings remained visible. The full walk’s 53.2 ms oak build plus 63.3 ms update still exceed the proposed combined target. Cottage eaves and planting remain for another pass.
+
+## As built · Phase 5, cottage door
+
+The [front wall](2026-12-15-cottage-door-design.md#as-built) now carries a stone lintel, dressed side stones, sills and climbing sprays under the shaded roof. [Paired frames](../../space-validation/README.md#under-the-cottage-eaves) show the threshold, the path and the lake bank. Door draws kept 30 calls and went from a median 1.631 to 1.656 ms. The woods pose kept 15 calls. All 44 poses matched and all 17 focused cabin checks passed. After trimming back leaves, all eight threshold checks passed again. The verge still needs the reference’s mix of bare earth, rocks and flowers.
+
+## As built · Garden and lighting review
+
+The garden retains 16 overhead scallops and an open gate. The southern rail and post clear the full 1.2 m opening. Outdoor leaves use daylight without the hall haze. Nest Hide reuses its wood shader across floor and joinery. All 71 walk checks passed. The [five paired runs](../../oak-validation/README.md#pr-59-follow-up) measured a median 102.3 ms for build plus first update and 74.2 ms from hall to bridge.

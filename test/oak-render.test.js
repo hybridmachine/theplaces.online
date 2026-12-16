@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {oakRooms, oakFittings, FORK, GALLERY, CANOPY, CROWN, oakSurface, stairPoint, flightA, oakFlights, upperRooms, upperFittings, canopyRooms, crownRooms, highBridgeHeight} from '../shared/oak-rooms.js';
 import {buildOakRooms, pickOak} from '../public/space/oak-rooms.js';
+import {gardenRibs} from '../public/space/oak-decks.js';
 import {toThree} from '../public/space/geometry.js';
 
 const hits = (inside, point, direction, reach = 80) => {
@@ -65,6 +66,30 @@ test('the nest and eastern and southern outlooks have clear apertures above soli
     }
   }
   inside.dispose();
+});
+
+test('the bowed hide leaves the real rim clear and keeps the study on its desk', () => {
+  for (const bare of [false,true]) {
+    const inside=buildOakRooms(THREE,{bare});
+    at(inside,[18,-6],'08');
+    for (const dx of [-.9,-.5,0,.5,.9]) {
+      assert.equal(hits(inside,[18+dx,-6,5.68],[-dx,-1.5,-.45],1.5).length,0);
+    }
+    const lip=x=>hits(inside,[x,-6,4.88],[0,-1,0],.51)[0].distance;
+    assert.ok(lip(18)+.045<lip(18.8));
+    const study=inside.scene.children.find(m=>m.userData.room==='08'&&m.name==='paper');
+    assert.equal(!!study,!bare);
+    if(study) {
+      const [x,y,w,d]=oakFittings.sketchbook;
+      study.geometry.computeBoundingBox();
+      const {min,max}=study.geometry.boundingBox;
+      assert.ok(min.x>x-w/2 && max.x<x+w/2 && -max.z>y-d/2 && -min.z<y+d/2);
+      assert.equal(study.material.map,null);
+      inside.fallBack();
+      assert.equal(hits(inside,[x+.04,y+.08,FORK+1.6],[0,0,-1])[0].object.name,'paper');
+    }
+    inside.dispose();
+  }
 });
 
 test('jambs stay beyond the near plane from the closest legal positions', () => {
@@ -197,6 +222,109 @@ test('the high bridge sightline reaches Lantern Walk and the Crown horizon stays
   inside.dispose();
 });
 
+test('High Bridge planks, rail bindings and overhead sprays clear the whole crossing', t => {
+  const cards=new THREE.Texture(), inside=buildOakRooms(THREE,{art:{cards}});
+  t.after(()=>inside.dispose());
+  at(inside,[-1,9],'24');
+  inside.scene.updateMatrixWorld();
+  const parts=inside.scene.children.filter(m=>['23','24','25'].includes(m.userData.room));
+  const ray=new THREE.Raycaster(undefined,new THREE.Vector3(0,-1,0),0,2.21);
+  for(let i=0;i<64;i++) for(const offset of [.003,.125,.247]) {
+    const x=-9+.25*i+offset, z=highBridgeHeight(x);
+    for(const side of [-.57,0,.57]) {
+      ray.ray.origin.set(x,z+2.2,-9-side);
+      const hit=ray.intersectObjects(parts)[0];
+      assert.ok(hit && pickOak(hit) && Math.abs(hit.point.y-z)<.001,'plank '+[i,offset,side]);
+    }
+  }
+  const rope=parts.find(m=>m.name==='cord');
+  assert.ok(rope);
+  ray.ray.direction.set(0,1,0);
+  for(const x of [-8.83,6.83]) for(const sign of [-1,1]) {
+    ray.ray.origin.set(x,highBridgeHeight(x)-.6,-9-sign*.8);
+    assert.ok(ray.intersectObjects(parts).length,'end bearing at '+x);
+  }
+  const sprays=parts.find(m=>m.material.map===cards);
+  assert.ok(sprays && sprays.name==='leaves');
+  inside.fallBack();
+  assert.equal(sprays.material.map,cards);
+  assert.equal(sprays.material.side,THREE.DoubleSide);
+  assert.ok(sprays.material.alphaTest>0);
+});
+
+test('bridge limbs and garden braces clear neighbouring walks even without the atlas', t => {
+  for(const cards of [null,new THREE.Texture()]) {
+    const inside=buildOakRooms(THREE,{art:{cards}});
+    t.after(()=>inside.dispose());
+    at(inside,[-1,9],'24');
+    for(const mesh of inside.scene.children) {
+      if(!['23','24'].includes(mesh.userData.room)) continue;
+      const p=mesh.geometry.attributes.position;
+      for(let i=0;i<p.count;i++) {
+        const height=p.getY(i);
+        for(const floor of [GALLERY,CANOPY,CROWN]) {
+          if(height<floor+.02 || height>floor+2.2) continue;
+          const xy=[p.getX(i),-p.getZ(i)];
+          if(oakSurface(xy,[],.23,floor)) assert.fail(mesh.name+' at '+[...xy,height]);
+        }
+      }
+    }
+  }
+});
+
+test('garden edging closes over the east gate and the uprights clear the southern path', () => {
+  const room=canopyRooms.find(r=>r.id==='23' && !r.connector);
+  const bars=[];
+  gardenRibs({rod:points=>bars.push(points),box(){}},room);
+  const scallops=bars.filter(points=>points[0][2]===room.base+2.73);
+  assert.equal(scallops.length,16);
+  for(let i=0;i<scallops.length;i++) {
+    const end=scallops[i].at(-1), next=scallops[(i+1)%scallops.length][0];
+    assert.ok(Math.hypot(end[0]-next[0],end[1]-next[1])<1e-6);
+  }
+  assert.equal(bars.filter(points=>points[0][2]===room.base+2.47).length,16);
+  assert.equal(bars.filter(points=>points[0][2]===room.base).length,15);
+  const [west,east,,north]=canopyRooms.find(r=>r.id==='23' && r.connector).bounds;
+  for(const bar of bars) for(const [x,y,z,r] of bar) {
+    if(z-room.base<2.2 && y-r<=north) assert.ok(x+r<=west || x-r>=east,'post at '+[x,y,z]);
+  }
+});
+
+test('garden ribs span the bed and leave both entrances and the open sky clear', t => {
+  for(const bare of [false,true]) {
+    const inside=buildOakRooms(THREE,{bare});
+    t.after(()=>inside.dispose());
+    at(inside,[-12,9],'23');
+    inside.scene.updateMatrixWorld();
+    const garden=inside.scene.children.filter(m=>m.userData.room==='23');
+    const ray=new THREE.Raycaster(undefined,new THREE.Vector3(0,-1,0),0,2.21);
+    const floor=(x,y)=>{
+      ray.ray.origin.set(x,CANOPY+2.2,-y);
+      const hit=ray.intersectObjects(garden)[0];
+      assert.ok(hit && pickOak(hit),'garden at '+[x,y]);
+    };
+    for(const d of [-.36,0,.36]) for(let i=0;i<20;i++) floor(-12+d,4.1+i*.2);
+    // Include the walker's shoulders at the two outermost legal steps.
+    for(const side of [-1,1]) for(const h of [.8,1.01,1.6]) {
+      const across=hits(inside,[-12,6,CANOPY+h],[side,0,0],.6);
+      assert.equal(across.length,0,'south opening at '+[side,h]);
+    }
+    for(let i=0;i<=30;i++) for(let j=0;j<=22;j++) {
+      const x=-16.75+i*.25, y=6.25+j*.25;
+      if(!bare && x<=-15.3 && y>=7 && y<=11) continue;
+      floor(x,y);
+    }
+    ray.ray.direction.set(0,1,0);
+    ray.far=8;
+    let sky=0;
+    for(let i=0;i<100;i++) {
+      ray.ray.origin.set(-15.7+i%10*.6,CANOPY+1.6,-6.75-Math.floor(i/10)*.5);
+      if(!ray.intersectObjects(garden).length) sky++;
+    }
+    assert.ok(sky>=65 && sky<100,'open sky samples '+sky);
+  }
+});
+
 test('G, F, the living fork and the lantern persist across the bridge seams', () => {
   const inside=buildOakRooms(THREE);
   for (const [surface,x] of [['23',-9.01],['24',-8.99],['24',6.99],['25',7.01]]) {
@@ -230,6 +358,62 @@ test('the Crown horizon stays stable past the last step of H', () => {
     assert.equal(hits(inside,[-10,y,15.39],[9.52,.1-y,-1.59]).length,0);
   }
   inside.dispose();
+});
+
+test('Crown arms frame the seat and clear the landing, deck and two lookout rays', t => {
+  for(const bare of [true,false]) {
+    const cards=bare?null:new THREE.Texture(), inside=buildOakRooms(THREE,{art:{cards},bare});
+    t.after(()=>inside.dispose());
+    at(inside,[-11.7,-2],'28');
+    inside.scene.updateMatrixWorld();
+    const deck=inside.scene.children.filter(m=>m.userData.room==='28');
+    const down=new THREE.Raycaster(undefined,new THREE.Vector3(0,-1,0),0,2.21);
+    const floor=(x,y)=>{
+      down.ray.origin.set(x,CROWN+2.2,-y);
+      return down.intersectObjects(deck)[0];
+    };
+    assert.equal(floor(-14.35,-2).object.name,bare?'oak-floor':'linen');
+    for(let i=0;i<16;i++) for(let j=0;j<16;j++) {
+      const x=-14.75+.5*i,y=-5.75+.5*j;
+      if(!oakSurface([x,y],inside.skipped,.23,CROWN)) continue;
+      assert.ok(pickOak(floor(x,y)),'Crown deck at '+[x,y]);
+    }
+    // A visitor can stand 23 cm from the edge and look down at the yard.
+    for(const [x,y,yaw,pitch] of [[-7.43,-2,1.38,-.71],[-11.6,-5.5,Math.PI,-.36]]) {
+      assert.equal(hits(inside,[x,y,CROWN+1.6],[Math.sin(yaw),Math.cos(yaw),Math.tan(pitch)]).length,0);
+    }
+    const posts=deck.find(m=>m.name==='joinery').geometry.attributes.position;
+    for(let i=0;i<posts.count;i++) {
+      if(posts.getX(i)>-7.23) assert.ok(posts.getX(i)>-7.13,'near plane at east rail');
+    }
+    const H=oakFlights.find(f=>f.id==='H');
+    // From further back each tread partly hides the next one. Aim for
+    // the visible nosing there, then the centre from the top step.
+    for(const [y,offset] of [[1.31,.32],[.72,0]]) for(let i=17;i>=13;i--) {
+      const eye=[-10,y,CROWN+1.6], point=[...stairPoint(H,(i-.5-offset)/17),H.base+H.rise*i];
+      const tap=pickOak(hits(inside,eye,point.map((n,j)=>n-eye[j]))[0]);
+      assert.ok(tap && Math.abs(tap.height-point[2])<.001,'descending H to '+i);
+    }
+    if(cards) {
+      const sprays=deck.find(m=>m.material.map===cards);
+      assert.ok(sprays && sprays.geometry.attributes.sway);
+      const {vertexShader,fragmentShader}=THREE.ShaderLib.basic;
+      const shader={uniforms:{},vertexShader,fragmentShader};
+      sprays.material.onBeforeCompile(shader);
+      const {position,sway}=sprays.geometry.attributes;
+      for(const motionSeconds of [111,117]) {
+        inside.setLight({calendar:{light:1},weather:{cloud:.2},motionSeconds});
+        const wind=shader.uniforms.forkWind.value;
+        for(let i=0;i<position.count;i++) {
+          const gust=wind[Math.min(2,Math.floor(3*sway.getY(i)))], scale=sway.getX(i)*sway.getZ(i);
+          assert.ok(position.getX(i)+scale*gust.x < -15 || position.getY(i)+scale*gust.z > CROWN+2.2);
+        }
+      }
+      inside.fallBack();
+      assert.equal(sprays.material.map,cards);
+      assert.equal(sprays.material.side,THREE.DoubleSide);
+    }
+  }
 });
 
 test('Great Fork shoulders support the south gallery clear of the walks and lake', t => {
@@ -302,6 +486,35 @@ test('painted sprays clear the hall, the upper walks and both flights under the 
   assert.ok(mesh.material.alphaTest>0);
 });
 
+test('only indoor sprays use hall air and outdoor sprays share their own program', t => {
+  const cards=new THREE.Texture(), inside=buildOakRooms(THREE,{art:{cards}});
+  t.after(()=>inside.dispose());
+  const sprays=room=>{
+    const {material}=inside.scene.children.find(m=>m.userData.room===room && m.material.map===cards);
+    const {vertexShader,fragmentShader}=THREE.ShaderLib.basic;
+    const shader={uniforms:{},vertexShader,fragmentShader};
+    material.onBeforeCompile(shader);
+    assert.ok(shader.vertexShader.includes('forkWind') && shader.fragmentShader.includes('float glint'));
+    assert.equal(shader.fragmentShader.includes('forkAir('),room===null);
+    return material.customProgramCacheKey();
+  };
+  const hall=sprays(null);
+  at(inside,[-1,9],'24');
+  const bridge=sprays('24');
+  assert.notEqual(bridge,hall);
+  at(inside,[-11.7,-2],'28');
+  assert.equal(sprays('28'),bridge);
+});
+
+test('Nest Hide reuses the same wood program and keeps paper distinct', t => {
+  const inside=buildOakRooms(THREE);
+  t.after(()=>inside.dispose());
+  at(inside,[18,-6],'08');
+  const key=name=>inside.scene.children.find(m=>m.userData.room==='08' && m.name===name).material.customProgramCacheKey();
+  assert.equal(key('oak-floor'),key('joinery'));
+  assert.notEqual(key('paper'),key('joinery'));
+});
+
 test('the crown and its projected gaps share a repeatable wind sample, even when the sun goes in', t => {
   const cards=new THREE.Texture(), inside=buildOakRooms(THREE,{art:{cards}});
   t.after(()=>inside.dispose());
@@ -315,6 +528,12 @@ test('the crown and its projected gaps share a repeatable wind sample, even when
   const {forkWind,forkSun}=compile(sprays);
   for(const name of ['oak-floor','bark','joinery']) {
     const receiver=compile(inside.scene.getObjectByName(name));
+    assert.equal(receiver.forkWind,forkWind);
+    assert.equal(receiver.forkSun,forkSun);
+  }
+  at(inside,[-1,9],'24');
+  for(const name of ['oak-floor','leaves','cord']) {
+    const receiver=compile(inside.scene.children.find(m=>m.userData.room==='24' && m.name===name));
     assert.equal(receiver.forkWind,forkWind);
     assert.equal(receiver.forkSun,forkSun);
   }

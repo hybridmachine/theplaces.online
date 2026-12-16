@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {niches, spiralPoint} from '../shared/oak-heartwood.js';
 import {oakNext, oakRooms, upperRooms, oakFlights, oakFittings, upperFittings, canopyFittings, crownFittings, canopyRooms, crownRooms, oakEye} from '../shared/oak-rooms.js';
 import {furnishUpper, hollowDoor, furnishCanopy} from '../public/space/oak-details.js';
@@ -89,6 +90,12 @@ for (const bare of [false, true]) test('90 cm round trip to every room and fligh
 test('the upper and crown fittings respect their solid footprints and the old door stays shallow', () => {
   const vertices = [];
   const kit = {
+    THREE,
+    lit(g) {
+      const p=g.attributes.position;
+      for(let i=0;i<p.count;i++) vertices.push([p.getX(i),-p.getZ(i),p.getY(i)]);
+      g.dispose();
+    },
     box(x,y,z,w,d,h) { vertices.push([x-w/2,y-d/2,z-h/2], [x+w/2,y+d/2,z+h/2]); },
     rod(points) { for (const [x,y,z,r] of points) vertices.push([x-r,y-r,z], [x+r,y+r,z]); },
   };

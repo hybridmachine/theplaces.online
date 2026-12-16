@@ -2,8 +2,8 @@ import {isHeart} from '../../shared/oak-heartwood.js';
 import {buildHeartwood, forkCollar, heartLights} from './oak-heartwood.js';
 import {overcast} from '../../shared/sky.js';
 import {forkStair, stairGallery, forkVault, forkWindows, panelBay, forkIvy, hallLamp, setForkTable, finishFork, galleryEdge, forkFrame, forkBreeze} from './great-fork.js';
-import {guards, crossing, lanternBeam} from './oak-decks.js';
-import {furnishUpper, furnishCanopy, hollowDoor, rootDoor} from './oak-details.js';
+import {guards, crossing, lanternBeam, gardenRibs, bridgeBoughs, crownBoughs} from './oak-decks.js';
+import {furnishUpper, furnishCanopy, gateFlowers, hollowDoor, rootDoor, nestReveal, fieldBook} from './oak-details.js';
 import {OAK_PANES} from '../../shared/window-views.js';
 import {outdoors, oakEye, entrance, FORK, oakFittings, oakRooms, upperRooms, upperFittings, oakFlights, flightA, galleryVoid, canopyRooms, crownRooms, canopyFittings, crownFittings, CANOPY, CROWN} from '../../shared/oak-rooms.js';
 import {mergeGeometries, sheet, tube} from './geometry.js';
@@ -153,15 +153,16 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
         const dd=u*u+v*v+w*w;
         if (heart && dd>=4.3*4.3) continue;
         const d=Math.sqrt(dd), facing=Math.max(0,(u*nx+v*ny+w*nz)/(d||1));
-        if (heart) warmth+=(.36+.64*facing)*(1-d/4.3)**2/(1+.26*dd);
+        if (heart) warmth+=(lamp[3]??1)*(.4+.6*facing)*(1-d/4.3)**2*(1.18+3/(1+9*dd))/(1+.45*dd);
         else if (hall) warmth+=(.3+.7*facing)/(1+.62*dd);
         else warmth+=(.52+.48*facing)/(1+.18*dd);
       }
       let shade=.84+.15*nz+.08*nx;
       if (heart) {
-        weights[4*i]=Math.max(0,Math.min(.21,(z+.6)*.045));
-        weights[4*i+1]=.04+warmth;
+        weights[4*i]=Math.max(0,Math.min(.18,(z+.6)*.045));
+        weights[4*i+1]=.012+warmth;
         weights[4*i+3]=1;
+        shade*=.57+.43*Math.min(1,warmth*1.8);
       } else {
         const source=pane?.centre ?? (y < -5.5 ? transom : OAK_PANES.lake.centre);
         const u=source[0]-x, v=source[1]-y, w=source[2]-z, dd=u*u+v*v+w*w;
@@ -219,7 +220,12 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
     lit(g, colour, name);
   }
   function rod(points, colour = timber, name, sides = 8) {
-    lit(tube(THREE, points, {sides}), colour, name);
+    const g=tube(THREE, points, {sides});
+    if(name==='polish') {
+      const {uv}=g.attributes;
+      for(let i=0;i<uv.count;i++) uv.setXY(i,uv.getY(i)*.6,uv.getX(i));
+    }
+    lit(g, colour, name);
   }
   function floor(w, e, s, n, z, colour = timber, name = 'oak-floor') {
     const count = Math.ceil((n - s) / .24), step = (n - s) / count;
@@ -238,7 +244,8 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       box(...p(u, z, inset), ...size(width, depth, h), tint);
     const wall = (a, b, low = base, high = top) => {
       if (b - a < .001 || high - low < .001) return;
-      face(p(a, low), size(b - a, 0, 0), [0, 0, high - low], size(0, sign, 0), pale);
+      const hide=room.id==='08'&&!room.connector;
+      face(p(a, low), size(b - a, 0, 0), [0, 0, high - low], size(0, sign, 0), hide ? [.46,.245,.14] : pale);
       // The weather loft and sleeping loft can be seen from either side.
       if (base >= CANOPY || room.id === '16') {
         face(p(a, low, -.002), size(b - a, 0, 0), [0, 0, high - low], size(0, -sign, 0), timber);
@@ -246,6 +253,9 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       if (low === base) {
         beam((a + b) / 2, base + .13, b - a, .26, dark, .02, .04);
         let count = high === top ? Math.ceil((b - a) / 1.8) : 1;
+        if (hide && high===top && edge!=='south') {
+          for(let i=0;i<count;i++) panelBay({beam,rod},p,a+i*(b-a)/count,a+(i+1)*(b-a)/count,base,top,false);
+        }
         if ((room.id==='01'||room.id==='02') && high===top && !room.connector) {
           // The broad arch and stair windows leave only narrow piers.
           // Use the bays north of the side doors and east of the south passage.
@@ -289,6 +299,12 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       wall(cursor, a);
       wall(a, b, base, low);
       wall(a, b, high);
+      if (kind==='nest') {
+        nestReveal({THREE,lit,rod,box},p);
+        panelBay({beam,rod},p,start,end,base,low,false);
+        cursor=b;
+        continue;
+      }
       for (const q of [a - .065, b + .065]) beam(q, (low + high) / 2, .13, high - low, dark, .05, .10);
       beam(u, high + .085, width + .36, .17, dark, .075, .15);
       if (window) beam(u, low - .055, width + .38, .11, timber, .11, .22);
@@ -347,6 +363,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
     const {x, y, ns, width, length, rises, rise, base} = f;
     const half = width / 2 + .05, run = length / (rises - 1);
     const top = base + rises * rise;
+    const guard=f.id==='H' ? (x,y,u,v,z)=>galleryEdge({rod},x,y,u,v,z,0) : rail;
     const p = (along, side) => ns ? [x + side, y - length/2 + along] : [x - length/2 + along, y + side];
     const span = (along, across) => ns ? [across, along] : [along, across];
     for (let i = 1; i < rises; i++) {
@@ -356,16 +373,16 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
         i === 4 ? pale : scale(timber, 1.22), 'oak-floor');
     }
     for (const side of [-half, half]) {
-      rail(...p(0,side), ...span(length,0), base, top - base);
-      rail(...p(0,side), ...span(length,0), top);
+      rail(...p(0,side), ...span(length,0), base, top - base, f.id==='H'?timber:pale);
+      guard(...p(0,side), ...span(length,0), top);
     }
-    rail(...p(0,-half), ...span(0,2*half), top);
+    guard(...p(0,-half), ...span(0,2*half), top);
   }
 
   function deck(room, upward, downward) {
     const [w,e,s,n] = room.bounds;
     if (room.id === '24' || room.id === 'crossing') {
-      crossing({box,face,rod},room);
+      crossing({THREE,lit,box,face,rod},room);
       return;
     }
     const voidBelow = room.id === '21' && !room.connector;
@@ -494,7 +511,13 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       face([w, s, room.top], [e - w, 0, 0], [0, n - s, 0], [0, 0, -1], timber);
     } else deck(room, upward, downward);
     if (outdoors(room)) {
-      guards({box,rod},room);
+      guards({THREE,lit,box,rod},room);
+      if(room.id==='23' && !room.connector) {
+        gardenRibs({rod,box},room);
+        if(!bare) gateFlowers({THREE,lit,rod},room);
+      }
+      if(room.id==='24') bridgeBoughs({THREE,lit,rod},!!art?.cards);
+      if(room.id==='28') crownBoughs({THREE,lit,rod},!!art?.cards);
       return;
     }
     side(room, 'west', false, w, s, n, 1);
@@ -517,11 +540,11 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
   rod([[0, 0, 6.68, 2.4], [0, 0, 6.77, 2.39], [-.27, .1, 9.2, 1.85], [-.34, .1, 10.46, 1.25], [-.48, .1, 13.8, .94], [-.91, .14, 16.8, .2]], [2, 1.68, 1.22], 'bark', 40);
   rod([[.5, 0, 7.5, .77], [2, -1.36, 7.9, .75], [3.4, -1.9, 10.05, .44], [6.8, -1.95, 10.25, .21]], [2, 1.68, 1.22], 'bark', 16);
 
-  function rail(x, y, u, v, z, rise = 0) {
+  function rail(x, y, u, v, z, rise = 0, cap = pale) {
     if (lights===lamps) return galleryEdge({rod},x,y,u,v,z,rise);
     const n = Math.ceil(Math.hypot(u, v) / .65);
     for (let i = 0; i <= n; i++) box(x + u * i / n, y + v * i / n, z + .51 + rise * i / n, .072, .072, 1.02);
-    for (const h of [.45, 1]) rod([[x, y, z + h, .05], [x + u, y + v, z + h + rise, .05]], pale);
+    for (const h of [.45, 1]) rod([[x, y, z + h, .05], [x + u, y + v, z + h + rise, .05]], cap);
   }
 
   function lamp(x, y, h) {
@@ -607,13 +630,8 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       rod([[x-.24,y,z+1.3,.044],[x+.2,y,z+1.38,.09]],brass);
       rod([[x+.19,y,z+1.38,.098],[x+.255,y,z+1.39,.098]],dark);
     } else if (id === 'sketchbook') {
-      bench(.77, sage);
-      block(0,0,.79,.36,.57,.04,clay);
-      for (const sign of [-1,1]) {
-        block(0,sign*.13,.82,.32,.25,.035,paper);
-        for (let i=-2;i<=2;i++) block(.028*i,sign*.13,.84,.006,.15+.02*i,.007,dark);
-      }
-      block(-.2,0,.782,.019,.28,.019,brass);
+      bench(.77, timber);
+      fieldBook({THREE,lit,rod,box},x,y,z+.77);
     } else if (id === 'ferns') {
       block(0,0,.25,w,d,.5,clay);
       block(0,0,.52,w,d,.05,dark);
@@ -684,17 +702,17 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
   function flush(id) {
     for (const [name, batch] of batches) {
       const mask=name==='canopy-glass', walk=name==='walk-glass';
-      const plain = mask || walk || ['glaze','bronze','leaves','linen','flame'].includes(name);
+      const plain = mask || walk || ['glaze','bronze','leaves','linen','flame','paper','cord'].includes(name);
       const map = name==='oak-sprays' ? art.cards : plain ? null : (name === 'bark' ? maps.bark : name.includes('stone') ? maps.stone : maps.oak) ?? null;
-      const finish = name==='glaze' ? {sheen:.36,gloss:48} :
+      const finish = name==='polish' ? {sheen:.42,gloss:26} : name==='glaze' ? {sheen:.36,gloss:48} :
         name==='bronze' ? {sheen:.42,metallic:.74,gloss:32} : {};
       const material = mask ? new THREE.MeshBasicMaterial({colorWrite:false}) :
         walk ? new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.18,depthWrite:false}) :
         light ? light.material({map,...finish}) : flat(map);
       if(name==='leaves' || name==='oak-sprays') material.side=THREE.DoubleSide;
       if(name==='oak-sprays') material.alphaTest=.37;
-      if (light && !mask && !walk && (id===null || id==='21') && !name.startsWith('oak-door') && name!=='round-glass' && name!=='flame')
-        finishFork(material,forkSun,breeze.wind,name,bare,art?.cards);
+      if (light && !mask && !walk && [null,'21','08','23','24','28'].includes(id) && !name.startsWith('oak-door') && name!=='round-glass' && name!=='flame')
+        finishFork(material,forkSun,breeze.wind,name,bare,art?.cards,id);
       const mesh = new THREE.Mesh(mergeGeometries(THREE, batch), material);
       // Reserve the already drawn yard colour before the rooms beyond
       // these fixed lights write any depth. Nearer joinery still draws.
@@ -715,19 +733,23 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
     // vestibule can reach the hall from well below grade.
     visible = seenFrom(position, isHeart(surface) ? '02' : surface);
     if (isHeart(surface) || visible.has('02')) {
-      for (const id of ['29','30','green','knothole']) visible.add(id);
+      for (const id of ['29','green','knothole']) visible.add(id);
+      // From 01 the eye is at least 3.1 m south of the shaft. Even
+      // grazing the arch floor, sight drops at most 1.6 m per 3.1 m.
+      // The second turn is hidden. Build it on the way into the hall.
+      if(surface!=='01') visible.add('30');
       if (surface === '30:2') visible.add('31');
     }
     visible.add(surface);
     for (const id of visible) {
       if (built.has(id)) continue;
-      if (id === '30' || id === '31') {
+      if (id === '29' || id === '30' || id === '31') {
         lights = heartLights;
         pane = null;
         dim = true;
         const kit = {THREE, lit, rod, box, face};
-        if (id === '30') buildHeartwood(kit);
-        else rootDoor(kit);
+        if (id === '31') rootDoor(kit);
+        else buildHeartwood(kit,id==='29');
       }
       for (const room of rooms) {
         if (room.id !== id) continue;

@@ -1,0 +1,1714 @@
+{
+  "results": [
+    {
+      "name": "heart-entry",
+      "pass": true,
+      "detail": {
+        "file": "heart-entry",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            4,
+            -8.5
+          ],
+          "yaw": 5.693185307179586,
+          "pitch": -0.1,
+          "surface": "01"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "04",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30"
+        ],
+        "live": [
+          "oak-canopy",
+          "oak-lake"
+        ],
+        "calls": 37,
+        "triangles": 189792
+      }
+    },
+    {
+      "name": "heart-approach",
+      "pass": true,
+      "detail": {
+        "file": "heart-approach",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            2,
+            -4.1
+          ],
+          "yaw": 5.433185307179587,
+          "pitch": -0.08,
+          "surface": "02"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "04",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25"
+        ],
+        "live": [
+          "oak-canopy",
+          "oak-lake"
+        ],
+        "calls": 35,
+        "triangles": 191744
+      }
+    },
+    {
+      "name": "heart-well",
+      "pass": true,
+      "detail": {
+        "file": "heart-well",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0.16,
+            -1.27
+          ],
+          "yaw": 0,
+          "pitch": -1.2,
+          "surface": "29"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25"
+        ],
+        "live": [],
+        "calls": 23,
+        "triangles": 169486
+      }
+    },
+    {
+      "name": "heart-rail",
+      "pass": true,
+      "detail": {
+        "file": "heart-rail",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0.05,
+            -2.08
+          ],
+          "yaw": 5.243185307179586,
+          "pitch": -0.55,
+          "surface": "29"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25"
+        ],
+        "live": [],
+        "calls": 30,
+        "triangles": 183332
+      }
+    },
+    {
+      "name": "heart-repair",
+      "pass": true,
+      "detail": {
+        "file": "heart-repair",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -1.2020815280171322,
+            1.2020815280171293
+          ],
+          "yaw": 1.52,
+          "pitch": -0.54,
+          "surface": "30:1"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "14"
+        ],
+        "live": [],
+        "calls": 18,
+        "triangles": 119280
+      }
+    },
+    {
+      "name": "heart-lower",
+      "pass": true,
+      "detail": {
+        "file": "heart-lower",
+        "study": "night",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -0.8499999999999984,
+            -1.4722431864335466
+          ],
+          "yaw": 6.173185307179586,
+          "pitch": -0.51,
+          "surface": "30:2"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "31"
+        ],
+        "live": [],
+        "calls": 6,
+        "triangles": 65548
+      }
+    },
+    {
+      "name": "heart-up",
+      "pass": true,
+      "detail": {
+        "file": "heart-up",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0.43999237667428376,
+            1.6420739046914166
+          ],
+          "yaw": 3.4031853071795863,
+          "pitch": 1.12,
+          "surface": "30:2"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "14",
+          "31"
+        ],
+        "live": [],
+        "calls": 52,
+        "triangles": 206816
+      }
+    },
+    {
+      "name": "heart-last",
+      "pass": true,
+      "detail": {
+        "file": "heart-last",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0.4399923766742889,
+            -1.6420739046914152
+          ],
+          "yaw": 3.3431853071795863,
+          "pitch": -0.27,
+          "surface": "30:2"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "31"
+        ],
+        "live": [],
+        "calls": 6,
+        "triangles": 28640
+      }
+    },
+    {
+      "name": "heart-door",
+      "pass": true,
+      "detail": {
+        "file": "heart-door",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0,
+            -2.63
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.2,
+          "surface": "31"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "31"
+        ],
+        "live": [],
+        "calls": 6,
+        "triangles": 28640
+      }
+    },
+    {
+      "name": "heart-cut",
+      "pass": true,
+      "detail": {
+        "file": "heart-cut",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0,
+            -3.75
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.26,
+          "surface": "31"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "31"
+        ],
+        "live": [],
+        "calls": 5,
+        "triangles": 26676
+      }
+    },
+    {
+      "name": "heart-return",
+      "pass": true,
+      "detail": {
+        "file": "heart-return",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -0.84,
+            -4.04
+          ],
+          "yaw": 0.52,
+          "pitch": -0.12,
+          "surface": "31"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "31"
+        ],
+        "live": [],
+        "calls": 9,
+        "triangles": 69796
+      }
+    },
+    {
+      "name": "heart-hollow",
+      "pass": true,
+      "detail": {
+        "file": "heart-hollow",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            10.5,
+            10.35
+          ],
+          "yaw": 0,
+          "pitch": -0.21,
+          "surface": "20"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "17",
+          "18",
+          "06",
+          "05",
+          "20",
+          "25",
+          "19",
+          "24",
+          "22"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 4,
+        "triangles": 7368
+      }
+    },
+    {
+      "name": "heart-entry-phone",
+      "pass": true,
+      "detail": {
+        "file": "heart-entry-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            4,
+            -8.5
+          ],
+          "yaw": 5.693185307179586,
+          "pitch": -0.1,
+          "surface": "01"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "04",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 32,
+        "triangles": 185412
+      }
+    },
+    {
+      "name": "heart-approach-phone",
+      "pass": true,
+      "detail": {
+        "file": "heart-approach-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            2,
+            -4.1
+          ],
+          "yaw": 5.433185307179587,
+          "pitch": -0.08,
+          "surface": "02"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "04",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 32,
+        "triangles": 190314
+      }
+    },
+    {
+      "name": "heart-well-phone",
+      "pass": true,
+      "detail": {
+        "file": "heart-well-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0.16,
+            -1.27
+          ],
+          "yaw": 0,
+          "pitch": -1.2,
+          "surface": "29"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25"
+        ],
+        "live": [],
+        "calls": 21,
+        "triangles": 166740
+      }
+    },
+    {
+      "name": "heart-rail-phone",
+      "pass": true,
+      "detail": {
+        "file": "heart-rail-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0.05,
+            -2.08
+          ],
+          "yaw": 5.243185307179586,
+          "pitch": -0.55,
+          "surface": "29"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25"
+        ],
+        "live": [],
+        "calls": 24,
+        "triangles": 174212
+      }
+    },
+    {
+      "name": "heart-repair-phone",
+      "pass": true,
+      "detail": {
+        "file": "heart-repair-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -1.2020815280171322,
+            1.2020815280171293
+          ],
+          "yaw": 1.52,
+          "pitch": -0.54,
+          "surface": "30:1"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "14"
+        ],
+        "live": [],
+        "calls": 16,
+        "triangles": 115562
+      }
+    },
+    {
+      "name": "heart-lower-phone",
+      "pass": true,
+      "detail": {
+        "file": "heart-lower-phone",
+        "study": "night",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -0.8499999999999984,
+            -1.4722431864335466
+          ],
+          "yaw": 6.173185307179586,
+          "pitch": -0.51,
+          "surface": "30:2"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "31"
+        ],
+        "live": [],
+        "calls": 7,
+        "triangles": 65560
+      }
+    },
+    {
+      "name": "heart-up-phone",
+      "pass": true,
+      "detail": {
+        "file": "heart-up-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0.43999237667428376,
+            1.6420739046914166
+          ],
+          "yaw": 3.4031853071795863,
+          "pitch": 1.12,
+          "surface": "30:2"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "14",
+          "31"
+        ],
+        "live": [],
+        "calls": 36,
+        "triangles": 191318
+      }
+    },
+    {
+      "name": "heart-last-phone",
+      "pass": true,
+      "detail": {
+        "file": "heart-last-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0.4399923766742889,
+            -1.6420739046914152
+          ],
+          "yaw": 3.3431853071795863,
+          "pitch": -0.27,
+          "surface": "30:2"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "31"
+        ],
+        "live": [],
+        "calls": 6,
+        "triangles": 28640
+      }
+    },
+    {
+      "name": "heart-door-phone",
+      "pass": true,
+      "detail": {
+        "file": "heart-door-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0,
+            -2.63
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.2,
+          "surface": "31"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "31"
+        ],
+        "live": [],
+        "calls": 7,
+        "triangles": 30040
+      }
+    },
+    {
+      "name": "heart-cut-phone",
+      "pass": true,
+      "detail": {
+        "file": "heart-cut-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0,
+            -3.75
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.26,
+          "surface": "31"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "31"
+        ],
+        "live": [],
+        "calls": 5,
+        "triangles": 26676
+      }
+    },
+    {
+      "name": "heart-return-phone",
+      "pass": true,
+      "detail": {
+        "file": "heart-return-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -0.84,
+            -4.04
+          ],
+          "yaw": 0.52,
+          "pitch": -0.12,
+          "surface": "31"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "31"
+        ],
+        "live": [],
+        "calls": 11,
+        "triangles": 72500
+      }
+    },
+    {
+      "name": "heart-hollow-phone",
+      "pass": true,
+      "detail": {
+        "file": "heart-hollow-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            10.5,
+            10.35
+          ],
+          "yaw": 0,
+          "pitch": -0.21,
+          "surface": "20"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "17",
+          "18",
+          "06",
+          "05",
+          "20",
+          "25",
+          "19",
+          "24",
+          "22"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 4,
+        "triangles": 7368
+      }
+    },
+    {
+      "name": "heart-entry-plain",
+      "pass": true,
+      "detail": {
+        "file": "heart-entry-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            4,
+            -8.5
+          ],
+          "yaw": 5.693185307179586,
+          "pitch": -0.1,
+          "surface": "01"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "04",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30"
+        ],
+        "live": [
+          "oak-canopy",
+          "oak-lake"
+        ],
+        "calls": 35,
+        "triangles": 180994
+      }
+    },
+    {
+      "name": "heart-approach-plain",
+      "pass": true,
+      "detail": {
+        "file": "heart-approach-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            2,
+            -4.1
+          ],
+          "yaw": 5.433185307179587,
+          "pitch": -0.08,
+          "surface": "02"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "04",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25"
+        ],
+        "live": [
+          "oak-canopy",
+          "oak-lake"
+        ],
+        "calls": 34,
+        "triangles": 181738
+      }
+    },
+    {
+      "name": "heart-well-plain",
+      "pass": true,
+      "detail": {
+        "file": "heart-well-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0.16,
+            -1.27
+          ],
+          "yaw": 0,
+          "pitch": -1.2,
+          "surface": "29"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25"
+        ],
+        "live": [],
+        "calls": 22,
+        "triangles": 163230
+      }
+    },
+    {
+      "name": "heart-rail-plain",
+      "pass": true,
+      "detail": {
+        "file": "heart-rail-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0.05,
+            -2.08
+          ],
+          "yaw": 5.243185307179586,
+          "pitch": -0.55,
+          "surface": "29"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25"
+        ],
+        "live": [],
+        "calls": 30,
+        "triangles": 176452
+      }
+    },
+    {
+      "name": "heart-repair-plain",
+      "pass": true,
+      "detail": {
+        "file": "heart-repair-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -1.2020815280171322,
+            1.2020815280171293
+          ],
+          "yaw": 1.52,
+          "pitch": -0.54,
+          "surface": "30:1"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "14"
+        ],
+        "live": [],
+        "calls": 18,
+        "triangles": 116086
+      }
+    },
+    {
+      "name": "heart-lower-plain",
+      "pass": true,
+      "detail": {
+        "file": "heart-lower-plain",
+        "study": "night",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -0.8499999999999984,
+            -1.4722431864335466
+          ],
+          "yaw": 6.173185307179586,
+          "pitch": -0.51,
+          "surface": "30:2"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "31"
+        ],
+        "live": [],
+        "calls": 6,
+        "triangles": 63140
+      }
+    },
+    {
+      "name": "heart-up-plain",
+      "pass": true,
+      "detail": {
+        "file": "heart-up-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0.43999237667428376,
+            1.6420739046914166
+          ],
+          "yaw": 3.4031853071795863,
+          "pitch": 1.12,
+          "surface": "30:2"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "14",
+          "31"
+        ],
+        "live": [],
+        "calls": 50,
+        "triangles": 193874
+      }
+    },
+    {
+      "name": "heart-last-plain",
+      "pass": true,
+      "detail": {
+        "file": "heart-last-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0.4399923766742889,
+            -1.6420739046914152
+          ],
+          "yaw": 3.3431853071795863,
+          "pitch": -0.27,
+          "surface": "30:2"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "31"
+        ],
+        "live": [],
+        "calls": 6,
+        "triangles": 28640
+      }
+    },
+    {
+      "name": "heart-door-plain",
+      "pass": true,
+      "detail": {
+        "file": "heart-door-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0,
+            -2.63
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.2,
+          "surface": "31"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "31"
+        ],
+        "live": [],
+        "calls": 6,
+        "triangles": 28640
+      }
+    },
+    {
+      "name": "heart-cut-plain",
+      "pass": true,
+      "detail": {
+        "file": "heart-cut-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0,
+            -3.75
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.26,
+          "surface": "31"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "31"
+        ],
+        "live": [],
+        "calls": 5,
+        "triangles": 26676
+      }
+    },
+    {
+      "name": "heart-return-plain",
+      "pass": true,
+      "detail": {
+        "file": "heart-return-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -0.84,
+            -4.04
+          ],
+          "yaw": 0.52,
+          "pitch": -0.12,
+          "surface": "31"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "10",
+          "17",
+          "18",
+          "21",
+          "06",
+          "12",
+          "05",
+          "landing",
+          "crossing",
+          "30",
+          "03",
+          "13",
+          "13b",
+          "20",
+          "25",
+          "31"
+        ],
+        "live": [],
+        "calls": 9,
+        "triangles": 67388
+      }
+    },
+    {
+      "name": "heart-hollow-plain",
+      "pass": true,
+      "detail": {
+        "file": "heart-hollow-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            10.5,
+            10.35
+          ],
+          "yaw": 0,
+          "pitch": -0.21,
+          "surface": "20"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "17",
+          "18",
+          "06",
+          "05",
+          "20",
+          "25",
+          "19",
+          "24",
+          "22"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 4,
+        "triangles": 7144
+      }
+    },
+    {
+      "name": "No Heartwood page errors",
+      "pass": true,
+      "detail": []
+    }
+  ]
+}

@@ -1,0 +1,949 @@
+{
+  "results": [
+    {
+      "n": 1,
+      "name": "?space=0 requests nothing of the 3D view (three-, /space/, lakeside-space-v1) and hides #space",
+      "pass": true
+    },
+    {
+      "n": 2,
+      "name": "?space=1&check loads all 13 bundle files as image/webp with status 200 and no console errors",
+      "pass": true
+    },
+    {
+      "n": 3,
+      "name": "?space=1 arrives at the arrival pose",
+      "pass": true
+    },
+    {
+      "n": 4,
+      "name": "Holding W for 2 s walks 2.2–3.2 m east",
+      "pass": true
+    },
+    {
+      "n": 5,
+      "name": "Shift+W for 40 s from four headings stays on walkable ground",
+      "pass": true
+    },
+    {
+      "n": 6,
+      "name": "Opening #about-dialog while W is held stops walking",
+      "pass": true
+    },
+    {
+      "n": 7,
+      "name": "After 3.5 s still, a reload returns to the same place",
+      "pass": true
+    },
+    {
+      "n": 8,
+      "name": "Forget visit memory returns the next visit to the arrival pose",
+      "pass": true
+    },
+    {
+      "n": 9,
+      "name": "Forget visit memory on the painting page forgets the place for the next 3D visit",
+      "pass": true
+    },
+    {
+      "n": 10,
+      "name": "Each tier (?tier=full, light, plain) draws a non-blank frame and reports its tier",
+      "pass": true
+    },
+    {
+      "n": 11,
+      "name": "Frame rate per tier at the arrival pose (recorded, not asserted)",
+      "pass": true
+    },
+    {
+      "n": 12,
+      "name": "After resizing to 390 × 844 and back to 1280 × 720 the frame is drawn and the canvas matches the viewport × pixel ratio",
+      "pass": true
+    },
+    {
+      "n": 13,
+      "name": "Under the night study from 2.5 m in front of the door each front window is brighter than the wall beside it and warm; from behind the cabin the back window is darker than the wall; by day the front windows are not brighter than the wall",
+      "pass": true
+    },
+    {
+      "n": 14,
+      "name": "Without WebGL2 the 2D view is shown",
+      "pass": true
+    },
+    {
+      "n": 15,
+      "name": "WebGL context loss returns to the 2D view within 2 s",
+      "pass": true
+    },
+    {
+      "n": 16,
+      "name": "At 390 × 844 the vertical field of view is ≤ 75° and the frame is drawn",
+      "pass": true
+    },
+    {
+      "n": 17,
+      "name": "A failed scene build shows the 2D view and gives its WebGL context back",
+      "pass": true
+    },
+    {
+      "n": 18,
+      "name": "A cards.webp request that is aborted shows the 2D view with #space hidden, no toast and no page error",
+      "pass": true
+    },
+    {
+      "n": 19,
+      "name": "A stone.webp answered 200 with an empty body shows the 2D view with #space hidden, no toast and no page error",
+      "pass": true
+    },
+    {
+      "n": 20,
+      "name": "An untouched view on this machine reports the full tier, locked, after about 6 s",
+      "pass": true
+    },
+    {
+      "n": 21,
+      "name": "A running view stepped down live (full → light → plain, locked) reports each tier and pass mode, releases the pass on plain, and draws after each step and after a resize",
+      "pass": true
+    },
+    {
+      "n": 22,
+      "name": "Without half-float colour targets the view starts locked on plain, builds no painterly pass, draws the yard and raises no GL error",
+      "pass": true
+    },
+    {
+      "n": 23,
+      "name": "With the casement set open the pixels over the front-left window differ from the same view with it shut (and two shut frames agree)",
+      "pass": true
+    },
+    {
+      "n": 24,
+      "name": "Two frames 1.5 s apart differ within the oak's crown; with reduced motion emulated they are identical there",
+      "pass": true
+    },
+    {
+      "n": 25,
+      "name": "Under the rain study the path ahead is darker than by day and the rain presenter is active; a view along the front wall from under the eave equals the same view with the rain hidden",
+      "pass": true
+    },
+    {
+      "n": 26,
+      "name": "With a ripple set at each of the three spots the lake there differs from the same frame without it and coincidenceActive is true",
+      "pass": true,
+      "detail": {
+        "shore-reflection": {
+          "samples": 25,
+          "n": 1644,
+          "of": 7225,
+          "active": true
+        },
+        "open-water": {
+          "samples": 25,
+          "n": 1617,
+          "of": 7225,
+          "active": true
+        },
+        "near-water": {
+          "samples": 20,
+          "n": 1728,
+          "of": 5780,
+          "active": true
+        }
+      }
+    },
+    {
+      "n": 27,
+      "name": "The bird is drawn at the oak perch, the nest, the sheltering place (from behind the oak, not from the arrival), the roof perch and mid-flight: hiding it changes pixels at its place",
+      "pass": true,
+      "detail": {
+        "perched": {
+          "eye": [
+            0,
+            0
+          ],
+          "pixel": [
+            720,
+            405.0000000000001
+          ],
+          "inView": true,
+          "group": true,
+          "changed": {
+            "n": 204,
+            "of": 2401
+          },
+          "status": "active"
+        },
+        "roofed": {
+          "eye": [
+            0,
+            0
+          ],
+          "pixel": [
+            720,
+            405
+          ],
+          "inView": true,
+          "group": true,
+          "changed": {
+            "n": 53,
+            "of": 2401
+          },
+          "status": "active"
+        },
+        "nested": [
+          {
+            "radius": 2.5,
+            "bearing": 60,
+            "eye": [
+              6.665063509461096,
+              5.75
+            ],
+            "pixel": [
+              720.0000000000003,
+              405
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 280,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          {
+            "radius": 2.5,
+            "bearing": 270,
+            "eye": [
+              2,
+              4.499999999999999
+            ],
+            "pixel": [
+              720,
+              404.9999999999999
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 281,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          {
+            "radius": 4,
+            "bearing": 90,
+            "eye": [
+              8.5,
+              4.5
+            ],
+            "pixel": [
+              720.0000000000001,
+              405
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 274,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          {
+            "radius": 4,
+            "bearing": 300,
+            "eye": [
+              1.0358983848622456,
+              6.5
+            ],
+            "pixel": [
+              720,
+              404.9999999999999
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 197,
+              "of": 2401
+            },
+            "status": "active"
+          }
+        ],
+        "byStair": {
+          "eye": [
+            -0.668309414322497,
+            6.381110788291175
+          ],
+          "pixel": [
+            720.0000000000001,
+            405.0000000000001
+          ],
+          "inView": true,
+          "group": true,
+          "changed": {
+            "n": 316,
+            "of": 2401
+          },
+          "status": "active"
+        },
+        "behind": {
+          "eye": [
+            0.6109127034739879,
+            8.38908729652601
+          ],
+          "pixel": [
+            719.9999999999999,
+            404.9999999999999
+          ],
+          "inView": true,
+          "group": true,
+          "changed": {
+            "n": 263,
+            "of": 2401
+          },
+          "status": "active"
+        },
+        "hiddenFromArrival": {
+          "eye": [
+            0,
+            0
+          ],
+          "pixel": [
+            720,
+            404.99999999999994
+          ],
+          "inView": true,
+          "group": true,
+          "changed": {
+            "n": 0,
+            "of": 2401
+          },
+          "status": "active"
+        },
+        "flight": {
+          "position": [
+            13.481432688817186,
+            4.0626607003532955,
+            7.789677546004411
+          ],
+          "flying": true,
+          "eye": [
+            10.481432688817186,
+            0.06266070035329552
+          ],
+          "pixel": [
+            720.0000000000003,
+            405
+          ],
+          "inView": true,
+          "group": true,
+          "changed": {
+            "n": 128,
+            "of": 2401
+          },
+          "status": "active"
+        }
+      }
+    },
+    {
+      "n": 28,
+      "name": "Under a study with no fixture life.status.bird is idle and the bird is not drawn",
+      "pass": true
+    },
+    {
+      "n": 29,
+      "name": "No page errors from the living things so far",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "retainedDetails": [
+    26,
+    27
+  ],
+  "comparisonBeforeCheckUpdate": {
+    "results": [
+      {
+        "n": 1,
+        "name": "The bird is drawn at the oak perch, the nest, the sheltering place (from behind the oak, not from the arrival), the roof perch and mid-flight: hiding it changes pixels at its place",
+        "pass": false,
+        "detail": {
+          "perched": {
+            "eye": [
+              0,
+              0
+            ],
+            "pixel": [
+              720,
+              405.0000000000001
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 206,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          "roofed": {
+            "eye": [
+              0,
+              0
+            ],
+            "pixel": [
+              720,
+              405
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 52,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          "nested": [
+            {
+              "radius": 2.5,
+              "bearing": 60,
+              "eye": [
+                6.665063509461096,
+                5.75
+              ],
+              "pixel": [
+                720.0000000000003,
+                405
+              ],
+              "inView": true,
+              "group": true,
+              "changed": {
+                "n": 271,
+                "of": 2401
+              },
+              "status": "active"
+            },
+            {
+              "radius": 2.5,
+              "bearing": 270,
+              "eye": [
+                2,
+                4.499999999999999
+              ],
+              "pixel": [
+                720,
+                404.9999999999999
+              ],
+              "inView": true,
+              "group": true,
+              "changed": {
+                "n": 285,
+                "of": 2401
+              },
+              "status": "active"
+            },
+            {
+              "radius": 4,
+              "bearing": 90,
+              "eye": [
+                8.5,
+                4.5
+              ],
+              "pixel": [
+                720.0000000000001,
+                405
+              ],
+              "inView": true,
+              "group": true,
+              "changed": {
+                "n": 305,
+                "of": 2401
+              },
+              "status": "active"
+            },
+            {
+              "radius": 4,
+              "bearing": 300,
+              "eye": [
+                1.0358983848622456,
+                6.5
+              ],
+              "pixel": [
+                720,
+                404.9999999999999
+              ],
+              "inView": true,
+              "group": true,
+              "changed": {
+                "n": 205,
+                "of": 2401
+              },
+              "status": "active"
+            }
+          ],
+          "behind": {
+            "eye": [
+              0.6109127034739879,
+              8.38908729652601
+            ],
+            "pixel": [
+              719.9999999999999,
+              404.9999999999999
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 0,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          "alternate": {
+            "eye": [
+              -0.668309414322497,
+              6.381110788291175
+            ],
+            "pixel": [
+              720.0000000000001,
+              405.0000000000001
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 316,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          "hiddenFromArrival": {
+            "eye": [
+              0,
+              0
+            ],
+            "pixel": [
+              720,
+              404.99999999999994
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 0,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          "flight": {
+            "position": [
+              13.481432688817186,
+              4.0626607003532955,
+              7.789677546004411
+            ],
+            "flying": true,
+            "eye": [
+              10.481432688817186,
+              0.06266070035329552
+            ],
+            "pixel": [
+              720.0000000000003,
+              405
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 125,
+              "of": 2401
+            },
+            "status": "active"
+          }
+        },
+        "version": "2963a01"
+      },
+      {
+        "n": 2,
+        "name": "The bird is drawn at the oak perch, the nest, the sheltering place (from behind the oak, not from the arrival), the roof perch and mid-flight: hiding it changes pixels at its place",
+        "pass": false,
+        "detail": {
+          "perched": {
+            "eye": [
+              0,
+              0
+            ],
+            "pixel": [
+              720,
+              405.0000000000001
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 204,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          "roofed": {
+            "eye": [
+              0,
+              0
+            ],
+            "pixel": [
+              720,
+              405
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 53,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          "nested": [
+            {
+              "radius": 2.5,
+              "bearing": 60,
+              "eye": [
+                6.665063509461096,
+                5.75
+              ],
+              "pixel": [
+                720.0000000000003,
+                405
+              ],
+              "inView": true,
+              "group": true,
+              "changed": {
+                "n": 289,
+                "of": 2401
+              },
+              "status": "active"
+            },
+            {
+              "radius": 2.5,
+              "bearing": 270,
+              "eye": [
+                2,
+                4.499999999999999
+              ],
+              "pixel": [
+                720,
+                404.9999999999999
+              ],
+              "inView": true,
+              "group": true,
+              "changed": {
+                "n": 279,
+                "of": 2401
+              },
+              "status": "active"
+            },
+            {
+              "radius": 4,
+              "bearing": 90,
+              "eye": [
+                8.5,
+                4.5
+              ],
+              "pixel": [
+                720.0000000000001,
+                405
+              ],
+              "inView": true,
+              "group": true,
+              "changed": {
+                "n": 289,
+                "of": 2401
+              },
+              "status": "active"
+            },
+            {
+              "radius": 4,
+              "bearing": 300,
+              "eye": [
+                1.0358983848622456,
+                6.5
+              ],
+              "pixel": [
+                720,
+                404.9999999999999
+              ],
+              "inView": true,
+              "group": true,
+              "changed": {
+                "n": 192,
+                "of": 2401
+              },
+              "status": "active"
+            }
+          ],
+          "behind": {
+            "eye": [
+              0.6109127034739879,
+              8.38908729652601
+            ],
+            "pixel": [
+              719.9999999999999,
+              404.9999999999999
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 0,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          "alternate": {
+            "eye": [
+              -0.668309414322497,
+              6.381110788291175
+            ],
+            "pixel": [
+              720.0000000000001,
+              405.0000000000001
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 318,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          "hiddenFromArrival": {
+            "eye": [
+              0,
+              0
+            ],
+            "pixel": [
+              720,
+              404.99999999999994
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 0,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          "flight": {
+            "position": [
+              13.481432688817186,
+              4.0626607003532955,
+              7.789677546004411
+            ],
+            "flying": true,
+            "eye": [
+              10.481432688817186,
+              0.06266070035329552
+            ],
+            "pixel": [
+              720.0000000000003,
+              405
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 116,
+              "of": 2401
+            },
+            "status": "active"
+          }
+        },
+        "version": "current"
+      },
+      {
+        "n": 3,
+        "name": "The bird is drawn at the oak perch, the nest, the sheltering place (from behind the oak, not from the arrival), the roof perch and mid-flight: hiding it changes pixels at its place",
+        "pass": true,
+        "detail": {
+          "perched": {
+            "eye": [
+              0,
+              0
+            ],
+            "pixel": [
+              720,
+              405.0000000000001
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 204,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          "roofed": {
+            "eye": [
+              0,
+              0
+            ],
+            "pixel": [
+              720,
+              405
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 53,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          "nested": [
+            {
+              "radius": 2.5,
+              "bearing": 60,
+              "eye": [
+                6.665063509461096,
+                5.75
+              ],
+              "pixel": [
+                720.0000000000003,
+                405
+              ],
+              "inView": true,
+              "group": true,
+              "changed": {
+                "n": 294,
+                "of": 2401
+              },
+              "status": "active"
+            },
+            {
+              "radius": 2.5,
+              "bearing": 270,
+              "eye": [
+                2,
+                4.499999999999999
+              ],
+              "pixel": [
+                720,
+                404.9999999999999
+              ],
+              "inView": true,
+              "group": true,
+              "changed": {
+                "n": 275,
+                "of": 2401
+              },
+              "status": "active"
+            },
+            {
+              "radius": 4,
+              "bearing": 90,
+              "eye": [
+                8.5,
+                4.5
+              ],
+              "pixel": [
+                720.0000000000001,
+                405
+              ],
+              "inView": true,
+              "group": true,
+              "changed": {
+                "n": 285,
+                "of": 2401
+              },
+              "status": "active"
+            },
+            {
+              "radius": 4,
+              "bearing": 300,
+              "eye": [
+                1.0358983848622456,
+                6.5
+              ],
+              "pixel": [
+                720,
+                404.9999999999999
+              ],
+              "inView": true,
+              "group": true,
+              "changed": {
+                "n": 191,
+                "of": 2401
+              },
+              "status": "active"
+            }
+          ],
+          "behind": {
+            "eye": [
+              0.6109127034739879,
+              8.38908729652601
+            ],
+            "pixel": [
+              719.9999999999999,
+              404.9999999999999
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 262,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          "alternate": {
+            "eye": [
+              -0.668309414322497,
+              6.381110788291175
+            ],
+            "pixel": [
+              720.0000000000001,
+              405.0000000000001
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 333,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          "hiddenFromArrival": {
+            "eye": [
+              0,
+              0
+            ],
+            "pixel": [
+              720,
+              404.99999999999994
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 0,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          "flight": {
+            "position": [
+              13.481432688817186,
+              4.0626607003532955,
+              7.789677546004411
+            ],
+            "flying": true,
+            "eye": [
+              10.481432688817186,
+              0.06266070035329552
+            ],
+            "pixel": [
+              720.0000000000003,
+              405
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 120,
+              "of": 2401
+            },
+            "status": "active"
+          }
+        },
+        "version": "no-oak"
+      }
+    ],
+    "errors": []
+  }
+}

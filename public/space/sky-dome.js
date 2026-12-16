@@ -68,8 +68,7 @@ void main(){
   gl_FragColor=vec4(color*a+(1.-a)*color*halo,a+(1.-a)*halo);
 }`;
 // The 2D cloud rule (sky-renderer.js FRAGMENT) with the strip wrapped round the azimuth between 4° and 60°.
-const CLOUD_FRAGMENT = `uniform sampler2D atlas;uniform vec4 layer0,layer1,rect0,rect1,density0,density1;uniform vec2 deform0,deform1;uniform vec3 tint0,tint1;
-varying vec3 vDir;
+export const CLOUD_LAYERS = `uniform sampler2D atlas;uniform vec4 layer0,layer1,rect0,rect1,density0,density1;uniform vec2 deform0,deform1;uniform vec3 tint0,tint1;
 vec4 over(vec4 front,vec4 back){return front+(1.-front.a)*back;}
 vec4 cloudLayer(vec2 sky,vec4 layer,vec4 rect,vec4 density,vec2 deform,vec3 tint){
   vec2 local=vec2(sky.x*layer.z-layer.x/layer.y,(${CLOUD_TOP.toFixed(6)}-sky.y)/${(CLOUD_TOP - CLOUD_BOTTOM).toFixed(6)});
@@ -81,11 +80,14 @@ vec4 cloudLayer(vec2 sky,vec4 layer,vec4 rect,vec4 density,vec2 deform,vec3 tint
   vec3 shading=paint.a>.001?paint.rgb/paint.a:vec3(.82);
   return vec4(shading*tint*alpha,alpha);
 }
-void main(){
-  vec3 dir=normalize(vDir);
+vec4 sampleClouds(vec3 dir){
   vec2 sky=vec2(atan(dir.x,-dir.z)/6.283185307,asin(clamp(dir.y,-1.,1.)));
-  gl_FragColor=over(cloudLayer(sky,layer1,rect1,density1,deform1,tint1),cloudLayer(sky,layer0,rect0,density0,deform0,tint0));
+  return over(cloudLayer(sky,layer1,rect1,density1,deform1,tint1),cloudLayer(sky,layer0,rect0,density0,deform0,tint0));
 }`;
+
+const CLOUD_FRAGMENT = CLOUD_LAYERS + `
+varying vec3 vDir;
+void main(){gl_FragColor=sampleClouds(normalize(vDir));}`;
 
 function loadImage(url, timeout = 15000) {
   return new Promise((resolve, reject) => {

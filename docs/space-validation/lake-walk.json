@@ -1,0 +1,1657 @@
+{
+  "results": [
+    {
+      "n": 1,
+      "name": "?space=0 requests nothing of the 3D view (three-, /space/, lakeside-space-v1) and hides #space",
+      "pass": true
+    },
+    {
+      "n": 2,
+      "name": "?space=1&check loads all 13 bundle files as image/webp with status 200 and no console errors",
+      "pass": true
+    },
+    {
+      "n": 3,
+      "name": "?space=1 arrives at the arrival pose",
+      "pass": true
+    },
+    {
+      "n": 4,
+      "name": "Holding W for 2 s walks 2.2–3.2 m east",
+      "pass": true
+    },
+    {
+      "n": 5,
+      "name": "Shift+W for 40 s from four headings stays on walkable ground",
+      "pass": true,
+      "detail": [
+        {
+          "yaw": 0,
+          "seconds": 40.05297025,
+          "samples": 161,
+          "unwalkable": [],
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            0,
+            23.99999999999997
+          ],
+          "travelled": 23.99999999999997
+        },
+        {
+          "yaw": 1.5707963267948966,
+          "seconds": 40.008609625,
+          "samples": 161,
+          "unwalkable": [],
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            25.440983004932743,
+            1.5578109202076588e-15
+          ],
+          "travelled": 25.440983004932743
+        },
+        {
+          "yaw": 3.141592653589793,
+          "seconds": 40.038266375,
+          "samples": 161,
+          "unwalkable": [],
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            1.070623693564121e-15,
+            -8.74230589839888
+          ],
+          "travelled": 8.74230589839888
+        },
+        {
+          "yaw": 4.71238898038469,
+          "seconds": 40.007753333000004,
+          "samples": 161,
+          "unwalkable": [],
+          "start": [
+            0,
+            0
+          ],
+          "end": [
+            -13.999999999999984,
+            -2.5717582782094385e-15
+          ],
+          "travelled": 13.999999999999984
+        }
+      ]
+    },
+    {
+      "n": 6,
+      "name": "Opening #about-dialog while W is held stops walking",
+      "pass": true
+    },
+    {
+      "n": 7,
+      "name": "After 3.5 s still, a reload returns to the same place",
+      "pass": true
+    },
+    {
+      "n": 8,
+      "name": "Forget visit memory returns the next visit to the arrival pose",
+      "pass": true
+    },
+    {
+      "n": 9,
+      "name": "Forget visit memory on the painting page forgets the place for the next 3D visit",
+      "pass": true
+    },
+    {
+      "n": 10,
+      "name": "Each tier (?tier=full, light, plain) draws a non-blank frame and reports its tier",
+      "pass": true
+    },
+    {
+      "n": 11,
+      "name": "Frame rate per tier at the arrival pose (recorded, not asserted)",
+      "pass": true
+    },
+    {
+      "n": 12,
+      "name": "After resizing to 390 × 844 and back to 1280 × 720 the frame is drawn and the canvas matches the viewport × pixel ratio",
+      "pass": true
+    },
+    {
+      "n": 13,
+      "name": "Under the night study from 2.5 m in front of the door each front window is brighter than the wall beside it and warm; from behind the cabin the back window is darker than the wall; by day the front windows are not brighter than the wall",
+      "pass": true
+    },
+    {
+      "n": 14,
+      "name": "Without WebGL2 the 2D view is shown",
+      "pass": true
+    },
+    {
+      "n": 15,
+      "name": "WebGL context loss returns to the 2D view within 2 s",
+      "pass": true
+    },
+    {
+      "n": 16,
+      "name": "At 390 × 844 the vertical field of view is ≤ 75° and the frame is drawn",
+      "pass": true
+    },
+    {
+      "n": 17,
+      "name": "A failed scene build shows the 2D view and gives its WebGL context back",
+      "pass": true
+    },
+    {
+      "n": 18,
+      "name": "A cards.webp request that is aborted shows the 2D view with #space hidden, no toast and no page error",
+      "pass": true
+    },
+    {
+      "n": 19,
+      "name": "A stone.webp answered 200 with an empty body shows the 2D view with #space hidden, no toast and no page error",
+      "pass": true
+    },
+    {
+      "n": 20,
+      "name": "An untouched view on this machine reports the full tier, locked, after about 6 s",
+      "pass": true
+    },
+    {
+      "n": 21,
+      "name": "A running view stepped down live (full → light → plain, locked) reports each tier and pass mode, releases the pass on plain, and draws after each step and after a resize",
+      "pass": true
+    },
+    {
+      "n": 22,
+      "name": "Without half-float colour targets the view starts locked on plain, builds no painterly pass, draws the yard and raises no GL error",
+      "pass": true
+    },
+    {
+      "n": 23,
+      "name": "With the casement set open the pixels over the front-left window differ from the same view with it shut (and two shut frames agree)",
+      "pass": true
+    },
+    {
+      "n": 24,
+      "name": "Two frames 1.5 s apart differ within the oak's crown; with reduced motion emulated they are identical there",
+      "pass": true
+    },
+    {
+      "n": 25,
+      "name": "Under the rain study the path ahead is darker than by day and the rain presenter is active; a view along the front wall from under the eave equals the same view with the rain hidden",
+      "pass": true
+    },
+    {
+      "n": 26,
+      "name": "With a ripple set at each of the three spots the lake there differs from the same frame without it and coincidenceActive is true",
+      "pass": true,
+      "detail": {
+        "shore-reflection": {
+          "samples": 25,
+          "n": 1812,
+          "of": 7225,
+          "active": true
+        },
+        "open-water": {
+          "samples": 25,
+          "n": 1821,
+          "of": 7225,
+          "active": true
+        },
+        "near-water": {
+          "samples": 20,
+          "n": 1930,
+          "of": 5780,
+          "active": true
+        }
+      }
+    },
+    {
+      "n": 27,
+      "name": "The bird is drawn at the oak perch, the nest, the sheltering place (from behind the oak, not from the arrival), the roof perch and mid-flight: hiding it changes pixels at its place",
+      "pass": false,
+      "detail": {
+        "perched": {
+          "eye": [
+            0,
+            0
+          ],
+          "pixel": [
+            720,
+            405.0000000000001
+          ],
+          "inView": true,
+          "group": true,
+          "changed": {
+            "n": 214,
+            "of": 2401
+          },
+          "status": "active"
+        },
+        "roofed": {
+          "eye": [
+            0,
+            0
+          ],
+          "pixel": [
+            720,
+            405
+          ],
+          "inView": true,
+          "group": true,
+          "changed": {
+            "n": 53,
+            "of": 2401
+          },
+          "status": "active"
+        },
+        "nested": [
+          {
+            "radius": 2.5,
+            "bearing": 60,
+            "eye": [
+              6.665063509461096,
+              5.75
+            ],
+            "pixel": [
+              720.0000000000003,
+              405
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 280,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          {
+            "radius": 2.5,
+            "bearing": 270,
+            "eye": [
+              2,
+              4.499999999999999
+            ],
+            "pixel": [
+              720,
+              404.9999999999999
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 279,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          {
+            "radius": 4,
+            "bearing": 90,
+            "eye": [
+              8.5,
+              4.5
+            ],
+            "pixel": [
+              720.0000000000001,
+              405
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 287,
+              "of": 2401
+            },
+            "status": "active"
+          },
+          {
+            "radius": 4,
+            "bearing": 300,
+            "eye": [
+              1.0358983848622456,
+              6.5
+            ],
+            "pixel": [
+              720,
+              404.9999999999999
+            ],
+            "inView": true,
+            "group": true,
+            "changed": {
+              "n": 185,
+              "of": 2401
+            },
+            "status": "active"
+          }
+        ],
+        "behind": {
+          "eye": [
+            0.6109127034739879,
+            8.38908729652601
+          ],
+          "pixel": [
+            719.9999999999999,
+            404.9999999999999
+          ],
+          "inView": true,
+          "group": true,
+          "changed": {
+            "n": 0,
+            "of": 2401
+          },
+          "status": "active"
+        },
+        "hiddenFromArrival": {
+          "eye": [
+            0,
+            0
+          ],
+          "pixel": [
+            720,
+            404.99999999999994
+          ],
+          "inView": true,
+          "group": true,
+          "changed": {
+            "n": 0,
+            "of": 2401
+          },
+          "status": "active"
+        },
+        "flight": {
+          "position": [
+            13.481432688817186,
+            4.0626607003532955,
+            7.789677546004411
+          ],
+          "flying": true,
+          "eye": [
+            10.481432688817186,
+            0.06266070035329552
+          ],
+          "pixel": [
+            720.0000000000003,
+            405
+          ],
+          "inView": true,
+          "group": true,
+          "changed": {
+            "n": 131,
+            "of": 2401
+          },
+          "status": "active"
+        }
+      }
+    },
+    {
+      "n": 28,
+      "name": "Under a study with no fixture life.status.bird is idle and the bird is not drawn",
+      "pass": true
+    },
+    {
+      "n": 29,
+      "name": "No page errors from the living things so far",
+      "pass": true
+    },
+    {
+      "n": 30,
+      "name": "With the rain and ripple presenters stubbed to throw, the yard still draws, they report failed and every other presenter reports active or idle, with no page errors",
+      "pass": true
+    },
+    {
+      "n": 31,
+      "name": "Frame cost per tier under the day and rain studies (recorded); a view left alone under the rain study settles on the full tier, locked",
+      "pass": true,
+      "detail": {
+        "costs": [
+          {
+            "tier": "full",
+            "study": "day",
+            "fps": 60.25,
+            "triangles": 353660,
+            "calls": 43,
+            "streaks": 0,
+            "frameMs": {
+              "median": 10.5,
+              "fastest": 10.4,
+              "slowest": 10.7
+            },
+            "lifeMs": {
+              "median": 0,
+              "slowest": 0.2,
+              "frames": 121
+            },
+            "rain": "idle"
+          },
+          {
+            "tier": "full",
+            "study": "rain",
+            "fps": 60.5,
+            "triangles": 353702,
+            "calls": 45,
+            "streaks": 1574,
+            "frameMs": {
+              "median": 10.6,
+              "fastest": 10.4,
+              "slowest": 10.9
+            },
+            "lifeMs": {
+              "median": 0.2,
+              "slowest": 1.1,
+              "frames": 121
+            },
+            "rain": "active"
+          },
+          {
+            "tier": "light",
+            "study": "day",
+            "fps": 60.25,
+            "triangles": 353660,
+            "calls": 43,
+            "streaks": 0,
+            "frameMs": {
+              "median": 7.9,
+              "fastest": 7.6,
+              "slowest": 8.3
+            },
+            "lifeMs": {
+              "median": 0,
+              "slowest": 0.1,
+              "frames": 121
+            },
+            "rain": "idle"
+          },
+          {
+            "tier": "light",
+            "study": "rain",
+            "fps": 60.25,
+            "triangles": 353702,
+            "calls": 45,
+            "streaks": 1582,
+            "frameMs": {
+              "median": 7.9,
+              "fastest": 7.8,
+              "slowest": 8.3
+            },
+            "lifeMs": {
+              "median": 0.3,
+              "slowest": 0.9,
+              "frames": 121
+            },
+            "rain": "active"
+          },
+          {
+            "tier": "plain",
+            "study": "day",
+            "fps": 60.25,
+            "triangles": 353660,
+            "calls": 43,
+            "streaks": 0,
+            "frameMs": {
+              "median": 4.1,
+              "fastest": 4,
+              "slowest": 4.9
+            },
+            "lifeMs": {
+              "median": 0,
+              "slowest": 0.1,
+              "frames": 121
+            },
+            "rain": "idle"
+          },
+          {
+            "tier": "plain",
+            "study": "rain",
+            "fps": 60.25,
+            "triangles": 353702,
+            "calls": 45,
+            "streaks": 1571,
+            "frameMs": {
+              "median": 8.8,
+              "fastest": 7.8,
+              "slowest": 10.7
+            },
+            "lifeMs": {
+              "median": 0.2,
+              "slowest": 1,
+              "frames": 120
+            },
+            "rain": "active"
+          }
+        ],
+        "leftAloneUnderRain": {
+          "tier": "full",
+          "locked": true,
+          "passMode": "full",
+          "rain": "active"
+        }
+      }
+    },
+    {
+      "n": 32,
+      "name": "With ?interior=0, 2 s at the door facing it leaves the door shut and builds no interior",
+      "pass": true
+    },
+    {
+      "n": 33,
+      "name": "By default the door opens for a visitor at it; holding W fades out and in and sets them in the entry hall with realistic interior textures loaded",
+      "pass": true
+    },
+    {
+      "n": 34,
+      "name": "Holding W from the stair foot reaches floor 1 within 8 s, with the camera 3 m higher",
+      "pass": true
+    },
+    {
+      "n": 35,
+      "name": "After 3.5 s still indoors, a reload returns to the same room and floor",
+      "pass": true
+    },
+    {
+      "n": 36,
+      "name": "The Return button from indoors ends at the arrival pose in the yard",
+      "pass": true
+    },
+    {
+      "n": 37,
+      "name": "Walking out through the doorway ends in the yard facing away from the door",
+      "pass": true
+    },
+    {
+      "n": 38,
+      "name": "No page or console errors by default or with ?interior=0, and each room capture stands in its room",
+      "pass": true
+    },
+    {
+      "n": 39,
+      "name": "With the interior build forced to fail, standing at the door and holding W leaves the door shut and the visitor in the yard, with one warning and no page errors",
+      "pass": true
+    },
+    {
+      "n": 40,
+      "name": "Each of the six windows by day, from its room and facing it, is live and shows more than the flat horizon colour",
+      "pass": true
+    },
+    {
+      "n": 41,
+      "name": "The open door from the hall is live; from 3 m back in the hall with the leaf shut it is not",
+      "pass": true
+    },
+    {
+      "n": 42,
+      "name": "The living window from [3.2,3] and from [4.2,3], both standable, shows different yard (more than a tenth of its pane differs; the same spot twice agrees)",
+      "pass": true
+    },
+    {
+      "n": 43,
+      "name": "From the kitchen, looking along the wall at the dining window, the pane is live and shows yard or sky, not one flat colour",
+      "pass": true
+    },
+    {
+      "n": 44,
+      "name": "From the hall near the entry spot with the door open, the door and the living window are both live and both show more than the flat glass",
+      "pass": true
+    },
+    {
+      "n": 45,
+      "name": "Under the rain study streaks fall in the living window's pane (at least 1 pixel in 2000 of it) and none in the wall beside it, which is on screen and not blank",
+      "pass": true
+    },
+    {
+      "n": 46,
+      "name": "At night the living window's pane is darker than by day",
+      "pass": true
+    },
+    {
+      "n": 47,
+      "name": "With the casement open, the living window seen from inside differs from the same view with it shut",
+      "pass": true
+    },
+    {
+      "n": 48,
+      "name": "On &tier=plain the living window is live and not flat",
+      "pass": true
+    },
+    {
+      "n": 49,
+      "name": "The yard from outdoors at the arrival pose is the same by default and with ?interior=0: with the world held still, two loads with ?interior=0 differ in at most 2% of the points, and the default load differs from one in at most 2%, over the whole frame and over the cabin's door and windows",
+      "pass": true
+    },
+    {
+      "n": 50,
+      "name": "Speed on &tier=full: a frame in the living room facing the window costs at most 1.1 times a frame at the yard's arrival pose (median of rounds, yard and room alternating)",
+      "pass": true,
+      "detail": {
+        "yardMs": 9.06,
+        "roomMs": 1.62,
+        "ratio": 0.179,
+        "limit": 1.1,
+        "roundRatios": [
+          0.176,
+          0.179,
+          0.175,
+          0.212,
+          0.208
+        ],
+        "ratioSpread": [
+          0.175,
+          0.212
+        ],
+        "rounds": [
+          {
+            "yardMs": 8.83,
+            "roomMs": 1.64,
+            "yardTier": "full",
+            "roomLive": [
+              "living"
+            ],
+            "roomLit": {
+              "room": "living room",
+              "lamp": false,
+              "fire": "cold"
+            }
+          },
+          {
+            "yardMs": 9.07,
+            "roomMs": 1.6,
+            "yardTier": "full",
+            "roomLive": [
+              "living"
+            ],
+            "roomLit": {
+              "room": "living room",
+              "lamp": false,
+              "fire": "cold"
+            }
+          },
+          {
+            "yardMs": 9.06,
+            "roomMs": 1.62,
+            "yardTier": "full",
+            "roomLive": [
+              "living"
+            ],
+            "roomLit": {
+              "room": "living room",
+              "lamp": false,
+              "fire": "cold"
+            }
+          },
+          {
+            "yardMs": 9.18,
+            "roomMs": 1.61,
+            "yardTier": "full",
+            "roomLive": [
+              "living"
+            ],
+            "roomLit": {
+              "room": "living room",
+              "lamp": false,
+              "fire": "cold"
+            }
+          },
+          {
+            "yardMs": 8.97,
+            "roomMs": 1.9,
+            "yardTier": "full",
+            "roomLive": [
+              "living"
+            ],
+            "roomLit": {
+              "room": "living room",
+              "lamp": false,
+              "fire": "cold"
+            }
+          },
+          {
+            "yardMs": 8.96,
+            "roomMs": 1.86,
+            "yardTier": "full",
+            "roomLive": [
+              "living"
+            ],
+            "roomLit": {
+              "room": "living room",
+              "lamp": false,
+              "fire": "cold"
+            }
+          }
+        ],
+        "discardedFirstRound": true,
+        "method": "Six rounds of 20 forced frames (pausing live rAF, flushed with readPixels before and after the batch) at the yard's arrival pose then in the living room at [4.2, 3] on one warmed page, tier=full, 1440 x 810; the first round is discarded and each place's figure is the median of the other five rounds. Indoors it is SpaceView.drawIndoors, the indoor draw render itself calls (openWindows, then pass.render(inside.scene, camera, {water: false, views})).",
+        "hallDoorOpenMs": 3.21,
+        "hallLive": [
+          "door",
+          "living"
+        ],
+        "hallNote": "recorded only, not a pass/fail: the hall pose of check 44, 20 frames, door open",
+        "pageAlone": "no other page is open while this is timed (see the note before check 50); the yard figure is the same under every study"
+      }
+    },
+    {
+      "n": 51,
+      "name": "No page or console errors in the windows' visitors",
+      "pass": true
+    },
+    {
+      "n": 52,
+      "name": "The living room at a clear noon (the world's clock really at noon): the floor by the window is at least 1.25 times as bright as the floor across the room",
+      "pass": true
+    },
+    {
+      "n": 53,
+      "name": "The same pose under the overcast study is darker than at noon (mean luminance at most 0.9 of noon's)",
+      "pass": true
+    },
+    {
+      "n": 54,
+      "name": "At dusk the living lamp's own light shows: the ring beside its glass is warm (red over blue at least 1.3), at least 1.15 times as bright and 1.05 times as warm as the same ring with that lamp forced out, its glass is at least 1.1 times as bright as the unlit glass and at least as bright as its ring; the gable's plaster is at least 1.05 times warmer than at noon",
+      "pass": true
+    },
+    {
+      "n": 55,
+      "name": "Night study with the fire: the mouth's crop differs from the same frame with the fire out over at least 0.25 of it and is at least 1.3 times as bright, and the hearth slab is at least 1.05 times warmer with the fire burning than with it out",
+      "pass": true
+    },
+    {
+      "n": 56,
+      "name": "Midnight with every lamp and the fire out: the frame is dim (mean luminance under 0.25 and at most half the lit frame's), the hall–living opening's floor is darker than the plaster beside it (at most 0.9 of its luminance and at least 0.02 less), and each edge of the opening is a luminance step of at least 0.02 at both 0.3 m and 0.6 m up",
+      "pass": true
+    },
+    {
+      "n": 57,
+      "name": "The hall and stair at night, asleep: the wall lamp's glass is at least 2 times as bright as the wall around it, and warm",
+      "pass": true
+    },
+    {
+      "n": 58,
+      "name": "The master bedroom lit by fixture is at least 1.2 times as bright and 1.05 times as warm as by day",
+      "pass": true
+    },
+    {
+      "n": 59,
+      "name": "From the dining room, with the kitchen's lamp lit and the dining room's out, the dining face of the shared wall beyond the opening's jamb and the floor at its foot (behind the wall's solid run from the kitchen's lamp) are no brighter than with the kitchen out too (at most 1.05 times), while the kitchen seen through the opening is at least 1.5 times as bright",
+      "pass": true
+    },
+    {
+      "n": 60,
+      "name": "The doorway seen from the yard with the door open is at least 1.1 times warmer at night than by day (red over blue)",
+      "pass": true
+    },
+    {
+      "n": 61,
+      "name": "The same moment draws the same light: with the world held still, two other loads draw the interior frame within 2% of the first over a dense grid, and the same pose with the lamps and fire out differs by far more",
+      "pass": true
+    },
+    {
+      "n": 62,
+      "name": "The interior uses its lit materials (inside.lit) and its scene holds no light source of any kind",
+      "pass": true
+    },
+    {
+      "n": 63,
+      "name": "Speed on &tier=full under the night study (the living room's lamp and fire lit): a frame in the living room facing the window costs at most 1.1 times a frame at the yard's arrival pose, measured as check 50 measures it",
+      "pass": true
+    },
+    {
+      "n": 64,
+      "name": "The interior's build time (the first buildInside) and its first indoor draw, in milliseconds (recorded, not asserted)",
+      "pass": true
+    },
+    {
+      "n": 65,
+      "name": "No page or console errors in the light's visitors",
+      "pass": true
+    },
+    {
+      "n": 66,
+      "name": "With the kitchen lit and the dining room out, the lamp's light runs on across the floor through the kitchen-dining opening with no ruled edge: between floor patches 0.2 m apart the gain (lit over out) steps by at most 0.3 of its whole rise, which is at least 0.5",
+      "pass": true
+    },
+    {
+      "n": 67,
+      "name": "The master bedroom by day is brighter toward its doorway than at its far wall: the floor just inside the doorway over the floor by the far wall, against the same under the night's even fill, is at least 1.1",
+      "pass": true
+    },
+    {
+      "n": 68,
+      "name": "A lit lamp in front of a live roof window: the halo's pixels over the pane (at least two of a ring about the glass) are at least 1.15 times as bright with the lamp lit as out, the pane live in both",
+      "pass": true
+    },
+    {
+      "n": 69,
+      "name": "Given up for the flat light (inside.fallBack()) with the living window live, the room is still drawn (mean luminance above 0.1), inside.lit is false, its scene holds one hemisphere light, and the window is still live",
+      "pass": true
+    },
+    {
+      "n": 70,
+      "name": "No page or console errors in the fix wave's visitor",
+      "pass": true
+    },
+    {
+      "n": 71,
+      "name": "By default the interior reports furnished and draws seventeen sets: at most 9 meshes in sets[0] and in queued rooms with lamps (study, master, bedroom-2, bedroom-3, nook), at most 8 in the others; with &bare=1 it reports none and draws none, and is walked by the bare plan; with ?interior=0 nothing is built (check 32)",
+      "pass": true
+    },
+    {
+      "n": 72,
+      "name": "Walking from the standable spot [3.25,3] on the hearth side straight at the sofa's front stops within 0.03 m either side of the eye's clearance short of it (the sofa's own obstacle, nothing else, stops it), and with &bare=1 the same walk goes on past that point; walking from the door to the kitchen opening by W and turns arrives in the kitchen",
+      "pass": true
+    },
+    {
+      "n": 73,
+      "name": "Furniture (&furnish=first against &bare=1) adds at most 9 draw calls at the living room's capture pose and at most 80 ms to the interior's first build (median of three loads each); with all rooms furnished, at most 7 more draw calls at that pose",
+      "pass": true
+    },
+    {
+      "n": 74,
+      "name": "The low floor view from a standable spot: the floor just under the sofa's front edge is at most 0.85 of the open floor 0.6 m in front of it, under the same light",
+      "pass": true
+    },
+    {
+      "n": 75,
+      "name": "At night with the living lamp lit by fixture the table lamp's shade, seen from a standable spot, is warmer (red over blue) and brighter than with the lamp out",
+      "pass": true
+    },
+    {
+      "n": 76,
+      "name": "After inside.fallBack() (inside.lit false) the living room and the hall are still drawn with their furniture (each frame's mean luminance above 0.1, the furniture's meshes present)",
+      "pass": true
+    },
+    {
+      "n": 77,
+      "name": "The same moment draws the same furnished living room: with the world held still, two other loads draw it within 2% of the first over a dense grid, and the room loaded bare differs by more",
+      "pass": true
+    },
+    {
+      "n": 78,
+      "name": "Speed at [3.8,5.5] facing the living window under the night study with the lamp lit: the furnished frame costs at most 0.05 of a yard frame more than the bare one, both measured in this run as check 50 measures",
+      "pass": true
+    },
+    {
+      "n": 79,
+      "name": "Speed at [4.2, 3] furnished, by day and under the night study, is at most 1.1 times a yard frame (checks 50 and 63, gathered)",
+      "pass": true
+    },
+    {
+      "n": 80,
+      "name": "No page or console errors in the furnished rooms' visitors",
+      "pass": true
+    },
+    {
+      "n": 81,
+      "name": "Speed at [5.2,7.9] facing the dining window, day and night (both lamps lit): at most 1.1 times a yard frame and at most 0.05 above &furnish=first on the same run",
+      "pass": true
+    },
+    {
+      "n": 82,
+      "name": "At [5.2,7.9] facing the dining window, kitchen and dining room add at most 11 draw calls over &furnish=first; vertices recorded per set",
+      "pass": true
+    },
+    {
+      "n": 83,
+      "name": "Each queued room's build time (median of three loads) is at most 40 ms",
+      "pass": true
+    },
+    {
+      "n": 84,
+      "name": "Entering through the door by holding W (normal and reduced motion): on the first indoor frame, floor-0 pending is empty and both queued rooms' meshes are in the scene",
+      "pass": true
+    },
+    {
+      "n": 85,
+      "name": "A load starting indoors in the kitchen has floor-0 pending empty at the first frame, both rooms' meshes in the scene, and the kitchen's clause in the description",
+      "pass": true
+    },
+    {
+      "n": 86,
+      "name": "Walking from the living-kitchen opening through the kitchen and dining room arrives in the hall; walking straight at the kitchen table from [4.75, 7.9] stops short of it while &furnish=first goes past",
+      "pass": true
+    },
+    {
+      "n": 87,
+      "name": "The same moment draws the same furnished kitchen on three loads within 2%; a &furnish=first load differs by more",
+      "pass": true
+    },
+    {
+      "n": 88,
+      "name": "After inside.fallBack() both kitchen and dining room are still drawn with their furniture (mean luminance above 0.1, both sets' meshes present)",
+      "pass": true
+    },
+    {
+      "n": 89,
+      "name": "No page or console errors in the kitchen and dining room visitors",
+      "pass": true
+    },
+    {
+      "n": 90,
+      "name": "Queued builds of study, passage and master (median of three loads): each at most 40 ms and together at most 100 ms; meshes within material limits",
+      "pass": true
+    },
+    {
+      "n": 91,
+      "name": "Speed at [11.9,0.8] (study, facing reading chair, window live), day and night (study lamp lit): at most 1.1 times a yard frame and at most 0.05 above &furnish=4b",
+      "pass": true
+    },
+    {
+      "n": 92,
+      "name": "Speed at [12.5,7.9] (master bedroom, facing bed), day and night (master lamp lit): at most 1.1 times a yard frame and at most 0.05 above &furnish=4b",
+      "pass": true
+    },
+    {
+      "n": 93,
+      "name": "Draw calls at both new poses (study and master bedroom) add at most 10 over &furnish=4b",
+      "pass": true
+    },
+    {
+      "n": 94,
+      "name": "The three existing speed poses, day and night: all seven rooms add at most 0.01 of a yard frame over &furnish=4b, and draw calls do not grow",
+      "pass": true
+    },
+    {
+      "n": 95,
+      "name": "The desk lamp's shade follows the study's lamp (pale when study out & living lit; warm and bright when study lit & living out), while the living room's shade follows its own lamp",
+      "pass": true
+    },
+    {
+      "n": 96,
+      "name": "Bedside lamp 1's shade follows the master bedroom's lamp (pale when master out & living lit; warm and bright when master lit & living out), while the living room's shade follows its own lamp",
+      "pass": true
+    },
+    {
+      "n": 97,
+      "name": "Hiding unseen rooms changes no pixel: at all five speed poses and the hall capture pose, default and &hide=0 draw identical frames",
+      "pass": true
+    },
+    {
+      "n": 98,
+      "name": "shownRooms hides master from the kitchen ([5.2, 7.9]), shows master from the passage (spots.wardrobes), and shows every built room in the yard",
+      "pass": true
+    },
+    {
+      "n": 99,
+      "name": "Entering through the door (normal motion): on the first indoor frame, floor-0 pending is [] and all seven furnished rooms are built",
+      "pass": true
+    },
+    {
+      "n": 100,
+      "name": "Entering through the door (reduced motion): on the first indoor frame, floor-0 pending is [] and all seven furnished rooms are built",
+      "pass": true
+    },
+    {
+      "n": 101,
+      "name": "A load starting indoors in the master bedroom has floor-0 pending empty, furnished true, all seven rooms built, and the master bedroom's clause in the description",
+      "pass": true
+    },
+    {
+      "n": 102,
+      "name": "Two loads at the same world moment draw the same study and master bedroom (0 pixel difference), and a &furnish=4b baseline load differs in both",
+      "pass": true
+    },
+    {
+      "n": 103,
+      "name": "After inside.fallBack() study, passage and master bedroom keep every mesh with mean luminance above 0.1, and no page or console errors occurred in part 4c visitors",
+      "pass": true
+    },
+    {
+      "n": 104,
+      "name": "Queued builds of bath-ground, laundry and pantry (median of three loads): each at most 30 ms, together at most 70 ms, all eight queued rooms under 180 ms; meshes within material limits",
+      "pass": true
+    },
+    {
+      "n": 105,
+      "name": "Speed at [14.6,5.5] (bathroom, facing gable), day and night (bathroom lamp lit): at most 1.1 times a yard frame and at most 0.05 above &furnish=4c",
+      "pass": true
+    },
+    {
+      "n": 106,
+      "name": "Draw calls at the bathroom pose [14.6,5.5] add at most 7 over &furnish=4c",
+      "pass": true
+    },
+    {
+      "n": 107,
+      "name": "The five existing speed poses, day and night (ABBA pairing vs &furnish=4c): at most +0.01 of a yard frame and no added draw calls (or at most +0.02 and the new room's meshes where new pieces are in view)",
+      "pass": true
+    },
+    {
+      "n": 108,
+      "name": "Hiding unseen rooms changes no pixel: at all six speed poses, the living and hall capture poses and the kitchen west-wall pose, default and &hide=0 draw identical frames",
+      "pass": true
+    },
+    {
+      "n": 109,
+      "name": "Full 360° turn every 15° (24 frames each) at spots.dresser and spots.wardrobes: hiding changes 0 pixels at every step",
+      "pass": true
+    },
+    {
+      "n": 110,
+      "name": "shownRooms hides bath-ground from [5.2, 7.9] facing the dining window, hides laundry and pantry from the living capture pose, shows bath-ground from the bathroom pose, and shows every built room in the yard",
+      "pass": true
+    },
+    {
+      "n": 111,
+      "name": "Entering through the door (normal motion): on the first indoor frame, floor-0 pending is [] and all ten ground-floor rooms are built",
+      "pass": true
+    },
+    {
+      "n": 112,
+      "name": "Entering through the door (reduced motion): on the first indoor frame, floor-0 pending is [] and all ten ground-floor rooms are built",
+      "pass": true
+    },
+    {
+      "n": 113,
+      "name": "A load starting indoors in the bathroom has floor-0 pending empty, furnished true, all ten ground-floor rooms built, and the bathroom's clause in the description",
+      "pass": true
+    },
+    {
+      "n": 114,
+      "name": "Two loads at the same world moment draw the same bathroom, laundry and pantry (0 pixel difference), and a &furnish=4c baseline load differs in each",
+      "pass": true
+    },
+    {
+      "n": 115,
+      "name": "After inside.fallBack() bath-ground, laundry and pantry keep every mesh with mean luminance above 0.1, and no page or console errors occurred in part 4d visitors",
+      "pass": true
+    },
+    {
+      "n": 116,
+      "name": "Queued builds of landing, nook, bedroom-2, bedroom-3 and sky-room (median of three loads): each at most 35 ms, together at most 120 ms, all eight floor-0 queued rooms under 180 ms; meshes within limits",
+      "pass": true
+    },
+    {
+      "n": 117,
+      "name": "Speed at upperSpots.speed[0] [8.4,5.8] (landing -> nook, &furnish=4e vs &furnish=4d), day and night: <= 1.1x yard, <= +0.05 over &furnish=4d, <= +16 draw calls",
+      "pass": true
+    },
+    {
+      "n": 118,
+      "name": "Speed at upperSpots.speed[1] [5.8,9.5] (sky-room -> daybed & roof window), day and night: <= 1.1x yard, <= +0.05 over &furnish=4d, <= +8 draw calls",
+      "pass": true
+    },
+    {
+      "n": 119,
+      "name": "All six ground-floor speed poses, day and night (ABBA pairing vs &furnish=4d): at most +0.01 of a yard frame and 0 added draw calls",
+      "pass": true
+    },
+    {
+      "n": 120,
+      "name": "Upstairs lamp shades (bedroom-2, bedroom-3, nook) follow their own room's lamp dial and ignore living room's lamp",
+      "pass": true
+    },
+    {
+      "n": 121,
+      "name": "Hiding changes 0 pixels vs &hide=0 at all six ground poses, both upstairs speed poses, and every 15° of 360° turns at nookChair and landingSeat",
+      "pass": true
+    },
+    {
+      "n": 122,
+      "name": "shownRooms hides all five upstairs rooms at all six ground-floor speed poses, shows landing when looking up the stairwell from hall, hides ground queued rooms in sky-room, and shows all built rooms in the yard",
+      "pass": true
+    },
+    {
+      "n": 123,
+      "name": "Two-stage build: reduced-motion entry flushes floor 0 (pending0 empty), climbing the stair finishes all five upstairs rooms before reaching landing, and starting indoors in sky-room builds floor 1 on frame 1 with its clause",
+      "pass": true
+    },
+    {
+      "n": 124,
+      "name": "Two loads at the same world moment draw identical landing, nook, bedroom-2, bedroom-3 and sky-room (0 pixel difference), and &furnish=4d differs in each",
+      "pass": true
+    },
+    {
+      "n": 125,
+      "name": "After inside.fallBack() landing, nook, bedroom-2, bedroom-3 and sky-room keep every mesh with mean luminance above 0.1, and no page or console errors occurred in part 4e visitors",
+      "pass": true
+    },
+    {
+      "n": 126,
+      "name": "Queued builds of bath-upper, box-room and linen (median of three loads): each within limit (25/15/25 ms, 4/3/3 meshes), three together <= 50 ms, all eight floor-1 rooms <= 120 ms, floor 0 < 180 ms",
+      "pass": true
+    },
+    {
+      "n": 127,
+      "name": "Speed at upperSpots.speed[2] [11.8,9.6] (bath-upper -> linen door), day and night: <= 1.1x yard, <= +0.05 over &furnish=4e, <= +11 draw calls",
+      "pass": true
+    },
+    {
+      "n": 128,
+      "name": "All six ground-floor poses and both 4e upstairs poses, day and night (ABBA pairing vs &furnish=4e): s0..s5 and u1 <= +0.01 with 0 added draw calls; u0 <= +0.02 with <= +7 draw calls",
+      "pass": true
+    },
+    {
+      "n": 129,
+      "name": "Hiding changes 0 pixels vs &hide=0 at upperSpots.speed[2] (bath-upper) and every 15° of 360° turns at bathTub and linenShelf",
+      "pass": true
+    },
+    {
+      "n": 130,
+      "name": "shownRooms hides all three 4f rooms at all six ground poses and in sky-room, shows linen from bath-upper, and shows box-room from bedroom-3 facing its door",
+      "pass": true
+    },
+    {
+      "n": 131,
+      "name": "Climbing the stair finishes all eight floor-1 rooms before reaching landing, and starting indoors in linen builds floor 1 on frame 1 with the linen cupboard clause",
+      "pass": true
+    },
+    {
+      "n": 132,
+      "name": "Two loads at the same world moment draw identical bath-upper, box-room and linen (0 pixel difference), and &furnish=4e differs in each",
+      "pass": true
+    },
+    {
+      "n": 133,
+      "name": "After inside.fallBack() bath-upper, box-room and linen keep every mesh with mean luminance above 0.1, and no page or console errors occurred in part 4f visitors",
+      "pass": true
+    },
+    {
+      "n": 134,
+      "name": "By default the interior stays lazy at arrival (inside null, interiorArt null, passage active, stencil on), and legacy ?interior=1 still opens the door and enters the entry hall with interiorArt loaded",
+      "pass": true
+    },
+    {
+      "n": 135,
+      "name": "A remembered indoor place falls back to the yard arrival pose with ?interior=0 (building no interior, no stencil) and restores the indoor room by default",
+      "pass": true
+    },
+    {
+      "n": 136,
+      "name": "Telescope loads on demand, aims and returns to the walking pose on full",
+      "pass": true
+    },
+    {
+      "n": 137,
+      "name": "Telescope pause, drag, reduced motion, repeat entry and Return to arrival",
+      "pass": true
+    },
+    {
+      "n": 138,
+      "name": "Telescope loads on demand, aims and returns to the walking pose on light",
+      "pass": true
+    },
+    {
+      "n": 139,
+      "name": "Touch landscape keeps the eyepiece circular and context loss restores the painting",
+      "pass": true
+    },
+    {
+      "n": 140,
+      "name": "Telescope loads on demand, aims and returns to the walking pose on plain",
+      "pass": true
+    },
+    {
+      "n": 141,
+      "name": "Venus clears the skylight and changes the rendered pixels on desktop, touch and procedural fallback",
+      "pass": true
+    },
+    {
+      "n": 142,
+      "name": "Mars clears the skylight and changes the rendered pixels on desktop, touch and procedural fallback",
+      "pass": true
+    },
+    {
+      "n": 143,
+      "name": "Jupiter clears the skylight and changes the rendered pixels on desktop, touch and procedural fallback",
+      "pass": true
+    },
+    {
+      "n": 144,
+      "name": "Saturn clears the skylight and changes the rendered pixels on desktop, touch and procedural fallback",
+      "pass": true
+    },
+    {
+      "n": 145,
+      "name": "Uranus clears the skylight and changes the rendered pixels on desktop, touch and procedural fallback",
+      "pass": true
+    },
+    {
+      "n": 146,
+      "name": "Neptune clears the skylight and changes the rendered pixels on desktop, touch and procedural fallback",
+      "pass": true
+    },
+    {
+      "n": 147,
+      "name": "Six distinct planets, no prompt in a bare room and no telescope errors",
+      "pass": true
+    },
+    {
+      "n": 148,
+      "name": "Wall pictures, loaded on full",
+      "pass": true
+    },
+    {
+      "n": 149,
+      "name": "Wall pictures, phone on light",
+      "pass": true
+    },
+    {
+      "n": 150,
+      "name": "Wall pictures, failed on plain",
+      "pass": true
+    },
+    {
+      "n": 151,
+      "name": "Wall pictures, bare on full",
+      "pass": true
+    },
+    {
+      "n": 152,
+      "name": "Wall pictures, yard on plain",
+      "pass": true
+    },
+    {
+      "n": 153,
+      "name": "Culled Old Oak adds no yard draw calls",
+      "pass": true,
+      "detail": {
+        "before": {
+          "ms": 0.14166666070620218,
+          "calls": 15
+        },
+        "after": {
+          "ms": 0.13333333532015482,
+          "calls": 15
+        },
+        "yardOff": {
+          "arrival": {
+            "ms": 0.2750000059604645,
+            "calls": 40
+          },
+          "garden": {
+            "ms": 0.125,
+            "calls": 36
+          }
+        },
+        "yardOn": {
+          "arrival": {
+            "ms": 0.24166666467984518,
+            "calls": 43
+          },
+          "garden": {
+            "ms": 0.125,
+            "calls": 40
+          }
+        }
+      }
+    },
+    {
+      "n": 154,
+      "name": "A lit Great Fork frames the live yard",
+      "pass": true,
+      "detail": {
+        "enabled": true,
+        "description": "Inside the Old Oak, in the Great Fork. Tall arches frame the lake beyond the table, beside the stair. ",
+        "meshes": 22,
+        "afterEntry": 68,
+        "firstUpdateMs": 63.299999952316284,
+        "bytes": 547532,
+        "buildMs": 53.200000047683716,
+        "live": [
+          "oak-canopy",
+          "oak-lake"
+        ],
+        "lit": true,
+        "kind": "treehouse"
+      }
+    },
+    {
+      "n": 155,
+      "name": "Opting out removes both oak geometry and movement",
+      "pass": true
+    },
+    {
+      "n": 156,
+      "name": "The painting loads without 3D or oak modules",
+      "pass": true
+    },
+    {
+      "n": 157,
+      "name": "lookout at 07",
+      "pass": true
+    },
+    {
+      "n": 158,
+      "name": "porch at 11",
+      "pass": true
+    },
+    {
+      "n": 159,
+      "name": "nest-empty at 08",
+      "pass": true
+    },
+    {
+      "n": 160,
+      "name": "Yard presenter at the nest, empty",
+      "pass": true
+    },
+    {
+      "n": 161,
+      "name": "nest-perched at 08",
+      "pass": true
+    },
+    {
+      "n": 162,
+      "name": "Yard presenter at the nest, perched",
+      "pass": true
+    },
+    {
+      "n": 163,
+      "name": "nest-delivery at 08",
+      "pass": true
+    },
+    {
+      "n": 164,
+      "name": "Yard presenter at the nest, delivery",
+      "pass": true
+    },
+    {
+      "n": 165,
+      "name": "nest-shift--0.9 at 08",
+      "pass": true
+    },
+    {
+      "n": 166,
+      "name": "nest-shift--0.5 at 08",
+      "pass": true
+    },
+    {
+      "n": 167,
+      "name": "nest-shift-0.5 at 08",
+      "pass": true
+    },
+    {
+      "n": 168,
+      "name": "nest-shift-0.9 at 08",
+      "pass": true
+    },
+    {
+      "n": 169,
+      "name": "High Bridge at walking height east",
+      "pass": true
+    },
+    {
+      "n": 170,
+      "name": "High Bridge at walking height west",
+      "pass": true
+    },
+    {
+      "n": 171,
+      "name": "lantern-walk sightline",
+      "pass": true
+    },
+    {
+      "n": 172,
+      "name": "hall-crossing sightline",
+      "pass": true
+    },
+    {
+      "n": 173,
+      "name": "crown-cottage sightline",
+      "pass": true
+    },
+    {
+      "n": 174,
+      "name": "crown-bench sightline",
+      "pass": true
+    },
+    {
+      "n": 175,
+      "name": "crown-lake sightline",
+      "pass": true
+    },
+    {
+      "n": 176,
+      "name": "Climb and back down A",
+      "pass": true
+    },
+    {
+      "n": 177,
+      "name": "Climb and back down B",
+      "pass": true
+    },
+    {
+      "n": 178,
+      "name": "Climb and back down C",
+      "pass": true
+    },
+    {
+      "n": 179,
+      "name": "Climb and back down D",
+      "pass": true
+    },
+    {
+      "n": 180,
+      "name": "Climb and back down E",
+      "pass": true
+    },
+    {
+      "n": 181,
+      "name": "Climb and back down F",
+      "pass": true
+    },
+    {
+      "n": 182,
+      "name": "Climb and back down G",
+      "pass": true
+    },
+    {
+      "n": 183,
+      "name": "Climb and back down H",
+      "pass": true
+    },
+    {
+      "n": 184,
+      "name": "The gallery sightline reaches the original table",
+      "pass": true
+    },
+    {
+      "n": 185,
+      "name": "Upper route at ancient-hollow",
+      "pass": true
+    },
+    {
+      "n": 186,
+      "name": "Upper route at overgrown",
+      "pass": true
+    },
+    {
+      "n": 187,
+      "name": "Upper route at high-shelves",
+      "pass": true
+    },
+    {
+      "n": 188,
+      "name": "Resume on A between floors",
+      "pass": true
+    },
+    {
+      "n": 189,
+      "name": "Heartwood view at heartwood",
+      "pass": true
+    },
+    {
+      "n": 190,
+      "name": "Heartwood view at green",
+      "pass": true
+    },
+    {
+      "n": 191,
+      "name": "Heartwood view at listening",
+      "pass": true
+    },
+    {
+      "n": 192,
+      "name": "Heartwood view at knothole",
+      "pass": true
+    },
+    {
+      "n": 193,
+      "name": "Heartwood view at keeper",
+      "pass": true
+    },
+    {
+      "n": 194,
+      "name": "Heartwood view at last-turn",
+      "pass": true
+    },
+    {
+      "n": 195,
+      "name": "Heartwood view at root-door",
+      "pass": true
+    },
+    {
+      "n": 196,
+      "name": "Heartwood view at root-carving",
+      "pass": true
+    },
+    {
+      "n": 197,
+      "name": "Keep a paused Old Oak view",
+      "pass": true
+    },
+    {
+      "n": 198,
+      "name": "Resume at step 5",
+      "pass": true
+    },
+    {
+      "n": 199,
+      "name": "Resume at step 29",
+      "pass": true
+    },
+    {
+      "n": 200,
+      "name": "Resume at step 53",
+      "pass": true
+    },
+    {
+      "n": 201,
+      "name": "Nest loop, every niche, root door and back to the garden",
+      "pass": true
+    },
+    {
+      "n": 202,
+      "name": "Cabin door and live window after the Old Oak",
+      "pass": true
+    },
+    {
+      "n": 203,
+      "name": "Forward key from garden to table and back",
+      "pass": true
+    },
+    {
+      "n": 204,
+      "name": "Restore the Entrance Hall on desktop",
+      "pass": true
+    },
+    {
+      "n": 205,
+      "name": "Phone taps from garden to table and back",
+      "pass": true
+    },
+    {
+      "n": 206,
+      "name": "Phone tap across the turn to step 26.5",
+      "pass": true
+    },
+    {
+      "n": 207,
+      "name": "Phone tap across the turn to step 22.5",
+      "pass": true
+    },
+    {
+      "n": 208,
+      "name": "Restore the Entrance Hall on phone",
+      "pass": true
+    },
+    {
+      "n": 209,
+      "name": "A failed deferred build returns to the landing",
+      "pass": true
+    },
+    {
+      "n": 210,
+      "name": "Old Oak fallback interior=0",
+      "pass": true
+    },
+    {
+      "n": 211,
+      "name": "Old Oak fallback oakFail=exterior",
+      "pass": true
+    },
+    {
+      "n": 212,
+      "name": "Old Oak fallback oakFail=rooms",
+      "pass": true
+    },
+    {
+      "n": 213,
+      "name": "Old Oak fallback oakFail=windows",
+      "pass": true
+    },
+    {
+      "n": 214,
+      "name": "Corrupt wood, missing furnishings and failed light program",
+      "pass": true
+    },
+    {
+      "n": 215,
+      "name": "No Old Oak page errors",
+      "pass": true
+    },
+    {
+      "n": 216,
+      "name": "Great Fork review at walking height, full",
+      "pass": true
+    },
+    {
+      "n": 217,
+      "name": "Wind moves leaves and daylight together at the Great Fork",
+      "pass": true
+    },
+    {
+      "n": 218,
+      "name": "Great Fork review at walking height, light",
+      "pass": true
+    },
+    {
+      "n": 219,
+      "name": "Great Fork review at walking height, plain",
+      "pass": true
+    },
+    {
+      "n": 220,
+      "name": "Keep a paused Old Oak view",
+      "pass": true
+    },
+    {
+      "n": 221,
+      "name": "No Great Fork page errors",
+      "pass": true
+    },
+    {
+      "n": 222,
+      "name": "Phone taps follow the Great Fork curve up and down",
+      "pass": true
+    },
+    {
+      "n": 223,
+      "name": "No curved stair page errors",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "retainedDetails": [
+    5,
+    26,
+    27,
+    31,
+    50,
+    153,
+    154
+  ]
+}

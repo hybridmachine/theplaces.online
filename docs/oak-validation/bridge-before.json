@@ -1,0 +1,2331 @@
+{
+  "results": [
+    {
+      "name": "bridge-west",
+      "pass": true,
+      "detail": {
+        "file": "bridge-west",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            5.8,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.12,
+          "surface": "24"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 50,
+        "triangles": 219278
+      }
+    },
+    {
+      "name": "bridge-start",
+      "pass": true,
+      "detail": {
+        "file": "bridge-start",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            7.75,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.12,
+          "surface": "25"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "19",
+          "15"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 55,
+        "triangles": 235822
+      }
+    },
+    {
+      "name": "bridge-middle",
+      "pass": true,
+      "detail": {
+        "file": "bridge-middle",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -1,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": 0.04,
+          "surface": "24"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "07",
+          "08",
+          "11"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 34,
+        "triangles": 177508
+      }
+    },
+    {
+      "name": "bridge-rope",
+      "pass": true,
+      "detail": {
+        "file": "bridge-rope",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -5,
+            8.65
+          ],
+          "yaw": 4.323185307179586,
+          "pitch": -0.66,
+          "surface": "24"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "19",
+          "07"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 40,
+        "triangles": 218908
+      }
+    },
+    {
+      "name": "bridge-gate",
+      "pass": true,
+      "detail": {
+        "file": "bridge-gate",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -7.25,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": 0.07,
+          "surface": "24"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "19",
+          "07"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 19,
+        "triangles": 39524
+      }
+    },
+    {
+      "name": "bridge-orchard",
+      "pass": true,
+      "detail": {
+        "file": "bridge-orchard",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -13.43,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": 0.02,
+          "surface": "23"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "19"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 3,
+        "triangles": 8244
+      }
+    },
+    {
+      "name": "bridge-sky",
+      "pass": true,
+      "detail": {
+        "file": "bridge-sky",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.53,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": 1.05,
+          "surface": "23"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "19",
+          "07"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 3,
+        "triangles": 11936
+      }
+    },
+    {
+      "name": "bridge-east",
+      "pass": true,
+      "detail": {
+        "file": "bridge-east",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -10.36,
+            9
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.09,
+          "surface": "23"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "07"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 57,
+        "triangles": 239422
+      }
+    },
+    {
+      "name": "bridge-lantern",
+      "pass": true,
+      "detail": {
+        "file": "bridge-lantern",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -1,
+            9
+          ],
+          "yaw": 3.9761315514032614,
+          "pitch": -0.2332545255956984,
+          "surface": "24"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "07",
+          "08",
+          "11"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 51,
+        "triangles": 234176
+      }
+    },
+    {
+      "name": "bridge-below",
+      "pass": true,
+      "detail": {
+        "file": "bridge-below",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -17,
+            -5.5
+          ],
+          "yaw": 0.8345388978134685,
+          "pitch": 0.205,
+          "surface": "16"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "16"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 2,
+        "triangles": 2572
+      }
+    },
+    {
+      "name": "bridge-hall",
+      "pass": true,
+      "detail": {
+        "file": "bridge-hall",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0.6,
+            -1.79
+          ],
+          "yaw": 0.45,
+          "pitch": -0.89,
+          "surface": "crossing"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 51,
+        "triangles": 238990
+      }
+    },
+    {
+      "name": "bridge-crown",
+      "pass": true,
+      "detail": {
+        "file": "bridge-crown",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.6,
+            -5.5
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.36,
+          "surface": "28"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "27",
+          "26",
+          "28"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 4,
+        "triangles": 7312
+      }
+    },
+    {
+      "name": "bridge-rain",
+      "pass": true,
+      "detail": {
+        "file": "bridge-rain",
+        "study": "rain",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            5.8,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.12,
+          "surface": "24"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 50,
+        "triangles": 219278
+      }
+    },
+    {
+      "name": "bridge-dusk",
+      "pass": true,
+      "detail": {
+        "file": "bridge-dusk",
+        "study": "dusk",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            5.8,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.12,
+          "surface": "24"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 50,
+        "triangles": 219278
+      }
+    },
+    {
+      "name": "bridge-west-phone",
+      "pass": true,
+      "detail": {
+        "file": "bridge-west-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            5.8,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.12,
+          "surface": "24"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 35,
+        "triangles": 201034
+      }
+    },
+    {
+      "name": "bridge-start-phone",
+      "pass": true,
+      "detail": {
+        "file": "bridge-start-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            7.75,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.12,
+          "surface": "25"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "19",
+          "15"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 42,
+        "triangles": 210130
+      }
+    },
+    {
+      "name": "bridge-middle-phone",
+      "pass": true,
+      "detail": {
+        "file": "bridge-middle-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -1,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": 0.04,
+          "surface": "24"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "07",
+          "08",
+          "11"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 18,
+        "triangles": 139728
+      }
+    },
+    {
+      "name": "bridge-rope-phone",
+      "pass": true,
+      "detail": {
+        "file": "bridge-rope-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -5,
+            8.65
+          ],
+          "yaw": 4.323185307179586,
+          "pitch": -0.66,
+          "surface": "24"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "19",
+          "07"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 26,
+        "triangles": 124654
+      }
+    },
+    {
+      "name": "bridge-gate-phone",
+      "pass": true,
+      "detail": {
+        "file": "bridge-gate-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -7.25,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": 0.07,
+          "surface": "24"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "19",
+          "07"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 6,
+        "triangles": 18556
+      }
+    },
+    {
+      "name": "bridge-orchard-phone",
+      "pass": true,
+      "detail": {
+        "file": "bridge-orchard-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -13.43,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": 0.02,
+          "surface": "23"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "19"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 2,
+        "triangles": 6220
+      }
+    },
+    {
+      "name": "bridge-sky-phone",
+      "pass": true,
+      "detail": {
+        "file": "bridge-sky-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.53,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": 1.05,
+          "surface": "23"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "19",
+          "07"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 4,
+        "triangles": 13236
+      }
+    },
+    {
+      "name": "bridge-east-phone",
+      "pass": true,
+      "detail": {
+        "file": "bridge-east-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -10.36,
+            9
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.09,
+          "surface": "23"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "07"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 41,
+        "triangles": 207030
+      }
+    },
+    {
+      "name": "bridge-lantern-phone",
+      "pass": true,
+      "detail": {
+        "file": "bridge-lantern-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -1,
+            9
+          ],
+          "yaw": 3.9761315514032614,
+          "pitch": -0.2332545255956984,
+          "surface": "24"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "07",
+          "08",
+          "11"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 42,
+        "triangles": 214258
+      }
+    },
+    {
+      "name": "bridge-below-phone",
+      "pass": true,
+      "detail": {
+        "file": "bridge-below-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -17,
+            -5.5
+          ],
+          "yaw": 0.8345388978134685,
+          "pitch": 0.205,
+          "surface": "16"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "16"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 2,
+        "triangles": 2572
+      }
+    },
+    {
+      "name": "bridge-hall-phone",
+      "pass": true,
+      "detail": {
+        "file": "bridge-hall-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0.6,
+            -1.79
+          ],
+          "yaw": 0.45,
+          "pitch": -0.89,
+          "surface": "crossing"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 40,
+        "triangles": 223998
+      }
+    },
+    {
+      "name": "bridge-crown-phone",
+      "pass": true,
+      "detail": {
+        "file": "bridge-crown-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.6,
+            -5.5
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.36,
+          "surface": "28"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "27",
+          "26",
+          "28"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 4,
+        "triangles": 7312
+      }
+    },
+    {
+      "name": "bridge-rain-phone",
+      "pass": true,
+      "detail": {
+        "file": "bridge-rain-phone",
+        "study": "rain",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            5.8,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.12,
+          "surface": "24"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 35,
+        "triangles": 201034
+      }
+    },
+    {
+      "name": "bridge-dusk-phone",
+      "pass": true,
+      "detail": {
+        "file": "bridge-dusk-phone",
+        "study": "dusk",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            5.8,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.12,
+          "surface": "24"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 35,
+        "triangles": 201034
+      }
+    },
+    {
+      "name": "bridge-west-plain",
+      "pass": true,
+      "detail": {
+        "file": "bridge-west-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            5.8,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.12,
+          "surface": "24"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 49,
+        "triangles": 208902
+      }
+    },
+    {
+      "name": "bridge-start-plain",
+      "pass": true,
+      "detail": {
+        "file": "bridge-start-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            7.75,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.12,
+          "surface": "25"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "19",
+          "15"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 54,
+        "triangles": 224590
+      }
+    },
+    {
+      "name": "bridge-middle-plain",
+      "pass": true,
+      "detail": {
+        "file": "bridge-middle-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -1,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": 0.04,
+          "surface": "24"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "07",
+          "08",
+          "11"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 33,
+        "triangles": 167920
+      }
+    },
+    {
+      "name": "bridge-rope-plain",
+      "pass": true,
+      "detail": {
+        "file": "bridge-rope-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -5,
+            8.65
+          ],
+          "yaw": 4.323185307179586,
+          "pitch": -0.66,
+          "surface": "24"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "19",
+          "07"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 40,
+        "triangles": 208628
+      }
+    },
+    {
+      "name": "bridge-gate-plain",
+      "pass": true,
+      "detail": {
+        "file": "bridge-gate-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -7.25,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": 0.07,
+          "surface": "24"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "19",
+          "07"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 18,
+        "triangles": 33508
+      }
+    },
+    {
+      "name": "bridge-orchard-plain",
+      "pass": true,
+      "detail": {
+        "file": "bridge-orchard-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -13.43,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": 0.02,
+          "surface": "23"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "19"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 3,
+        "triangles": 5744
+      }
+    },
+    {
+      "name": "bridge-sky-plain",
+      "pass": true,
+      "detail": {
+        "file": "bridge-sky-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.53,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": 1.05,
+          "surface": "23"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "19",
+          "07"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 3,
+        "triangles": 9544
+      }
+    },
+    {
+      "name": "bridge-east-plain",
+      "pass": true,
+      "detail": {
+        "file": "bridge-east-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -10.36,
+            9
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.09,
+          "surface": "23"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "07"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 55,
+        "triangles": 224204
+      }
+    },
+    {
+      "name": "bridge-lantern-plain",
+      "pass": true,
+      "detail": {
+        "file": "bridge-lantern-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -1,
+            9
+          ],
+          "yaw": 3.9761315514032614,
+          "pitch": -0.2332545255956984,
+          "surface": "24"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30",
+          "07",
+          "08",
+          "11"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 50,
+        "triangles": 223498
+      }
+    },
+    {
+      "name": "bridge-below-plain",
+      "pass": true,
+      "detail": {
+        "file": "bridge-below-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -17,
+            -5.5
+          ],
+          "yaw": 0.8345388978134685,
+          "pitch": 0.205,
+          "surface": "16"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "16"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 2,
+        "triangles": 2504
+      }
+    },
+    {
+      "name": "bridge-hall-plain",
+      "pass": true,
+      "detail": {
+        "file": "bridge-hall-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            0.6,
+            -1.79
+          ],
+          "yaw": 0.45,
+          "pitch": -0.89,
+          "surface": "crossing"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 49,
+        "triangles": 227984
+      }
+    },
+    {
+      "name": "bridge-crown-plain",
+      "pass": true,
+      "detail": {
+        "file": "bridge-crown-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.6,
+            -5.5
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.36,
+          "surface": "28"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "27",
+          "26",
+          "28"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 4,
+        "triangles": 6936
+      }
+    },
+    {
+      "name": "bridge-rain-plain",
+      "pass": true,
+      "detail": {
+        "file": "bridge-rain-plain",
+        "study": "rain",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            5.8,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.12,
+          "surface": "24"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 49,
+        "triangles": 208902
+      }
+    },
+    {
+      "name": "bridge-dusk-plain",
+      "pass": true,
+      "detail": {
+        "file": "bridge-dusk-plain",
+        "study": "dusk",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            5.8,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.12,
+          "surface": "24"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "27",
+          "26",
+          "28",
+          "16",
+          "29",
+          "30"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 49,
+        "triangles": 208902
+      }
+    },
+    {
+      "name": "No bridge page errors",
+      "pass": true,
+      "detail": []
+    }
+  ]
+}

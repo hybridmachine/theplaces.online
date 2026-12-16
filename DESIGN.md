@@ -192,6 +192,8 @@ A small shell in the existing oak conceals a second local coordinate frame. The 
 
 The lower circuits meet at the Entrance Hall and Great Fork. The Workshop approach runs south of stair A. A visitor can follow a loop in either direction or step into the Water Porch, Reading Nook or Old Gallery. The Nest Hide window maps local steps to the actual south branch.
 
+The [garden stair](docs/superpowers/specs/2026-12-15-garden-stair-design.md) rests on forked supports beneath the landing. The light above the door and a lantern on the right illuminate the wood along the last few steps. The original twenty tread sectors still determine the walk and tap targets.
+
 The [Great Fork visual pass](docs/superpowers/specs/2026-12-14-storyboard-richness-design.md) adds a shaped outer trunk, gallery braces and a furnished table within the existing walking plan. Local daylight and lantern weights share the cabin lighting shader. Clouds reduce the mottled light under the boughs. A flat fallback preserves the geometry and drops shader-only patterns.
 
 The [leaf canopy](docs/superpowers/specs/2026-12-14-great-fork-foliage-design.md) follows the high branches and spills over the edges of the gallery and arched windows. The open centre of the lake bay keeps the water visible from the entrance.
@@ -202,6 +204,16 @@ The [entrance](docs/superpowers/specs/2026-12-14-great-fork-arrival-design.md) r
 
 Clear panels on joists surround the opening beside stair A. The [east window pair](docs/superpowers/specs/2026-12-14-great-fork-canopy-design.md) spans both storeys. Three arches in a 7.2 m bay share one lake stencil. A half turn carries the local north window, the visitor’s eye and the clipping plane to the southward view over the real lake. The other arched lights reveal the live canopy behind the rooms.
 
-Two routes cross the canopy. The straight crossing looks down into the Great Fork. The High Bridge sags 40 cm, with a view back to the lower Lantern Walk. The Crown sits above the Weather Loft. The expanded tree has its own plan, while the surrounding yard retains the original oak.
+In the [Nest Hide](docs/superpowers/specs/2026-12-14-nest-hide-design.md), a rolled frame and bowed sill surround the live opening. The Great Fork’s moving leaf pattern reaches the open sketchbook. From the centre and four side stops the view uses the same branch, woven twigs and visiting bird as the yard.
+
+Two routes cross the canopy. The straight crossing looks down into the Great Fork. The High Bridge sags 40 cm, with a view back to the lower Lantern Walk. Its rope handrails lead the eye towards the open ribs of the Canopy Garden. Oak branches above the crossing leave room to see the dome and the distant hills. The Crown sits above the Weather Loft. A fan-backed seat leans against the west fork. The open side of the deck looks over the cottage and lake. The expanded tree has its own plan, while the surrounding yard retains the original oak.
 
 The Heartwood stair winds clockwise around a two-metre well. Its four pauses sit outside the shaft. Green Landing returns a little daylight to the first turn, the Knothole meets the grass, and the last turn passes the Keeper’s desk. The Ancient Hollow carving appears again on the shut door, 21.96 m below the Crown. The visitor controls pitch throughout.
+
+The [Heartwood visual pass](docs/superpowers/specs/2026-12-15-heartwood-design.md) follows the spiral with a continuous polished rail and turned posts. From the entrance the small arch masks the lower two flights. Their geometry loads on leaving the entrance. The door sits beneath a ring of dressed stones and shallow root relief, with the main lantern on the left and a smaller one on the way back.
+
+### Water seen from above and below
+
+The [lake](docs/superpowers/specs/2026-12-15-lake-design.md) ties the Great Fork, Crown and shore to the same sky. A visitor on the bank sees the dark bases of the reeds and a far shore broken by bright strokes. On the deck those strokes spread into broad patches of blue. The reflected ridges follow the geometry of the four hills. Cloud shapes follow the sky clock, with the same stillness under reduced motion. The fish can still break the water in all three places.
+
+The cottage entrance in the [approach study](docs/superpowers/specs/2026-12-15-cottage-door-design.md) has a worn lintel and two climbing vines. The cool shade follows the roofline. From the lake the stone sills pick out the windows, which retain the cottage’s changing light and moving casement.

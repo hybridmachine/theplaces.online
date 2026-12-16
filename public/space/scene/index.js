@@ -10,12 +10,14 @@ import {buildWheelbarrow} from './wheelbarrow.js';
 
 // The painted yard as named parts: terrain, lake, wall, cabin, oak, woods, cover, garden, wheelbarrow, lights, hills. `art` is the loaded bundle
 // (art-loader.js); the scene uses its textures but leaves them to the bundle's own dispose.
-export function buildScene(THREE, {space, dressing, art, treehouse = false}) {
-  const ground = buildGround(THREE, {space, dressing, art}), cover = buildCover(THREE, {space, dressing, art}).object, cabin = buildCabin(THREE, {space, dressing, art});
+export function buildScene(THREE, {space, dressing, art, treehouse = false, cloudUniforms}) {
+  const hills = buildHills(THREE, {space, art}), cover = buildCover(THREE, {space, dressing, art});
+  const ground = buildGround(THREE, {space, dressing, art, profile: hills.profile, cloudUniforms, reeds: cover.reeds});
+  const cabin = buildCabin(THREE, {space, dressing, art});
   const lights = buildPathLights(THREE, {space, dressing, art}), garden = buildGarden(THREE, {space, dressing, art});
   const parts = {terrain: ground.terrain, lake: ground.lake, wall: ground.wall, cabin: cabin.object, oak: buildOak(THREE, {space, dressing, art}).object,
-    woods: buildWoods(THREE, {space, dressing, art}).object, cover, garden: garden.object, wheelbarrow: buildWheelbarrow(THREE, {space, art, terrain: ground.terrain}),
-    lights: lights.object, hills: buildHills(THREE, {space, dressing, art}).object};
+    woods: buildWoods(THREE, {space, dressing, art}).object, cover: cover.object, garden: garden.object, wheelbarrow: buildWheelbarrow(THREE, {space, art, terrain: ground.terrain}),
+    lights: lights.object, hills: hills.object};
   const group = new THREE.Group(); group.name = 'yard';
   let exterior, restore, restoreCanopy;
   if (treehouse) {

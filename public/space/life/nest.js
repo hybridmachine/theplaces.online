@@ -3,23 +3,24 @@ import {mergeGeometries, tube} from '../geometry.js';
 import {DRAWN} from './bird.js';
 
 // The nest in the oak's fork: as in the 2D painting (Painting.drawNest), three twig strokes for each material the bird has
-// brought, every third one pale, each placed by hashes of its index. Here a stroke is a thin rod that sags across a small
-// bowl around the nest's point, so the bowl fills in as materials arrive. Rebuilt only when the count changes; nothing when
+// brought, every third one pale, each placed by hashes of its index. A cradle and two strands woven around it
+// fill out the bowl as materials arrive. Rebuilt only when the count changes; nothing when
 // the world has no nest. three.js is handed in, so this runs in Node.
 
-const COLOURS = ['#b2a079', '#5f5940'], SIDES = 3, SAMPLES = 5;
+const COLOURS = ['#b2a079', '#775334', '#ac804b'], SIDES = 4, SAMPLES = 13;
 
-// The yard points of stroke i in a bowl of rim radius r resting on `at` (a point on top of the wood): from one side of the rim,
-// down through the bowl to just above the bark, up to the rim further round, like the 2D quadratic that dips between its ends.
+// Stagger the strands around the branch so even the first deliveries are
+// supported. The slope and the small over-under bends vary with each twig.
 function stroke(i, [x, y, z], r) {
-  const a = hash(i + 1), b = hash(i + 99), c = hash(i), from = a * Math.PI * 2, to = from + 1.4 + b * 1.3, mid = (from + to) / 2;
-  const rim = z + r * .75, ends = [[from, r * (.85 + .25 * b), rim + r * (b - .5) * .25], [to, r * (.9 + .2 * a), rim + r * (a - .5) * .2]];
-  const [p0, p2] = ends.map(([t, k, h]) => [x + Math.sin(t) * k, y + Math.cos(t) * k, h]);
-  // the quadratic's middle control sits below the stroke's lowest point, so that point lands a little above the bark
-  const low = z + r * (.05 + .1 * c), p1 = [x + Math.sin(mid) * r * (.35 + .25 * c), y + Math.cos(mid) * r * (.35 + .25 * c), 2 * low - (ends[0][2] + ends[1][2]) / 2];
+  const a=hash(i+1), b=hash(i+99), c=hash(i), layer=i%3;
+  const from=Math.floor(i/3)*2.4+layer*1.46+.42*a;
   return Array.from({length: SAMPLES}, (_, k) => {
-    const u = k / (SAMPLES - 1), v = 1 - u;
-    return [0, 1, 2].map(d => v * v * p0[d] + 2 * v * u * p1[d] + u * u * p2[d]);
+    const t=k/(SAMPLES-1), bend=Math.sin(Math.PI*t);
+    const angle=from+t*(layer ? 3.6+1.1*b : 2.5+.4*b);
+    const drift=.044*Math.sin(5*angle+6*c);
+    const h=layer ? .22*layer+.11+.13*a+.17*(t-.5)+drift : .69-.61*bend;
+    const radius=r*(layer ? .52+.7*h+drift : .98-(.62+.23*c)*bend);
+    return [x+Math.sin(angle)*radius,y+Math.cos(angle)*radius,z+h*r];
   });
 }
 
@@ -32,7 +33,8 @@ export function createNest(THREE, ctx) {
   let built = null;
   const build = count => {
     const parts = Array.from({length: count}, (_, i) => {
-      const g = tube(THREE, stroke(i, at, r).map(p => [...p, thick]), {sides: SIDES}), c = colours[i % 3 === 0 ? 0 : 1], colour = g.attributes.color;
+      const points=stroke(i,at,r).map((p,k)=>[...p,thick*(.64+.64*Math.sin(Math.PI*k/(SAMPLES-1)))]);
+      const g = tube(THREE, points, {sides: SIDES}), c = colours[i%3], colour = g.attributes.color;
       for (let k = 0; k < colour.count; k++) colour.setXYZ(k, c.r, c.g, c.b);
       return g;
     });

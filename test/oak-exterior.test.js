@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {LAKESIDE_SPACE as S} from '../shared/lakeside-space.js';
 import {LAKESIDE_DRESSING as D, oakPlan} from '../shared/lakeside-dressing.js';
-import {woodClearance, woodDistance, lifeLayout} from '../shared/lakeside-life.js';
+import {woodClearance, woodDistance, lifeLayout, birdPlace} from '../shared/lakeside-life.js';
 import {OAK_DOOR, OAK_OUT, OAK_BASE, oakPoint, oakLanding, oakValid, oakGlideClear, oakStep} from '../shared/treehouse.js';
 import {stepOak, oakEye} from '../shared/walker.js';
 import {oakPick, oakRoute} from '../public/space/oak-tap.js';
@@ -56,6 +56,22 @@ test('grass stays usable beneath high treads but cannot connect directly to them
     assert.ok(oakValid(S, state));
     assert.equal(state.surface, 'stair');
   }
+});
+
+test('the rails and nosings leave all twenty treads pickable from both edges and the centre', () => {
+  const art=stubArt(), house=buildTreehouse(THREE,{art});
+  const {object}=house, treads=object.getObjectByName('oak-stair');
+  assert.equal(treads.geometry.index.count,20*4*3);
+  assert.notEqual(treads.material.map,object.getObjectByName('oak-rails').material.map);
+  for(let i=0;i<20;i++) for(const offset of [-.44,0,.44]) {
+    const [x,y]=oakPoint(i+.5,offset);
+    const ray=new THREE.Raycaster(new THREE.Vector3(x,OAK_BASE+(i+1)*.18+1.6,-y),new THREE.Vector3(0,-1,0));
+    const hit=ray.intersectObject(object)[0];
+    assert.equal(hit.object,treads,'step '+i);
+    assert.deepEqual(oakPick(hit),{point:oakPoint(i+.5),surface:'stair'});
+  }
+  house.dispose();
+  art.dispose();
 });
 test('a tap follows every tread in either direction, including reversal and a fast, backwards descent', () => {
   const door = {point: oakLanding(.34), surface: 'landing'};
@@ -126,9 +142,49 @@ test('A01 joinery clears living wood and the oak flights, with the folding door 
   house.dispose();
 });
 
+test('the built shoots clear all five Nest Hide views and both flight approaches', () => {
+  const scene = buildScene(THREE, {space: S, dressing: D, art: stubArt(), treehouse: true});
+  const wood=scene.parts.oak.getObjectByName('limbs'), g=wood.geometry;
+  const layout=lifeLayout(), [nx,ny,nz]=layout.bird.locations.nest.point;
+  const rim=new THREE.Vector3(nx,nz+.1,-ny);
+  for(const dx of [-.9,-.5,0,.5,.9]) {
+    const from=new THREE.Vector3(nx+dx,nz+.55,-ny-1.5);
+    const ray=new THREE.Raycaster(from,rim.clone().sub(from).normalize(),0,from.distanceTo(rim));
+    assert.equal(ray.intersectObject(wood).length,0,'Nest Hide offset '+dx);
+  }
+  // The layout checks the authored limbs. Sample the decorative twigs
+  // against the same 7 cm body height and 45 mm clearance as life-layout.
+  const vertex=i=>new THREE.Vector3().fromBufferAttribute(g.attributes.position,g.index.getX(i));
+  const triangles=[], closest=new THREE.Vector3();
+  for (const {first,count} of g.userData.twigs) {
+    for (let i=first;i<first+count;i+=3) triangles.push(new THREE.Triangle(vertex(i),vertex(i+1),vertex(i+2)));
+  }
+  for(let i=0;i<=600;i++) {
+    const u=i/600;
+    for(const progress of [{kind:'forage',pick:3*u},{kind:'forage',pick:4+3*u},
+      {kind:'route',routeId:'nest:oak-perch',from:'nest',u,t:u}]) {
+      const {position:[x,y,z]}=birdPlace(progress,layout);
+      const body=new THREE.Vector3(x,z+.07,-y);
+      for(const tri of triangles) {
+        assert.ok(tri.closestPointToPoint(body,closest).distanceToSquared(body)>=.045**2);
+      }
+    }
+  }
+  scene.dispose();
+});
+
 test('the optional exterior restores the original ground, removes taps and disposes its own resources once', () => {
   const scene = buildScene(THREE, {space: S, dressing: D, art: stubArt(), treehouse: true});
   const {treehouse, terrain, oak} = scene.parts;
+  // Walk the grass from below the landing towards the short limb which
+  // supports the saddle. The stair and tree are separate render batches.
+  for(let i=-11;i<=12;i++) for(const offset of [-.45,0,.45]) {
+    const p=oakLanding(i/10,offset);
+    if(!oakValid(S,yard(p))) continue;
+    const from=new THREE.Vector3(p[0],terrainHeight(S,...p)+.02,-p[1]);
+    const ray=new THREE.Raycaster(from,new THREE.Vector3(0,1,0),0,2.18);
+    assert.equal(ray.intersectObjects([oak.getObjectByName('limbs'),treehouse]).length,0,p.join(','));
+  }
   const eye = ([x, y], h) => new THREE.Vector3(x, OAK_BASE + h, -y);
   const first = (from, to) => new THREE.Raycaster(from, to.sub(from).normalize()).intersectObjects([oak, treehouse])[0].object.name;
   const leaves = oak.getObjectByName('leaves').geometry.index.array;

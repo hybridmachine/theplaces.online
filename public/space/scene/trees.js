@@ -1,6 +1,6 @@
 import {shoreDistance, terrainHeight} from '../../../shared/space.js';
-import {alongLine as along, oakPlan, oakWood, smoothLine, woodsPlan} from '../../../shared/lakeside-dressing.js';
-import {SWAY} from '../../../shared/lakeside-life.js';
+import {alongLine as along, oakPlan, oakWood, smoothLine, TRUNK_FLUTE, woodsPlan} from '../../../shared/lakeside-dressing.js';
+import {lifeLayout, SWAY} from '../../../shared/lakeside-life.js';
 import {cellRect, SPACE_ART} from '../../../shared/lakeside-space-art.js';
 import {basis, cardBatch, cardMaterial, mergeGeometries, sheet, toThree, tube, V} from '../geometry.js';
 import {clamp01, hash, mix, noise, smoothstep, stream} from './noise.js';
@@ -28,22 +28,58 @@ export function buildOak(THREE, {space, dressing, art}) {
     const n = .82 + .3 * noise(p[2] * 1.3, Math.atan2(p[0] - ox, p[1] - oy) * 2, 51);
     return mix([1.25, 1.18, 1.0].map(c => c * n * (.78 + .32 * h)), [1.0, 1.12, .6], .45 * north * noise(p[0] * 3, p[2] * 2, 52));
   };
+  // Draw the flares in the trunk itself. Pull the hollows in between
+  // shoulders, staying within both the walker and bird clearance models.
+  const root = (a,h) => {
+    const turn=a+.15*h+.048*Math.sin(4*a+2*h);
+    return (.5+.5*Math.cos(9*turn+1.1*Math.sin(3*turn)))**1.6;
+  };
   const lobed = (points, seed, clear) => {
-    const ns = 22, nt = Math.max(8, Math.round(V.len(V.sub(points.at(-1), points[0])) * 3));
-    return sheet(THREE, (s, t) => {
-      const c = along(points, t), a = s * TAU, dir = [Math.sin(a), Math.cos(a), 0];
+    const ns = clear ? 72 : 22, nt = clear ? 48 : Math.max(8, Math.round(V.len(V.sub(points.at(-1), points[0])) * 3));
+    const tint = p => {
+      const colour=barkTint(p), h=p[2]-g;
+      if(!clear || h>2.6) return colour;
+      const a=Math.atan2(p[0]-ox,p[1]-oy), shoulder=root(a,h);
+      const relief=1-smoothstep(.23,2.6,h);
+      const moss=clamp01(.77-.85*h+noise(p[0]*5,p[1]*5,31)*.64-.3*shoulder);
+      const shade=1+relief*(.88*shoulder-.36);
+      return mix(colour,[1.05,1.58,.54],moss).map(v=>v*shade);
+    };
+    const surface=sheet(THREE, (s, t) => {
+      const c = along(points, clear ? t*(.43+.57*t) : t), a = s * TAU, dir = [Math.sin(a), Math.cos(a), 0];
       // flutes that wander as they climb, swelling toward the root
       const flute = .07 * Math.sin(5 * a + c[2] * .35 + seed) + .05 * (noise(a * 1.6 + seed, c[2] * .8, 53) - .5) + .1 * clamp01(1 - (c[2] - g) / 1.2);
       let rad = c[3] * (1 + flute);
-      if (clear && c[2] < low) rad = Math.min(rad, collider - TRUNK_CLEAR - Math.hypot(c[0] - ox, c[1] - oy));
+      if (clear && c[2] < low) {
+        const h=c[2]-g, relief=1-smoothstep(.22,low-g,h);
+        rad+=c[3]*relief*(.39*root(a,h)-.24);
+        rad=Math.min(rad,c[3]*(1+TRUNK_FLUTE),collider-TRUNK_CLEAR-Math.hypot(c[0]-ox,c[1]-oy));
+      }
       return V.add(c.slice(0, 3), dir, rad);
-    }, {ns, nt, tile: SPACE_ART.surfaces.bark.metres, outward: p => { const c = along(points, clamp01((p[2] - points[0][2]) / (points.at(-1)[2] - points[0][2]))); return V.norm([p[0] - c[0], p[1] - c[1], 0]); }, colour: barkTint});
+    }, {ns, nt, tile: SPACE_ART.surfaces.bark.metres, outward: p => { const c = along(points, clamp01((p[2] - points[0][2]) / (points.at(-1)[2] - points[0][2]))); return V.norm([p[0] - c[0], p[1] - c[1], 0]); }, colour: tint});
+    // Around the flared base arc length varies sharply between rings.
+    // Keep the grain with each ridge and meet at the same wrap on the seam.
+    if(clear) {
+      const {uv,position}=surface.attributes;
+      for(let i=0;i<uv.count;i++) {
+        const s=i%(ns+1)/ns, h=position.getY(i)-g;
+        const twist=.082*h+.024*Math.sin(4*TAU*s+2*h);
+        uv.setXY(i,3*s+twist,h*.91+.063*Math.sin(7*TAU*s));
+      }
+    }
+    return surface;
   };
   const wood = oakWood(plan);
   const trunkParts = [lobed(wood.trunk, 0, true), lobed(wood.fork, 2.3, false)];
 
   // ── limbs: each planned limb smoothed, with twigs out to every clump it carries and finer ones through the leaves ──
   const limbParts = [], twigs = [];
+  // A short broken limb carries the high saddle. The break is above the
+  // grass walk, with a closed, uneven end visible when the stair is absent.
+  const spur=smoothLine([[ox,oy,g+2.49,.39],[ox-.19,oy+.66,g+2.52,.34],
+    [ox-.23,oy+1.16,g+2.69,.266],[ox-.29,oy+1.47,g+2.92,.177]],4);
+  spur.push([ox-.3,oy+1.49,g+2.945,.003]);
+  limbParts.push(tube(THREE,spur,{sides:12,tile:1.24}));
   for (const limb of plan.limbs) {
     // each limb starts on the trunk's axis a little below where it leaves (see oakWood)
     limbParts.push(tube(THREE, wood.limbs.get(limb.id), {sides: 9, tile: SPACE_ART.surfaces.bark.metres}));
@@ -56,6 +92,20 @@ export function buildOak(THREE, {space, dressing, art}) {
         twigs.push(tube(THREE, [to.concat(.03), V.add(V.scale(V.add(to, end), .5), [0, 0, .15]).concat(.02), end.concat(.008)], {sides: 4}));
       }
     }
+  }
+
+  // A10 looks along the limb. Let the nest sit in a crook seen from
+  // either end, leaving the north and south approaches open for flight.
+  const [nx,ny,nz]=lifeLayout(space,dressing).bird.locations.nest.point;
+  for(const side of [-1,1]) {
+    const point=(a,b,h,radius)=>[nx+side*a,ny+b,nz+h,radius];
+    const shoot=points=>twigs.push(tube(THREE,smoothLine(points,3),{sides:8,tile:SPACE_ART.surfaces.bark.metres}));
+    const elbow=point(.62,-.26,.12+side*.14,.076);
+    shoot([point(.015,.15,-.31,.145),point(.25,-.035,-.12,.108),elbow,
+      point(.97,-.59,.33+side*.19,.066),point(1.42,-.86,.45+side*.17,.044),
+      point(2.09,-1.28,.98,.008)]);
+    shoot([[...elbow.slice(0,3),.047],point(.78,-.35,.49+side*.11,.033),
+      point(.75,-.6,.78,.022),point(1.15,-.98,1.14,.005)]);
   }
 
   // ── leaves: every clump a loose, flattened, lobed spray of fixed cards in several directions, lit from above and the sun side ──

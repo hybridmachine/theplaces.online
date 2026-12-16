@@ -1,5 +1,5 @@
 // Standalone or appended to the space suite. All walks use the real movement and passage code.
-import {flightA, stairPoint} from '../shared/oak-rooms.js';
+import {CROWN, flightA, oakFlights, stairPoint} from '../shared/oak-rooms.js';
 import {niches, spiralHeight, spiralPoint} from '../shared/oak-heartwood.js';
 import {chromium} from 'playwright';
 import {mkdir, writeFile} from 'node:fs/promises';
@@ -245,6 +245,24 @@ async function phoneFork(page,check) {
   }
   check('Phone taps follow the Great Fork curve up and down',stops.length===10 &&
     stops.every(h=>h.clicked&&h.distance<.12&&h.state.surface===h.expected),stops);
+}
+
+async function phoneCrown(page,check) {
+  const H=oakFlights.find(f=>f.id==='H');
+  await stand(page,room('H',stairPoint(H,.73),0,0));
+  const landing=[-10,.76], turn=[-12.64,.76], seat=[-13.18,-2];
+  const route=[landing,turn,seat,[-13,-5.18],seat,turn,landing];
+  const stops=[];
+  for(const point of route) {
+    const hit=await tapTread(page,point,CROWN);
+    stops.push({...hit,point});
+    if(!hit.clicked || hit.distance>.12 || hit.state.surface!=='28') break;
+  }
+  const point=stairPoint(H,14.5/(H.rises-1));
+  const back=await tapTread(page,point,H.base+15*H.rise);
+  check('Phone taps from H to the Crown seat, lake and back',stops.length===route.length &&
+    stops.every(hit=>hit.clicked&&hit.distance<.12&&hit.state.surface==='28') &&
+    back.clicked&&back.distance<.12&&back.state.surface==='H',{stops,back});
 }
 
 // Aim the phone at tread centres on opposite sides of a turn boundary.
@@ -494,7 +512,139 @@ async function reviewFork(page,dir,check,views=forkViews) {
     d.pose.surface===views[i][1].surface&&d.live.length<=(d.tier==='full'?3:2)),shots);
 }
 
-export async function checkOak(browser, base, dir, check, {forkOnly=false}={}) {
+async function reviewHide(page,dir,check,suffix='') {
+  const shots=[];
+  for(const [name,position,yaw,pitch,study='day'] of [
+    ['room',[17.5,-4.12],2.67,-.25],
+    ['desk',[18.37,-4.35],Math.PI/2,-.76],
+    ['sill',[18,-6],Math.PI,-.29],
+    ['night',[17.5,-4.12],2.67,-.25,'night']
+  ]) {
+    await page.locator('[data-light="'+study+'"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true') b.click();});
+    await stand(page,room('08',position,yaw,pitch));
+    const detail=await page.evaluate(async()=>{
+      const s=window.__space, {validOakPose}=await import('/shared/oak-rooms.js');
+      const meshes=s.oakInside.scene.children.filter(o=>o.userData.room==='08'&&o.visible);
+      return {pose:s.state,valid:validOakPose(s.state),live:s.liveViews,tier:s.tier,lit:s.oakInside.lit,
+        meshes:meshes.length,triangles:meshes.reduce((n,m)=>n+m.geometry.index.count/3,0)};
+    });
+    const file='hide-'+name+suffix;
+    shots.push({file,study,viewport:page.viewportSize(),...detail});
+    await page.screenshot({path:dir+'/'+file+'.jpg',quality:94});
+  }
+  check('Nest Hide room, desk and sill on '+shots[0].tier,shots.every(d=>d.valid&&d.lit&&d.pose.surface==='08'&&
+    d.meshes>0&&(d.file.startsWith('hide-desk')||d.live.includes('oak-nest'))),shots);
+}
+
+async function reviewGardenStair(page,dir,check,suffix) {
+  const garden=yard([-.5,12.8],2.52,.27);
+  const hood=yard(oakPoint(18),2.78,.41,'stair');
+  const shots=[];
+  for(const [name,pose,study='day'] of [
+    ['garden-stair',garden], ['garden-dusk',garden,'dusk'],
+    ['garden-hood',hood], ['garden-lamp',hood,'night'],
+    ['garden-ascent',yard(oakPoint(5),-1.29,.12,'stair')],
+    ['garden-descent',poses.landing], ['garden-foot',poses.approach],
+    ['garden-under',yard([1.3,9.7],2.54,.43)],
+    ['garden-roots',yard([1.6,5.7],1.97,-.32)],
+    ['garden-path',poses.arrival,'dusk']
+  ]) {
+    await page.locator('[data-light="'+study+'"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true') b.click();});
+    await stand(page,pose);
+    const detail=await page.evaluate(async()=>{
+      const s=window.__space, r=s.renderer, gl=r.getContext();
+      const {oakValid}=await import('/shared/treehouse.js');
+      const draw=()=>r.render(s.scene,s.camera);
+      draw();gl.finish();
+      const start=performance.now();
+      for(let i=0;i<12;i++) draw();
+      gl.finish();
+      return {pose:s.state,tier:s.tier,valid:oakValid(s.space,s.state),enabled:s.treehouse,
+        ms:(performance.now()-start)/12,calls:r.info.render.calls,triangles:r.info.render.triangles};
+    });
+    const file=name+suffix;
+    shots.push({file,study,viewport:page.viewportSize(),...detail});
+    await frame(page);
+    await page.screenshot({path:dir+'/'+file+'.jpg',quality:94});
+  }
+  check('Garden stair on '+shots[0].tier,shots.every(d=>d.enabled&&d.valid&&d.pose.place==='yard'),shots);
+}
+
+const heartReview=[
+    ['entry',room('01',[4,-8.5],-.59,-.1)],
+    ['approach',room('02',[2,-4.1],-.85,-.08)],
+    ['well',room('29',[.16,-1.27],0,-1.2)],
+    ['rail',room('29',[.05,-2.08],-1.04,-.55)],
+    ['repair',room('30:1',spiralPoint(33),1.52,-.54)],
+    ['lower',room('30:2',spiralPoint(50),-.11,-.51),'night'],
+    ['up',room('30:2',spiralPoint(61),-2.88,1.12)],
+    ['last',room('30:2',spiralPoint(71),-2.94,-.27)],
+    ['door',room('31',[0,-2.63],Math.PI,-.20)],
+    ['cut',room('31',[0,-3.75],Math.PI,-.26)],
+    ['return',room('31',[-.84,-4.04],.52,-.12)],
+    ['hollow',room('20',[10.5,10.35],0,-.21)]
+];
+const west=room('24',[5.8,9],-Math.PI/2,-.12);
+const bridgeReview=[
+  ['west',west],['start',room('25',[7.75,9],-Math.PI/2,-.12)],
+  ['middle',room('24',[-1,9],-Math.PI/2,.04)],
+  ['rope',room('24',[-5,8.65],-1.96,-.66)],
+  ['gate',room('24',[-7.25,9],-Math.PI/2,.07)],
+  ['orchard',room('23',[-13.43,9],-Math.PI/2,.02)],
+  ['sky',room('23',[-11.53,9],-Math.PI/2,1.05)],
+  ['east',room('23',[-10.36,9],Math.PI/2,-.09)],
+  ['lantern',room('24',[-1,9],Math.atan2(-16,-14.5),Math.atan2(6.63-11.76,Math.hypot(16,14.5)))],
+  ['below',room('16',[-17,-5.5],Math.atan2(16,14.5),.205)],
+  ['hall',room('crossing',[.6,-1.79],.45,-.89)],
+  ['crown',room('28',[-11.6,-5.5],Math.PI,-.36)],
+  ['rain',west,'rain'],['dusk',west,'dusk']
+];
+
+const bench=room('28',[-11.7,-2],Math.PI*1.5,-.27);
+const crownReview=[
+  ['rise',room('H',[-10,-.45],-.97,.04)],
+  ['turn',room('28',[-10,.78],-2.12,-.15)],
+  ['bench',bench],['seat',room('28',[-12.77,-2.66],-1.11,-.57)],
+  ['fork',room('28',[-12.5,-2],-Math.PI/2,.45)],
+  ['rest',room('28',[-13.4,-1.7],2.4,-.14)],
+  ['cottage',room('28',[-7.43,-2],1.38,-.71)],
+  ['lake',room('28',[-11.6,-5.5],Math.PI,-.36)],
+  ['rail',room('28',[-13.62,-4.9],-2.44,-.36)],
+  ['return',room('28',[-10,1.31],Math.PI,-.78)],
+  ['bridge',west],['dusk',bench,'dusk'],['rain',bench,'rain']
+];
+
+function onReviewRoute(prefix,name,pose,rooms) {
+  if(prefix==='crown') return pose.surface==='24'||['26','27','28'].every(id=>rooms.includes(id))&&!rooms.includes('02');
+  if(prefix==='bridge') return pose.surface!=='24'||['16','23','25'].every(id=>rooms.includes(id));
+  return (name!=='entry'||rooms.some(id=>id==='29'||id==='30'))&&(name!=='approach'||rooms.includes('30'))&&
+    rooms.includes('31')===['31','30:2'].includes(pose.surface);
+}
+
+async function reviewRooms(page,dir,check,suffix,prefix) {
+  const views={heart:heartReview,bridge:bridgeReview,crown:crownReview};
+  for(const [name,pose,study='day'] of views[prefix]) {
+    await page.locator('[data-light="'+study+'"]').evaluate(b=>{if(b.getAttribute('aria-pressed')!=='true') b.click();});
+    await stand(page,pose);
+    const detail=await page.evaluate(async()=>{
+      const s=window.__space, inside=s.oakInside, r=s.renderer;
+      const {validOakPose}=await import('/shared/oak-rooms.js');
+      const rooms=new Set(['01','02'].filter(id=>inside.visible(id)));
+      inside.scene.traverseVisible(o=>{if(o.userData.room) rooms.add(o.userData.room);});
+      r.render(inside.scene,s.camera);
+      return {pose:s.state,tier:s.tier,valid:validOakPose(s.state),lit:inside.lit,rooms:[...rooms],
+        live:s.liveViews,calls:r.info.render.calls,triangles:r.info.render.triangles};
+    });
+    const file=prefix+'-'+name+suffix;
+    await frame(page);
+    await page.screenshot({path:dir+'/'+file+'.jpg',quality:94});
+    const route=onReviewRoute(prefix,name,pose,detail.rooms);
+    check(file,detail.valid&&detail.pose.surface===pose.surface&&detail.lit&&route&&
+      detail.live.length<=(detail.tier==='full'?3:2),{file,study,viewport:page.viewportSize(),...detail});
+  }
+}
+
+export async function checkOak(browser, base, dir, check, {forkOnly=false,hideOnly=false,gardenOnly=false,heartOnly=false,bridgeOnly=false,crownOnly=false}={}) {
   await mkdir(dir,{recursive:true});
   const errors=[];
   async function open(query, phone=false) {
@@ -507,6 +657,39 @@ export async function checkOak(browser, base, dir, check, {forkOnly=false}={}) {
     await page.waitForFunction(()=>window.__space?.shown && window.__space.lastStep!==null);
     await page.locator('.chrome, .welcome, #toast, dialog').evaluateAll(nodes=>nodes.forEach(n=>n.style.visibility='hidden'));
     return page;
+  }
+  if(heartOnly||bridgeOnly||crownOnly) {
+    const prefix=crownOnly?'crown':bridgeOnly?'bridge':'heart';
+    for(const [query,suffix] of [['tier=full',''],['tier=light','-phone'],['tier=plain&bare=1','-plain']]) {
+      const page=await open(query,suffix==='-phone');
+      await reviewRooms(page,dir,check,suffix,prefix);
+      if(crownOnly && suffix==='-phone') await phoneCrown(page,check);
+      await page.close();
+    }
+    check('No '+(heartOnly?'Heartwood':prefix)+' page errors',errors.length===0,errors);
+    return;
+  }
+  if(gardenOnly) {
+    for(const [tier,suffix] of [['full',''],['light','-phone'],['plain','-plain']]) {
+      const page=await open('tier='+tier,suffix==='-phone');
+      await reviewGardenStair(page,dir,check,suffix);
+      await page.close();
+    }
+    check('No garden stair page errors',errors.length===0,errors);
+    return;
+  }
+  if(hideOnly) {
+    for(const [query,suffix] of [['tier=full',''],['tier=light','-phone'],['tier=plain&bare=1','-bare']]) {
+      const page=await open(query,suffix==='-phone');
+      await reviewHide(page,dir,check,suffix);
+      if(!suffix) {
+        await page.locator('[data-light="day"]').evaluate(b=>b.click());
+        await lowerViews(page,dir,check);
+      }
+      await page.close();
+    }
+    check('No Nest Hide page errors',errors.length===0,errors);
+    return;
   }
   if(forkOnly) {
     const page=await open('tier=full');
@@ -641,6 +824,7 @@ if(import.meta.main){
   try{
     await checkOak(browser,process.env.SKY_PREVIEW_URL||'http://127.0.0.1:4190',dir,(name,pass,detail)=>{
       console.log(pass?'PASS':'FAIL',name,detail);results.push({name,pass,detail});if(!pass)process.exitCode=1;
-    },{forkOnly:process.argv.includes('--fork')});
+    },{forkOnly:process.argv.includes('--fork'),hideOnly:process.argv.includes('--hide'),gardenOnly:process.argv.includes('--garden'),
+      heartOnly:process.argv.includes('--heart'),bridgeOnly:process.argv.includes('--bridge'),crownOnly:process.argv.includes('--crown')});
   }finally{await browser.close();await writeFile(dir+'/browser-results.json',JSON.stringify({results},null,2)+'\n');}
 }

@@ -1,0 +1,1591 @@
+{
+  "results": [
+    {
+      "name": "crown-rise",
+      "pass": true,
+      "detail": {
+        "file": "crown-rise",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -10,
+            -0.45
+          ],
+          "yaw": 5.3131853071795865,
+          "pitch": 0.04,
+          "surface": "H"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 7,
+        "triangles": 10076
+      }
+    },
+    {
+      "name": "crown-turn",
+      "pass": true,
+      "detail": {
+        "file": "crown-turn",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -10,
+            0.78
+          ],
+          "yaw": 4.163185307179586,
+          "pitch": -0.15,
+          "surface": "28"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 7,
+        "triangles": 10076
+      }
+    },
+    {
+      "name": "crown-bench",
+      "pass": true,
+      "detail": {
+        "file": "crown-bench",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.7,
+            -2
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.27,
+          "surface": "28"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 7,
+        "triangles": 10076
+      }
+    },
+    {
+      "name": "crown-seat",
+      "pass": true,
+      "detail": {
+        "file": "crown-seat",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -12.77,
+            -2.66
+          ],
+          "yaw": 5.173185307179586,
+          "pitch": -0.57,
+          "surface": "28"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 7,
+        "triangles": 10076
+      }
+    },
+    {
+      "name": "crown-fork",
+      "pass": true,
+      "detail": {
+        "file": "crown-fork",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -12.5,
+            -2
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": 0.45,
+          "surface": "28"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 7,
+        "triangles": 10076
+      }
+    },
+    {
+      "name": "crown-rest",
+      "pass": true,
+      "detail": {
+        "file": "crown-rest",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -13.4,
+            -1.7
+          ],
+          "yaw": 2.4,
+          "pitch": -0.14,
+          "surface": "28"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 5,
+        "triangles": 7408
+      }
+    },
+    {
+      "name": "crown-cottage",
+      "pass": true,
+      "detail": {
+        "file": "crown-cottage",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -7.43,
+            -2
+          ],
+          "yaw": 1.38,
+          "pitch": -0.71,
+          "surface": "28"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 4,
+        "triangles": 7312
+      }
+    },
+    {
+      "name": "crown-lake",
+      "pass": true,
+      "detail": {
+        "file": "crown-lake",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.6,
+            -5.5
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.36,
+          "surface": "28"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 4,
+        "triangles": 7312
+      }
+    },
+    {
+      "name": "crown-rail",
+      "pass": true,
+      "detail": {
+        "file": "crown-rail",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -13.62,
+            -4.9
+          ],
+          "yaw": 3.8431853071795863,
+          "pitch": -0.36,
+          "surface": "28"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 5,
+        "triangles": 8800
+      }
+    },
+    {
+      "name": "crown-return",
+      "pass": true,
+      "detail": {
+        "file": "crown-return",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -10,
+            1.31
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.78,
+          "surface": "28"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 7,
+        "triangles": 10076
+      }
+    },
+    {
+      "name": "crown-bridge",
+      "pass": true,
+      "detail": {
+        "file": "crown-bridge",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            5.8,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.12,
+          "surface": "24"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "28",
+          "27",
+          "26",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "16",
+          "29",
+          "30"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 55,
+        "triangles": 286296
+      }
+    },
+    {
+      "name": "crown-dusk",
+      "pass": true,
+      "detail": {
+        "file": "crown-dusk",
+        "study": "dusk",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.7,
+            -2
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.27,
+          "surface": "28"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 7,
+        "triangles": 10076
+      }
+    },
+    {
+      "name": "crown-rain",
+      "pass": true,
+      "detail": {
+        "file": "crown-rain",
+        "study": "rain",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.7,
+            -2
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.27,
+          "surface": "28"
+        },
+        "tier": "full",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 7,
+        "triangles": 10076
+      }
+    },
+    {
+      "name": "crown-rise-phone",
+      "pass": true,
+      "detail": {
+        "file": "crown-rise-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -10,
+            -0.45
+          ],
+          "yaw": 5.3131853071795865,
+          "pitch": 0.04,
+          "surface": "H"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 6,
+        "triangles": 9980
+      }
+    },
+    {
+      "name": "crown-turn-phone",
+      "pass": true,
+      "detail": {
+        "file": "crown-turn-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -10,
+            0.78
+          ],
+          "yaw": 4.163185307179586,
+          "pitch": -0.15,
+          "surface": "28"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 7,
+        "triangles": 10076
+      }
+    },
+    {
+      "name": "crown-bench-phone",
+      "pass": true,
+      "detail": {
+        "file": "crown-bench-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.7,
+            -2
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.27,
+          "surface": "28"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 7,
+        "triangles": 10076
+      }
+    },
+    {
+      "name": "crown-seat-phone",
+      "pass": true,
+      "detail": {
+        "file": "crown-seat-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -12.77,
+            -2.66
+          ],
+          "yaw": 5.173185307179586,
+          "pitch": -0.57,
+          "surface": "28"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 7,
+        "triangles": 10076
+      }
+    },
+    {
+      "name": "crown-fork-phone",
+      "pass": true,
+      "detail": {
+        "file": "crown-fork-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -12.5,
+            -2
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": 0.45,
+          "surface": "28"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 7,
+        "triangles": 10076
+      }
+    },
+    {
+      "name": "crown-rest-phone",
+      "pass": true,
+      "detail": {
+        "file": "crown-rest-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -13.4,
+            -1.7
+          ],
+          "yaw": 2.4,
+          "pitch": -0.14,
+          "surface": "28"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 5,
+        "triangles": 7408
+      }
+    },
+    {
+      "name": "crown-cottage-phone",
+      "pass": true,
+      "detail": {
+        "file": "crown-cottage-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -7.43,
+            -2
+          ],
+          "yaw": 1.38,
+          "pitch": -0.71,
+          "surface": "28"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 4,
+        "triangles": 7312
+      }
+    },
+    {
+      "name": "crown-lake-phone",
+      "pass": true,
+      "detail": {
+        "file": "crown-lake-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.6,
+            -5.5
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.36,
+          "surface": "28"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 4,
+        "triangles": 7312
+      }
+    },
+    {
+      "name": "crown-rail-phone",
+      "pass": true,
+      "detail": {
+        "file": "crown-rail-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -13.62,
+            -4.9
+          ],
+          "yaw": 3.8431853071795863,
+          "pitch": -0.36,
+          "surface": "28"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 5,
+        "triangles": 8800
+      }
+    },
+    {
+      "name": "crown-return-phone",
+      "pass": true,
+      "detail": {
+        "file": "crown-return-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -10,
+            1.31
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.78,
+          "surface": "28"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 4,
+        "triangles": 7312
+      }
+    },
+    {
+      "name": "crown-bridge-phone",
+      "pass": true,
+      "detail": {
+        "file": "crown-bridge-phone",
+        "study": "day",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            5.8,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.12,
+          "surface": "24"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "28",
+          "27",
+          "26",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "16",
+          "29",
+          "30"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 40,
+        "triangles": 268052
+      }
+    },
+    {
+      "name": "crown-dusk-phone",
+      "pass": true,
+      "detail": {
+        "file": "crown-dusk-phone",
+        "study": "dusk",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.7,
+            -2
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.27,
+          "surface": "28"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 7,
+        "triangles": 10076
+      }
+    },
+    {
+      "name": "crown-rain-phone",
+      "pass": true,
+      "detail": {
+        "file": "crown-rain-phone",
+        "study": "rain",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.7,
+            -2
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.27,
+          "surface": "28"
+        },
+        "tier": "light",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 7,
+        "triangles": 10076
+      }
+    },
+    {
+      "name": "Phone taps from H to the Crown seat, lake and back",
+      "pass": true,
+      "detail": {
+        "stops": [
+          {
+            "clicked": true,
+            "state": {
+              "place": "treehouse",
+              "position": [
+                -10,
+                0.7510199999332429
+              ],
+              "yaw": 0,
+              "pitch": -0.3863926922823148,
+              "surface": "28"
+            },
+            "distance": 0.008980000066757143,
+            "point": [
+              -10,
+              0.76
+            ]
+          },
+          {
+            "clicked": true,
+            "state": {
+              "place": "treehouse",
+              "position": [
+                -12.613644879675519,
+                0.759910352658229
+              ],
+              "yaw": 4.715790482442726,
+              "pitch": -0.5448613511979403,
+              "surface": "28"
+            },
+            "distance": 0.02635527279243739,
+            "point": [
+              -12.64,
+              0.76
+            ]
+          },
+          {
+            "clicked": true,
+            "state": {
+              "place": "treehouse",
+              "position": [
+                -13.17652611336389,
+                -1.9830713710410712
+              ],
+              "yaw": 3.34399065777421,
+              "pitch": -0.5164784195654711,
+              "surface": "28"
+            },
+            "distance": 0.017281387872205893,
+            "point": [
+              -13.18,
+              -2
+            ]
+          },
+          {
+            "clicked": true,
+            "state": {
+              "place": "treehouse",
+              "position": [
+                -13.001566813412328,
+                -5.151624647715604
+              ],
+              "yaw": 3.0864312614620233,
+              "pitch": -0.4634228879304231,
+              "surface": "28"
+            },
+            "distance": 0.02841857704975082,
+            "point": [
+              -13,
+              -5.18
+            ]
+          },
+          {
+            "clicked": true,
+            "state": {
+              "place": "treehouse",
+              "position": [
+                -13.178309218291833,
+                -2.029863891394153
+              ],
+              "yaw": 6.226629428100095,
+              "pitch": -0.4691228991185214,
+              "surface": "28"
+            },
+            "distance": 0.029911715965260686,
+            "point": [
+              -13.18,
+              -2
+            ]
+          },
+          {
+            "clicked": true,
+            "state": {
+              "place": "treehouse",
+              "position": [
+                -12.640000064171462,
+                0.7599996674223042
+              ],
+              "yaw": 0.19060933604038066,
+              "pitch": -0.5128587375143364,
+              "surface": "28"
+            },
+            "distance": 3.38712119908755e-7,
+            "point": [
+              -12.64,
+              0.76
+            ]
+          },
+          {
+            "clicked": true,
+            "state": {
+              "place": "treehouse",
+              "position": [
+                -10.027180064071354,
+                0.7599999965759541
+              ],
+              "yaw": 1.5707962008184997,
+              "pitch": -0.5448639046772855,
+              "surface": "28"
+            },
+            "distance": 0.027180064071354194,
+            "point": [
+              -10,
+              0.76
+            ]
+          }
+        ],
+        "back": {
+          "clicked": true,
+          "state": {
+            "place": "treehouse",
+            "position": [
+              -10.000000282941437,
+              -0.49998688354065857
+            ],
+            "yaw": 3.120024519118624,
+            "pitch": -1.0385622241004633,
+            "surface": "H"
+          },
+          "distance": 0.000013119510719470246
+        }
+      }
+    },
+    {
+      "name": "crown-rise-plain",
+      "pass": true,
+      "detail": {
+        "file": "crown-rise-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -10,
+            -0.45
+          ],
+          "yaw": 5.3131853071795865,
+          "pitch": 0.04,
+          "surface": "H"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 6,
+        "triangles": 9496
+      }
+    },
+    {
+      "name": "crown-turn-plain",
+      "pass": true,
+      "detail": {
+        "file": "crown-turn-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -10,
+            0.78
+          ],
+          "yaw": 4.163185307179586,
+          "pitch": -0.15,
+          "surface": "28"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 6,
+        "triangles": 9496
+      }
+    },
+    {
+      "name": "crown-bench-plain",
+      "pass": true,
+      "detail": {
+        "file": "crown-bench-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.7,
+            -2
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.27,
+          "surface": "28"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 6,
+        "triangles": 9496
+      }
+    },
+    {
+      "name": "crown-seat-plain",
+      "pass": true,
+      "detail": {
+        "file": "crown-seat-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -12.77,
+            -2.66
+          ],
+          "yaw": 5.173185307179586,
+          "pitch": -0.57,
+          "surface": "28"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 6,
+        "triangles": 9496
+      }
+    },
+    {
+      "name": "crown-fork-plain",
+      "pass": true,
+      "detail": {
+        "file": "crown-fork-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -12.5,
+            -2
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": 0.45,
+          "surface": "28"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 6,
+        "triangles": 9496
+      }
+    },
+    {
+      "name": "crown-rest-plain",
+      "pass": true,
+      "detail": {
+        "file": "crown-rest-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -13.4,
+            -1.7
+          ],
+          "yaw": 2.4,
+          "pitch": -0.14,
+          "surface": "28"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 4,
+        "triangles": 6936
+      }
+    },
+    {
+      "name": "crown-cottage-plain",
+      "pass": true,
+      "detail": {
+        "file": "crown-cottage-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -7.43,
+            -2
+          ],
+          "yaw": 1.38,
+          "pitch": -0.71,
+          "surface": "28"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 4,
+        "triangles": 6936
+      }
+    },
+    {
+      "name": "crown-lake-plain",
+      "pass": true,
+      "detail": {
+        "file": "crown-lake-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.6,
+            -5.5
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.36,
+          "surface": "28"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 4,
+        "triangles": 6936
+      }
+    },
+    {
+      "name": "crown-rail-plain",
+      "pass": true,
+      "detail": {
+        "file": "crown-rail-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -13.62,
+            -4.9
+          ],
+          "yaw": 3.8431853071795863,
+          "pitch": -0.36,
+          "surface": "28"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 5,
+        "triangles": 8316
+      }
+    },
+    {
+      "name": "crown-return-plain",
+      "pass": true,
+      "detail": {
+        "file": "crown-return-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -10,
+            1.31
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.78,
+          "surface": "28"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 6,
+        "triangles": 9496
+      }
+    },
+    {
+      "name": "crown-bridge-plain",
+      "pass": true,
+      "detail": {
+        "file": "crown-bridge-plain",
+        "study": "day",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            5.8,
+            9
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.12,
+          "surface": "24"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "01",
+          "02",
+          "28",
+          "27",
+          "26",
+          "24",
+          "23",
+          "25",
+          "20",
+          "03",
+          "13",
+          "13b",
+          "21",
+          "05",
+          "04",
+          "10",
+          "12",
+          "17",
+          "18",
+          "06",
+          "landing",
+          "crossing",
+          "22",
+          "16",
+          "29",
+          "30"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 53,
+        "triangles": 249772
+      }
+    },
+    {
+      "name": "crown-dusk-plain",
+      "pass": true,
+      "detail": {
+        "file": "crown-dusk-plain",
+        "study": "dusk",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.7,
+            -2
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.27,
+          "surface": "28"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 6,
+        "triangles": 9496
+      }
+    },
+    {
+      "name": "crown-rain-plain",
+      "pass": true,
+      "detail": {
+        "file": "crown-rain-plain",
+        "study": "rain",
+        "viewport": {
+          "width": 1000,
+          "height": 600
+        },
+        "pose": {
+          "place": "treehouse",
+          "position": [
+            -11.7,
+            -2
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.27,
+          "surface": "28"
+        },
+        "tier": "plain",
+        "valid": true,
+        "lit": true,
+        "rooms": [
+          "28",
+          "27",
+          "26"
+        ],
+        "live": [
+          "oak-canopy"
+        ],
+        "calls": 6,
+        "triangles": 9496
+      }
+    },
+    {
+      "name": "No crown page errors",
+      "pass": true,
+      "detail": []
+    }
+  ]
+}

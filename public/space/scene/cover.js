@@ -17,7 +17,10 @@ import {clamp01, hash, mix} from './noise.js';
 // and its linear colour at the top, the grass taking the ground's own tint (ground.js) so it never drifts from the meadow.
 const KINDS = {
   grass: {cells: SPACE_ART.cards.cells.grass, size: .85, wide: 1.3, spread: .9, sink: .06, fade: 1, seed: 81,
-    colour: (x, y, r) => mix([.68, .66, .46], [.82, .75, .48], r[0]).map((c, i) => c * groundTint(x, y)[i] * (.86 + .22 * r[1]))},
+    colour: (x, y, r, oak) => {
+      const tint = groundTint(x, y, oak);
+      return mix([.68, .66, .46], [.82, .75, .48], r[0]).map((c, i) => c * tint[i] * (.86 + .22 * r[1]));
+    }},
   reeds: {cells: SPACE_ART.cards.cells.reeds, size: 1.8, wide: .9, spread: 0, sink: .06, fade: .6, seed: 82,
     colour: (x, y, r) => mix([.74, .8, .6], [.9, .86, .62], r[0]).map(c => c * (.88 + .2 * r[1]))},
   // The art table's cell list is 'flower'; the scatter kind is 'flowers'.
@@ -71,8 +74,10 @@ export function buildCover(THREE, {space, dressing, art}) {
   const object = new THREE.Group(); object.name = 'cover';
   const material = coverMaterial(THREE, art.cards), matrix = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   const at = new THREE.Vector3(), scale = new THREE.Vector3(), colour = new THREE.Color();
+  let reeds;
   for (const [kind, spec] of Object.entries(KINDS)) {
     const items = scatter(space, dressing, kind), geometry = crossedCards(THREE), cells = new Float32Array(items.length * 3), sways = new Float32Array(items.length * 3);
+    if (kind === 'reeds') reeds = items;
     const mesh = new THREE.InstancedMesh(geometry, material, items.length); mesh.name = kind;
     // each one's colour, proportions and sway are seeded by `index`, its place in the full laying, not by where it falls in this list
     items.forEach(({x, y, scale: s, turn, cell, index}, i) => {
@@ -83,7 +88,7 @@ export function buildCover(THREE, {space, dressing, art}) {
       const tall = h * (.9 + .2 * r[2]), wide = h * spec.wide * spread * (1.1 - .2 * r[2]) * (r[3] < .5 ? -1 : 1);
       at.set(...toThree([x, y, terrainHeight(space, x, y) - spec.sink * tall])); q.setFromAxisAngle(up, -turn); scale.set(wide, tall, Math.abs(wide));
       mesh.setMatrixAt(i, matrix.compose(at, q, scale));
-      mesh.setColorAt(i, colour.setRGB(...spec.colour(x, y, r)));
+      mesh.setColorAt(i, colour.setRGB(...spec.colour(x, y, r, space.oak)));
       cells.set([...cellRect(spec.cells[cell], SPACE_ART).slice(0, 2), spec.fade], i * 3);
       sways.set([hash(index, 0, spec.seed + 400), SWAY[kind].reach, SWAY[kind].exposure], i * 3);
     });
@@ -93,7 +98,7 @@ export function buildCover(THREE, {space, dressing, art}) {
     mesh.computeBoundingSphere(); mesh.computeBoundingBox();
     object.add(mesh);
   }
-  return {object, dispose() {
+  return {object, reeds, dispose() {
     object.traverse(o => { o.geometry?.dispose(); o.dispose?.(); });
     material.dispose();
   }};

@@ -1,8 +1,8 @@
 import {niches, spiralPoint, spiralHeight} from '../../shared/oak-heartwood.js';
 import {OAK_PANES} from '../../shared/window-views.js';
-import {nicheDetails} from './oak-details.js';
+import {nicheDetails, wallLantern, rootLamp} from './oak-details.js';
 import {barkProfile, forkTimbers} from './great-fork.js';
-import {sheet} from './geometry.js';
+import {sheet, tube} from './geometry.js';
 
 const oak = [.79,.57,.43], dark = [.37,.25,.18], bark = [2,1.68,1.22];
 const honey = [1.56,1.13,.61], stone = [1.25,1.19,1.04], iron = [.33,.34,.31];
@@ -57,15 +57,60 @@ export function forkCollar({THREE,lit,rod,box}) {
   forkTimbers({rod,box});
 }
 
-const lamps = [4,12,20,28,36,44,52,60,68];
+const lamps = [4,12,20,28,36,44,52,60,68].map(step=>({
+  step, centre:[...spiralPoint(step,2.327),spiralHeight(step)+1.78],
+}));
+const returnLamp=[-1.93,-3.18,bottom+1.76];
 export const heartLights = [
-  ...lamps.map(i=>[...spiralPoint(i,2.31),spiralHeight(i)+1.86]),
-  ...niches.map(p=>[...spiralPoint(p.step,3.81,.57),p.z+1.8]),
-  [-.9,-4.6,bottom+1.6],[.9,-4.6,bottom+1.6],
+  ...lamps.map(lamp=>lamp.centre),
+  ...niches.map(p=>[...spiralPoint(p.step,3.829,.57),p.z+1.8]),
+  [...rootLamp,1.75],[...returnLamp,.57],
 ];
 
-export function buildHeartwood(kit) {
-  const {THREE,lit,rod,box,face}=kit;
+function balustrade({rod,THREE,lit},upper) {
+  const endStep=upper?-1.5:73.5;
+  const at=(s,r,h,size)=>[...spiralPoint(s,r),spiralHeight(Math.max(0,Math.min(72,s)))+h,size];
+  const cherry=[.88,.425,.213], umber=[.285,.122,.061], brass=[1.75,1.02,.42];
+  const post=(s,r,end)=>{
+    const shape=end ?
+      [[.024,.066],[.14,.066],[.17,.078],[.2,.058],[.84,.052],[.87,.073],[.92,.066],
+        [1.07,.066],[1.095,.088],[1.12,.055],[1.16,.074],[1.207,.052],[1.23,.002]] :
+      [[.044,.042],[.15,.042],[.168,.049],[.195,.029],[.23,.041],[.34,.048],
+        [.68,.022],[.73,.035],[.756,.026],[.8,.021],[.88,.038],[1.03,.038]];
+    const sides=end?10:6;
+    const g=tube(THREE,shape.map(([h,size])=>at(s,r,h,size)),{sides});
+    const {color,uv}=g.attributes;
+    const tints=end?[.45,.82,1.3,.58,.88,1.33,.53,.7,1.5,.32,.84,1.38,1.1]:
+      [.48,.89,1.36,.35,1.2,1,.66,1.44,.41,.61,1.2,.55];
+    for(let i=0;i<color.count;i++) {
+      const v=tints[Math.floor(i/(sides+1))];
+      color.setXYZ(i,v,v,v);
+      uv.setXY(i,uv.getY(i)*.6,uv.getX(i));
+    }
+    lit(g,cherry,'polish');
+  };
+  for (const [h,r,size,c] of [[.057,.978,.063,umber],[.97,.96,.042,umber],[1.05,.96,.064,[1.24,.672,.33]]]) {
+    if (upper) {
+      // One continuous tube keeps the grain and crown smooth at step 24.
+      const curve=[];
+      for (let i=-3;i<=147;i++) curve.push(at(i/2,r,h,size));
+      rod(curve,c,'polish',h===1.05?12:6);
+    }
+    if(h>.1) rod([at(endStep,r,h,size),at(endStep,shaft-.068,h,size)],c,'polish');
+  }
+  for (let s=upper?-1.5:24.5;s<=(upper?23.5:73.5);s++) post(s,.96,s===endStep);
+  for(const r of [1.37,1.82,2.09,2.29]) {
+    post(endStep,r,r===2.29);
+    rod([at(endStep,r,0,.052),at(endStep,r,.105,.052)],umber,'polish',6);
+  }
+  if(upper) return;
+  // A darker length of replacement wood, held by two brass sleeves.
+  rod([34,34.5,35,35.5,36].map(s=>at(s,.96,1.05,.068)),cherry,'polish',12);
+  for (const s of [34,36]) rod([-.15,-.12,.12,.15].map(d=>at(s+d,.96,1.05,Math.abs(d)>.12?.066:.074)),brass,'polish',12);
+}
+
+export function buildHeartwood(kit,upper) {
+  const {THREE,lit,rod,face}=kit;
   const panel=(f,ns,nt,outward,tint,name)=>lit(sheet(THREE,f,{ns,nt,outward}),tint,name);
   const up=[0,0,1], down=[0,0,-1];
   const tint=i=>i>48 ? stone : oak;
@@ -75,71 +120,88 @@ export function buildHeartwood(kit) {
   // A continuous inner skin with holes at the four alcoves and at the two
   // ends of the flight. The root landing has its own stone wall below grade.
   sectors((angle,ns,openings) => {
-    let cursor=bottom-.45;
+    const low=upper?0:bottom-.45, high=upper?cap:0;
+    let cursor=low;
     function wall(high) {
       if (high<=cursor) return;
-      panel((s,t)=>point(angle(s),shaft,cursor+(high-cursor)*t),ns,Math.ceil((high-cursor)/.6),
-        ([x,y])=>[-x,-y,0],bark,'bark');
+      // Follow the same wandering grain across the sectors on either side
+      // of each recess. Five repeats around the shaft join at the seam.
+      const mid=angle(.5)*Math.PI/12;
+      const phase=([x,y,z])=>{
+        const a=Math.atan2(-x,-y);
+        return a+2*Math.PI*Math.round((mid-a)/(2*Math.PI))+.056*Math.sin(1.62*z+x)+.041*Math.sin(z*.87+y);
+      };
+      lit(sheet(THREE,(s,t)=>point(angle(s),shaft,cursor+(high-cursor)*t),{
+        ns:ns*2,nt:Math.ceil((high-cursor)/.37),outward:([x,y])=>[-x,-y,0],
+        uvAt:p=>[phase(p)*5/(2*Math.PI),p[2]/1.64],
+        colour:p=>{
+          const a=phase(p), v=.74+.25*Math.sin(19*a)+.13*Math.cos(38*a+1.3);
+          return [v*1.34,v*.8,v*.64];
+        },
+      }),bark,'bark');
     }
     for (const p of openings) {
-      wall(p.z);
-      cursor=p.z+lintel;
+      wall(Math.min(p.z,high));
+      cursor=Math.max(cursor,p.z+lintel);
     }
-    wall(cap);
+    wall(high);
   });
-  wheel(0,24,shaft,cap,down,dark);
-  wheel(0,24,shaft,bottom-.45,up,iron);
+  if(upper) wheel(0,24,shaft,cap,down,dark);
+  else wheel(0,24,shaft,bottom-.45,up,iron);
 
   // A wedge has a pickable top, a closed underside, one riser and a fascia
   // facing the open well. The rail runs across joints without a level break.
   function tread(a,b,h,colour) {
     const ns=Math.ceil((b-a)*3);
-    const skin=(z,n,tint,name)=>panel((s,t)=>point(a+s*(b-a),1+t*1.402,z),ns,3,n,tint,name);
-    skin(h,up,colour.map(c => c*(.9+.115*Math.cos(b*9))),colour===stone?'oak-stone-floor':'oak-floor');
-    skin(h-.17,down,dark);
+    const hue=.9+.14*Math.cos(b*9);
+    const step=sheet(THREE,(s,t)=>point(a+s*(b-a),1+t*1.402,h),{
+      ns,nt:5,swapUv:colour===oak,tile:1.66,uvOffset:[.23*b,.42*b],
+    });
+    // The walker wears a light strip across the exposed leading edge.
+    const wear=[.4,.93,1.21,1.17,.94,.34];
+    for(let j=0;j<6;j++) for(let i=0;i<=ns;i++) {
+      const v=hue*wear[j]*(i===ns?1.46:i===0?.55:1);
+      step.attributes.color.setXYZ(j*(ns+1)+i,v,v,v);
+    }
+    lit(step,colour,colour===stone?'oak-stone-floor':'oak-floor');
+    panel((s,t)=>point(a+s*(b-a),1+t*1.402,h-.17),ns,1,down,dark);
     panel((s,t)=>point(a+s*(b-a),1,h-.17*t),ns,1,([x,y])=>[-x,-y,0],dark);
-    panel((s,t)=>point(b,1+1.4*s,h-.17*t),3,1,[...spiralPoint(b,0,1),0],colour);
-    if (a>=0 && b<=72) panel((s,t)=>point(a,1+1.4*s,h-.17*t),3,1,[...spiralPoint(a,0,-1),0],dark);
+    panel((s,t)=>point(b,1+1.4*s,h-.17*t),3,1,[...spiralPoint(b,0,1),0],colour===stone?iron:oak,colour===stone?'stone':'joinery');
+    if (a>=0 && b<=72) panel((s,t)=>point(a,1+1.4*s,h-.17*t),1,1,[...spiralPoint(a,0,-1),0],dark);
     if (b===72) return;
-    rod([[...point(b,1,h-.017),.017],[...point(b,2.4,h-.017),.017]],colour===stone?iron:dark);
+    rod([[...point(b,1,h-.02),.019],[...point(b,2.4,h-.02),.019]],colour===stone?stone:honey,undefined,5);
   }
-  tread(-1.5,0,top,oak);
-  for (let i=1;i<=72;i++) tread(i-1,i,spiralHeight(i),tint(i));
-  tread(72,73.5,bottom,stone);
-  const railHeight=s=>spiralHeight(Math.max(0,Math.min(72,s)));
-  for (const h of [.47,1.05]) {
-    const rail=[];
-    for (let i=-3;i<=147;i++) rail.push([...point(i/2,.957,railHeight(i/2)+h),h===.47?.025:.042]);
-    rod(rail,h===.47?dark:honey);
-  }
-  for (let s=-1.5;s<=73.5;s+=1.5) {
-    const post=h=>[...point(s,.978,railHeight(s)+h),.035];
-    rod([post(-.13),post(1.05)],s>48?iron:oak);
-  }
-  for (const s of [-1.5,73.5]) {
-    for (const h of [.47,1.05]) rod([[...point(s,.96,railHeight(s)+h),.039],[...point(s,shaft,railHeight(s)+h),.039]],honey);
-    for (const r of [1.44,1.92,2.36]) rod([[...point(s,r,railHeight(s)),.035],[...point(s,r,railHeight(s)+1.05),.035]],oak);
-  }
-
-  for (const i of lamps) {
-    const z=spiralHeight(i)+1.86;
-    const pin=(r,h)=>[...point(i,2.345,z+h),r];
-    rod([pin(.053,-.19),pin(.053,-.13),pin(.038,-.1),pin(.038,.1),pin(.053,.13),pin(.053,.19)],honey);
-    rod([pin(.045,-.10),pin(.045,.10)],[5.4,3.3,1.32]);
-    for (const h of [-.16,.16]) rod([[...point(i,shaft,z+h),.022],pin(.022,h)],dark);
-  }
-  for (let i=28;i<72;i+=4) {
-    if (i===48) continue;
-    const root=[];
-    for (let j=0;j<=8;j++) root.push([...point(i+.19*Math.sin(j),2.39,spiralHeight(i)+.06+.46*j),.02+.007*j]);
-    rod(root,dark,'bark');
+  if(upper) tread(-1.5,0,top,oak);
+  for (let i=upper?1:25;i<=(upper?24:72);i++) tread(i-1,i,spiralHeight(i),tint(i));
+  if(!upper) tread(72,73.5,bottom,stone);
+  balustrade(kit,upper);
+  for (const {step,centre} of lamps) if((step<24)===upper) wallLantern(rod,centre,spiralPoint(step,0,-1));
+  if(!upper) for(let i=27;i<=69;i+=3) {
+    if(i===48) continue;
+    const curled=j=>i+.39*Math.sin(i+j*.62)+.044*j;
+    const base=spiralHeight(i)-.36;
+    for (const sign of [0,1,-1]) {
+      const root=[];
+      for(let j=0;j<=10;j++) {
+        const a=curled(j)+sign*(.22+.16*Math.sin(.74*j)+.017*j);
+        const size=(sign?.034:.066)*(.16+.92*j/10)*(i<48?.7:1);
+        root.push([...point(a,2.4+size*.25,base+.42*j),size]);
+      }
+      rod(root,sign?[1.45,.85,.46]:[2.35,1.53,.78],'bark',6);
+    }
   }
 
   for (const niche of niches) {
     const {id,step,z}=niche;
+    if((step<=24)!==upper) continue;
     const point=(offset,r,h)=>[...spiralPoint(step,r,offset),z+h];
     const inward=[...spiralPoint(step,-1),0];
     const r0=x=>Math.sqrt(shaft**2-x*x);
+    for (const s of [-1,1]) {
+      const frame=[[.78,0,.032],[.817,.37,.061],[.8,1.37,.047],[.795,1.97,.052],
+        [.742,2.19,.066],[.598,2.355,.08],[.29,2.412,.059],[0,2.428,.045]];
+      rod(frame.map(([a,h,r])=>[...point(s*a,r0(a),h),r]),[2.1,1.35,.72],'bark');
+    }
     for (const [h,n,tint,name] of [[0,up,oak,'oak-floor'],[lintel,down,dark]]) {
       panel((s,t)=>{
         const x=1.5*s-.75;
@@ -171,27 +233,41 @@ export function buildHeartwood(kit) {
     nicheDetails(kit,niche);
   }
 
+  if(upper) return;
   // Follow the outside of the cylinder along the north side of the root
   // landing, leaving a 1.4 m throat onto the last tread.
   const edge=x=>Math.min(-1.7,-Math.sqrt(shaft**2-x*x));
   for (const [z,n,tint,name] of [[bottom,up,stone,'oak-stone-floor'],[bottom+lintel,down,iron,'stone']]) {
-    panel((s,t)=>{
+    lit(sheet(THREE,(s,t)=>{
       const x=4*s-2;
       return [x,-4.7+(4.708+edge(x))*t,z];
-    },48,5,n,tint,name);
+    },{ns:48,nt:10,outward:n,uvAt:([x,y])=>[x*.33,y*.33],
+      colour:([x,y])=>{
+        const border=Math.min(1,(2-Math.abs(x))*2.8,(y+4.7)*4);
+        const v=(.26+.74*border)*(.65+.76*Math.exp(-1.65*(x*x+(y+4.15)**2)));
+        return [v,v,v];
+      }}),tint,name);
   }
   for (const sign of [-1,1]) {
     panel((s,t)=>{
       const x=sign*(.7+1.3*s);
       return [x,edge(x),bottom+lintel*t];
     },16,4,[0,-1,0],stone,'stone');
-    face([sign*2,-4.7,bottom],[0,3,0],[0,0,lintel],[-sign,0,0],stone,'stone');
-    box(sign*.66,-4.65,bottom+1.12,.12,.1,2.24,dark);
+    face([sign*2,-4.7,bottom],[0,3,0],[0,0,lintel],[-sign,0,0],[.71,.64,.57],'stone');
     for (const y of [-2.6,-3.94]) {
-      rod([[sign*2,y,bottom,.18],[sign*1.97,y-.05,bottom+1,.085],
-        [sign*1.985,y+.15,bottom+2.33,.1],[sign*1.25,y+.3,bottom+2.44,.18]],bark,'bark');
+      const bend=y===-2.6?-.14:.16;
+      rod([[sign*2,y,bottom,.18],[sign*1.97,y+bend,bottom+.42,.125],
+        [sign*1.98,y-bend,bottom+1,.09],[sign*1.99,y+.02,bottom+1.64,.1],
+        [sign*1.985,y-.1,bottom+2,.095],[sign*1.88,y-.06,bottom+2.35,.12],
+        [sign*1.53,y+.12,bottom+2.37,.13],[sign*1.25,y+.3,bottom+2.56,.18]],bark,'bark');
     }
   }
-  box(0,-4.65,bottom+2.26,1.48,.1,.12,dark);
-  face([-2,-4.7,bottom],[4,0,0],[0,0,lintel],[0,1,0],stone,'stone');
+  wallLantern(rod,returnLamp,[0,-1],.73);
+  lit(sheet(THREE,(s,t)=>[4*s-2,-4.7,bottom+t*lintel],{
+    ns:24,nt:16,outward:[0,1,0],tile:2.8,
+    colour:([x,,z])=>{
+      const v=.22+.78*Math.exp(-3*((x-rootLamp[0])**2+(z-rootLamp[2])**2));
+      return [v,v,v];
+    }
+  }),[.93,.78,.6],'stone');
 }

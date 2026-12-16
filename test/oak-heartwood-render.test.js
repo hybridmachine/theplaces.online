@@ -37,6 +37,25 @@ test('the small arch opens into the well and frames a clear return to the table'
   assert.ok(hit([0,0,5],[0,0,-1],16));
 });
 
+test('the upper turn masks the lower flights until the visitor leaves the Entrance Hall', t => {
+  const {inside,at,hit}=tour(t);
+  at('01',[4,-8.5]);
+  const lower=()=>inside.scene.children.filter(m=>m.userData.room==='30');
+  assert.equal(lower().length,0);
+  at('02',[4,-5.36]);
+  assert.ok(lower().length && lower().every(m=>m.visible));
+  // The closest edge of 01 gives the steepest sightline through the
+  // arch. Check it against the complete geometry, including the lower wall.
+  for(const x of [1.78,3,4,5,6.2]) for(const u of [-.58,0,.58]) for(const z of [4.09,4.45,5.1]) {
+    const ray=hit([x,-5.51,5.68],[u-x,3.11,z-5.68]);
+    assert.ok(ray && ray.object.userData.room!=='30');
+  }
+  at('01',[4,-8.5]);
+  assert.ok(lower().every(m=>!m.visible));
+  at('30:1',spiralPoint(33));
+  assert.ok(lower().every(m=>m.visible));
+});
+
 test('all three spiral turns have pickable treads, headroom and continuous guards', t => {
   const {inside, at, hit, floor} = tour(t);
   for (let i=1; i<=72; i++) {
@@ -61,6 +80,40 @@ test('all niches open beyond the cylinder and provide clearance under the next t
     const slit=id==='knothole' || id==='green';
     const ray=hit([...spiralPoint(step,3),z+1.6],[...spiralPoint(step,1),0],.91);
     assert.equal(!ray,slit,id);
+  }
+});
+
+test('the lanterns and roots leave a clear eye line along the outer edge of every turn', t => {
+  const {at, hit} = tour(t);
+  for (let i=0;i<72;i++) {
+    at('30:'+Math.floor(i/24),spiralPoint(i+.5));
+    for (const s of [i,i+.25,i+.5,i+.75]) {
+      const eye=[...spiralPoint(s,2.17),spiralHeight(s)+1.6];
+      assert.ok(!hit(eye,[...spiralPoint(s,1),0],.09),'step '+s);
+      assert.ok(!hit(eye,[0,0,1],.6),'headroom on step '+s);
+    }
+  }
+});
+
+test('the arched surround stays within the landing and leaves the door hidden on earlier turns', t => {
+  const {at,hit,inside} = tour(t);
+  at('31',[0,-3]);
+  const pieces=inside.scene.children.filter(m=>m.userData.room==='31');
+  for (const m of pieces) {
+    m.geometry.computeBoundingBox();
+    assert.ok(m.geometry.boundingBox.max.z<=4.70001,m.name);
+  }
+  for (const x of [-.66,-.43,0,.43,.66]) {
+    assert.ok(!hit([x,-2.57,-8.15],[0,0,1],2.19));
+  }
+  for (const x of [-.93,-.8,.8,.93]) {
+    const stone=hit([x,-3.2,-6.95],[0,-1,0],1.49);
+    assert.equal(stone?.object.name,'stone');
+    assert.ok(stone.distance>1.37);
+  }
+  for(const turn of [1,0]) {
+    at('30:'+turn,spiralPoint(12));
+    assert.ok(pieces.length && pieces.every(m=>!m.visible));
   }
 });
 

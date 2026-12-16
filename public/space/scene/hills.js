@@ -9,16 +9,16 @@ import {noise} from './noise.js';
 // light and fog. World axes x east, y north, z up, metres; three is passed in.
 
 const TAU = 2 * Math.PI, DEG = Math.PI / 180, FOOT = -2, SPACING = 4;
-// radius: crest distance from the arrival spot, m. lift / east: crest angle above the arrival eye, degrees, all round and added
-// toward the east (the painting's view). roll: degrees of rolling up and down. clear: least crest height above the ground under it.
+// radius: crest distance from the arrival spot, m. lift / east / south: crest angle above the arrival eye, degrees, all round and added
+// toward the east and south. roll: degrees of rolling up and down. clear: least crest height above the ground under it.
 // tint multiplies the brushwork (linear) and contrast keeps that much of its light and dark; haze is how far the whole ridge is
 // taken into the horizon colour, mist how far it is where it rises from behind the nearer ridge; rag is the depth, in metres,
 // of the broken band along the crest.
 const RIDGES = [
-  {radius: 520, lift: 1.1, east: 1.2, roll: 2.8, clear: 14, tint: [.42, .56, .34], contrast: .5, haze: .04, mist: .45, rag: 5, seed: 61},
-  {radius: 650, lift: 1.6, east: 2.2, roll: 2.4, clear: 18, tint: [.56, .68, .54], contrast: .45, haze: .18, mist: .65, rag: 6, seed: 62},
-  {radius: 790, lift: 2.1, east: 3.3, roll: 2.1, clear: 22, tint: [.72, .82, .84], contrast: .4, haze: .32, mist: .6, rag: 7, seed: 63},
-  {radius: 940, lift: 2.7, east: 4.3, roll: 2.3, clear: 26, tint: [.84, .92, 1.04], contrast: .35, haze: .45, mist: .5, rag: 8, seed: 64},
+  {radius: 520, lift: 1.1, east: 1.2, south: 0, roll: 2.8, clear: 14, tint: [.35, .45, .46], contrast: .63, haze: .04, mist: .46, rag: 5, seed: 61},
+  {radius: 650, lift: 1.6, east: 2.2, south: 1.5, roll: 2.4, clear: 18, tint: [.43, .56, .77], contrast: .5, haze: .17, mist: .62, rag: 6, seed: 62},
+  {radius: 790, lift: 2.1, east: 3.3, south: 3.1, roll: 2.1, clear: 22, tint: [.5, .62, 1.11], contrast: .4, haze: .28, mist: .62, rag: 7, seed: 63},
+  {radius: 940, lift: 2.7, east: 4.3, south: 4.55, roll: 2.3, clear: 26, tint: [.58, .73, 1.29], contrast: .34, haze: .42, mist: .52, rag: 8, seed: 64},
 ];
 // The slope from base to crest, as (share of the rise, share of the run). Steep low down and rounding over at the top.
 const PROFILE = [[0, 0], [.4, .1], [.7, .33], [.9, .64], [1, 1]];
@@ -41,8 +41,9 @@ function ridgeLine(space) {
   const [cx, cy] = space.arrival.position, eye = terrainHeight(space, cx, cy) + space.eyeHeight;
   const ground = (r, theta) => Math.max(0, terrainHeight(space, cx + r * Math.sin(theta), cy + r * Math.cos(theta)));
   const crest = (ridge, theta) => {
-    const {radius, lift, east, roll, clear, seed} = ridge, eastward = Math.max(0, Math.cos(theta - 90 * DEG)) ** 2;
-    const angle = (lift + east * eastward + roll * rolling(radius, theta, seed)) * DEG;
+    const {radius, lift, east, south, roll, clear, seed} = ridge, eastward = Math.max(0, Math.cos(theta - 90 * DEG)) ** 2;
+    const southward = Math.max(0, -Math.cos(theta)) ** 2;
+    const angle = (lift + east * eastward + south * southward + roll * rolling(radius, theta, seed)) * DEG;
     return Math.max(eye + radius * Math.tan(angle), ground(radius, theta) + clear);
   };
   return {centre: [cx, cy], eye, ground, crest};
@@ -136,11 +137,35 @@ float hillNoise( vec2 p ) {
   return m;
 }
 
-// {object, dispose()}: the group `hills`, one mesh of every ridge, centred on the arrival spot.
+// The four crest slopes at each bearing, packed into one row for the
+// lake. Read each mesh before disposal. The fine cut at its edge
+// is smaller than the scatter in the reflection.
+function skyline(THREE, rings, centre) {
+  const width = 512, heights = new Uint8Array(width * 4);
+  for (const [k, g] of rings.entries()) {
+    const p = g.attributes.position, rows = PROFILE.length, count = p.count / rows - 1;
+    const slope = i => p.getY((i + 1) * rows - 1) / RIDGES[k].radius;
+    for (let j = 0; j < width; j++) {
+      const t = (j + .5) * count / width, i = Math.floor(t);
+      // Pack slopes up to 1 in 4 into a normalised byte per ridge.
+      const value = slope(i) + (t - i) * (slope(i + 1) - slope(i));
+      heights[4 * j + k] = Math.round(255 * Math.min(1, 4 * value));
+    }
+  }
+  const texture = new THREE.DataTexture(heights, width, 1);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return {texture, centre: new THREE.Vector2(...centre), inverseRadius: new THREE.Vector4(...RIDGES.map(r => 1 / r.radius))};
+}
+
+// One mesh of every ridge, centred on the arrival spot.
 export function buildHills(THREE, {space, art}) {
   const line = ridgeLine(space), rings = RIDGES.map((_, k) => ridgeGeometry(THREE, line, k)), merged = mergeGeometries(THREE, rings);
+  const profile = skyline(THREE, rings, line.centre);
   for (const ring of rings) ring.dispose();
   const mesh = new THREE.Mesh(merged, hillsMaterial(THREE, art, line.centre)); mesh.name = 'ridges';
+  mesh.material.addEventListener('dispose', () => profile.texture.dispose());
   const object = new THREE.Group(); object.name = 'hills'; object.add(mesh);
-  return {object, dispose() { mesh.geometry.dispose(); mesh.material.dispose(); }};
+  return {object, profile, dispose() { mesh.geometry.dispose(); mesh.material.dispose(); }};
 }

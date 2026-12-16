@@ -416,12 +416,22 @@ try{
   const roofed=await birdSeen(birdFixture('Roof perch'),above(places['roof-perch'].point),arrivalEye);
   const nested=[];for(const [r,b] of [[2.5,60],[2.5,270],[4,90],[4,300]])nested.push({radius:r,bearing:b,...await birdSeen({state:createBirdState(0,false),now:0},above(places.nest.point),aroundOak(r,b))});
   const sheltered2=birdFixture('Sheltered bird'),shelterTarget=above(places['oak-shelter'].point);
-  const behind=await birdSeen(sheltered2,shelterTarget,aroundOak(5.5,315)),hidden=await birdSeen(sheltered2,shelterTarget,arrivalEye);
+  // The landing crosses the old 315° sightline. Check a clear view from
+  // beside the stair as well as the original view with the building hidden.
+  const byStair=await birdSeen(sheltered2,shelterTarget,aroundOak(5.5,290));
+  const shown=await alive.evaluate(()=>window.__space.yard.setTreehouseShown(false));
+  let behind;
+  try {
+    behind=await birdSeen(sheltered2,shelterTarget,aroundOak(5.5,315));
+  } finally {
+    await alive.evaluate(was=>window.__space.yard.setTreehouseShown(was),shown);
+  }
+  const hidden=await birdSeen(sheltered2,shelterTarget,arrivalEye);
   const flight=birdFixture('Roof flight',4500),flying=birdPlace(birdProgress(flight.state,null,flight.now),layout);
   const flown=await birdSeen(flight,flying.position,[flying.position[0]-3,flying.position[1]-4]);
   check('The bird is drawn at the oak perch, the nest, the sheltering place (from behind the oak, not from the arrival), the roof perch and mid-flight: hiding it changes pixels at its place',
-    seen(perched)&&seen(roofed)&&nested.some(n=>seen(n))&&seen(behind)&&hidden.group&&hidden.inView&&hidden.status==='active'&&hidden.changed.n===0&&flying.flying&&seen(flown),
-    {perched,roofed,nested,behind,hiddenFromArrival:hidden,flight:{position:flying.position,flying:flying.flying,...flown}});
+    seen(perched)&&seen(roofed)&&nested.some(n=>seen(n))&&shown&&seen(byStair)&&seen(behind)&&hidden.group&&hidden.inView&&hidden.status==='active'&&hidden.changed.n===0&&flying.flying&&seen(flown),
+    {perched,roofed,nested,byStair,behind,hiddenFromArrival:hidden,flight:{position:flying.position,flying:flying.flying,...flown}});
   // 28. Under a study with no fixture the bird is not shown and its presenter reports idle.
   await setFixture(alive,null);await alive.waitForTimeout(800);
   const noBird=await lifeStatus(alive),noBirdVisible=await alive.evaluate(()=>window.__space.scene.getObjectByName('bird').visible);

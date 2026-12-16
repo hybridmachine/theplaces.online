@@ -220,7 +220,9 @@ were excluded because the specific source images lacked sufficiently clear publi
 
 The [treehouse storyboard](docs/storyboards/old-oak-treehouse.pptx) uses the existing yard captures [at arrival](docs/space-validation/review/arrival-day-full.jpg) and [at dusk](docs/space-validation/review/arrival-dusk-full.jpg) on slides 2 and 20. OpenAI’s ImageGen tool in Codex (`image_gen.imagegen`) produced the two architectural cutaways and six first-person concept paintings. The exterior also draws on the [garden view](docs/space-validation/review/garden-behind-day-full.jpg). The PowerPoint file embeds these eight illustrations as JPEGs at quality 90. The illustrations appear in the deck and the design comparisons only.
 
-The playable oak uses procedural geometry, existing yard bark and panels, and the cabin’s repeating wood surface loaded on approach. If unavailable, the yard’s painted hills texture supplies the board grain. For walking clearance the preview hides intersecting leaf cards and one decorative twig, restoring the original mesh on removal. The authored limbs and nest remain fixed.
+The playable oak uses procedural geometry, existing yard bark and panels, and the cabin’s repeating wood surface loaded on approach. If unavailable, the yard’s painted hills texture supplies the board grain. For walking clearance the preview hides intersecting leaf cards and one decorative twig, restoring the original mesh on removal. The authored limbs and nest anchor remain fixed.
+
+The garden stair borrows the hills brushwork used on the cottage eaves for its sawn boards. The knees, rail and hood use the existing bark. The round glass and caged lantern share the painted jamb material. The Lambert materials add amber light by distance to the two panes in the exterior mesh. Grass and ground share a baked contact tint around the fluted trunk. Both the short supporting limb and root shoulders belong to the yard even with the stair disabled.
 
 The [Great Fork comparison](docs/oak-validation/fork-comparison.jpg) pairs slide 4 with browser captures. The in-world decoration is original procedural work in `public/space/great-fork.js`. Turned profiles form the lantern cages, table legs and tea things. Folded leaves hang on fixed stems. The framed sprigs use coloured geometry. The rug, board joints, contact shade and filtered daylight use local shader coordinates. No storyboard pixels or new texture files load into the scene.
 
@@ -234,10 +236,20 @@ The [foliage study](docs/oak-validation/foliage-comparison.jpg) uses the same sl
 
 The [light study](docs/oak-validation/light-comparison.jpg) compares the planted hall with the moving sunlight. The shader estimates the glow along each sightline through three shafts of light. Warm reflections on the floor follow the grain and stop at the rug. The sprays and the dapple use the same wind samples. The storyboard appears only in the comparison.
 
-Lower bough furnishings use the same lit geometry and wood surface. The Nest Hide has no separate picture of a nest. The opening frames the existing procedural bowl, bird and branches at the yard’s displayed time.
+Lower bough furnishings use the same lit geometry and wood surface. The Nest Hide shares the Great Fork’s projected leaf gaps. Its bowed reveal is built from curved timber strips. A pair of feather studies follows the curl of untextured paper. The nest uses one supporting twig and two woven strands per delivered material, with two bark shoots in the yard limb mesh. The Nest Hide has no separate picture of a nest. The opening frames the existing procedural bowl, bird and branches at the yard’s displayed time.
 
 Upper rooms continue the lit timber geometry. The Ancient Hollow carries a branching carving and the Forgotten Hall has an overgrown closed doorway. The table seen from the gallery is the lower hall’s original mesh.
 
-The Crown and open decks frame the existing sky, lake and cottage. Both crossings are built from timber geometry. The sag of the High Bridge is fixed, with no added camera sway.
+The Crown and open decks frame the existing sky, lake and cottage. The [Crown seat](docs/oak-validation/README.md#a-seat-in-the-crown) has turned oak spindles and a buttoned cushion shaped from a single sheet. Its stripes use vertex colour. The west fork and its moving light use the same oak cards as the hall. Both crossings are built from timber geometry. The sag of the High Bridge is fixed, with no added camera sway. Its rope uses modelled bindings and a small repeating twist in the shader. The boughs above use the existing oak atlas and the hall wind. Dapple moves across the worn planks with the leaves. The garden dome, espalier, ferns and trailing flowers are geometry. The fruit and flowers stay fixed through the seasons. See the [bridge comparison](docs/oak-validation/README.md#high-bridge-and-canopy-garden).
 
 The Heartwood uses curved timber, a polished inner rail and stone on the last turn. The slit at the Knothole and Green Landing’s opening use the yard itself. The Ancient Hollow and root door share one procedural carving. The ledger, ring and ironwork are modeled in the room.
+
+The [stair and root arch](docs/superpowers/specs/2026-12-15-heartwood-design.md) use the existing wood, bark and stone maps. The shaft grain bends with height, the rail carries the cabin material’s sheen and each stone has a shaped rim. Curves in shallow relief carry the roots over the door. Dark strokes sunk into the planks and narrow highlights suggest the carved branches. The lanterns use the existing interior light field. Slides 8 and 9 supplied the reference compositions.
+
+### Lake and shore
+
+The [water study](docs/space-validation/README.md#under-the-same-sky) uses the original water tile for short strokes, the hills tile for broader strokes and the wall’s drystone for the 84 loose stones. The stone groups use stream 136, lane 4. Reflected clouds sample the sky’s existing atlas. At yard construction the four ridge profiles supply 512 RGBA samples and the bank, stones and reed beds supply 256 × 96 RG samples. Together they occupy 51,200 bytes of uncompressed data before driver overhead. The thirteen yard assets still total 1,821,202 bytes. There are no new source plates or exports.
+
+### Cottage door
+
+The [lintel and sills](docs/space-validation/README.md#under-the-cottage-eaves) use the wall stone with individual offsets. The six climbing stems use the hills brushwork from the eaves. The 154 sprays borrow the four oak cells from the yard atlas. Stone and foliage use streams 8 and 9 above the dressing seed, both on lane 12. No additional art loads.

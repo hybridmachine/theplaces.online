@@ -1,0 +1,329 @@
+{
+  "results": [
+    {
+      "name": "Arrival controls fit one row with visible 44 px targets",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "full yard has no idle export copies",
+      "pass": true
+    },
+    {
+      "name": "yard-full copies once with the right place and mode",
+      "pass": true,
+      "detail": {
+        "copies": 1,
+        "previewMs": 515,
+        "readyMs": 564,
+        "meta": "The Lakeside CottageStillwater ValleyYear 1 / Day 137 / 01:54Yard / Live view"
+      }
+    },
+    {
+      "name": "yard-full matches the displayed frame and shading",
+      "pass": true,
+      "detail": {
+        "mean": 0.480397705078125,
+        "max": 4
+      }
+    },
+    {
+      "name": "yard-full note keeps pixels and time",
+      "pass": true
+    },
+    {
+      "name": "yard-full download matches the preview exactly",
+      "pass": true
+    },
+    {
+      "name": "light yard has no idle export copies",
+      "pass": true
+    },
+    {
+      "name": "yard-light copies once with the right place and mode",
+      "pass": true,
+      "detail": {
+        "copies": 1,
+        "previewMs": 44,
+        "readyMs": 89,
+        "meta": "The Lakeside CottageStillwater ValleyYear 1 / Day 137 / 01:55Yard / Live view"
+      }
+    },
+    {
+      "name": "yard-light matches the displayed frame and shading",
+      "pass": true,
+      "detail": {
+        "mean": 0.480210205078125,
+        "max": 4
+      }
+    },
+    {
+      "name": "yard-light note keeps pixels and time",
+      "pass": true
+    },
+    {
+      "name": "yard-light download matches the preview exactly",
+      "pass": true
+    },
+    {
+      "name": "Opening Keep releases walking input",
+      "pass": true
+    },
+    {
+      "name": "plain yard has no idle export copies",
+      "pass": true
+    },
+    {
+      "name": "yard-plain copies once with the right place and mode",
+      "pass": true,
+      "detail": {
+        "copies": 1,
+        "previewMs": 44,
+        "readyMs": 88,
+        "meta": "The Lakeside CottageStillwater ValleyYear 1 / Day 137 / 01:55Yard / Live view"
+      }
+    },
+    {
+      "name": "yard-plain matches the displayed frame and shading",
+      "pass": true,
+      "detail": {
+        "mean": 0.480419921875,
+        "max": 4
+      }
+    },
+    {
+      "name": "yard-plain note keeps pixels and time",
+      "pass": true
+    },
+    {
+      "name": "yard-plain download matches the preview exactly",
+      "pass": true
+    },
+    {
+      "name": "Interrupted capture requires explicit retry on the painting",
+      "pass": true
+    },
+    {
+      "name": "Cabin controls fit one row with visible 44 px targets",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "Living room includes the live window",
+      "pass": true
+    },
+    {
+      "name": "living-window copies once with the right place and mode",
+      "pass": true,
+      "detail": {
+        "copies": 1,
+        "previewMs": 23,
+        "readyMs": 53,
+        "meta": "The Lakeside CottageStillwater ValleyYear 1 / Day 137 / 01:56Cabin / Live view"
+      }
+    },
+    {
+      "name": "living-window matches the displayed frame and shading",
+      "pass": true,
+      "detail": {
+        "mean": 0.48145068359375,
+        "max": 4
+      }
+    },
+    {
+      "name": "living-window note keeps pixels and time",
+      "pass": true
+    },
+    {
+      "name": "living-window download matches the preview exactly",
+      "pass": true
+    },
+    {
+      "name": "Doorway fade moves camera focus to Follow",
+      "pass": true
+    },
+    {
+      "name": "Return fade blocks capture until arrival",
+      "pass": true
+    },
+    {
+      "name": "lens-Saturn copies once with the right place and mode",
+      "pass": true,
+      "detail": {
+        "copies": 1,
+        "diameter": 656,
+        "previewMs": 31,
+        "readyMs": 43,
+        "meta": "The Lakeside CottageStillwater ValleyYear 5 / Day 244 / 03:00Telescope / Live view"
+      }
+    },
+    {
+      "name": "lens-Saturn keeps both radii within one pixel",
+      "pass": true,
+      "detail": {
+        "across": 672,
+        "down": 672
+      }
+    },
+    {
+      "name": "lens-Saturn matches the visible field, rim and opaque surround",
+      "pass": true,
+      "detail": {
+        "fieldMean": 0.22322962927684975,
+        "rimMean": 1.7700454341844245,
+        "leaks": 0
+      }
+    },
+    {
+      "name": "Saturn is present at the displayed coordinates",
+      "pass": true,
+      "detail": {
+        "box": {
+          "left": 630,
+          "top": 390,
+          "width": 20,
+          "height": 20
+        },
+        "delta": {
+          "mean": 0,
+          "max": 0
+        }
+      }
+    },
+    {
+      "name": "lens-Saturn note keeps pixels and time",
+      "pass": true
+    },
+    {
+      "name": "lens-Saturn download matches the preview exactly",
+      "pass": true
+    },
+    {
+      "name": "Saturn Escape retains aim and walking pose",
+      "pass": true
+    },
+    {
+      "name": "Saturn next Escape steps back",
+      "pass": true
+    },
+    {
+      "name": "Tripod controls fit one row with visible 44 px targets",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "Eyepiece controls fit one row with visible 44 px targets",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "lens-Venus copies once with the right place and mode",
+      "pass": true,
+      "detail": {
+        "copies": 1,
+        "diameter": 343.2,
+        "previewMs": 35,
+        "readyMs": 41,
+        "meta": "The Lakeside CottageStillwater ValleyYear 4 / Day 309 / 07:00Telescope / Live view"
+      }
+    },
+    {
+      "name": "lens-Venus keeps both radii within one pixel",
+      "pass": true,
+      "detail": {
+        "across": 360,
+        "down": 360
+      }
+    },
+    {
+      "name": "lens-Venus matches the visible field, rim and opaque surround",
+      "pass": true,
+      "detail": {
+        "fieldMean": 0.3093399542080471,
+        "rimMean": 4.869624141669679,
+        "leaks": 0
+      }
+    },
+    {
+      "name": "Venus is present at the displayed coordinates",
+      "pass": true,
+      "detail": {
+        "box": {
+          "left": 165,
+          "top": 552,
+          "width": 20,
+          "height": 20
+        },
+        "delta": {
+          "mean": 0.458125,
+          "max": 2
+        }
+      }
+    },
+    {
+      "name": "lens-Venus note keeps pixels and time",
+      "pass": true
+    },
+    {
+      "name": "lens-Venus download matches the preview exactly",
+      "pass": true
+    },
+    {
+      "name": "Venus Escape retains aim and walking pose",
+      "pass": true
+    },
+    {
+      "name": "Venus next Escape steps back",
+      "pass": true
+    },
+    {
+      "name": "Daylight landscape keeps the sky inside the lens",
+      "pass": true,
+      "detail": {
+        "fieldMean": 0.30419609821728893,
+        "rimMean": 1.4805613066482632,
+        "leaks": 0
+      }
+    },
+    {
+      "name": "High-DPI lens restores canvas scale and clip",
+      "pass": true
+    },
+    {
+      "name": "Late Saturn portrait and rotation retain the capped high-DPI preview",
+      "pass": true
+    },
+    {
+      "name": "Solar shading moves camera focus to Step back",
+      "pass": true
+    },
+    {
+      "name": "Shade interrupts the request and disables capture",
+      "pass": true
+    },
+    {
+      "name": "Retry while shaded explains temporary unavailability",
+      "pass": true
+    },
+    {
+      "name": "Explicit retry recovers the same eyepiece",
+      "pass": true
+    },
+    {
+      "name": "Downscaling a high-DPI lens keeps the 2560 px cap and round rim",
+      "pass": true,
+      "detail": {
+        "rim": {
+          "across": 1384,
+          "down": 1382
+        },
+        "expected": 1382.4
+      }
+    },
+    {
+      "name": "Held telescope study survives context loss with pause and reduced motion",
+      "pass": true
+    }
+  ],
+  "errors": []
+}

@@ -29,7 +29,7 @@ test('the live lake description mentions only a furnished Great Fork table', () 
   assert.match(view.oakDescription,/lake beside the stair/);
 });
 
-test('the Great Fork brightens only the view through the windows and restores yard light on failure', () => {
+test('the Great Fork and Nest Hide brighten only the window view and restore yard light on failure', () => {
   const hemisphere={intensity:1.7},direct={intensity:2.3};
   const levels=()=>[hemisphere.intensity,direct.intensity];
   const yard=levels();
@@ -44,6 +44,10 @@ test('the Great Fork brightens only the view through the windows and restores ya
   view.camera.position.y=1;
   assert.deepEqual(draw(),yard);
   view.camera.position.y=5.68;
+  view.state.position=[18,-6];
+  view.oakInside.visible=id=>id==='08';
+  assert.ok(draw().every((x,i)=>x>yard[i]));
+  assert.deepEqual(levels(),yard);
   view.oakWindows.render=()=>{throw Error('window fixture');};
   assert.throws(draw,/window fixture/);
   assert.deepEqual(levels(),yard);

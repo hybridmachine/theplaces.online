@@ -5,7 +5,7 @@ import {foliageMotion} from '../../shared/foliage.js';
 import {WIND} from '../../shared/lakeside-life.js';
 import {cardBatch, sheet} from './geometry.js';
 import {stream} from './scene/noise.js';
-import {galleryVoid, flightA, stairPoint, entrance, CANOPY, FORK, GALLERY, oakFittings} from '../../shared/oak-rooms.js';
+import {galleryVoid, flightA, stairPoint, entrance, CANOPY, CROWN, FORK, GALLERY, oakFittings, crownFittings} from '../../shared/oak-rooms.js';
 
 const walnut = [.34,.16,.078], gold = [1.38,.75,.29], oak = [.82,.43,.20];
 const bark = [2.48,1.67,1.05];
@@ -223,7 +223,7 @@ export function forkBreeze(THREE) {
   }};
 }
 
-const forkFragment = `
+const dappleFragment = `
 varying vec3 vForkPoint;
 varying vec3 vForkNormal;
 uniform float forkSun;
@@ -274,6 +274,8 @@ float dapple(vec2 q) {
 #endif
   return (.21+.79*pool)*(.10*forkNoise(a*4.4)+.90*gaps);
 }
+`;
+const forkFragment = dappleFragment + `
 vec3 barkColour(vec3 pigment) {
   vec3 p=vForkPoint;
   vec2 uv=vec2(p.x+.74*p.y,p.z+.4*p.y);
@@ -365,13 +367,93 @@ vec3 forkAir(vec3 colour) {
 }
 `;
 
-// Extend only the hall's static batches. Retain the interior light cache key,
+// Project a low patch through the south opening. The book and the floor
+// share its moving gaps, but only the wood takes the full sun.
+const hideFragment = dappleFragment + `
+vec3 hideLight(vec3 light, bool paper) {
+  vec3 p=vForkPoint;
+  vec3 n=normalize(vForkNormal);
+  float depth=p.y+6.5;
+  vec2 windowPoint=vec2(p.x-18.-.44*depth,p.z-5.48+.54*depth);
+  vec2 edge=abs(windowPoint)/vec2(.9,.55);
+  float sun=1.-smoothstep(.72,1.14,max(edge.x,edge.y));
+  float facing=max(0.,dot(n,normalize(vec3(-.44,-1.,.54))));
+  float up=max(0.,n.z);
+  float shade=paper ? .69 : .32+.21*up;
+  if(p.z<4.09) {
+    float wall=min(depth,1.5-abs(p.x-18.));
+    shade*=.4+.6*smoothstep(.05,.63,wall);
+    if(furnished) shade*=.43+.57*smoothstep(.22,.5,length((p.xy-vec2(19.15,-4.35))*vec2(1.,.63)));
+  }
+  vec3 colour=light*shade;
+  if(forkSun>0. && sun>0.) {
+    float gaps=dapple(windowPoint*1.45+vec2(3.,1.6));
+    colour+=vec3(1.,.74,.43)*forkSun*sun*(.12+facing)*(.13+gaps*(paper ? 1.35 : 7.8));
+  }
+  return colour;
+}
+`;
+
+// Project the moving leaf gaps in deck metres. Keep the floor shadow
+// under each rope and overhanging plank end fixed to the crossing.
+const deckFragment=dappleFragment+`
+vec3 deckLight(vec3 light) {
+  vec3 p=vForkPoint,n=normalize(vForkNormal);
+  float facing=max(0.,dot(n,normalize(vec3(-.47,.37,1.))));
+  float up=max(0.,n.z);
+  float v=.37+.28*up+.13*facing;
+  if(p.x>=-9. && p.x<=7. && abs(p.y-9.)<.95 && p.z<10.565 && up>.94)
+    v*=1.-.66*smoothstep(.49,.91,abs(p.y-9.));
+  vec3 colour=light*vec3(.91,.97,1.)*v;
+  if(forkSun>0.) {
+    vec2 q=p.xy+sunSlope*(p.z-10.56);
+    #ifdef DECK_BOARDS
+    float flecks=dapple(q*1.14);
+    #else
+    float flecks=.19*smoothstep(.22,.8,forkNoise(q*2.+.25*forkWind[0].xy));
+    #endif
+    colour+=vec3(1.,.76,.41)*forkSun*(.08+facing)*(.13+3.1*flecks);
+  }
+  #ifdef DECK_BOARDS
+  // The bridge and garden boards are a full storey below the seat.
+  if(p.z>${(CROWN-.01).toFixed(2)}) {
+    vec2 rim=vec2(3.97,4.)-abs(p.xy-vec2(-11.03,-2.));
+    colour*=.54+.46*smoothstep(0.,.36,min(rim.x,rim.y));
+    if(furnished) {
+      vec2 offset=p.xy-vec2(${crownFittings.crownBench.slice(0,2).map(v=>v.toFixed(2)).join(',')});
+      float pad=length(max(vec2(0.),abs(offset)-vec2(.26,1.09)));
+      float foot=length(abs(offset-vec2(.0545,0.))-vec2(.2545,1.148));
+      colour*=.41+.59*smoothstep(.0,.56,pad);
+      colour*=.32+.68*smoothstep(.03,.16,foot);
+    }
+  }
+  #endif
+  return colour;
+}
+`;
+const cordFragment=`
+varying vec2 vCord;
+vec3 twist(vec3 base) {
+  float phase=6.2831853*(3.*vCord.x-1.24*vCord.y);
+  float strand=.5+.5*cos(phase);
+  float shadow=1.-smoothstep(.01,.44,strand);
+  float fibre=sin(phase*7.+vCord.y*18.);
+  float visible=1.-smoothstep(1.7,5.,fwidth(phase));
+  float ridge=.28*sin(phase)+.19*strand;
+  return base*vec3(.92,.79,.61)*(.75+visible*(.11+ridge-.59*shadow+.13*fibre*(1.-smoothstep(.12,.65,fwidth(phase)))));
+}
+`;
+
+// Extend the hall, hide and deck batches. Retain the interior light cache key,
 // uniform ownership and error detection. The flat fallback uses vertex tints.
-export function finishFork(material,sun,wind,name,bare,cards) {
+export function finishFork(material,sun,wind,name,bare,cards,room) {
   const patch=material.onBeforeCompile, key=material.customProgramCacheKey();
-  const variant=['bark','oak-floor','oak-sprays'].includes(name)?name:'timber';
+  const hide=room==='08', deck=['23','24','28'].includes(room);
+  const hideVariant=name==='paper'?'paper':'wood';
+  const variant=['bark','oak-floor','oak-sprays','cord'].includes(name)?name:'timber';
   if(cards) material.defines={...material.defines,FORK_CANOPY:1};
-  material.customProgramCacheKey=()=>key+'-great-fork-'+variant;
+  if(deck && name==='oak-floor') material.defines={...material.defines,DECK_BOARDS:1};
+  material.customProgramCacheKey=()=>key+(hide?'-nest-hide-'+hideVariant:deck?'-high-deck-'+variant:'-great-fork-'+variant);
   material.onBeforeCompile=shader=>{
     patch(shader);
     shader.uniforms.forkSun=sun;
@@ -382,6 +464,13 @@ export function finishFork(material,sun,wind,name,bare,cards) {
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vForkPoint; varying vec3 vForkNormal;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvForkPoint=vec3(position.x,-position.z,position.y); vForkNormal=vec3(normal.x,-normal.z,normal.y);');
+    if(hide) {
+      shader.fragmentShader=shader.fragmentShader
+        .replace('#include <common>', '#include <common>\n'+hideFragment)
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= hideLight(vLight,'+
+          (hideVariant==='paper')+')/max(vLight,vec3(.001));');
+      return;
+    }
     if(name==='oak-sprays') {
       shader.vertexShader=shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec4 sway; uniform vec3 forkWind[3];')
@@ -391,11 +480,24 @@ export function finishFork(material,sun,wind,name,bare,cards) {
       // Painted clusters already have shaded undersides. Let daylight
       // transmit through their thinner outer tips from either direction.
       shader.fragmentShader=shader.fragmentShader
-        .replace('#include <common>', '#include <common>\n'+forkFragment)
+        .replace('#include <common>', '#include <common>\n'+(deck?dappleFragment:forkFragment))
         .replace('#include <color_fragment>', `#include <color_fragment>
           float glint=smoothstep(.25,.87,forkNoise(vForkPoint.xy*2.1+vForkPoint.z));
-          diffuseColor.rgb*=vec3(.19,.31,.19)+vec3(1.25,.88,.15)*forkSun*(.18+.82*glint);`)
+          diffuseColor.rgb*=vec3(.19,.31,.19)+vec3(1.25,.88,.15)*forkSun*(.18+.82*glint);`);
+      if(!deck) shader.fragmentShader=shader.fragmentShader
         .replace('#include <opaque_fragment>', 'outgoingLight=forkAir(outgoingLight);\n#include <opaque_fragment>');
+      return;
+    }
+    if(deck) {
+      const cord=name==='cord';
+      if(cord) shader.vertexShader=shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vCord;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCord=uv;');
+      shader.fragmentShader=shader.fragmentShader
+        .replace('#include <common>', '#include <common>\n'+deckFragment+(cord?cordFragment:''))
+        .replace('#include <color_fragment>', '#include <color_fragment>\n'+
+          (cord?'diffuseColor.rgb=twist(diffuseColor.rgb);':'')+
+          '\ndiffuseColor.rgb*=deckLight(vLight)/max(vLight,vec3(.001));');
       return;
     }
     const floor=name==='oak-floor';
@@ -528,7 +630,7 @@ export function panelBay({beam,rod},p,a,b,base,high,herbarium) {
       }
     }
   }
-  if(w<.65) return;
+  if(w<.65 || high-base<1) return;
   const z=Math.min(high-.27,base+2.78);
   beam(mid,z,w,.17,walnut,.038,.076);
   beam(mid,z-.093,w,.028,gold,.046,.086);
