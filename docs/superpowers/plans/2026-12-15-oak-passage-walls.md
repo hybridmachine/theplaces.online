@@ -17,3 +17,11 @@
    regression checks for the reported bookcase and other repeated defects.
 3. Compare walking views, run the oak browser checks and local tests, and
    record scope, results and any remaining limits.
+
+## PR review
+
+1. Reproduce the missing caps, exterior faces and skirting gaps with rays.
+   Cover rounding boundaries with synthetic triangle pairs.
+2. Retain exposed geometry, join skirting beneath windows and compare
+   moving doors with the hall. Check the full treehouse for overlap again.
+3. Run Node and Chrome validation, then record the final results.

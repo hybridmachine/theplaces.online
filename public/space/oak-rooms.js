@@ -260,6 +260,16 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       const index = trimIndex(back, Math.abs(z-h/2-base)<1e-6, Math.abs(z+h/2-top)<1e-6);
       box(...p(u, z, inset), ...size(width, depth, h), tint, undefined, index);
     };
+    // Skirting runs through window bays. Only a floor-level opening breaks
+    // the run. Stop inside its jambs and butt against the corner returns.
+    let skirtStart = start + (horizontal ? .04 : 0);
+    function skirt(to) {
+      if (to > skirtStart) beam((skirtStart+to)/2,base+.13,to-skirtStart,.26,dark,.02,.04);
+    }
+    function interruptSkirt(a,b) {
+      skirt(a-wallInset);
+      skirtStart = b+wallInset;
+    }
     const wall = (a, b, low = base, high = top) => {
       if (b - a < .001 || high - low < .001) return;
       const hide=room.id==='08'&&!room.connector;
@@ -276,10 +286,6 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
           if (b < end) b -= wallInset;
           if (b <= a) return;
         }
-        // Butt the horizontal skirting against the returns at each corner.
-        const from = a + (horizontal && a===start ? .04 : 0);
-        const to = b - (horizontal && b===end ? .04 : 0);
-        if (to>from) beam((from + to) / 2, base + .13, to - from, .26, dark, .02, .04);
         // Stop the panels at the perpendicular corner posts. Keep the
         // original bay layout for the pressed sprigs.
         const panel = (l,r,herbarium) => panelBay({beam,rod},p,
@@ -303,6 +309,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
     };
     let cursor = start;
     const daylight = (a,b,count,low=base+.39,high=top-.21,lake=false) => {
+      if (low <= base) interruptSkirt(a,b); // The stair window spans two storeys.
       wall(cursor,a);
       wall(a,b,base,low);
       wall(a,b,high);
@@ -328,6 +335,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
         daylight(a,b,3,low,high,true);
         continue;
       }
+      if (low <= base) interruptSkirt(a,b);
       wall(cursor, a);
       wall(a, b, base, low);
       wall(a, b, high);
@@ -364,10 +372,12 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       wall(cursor,a);
       wall(a,b,base,low);
       wall(a,b,high);
-      for (const u of [a,b]) beam(u,(low+high)/2,.09,high-low,dark);
-      for (const z of [low,high]) beam((a+b)/2,z,b-a-.09,.085,timber);
+      // These members are visible from the decks on the far side as well.
+      const frame = (u,z,w,h,tint) => box(...p(u,z,.05),...size(w,.1,h),tint);
+      for (const u of [a,b]) frame(u,(low+high)/2,.09,high-low,dark);
+      for (const z of [low,high]) frame((a+b)/2,z,b-a-.09,.085,timber);
       if (library) {
-        for (const z of [base+.67,base+1.02]) beam((a+b)/2,z,b-a-.09,.075,dark);
+        for (const z of [base+.67,base+1.02]) frame((a+b)/2,z,b-a-.09,.075,dark);
         for (const u of [a+.5,b-.5]) beam(u,base+.61,.05,.84,timber,.05,.08);
       }
       cursor=b;
@@ -387,6 +397,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       if (edge==='south') daylight(3.84,8.6,2);
     }
     wall(cursor, end);
+    skirt(end - (horizontal ? .04 : 0));
   }
   // Face the same cut from both rooms. Landing nosings, handrails and treads
   // share the flight's own axis, so a sideways flight needs no special model.
@@ -405,7 +416,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
         i === 4 ? pale : scale(timber, 1.22), 'oak-floor');
     }
     for (const side of [-half, half]) {
-      rail(...p(0,side), ...span(length,0), base, top - base, f.id==='H'?timber:pale);
+      rail(...p(0,side), ...span(length,0), base, top - base, f.id==='H'?timber:pale, guard===rail);
       guard(...p(0,side), ...span(length,0), top);
     }
     guard(...p(0,-half), ...span(0,2*half), top);
@@ -581,15 +592,17 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
     newels.add(key);
     return true;
   }
-  function rail(x, y, u, v, z, rise = 0, cap = pale) {
+  function rail(x, y, u, v, z, rise = 0, cap = pale, aligned = false) {
     if (lights===lamps) return galleryEdge({rod, newel},x,y,u,v,z,rise);
     const n = Math.ceil(Math.hypot(u, v) / .65);
-    for (let i = 0; i <= n; i++) {
+    // The level guard supplies the final post. Only matching grids share
+    // intermediate posts. The Crown's turned balusters use a different pitch.
+    for (let i = 0; i <= (rise ? n-1 : n); i++) {
       const a = x + u*i/n, b = y + v*i/n, foot = z + rise*i/n;
-      // Continue into the level guard at the landing without doubling its post.
-      const height = rise ? Math.min(1.02, z + rise - foot) : 1.02;
-      if (height > .001 && newel(a,b,foot)) {
-        const index = trimIndex(null, true, height < 1.02);
+      const height = aligned ? Math.min(1.02, z + rise - foot) : 1.02;
+      if (newel(a,b,foot)) {
+        // Only the first rising post sits entirely on the floor.
+        const index = trimIndex(null, rise > 0 && i === 0, height < 1.02);
         box(a,b,foot+height/2,.072,.072,height,timber,undefined,index);
       }
     }

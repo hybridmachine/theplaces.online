@@ -28,6 +28,35 @@ All four Great Fork browser checks passed. The full Node run passed 1,033
 tests, and all 76 Old Oak tests passed again after the jamb adjustment.
 JavaScript and Bash syntax checks passed. ShellCheck was unavailable.
 
+## PR review · exposed joinery
+
+Preserve caps where a post faces the stairwell and where the Crown's
+turned balusters have different spacing from the rising square posts.
+Keep both faces of the library guard and gallery clerestory. Run skirting
+continuously below windows. Test the joinery from its exposed side and
+compare overlapping faces without a single rounded plane key. Include the
+hall when checking the moving entrance leaves.
+
+### As built
+
+Flight H keeps full-height square posts under the sloping rail. Only
+aligned posts meet at the landing. Restored the undersides over the void
+and the exposed backs of both fixed frames. Skirting runs across window
+bays and stops at floor-level openings, including the tall stair window.
+
+The scanner compares triangles in every cell touched by their padded bounds
+and checks distances to both planes. Synthetic pairs 2 µm apart across the
+old rounding boundary now fail as expected. The entrance hall participates
+in all three open-door samples. No overlaps were detected.
+
+All 1,038 Node tests passed. Chrome passed 70 of 71 checks while Node ran.
+The initial room build took 145.1 ms against a 100 ms budget. Three fresh
+pages running the same check in isolation passed at 91.4, 95.8 and 92.5 ms.
+The culled yard stayed at 15 draw calls. Checked the upper stair, Lookout
+skirting and both fixed windows in Chrome and probed the exterior faces
+with rays. Bash and JavaScript syntax passed. ShellCheck was unavailable
+locally.
+
 ## Follow-up · furniture and structure
 
 The end panels of the Great Fork bookcase share their outer faces with six
