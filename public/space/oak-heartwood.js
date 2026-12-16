@@ -154,7 +154,10 @@ export function buildHeartwood(kit,upper) {
   function tread(a,b,h,colour) {
     const ns=Math.ceil((b-a)*3);
     const hue=.9+.14*Math.cos(b*9);
-    const step=sheet(THREE,(s,t)=>point(a+s*(b-a),1+t*1.402,h),{
+    // Ease the outer lip under the level floor at each landing. The slight
+    // overlap closes the gap between the radial and rectangular grids.
+    const landing = a<0 || a===72 || b===72 || niches.some(n=>n.step===b);
+    const step=sheet(THREE,(s,t)=>point(a+s*(b-a),1+t*1.402,h-(landing && t===1 ? .0008 : 0)),{
       ns,nt:5,swapUv:colour===oak,tile:1.66,uvOffset:[.23*b,.42*b],
     });
     // The walker wears a light strip across the exposed leading edge.

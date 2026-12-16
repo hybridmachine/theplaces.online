@@ -92,6 +92,73 @@ test('the bowed hide leaves the real rim clear and keeps the study on its desk',
   }
 });
 
+test('passage walls hide the backs of Entrance Hall panels and rafters without closing the doors', t => {
+  const inside = buildOakRooms(THREE);
+  t.after(() => inside.dispose());
+  for (const [room, x, sign] of [['10', 7.25, -1], ['04', .75, 1]]) {
+    at(inside, [x, -7.65], room);
+    assert.ok(inside.visible('01'));
+    const across = (y, z) => hits(inside, [x, y, z], [sign, 0, 0], 1);
+    assert.equal(across(-7.65, 5.68).length, 0);
+    // Look along the wall at both jambs where the gold rail ends.
+    for (const dy of [-1, 1]) {
+      const [jamb, rail] = hits(inside, [x + sign * .79, -7.65, 4.445], [0, dy, 0], .62);
+      assert.ok(Math.abs(jamb.distance - .6) < .001);
+      assert.ok(!rail || rail.distance - jamb.distance > .001);
+    }
+    // Both passages face a rail and a rafter. Only the longer east passage
+    // reaches the pressed sprig north of the doorway.
+    const probes = [[-9.12, 6.84], [-8.48, 6.96]];
+    if (room === '10') probes.push([-6.31, 5.11], [-6.31, 6.84]);
+    for (const [y, z] of probes) {
+      const [wall, behind] = across(y, z);
+      assert.equal(wall?.object.userData.room, room);
+      assert.ok(!behind || behind.distance - wall.distance > .001, `competing faces in ${room} at ${y}, ${z}`);
+    }
+  }
+});
+
+test('the Weather Loft posts reach the sloping rail and the Library guard is capped below', t => {
+  const inside = buildOakRooms(THREE);
+  t.after(() => inside.dispose());
+  at(inside, [-10, -2], 'H');
+  for (const side of [-1,1]) for (const i of [5,6]) {
+    // Just outside the round rail, look down on the square post's corner.
+    const top = CANOPY + (CROWN-CANOPY)*i/7 + 1.02;
+    const pos = [-10+side*.784, -4.125+4.25*i/7-.034, top+.04];
+    const cap = hits(inside,pos,[0,0,-1],.06);
+    assert.ok(cap.some(h => Math.abs(h.distance-.04)<1e-5), pos.join());
+  }
+  at(inside, [-12, 1], 'B');
+  const under = hits(inside,[-12+.73,-1.125+4.25/7,GALLERY-.1],[0,0,1],.11);
+  assert.ok(under.some(h => Math.abs(h.distance-.1)<1e-5));
+});
+
+test('both open windows retain their exterior frames and the Library guard rails', t => {
+  const inside = buildOakRooms(THREE);
+  t.after(() => inside.dispose());
+  for (const [id, origin, direction, heights] of [
+    ['crossing',[-13.85,-2.75],[0,1,0],[7.51,GALLERY+.67,GALLERY+1.02,9.18]],
+    ['landing',[-7.25,3.55],[1,0,0],[9.22,10.45]],
+  ]) {
+    at(inside,origin,id);
+    for (const z of heights) {
+      const frame = hits(inside,[...origin,z],direction,.26);
+      assert.ok(frame.some(h => Math.abs(h.distance-.25)<1e-5), id+' at '+z);
+    }
+  }
+});
+
+test('skirting runs continuously under the Cottage Lookout window jambs', t => {
+  const inside = buildOakRooms(THREE);
+  t.after(() => inside.dispose());
+  at(inside,[19,1],'07');
+  for (const y of [-.202,-.198,2.198,2.202]) {
+    const [trim] = hits(inside,[19,y,FORK+.13],[1,0,0],1);
+    assert.ok(Math.abs(trim?.distance-.96)<1e-5, String(y));
+  }
+});
+
 test('jambs stay beyond the near plane from the closest legal positions', () => {
   const inside = buildOakRooms(THREE);
   for (const [room, point, dir] of [
@@ -441,7 +508,8 @@ test('pressed sprigs occupy solid bays beside the entrance and stair only when f
       [[4,-6.275,5.11],[-1,0,0],2.5], [[4,-6.275,5.11],[1,0,0],2.5],
       [[8.375,-4,5.59],[0,-1,0],1.5],
     ]) {
-      const relief=wall-hits(inside,eye,direction,wall+.01)[0].distance;
+      const lining=wall-.004;
+      const relief=lining-hits(inside,eye,direction,wall+.01)[0].distance;
       assert.ok(bare ? Math.abs(relief)<.001 : relief>.07 && relief<.10);
     }
   }

@@ -59,7 +59,7 @@ export function forkTimbers({rod,box}) {
     const x=side*.86;
     for (const z of [FORK+.14,FORK+2.16]) {
       box(x,-2.366,z,.29,.29,.17,walnut);
-      box(x,-2.37,z+.09,.29,.3,.026,gold);
+      box(x,-2.37,z+.09,.3,.3,.026,gold);
     }
   }
 }
@@ -138,13 +138,14 @@ export function stairGallery({THREE,lit,rod},east) {
 }
 
 // A narrow lip and a moulded rail make the gallery edge legible from below.
-export function galleryEdge({rod},x,y,u,v,z,rise) {
+export function galleryEdge({rod,newel},x,y,u,v,z,rise) {
   const at=(t,h,r)=>[x+t*u,y+t*v,z+h+t*rise,r];
   const rim=z===GALLERY && !rise && Math.hypot(u,v)>=6;
   const count=Math.ceil(Math.hypot(u,v)/(rim ? .48 : .36));
   for(let i=0;i<=count;i++) {
     const t=i/count;
     if(i%4===0 || i===count) {
+      if (!newel(x+t*u,y+t*v,z+t*rise)) continue;
       rod([[0,.061],[.16,.061],[.22,.046],[.77,.046],[.84,.064],[1.09,.064],[1.15,.004]]
         .map(([h,r])=>at(t,h,r)),walnut);
     } else rod([[.06,.027],[.16,.034],[.31,.019],[.42,.039],[.55,.022],[.88,.018],[.97,.028]]
@@ -566,12 +567,12 @@ export function setForkTable({box,rod}) {
   }
   block(0,0,-.58,1.36,.055,.058,oak);
   // Clear the gallery sightline near the west selvedge.
-  block(0,0,.016,.54,d,.032,teal,'linen');
+  block(0,0,.016,.54,d+.024,.032,teal,'linen');
   for(const side of [-1,1]) {
-    block(0,side*(d/2-.006),-.079,.54,.012,.165,teal,'linen');
-    for (const h of [-.143,-.116]) block(0,side*(d/2-.005),h,.535,.013,.009,cream,'linen');
+    block(0,side*(d/2+.006),-.081,.54,.012,.162,teal,'linen');
+    for (const h of [-.143,-.116]) block(0,side*(d/2+.013),h,.535,.004,.009,cream,'linen');
     for (const a of [.201,.223]) block(side*a,0,.033,.008,d,.002,cream,'linen');
-    for(let i=-12;i<=12;i++) block(.021*i,side*(d/2-.005),-.178,.009,.01,.035+.009*Math.cos(i*5),cream,'linen');
+    for(let i=-12;i<=12;i++) block(.021*i,side*(d/2+.006),-.178,.009,.008,.035+.009*Math.cos(i*5),cream,'linen');
     const a=side*.49,b=side*.13,c=side>0?cream:teal;
     lathe(a,b,.001,[[0,.001],[.004,.085],[.024,.127],[.028,.127],[.013,.085],[.012,.001]],cream);
     lathe(a,b,.013,[[0,.043],[.024,.053],[.105,.074],[.108,.066],[.016,.039]],c);
@@ -585,7 +586,8 @@ export function setForkTable({box,rod}) {
   // A small bunch of meadow flowers. Each head has a centre and five petals.
   for(let i=0;i<11;i++) {
     const a=i*2.4,r=.074+.026*(i%5),u=x+.04+r*Math.cos(a),v=y+r*Math.sin(a),h=z+.73-.037*(i%6);
-    rod([[x+.04,y,z+.23,.005],[x+.04,y,z+.31,.005],[u,v,h,.004]],[.14,.24,.032],'leaves',5);
+    const dx=.023*Math.cos(a),dy=.023*Math.sin(a);
+    rod([[x+.04+dx,y+dy,z+.23,.005],[x+.04+dx,y+dy,z+.31,.005],[u,v,h,.004]],[.14,.24,.032],'leaves',5);
     for(const s of [-1,1]) rod([[(x+.04+u)*.5,(y+v)*.5,z+.408,.005],
       [u+.053*s,v,z+.45+.035*Math.sin(a),.024],
       [u+.115*s,v+.051*Math.cos(a),z+.459+.069*Math.sin(i*4+s),.001]],[.15,.27,.034],'leaves',5);
@@ -602,9 +604,10 @@ export function setForkTable({box,rod}) {
 // existing jamb faces, including on narrow pieces either side of a doorway.
 export function panelBay({beam,rod},p,a,b,base,high,herbarium) {
   const mid=(a+b)/2,w=b-a;
-  beam(mid,base+.48,w,.65,oak,.012,.024);
+  // Stagger the ends within the posts. No exposed end grain shares a plane.
+  beam(mid,base+.48,w-.008,.65,oak,.012,.024);
   for(const [h,r,tint] of [[.28,.027,walnut],[.78,.045,walnut],[.845,.013,gold]])
-    beam(mid,base+h,w,r*2,tint,.036,.064);
+    beam(mid,base+h,w-.016,r*2,tint,.036,.064);
   const n=Math.ceil(w/.48);
   for(let i=1;i<n;i++) beam(a+w*i/n,base+.53,.038,.44,walnut,.027,.038);
   // Pressed sprigs flank the entrance and face the foot of A.
@@ -633,7 +636,7 @@ export function panelBay({beam,rod},p,a,b,base,high,herbarium) {
   if(w<.65 || high-base<1) return;
   const z=Math.min(high-.27,base+2.78);
   beam(mid,z,w,.17,walnut,.038,.076);
-  beam(mid,z-.093,w,.028,gold,.046,.086);
+  beam(mid,z-.093,w-.008,.028,gold,.046,.086);
   rod(arc(14,t=>[...p(mid-(w/2-.047)*Math.cos(t*Math.PI),z-.71+.61*Math.sin(t*Math.PI),.047),.046]),oak);
   for(const x of [a+.05,b-.05]) beam(x,base+1.46,.093,1.25,oak,.047,.094);
 }
@@ -853,8 +856,9 @@ export function forkWindows({THREE,lit,beam,rod},p,inward,a,b,low,high,count,lak
   const rise=high-.09-spring;
   const strip=(f,steps,tint,name)=>lit(sheet(THREE,f,{ns:steps,outward:inward}),tint,name);
   if(!lake) strip((s,t)=>p(a+(b-a)*s,low+(high-low)*t,-.012),1,cream,'canopy-glass');
-  beam((a+b)/2,low-.045,b-a+.25,.095,oak,.07,.18);
-  beam((a+b)/2,low+.008,b-a+.26,.028,gold,.095,.16);
+  // A 14 cm pier separates the stair windows. Keep each return on its half.
+  beam((a+b)/2,low-.045,b-a+.13,.095,oak,.07,.18);
+  beam((a+b)/2,low+.008,b-a+.136,.028,gold,.095,.16);
   for(let i=0;i<count;i++) {
     const u=(edges[i]+edges[i+1])/2, r=(edges[i+1]-edges[i])/2-.07;
     const crown=(t,d,dr=0)=>p(u-(r+dr)*Math.cos(Math.PI*t),spring+(rise+dr)*Math.sin(Math.PI*t),d);
@@ -863,10 +867,10 @@ export function forkWindows({THREE,lit,beam,rod},p,inward,a,b,low,high,count,lak
       q[2]+=t*(high-q[2]);
       return q;
     },16,oak);
-    for(const [dr,d,thick,tint] of [[0,.06,.086,walnut],[-.052,.113,.028,gold],[.068,.11,.035,oak]]) {
+    for(const [dr,d,thick,tint] of [[0,.06,.086,walnut],[-.052,.113,.028,gold],[.034,.11,.035,oak]]) {
       rod(arc(16,t=>[...crown(t,d,dr),thick]),tint,undefined,6);
     }
-    const bar=(q,h,w,H)=>beam(q,h,w,H,[.18,.112,.054],.035,.044);
+    const bar=(q,h,w,H)=>beam(q,h,w,H,[.18,.112,.054],.035,w>H?.036:.044);
     bar(u,spring,2*r,.051);
     if(low<GALLERY && high>GALLERY) {
       // A second bow carries the joists across the tall pair of lights.
@@ -877,19 +881,20 @@ export function forkWindows({THREE,lit,beam,rod},p,inward,a,b,low,high,count,lak
     for(let j=1;j<rows;j++) bar(u,low+(spring-low)*j/rows,2*r,.025);
     for(const j of [-1,0,1]) {
       bar(u+j*r/2,(low+spring)/2,j ? .027 : .045,spring-low);
-      rod([[...p(u,spring,.035),.018],[...crown(.5+j*.25,.035),.018]],walnut,undefined,5);
+      rod([[...p(u+j*.04,spring,.035),.018],[...crown(.5+j*.25,.035),.018]],walnut,undefined,5);
     }
     rod(arc(10,t=>[...p(u-.26*r*Math.cos(t*Math.PI),spring+.26*rise*Math.sin(t*Math.PI),.05),.019]),oak,undefined,5);
     beam(u,high-.09,.11,.19,gold,.105,.095);
   }
   for(let i=0;i<=count;i++) {
     const u=edges[i];
-    beam(u,(spring+high)/2,.15,high-spring,oak,.027,.06);
-    beam(u,(low+spring)/2,.15,spring-low,walnut,.06,.14);
-    beam(u,(low+spring)/2,.075,spring-low,oak,.136,.045);
+    beam(u,(spring+high)/2,.14,high-spring,oak,.027,.06);
+    beam(u,(low+spring)/2,.14,spring-low,walnut,.06,.14);
+    beam(u,(low+spring)/2,.075,spring-low-.012,oak,.136,.045);
     for (const h of [spring,low+.095]) {
-      beam(u,h,.23,.115,oak,.075,.175);
-      beam(u,h+.052,.255,.026,gold,.088,.175);
+      const end = i===0 || i===count;
+      beam(u,h,end?.13:.23,.115,oak,.075,.175);
+      beam(u,h+.052,end?.136:.255,.026,gold,.088,.175);
     }
   }
 }
@@ -904,20 +909,20 @@ export function forkVault({box,rod},[w,e,s,n],eaves) {
     const length=Math.hypot(u-x,v-y);
     const divisions=Math.round(length/3.6);
     box(x,y,(eaves+GALLERY)/2,.23,.23,eaves-GALLERY,walnut);
-    for(const [z,h,tint] of [[eaves,.25,walnut],[eaves-.14,.047,gold]])
-      box((x+u)/2,(y+v)/2,z,Math.abs(u-x)+.17,Math.abs(v-y)+.17,h,tint);
+    for(const [z,h,tint,width] of [[eaves,.25,walnut,.17],[eaves-.14,.047,gold,.19]])
+      box((x+u)/2,(y+v)/2,z,x===u?width:length-width,y===v?width:length+width,h,tint);
     for(let j=0;j<divisions;j++) {
       const edge=t=>[x+(u-x)*(j+t)/divisions,y+(v-y)*(j+t)/divisions];
       const [a,b]=edge(0), dx=a-centre[0],dy=b-centre[1],end=1.48/Math.hypot(dx,dy);
       // Supports along the north and south walls only. The side arches
       // spring from tie beams above the bridge mouths and garden spur.
       if (y===v) {
-        box(a,b,(eaves+CANOPY)/2,.18,.18,eaves-CANOPY,walnut);
+        if(j) box(a,b,(eaves+CANOPY)/2,.18,.18,eaves-CANOPY,walnut);
         box(a,b,eaves-1.18,.27,.27,.16,gold);
         box(...edge(.5),eaves-1.18,length/divisions,.16,.14,walnut);
       } else {
-        box(...edge(.5),eaves-1.18,.16,length/divisions,.14,walnut);
-        box(a,b,eaves-.61,.14,.14,1.22,oak);
+        box(...edge(.5),eaves-1.18,.16,length/divisions,.13,walnut);
+        if(j) box(a,b,eaves-.61,.14,.14,1.22,oak);
       }
       rod(arc(12,t=>[...edge(t),eaves-.24-.94*(1-Math.sin(Math.PI*t)),.092]),oak);
       for(const t of [.25,.5,.75])

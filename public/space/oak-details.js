@@ -21,12 +21,15 @@ export function furnishUpper({box, rod}, id, [x, y, w, d], z) {
     block(0,0,.26,w-.12,d-.12,.065,bark);
   };
   if (id === 'highBooks') {
-    block(-.23,0,1.14,.08,d,2.28,bark);
-    for (const b of [-1,0,1]) block(0,b*(d/2-.04),1.14,w,.08,2.28,walnut);
-    for (let row = 0; row <= 5; row++) {
+    // Run the cap across both bays. The divider stops at its underside.
+    const board = .08, span = (d-3*board)/2;
+    block(-(w-board)/2,0,1.14,board,d,2.28,bark);
+    for (const b of [-1,1]) block(board/2,b*(d-board)/2,1.14,w-board,board,2.28,walnut);
+    block(board/2,0,1.09,w-board,board,2.18,walnut);
+    block(board/2,0,2.21,w-board,d-2*board,.06,straw);
+    for (let row = 0; row < 5; row++) {
       const h = .11 + row * .42;
-      block(0,0,h,w,d,.06,straw);
-      if (row === 5) break;
+      for (const b of [-1,1]) block(board/2,b*(span+board)/2,h,w-board,span,.06,straw);
       for (let i = -12; i <= 12; i++) {
         if (!i || (i + row) % 9 === 0) continue;
         const t = .26 + .061 * Math.cos(i*3+row);
@@ -329,10 +332,11 @@ export function furnishCanopy(kit, id, [x, y, w, d], z) {
     block(0,-.32,.56,w-.03,1.41,.095,blue);
     for (let i = -2; i <= 2; i++) block(0,-.32+i*.25,.612,w-.035,.045,.012,straw);
   } else if (id === 'planter') {
-    block(0,0,.235,w,d,.47,walnut);
+    // Recess the box behind the staves and keep the brass bands proud of both.
+    block(0,0,.235,w-.024,d-.024,.47,walnut);
     block(0,0,.47,w-.09,d-.1,.045,bark);
     for(const h of [.1,.4]) block(0,0,h,w,d,.04,brass);
-    for(let i=-8;i<=8;i++) block(w/2-.008,i*.23,.237,.016,.014,.46,bark);
+    for(let i=-8;i<=8;i++) block(w/2-.014,i*.23,.237,.016,.014,.46,bark);
     orchard(kit,x,y,z);
   } else if (id === 'perch') {
     post(0,0,0,.105,1.25,.05,walnut);
@@ -341,7 +345,7 @@ export function furnishCanopy(kit, id, [x, y, w, d], z) {
       post(0,sign*.26,1.25,.022,1.63,.022,straw);
       line([[-.16,sign*.26,1.62,.029],[0,sign*.26,1.76,.029],[.16,sign*.26,1.62,.029]],walnut);
     }
-    for (let i = -3; i <= 3; i++) block(i*.053,0,1.77-.041*Math.abs(i),.066,d,.046,rust);
+    for (let i = -3; i <= 3; i++) block(i*.053,0,1.77-.041*Math.abs(i),.053,d,.046,rust);
     post(0,0,1.28,.08,1.34,.117,brass);
   } else if (id === 'telescope') {
     for (let i = 0; i < 3; i++) {
@@ -380,9 +384,13 @@ export function wallLantern(rod, [x,y,z], across, size=1) {
   for (const s of [-1,1]) {
     rod([point(s*.058,-.105,.009),point(s*.075,.106,.009)],ink,undefined,5);
     rod([point(s*.031,-.105,.005,.052),point(s*.039,.106,.005,.064)],iron,undefined,5);
-    if(size>1) rod([point(s*.03,-.093,.003,.055),point(-s*.038,.094,.003,.066)],iron,undefined,4);
+    if(size>1) rod([point(s*.03,-.093,.003,.055+s*.003),point(-s*.038,.094,.003,.066+s*.003)],iron,undefined,4);
   }
-  rod(Array.from({length: 11}, (_,i) => point(.038*Math.sin(i*Math.PI/5),.218+.04*Math.cos(i*Math.PI/5),.008)),ink,undefined,5);
+  // Seat both ends of the loop in the cap instead of crossing at the hook.
+  rod(Array.from({length: 11}, (_,i) => {
+    const angle = (i-5)*.18*Math.PI;
+    return point(.038*Math.sin(angle),.218+.04*Math.cos(angle),.008);
+  }),ink,undefined,5);
   rod([point(0,.224,.012,-.11),point(0,.255,.011,-.035),point(0,.25,.01,.019),point(0,.232,.006,.028)],ink,undefined,5);
 }
 
