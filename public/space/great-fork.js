@@ -448,11 +448,12 @@ vec3 twist(vec3 base) {
 // uniform ownership and error detection. The flat fallback uses vertex tints.
 export function finishFork(material,sun,wind,name,bare,cards,room) {
   const patch=material.onBeforeCompile, key=material.customProgramCacheKey();
-  const hide=room==='08', deck=['23','24','28'].includes(room) && name!=='oak-sprays';
+  const hide=room==='08', deck=['23','24','28'].includes(room);
+  const hideVariant=name==='paper'?'paper':'wood';
   const variant=['bark','oak-floor','oak-sprays','cord'].includes(name)?name:'timber';
   if(cards) material.defines={...material.defines,FORK_CANOPY:1};
   if(deck && name==='oak-floor') material.defines={...material.defines,DECK_BOARDS:1};
-  material.customProgramCacheKey=()=>key+(hide?'-nest-hide-'+name:deck?'-high-deck-'+variant:'-great-fork-'+variant);
+  material.customProgramCacheKey=()=>key+(hide?'-nest-hide-'+hideVariant:deck?'-high-deck-'+variant:'-great-fork-'+variant);
   material.onBeforeCompile=shader=>{
     patch(shader);
     shader.uniforms.forkSun=sun;
@@ -467,7 +468,7 @@ export function finishFork(material,sun,wind,name,bare,cards,room) {
       shader.fragmentShader=shader.fragmentShader
         .replace('#include <common>', '#include <common>\n'+hideFragment)
         .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= hideLight(vLight,'+
-          (name==='paper')+')/max(vLight,vec3(.001));');
+          (hideVariant==='paper')+')/max(vLight,vec3(.001));');
       return;
     }
     if(name==='oak-sprays') {
@@ -479,10 +480,11 @@ export function finishFork(material,sun,wind,name,bare,cards,room) {
       // Painted clusters already have shaded undersides. Let daylight
       // transmit through their thinner outer tips from either direction.
       shader.fragmentShader=shader.fragmentShader
-        .replace('#include <common>', '#include <common>\n'+forkFragment)
+        .replace('#include <common>', '#include <common>\n'+(deck?dappleFragment:forkFragment))
         .replace('#include <color_fragment>', `#include <color_fragment>
           float glint=smoothstep(.25,.87,forkNoise(vForkPoint.xy*2.1+vForkPoint.z));
-          diffuseColor.rgb*=vec3(.19,.31,.19)+vec3(1.25,.88,.15)*forkSun*(.18+.82*glint);`)
+          diffuseColor.rgb*=vec3(.19,.31,.19)+vec3(1.25,.88,.15)*forkSun*(.18+.82*glint);`);
+      if(!deck) shader.fragmentShader=shader.fragmentShader
         .replace('#include <opaque_fragment>', 'outgoingLight=forkAir(outgoingLight);\n#include <opaque_fragment>');
       return;
     }

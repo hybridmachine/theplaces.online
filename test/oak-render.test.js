@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {oakRooms, oakFittings, FORK, GALLERY, CANOPY, CROWN, oakSurface, stairPoint, flightA, oakFlights, upperRooms, upperFittings, canopyRooms, crownRooms, highBridgeHeight} from '../shared/oak-rooms.js';
 import {buildOakRooms, pickOak} from '../public/space/oak-rooms.js';
+import {gardenRibs} from '../public/space/oak-decks.js';
 import {toThree} from '../public/space/geometry.js';
 
 const hits = (inside, point, direction, reach = 80) => {
@@ -271,6 +272,24 @@ test('bridge limbs and garden braces clear neighbouring walks even without the a
   }
 });
 
+test('garden edging closes over the east gate and the uprights clear the southern path', () => {
+  const room=canopyRooms.find(r=>r.id==='23' && !r.connector);
+  const bars=[];
+  gardenRibs({rod:points=>bars.push(points),box(){}},room);
+  const scallops=bars.filter(points=>points[0][2]===room.base+2.73);
+  assert.equal(scallops.length,16);
+  for(let i=0;i<scallops.length;i++) {
+    const end=scallops[i].at(-1), next=scallops[(i+1)%scallops.length][0];
+    assert.ok(Math.hypot(end[0]-next[0],end[1]-next[1])<1e-6);
+  }
+  assert.equal(bars.filter(points=>points[0][2]===room.base+2.47).length,16);
+  assert.equal(bars.filter(points=>points[0][2]===room.base).length,15);
+  const [west,east,,north]=canopyRooms.find(r=>r.id==='23' && r.connector).bounds;
+  for(const bar of bars) for(const [x,y,z,r] of bar) {
+    if(z-room.base<2.2 && y-r<=north) assert.ok(x+r<=west || x-r>=east,'post at '+[x,y,z]);
+  }
+});
+
 test('garden ribs span the bed and leave both entrances and the open sky clear', t => {
   for(const bare of [false,true]) {
     const inside=buildOakRooms(THREE,{bare});
@@ -285,6 +304,11 @@ test('garden ribs span the bed and leave both entrances and the open sky clear',
       assert.ok(hit && pickOak(hit),'garden at '+[x,y]);
     };
     for(const d of [-.36,0,.36]) for(let i=0;i<20;i++) floor(-12+d,4.1+i*.2);
+    // Include the walker's shoulders at the two outermost legal steps.
+    for(const side of [-1,1]) for(const h of [.8,1.01,1.6]) {
+      const across=hits(inside,[-12,6,CANOPY+h],[side,0,0],.6);
+      assert.equal(across.length,0,'south opening at '+[side,h]);
+    }
     for(let i=0;i<=30;i++) for(let j=0;j<=22;j++) {
       const x=-16.75+i*.25, y=6.25+j*.25;
       if(!bare && x<=-15.3 && y>=7 && y<=11) continue;
@@ -460,6 +484,35 @@ test('painted sprays clear the hall, the upper walks and both flights under the 
   assert.equal(mesh.material.map,cards);
   assert.equal(mesh.material.side,THREE.DoubleSide);
   assert.ok(mesh.material.alphaTest>0);
+});
+
+test('only indoor sprays use hall air and outdoor sprays share their own program', t => {
+  const cards=new THREE.Texture(), inside=buildOakRooms(THREE,{art:{cards}});
+  t.after(()=>inside.dispose());
+  const sprays=room=>{
+    const {material}=inside.scene.children.find(m=>m.userData.room===room && m.material.map===cards);
+    const {vertexShader,fragmentShader}=THREE.ShaderLib.basic;
+    const shader={uniforms:{},vertexShader,fragmentShader};
+    material.onBeforeCompile(shader);
+    assert.ok(shader.vertexShader.includes('forkWind') && shader.fragmentShader.includes('float glint'));
+    assert.equal(shader.fragmentShader.includes('forkAir('),room===null);
+    return material.customProgramCacheKey();
+  };
+  const hall=sprays(null);
+  at(inside,[-1,9],'24');
+  const bridge=sprays('24');
+  assert.notEqual(bridge,hall);
+  at(inside,[-11.7,-2],'28');
+  assert.equal(sprays('28'),bridge);
+});
+
+test('Nest Hide reuses the same wood program and keeps paper distinct', t => {
+  const inside=buildOakRooms(THREE);
+  t.after(()=>inside.dispose());
+  at(inside,[18,-6],'08');
+  const key=name=>inside.scene.children.find(m=>m.userData.room==='08' && m.name===name).material.customProgramCacheKey();
+  assert.equal(key('oak-floor'),key('joinery'));
+  assert.notEqual(key('paper'),key('joinery'));
 });
 
 test('the crown and its projected gaps share a repeatable wind sample, even when the sun goes in', t => {

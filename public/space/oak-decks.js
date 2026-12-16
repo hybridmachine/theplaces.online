@@ -1,4 +1,4 @@
-import {highBridgeHeight} from '../../shared/oak-rooms.js';
+import {canopyRooms, highBridgeHeight} from '../../shared/oak-rooms.js';
 import {cardBatch, sheet, tube} from './geometry.js';
 import {hash, stream} from './scene/noise.js';
 import {SPACE_ART} from '../../shared/lakeside-space-art.js';
@@ -6,6 +6,7 @@ import {SPACE_ART} from '../../shared/lakeside-space-art.js';
 const timber = [.8,.6,.42], worn = [1.31,1.12,.86], shadow = [.3,.2,.14];
 const tau=2*Math.PI, bronze=[1.08,.54,.17], heart=[.44,.21,.086];
 const curve=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n));
+const gardenPath=canopyRooms.find(room=>room.id==='23' && room.connector).bounds;
 
 // Shade the bevels within the pickable top itself. Only the projecting
 // ends wander, so neighbouring boards still meet along the whole walk.
@@ -114,19 +115,21 @@ export function gardenRibs({rod,box},room) {
       const u=t*1.49;
       return arch(a,2.79+2.29*Math.sin(u),.038-.012*t,Math.cos(u));
     }),i%2?bronze:iron);
-    if(!i) continue;
-    const scale=1/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)));
-    const u=x+4*scale*Math.cos(a), v=y+3*scale*Math.sin(a);
-    const at=(h,r)=>[u,v,z+h,r];
-    bar([at(0,.071),at(.91,.068),at(1.04,.048),at(2.28,.041),
-      at(2.36,.065),arch(a,2.52,.041,scale*.89+.11),arch(a,2.72,.041,scale*.58+.42),arch(a,2.8,.042)],iron,8);
-    for(const h of [1.01,2.32]) bar([at(h-.05,.046),at(h,.079),at(h+.03,.071),at(h+.06,.041)],brass);
-    for(const sign of [-1,1]) {
-      bar(curve(6,t=>arch(a+sign*t*t*tau/32,2.29+.39*Math.sin(1.57*t),.022,1+(scale*1.017-1)*(1-t)**2)));
-    }
-    // Scalloped edging, with a small turned drop at each rib.
+    // The edging continues over the gate even where the upright is absent.
     bar(curve(9,t=>arch(a+t*tau/16,2.73+.32*Math.sin(t*Math.PI),.016,1-.013*Math.sin(t*Math.PI))),brass,5);
     bar([arch(a,2.47,.002),arch(a,2.56,.064),arch(a,2.7,.029)],brass);
+    if(!i) continue;
+    // Set the southeast post beyond the path rail, then curve back to the regular rib.
+    const foot=i===13 ? Math.atan2(-1,(gardenPath[1]+.15-x)/4) : a;
+    const scale=1/Math.max(Math.abs(Math.cos(foot)),Math.abs(Math.sin(foot)));
+    const u=x+4*scale*Math.cos(foot), v=y+3*scale*Math.sin(foot);
+    const at=(h,r)=>[u,v,z+h,r];
+    bar([at(0,.071),at(.91,.068),at(1.04,.048),at(2.28,.041),
+      at(2.36,.065),arch(foot,2.52,.041,scale*.89+.11),arch(a,2.72,.041,scale*.58+.42),arch(a,2.8,.042)],iron,8);
+    for(const h of [1.01,2.32]) bar([at(h-.05,.046),at(h,.079),at(h+.03,.071),at(h+.06,.041)],brass);
+    for(const sign of [-1,1]) {
+      bar(curve(6,t=>arch(foot+sign*t*t*tau/32,2.29+.39*Math.sin(1.57*t),.022,1+(scale*1.017-1)*(1-t)**2)));
+    }
   }
   for(const [h,r,scale,c] of [[2.68,.039,1,iron],[2.795,.058,1,brass],[3.95,.021,.86,bronze],
     [4.98,.025,.29,bronze],[5.08,.054,.083,brass],[5.27,.034,.083,iron]]) ring(h,r,scale,c);
@@ -174,7 +177,7 @@ function boughs({THREE,lit,rod},painted,seed) {
       } else {
         p[2]=Math.max(p[2],13.07+h);
         if(p[0]<-3 && Math.abs(p[1]-9)<3.15)
-          p[1]=9+Math.sign(p[1]-9)*3.15;
+          p[1]=9+(p[1]<9 ? -3.15 : 3.15);
       }
       const cell=cells[Math.floor(draw()*cells.length)];
       if(cards) cards.add(p,[-v*r,u*r,0],[u*k,v*k,h],cell,
@@ -327,8 +330,10 @@ export function guards(kit,room) {
     let cursor=start;
     for (const [u,width,kind] of room[edge] ?? []) {
       if (kind) continue;
-      rail(cursor,u-width/2);
-      cursor=u+width/2;
+      // Meet the path rails at the garden seam without posts inside the opening.
+      const gardenSeam=room.id==='23' && horizontal && fixed===gardenPath[3];
+      rail(cursor,gardenSeam ? gardenPath[0] : u-width/2);
+      cursor=gardenSeam ? gardenPath[1] : u+width/2;
     }
     rail(cursor,end);
   }

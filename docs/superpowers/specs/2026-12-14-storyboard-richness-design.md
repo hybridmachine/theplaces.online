@@ -90,3 +90,7 @@ The [water](2026-12-15-lake-design.md#as-built) now carries the live cloud layer
 ## As built · Phase 5, cottage door
 
 The [front wall](2026-12-15-cottage-door-design.md#as-built) now carries a stone lintel, dressed side stones, sills and climbing sprays under the shaded roof. [Paired frames](../../space-validation/README.md#under-the-cottage-eaves) show the threshold, the path and the lake bank. Door draws kept 30 calls and went from a median 1.631 to 1.656 ms. The woods pose kept 15 calls. All 44 poses matched and all 17 focused cabin checks passed. After trimming back leaves, all eight threshold checks passed again. The verge still needs the reference’s mix of bare earth, rocks and flowers.
+
+## As built · Garden and lighting review
+
+The garden retains 16 overhead scallops and an open gate. The southern rail and post clear the full 1.2 m opening. Outdoor leaves use daylight without the hall haze. Nest Hide reuses its wood shader across floor and joinery. All 71 walk checks passed. The [five paired runs](../../oak-validation/README.md#pr-59-follow-up) measured a median 102.3 ms for build plus first update and 74.2 ms from hall to bridge.

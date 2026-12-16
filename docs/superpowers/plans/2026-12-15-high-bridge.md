@@ -13,4 +13,6 @@ A check of the actual vertices found a low garden limb and the ends of two curve
 
 ## Walk review
 
+For PR #59, check the full width of the southern opening at the post and both sides of the gate arch. Move the post outside the connector and complete the overhead trim. Check the bridge centreline fallback. Separate outdoor spray lighting from the hall and share the Nest Hide wood program. Run the focused views and complete oak route again, then retain the corrected gate view and final timings.
+
 The [bridge comparison](../../oak-validation/README.md#high-bridge-and-canopy-garden) and [construction notes](../specs/2026-12-15-high-bridge-design.md#as-built) cover the second crossing. The Crown control frames still show a bare, abruptly cut fork behind a flat bench. The cottage roof is partly screened by the top rail. In the Crown review, check that exact downward view as well as the open lake before shaping the rail or adding leaves.

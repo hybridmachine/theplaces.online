@@ -10,6 +10,8 @@ Give the garden a light, open metal structure at the perimeter with ribs meeting
 
 Shape a long branch above and beside the crossing, with foliage held clear of heads and the actual view to Lantern Walk. Use the existing oak atlas and wind where available. Keep a convincing silhouette in the flat and missing-art paths. Make the Crown a separate review after this walk. The new limbs belong to the expanded canopy scene and must leave the Crown horizon alone.
 
+The garden gate needs continuous brass edging on both sides above the open passage. Keep the entire 1.5 m southern connector clear of the post and its collars. Outdoor leaf sprays should catch moving sunlight without the hall's amber haze.
+
 ## First crossing
 
 The first daylight walk showed pale rope against nearly black posts and a bright stripe of sun down the whole deck. Bring up the end grain, soften the sun and model the twist with darker hollows and a narrow highlight. The original lower camera in Lantern Walk sees nearby yard foliage. Its visible set omits the bridge. Keep the live view and verify the underside and bearings with rays in the complete canopy geometry.
@@ -31,3 +33,9 @@ The focused Chrome comparison passed 43/43 on both versions. The median direct d
 Syntax checks, shell parsing and 1,020/1,020 Node tests passed. ShellCheck was unavailable. Browser review used headless Chrome with touch emulation. Physical phones, Safari and Firefox are unverified. This pass did not repeat the broader space, cabin and telescope suites.
 
 The [complete oak walk](../../oak-validation/bridge-walk.json) passed 71/71. The camera reached the same 11.760 m low point in both directions and the central ray reached Lantern Walk. The build and first update took 47.5 and 54.1 ms respectively. The woods retained 15 calls.
+
+### Garden entrance review
+
+All 16 scallops meet above 15 uprights. The post nearest the southern path now stands at x = −11.10 m. Its widest collar clears the connector’s east edge by 71 mm. The wooden rail ends meet the path rails. Rays at 0.80, 1.01 and 1.60 m above the deck crossed the entire 1.20 m opening in furnished and bare views. The bridge centreline now has an explicit side for leaf placement. The outdoor sprays keep the moving highlights and omit the indoor haze.
+
+Chrome passed all 43 bridge, 41 Crown and 16 Nest Hide checks. The [review frames](../../oak-validation/README.md#high-bridge-and-canopy-garden) use the original poses, lighting selections and viewports. All 1,032 Node tests, syntax checks and ShellCheck 0.12.0 passed.

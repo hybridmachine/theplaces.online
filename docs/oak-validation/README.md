@@ -248,7 +248,7 @@ Neither version came in under the proposed 100 ms combined target. All paired pa
 
 Run `node scripts/check-oak-browser.mjs --heart` with the temporary preview server and output settings. [Before](heart-before.json) and [after](heart-review.json) passed 37/37 checks each. Positions and angles match in all 36 pairs. There are twelve views per tier including the entrance, upward view and return. Full and bare plain are 1000 × 600. Light uses 390 × 844 with touch and reduced motion. The lower stair uses night, the rest daylight.
 
-In the [first trial](heart-first-entry.json), building all three turns in the entrance took 118.3 and 120.2 ms for build and first update combined. The next pass deferred the lower two turns until the visitor leaves 01. The continuous rail still draws as one piece. The entrance retained 37 calls and went from 189,792 to 189,986 triangles. The cost shifts into the first hall frame.
+In the first trial, building all three turns in the entrance took 118.3 and 120.2 ms for build and first update combined. The next pass deferred the lower two turns until the visitor leaves 01. The continuous rail still draws as one piece. The entrance retained 37 calls and went from 189,792 to 189,986 triangles. The cost shifts into the first hall frame.
 
 [Paired timings](heart-timings.json) used five fresh pages per version in full-tier Chrome with adjacent pairs alternating order. Playwright served the three oak rendering modules from 79ecf0f for the baseline. Times are median / worst in ms. Entry starts after loading the shell. Each change of pose waits for the next rendered step and WebGL finish, so frame scheduling is included. The hall sample faces north from [4, −5.36], distinct from the oblique approach in the short review.
 
@@ -281,7 +281,7 @@ The [full Chrome walk](heart-walk.json) passed 71/71. Keyboard movement entered 
 
 Use `node scripts/check-oak-browser.mjs --bridge` with a temporary preview database and output directory. The [before](bridge-before.json) and [after](bridge-review.json) runs passed 43/43 each, with identical poses, tiers, viewports and lighting selections across 42 pairs. Each tier covers fourteen views including both directions, Lantern Walk, the straight crossing and the Crown. Full and bare plain use 1000 × 600. Light uses 390 × 844 with touch and reduced motion.
 
-The [first trial](bridge-early.json) drew the new west view in 1.94 and 2.02 ms. Fewer turns of geometry in the bindings, less overlap between leaf sprays and simpler light on the narrow parts brought the median to 1.59 ms. The first jump from the hall to the bridge still costs an extra 38 ms at the median. This jump builds the distant rooms at once. The direct draw timings below exclude that work.
+The first trial drew the new west view in 1.94 and 2.02 ms. Fewer turns of geometry in the bindings, less overlap between leaf sprays and simpler light on the narrow parts brought the median to 1.59 ms. The first jump from the hall to the bridge still costs an extra 38 ms at the median. This jump builds the distant rooms at once. The direct draw timings below exclude that work.
 
 [Five pairs of fresh pages](bridge-timings.json) alternated order in full-tier Chrome. The baseline used the four oak rendering modules from df042e6. All timings are median / worst in ms. The first rise starts after the shell loads. The first bridge view starts in the hall and includes waiting for the next step and WebGL finish.
 
@@ -303,6 +303,21 @@ One warm draw and pixel readback preceded 16 timed draws and another readback. T
 The [full Chrome walk](bridge-walk.json) passed 71/71. The lowest eye height was 11.760 m in both directions with the pitch held at −0.12 radians. The ray from midspan reached room 16 at 6.66 m above the yard. The reverse camera in Lantern Walk still sees nearby foliage because the lower room set omits the bridge. Rays from underneath checked the deck and bearings in the canopy set.
 
 The woods stayed at 15 calls with and without the oak. The resource sample rose by 18,001 encoded bytes to 541,246. The separate walk measured 47.5 ms for the build and 54.1 ms for the first update. The build passed its gate. The combined 101.6 ms exceeded the proposed 100 ms target, as did two of five paired loads.
+
+#### PR #59 follow-up
+
+The west view, gate and Crown bench images now show the reviewed version. All three match the baseline camera, lighting selection, tier and viewport. The earlier tables and JSON files above and below record the original construction passes. The revised west view drew 305,400 triangles in 57 calls, the gate 122,350 in 25 and the bench 29,182 in 9.
+
+The brass edge continues over the gate. The southern rail ends meet the connector and its nearest upright clears the path. The hall keeps its haze while outdoor leaves retain the wind and sunlight. Nest Hide uses two program keys for its wood and paper. Chrome passed 43 bridge, 41 Crown, 16 hide and 71 full walk checks. The walk measured 84.9 ms for build and 64.3 ms for the first update while syntax checks were running.
+
+For a separate comparison with other tests idle, five pairs of fresh 1000 × 600 full-tier Chrome pages alternated order. Only `oak-decks.js` and `great-fork.js` varied from a6db6c1. Each page visited the entrance, hall, west bridge view and Crown bench in order. Transitions include the next step and WebGL finish. Values are median / worst in ms.
+
+| Version | Build + first update | Hall to bridge | Bridge to Crown |
+| --- | --- | --- | --- |
+| a6db6c1 | 101.9 / 135.6 | 77.1 / 80.8 | 1.9 / 2.0 |
+| Reviewed | 102.3 / 102.9 | 74.2 / 84.7 | 1.8 / 3.7 |
+
+All five reviewed loads exceeded the proposed 100 ms combined target. Phone coverage used Chrome touch emulation. Physical phone timings remain unknown.
 
 ### A seat in the Crown
 
@@ -335,6 +350,6 @@ After a warm draw and one pixel readback, 16 direct draws and another readback m
 | Cottage | 4 → 5 | 7,312 → 19,838 | 0.137 / 0.150 | 0.200 / 0.206 |
 | Lake | 4 → 6 | 7,312 → 23,218 | 0.131 / 0.138 | 0.181 / 0.188 |
 
-An [earlier version](crown-seat-early.json) used a separate floor program for the Crown. Its median jump from the hall to the bridge was 82.5 ms against 70.3 ms for the baseline. The shared deck program reduced the median difference to 9.2 ms. The 293.6 ms jump occurred on the first new page. A [second five pairs](crown-seat-repeat.json) gave 79.6 / 82.1 ms against 71.1 / 91.0 ms. That leaves an 8.5 ms median increase and one unexplained stall across the two runs. The repeat measured 0.650 ms at the bench and 1.712 ms on the bridge, up from 0.169 and 1.700 ms.
+An earlier version used a separate floor program for the Crown. Its median jump from the hall to the bridge was 82.5 ms against 70.3 ms for the baseline. The shared deck program reduced the median difference to 9.2 ms. The 293.6 ms jump occurred on the first new page. A second run of five pairs gave 79.6 / 82.1 ms against 71.1 / 91.0 ms. That leaves an 8.5 ms median increase and one unexplained stall across the two runs. The repeat measured 0.650 ms at the bench and 1.712 ms on the bridge, up from 0.169 and 1.700 ms.
 
 The [full oak walk](crown-seat-walk.json) passed 71/71. The keyboard climb of H reached an eye height of 15.40 m and the descent returned to 12.16 m. Pitch stayed at 0.14 radians both ways. The woods kept 15 calls. The encoded resource sample rose by 6,286 bytes to 547,532 without new texture files. The build took 51.3 ms and the first update 52.8 ms. The build met its gate but the combined 104.1 ms missed the proposed 100 ms target even though all ten paired Crown loads met it.
