@@ -151,11 +151,11 @@ export function buildTreehouse(THREE, {art}) {
       face((u, v) => atDoor(sign * (.67 - .35 * u) * (1 - v), -.32 - .38 * u, eave + .34 * v), warm));
     rod([atDoor(sign * .76, .23, eave), atDoor(0, .23, eave + .34)], .046, honey);
   }
-  for (const z of [0, 2.2]) {
-    pieces.push(face((u, v) => atDoor((u - .5) * width, .08 - .4 * v, z), shadow));
-  }
+  // Both faces of the landing already reach the hinge line.
+  pieces.push(face((u, v) => atDoor((u - .5) * width, -.32 * v, 0), shadow));
+  pieces.push(face((u, v) => atDoor((u - .5) * width, .08 - .4 * v, 2.2), shadow));
   pieces.push(face((u, v) => atDoor((u - .5) * .66, -.64, -.12 + (eave + .12) * v), shadow),
-    face((u, v) => atDoor((u - .5) * (1.36 - .7 * v), .08 - .72 * v, -.12), shadow),
+    face((u, v) => atDoor((u - .5) * (width + (.66 - width) * v), -.64 * v, -.12), shadow),
     face((u, v) => atDoor((u - .5) * 1.36, .08, 2.2 + v * (eave - 2.2)), warm, {outward: front}));
   for (const [d, span] of [[.08, 1.36], [-.64, .66]]) {
     pieces.push(face((u, v) => atDoor((u - .5) * span * (1 - v), d, eave + v * .34), warm));

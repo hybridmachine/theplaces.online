@@ -10,6 +10,9 @@ import {mergeGeometries, sheet, tube} from './geometry.js';
 import {createInteriorLight} from './interior/light.js';
 
 const timber = [.74, .54, .39], pale = [1.18, 1.02, .82], dark = [.23, .17, .14];
+// Neighbouring rooms share a boundary. Keep the lining in front of flush
+// panel backs, rafter ends and the 2 mm outer skin on exposed walls.
+const wallInset = .004;
 const brass = [2.1, 1.31, .46], glass = [4, 2.7, 1.35];
 const lamps = [[entrance.x, -8.76, 6.82], [entrance.x, -5.2, 6.95], [0, -2.61, 6.59], [...oakFittings.table.slice(0,2), 7.12], [-5, .92, 6.48], [flightA.x, 3.75, 9.95], [0, 4.9, 6.54]];
 const scale = (rgb, n) => rgb.map(c => c * n);
@@ -199,10 +202,22 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       uvOffset: [(origin[0] + origin[1]) / 1.2, origin[2] / 1.2],
     }), colour, name);
   }
-  // All the rectangular pieces have identical indices and face normals.
-  // Reuse that topology until flush copies it into each room's merged buffers.
+  // Flush joinery needs no caps against the wall, floor or ceiling. Reuse
+  // each cut of the cube until flush copies it into a room's merged buffers.
   const cube = new THREE.BoxGeometry();
-  function box(x, y, z, w, d, h, colour = timber, name) {
+  const cuts = new Map();
+  function trimIndex(back, bottom, top) {
+    const key = [back,bottom,top].join();
+    if (!cuts.has(key)) {
+      const normal = cube.attributes.normal;
+      const indices = cube.index.array.filter(i =>
+        !(bottom && normal.getY(i)<0 || top && normal.getY(i)>0 ||
+          back && (normal.getX(i)===back[0] && -normal.getZ(i)===back[1])));
+      cuts.set(key,new THREE.BufferAttribute(indices,1));
+    }
+    return cuts.get(key);
+  }
+  function box(x, y, z, w, d, h, colour = timber, name, index = cube.index) {
     const g = new THREE.BufferGeometry(), {position: corners, normal} = cube.attributes;
     const p = new Float32Array(corners.count * 3), uv = new Float32Array(corners.count * 2);
     for (let i = 0; i < corners.count; i++) {
@@ -213,7 +228,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       uv[i*2] = normal.getX(i) ? c : a;
       uv[i*2+1] = normal.getY(i) ? c : b;
     }
-    g.setIndex(cube.index);
+    g.setIndex(index);
     g.setAttribute('normal',normal);
     g.setAttribute('position',new THREE.BufferAttribute(p,3));
     g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
@@ -240,21 +255,38 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
     const {base, top} = room;
     const p = (u, z, offset = 0) => horizontal ? [u, fixed + offset * sign, z] : [fixed + offset * sign, u, z];
     const size = (width, depth, h) => horizontal ? [width, depth, h] : [depth, width, h];
-    const beam = (u, z, width, h, tint = timber, inset = .05, depth = .10) =>
-      box(...p(u, z, inset), ...size(width, depth, h), tint);
+    const beam = (u, z, width, h, tint = timber, inset = .05, depth = .10) => {
+      const back = inset === depth/2 ? size(0,-sign,0) : null;
+      const index = trimIndex(back, Math.abs(z-h/2-base)<1e-6, Math.abs(z+h/2-top)<1e-6);
+      box(...p(u, z, inset), ...size(width, depth, h), tint, undefined, index);
+    };
     const wall = (a, b, low = base, high = top) => {
       if (b - a < .001 || high - low < .001) return;
       const hide=room.id==='08'&&!room.connector;
-      face(p(a, low), size(b - a, 0, 0), [0, 0, high - low], size(0, sign, 0), hide ? [.46,.245,.14] : pale);
+      face(p(a, low, wallInset), size(b - a, 0, 0), [0, 0, high - low], size(0, sign, 0), hide ? [.46,.245,.14] : pale);
       // The weather loft and sleeping loft can be seen from either side.
       if (base >= CANOPY || room.id === '16') {
         face(p(a, low, -.002), size(b - a, 0, 0), [0, 0, high - low], size(0, -sign, 0), timber);
       }
       if (low === base) {
-        beam((a + b) / 2, base + .13, b - a, .26, dark, .02, .04);
+        // Bury trim ends inside the jambs so the cut faces don't compete
+        // with the doorway reveal. Keep the wall itself full width.
+        if (high === top) {
+          if (a > start) a += wallInset;
+          if (b < end) b -= wallInset;
+          if (b <= a) return;
+        }
+        // Butt the horizontal skirting against the returns at each corner.
+        const from = a + (horizontal && a===start ? .04 : 0);
+        const to = b - (horizontal && b===end ? .04 : 0);
+        if (to>from) beam((from + to) / 2, base + .13, to - from, .26, dark, .02, .04);
+        // Stop the panels at the perpendicular corner posts. Keep the
+        // original bay layout for the pressed sprigs.
+        const panel = (l,r,herbarium) => panelBay({beam,rod},p,
+          horizontal && l===start ? l+.094 : l, horizontal && r===end ? r-.094 : r,base,top,herbarium);
         let count = high === top ? Math.ceil((b - a) / 1.8) : 1;
         if (hide && high===top && edge!=='south') {
-          for(let i=0;i<count;i++) panelBay({beam,rod},p,a+i*(b-a)/count,a+(i+1)*(b-a)/count,base,top,false);
+          for(let i=0;i<count;i++) panel(a+i*(b-a)/count,a+(i+1)*(b-a)/count,false);
         }
         if ((room.id==='01'||room.id==='02') && high===top && !room.connector) {
           // The broad arch and stair windows leave only narrow piers.
@@ -262,7 +294,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
           const herbarium=!bare && (room.id==='01'
             ? !horizontal && b===end
             : edge==='south' && b===end);
-          for (let i=0;i<count;i++) panelBay({beam,rod},p,a+i*(b-a)/count,a+(i+1)*(b-a)/count,base,top,herbarium);
+          for (let i=0;i<count;i++) panel(a+i*(b-a)/count,a+(i+1)*(b-a)/count,herbarium);
         }
         // Centre the Ancient Hollow carving between two posts.
         if (room.id === '20' && edge === 'north' && !room.connector && count % 2 === 0) count++;
@@ -301,7 +333,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       wall(a, b, high);
       if (kind==='nest') {
         nestReveal({THREE,lit,rod,box},p);
-        panelBay({beam,rod},p,start,end,base,low,false);
+        panelBay({beam,rod},p,start+.094,end-.094,base,low,false);
         cursor=b;
         continue;
       }
@@ -333,10 +365,10 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       wall(a,b,base,low);
       wall(a,b,high);
       for (const u of [a,b]) beam(u,(low+high)/2,.09,high-low,dark);
-      for (const z of [low,high]) beam((a+b)/2,z,b-a,.085,timber);
+      for (const z of [low,high]) beam((a+b)/2,z,b-a-.09,.085,timber);
       if (library) {
-        for (const z of [base+.67,base+1.02]) beam((a+b)/2,z,b-a,.075,dark);
-        for (const u of [a+.5,b-.5]) beam(u,base+.61,.05,.84,timber);
+        for (const z of [base+.67,base+1.02]) beam((a+b)/2,z,b-a-.09,.075,dark);
+        for (const u of [a+.5,b-.5]) beam(u,base+.61,.05,.84,timber,.05,.08);
       }
       cursor=b;
     }
@@ -363,7 +395,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
     const {x, y, ns, width, length, rises, rise, base} = f;
     const half = width / 2 + .05, run = length / (rises - 1);
     const top = base + rises * rise;
-    const guard=f.id==='H' ? (x,y,u,v,z)=>galleryEdge({rod},x,y,u,v,z,0) : rail;
+    const guard=f.id==='H' ? (x,y,u,v,z)=>galleryEdge({rod, newel},x,y,u,v,z,0) : rail;
     const p = (along, side) => ns ? [x + side, y - length/2 + along] : [x - length/2 + along, y + side];
     const span = (along, across) => ns ? [across, along] : [along, across];
     for (let i = 1; i < rises; i++) {
@@ -404,9 +436,9 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
         }
         for(const x of [west,-2,0,2,4,left,right,e]) {
           const end=x<left ? south : x===e ? head : foot;
-          box(x,(s+end)/2,room.base-.068,.097,end-s,.13,dark);
+          box(x,(s+end+.14)/2,room.base-.068,.097,end-s-.14,.13,dark);
         }
-        for(const y of [foot-.05,head+.05]) box((left+e)/2,y,room.base-.068,e-left,.09,.13,dark);
+        for(const y of [foot-.05,head+.05]) box((left+e)/2,y,room.base-.068,e-left-.097,.09,.12,dark);
         box((e+west)/2,s+.07,room.base-.09,e-west,.14,.175,dark);
         rail(west,south,0,north-south,room.base);
         for(const y of [south,north]) rail(west,y,east-west,0,room.base);
@@ -417,7 +449,8 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       for (const [l,r,b,t] of panels(room.bounds, cuts)) {
         floor(l,r,b,t,room.base);
         // Faces of the apron line the void, with a solid underside for views from below.
-        box((l+r)/2, (b+t)/2, room.base - thickness/2 - .001, r-l, t-b, thickness-.002, timber);
+        // Let the neighbouring ceiling cover any overhang under this slab.
+        box((l+r)/2, (b+t)/2, room.base - thickness/2 + .001, r-l, t-b, thickness-.006, timber);
       }
     } else {
       if (room.id === '02') {
@@ -531,7 +564,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
 
   for (const x of [-6,-4.5]) {
     box(x,-4.25,7.034,.128,2.5,.14,dark);
-    box(x,-4.25,6.973,.135,2.5,.022,timber);
+    box(x,-4.25,6.973,.135,2.51,.022,timber);
   }
   for(const y of [-9.98,-8.48,-6.74]) box(entrance.x,y,7.01,5,.125,.17,dark);
   forkIvy({THREE,lit,rod},stairBay,OAK_PANES.lake,!!art?.cards);
@@ -540,10 +573,26 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
   rod([[0, 0, 6.68, 2.4], [0, 0, 6.77, 2.39], [-.27, .1, 9.2, 1.85], [-.34, .1, 10.46, 1.25], [-.48, .1, 13.8, .94], [-.91, .14, 16.8, .2]], [2, 1.68, 1.22], 'bark', 40);
   rod([[.5, 0, 7.5, .77], [2, -1.36, 7.9, .75], [3.4, -1.9, 10.05, .44], [6.8, -1.95, 10.25, .21]], [2, 1.68, 1.22], 'bark', 16);
 
+  // Adjacent rail runs share their corner post.
+  const newels = new Set();
+  function newel(x,y,z) {
+    const key = [x,y,z].map(v=>Math.round(v*1000)).join(',');
+    if (newels.has(key)) return false;
+    newels.add(key);
+    return true;
+  }
   function rail(x, y, u, v, z, rise = 0, cap = pale) {
-    if (lights===lamps) return galleryEdge({rod},x,y,u,v,z,rise);
+    if (lights===lamps) return galleryEdge({rod, newel},x,y,u,v,z,rise);
     const n = Math.ceil(Math.hypot(u, v) / .65);
-    for (let i = 0; i <= n; i++) box(x + u * i / n, y + v * i / n, z + .51 + rise * i / n, .072, .072, 1.02);
+    for (let i = 0; i <= n; i++) {
+      const a = x + u*i/n, b = y + v*i/n, foot = z + rise*i/n;
+      // Continue into the level guard at the landing without doubling its post.
+      const height = rise ? Math.min(1.02, z + rise - foot) : 1.02;
+      if (height > .001 && newel(a,b,foot)) {
+        const index = trimIndex(null, true, height < 1.02);
+        box(a,b,foot+height/2,.072,.072,height,timber,undefined,index);
+      }
+    }
     for (const h of [.45, 1]) rod([[x, y, z + h, .05], [x + u, y + v, z + h + rise, .05]], cap);
   }
 
@@ -560,23 +609,24 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
   if (!bare) for (const id of ['table', 'chair', 'shelves']) {
     const [x, y, w, d] = oakFittings[id];
     if (id === 'shelves') {
+      const side = .06;
       for (let i = 0; i < 6; i++) {
         const h = FORK + .13 + i * .36;
-        box(x, y, h, w, d, .055, dark);
+        box(x, y, h, w, d - 2*side, .055, dark);
         if (i === 5) break;
         for (let j = 0; j < 20; j++) {
           const height = .21 + .065 * Math.sin(j * i + j);
           box(x, y - d / 2 + .13 + j * .111, h + .03 + height / 2, .34, .10, height, [dark, [.5, .72, .56], [.92, .33, .21], pale][(j + i) % 4]);
         }
       }
-      for (const sign of [-1, 1]) box(x, y + sign * (d / 2 - .03), FORK + .98, w, .06, 1.96);
+      for (const sign of [-1, 1]) box(x, y + sign * (d - side) / 2, FORK + .98, w, side, 1.96);
     } else if (id==='table') {
       setForkTable({box,rod});
     } else {
       const h=.44;
       box(x, y, FORK + h - .05, w, d, .1, pale);
       for (const i of [-1, 1]) for (const j of [-1, 1]) {
-        box(x + i * (w / 2 - .09), y + j * (d / 2 - .09), FORK + h / 2, .09, .09, h, dark);
+        box(x + i * (w / 2 - .09), y + j * (d / 2 - .09), FORK + (h-.1)/2, .09, .09, h-.1, dark);
       }
       for (let i = -2; i <= 2; i++) box(x - .28, y + i * .12, FORK + .7, .07, .105, .61);
     }
@@ -590,7 +640,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
     const post = (a,b,h,r,top,tint,r2 = r) => rod([[x+a,y+b,z+h,r],[x+a,y+b,z+top,r2]],tint);
     const bench = (h, tint) => {
       block(0,0,h-.052,w,d,.104,tint);
-      for (const a of [-1,1]) for (const b of [-1,1]) block(a*(w/2-.07),b*(d/2-.07),h/2,.08,.08,h,dark);
+      for (const a of [-1,1]) for (const b of [-1,1]) block(a*(w/2-.07),b*(d/2-.07),(h-.104)/2,.08,.08,h-.104,dark);
     };
     if (id === 'counter' || id === 'workbench') {
       bench(.86, pale);
@@ -633,7 +683,7 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       bench(.77, timber);
       fieldBook({THREE,lit,rod,box},x,y,z+.77);
     } else if (id === 'ferns') {
-      block(0,0,.25,w,d,.5,clay);
+      block(0,0,.2475,w-.02,d-.02,.495,clay);
       block(0,0,.52,w,d,.05,dark);
       for (let i=0;i<7;i++) for (let j=-2;j<=2;j++) {
         const b=(i-3)*.36, height=.46+.1*Math.cos(i+j);
@@ -651,16 +701,17 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
       }
     } else if (id === 'bench' || id === 'armchair') {
       bench(.44,dark);
-      block(0,0,.51,w-.06,d-.04,.14,id==='bench'?blue:clay);
-      block(-w/2+.06,0,.8,.12,d,.76,timber);
-      for (const b of [-1,1]) block(0,b*(d/2-.06),.64,w,.12,.25,pale);
+      block(.06,0,.51,w-.18,d-.04,.14,id==='bench'?blue:clay);
+      block(-w/2+.06,0,.81,.12,d,.74,timber);
+      for (const b of [-1,1]) block(.06,b*(d/2-.06),.64,w-.12,.12,.25,pale);
       block(-w/2+.15,0,.82,.14,d*.65,.46,sage);
     } else if (id === 'books') {
-      block(0,.18,1.05,w,.06,2.1,dark);
-      for (const a of [-1,1]) block(a*(w/2-.04),0,1.05,.08,d,2.1,timber);
+      const side = .08, span = w - 2*side;
+      block(0,d/2-.035,1.05,span,.07,2.1,dark);
+      for (const a of [-1,1]) block(a*(w-side)/2,0,1.05,side,d,2.1,timber);
       for (let i=0;i<6;i++) {
         const h=.12+i*.38;
-        block(0,0,h,w,d,.058,timber);
+        block(0,-.035,h,span,d-.07,.058,timber);
         if (i===5) break;
         for (let j=-9;j<=9;j++) {
           const height=.24+.05*Math.sin(i+j);
@@ -682,14 +733,15 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
     }
   }
 
-  // A01's four folding leaves, with dark backing beyond their full travel.
+  // A01's four folding leaves, with 5 mm clearance at head and foot.
+  const leafDepth = .034, batten = .005;
   box(entrance.x, -10.87, 4.7, 1.22, .08, 2.22, [.18, .13, .1], 'oak-door-recess');
-  for (const sign of [-1, 1]) box(entrance.x + .62 * sign, -10.69, 4.7, .045, .38, 2.2, dark, 'oak-door-recess');
+  for (const sign of [-1, 1]) box(entrance.x + .62 * sign, -10.69, 4.7, .04, .38, 2.2, dark, 'oak-door-recess');
   for (const z of [3.58, 5.82]) box(entrance.x, -10.69, z, 1.24, .38, .04, dark, 'oak-door-recess');
   for (let i = 0; i < 4; i++) {
     const name = 'oak-door-' + i, x = entrance.x - .45 + .30 * i;
-    box(x, -10.5, 4.7, .296, .034, 2.2, timber, name);
-    for (const z of [3.94, 5.45]) box(x, -10.47, z, .293, .035, .1, dark, name);
+    box(x, -10.5, 4.7, .292, leafDepth, 2.19, timber, name);
+    for (const z of [3.94, 5.45]) box(x, -10.5+(leafDepth+batten)/2, z, .28, batten, .1, dark, name);
     if (i === 1 || i === 2) box(x, -10.45, 4.62, .045, .07, .2, brass, name);
   }
   const ring = Array.from({length: 25}, (_, i) => [entrance.x + .245 * Math.cos(i * Math.PI / 12), -10.455, 6.21 + .245 * Math.sin(i * Math.PI / 12), .03]);
@@ -783,7 +835,9 @@ export function buildOakRooms(THREE, {art, interiorArt, bare = false} = {}) {
     const angle = Math.max(0, Math.min(1, open)) * 1.5;
     leaves.forEach((leaf, i) => {
       const sign = i < 2 ? -1 : 1, outer = i === 0 || i === 3;
-      leaf.position.set(entrance.x + sign * (.6 - (outer ? .15 : .45) * Math.cos(angle)), 0, 10.5 + .15 * Math.sin(angle));
+      // Hinge at the battens so the two panel faces can fold together.
+      const reach = outer ? .15 * Math.cos(angle) : .45 * Math.cos(angle) + (leafDepth+2*batten) * Math.sin(angle);
+      leaf.position.set(entrance.x + sign * (.6 - reach), 0, 10.5 + .15 * Math.sin(angle));
       leaf.rotation.y = sign * (outer ? angle : -angle);
     });
   };

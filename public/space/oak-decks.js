@@ -1,4 +1,4 @@
-import {canopyRooms, highBridgeHeight} from '../../shared/oak-rooms.js';
+import {canopyRooms, highBridgeHeight, oakRooms, outdoors} from '../../shared/oak-rooms.js';
 import {cardBatch, sheet, tube} from './geometry.js';
 import {hash, stream} from './scene/noise.js';
 import {SPACE_ART} from '../../shared/lakeside-space-art.js';
@@ -128,7 +128,7 @@ export function gardenRibs({rod,box},room) {
       at(2.36,.065),arch(foot,2.52,.041,scale*.89+.11),arch(a,2.72,.041,scale*.58+.42),arch(a,2.8,.042)],iron,8);
     for(const h of [1.01,2.32]) bar([at(h-.05,.046),at(h,.079),at(h+.03,.071),at(h+.06,.041)],brass);
     for(const sign of [-1,1]) {
-      bar(curve(6,t=>arch(foot+sign*t*t*tau/32,2.29+.39*Math.sin(1.57*t),.022,1+(scale*1.017-1)*(1-t)**2)));
+      bar(curve(6,t=>arch(foot+sign*t*t*tau/32,2.29+.39*Math.sin(1.57*t),.022,1+(scale*1.017-1)*(1-t)**2)),bronze,6);
     }
   }
   for(const [h,r,scale,c] of [[2.68,.039,1,iron],[2.795,.058,1,brass],[3.95,.021,.86,bronze],
@@ -290,7 +290,7 @@ function crownGuard({rod},{bounds:[w,e,s,n],base:z}) {
     const [u,v]=corners[(i+1)%4];
     const at=(t,h,r)=>[x+(u-x)*t,y+(v-y)*t,z+h,r];
     for(const [h,r,c] of [[.16,.036,timber],[.935,.025,heart],[1,.044,worn]])
-      rod([at(0,h,r),at(1,h,r)],c,undefined,10);
+      rod([at(.004,h,r),at(.996,h,r)],c,undefined,10);
     for(let j=0;j<24;j++) {
       const post=j%8===0, t=j/24;
       const profile=post?[[0,.067],[.17,.069],[.23,.052],[.82,.047],[.89,.066],[1.04,.06],
@@ -305,27 +305,32 @@ function crownGuard({rod},{bounds:[w,e,s,n],base:z}) {
   }
 }
 
-// Rail runs are interrupted only at walkable cuts. Follow the actual deck
-// curve beneath the posts, including the short pieces on either side of a spur.
-export function guards(kit,room) {
-  if(room.id==='24') return bridgeRopes(kit,room.bounds);
-  if(room.id==='28') return crownGuard(kit,room);
-  const {box,rod}=kit;
+// Assign shared runs in plan order, independent of the visitor's route.
+// The landing owns its joins because it can be seen before the other decks.
+const guardRuns = new Map(), posts = new Set();
+for (const room of [...oakRooms, ...canopyRooms].filter(outdoors)) {
+  if (room.id === '24') continue;
+  const runs = [];
   const [w,e,s,n] = room.bounds;
   for (const [edge,fixed,start,end,horizontal] of [
     ['west',w,s,n,false], ['east',e,s,n,false], ['north',n,w,e,true], ['south',s,w,e,true]
   ]) {
     function rail(a,b) {
       if (b-a<.005) return;
-      const count=Math.ceil((b-a)/.64);
-      const points=Array.from({length:count+1},(_,i)=>{
-        const u=a+(b-a)*i/count;
-        const [x,y]=horizontal?[u,fixed]:[fixed,u];
-        const z=room.base;
-        box(x,y,z+.5,.068,.068,1.03,timber);
-        return [x,y,z];
-      });
-      for (const h of [.4,1]) rod(points.map(([x,y,z])=>[x,y,z+h,h===1?.05:.026]),h===1?worn:timber);
+      for (const other of guardRuns.values()) for (const r of other) {
+        if (r.z!==room.base || r.horizontal!==horizontal || r.fixed!==fixed || b<=r.a || a>=r.b) continue;
+        rail(a,r.a);
+        rail(r.b,b);
+        return;
+      }
+      const count=Math.ceil((b-a)/.64), points=[];
+      for (let i=0;i<=count;i++) {
+        const u=a+(b-a)*i/count, [x,y]=horizontal?[u,fixed]:[fixed,u];
+        const key=[x,y,room.base].map(v=>Math.round(v*1000)).join(',');
+        points.push({x,y,post:!posts.has(key)});
+        posts.add(key);
+      }
+      runs.push({a,b,horizontal,fixed,z:room.base,points});
     }
     let cursor=start;
     for (const [u,width,kind] of room[edge] ?? []) {
@@ -337,12 +342,24 @@ export function guards(kit,room) {
     }
     rail(cursor,end);
   }
+  guardRuns.set(room,runs);
+}
+
+export function guards(kit,room) {
+  if(room.id==='24') return bridgeRopes(kit,room.bounds);
+  if(room.id==='28') return crownGuard(kit,room);
+  const {box,rod}=kit;
+  for (const {points,z} of guardRuns.get(room)) {
+    for (const {x,y,post} of points) if (post) box(x,y,z+.5,.068,.068,1.03,timber);
+    for (const h of [.4,1]) rod(points.map(({x,y})=>[x,y,z+h,h===1?.05:.026]),h===1?worn:timber);
+  }
 }
 
 // Lantern Walk is open to the branch above. The original lantern hangs
 // between two posts, rather than on an invisible roof.
 export function lanternBeam({box},room) {
   const [w,e,s,n]=room.bounds;
-  for (const x of [w,e]) box(x,(s+n)/2,room.base+1.46,.1,.1,2.92,shadow);
+  const height = room.top-room.base-.11;
+  for (const x of [w,e]) box(x,(s+n)/2,room.base+height/2,.1,.1,height,shadow);
   box((w+e)/2,(s+n)/2,room.top-.055,e-w,.1,.11,timber);
 }

@@ -92,6 +92,32 @@ test('the bowed hide leaves the real rim clear and keeps the study on its desk',
   }
 });
 
+test('passage walls hide the backs of Entrance Hall panels and rafters without closing the doors', t => {
+  const inside = buildOakRooms(THREE);
+  t.after(() => inside.dispose());
+  for (const [room, x, sign] of [['10', 7.25, -1], ['04', .75, 1]]) {
+    at(inside, [x, -7.65], room);
+    assert.ok(inside.visible('01'));
+    const across = (y, z) => hits(inside, [x, y, z], [sign, 0, 0], 1);
+    assert.equal(across(-7.65, 5.68).length, 0);
+    // Look along the wall at both jambs where the gold rail ends.
+    for (const dy of [-1, 1]) {
+      const [jamb, rail] = hits(inside, [x + sign * .79, -7.65, 4.445], [0, dy, 0], .62);
+      assert.ok(Math.abs(jamb.distance - .6) < .001);
+      assert.ok(!rail || rail.distance - jamb.distance > .001);
+    }
+    // Both passages face a rail and a rafter. Only the longer east passage
+    // reaches the pressed sprig north of the doorway.
+    const probes = [[-9.12, 6.84], [-8.48, 6.96]];
+    if (room === '10') probes.push([-6.31, 5.11], [-6.31, 6.84]);
+    for (const [y, z] of probes) {
+      const [wall, behind] = across(y, z);
+      assert.equal(wall?.object.userData.room, room);
+      assert.ok(!behind || behind.distance - wall.distance > .001, `competing faces in ${room} at ${y}, ${z}`);
+    }
+  }
+});
+
 test('jambs stay beyond the near plane from the closest legal positions', () => {
   const inside = buildOakRooms(THREE);
   for (const [room, point, dir] of [
@@ -441,7 +467,8 @@ test('pressed sprigs occupy solid bays beside the entrance and stair only when f
       [[4,-6.275,5.11],[-1,0,0],2.5], [[4,-6.275,5.11],[1,0,0],2.5],
       [[8.375,-4,5.59],[0,-1,0],1.5],
     ]) {
-      const relief=wall-hits(inside,eye,direction,wall+.01)[0].distance;
+      const lining=wall-.004;
+      const relief=lining-hits(inside,eye,direction,wall+.01)[0].distance;
       assert.ok(bare ? Math.abs(relief)<.001 : relief>.07 && relief<.10);
     }
   }
