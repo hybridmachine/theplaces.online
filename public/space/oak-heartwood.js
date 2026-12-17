@@ -2,7 +2,7 @@ import {niches, spiralPoint, spiralHeight} from '../../shared/oak-heartwood.js';
 import {OAK_PANES} from '../../shared/window-views.js';
 import {nicheDetails, wallLantern, rootLamp} from './oak-details.js';
 import {barkProfile, forkTimbers} from './great-fork.js';
-import {sheet, tube} from './geometry.js';
+import {sheet, tube, mergeGeometries} from './geometry.js';
 
 const oak = [.79,.57,.43], dark = [.37,.25,.18], bark = [2,1.68,1.22];
 const honey = [1.56,1.13,.61], stone = [1.25,1.19,1.04], iron = [.33,.34,.31];
@@ -109,6 +109,69 @@ function balustrade({rod,THREE,lit},upper) {
   for (const s of [34,36]) rod([-.15,-.12,.12,.15].map(d=>at(s+d,.96,1.05,Math.abs(d)>.12?.066:.074)),brass,'polish',12);
 }
 
+// The Seed of the Sky hangs entirely inside the unused central well. Split
+// the suspension at the room boundary with a 5 mm gap, never shared faces.
+function seedOfTheSky({THREE, lit, rod, animated}, upper) {
+  const brass=[2.1,1.31,.46], aged=[1.18,.66,.25];
+  const turned=(profile,tint=brass)=>rod(profile.map(([z,r])=>[0,0,z,r]),tint,'bronze',12);
+  if (!upper) {
+    turned([[bottom+.72,.012],[-.005,.012]]);
+    for (const z of [-1.8,-4.2,-6.4]) {
+      turned([[z-.065,.013],[z-.047,.027],[z-.025,.036],
+        [z+.025,.036],[z+.047,.027],[z+.065,.013]]);
+    }
+    turned([[bottom+.30,.001],[bottom+.34,.037],[bottom+.43,.098],
+      [bottom+.52,.112],[bottom+.575,.102]],aged);
+    turned([[bottom+.578,.108],[bottom+.61,.119],[bottom+.65,.095],
+      [bottom+.68,.045],[bottom+.72,.014]]);
+    // Engraved cap ribs catch light without duplicating the turned surface.
+    for(let i=0;i<10;i++) {
+      const a=i*Math.PI/5;
+      rod([[.113*Math.cos(a),.113*Math.sin(a),bottom+.61,.004],
+        [.096*Math.cos(a),.096*Math.sin(a),bottom+.65,.004],
+        [.047*Math.cos(a),.047*Math.sin(a),bottom+.68,.002]],aged,'bronze',5);
+    }
+    return;
+  }
+  turned([[0,.012],[cap,.012]]);
+  const pieces=[], centre=3.1;
+  const wire=(points,sides=6)=>pieces.push(tube(THREE,points,{sides}));
+  // Two inclined meridians and a wider tilted ecliptic, all open wirework.
+  for(const [r,tilt,azimuth] of [[.285,1.18,.23],[.335,1.38,1.68],[.379,.31,.72]]) {
+    wire(Array.from({length:65},(_,i)=>{
+      const a=i*Math.PI/32, x=r*Math.cos(a), y=r*Math.sin(a)*Math.cos(tilt);
+      return [x*Math.cos(azimuth)-y*Math.sin(azimuth),
+        x*Math.sin(azimuth)+y*Math.cos(azimuth),centre+r*Math.sin(a)*Math.sin(tilt),.006];
+    }));
+  }
+  for(let i=0;i<6;i++) {
+    const a=i*Math.PI/3+.17, z=centre+.055*Math.sin(2*a), r=.24+i*.025;
+    const point=(r,h,size)=>[r*Math.cos(a),r*Math.sin(a),h,size];
+    wire([point(.022,z,.004),point(r,z,.004)],5);
+    wire([[-.027,.001],[-.019,.019],[0,.026],[.019,.019],[.027,.001]]
+      .map(([h,size])=>point(r,z+h,size)),10);
+  }
+  const geometry=mergeGeometries(THREE,pieces);
+  for(const piece of pieces) piece.dispose();
+  if(animated) animated(geometry,brass,'bronze',[0,0,centre],(mesh,frame)=>{
+    mesh.rotation.y=Number.isFinite(frame?.motionSeconds) ? frame.motionSeconds*.035 : 0;
+  });
+  else lit(geometry,brass,'bronze');
+
+  // Pierced acorn lantern: an open cage around a warm ember, well above
+  // the diagonal view through the well at z = .286, x = .18.
+  turned([[1.55,.001],[1.59,.039],[1.63,.059]],aged);
+  rod([[0,0,1.65,.024],[0,0,1.72,.048],[.012,0,1.79,.027],
+    [0,0,1.84,.001]],[10,3.3,.59],'flame',9);
+  for(let i=0;i<8;i++) {
+    const a=i*Math.PI/4;
+    rod([[.053*Math.cos(a),.053*Math.sin(a),1.63,.006],
+      [.093*Math.cos(a),.093*Math.sin(a),1.73,.006],
+      [.086*Math.cos(a),.086*Math.sin(a),1.84,.006]],brass,'bronze',5);
+  }
+  turned([[1.845,.091],[1.87,.104],[1.905,.085],[1.94,.043],[1.97,.013]]);
+}
+
 export function buildHeartwood(kit,upper) {
   const {THREE,lit,rod,face}=kit;
   const panel=(f,ns,nt,outward,tint,name)=>lit(sheet(THREE,f,{ns,nt,outward}),tint,name);
@@ -178,6 +241,7 @@ export function buildHeartwood(kit,upper) {
   for (let i=upper?1:25;i<=(upper?24:72);i++) tread(i-1,i,spiralHeight(i),tint(i));
   if(!upper) tread(72,73.5,bottom,stone);
   balustrade(kit,upper);
+  if(!kit.bare) seedOfTheSky(kit,upper);
   for (const {step,centre} of lamps) if((step<24)===upper) wallLantern(rod,centre,spiralPoint(step,0,-1));
   if(!upper) for(let i=27;i<=69;i+=3) {
     if(i===48) continue;
