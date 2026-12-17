@@ -339,6 +339,15 @@ vec3 forkLight(vec3 light, out float glimmer) {
       glimmer=sky*(smoothstep(.14,.72,flecks)+.16*polish*sheen);
     }
   }
+  if(furnished && forkSun>0. && n.z>.85 && p.y<-6.8 && p.y>-10.3) {
+    vec2 sp=(p.xy-vec2(${entrance.x.toFixed(2)},-8.85))*vec2(1.45,.92);
+    float disc=1.-smoothstep(.42,.95,length(sp));
+    if(disc>0.) {
+      float lobe=smoothstep(-.1,.45,cos(atan(sp.y,sp.x)*5.+sp.y*2.));
+      vec3 jewel=mix(vec3(.24,.66,.28),vec3(1.,.68,.18),lobe);
+      colour+=jewel*forkSun*disc*.32;
+    }
+  }
   return colour;
 }
 // Closest approach of the visible ray to a shaft through the canopy.

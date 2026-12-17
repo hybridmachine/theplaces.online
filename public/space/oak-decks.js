@@ -1,5 +1,7 @@
 import {canopyRooms, highBridgeHeight, oakRooms, outdoors} from '../../shared/oak-rooms.js';
-import {cardBatch, sheet, tube} from './geometry.js';
+import {cardBatch, sheet, tube, mergeGeometries} from './geometry.js';
+import {walkLantern} from './oak-old-walks.js';
+import {worktop} from './oak-joinery.js';
 import {hash, stream} from './scene/noise.js';
 import {SPACE_ART} from '../../shared/lakeside-space-art.js';
 
@@ -7,6 +9,80 @@ const timber = [.8,.6,.42], worn = [1.31,1.12,.86], shadow = [.3,.2,.14];
 const tau=2*Math.PI, bronze=[1.08,.54,.17], heart=[.44,.21,.086];
 const curve=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n));
 const gardenPath=canopyRooms.find(room=>room.id==='23' && room.connector).bounds;
+const finite=value=>Number.isFinite(value)?value:0;
+
+// One moving mesh per material, baked in world coordinates before the kit pivots it.
+function movingRods(kit,paths,colour,pivot,update,name='bronze') {
+  const parts=paths.map(path=>tube(kit.THREE,path,{sides:8}));
+  const g=mergeGeometries(kit.THREE,parts);
+  parts.forEach(part=>part.dispose());
+  if(kit.animated) kit.animated(g,colour,name,pivot,update);
+  else kit.lit(g,colour,name);
+}
+
+export function gardenMobile(kit,room) {
+  if(kit.bare || room.id!=='23' || room.connector) return;
+  const [w,e,s,n]=room.bounds, x=(w+e)/2, y=(s+n)/2, z=room.base;
+  const pivot=[x,y,z+5.015], metal=[], pods=[];
+  // Three cords meet the small dome ring; the lowest pod stays above 3 m.
+  for(let i=0;i<3;i++) {
+    const a=i*tau/3, u=Math.cos(a), v=Math.sin(a);
+    metal.push([[x+.327*u,y+.244*v,z+5.015,.006],[x+.41*u,y+.41*v,z+3.84,.006]]);
+    const b=a+.37, px=x+.27*Math.cos(b), py=y+.27*Math.sin(b);
+    metal.push([[px,py,z+3.49,.005],[px,py,z+3.23,.005]]);
+    pods.push([[px,py,z+3.222,.003],[px,py,z+3.17,.039],
+      [px,py,z+3.08,.052],[px,py,z+3.015,.001]]);
+  }
+  for(const [h,r] of [[3.84,.41],[3.49,.27]])
+    metal.push(curve(48,t=>[x+r*Math.cos(t*tau),y+r*Math.sin(t*tau),z+h,.008]));
+  for(const side of [-1,1])
+    metal.push([[x+side*.41,y,z+3.829,.005],[x+side*.27,y,z+3.501,.005]]);
+  const update=(mesh,frame)=>{
+    const wind=finite(frame.wind), seconds=finite(frame.motionSeconds);
+    mesh.rotation.y=wind*.24+Math.sin(seconds*.31)*(.035+.065*Math.min(1,Math.abs(wind)));
+  };
+  movingRods(kit,metal,bronze,pivot,update);
+  movingRods(kit,pods,heart,pivot,update,'joinery');
+}
+
+export function bridgeLanterns(kit,room) {
+  if(kit.bare || room.id!=='24') return;
+  const [w,e,s,n]=room.bounds;
+  for(const t of [.2,.5,.8]) for(const side of [-1,1]) {
+    const x=w+(e-w)*t, edge=side<0?s:n, y=edge+side*.16, z=highBridgeHeight(x);
+    // Begin outside the rope skin and keep even the rolled caps outside the deck.
+    kit.rod([[x,edge+side*.058,z+1,.006],[x,y,z+1.085,.006],
+      [x,y,z+.923,.006]],bronze,'bronze',6);
+    walkLantern(kit,x,y,z+.8,.45);
+  }
+}
+
+export function crownDetails(kit,room) {
+  if(kit.bare || room.id!=='28') return;
+  const z=room.base, x=-8.2, y=-4.4;
+  const {turn}=worktop(kit,x,y,z);
+  // A single turned bevel stands 2.5 mm above the deck, clear of stair H,
+  // and stays pickable as walkable inlaid brass decking.
+  turn(0,0,0,[[.0025,0],[.0025,.654],[.005,.68],[.01,.68],[.014,.652],
+    [.014,.622],[.008,.606],[.008,0]],bronze,'oak-brass-floor',64);
+  kit.lit(sheet(kit.THREE,(s,t)=>{
+    const i=Math.round(s*16), a=tau*s, r=(i%2?.125:i%4?.41:.59)*t;
+    return [x+r*Math.sin(a),y+r*Math.cos(a),z+.0105+.009*(1-t)];
+  },{ns:16}),[1.42,.84,.28],'oak-brass-floor');
+
+  // Suspend the chimes from the underside of the existing southwest bough.
+  const pivot=[-13.52,-4.79,z+3.07], paths=[];
+  for(let i=-2;i<=2;i++) {
+    const a=pivot[0]+i*.065, h=z+2.56+.035*Math.abs(i);
+    paths.push([[a,pivot[1],z+3.055,.003],[a,pivot[1],z+2.89,.003]]);
+    paths.push([[a,pivot[1],z+2.882,.014],[a,pivot[1],h,.014]]);
+  }
+  paths.push([[pivot[0]-.158,pivot[1],z+3.065,.007],[pivot[0]+.158,pivot[1],z+3.065,.007]]);
+  movingRods(kit,paths,bronze,pivot,(mesh,frame)=>{
+    mesh.rotation.z=Math.sin(finite(frame.motionSeconds)*1.43)*.045*
+      Math.min(1,Math.abs(finite(frame.wind)));
+  });
+}
 
 // Shade the bevels within the pickable top itself. Only the projecting
 // ends wander, so neighbouring boards still meet along the whole walk.
