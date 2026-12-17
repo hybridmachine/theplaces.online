@@ -633,7 +633,7 @@ export function panelBay({beam,rod},p,a,b,base,high,herbarium) {
       }
     }
   }
-  if(w<.65 || high-base<1) return;
+  if(w<.65 || high-base<2.8) return;
   const z=Math.min(high-.27,base+2.78);
   beam(mid,z,w,.17,walnut,.038,.076);
   beam(mid,z-.093,w-.008,.028,gold,.046,.086);

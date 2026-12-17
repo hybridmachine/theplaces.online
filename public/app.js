@@ -111,6 +111,8 @@ scopeButton.onclick = () => {
   if (painter.openingScope) syncScope();
 };
 document.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.repeat && !isDialogOpen() &&
+      (event.target === document.body || world.contains(event.target)) && showTree()) event.preventDefault();
   if (event.key === 'Escape' && !isDialogOpen() && (painter.observing || painter.openingScope)) {
     gesture = null; painter.stepBack(); focusAfterEscape = true;
   }
@@ -128,6 +130,24 @@ function wake(){
 }
 addEventListener('pointermove',wake,{passive:true});addEventListener('pointerdown',wake,{passive:true});addEventListener('keydown',wake);addEventListener('focusin',wake);
 function openPanel(id){setWalkingHelp(false);painter.stopTapWalk?.();$(id).showModal();wake();}
+function showTree(x, y) {
+  const pick = painter.readTree?.(x, y);
+  if (!pick) return false;
+  const {portrait, image, index} = pick;
+  const canvas = $('#tree-dialog canvas');
+  canvas.getContext('2d').drawImage(image, index % 4 * 512 + 44, Math.floor(index / 4) * 768 + 44,
+    canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
+  $('#tree-number').textContent = 'TREES OF THE WORLD  ·  ' + String(index + 1).padStart(2, '0');
+  $('#tree-heading').textContent = portrait.name;
+  $('#tree-species').textContent = portrait.species;
+  $('#tree-region').textContent = 'Native range · ' + portrait.region;
+  $('#tree-fact').textContent = portrait.fact;
+  $('#tree-status').textContent = portrait.status + '  ·  ' + portrait.source + '  ·  As of 2026';
+  $('#tree-credit').textContent = portrait.credit + '  ·  Public domain';
+  openPanel('#tree-dialog');
+  $('#tree-dialog').scrollTop = 0;
+  return true;
+}
 $('#about-button').onclick=()=>openPanel('#about-dialog');
 $('#notes-button').onclick=()=>{openPanel('#notes-dialog');fieldNotes.open();};
 document.querySelectorAll('dialog').forEach(dialog=>{
@@ -245,6 +265,7 @@ world.addEventListener('pointerup', event => {
   if (gesture?.id !== event.pointerId) return;
   const tapped = !gesture.skipTap && !gesture.dragging && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 8;
   gesture = null;
+  if (tapped && showTree(event.clientX, event.clientY)) return;
   if (tapped && !painter.observing && !painter.openingScope && event.pointerType !== 'mouse' && painter.shown && !painter.passage?.busy && painter.walkToScreen) {
     if (!painter.walkToScreen(event.clientX, event.clientY)) {
       toast(painter.state.place === 'treehouse' || painter.state.surface

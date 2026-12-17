@@ -253,3 +253,7 @@ The [water study](docs/space-validation/README.md#under-the-same-sky) uses the o
 ### Cottage door
 
 The [lintel and sills](docs/space-validation/README.md#under-the-cottage-eaves) use the wall stone with individual offsets. The six climbing stems use the hills brushwork from the eaves. The 154 sprays borrow the four oak cells from the yard atlas. Stone and foliage use streams 8 and 9 above the dressing seed, both on lane 12. No additional art loads.
+
+## Trees of the world
+
+The Old Oak displays sixteen public-domain tree plates and photographs. See the [per-image credits, rights statements, conservation references and offline export instructions](artwork/old-oak-trees-v1/README.md). The packed WebP is local to the treehouse.

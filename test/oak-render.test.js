@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
-import {oakRooms, oakFittings, FORK, GALLERY, CANOPY, CROWN, oakSurface, stairPoint, flightA, oakFlights, upperRooms, upperFittings, canopyRooms, crownRooms, highBridgeHeight} from '../shared/oak-rooms.js';
+import {validOakPose, oakEye, oakRooms, oakFittings, FORK, GALLERY, CANOPY, CROWN, oakSurface, stairPoint, flightA, oakFlights, upperRooms, upperFittings, canopyRooms, canopyFittings, crownRooms, highBridgeHeight} from '../shared/oak-rooms.js';
 import {buildOakRooms, pickOak} from '../public/space/oak-rooms.js';
+import {portraits} from '../public/space/oak-portraits.js';
 import {gardenRibs} from '../public/space/oak-decks.js';
 import {toThree} from '../public/space/geometry.js';
 
@@ -54,6 +55,135 @@ test('each solid footprint stands on visible flooring and disappears in bare mod
   }
   assert.ok(bare.scene.children.every(mesh => mesh.material.customProgramCacheKey().indexOf('interior-light') === -1));
   inside.dispose(); bare.dispose();
+});
+test('the dresser cups rest on one shelf and the tea service stays on its runner', t => {
+  for (const bare of [false,true]) {
+    const inside=buildOakRooms(THREE,{bare});
+    t.after(()=>inside.dispose());
+    const [cx,cy]=oakFittings.counter, [tx,ty]=oakFittings.tea;
+    at(inside,[-8.28,-6.95],'03');
+    // Look into all four cups from below the top shelf.
+    for (let i=0;i<4;i++) {
+      const [cup]=hits(inside,[cx-.034,cy-.096+.141*i,FORK+1.7],[0,0,-1],.4);
+      if (bare) assert.equal(cup,undefined);
+      else {
+        assert.equal(cup.object.name,'glaze');
+        assert.ok(Math.abs(cup.point.y-FORK-1.413)<1e-5);
+      }
+    }
+    at(inside,[-11.95,-8.48],'04');
+    for (const [a,b,h,name] of [[.253,.133,.741,'linen'],[0,0,1.0682,'bronze'],
+      [-.385,-.044,.842,'glaze'],[.385,.044,.842,'glaze']]) {
+      const [hit]=hits(inside,[tx+a,ty+b,FORK+1.43],[0,0,-1],1);
+      if (bare) assert.equal(hit,undefined);
+      else {
+        assert.equal(hit.object.name,name);
+        assert.ok(Math.abs(hit.point.y-FORK-h)<.001);
+      }
+    }
+  }
+});
+test('each library shelf ends inside a single upright on both floors', t => {
+  const inside=buildOakRooms(THREE);
+  t.after(()=>inside.dispose());
+  for (const [id,position,rect,base,spacing] of [
+    ['13',[-13.65,1.25],oakFittings.books,FORK,.381],
+    ['13b',[-13.18,1.14],upperFittings.highBooks,GALLERY,.418],
+  ]) {
+    at(inside,position,id);
+    const [x,y,w,d]=rect;
+    for (let i=0;i<5;i++) {
+      const h=base+.111+i*spacing;
+      const [point,dir]=id==='13' ? [[x+w/2+.12,y,h],[-1,0,0]] : [[x,y+d/2+.12,h],[0,-1,0]];
+      const face=hits(inside,point,dir,.19);
+      assert.deepEqual(face.map(hit=>hit.object.name),['joinery'],id+' shelf '+i);
+      assert.ok(Math.abs(face[0].distance-.12)<1e-5);
+    }
+  }
+});
+test('the hull stays open between ribs, the three specimens face the aisle and the scope clears the sill', t => {
+  const inside=buildOakRooms(THREE);
+  t.after(()=>inside.dispose());
+  const [bx,by]=oakFittings.workbench;
+  at(inside,[10.24,.19],'05');
+  // Between ribs, see through the near side to the inside of the far planks.
+  const [plank]=hits(inside,[bx-.035,by-.34,FORK+1.087],[0,1,0],.56);
+  assert.equal(plank.object.name,'paper');
+  assert.ok(plank.distance>.4 && plank.distance<.46);
+  const [x,y]=upperFittings.study;
+  at(inside,[13.16,-.81],'06');
+  for (const b of [-.666,0,.666]) {
+    const [page]=hits(inside,[x-.43,y+b+.19,GALLERY+1.57],[1,0,0],.65);
+    assert.equal(page.object.name,'paper');
+    assert.ok(Math.abs(page.point.x-x-.145)<.001);
+  }
+  at(inside,[17.26,.81],'07');
+  const [sx,sy]=oakFittings.scope;
+  const axis=[1,-.357,.134];
+  const lens=[sx+.31,sy+.31*axis[1],FORK+1.365+.31*axis[2]];
+  assert.equal(hits(inside,lens,axis.map(v=>-v),.2)[0].object.name,'glaze');
+  assert.equal(hits(inside,lens,axis,.65).length,0);
+});
+test('the sails show on both sides, the porch seat is upholstered and the three pools step up', t => {
+  for(const bare of [false,true]) {
+    const inside=buildOakRooms(THREE,{bare});
+    t.after(()=>inside.dispose());
+    at(inside,[1.96,-14.37],'10');
+    const [x,y]=oakFittings.display;
+    for(const sign of [-1,1]) {
+      const [sail]=hits(inside,[x-.1,y+sign*.24,FORK+1.35],[0,-sign,0],.45);
+      assert.equal(sail?.object.name,bare?undefined:'canvas');
+    }
+    at(inside,[4.21,-16.96],'11');
+    const [bx,by]=oakFittings.bench;
+    const [seat]=hits(inside,[bx+.165,by,FORK+.88],[0,0,-1],.52);
+    assert.equal(seat?.object.name,bare?undefined:'linen');
+    at(inside,[6.12,-14.85],'12');
+    const [rx,ry]=upperFittings.rain;
+    for(const i of [-1,0,1]) {
+      const [pool]=hits(inside,[rx+i*.64+.067,ry+.028,GALLERY+1.48],[0,0,-1],.71);
+      if (bare) assert.equal(pool,undefined);
+      else {
+        assert.equal(pool.object.name,'glaze');
+        assert.ok(Math.abs(pool.point.y-GALLERY-1-i*.156)<.005);
+      }
+    }
+  }
+});
+test('the east door trim stays behind both outer walls of Lantern Walk', t => {
+  const inside=buildOakRooms(THREE);
+  t.after(()=>inside.dispose());
+  at(inside,[-16.7,-3.18],'16');
+  for (const [wall,sign] of [[-2.5,1],[-8.5,-1]]) {
+    const [hit]=hits(inside,[-15.57,wall-sign*.3,FORK+2.37],[0,sign,0],.31);
+    assert.ok(Math.abs(hit.distance-.298)<.001);
+  }
+});
+test('the older walks reveal fern backs, lamp glass, clock face and root straps only when furnished', t => {
+  for (const bare of [false,true]) {
+    const inside=buildOakRooms(THREE,{bare});
+    t.after(()=>inside.dispose());
+    at(inside,[11.5,-10.03],'09');
+    const fern=inside.scene.children.find(m=>m.userData.room==='09' && m.name==='leaves');
+    assert.equal(fern?.material.side,bare?undefined:THREE.DoubleSide);
+    const [lx,ly]=oakFittings.lantern, [cx,cy]=oakFittings.antique, [rx,ry]=upperFittings.roots;
+    at(inside,[-16.7,-3.18],'16');
+    const [glass]=hits(inside,[lx+.43,ly+.044,FORK+1.28],[-1,0,0],.5);
+    assert.equal(glass?.object.name,bare?undefined:'flame');
+    at(inside,[-1.69,6.85],'17');
+    const [dial]=hits(inside,[cx+.046,cy-.68,FORK+1.543],[0,1,0],.55);
+    assert.equal(dial?.object.name,bare?undefined:'paper');
+    at(inside,[-6.01,7.34],'19');
+    for(const [a,h] of [[-1.13,.775],[-.032,1.189],[.836,1.322]]) {
+      const [strap]=hits(inside,[rx+a,ry-.5,GALLERY+h],[0,1,0],.49);
+      assert.equal(strap?.object.name,bare?undefined:'bronze');
+    }
+    // The closed door and its hardware stay in place in both modes.
+    at(inside,[1.07,9.32],'18');
+    const [ring]=hits(inside,[.413,10.4,GALLERY+1.07],[0,1,0],.6);
+    assert.equal(ring.object.name,'bronze');
+    assert.ok(ring.distance>.47);
+  }
 });
 test('the nest and eastern and southern outlooks have clear apertures above solid sills', () => {
   const inside = buildOakRooms(THREE);
@@ -250,6 +380,17 @@ test('ceilings meet the walls even where the next storey overhangs', () => {
   inside.dispose();
 });
 
+test('the Lake Gallery ceiling closes the narrow joint under both ends of the Rain Room', t => {
+  const inside=buildOakRooms(THREE);
+  t.after(()=>inside.dispose());
+  at(inside,[3.28,-12.54],'10');
+  const [west,east]=upperRooms.find(r=>r.id==='12'&&!r.connector).bounds;
+  for (const [edge,sign] of [[west,-1],[east,1]]) {
+    const [hit]=hits(inside,[edge-sign*.3,-14.75,6.8],[sign*.3,0,.202],.38);
+    assert.ok(hit && Math.abs(hit.point.x-edge)<1e-5, 'ceiling joint at '+edge);
+  }
+});
+
 test('the Ancient Hollow carving sits between posts', () => {
   const inside = buildOakRooms(THREE);
   at(inside,[10.5,10],'20');
@@ -277,6 +418,57 @@ test('both crossings carry the walking line, the deck, handrail and full headroo
   }
   inside.dispose();
 });
+test('the loft instruments expose all three pivots and the front lens inside its collar', t => {
+  for(const bare of [false,true]) {
+    const inside=buildOakRooms(THREE,{bare});
+    t.after(()=>inside.dispose());
+    const [x,y]=canopyFittings.weather;
+    at(inside,[-11.29,-3.12],'27');
+    for(const i of [-1,0,1]) {
+      const h=CANOPY+(i===0 ? 1.332 : 1.244);
+      const [pivot]=hits(inside,[x+.6,y+i*.536,h],[-1,0,0],.54);
+      const [enamel]=hits(inside,[x+.6,y+i*.536+.059,h],[-1,0,0],.54);
+      assert.equal(pivot?.object.name,bare ? undefined : 'bronze');
+      assert.equal(enamel?.object.name,bare ? undefined : 'paper');
+      if(!bare) assert.ok(pivot.distance+.025<enamel.distance);
+    }
+    const [a,b]=canopyFittings.telescope;
+    at(inside,[-17.16,-3],'26');
+    const [lens]=hits(inside,[a-.6,b-.54*.6,CANOPY+1.365+.57*.6],[1,.54,-.57],.64);
+    assert.equal(lens?.object.name,bare ? undefined : 'glaze');
+  }
+});
+
+test('the bed linen, planter rims and copper feeder roof clear in bare mode', t => {
+  for(const bare of [false,true]) {
+    const inside=buildOakRooms(THREE,{bare});
+    t.after(()=>inside.dispose());
+    const top=(x,y,h,reach,name)=>{
+      const [hit]=hits(inside,[x,y,CANOPY+h],[0,0,-1],reach);
+      assert.equal(hit?.object.name,bare ? undefined : name);
+      return hit?.point.y-CANOPY;
+    };
+    at(inside,[10.96,-1.3],'22');
+    const [x,y]=canopyFittings.bed;
+    const fold=top(x,y+.285,1,.6,'canvas'), centre=top(x,y,1,.6,'canvas');
+    const pillow=top(x,y+.64,1,.6,'linen');
+    if(!bare) assert.ok(fold>centre+.04 && pillow>centre+.065);
+    at(inside,[-13.28,7.55],'23');
+    const [a,b]=canopyFittings.planter;
+    for(const offset of [-1.29,0,1.29]) {
+      const rim=top(a+.318,b+offset,.85,.06,'glaze');
+      if(!bare) assert.ok(Math.abs(rim-.821)<.002);
+    }
+    at(inside,[12.65,9.02],'25');
+    const [u,v]=canopyFittings.perch;
+    for(const side of [-1,1]) {
+      // The posts must stay below both pitches even at their widest point.
+      const roof=top(u+side*.034,v+side*.262,2,.4,'bronze');
+      if(!bare) assert.ok(roof>1.75 && roof<1.77);
+    }
+  }
+});
+
 test('the high bridge sightline reaches Lantern Walk and the Crown horizon stays open', () => {
   const inside = buildOakRooms(THREE);
   at(inside,[-1,9],'24');
@@ -683,4 +875,44 @@ test('the glazed gallery carries floor picks and leaves the stair and central vo
     for(const x of [3.55,5.35,6.6])
       assert.equal(hits(inside,[x,0,7.42],[0,0,-1],.2).length,0);
   }
+});
+
+test('every tree print has a walkable viewing position and unblocked art and caption', t => {
+  const treeArt = new THREE.Texture(), inside = buildOakRooms(THREE, {treeArt});
+  t.after(() => { inside.dispose(); treeArt.dispose(); });
+  assert.equal(new Set(portraits.map(p => p.species)).size, 16);
+  const normals = {north: [0,-1], south: [0,1], east: [-1,0], west: [1,0]};
+  for (const plate of portraits) {
+    const {room, edge, wall, along, name} = plate;
+    const [nx,ny] = normals[edge];
+    const x = nx ? wall : along, y = ny ? wall : along;
+    const pose = {place:'treehouse', surface:room, yaw:Math.atan2(-nx,-ny), pitch:0,
+      position:[x + nx*1.12, y + ny*1.12]};
+    assert.ok(validOakPose(pose), name);
+    inside.update(pose);
+    const eye = oakEye(pose), centre = eye[2] - .06;
+    // Sample the edges too. A timber post can obscure one side and
+    // still leave the middle of the picture readable.
+    for (const dx of [-.39,0,.39]) for (const dz of [-.60,0,.60]) {
+      const direction = [x + nx*.05 - ny*dx - eye[0], y + ny*.05 + nx*dx - eye[1], centre + dz - eye[2]];
+      const [hit] = hits(inside, eye, direction, 2);
+      assert.equal(pickOak(hit)?.portrait, plate, name + ' at ' + [dx,dz]);
+      assert.equal(hit.object.material.map, treeArt);
+      if (dx) assert.equal(Math.sign(hit.uv.x*4 % 1 - .5), Math.sign(dx));
+      if (dz) assert.equal(Math.sign(hit.uv.y*4 % 1 - .5), Math.sign(dz));
+    }
+  }
+  assert.equal(inside.scene.children.filter(m => m.name === 'tree-prints')
+    .reduce((n,m) => n + m.geometry.index.count, 0), portraits.length * 6);
+});
+
+test('bare rooms and a missing tree atlas leave the walls clear', () => {
+  const treeArt = new THREE.Texture();
+  for (const options of [{bare:true, treeArt}, {}]) {
+    const inside = buildOakRooms(THREE, options);
+    at(inside, [-2.75,-7.6], '04');
+    assert.equal(inside.scene.getObjectByName('tree-prints'), undefined);
+    inside.dispose();
+  }
+  treeArt.dispose();
 });

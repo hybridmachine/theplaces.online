@@ -96,7 +96,7 @@ function yardRoute(space, start, goal, clear = glideClear) {
 }
 
 export function tapRoute(view, target) {
-  if (!target) return null;
+  if (!target || target.portrait) return null;
   if (view.state.place === 'treehouse' || (view.state.place === 'yard' && view.treehouse)) {
     const tree = view.state.place === 'treehouse';
     const points = tree ? roomRoute(view.state, target, view.oakInside.skipped) : oakRoute(view, target, yardRoute);

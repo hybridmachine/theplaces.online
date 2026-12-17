@@ -28,5 +28,5 @@ export const INTERIOR_ART = deep({
 
 // One entry per file: {slot, file, width, height, alpha}. All files are opaque. Atlases clamp at their edges and tiles repeat.
 export function interiorArtFiles(art = INTERIOR_ART) {
-  return Object.entries(art.surfaces).map(([slot, s]) => ({slot, file: s.file, width: s.size, height: s.size, alpha: false}));
+  return Object.entries(art.surfaces).map(([slot, s]) => ({slot, file: s.file, width: s.size, height: s.height ?? s.size, alpha: false}));
 }

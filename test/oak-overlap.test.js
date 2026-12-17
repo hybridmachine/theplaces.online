@@ -80,7 +80,7 @@ test('overlap detection spans rounding boundaries in plane distance and normal',
 });
 
 test('the Old Oak has no overlapping coplanar faces, including deferred rooms and folding doors', t => {
-  const art = stubArt(), inside = buildOakRooms(THREE,{art}), outside = buildTreehouse(THREE,{art});
+  const art = stubArt(), inside = buildOakRooms(THREE,{art, treeArt:art.cards}), outside = buildTreehouse(THREE,{art});
   t.after(() => { inside.dispose(); outside.dispose(); art.dispose(); });
   for (const {id, bounds:[w,e,s,n]} of [...oakRooms,...upperRooms,...canopyRooms,...crownRooms])
     inside.update({surface:id, position:[(w+e)/2,(s+n)/2]});

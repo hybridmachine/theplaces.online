@@ -644,6 +644,26 @@ async function reviewRooms(page,dir,check,suffix,prefix) {
   }
 }
 
+// Read one print through the actual page controls. Geometry tests cover
+// the placement, orientation and visibility of every tile.
+async function readOakPrint(page, check, touch) {
+  const dialog = page.locator('#tree-dialog');
+  await dialog.evaluate(d => d.style.visibility = '');
+  await stand(page, room('04',[-2.75,-7.6],Math.PI,-.04));
+  const {width, height} = page.viewportSize();
+  if (touch) await page.touchscreen.tap(width/2, height/2);
+  else await page.keyboard.press('Enter');
+  await dialog.waitFor({state:'visible'});
+  const text = await dialog.innerText();
+  await page.keyboard.press('Escape');
+  const still = await page.evaluate(() => {
+    const s = window.__space;
+    return s.state.surface === '04' && !s.route && !document.querySelector('dialog[open]');
+  });
+  check('Read the oak print by ' + (touch ? 'touch' : 'keyboard'),
+    still && ['Quercus robur','Europe to Iran','Least Concern','2026'].every(line => text.includes(line)), text);
+}
+
 export async function checkOak(browser, base, dir, check, {forkOnly=false,hideOnly=false,gardenOnly=false,heartOnly=false,bridgeOnly=false,crownOnly=false}={}) {
   await mkdir(dir,{recursive:true});
   const errors=[];
@@ -695,8 +715,10 @@ export async function checkOak(browser, base, dir, check, {forkOnly=false,hideOn
     const page=await open('tier=full');
     await reviewFork(page,dir,check);
     await checkForkWind(page,check);
+    await readOakPrint(page,check,false);
     await page.close();
     const phone=await open('tier=light',true);
+    await readOakPrint(phone,check,true);
     await phoneFork(phone,check);
     await phone.close();
     check('No Great Fork page errors',errors.length===0,errors);
@@ -800,6 +822,7 @@ export async function checkOak(browser, base, dir, check, {forkOnly=false,hideOn
   const hall=await open('tier=full');
   await reviewFork(hall,dir,check);
   await checkForkWind(hall,check);
+  await readOakPrint(hall,check,false);
   const mobile=await open('tier=light',true);
   await reviewFork(mobile,dir,check,[
     ['fork-phone-curve',room('02',[4.65,-5.1],.53,.13)],
@@ -814,6 +837,7 @@ export async function checkOak(browser, base, dir, check, {forkOnly=false,hideOn
   await keepOak(hall,check);
   await hall.close();
   check('No Great Fork page errors',errors.length===0,errors);
+  await readOakPrint(mobile,check,true);
   await phoneFork(mobile,check);
   check('No curved stair page errors',errors.length===0,errors);
   await mobile.close();
