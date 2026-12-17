@@ -90,6 +90,36 @@ test('Great Fork shelves and chair upgrade within exact footprints and hide in b
   assert.ok(books && ['paper', 'bronze', 'glaze', 'joinery'].includes(books.object.name));
   const jar = hit(inside, [sx + .45, sy - .14, FORK + 1.38], [-1, 0, 0], .8)[0];
   assert.equal(jar?.object.name, 'glaze', 'hallShelves includes celadon ceramic jar');
+
+  // Standalone footprint checks: every vertex stays strictly inside authored bounds.
+  for (const [label, fn, fp] of [
+    ['hallShelves', hallShelves, oakFittings.shelves],
+    ['hallChair', hallChair, oakFittings.chair],
+  ]) {
+    const [fx, fy, fw, fd] = fp;
+    const boxes = [];
+    const kit = {
+      THREE,
+      lit(g) { g.computeBoundingBox(); boxes.push(g.boundingBox.clone()); g.dispose(); },
+      box(x, y, z, w, d, h) {
+        const g = new THREE.BoxGeometry(w, h, d).translate(x, z, -y);
+        g.computeBoundingBox(); boxes.push(g.boundingBox.clone()); g.dispose();
+      },
+      rod(pts) {
+        for (const [x, y, z, r = 0] of pts) {
+          boxes.push(new THREE.Box3(
+            new THREE.Vector3(x - r, z - r, -y - r),
+            new THREE.Vector3(x + r, z + r, -y + r),
+          ));
+        }
+      },
+    };
+    fn(kit, fp, FORK);
+    for (const b of boxes) {
+      assert.ok(b.min.x >= fx - fw / 2 - .002 && b.max.x <= fx + fw / 2 + .002, label + ' X inside footprint');
+      assert.ok(-b.max.z >= fy - fd / 2 - .002 && -b.min.z <= fy + fd / 2 + .002, label + ' Y inside footprint');
+    }
+  }
 });
 
 test('Little Kitchen ceiling rack and Rain Room rain chain with animated ripples respond to rain', t => {

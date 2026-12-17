@@ -883,9 +883,9 @@ export function hallShelves(kit, [x, y, w, d], z) {
     block(0, s * (d / 2 - side / 2), 1.01, w - .02, side, 1.88, walnut);
     block(w / 2 - .02, s * (d / 2 - side / 2), 1.01, .022, .038, 1.82, oak);
   }
-  block(.004, 0, 1.984, w - .004, d + .012, .056, walnut);
-  block(.012, 0, 2.026, w + .012, d + .024, .022, oak);
-  block(w / 2 + .008, 0, 1.984, .01, d - .04, .016, honey, 'bronze');
+  block(.002, 0, 1.984, w - .016, d - .012, .056, walnut);
+  block(.004, 0, 2.026, w - .008, d - .004, .022, oak);
+  block(w / 2 - .012, 0, 1.984, .01, d - .04, .016, honey, 'bronze');
 
   const random = stream(62, 2);
   const levels = [.145, .515, .885, 1.255, 1.625];
@@ -914,19 +914,19 @@ export function hallShelves(kit, [x, y, w, d], z) {
         cursor = .04;
         continue;
       }
-      const thick = .034 + .032 * random();
+      const thick = .052 + .042 * random();
       if (cursor + thick > end) break;
       const height = .21 + .105 * random();
       const depth = .24 + .08 * random();
       const cover = bindings[(row * 5 + idx * 3 + Math.floor(random() * 3)) % bindings.length];
       const by = cursor + thick / 2;
-      const bx = .015 + (w / 2 - .055 - depth / 2) * (.5 + .5 * random());
+      const bx = .012 + (w / 2 - .058 - depth / 2) * (.5 + .5 * random());
       block(bx, by, shelfTop + height / 2, depth, thick - .004, height, cover, 'paper');
       // Subtle gilded spine band proud of the spine face.
       if (idx % 3 === 0) {
         block(bx + depth / 2 + .004, by, shelfTop + height * .76, .004, thick - .008, .012, honey, 'bronze');
       }
-      cursor += thick + .006;
+      cursor += thick + .008;
       idx++;
     }
     // Small brass bookend on the south end of shelf 1.
@@ -951,19 +951,19 @@ export function hallChair(kit, [x, y, w, d], z) {
       turn(a, b, .228, [[0, .039], [.014, .039]], honey, 'bronze', 10);
     }
     block(0, b, .155, .44, .034, .034, walnut);
-    // Slightly raked rear stile topped with a turned finial.
-    line([[-.24, b, .37, .036], [-.275, b, .72, .034], [-.302, b, 1.02, .031],
-      [-.302, b, 1.055, .042], [-.302, b, 1.095, .022], [-.302, b, 1.115, .001]], oak, 'joinery', 10);
+    // Slightly raked rear stile topped with a turned finial (strictly inside x >= -w/2).
+    line([[-.23, b, .37, .034], [-.258, b, .72, .032], [-.278, b, 1.02, .029],
+      [-.278, b, 1.055, .038], [-.278, b, 1.095, .02], [-.278, b, 1.115, .001]], oak, 'joinery', 10);
   }
   block(0, 0, .385, w - .11, d - .09, .072, walnut);
   block(.01, 0, .426, w - .08, d - .07, .024, oak);
   // Shaped crest rail and five gently curved backrest spindles.
   const crest = t => 1.005 + .078 * Math.sin(t * Math.PI) ** 2;
-  line(curve(22, t => [-.298, (2 * t - 1) * side, crest(t), .036]), walnut, 'joinery', 10);
-  line(curve(22, t => [-.266, (2 * t - 1) * side, crest(t) + .022, .009]), honey, 'bronze', 6);
+  line(curve(22, t => [-.278, (2 * t - 1) * side, crest(t), .034]), walnut, 'joinery', 10);
+  line(curve(22, t => [-.248, (2 * t - 1) * side, crest(t) + .022, .009]), honey, 'bronze', 6);
   for (let i = -2; i <= 2; i++) {
     const u = i * .095, t = (u / side + 1) / 2;
-    line([[-.242, u, .435, .016], [-.272, u, .72, .015], [-.298, u, crest(t) - .018, .014]], oak, 'joinery', 7);
+    line([[-.232, u, .435, .015], [-.256, u, .72, .014], [-.278, u, crest(t) - .018, .013]], oak, 'joinery', 7);
   }
   // Upholstered indigo-blue linen cushion with warm cream piping.
   upholsteredPad(kit, (u, v, h) => [x + .02 + .245 * u, y + .245 * v, z + .458 + h],
@@ -986,8 +986,8 @@ export function kitchenCeiling(kit, [w, e, s, n], top) {
   // Three turned copper pans hanging along the rack (lowest tip >= top - 0.62 > FORK + 2.30).
   for (const [b, r] of [[-.56, .115], [0, .135], [.56, .105]]) {
     line([[0, b, -.044, .006], [0, b, -.11, .006]], iron, 'bronze', 5);
-    line([[0, b, -.105, .007], [0, b, -.195, .009]], iron, 'bronze', 5);
-    // Vertical hanging copper pan body turned around local vertical axis, tilted slightly.
+    line([[0, b, -.105, .007], [.012, b, -.236, .009]], iron, 'bronze', 5);
+    // Vertical hanging copper pan body anchored directly onto the handle end.
     turn(.012, b, -.275, [[0, .02], [.018, r * .92], [.042, r], [.048, r * .92], [.024, .015]], copper, 'bronze', 16);
     turn(.012, b, -.275, [[.038, r * 1.02], [.044, r * 1.02]], honey, 'bronze', 16);
   }

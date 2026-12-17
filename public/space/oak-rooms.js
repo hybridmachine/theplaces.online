@@ -934,10 +934,12 @@ export function buildOakRooms(THREE, {art, interiorArt, treeArt, bare = false} =
   setDoor(0);
   let lastFrame = {calendar: {light: 1}, sky: null, weather: null, motionSeconds: 0, sun: 1, dusk: 0, rain: 0, wind: 0};
   function syncDynamic() {
-    for (const item of animated) {
-      const id = item.mesh.userData.room;
-      const roomVisible = id ? visible.has(id) : visible.has('01') || visible.has('02');
-      if (roomVisible) item.update(item.mesh, lastFrame);
+    if (light) {
+      for (const item of animated) {
+        const id = item.mesh.userData.room;
+        const roomVisible = id ? visible.has(id) : visible.has('01') || visible.has('02');
+        if (roomVisible) item.update(item.mesh, lastFrame);
+      }
     }
     for (const layer of particles) {
       const baseVisible = layer.room ? visible.has(layer.room) : visible.has('01') || visible.has('02');

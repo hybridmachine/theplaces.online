@@ -473,7 +473,11 @@ export function finishFork(material,sun,wind,name,bare,cards,room) {
     shader.uniforms.furnished={value:!bare};
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vForkPoint; varying vec3 vForkNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvForkPoint=vec3(position.x,-position.z,position.y); vForkNormal=vec3(normal.x,-normal.z,normal.y);');
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vec4 forkWorld=modelMatrix*vec4(position,1.0);
+vec3 forkNorm=normalize(mat3(modelMatrix)*normal);
+vForkPoint=vec3(forkWorld.x,-forkWorld.z,forkWorld.y);
+vForkNormal=vec3(forkNorm.x,-forkNorm.z,forkNorm.y);`);
     if(hide) {
       shader.fragmentShader=shader.fragmentShader
         .replace('#include <common>', '#include <common>\n'+hideFragment)

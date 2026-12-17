@@ -129,8 +129,9 @@ varying float vPulse;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 vec2 d = vOrbUv - vec2(0.5, 0.5);
 float r2 = dot(d, d);
-if (r2 > 0.24) discard;
-float halo = exp(-r2 * ${isFirefly ? '19.0' : '22.0'});
+if (r2 > 0.061) discard;
+float edge = smoothstep(0.061, 0.012, r2);
+float halo = exp(-r2 * ${isFirefly ? '78.0' : '92.0'}) * edge;
 diffuseColor.a *= uOpacity * vPulse * halo;`);
   };
 
