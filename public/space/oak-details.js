@@ -1,4 +1,8 @@
+import {sleepingLoft, weatherStation, aviary} from './oak-lofts.js';
+import {lookoutScope, worktop} from './oak-joinery.js';
+import {rootwork} from './oak-old-walks.js';
 import {sheet, tube} from './geometry.js';
+import {libraryCase, writingDesk, herbarium, rainBowls} from './oak-fittings.js';
 import {stream} from './scene/noise.js';
 import {spiralHeight, spiralPoint} from '../../shared/oak-heartwood.js';
 import {OAK_PANES} from '../../shared/window-views.js';
@@ -7,73 +11,14 @@ import {OAK_PANES} from '../../shared/window-views.js';
 // Positions below are in local plan metres. Each assembly stays in its collision footprint.
 const bark = [.31, .18, .10], walnut = [.72, .43, .24], straw = [1.45, 1.02, .61];
 const brass = [2.1, 1.31, .46], paper = [1.95, 1.73, 1.3], ink = [.12, .17, .22];
-const fern = [.38, .71, .35], sage = [.64, 1.03, .53], blue = [.28, .62, .89], rust = [1.21, .36, .15];
+const fern = [.38, .71, .35], sage = [.64, 1.03, .53], rust = [1.21, .36, .15];
 
-export function furnishUpper({box, rod}, id, [x, y, w, d], z) {
-  const block = (a, b, h, width, depth, height, tint) => box(x+a, y+b, z+h, width, depth, height, tint);
-  const line = (pts, tint) => rod(pts.map(([a,b,h,r]) => [x+a, y+b, z+h, r]), tint);
-  const post = (a,b,h,r,top,s,tint) => line([[a,b,h,r],[a,b,top,s]], tint);
-  const table = h => {
-    block(0,0,h-.047,w,d,.094,walnut);
-    for (const a of [-1,1]) for (const b of [-1,1]) {
-      post(a*(w/2-.075), b*(d/2-.075), 0, .032, h-.06, .056, bark);
-    }
-    block(0,0,.26,w-.12,d-.12,.065,bark);
-  };
-  if (id === 'highBooks') {
-    // Run the cap across both bays. The divider stops at its underside.
-    const board = .08, span = (d-3*board)/2;
-    block(-(w-board)/2,0,1.14,board,d,2.28,bark);
-    for (const b of [-1,1]) block(board/2,b*(d-board)/2,1.14,w-board,board,2.28,walnut);
-    block(board/2,0,1.09,w-board,board,2.18,walnut);
-    block(board/2,0,2.21,w-board,d-2*board,.06,straw);
-    for (let row = 0; row < 5; row++) {
-      const h = .11 + row * .42;
-      for (const b of [-1,1]) block(board/2,b*(span+board)/2,h,w-board,span,.06,straw);
-      for (let i = -12; i <= 12; i++) {
-        if (!i || (i + row) % 9 === 0) continue;
-        const t = .26 + .061 * Math.cos(i*3+row);
-        block(.015,i*.147,h+.03+t/2,.39,.136,t,[rust,ink,fern,walnut,blue][(i+row+15)%5]);
-        if ((i+row)%3 === 0) block(.214,i*.147,h+.11,.009,.105,.024,brass);
-      }
-    }
-  } else if (id === 'desk') {
-    table(.77);
-    // Loose sheets, ink strokes, red seal and a pale feather standing in the ink pot.
-    block(0,0,.79,.91,.62,.038,paper);
-    for (let i = 0; i < 7; i++) block(-.07,.205-i*.058,.811,.56+.08*Math.sin(i),.011,.004,ink);
-    post(.32,-.2,.81,.05,.829,.046,rust);
-    post(.68,.14,.77,.095,.93,.066,ink);
-    line([[.68,.14,.91,.008],[.77,.2,1.1,.013],[.87,.25,1.36,.002]],straw);
-    line([[.72,.17,1,.005],[.78,.2,1.18,.052],[.87,.25,1.36,.002]],paper);
-  } else if (id === 'study') {
-    table(.85);
-    // A naturalist's herbarium, with paired leaves pinned to each sheet.
-    for (const b of [-.66,0,.66]) {
-      block(0,b,.89,.52,.57,.08,bark);
-      block(0,b,.935,.46,.51,.012,paper);
-      line([[-.16,b,.95,.008],[.18,b,.95,.005]],walnut);
-      for (const i of [-1,0,1]) for (const sign of [-1,1]) {
-        line([[i*.1,b,.95,.006],[i*.1+.04,b+sign*.084,.966,.031],[i*.1+.07,b+sign*.15,.964,.003]],
-          b < 0 ? rust : b ? sage : fern);
-      }
-    }
-  } else if (id === 'rain') {
-    table(.56);
-    // Stepped collecting bowls and narrow brass spouts.
-    for (let i = -1; i <= 1; i++) {
-      const a = i * .62, h = .9 + i*.12;
-      post(a,0,.56,.081,h,.19,blue);
-      post(a,0,h,.196,h+.025,.196,brass);
-      post(a,0,h+.025,.182,h+.032,.001,ink);
-      line([[a+.235,.11,.56,.019],[a+.235,.11,1.46,.019],[a,.01,1.46,.019],[a,.01,1.39,.026]],brass);
-    }
-  } else if (id === 'roots') {
-    for (let i = -4; i <= 4; i++) {
-      line([[i*.32,0,0,.103],[i*.28,.018,.48,.084],[i*.22-.14,-.04,1.29,.068],
-        [i*.29,.017,1.89,.064],[i*.32+.09,0,2.82,.05]], i%2 ? bark : walnut);
-    }
-  }
+export function furnishUpper(kit, id, footprint, z) {
+  if (id === 'highBooks') return libraryCase(kit,footprint,z,true);
+  if (id === 'desk') return writingDesk(kit,footprint,z);
+  if (id === 'study') return herbarium(kit,footprint,z);
+  if (id === 'rain') return rainBowls(kit,footprint,z);
+  if (id === 'roots') return rootwork(kit,footprint,z);
 }
 
 // Sink the dark part of each cut into the boards. A narrow, pale lip on
@@ -103,25 +48,14 @@ export function branchCarving({rod}, x, face, z, out = -1) {
   cut([[-.02,.026,.009],[-.048,.155,.008],[-.025,.267,.005],[-.065,.366,.001]]);
 }
 
+// This carving also appears on the root door. Keep the surrounding
+// frame separate so every cut can be compared between the two panels.
 export function hollowDoor(kit, room) {
-  const {box, rod} = kit, [west, east, , north] = room.bounds;
+  const {box} = kit, [west, east, , north] = room.bounds;
   const x = (west+east)/2, z = room.base;
-  if (room.id === '20') {
-    box(x,north-.03,z+1.34,1.12,.06,1.20,bark);
-    for (const k of [-1,1]) box(x,north-.072,z+1.34+k*.53,1.18,.048,.055,walnut);
-    branchCarving(kit,x,north-.06,z+1.34);
-  } else if (room.id === '18') {
-    // The Forgotten Hall door is already closed. Vines pass in front of its lintel and braces.
-    for (let i = -4; i <= 4; i++) {
-      const a = x+i*.21, bottom = z+1.14+.83*Math.cos(i*2.7);
-      const stem = t => [a+.057*Math.sin(i+t*9), north-.098, bottom+t*(z+2.66-bottom)];
-      rod(Array.from({length: 11}, (_,j) => [...stem(j/10), .009+j*.001]), bark);
-      for (let j = 0; j < 7; j++) {
-        const [u,v,h] = stem(.08+j*.125), s = j%2 ? 1 : -1;
-        rod([[u,v,h,.007],[u+s*.066,v,h-.04,.028],[u+s*.115,v,h-.125,.003]], (i+j)%3 ? fern : sage);
-      }
-    }
-  }
+  box(x,north-.03,z+1.34,1.12,.06,1.20,bark);
+  for (const k of [-1,1]) box(x,north-.072,z+1.34+k*.53,1.18,.048,.055,walnut);
+  branchCarving(kit,x,north-.06,z+1.34);
 }
 
 // Folded leaves and blossom petals share one double-sided mesh. The
@@ -152,10 +86,14 @@ function gardenLeaves({THREE,lit}) {
 const greens=[[.27,.49,.055],[.59,.8,.095],[.134,.39,.08],[.37,.61,.057]];
 function orchard(kit,x,y,z) {
   const {rod,box}=kit, {leaf,finish}=gardenLeaves(kit), random=stream(23,417);
+  const {turn}=worktop(kit,x,y,z);
   const stem=(path,tint)=>rod(path,tint,undefined,6);
   const point=(a,b,h,r)=>[x+a,y+b,z+h,r];
   for(const b of [-1,1]) {
-    for(const u of [-.76,.76]) stem([point(-.42,b+u,.44,.034),point(-.42,b+u,2.36,.029)],walnut);
+    for(const u of [-.76,.76]) {
+      stem([point(-.42,b+u,.44,.034),point(-.42,b+u,2.36,.029)],walnut);
+      turn(-.42,b+u,2.304,[[0,.041],[.047,.039],[.056,.024],[.091,.047],[.137,0]],brass,'bronze',10);
+    }
     for(const h of [1.03,1.56,2.1]) box(x-.42,y+b,z+h,.045,1.6,.037,straw);
     stem([point(-.09,b,.45,.091),point(-.162,b-.031,1.31,.064),point(-.105,b+.031,2.51,.016)],bark);
     for(let i=0;i<3;i++) for(const sign of [-1,1]) {
@@ -172,10 +110,11 @@ function orchard(kit,x,y,z) {
       }
       for(const j of [1+Math.floor(3*random()),5+Math.floor(3*random())]) {
         const [a,u,v]=branch[j], h=v-.078-.116*random(), scale=.74+.39*random();
-        stem([[a,u,v,.01],[a+.119,u,h+.05,.006]],bark);
+        stem([[a,u,v,.01],[a+.119,u,h+.044,.006]],bark);
         const fruit=t=>[a+.12,u,h+t*scale];
-        rod([[-.078,.001],[-.054,.059],[.018,.081],[.062,.064],[.074,.003]]
-          .map(([k,r])=>[...fruit(k),r*scale]),random()<.37?[1.62,.53,.064]:[1.52,.163,.042],'leaves',8);
+        const profile=[[-.065,0],[-.074,.036],[-.049,.064],[.009,.079],[.048,.07],[.074,.044],[.058,0]];
+        turn(a+.12-x,u-y,h-z,profile.map(([k,r])=>[k*scale,r*scale]),
+          random()<.37?[1.62,.53,.064]:[1.52,.163,.042],'leaves',12);
         leaf(fruit(.071),[.131,.039*sign,.072],.04,greens[0]);
         leaf([a+.12+.075*scale,u+.013,h+.027],[.004,.023,.016],.008,[1.86,.85,.34]);
       }
@@ -185,15 +124,18 @@ function orchard(kit,x,y,z) {
   // grow at its foot and at the two ends of the bed.
   stem([point(.09,0,.45,.147),point(-.02,.08,1.49,.108),point(-.08,0,2.49,.137)],bark);
   for(const b of [-1.29,0,1.29]) {
-    const pot=(h,r)=>point(.097,b,h,r);
-    rod([pot(.48,.156),pot(.73,.224),pot(.756,.24),pot(.81,.239),pot(.814,.002)],[.94,.37,.16],undefined,12);
-    rod([pot(.732,.227),pot(.756,.244)],straw,undefined,12);
+    // Roll each terracotta lip inwards to the dark planting medium.
+    const pot=(profile,c)=>turn(.097,b,0,profile,c,'glaze',20);
+    pot([[.489,.154],[.51,.155],[.534,.146],[.724,.218],[.74,.222],[.745,.241],
+      [.802,.245],[.82,.234],[.821,.215],[.811,.207],[.761,.204]],[.94,.317,.136]);
+    pot([[.755,.24],[.76,.244],[.781,.245],[.784,.242]],straw);
+    pot([[.773,.209],[.789,0]],[.107,.048,.025]);
   }
   for(let i=0;i<230;i++) {
     const a=random()*.94-.47,b=random()*3.6-1.8;
     leaf(point(a,b,.492),[.096*Math.sin(i*4),.12*Math.cos(i),.084+random()*.16],.036,greens[i%4]);
   }
-  for(const [b,base,scale] of [[0,2.44,1],[0,.8,.56],[-1.29,.8,.37],[1.29,.8,.37]]) {
+  for(const [b,base,scale] of [[0,2.44,1],[0,.763,.56],[-1.29,.763,.37],[1.29,.763,.37]]) {
     for(let i=0;i<(base>2?24:12);i++) {
       const a=2.4*i, u=Math.cos(a), v=Math.sin(a), lift=(.79+.84*random())*scale;
       const reach=scale*(1.36+.36*random());
@@ -210,6 +152,17 @@ function orchard(kit,x,y,z) {
           .84*(z1-z0)-.091*scale],.065*scale,greens[(i+j)%4]);
       }
     }
+  }
+  // Low chamomile heads along the rim leave the trellis silhouette open.
+  for(let i=0;i<19;i++) {
+    const a=.392+.039*Math.sin(i*7), b=(i-9)*.194, h=.677+.092*Math.sin(2*i);
+    const tip=point(a,b,h,.004);
+    stem([point(.378,b+.037,.49,.008),point(a-.021,b,h-.049,.006),tip],fern);
+    for(let j=0;j<8;j++) {
+      const t=j*Math.PI/4+i;
+      leaf(tip,[.019*Math.cos(t)+.018,.043*Math.sin(t),.041*Math.cos(t)],.013,paper);
+    }
+    turn(a+.007,b,h-.014,[[0,.009],[.014,.018],[.03,0]],brass,'leaves',8);
   }
   finish();
 }
@@ -318,57 +271,21 @@ function crownBench({THREE,rod,box,lit},x,y,z) {
 }
 
 // Furniture on the open boughs. Each piece fits its authored, collision-checked footprint.
-export function furnishCanopy(kit, id, [x, y, w, d], z) {
-  const {box,rod}=kit;
-  const block = (a,b,h,width,depth,height,tint) => box(x+a, y+b, z+h, width, depth, height, tint);
-  const line = (pts, tint, name) => rod(pts.map(([a,b,h,r]) => [x+a,y+b,z+h,r]), tint, name);
-  const post = (a,b,h,r,top,s,tint) => line([[a,b,h,r],[a,b,top,s]],tint);
-  if (id === 'bed') {
-    for (const a of [-1,1]) for (const b of [-1,1]) post(a*(w/2-.06), b*(d/2-.06), 0, .054, b>0 ? 1 : .56, .043, walnut);
-    block(0,0,.31,w,d,.14,bark);
-    block(0,0,.46,w-.12,d-.14,.2,paper);
-    block(0,d/2-.06,.67,w-.08,.085,.56,walnut);
-    block(0,.67,.62,.84,.46,.155,paper);
-    block(0,-.32,.56,w-.03,1.41,.095,blue);
-    for (let i = -2; i <= 2; i++) block(0,-.32+i*.25,.612,w-.035,.045,.012,straw);
-  } else if (id === 'planter') {
+export function furnishCanopy(kit, id, footprint, z) {
+  const [x,y,w,d]=footprint;
+  if (id==='bed') return sleepingLoft(kit,footprint,z);
+  if (id==='perch') return aviary(kit,footprint,z);
+  if (id==='telescope') return lookoutScope(kit,footprint,z,true);
+  if (id==='weather') return weatherStation(kit,footprint,z);
+  if (id==='planter') {
+    const {block}=worktop(kit,x,y,z);
     // Recess the box behind the staves and keep the brass bands proud of both.
     block(0,0,.235,w-.024,d-.024,.47,walnut);
     block(0,0,.47,w-.09,d-.1,.045,bark);
     for(const h of [.1,.4]) block(0,0,h,w,d,.04,brass);
     for(let i=-8;i<=8;i++) block(w/2-.014,i*.23,.237,.016,.014,.46,bark);
     orchard(kit,x,y,z);
-  } else if (id === 'perch') {
-    post(0,0,0,.105,1.25,.05,walnut);
-    block(0,0,1.24,w,d,.07,bark);
-    for (const sign of [-1,1]) {
-      post(0,sign*.26,1.25,.022,1.63,.022,straw);
-      line([[-.16,sign*.26,1.62,.029],[0,sign*.26,1.76,.029],[.16,sign*.26,1.62,.029]],walnut);
-    }
-    for (let i = -3; i <= 3; i++) block(i*.053,0,1.77-.041*Math.abs(i),.053,d,.046,rust);
-    post(0,0,1.28,.08,1.34,.117,brass);
-  } else if (id === 'telescope') {
-    for (let i = 0; i < 3; i++) {
-      const t = i*2*Math.PI/3;
-      line([[.4*Math.cos(t),.4*Math.sin(t),0,.031],[0,0,1.22,.042]],walnut);
-    }
-    block(0,0,1.25,.19,.21,.18,brass);
-    line([[-.34,0,1.55,.105],[.25,0,1.22,.071]],blue);
-    line([[-.36,0,1.56,.11],[-.29,0,1.52,.11]],brass);
-    line([[.25,0,1.22,.049],[.4,0,1.135,.033]],ink);
-  } else if (id === 'weather') {
-    // A bank of brass gauges with enamel faces and a small wind vane.
-    block(0,0,.51,w,d,1.02,walnut);
-    block(0,0,1.21,.34,d-.13,.53,bark);
-    for (const u of [-.5,0,.5]) {
-      block(.175,u,1.23,.048,.418,.412,brass);
-      block(.204,u,1.23,.024,.37,.365,paper);
-      line([[.228,u,1.23,.017],[.228,u+.139*Math.sin(u*4),1.23+.139*Math.cos(u*4),.009]],ink);
-    }
-    post(0,0,1.45,.033,2.12,.023,brass);
-    line([[0,-.56,1.99,.025],[0,.48,1.99,.022],[0,.65,1.99,.005]],brass);
-    block(0,-.42,1.99,.035,.34,.22,rust);
-  } else if (id === 'crownBench') crownBench(kit,x,y,z);
+  } else if (id==='crownBench') crownBench(kit,x,y,z);
 }
 
 // A shallow pierced lantern, fixed to the back wall. The same iron caps and

@@ -4,6 +4,9 @@ import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {niches, spiralPoint} from '../shared/oak-heartwood.js';
 import {oakNext, oakRooms, upperRooms, oakFlights, oakFittings, upperFittings, canopyFittings, crownFittings, canopyRooms, crownRooms, oakEye} from '../shared/oak-rooms.js';
 import {furnishUpper, hollowDoor, furnishCanopy} from '../public/space/oak-details.js';
+import {forkFurniture} from '../public/space/oak-fittings.js';
+import {trailingIvy, carvingFrame, oldLatch} from '../public/space/oak-old-walks.js';
+import {tube} from '../public/space/geometry.js';
 
 const radius = .45;
 const entry = {surface: '01', position: [4, -10]};
@@ -87,7 +90,7 @@ for (const bare of [false, true]) test('90 cm round trip to every room and fligh
   checkLinks(loop.edges, links.filter(path => canopy.has(path[0])));
 });
 
-test('the upper and crown fittings respect their solid footprints and the old door stays shallow', () => {
+test('the room fittings respect their solid footprints and the old door stays shallow', () => {
   const vertices = [];
   const kit = {
     THREE,
@@ -97,22 +100,45 @@ test('the upper and crown fittings respect their solid footprints and the old do
       g.dispose();
     },
     box(x,y,z,w,d,h) { vertices.push([x-w/2,y-d/2,z-h/2], [x+w/2,y+d/2,z+h/2]); },
-    rod(points) { for (const [x,y,z,r] of points) vertices.push([x-r,y-r,z], [x+r,y+r,z]); },
+    // Use the actual ring vertices for sloping roots, drawer pulls and tripod feet.
+    rod(points,colour,name,sides=8) { kit.lit(tube(THREE,points,{sides})); },
   };
-  for (const [pieces, build, base] of [[upperFittings, furnishUpper, 7.32], [canopyFittings, furnishCanopy, 10.56],
+  const lower=Object.fromEntries(Object.keys(forkFurniture).map(id=>[id,oakFittings[id]]));
+  for (const [pieces, build, base] of [[lower, (kit,id,rect,z)=>forkFurniture[id](kit,rect,z), 4.08],
+    [upperFittings, furnishUpper, 7.32], [canopyFittings, furnishCanopy, 10.56],
     [crownFittings, furnishCanopy, 13.8]]) for (const [id, footprint] of Object.entries(pieces)) {
     vertices.length = 0;
     const [x,y,w,d] = footprint;
-    build(kit, id, footprint, base);
+    build(kit,id,footprint,base);
     assert.ok(vertices.length, id);
-    for (const [u,v,h] of vertices) {
-      assert.ok(Math.abs(u-x) <= w/2 + 1e-6 && Math.abs(v-y) <= d/2 + 1e-6 && h >= base, id + ' at ' + [u,v,h]);
+    if (id==='roots') {
+      const ceiling=upperRooms.find(r=>r.id==='19'&&!r.connector).top;
+      assert.equal(Math.fround(Math.max(...vertices.map(p=>p[2]))),Math.fround(ceiling));
     }
+    for (const [u,v,h] of vertices) {
+      // The lathed chair feet and the floor meet at the same Float32 height.
+      assert.ok(Math.abs(u-x) <= w/2 + 1e-6 && Math.abs(v-y) <= d/2 + 1e-6
+        && Math.fround(h) >= Math.fround(base), id + ' at ' + [u,v,h]);
+    }
+  }
+  // Exercise the same hardware on a west wall, with depth along +x.
+  vertices.length = 0;
+  oldLatch(kit, (u,h,d) => [2+d,u,h], (w,d,h) => [d,w,h], 4, 7);
+  assert.ok(vertices.length);
+  for (const [x,y,z] of vertices) {
+    assert.ok(x > 2 && x < 2.13 && Math.abs(y-4) < .62 && z > 7 && z < 9.28);
   }
   for (const id of ['18','20']) {
     vertices.length = 0;
     const room = upperRooms.find(r => r.id === id && !r.connector);
-    hollowDoor(kit, room);
+    const [w,e,,n]=room.bounds;
+    if(id==='20') {
+      hollowDoor(kit,room);
+      carvingFrame(kit,(w+e)/2,n,room.base);
+    } else {
+      oldLatch(kit, (u,h,d) => [u,n-d,h], (w,d,h) => [w,d,h], (w+e)/2, room.base);
+      trailingIvy(kit,(w+e)/2,n,room.base);
+    }
     assert.ok(vertices.length);
     // The camera can walk within 0.23 m of the wall and needs 0.10 m of near-plane clearance.
     for (const [,y] of vertices) assert.ok(Math.abs(y-room.bounds[3]) < .13, id + ' at ' + y);

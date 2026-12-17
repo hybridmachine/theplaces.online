@@ -1244,3 +1244,19 @@ test('a late picture texture is released if its cabin was discarded', async () =
   assert.equal(disposed, 1);
   assert.deepEqual(view.pictureTitles, []);
 });
+
+test('a late tree atlas cannot attach to a failed, replaced or disposed Old Oak', async () => {
+  for (const reason of ['oakFailed', 'oakInside', 'disposed']) {
+    let disposed = 0;
+    const view = Object.assign(Object.create(SpaceView.prototype), {
+      oakInside: {setTreeArt() { assert.fail('stale atlas installed'); }},
+      loadInteriorSurfaceFn: async () => ({dispose() { disposed++; }}),
+    });
+    const pending = view.loadOakPrints();
+    assert.equal(pending, view.loadOakPrints());
+    view[reason] = reason === 'oakInside' ? {} : true;
+    await pending;
+    assert.equal(disposed, 1);
+    assert.equal(view.oakTreeArt, undefined);
+  }
+});

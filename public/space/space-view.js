@@ -242,12 +242,12 @@ export class SpaceView {
       import('./oak-rooms.js'),
       this.interiorArt?.surfaces?.wood ?? loadInteriorSurface(THREE, renderer, 'wood', undefined, {timeoutMs:2500})
         .then(texture => {
-          if (this.disposed) texture.dispose();
-          else this.oakWood = texture;
+          if (this.disposed || this.oakFailed) { texture.dispose(); return null; }
+          this.oakWood = texture;
           return texture;
-        }, () => null)
+        }, () => null),
     ]).then(([{buildOakRooms, pickOak}, wood]) => {
-      if (this.disposed) return;
+      if (this.disposed || this.oakFailed) return;
       if (this.oakFailure === 'rooms') throw new Error('Hall build fixture');
       const start = performance.now();
       this.pickOak = pickOak;
@@ -256,12 +256,34 @@ export class SpaceView {
         yard:this.yard, life:this.life, sky:this.sky});
       this.oakBuildMs = performance.now() - start;
       this.oakFirstMeshes = this.oakInside.scene.children.filter(o => o.isMesh).length;
+      this.loadOakPrints(renderer);
     }).catch(error => this.dropOak(error));
+  }
+  // Optional art must never hold the entrance shut. Retry a failed
+  // request on the next crossing, never on every frame of the approach.
+  loadOakPrints(renderer = this.renderer) {
+    const inside = this.oakInside;
+    if (!inside || this.oakBare || this.oakFailed || this.disposed || this.oakTreeArt) return;
+    const loader = this.loadInteriorSurfaceFn ?? loadInteriorSurface;
+    return this.oakPrintRequest ??= import('./oak-portraits.js')
+      .then(({atlas}) => loader(THREE, renderer, 'trees', atlas, {timeoutMs:30000}))
+      .then(texture => {
+        if (this.disposed || this.oakFailed || this.oakInside !== inside) {
+          texture.dispose();
+          return;
+        }
+        this.oakTreeArt = texture;
+        inside.setTreeArt(texture);
+      }).catch(error => {
+        this.oakPrintRequest = null;
+        console.warn('The Old Oak prints could not be loaded.', error);
+      });
   }
   dropOak(error) {
     this.oakFailed = true;
     this.oakWindows?.dispose(); this.oakWindows = null;
     this.oakInside?.dispose(); this.oakInside = null;
+    this.oakTreeArt?.dispose(); this.oakTreeArt = null;
     this.stopTapWalk();
     if (this.state.place === 'treehouse') {
       this.keys.release();
@@ -568,7 +590,7 @@ export class SpaceView {
       if (id === 'A') return 'Inside the Old Oak, on the curved stair between the Great Fork and the Upper Gallery. ';
       if (/^[B-H]$/.test(id)) return 'Inside the Old Oak, on stair ' + id + '. ';
       const name = oakNames[id];
-      return 'Inside the Old Oak, in the ' + name + '. ' +
+      return 'Inside the Old Oak, in the ' + name + '. ' + (this.oakInside?.printDescription?.(this.state) ?? '') +
         (this.live.includes('oak-green') ? 'Leaves fill the little window. ' :
           this.live.includes('oak-knothole') ? 'The slit looks across the grass. ' :
           this.live.includes('oak-lake') ? (this.oakInside?.skipped?.includes('table')
@@ -671,6 +693,19 @@ export class SpaceView {
       || Math.abs(Math.sin((s.yaw - a.yaw) / 2)) > .009 || Math.abs(s.pitch - a.pitch) > .018;
   }
   stopTapWalk() { this.route = null; }
+  readTree(x, y) {
+    if (!this.shown || this.state.place !== 'treehouse' || !this.oakTreeArt || !this.oakInside ||
+        this.observing || this.openingScope || this.passage?.busy) return null;
+    if (x === undefined) {
+      const rect = this.canvas.getBoundingClientRect();
+      x = rect.left + rect.width / 2;
+      y = rect.top + rect.height / 2;
+    }
+    const target = pickDestination(this, x, y);
+    if (!target?.portrait) return null;
+    this.keys.release();
+    return {...target, image: this.oakTreeArt.image};
+  }
   walkToScreen(x, y) {
     if (!this.shown || this.observing || this.openingScope || this.passage?.busy) return false;
     this.glideFrom = null;
@@ -694,7 +729,8 @@ export class SpaceView {
     const touch = matchMedia('(pointer: coarse)').matches, indoors = this.state.place !== 'yard';
     const movement = touch ? `Tap the ${indoors ? 'floor' : 'path'} to walk. Drag to look around.` : await walkHint();
     if (this.state.place === 'treehouse')
-      return movement + (touch ? ' Tap a tread to climb or descend. Tap the entrance door to go outside.' :
+      return movement + (this.oakTreeArt ? (touch ? ' Tap a tree print to read it.' :
+        ' Click a tree print or face it and press Enter to read it.') : '') + (touch ? ' Tap a tread to climb or descend. Tap the entrance door to go outside.' :
         ' Walk onto a stair to climb or descend. Walk forward at the entrance door to go outside.');
     if (this.oakFailed && !indoors) return movement + ' The Old Oak door is closed. Follow the stair back down to the garden.';
     if (this.treehouse && !indoors && !this.oakFailed)
@@ -758,6 +794,7 @@ export class SpaceView {
       if (this.treehouse && this.state.place === 'yard' && this.state.surface) this.loadOak();
       const {door, oakDoor, veil, move} = this.passage.frame(this.state, crossing ? {forward: 0} : keys, t / 1000, {ready: !!this.inside, oakReady:!!this.oakInside});
       if (move) { this.stopTapWalk(); this.state = pose(move); this.glideFrom = null; moved = true; }
+      if (move?.place === 'treehouse') this.loadOakPrints();
       // (floor 0 flushes on entry; floor 1 drains quietly in background frames and flushes when approaching or climbing the stair)
       if (this.state.place === 'cabin' && this.inside) {
         const floor = this.state.floor;
@@ -875,7 +912,7 @@ export class SpaceView {
   // Everything init made for the GPU, given back; safe to call again.
   releaseScene(renderer) {
     removeEventListener('resize', this.resize);
-    for (const part of ['oakWindows', 'oakInside', 'oakWood', 'views', 'life', 'inside', 'yard', 'loadedWallArt', 'explorerAtlas', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass']) { this[part]?.dispose?.(); this[part] = null; }
+    for (const part of ['oakWindows', 'oakInside', 'oakTreeArt', 'oakWood', 'views', 'life', 'inside', 'yard', 'loadedWallArt', 'explorerAtlas', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass']) { this[part]?.dispose?.(); this[part] = null; }
     this.wallArtRequest = null; this.pictureCache = null;
     this.interiorArtLoading = null; this.explorerAtlasLoading = null; this.viewDraw = null; this.checkedLightPrograms = null; this.lightChecked = false;
     renderer?.dispose(); this.renderer = null;

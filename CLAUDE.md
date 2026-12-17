@@ -98,6 +98,8 @@ The space and interior work carries explicit budgets (first-build milliseconds, 
 
 The treehouse opens by default with 3D interiors. Use `?oak=0` to disable it independently. The yard still owns the small shell, stair and landing. The expanded scene loads on approach. See `shared/treehouse.js` for yard geometry, `shared/oak-rooms.js` for local surfaces, and `public/space/oak-rooms.js` for the lit builder. Version 3 place records include a surface. Cabin and grass saves retain their formats. Both doors use one passage fade. Tree windows render the same yard clock through a separate mapping and hide only their own exterior.
 
+The Old Oak starts the optional tree atlas download after building the entrance. Rooms are walkable while it loads. A failed download can retry on the next crossing. `public/space/oak-portraits.js` holds the plate order, captions and wall locations. Repack after changing text or order using the [offline instructions](artwork/old-oak-trees-v1/README.md). The wall UVs select the matching reading panel. Bare mode skips the atlas.
+
 Run `node scripts/check-oak-browser.mjs` with the server on 4190 and `OAK_VALIDATION_DIR` pointing at a temporary directory. It also runs at the end of the space suite. With `?check&oak=1`, use `&oakFail=exterior|rooms|windows` to exercise degraded states.
 
 Pass `--garden` to the oak browser check for the matched yard walk on full, light phone and plain tiers. Keep each exterior tread at four triangles, top then riser. Put trim in the rail batch. Keep `amberSpill` in the same coordinates as the folding door and the jamb glass. The north branch stub belongs to the yard and must clear the grass route under the landing even without the stair.

@@ -60,6 +60,18 @@
   <div id="welcome" class="welcome">Stay a little. There is no hurry.</div>
   <div id="toast" role="status" aria-live="polite"></div>
 
+  <dialog id="tree-dialog" class="panel tree-panel" aria-labelledby="tree-heading" aria-describedby="tree-species tree-region tree-fact tree-status">
+    <button class="close-panel" aria-label="Close"><span class="icon" data-icon="close"></span></button>
+    <span class="panel-eyebrow" id="tree-number"></span>
+    <canvas width="424" height="456" aria-hidden="true"></canvas>
+    <h2 id="tree-heading"></h2>
+    <i id="tree-species"></i>
+    <p id="tree-region"></p>
+    <p id="tree-fact"></p>
+    <p id="tree-status"></p>
+    <small id="tree-credit"></small>
+  </dialog>
+
   <dialog id="keep-dialog" class="panel keep-panel" aria-labelledby="keep-heading">
     <button class="close-panel" aria-label="Close"><span class="icon" data-icon="close"></span></button>
     <h2 id="keep-heading" tabindex="-1" autofocus>Keep this view</h2>
