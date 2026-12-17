@@ -644,12 +644,39 @@ async function reviewRooms(page,dir,check,suffix,prefix) {
   }
 }
 
+async function delayedPrints(open, check) {
+  const page = await open('tier=plain');
+  const gate = Promise.withResolvers();
+  await page.route('**/old-oak-trees-v1/plates.webp*', async route => {
+    await gate.promise;
+    await route.continue();
+  });
+  try {
+    await stand(page, room('04',[-2.75,-7.6],Math.PI,-.04));
+    const entered = await page.evaluate(() => {
+      const s = window.__space;
+      return !!s.oakInside && !s.oakTreeArt && !s.oakDescription.includes('English oak');
+    });
+    gate.resolve();
+    await page.evaluate(() => window.__space.oakPrintRequest);
+    await frame(page);
+    const description = await page.evaluate(() => window.__space.oakDescription);
+    check('Late artwork arrives in the current room without blocking entry',
+      entered && /English oak.*south wall.*Enter/.test(description), description);
+  } finally {
+    gate.resolve();
+    await page.close();
+  }
+}
+
 // Read one print through the actual page controls. Geometry tests cover
 // the placement, orientation and visibility of every tile.
 async function readOakPrint(page, check, touch) {
   const dialog = page.locator('#tree-dialog');
   await dialog.evaluate(d => d.style.visibility = '');
   await stand(page, room('04',[-2.75,-7.6],Math.PI,-.04));
+  await page.evaluate(() => window.__space.oakPrintRequest);
+  await frame(page);
   const {width, height} = page.viewportSize();
   if (touch) await page.touchscreen.tap(width/2, height/2);
   else await page.keyboard.press('Enter');
@@ -711,6 +738,7 @@ export async function checkOak(browser, base, dir, check, {forkOnly=false,hideOn
     check('No Nest Hide page errors',errors.length===0,errors);
     return;
   }
+  await delayedPrints(open,check);
   if(forkOnly) {
     const page=await open('tier=full');
     await reviewFork(page,dir,check);

@@ -280,18 +280,19 @@ export function rootwork(kit,[x,y],z) {
 
 // Thin relief on the Forgotten Hall door. The hinge straps and ring
 // follow the existing two braces and remain behind the door jambs.
-export function oldLatch(kit,x,y,z) {
-  const {line,block}=worktop(kit,x,y,z);
+export function oldLatch({box,rod},p,size,u,z) {
+  const block = (a,d,h,w,depth,height,c,name) => box(...p(u+a,z+h,d),...size(w,depth,height),c,name);
+  const line = (path,c,name,sides) => rod(path.map(([a,d,h,r]) => [...p(u+a,z+h,d),r]),c,name,sides);
   for(const h of [.35,1.93]) {
-    block(-.323,-.083,h,.547,.011,.077,iron,'bronze');
-    line([[-.592,-.087,h-.091,.022],[-.592,-.087,h+.091,.022]],brass,'bronze');
+    block(-.323,.083,h,.547,.011,.077,iron,'bronze');
+    line([[-.592,.087,h-.091,.022],[-.592,.087,h+.091,.022]],brass,'bronze');
     for(const a of [-.493,-.302,-.118,.463])
-      line([[a,-.084,h,.016],[a,-.098,h,.015],[a,-.102,h,.001]],honey,'bronze',8);
+      line([[a,.084,h,.016],[a,.098,h,.015],[a,.102,h,.001]],honey,'bronze',8);
   }
-  block(.413,-.052,1.022,.129,.038,.287,iron,'bronze');
-  for(const h of [.891,1.152]) block(.413,-.073,h,.16,.015,.031,brass,'bronze');
-  line([[.413,-.066,1.07,.045],[.413,-.094,1.07,.037],[.413,-.116,1.07,.013]],honey,'bronze',12);
-  line(curve(24,t=>[.413+.073*Math.sin(t*tau),-.105,.997+.073*Math.cos(t*tau),.012]),brass,'bronze',8);
+  block(.413,.052,1.022,.129,.038,.287,iron,'bronze');
+  for(const h of [.891,1.152]) block(.413,.073,h,.16,.015,.031,brass,'bronze');
+  line([[.413,.066,1.07,.045],[.413,.094,1.07,.037],[.413,.116,1.07,.013]],honey,'bronze',12);
+  line(curve(24,t=>[.413+.073*Math.sin(t*tau),.105,.997+.073*Math.cos(t*tau),.012]),brass,'bronze',8);
 }
 
 export function trailingIvy(kit,x,y,z) {

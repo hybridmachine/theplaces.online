@@ -10,3 +10,7 @@
 - Inspected all sixteen prints from walkable positions in full desktop daylight and on a 390 × 844 light-tier phone at night. Opened and closed each reading panel in both tours.
 - Checked nine points per print for unobstructed sight lines and correct tile orientation. The coplanar geometry scan includes the frames. Bare rooms and missing textures omit the prints.
 - 1,049 Node tests passed. Shell syntax, ShellCheck and npm syntax checks passed. The existing 71 Old Oak browser checks passed. The updated six-check Great Fork run included keyboard and touchscreen reading tests.
+
+## Review verification
+
+All 1,052 Node tests passed after the review changes. Seven Great Fork browser checks passed, including a delayed atlas request. In a separate Chrome run, aborting the first atlas request left the room usable. Retrying restored the print, the wall direction and the dialog's scientific name.

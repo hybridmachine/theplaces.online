@@ -121,6 +121,13 @@ test('the room fittings respect their solid footprints and the old door stays sh
         && Math.fround(h) >= Math.fround(base), id + ' at ' + [u,v,h]);
     }
   }
+  // Exercise the same hardware on a west wall, with depth along +x.
+  vertices.length = 0;
+  oldLatch(kit, (u,h,d) => [2+d,u,h], (w,d,h) => [d,w,h], 4, 7);
+  assert.ok(vertices.length);
+  for (const [x,y,z] of vertices) {
+    assert.ok(x > 2 && x < 2.13 && Math.abs(y-4) < .62 && z > 7 && z < 9.28);
+  }
   for (const id of ['18','20']) {
     vertices.length = 0;
     const room = upperRooms.find(r => r.id === id && !r.connector);
@@ -129,7 +136,7 @@ test('the room fittings respect their solid footprints and the old door stays sh
       hollowDoor(kit,room);
       carvingFrame(kit,(w+e)/2,n,room.base);
     } else {
-      oldLatch(kit,(w+e)/2,n,room.base);
+      oldLatch(kit, (u,h,d) => [u,n-d,h], (w,d,h) => [w,d,h], (w+e)/2, room.base);
       trailingIvy(kit,(w+e)/2,n,room.base);
     }
     assert.ok(vertices.length);

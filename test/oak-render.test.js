@@ -916,3 +916,37 @@ test('bare rooms and a missing tree atlas leave the walls clear', () => {
   }
   treeArt.dispose();
 });
+
+test('flat lighting keeps both sides of the sails and quilt', t => {
+  const inside = buildOakRooms(THREE);
+  t.after(() => inside.dispose());
+  at(inside, [4.5,-15], '10');
+  at(inside, [11,0], '22');
+  const canvas = inside.scene.children.filter(m => m.name === 'canvas');
+  for (const id of ['10','22']) assert.ok(canvas.some(m => m.userData.room === id));
+  inside.fallBack();
+  for (const mesh of canvas) assert.equal(mesh.material.side, THREE.DoubleSide);
+});
+
+test('late prints respect room visibility, flat lighting and the current passage', t => {
+  const inside = buildOakRooms(THREE), texture = new THREE.Texture();
+  t.after(() => { inside.dispose(); texture.dispose(); });
+  const passage = {surface:'04', position:[-2.75,-7.6]};
+  inside.update(passage);
+  assert.equal(inside.printDescription(passage), '');
+  at(inside, [18,1], '07');
+  inside.fallBack();
+  inside.setTreeArt(texture);
+  const prints = () => inside.scene.children.filter(m => m.name === 'tree-prints' && m.userData.room === '04');
+  assert.equal(prints().length, 1);
+  assert.equal(prints()[0].visible, false);
+  inside.setTreeArt(texture);
+  inside.update(passage);
+  assert.equal(prints().length, 1);
+  assert.equal(prints()[0].visible, true);
+  assert.equal(prints()[0].material.map, texture);
+  assert.equal(pickOak(hits(inside, oakEye(passage), [0,-1,0], 2)[0]).portrait.name, 'English oak');
+  assert.match(inside.printDescription(passage), /English oak.*south wall.*Enter/);
+  assert.match(inside.printDescription({surface:'04',position:[-13,-9]}), /Arabica coffee.*north wall/);
+  assert.equal(inside.printDescription({surface:'04',position:[-8,-8.4]}), '');
+});

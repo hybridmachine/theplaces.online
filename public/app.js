@@ -219,7 +219,7 @@ function frame(timestamp){
     const displayedNow=now(),shown=pausedSnapshot??snapshot,result=painter.render(shown,displayedNow,study);
     rendered=result;
     syncScope();
-    if (painter.shown && (painter.state.place !== helpPlace || painter.insideFailed !== helpInsideFailed || painter.oakFailed !== helpOakFailed || painter.canObserve !== helpScope)) {
+    if (painter.shown && (painter.state.place !== helpPlace || painter.insideFailed !== helpInsideFailed || painter.oakFailed !== helpOakFailed || !!painter.oakTreeArt !== helpPrints || painter.canObserve !== helpScope)) {
       refreshWalkingHelp();
       wake();
     }
@@ -286,11 +286,11 @@ async function openSpace(){
   try{const {SpaceView}=await import('./space/space-view.js');return new SpaceView($('#space'),{onFailure:()=>usePainting().catch(error=>console.error(error))});}
   catch(error){console.warn('The 3D view is unavailable; showing the painting.',error);return new Painting($('#painting'),$('#life'));}
 }
-let helpPlace, helpInsideFailed, helpOakFailed, helpScope, helpRequest = 0;
+let helpPlace, helpInsideFailed, helpOakFailed, helpPrints, helpScope, helpRequest = 0;
 async function refreshWalkingHelp(announce = false) {
   const view = painter, place = view.state.place;
   const request = ++helpRequest;
-  helpPlace = place; helpInsideFailed = view.insideFailed; helpOakFailed = view.oakFailed; helpScope = view.canObserve;
+  helpPlace = place; helpInsideFailed = view.insideFailed; helpOakFailed = view.oakFailed; helpPrints = !!view.oakTreeArt; helpScope = view.canObserve;
   const movement = await view.walkHint();
   const text = view.canObserve ? movement + ' Choose Look through telescope, then drag or use the arrow keys to aim.' : movement;
   if (request !== helpRequest || painter !== view || view.state.place !== place) return;

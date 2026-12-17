@@ -242,28 +242,42 @@ export class SpaceView {
       import('./oak-rooms.js'),
       this.interiorArt?.surfaces?.wood ?? loadInteriorSurface(THREE, renderer, 'wood', undefined, {timeoutMs:2500})
         .then(texture => {
-          if (this.disposed) texture.dispose();
-          else this.oakWood = texture;
+          if (this.disposed || this.oakFailed) { texture.dispose(); return null; }
+          this.oakWood = texture;
           return texture;
         }, () => null),
-      this.oakBare ? null : import('./oak-portraits.js')
-        .then(({atlas}) => loadInteriorSurface(THREE, renderer, 'trees', atlas, {timeoutMs:2500}))
-        .then(texture => {
-          if (this.disposed || this.oakFailed) texture.dispose();
-          else this.oakTreeArt = texture;
-          return texture;
-        }, () => null),
-    ]).then(([{buildOakRooms, pickOak}, wood, treeArt]) => {
-      if (this.disposed) return;
+    ]).then(([{buildOakRooms, pickOak}, wood]) => {
+      if (this.disposed || this.oakFailed) return;
       if (this.oakFailure === 'rooms') throw new Error('Hall build fixture');
       const start = performance.now();
       this.pickOak = pickOak;
-      this.oakInside = buildOakRooms(THREE, {art:this.art, interiorArt:{surfaces:{wood}}, treeArt, bare:this.oakBare});
+      this.oakInside = buildOakRooms(THREE, {art:this.art, interiorArt:{surfaces:{wood}}, bare:this.oakBare});
       this.oakWindows = createOakWindows(THREE, {space:this.space, dressing:this.dressing, inside:this.oakInside, yardScene:this.scene,
         yard:this.yard, life:this.life, sky:this.sky});
       this.oakBuildMs = performance.now() - start;
       this.oakFirstMeshes = this.oakInside.scene.children.filter(o => o.isMesh).length;
+      this.loadOakPrints(renderer);
     }).catch(error => this.dropOak(error));
+  }
+  // Optional art must never hold the entrance shut. Retry a failed
+  // request on the next crossing, never on every frame of the approach.
+  loadOakPrints(renderer = this.renderer) {
+    const inside = this.oakInside;
+    if (!inside || this.oakBare || this.oakFailed || this.disposed || this.oakTreeArt) return;
+    const loader = this.loadInteriorSurfaceFn ?? loadInteriorSurface;
+    return this.oakPrintRequest ??= import('./oak-portraits.js')
+      .then(({atlas}) => loader(THREE, renderer, 'trees', atlas, {timeoutMs:30000}))
+      .then(texture => {
+        if (this.disposed || this.oakFailed || this.oakInside !== inside) {
+          texture.dispose();
+          return;
+        }
+        this.oakTreeArt = texture;
+        inside.setTreeArt(texture);
+      }).catch(error => {
+        this.oakPrintRequest = null;
+        console.warn('The Old Oak prints could not be loaded.', error);
+      });
   }
   dropOak(error) {
     this.oakFailed = true;
@@ -576,7 +590,7 @@ export class SpaceView {
       if (id === 'A') return 'Inside the Old Oak, on the curved stair between the Great Fork and the Upper Gallery. ';
       if (/^[B-H]$/.test(id)) return 'Inside the Old Oak, on stair ' + id + '. ';
       const name = oakNames[id];
-      return 'Inside the Old Oak, in the ' + name + '. ' +
+      return 'Inside the Old Oak, in the ' + name + '. ' + (this.oakInside?.printDescription?.(this.state) ?? '') +
         (this.live.includes('oak-green') ? 'Leaves fill the little window. ' :
           this.live.includes('oak-knothole') ? 'The slit looks across the grass. ' :
           this.live.includes('oak-lake') ? (this.oakInside?.skipped?.includes('table')
@@ -780,6 +794,7 @@ export class SpaceView {
       if (this.treehouse && this.state.place === 'yard' && this.state.surface) this.loadOak();
       const {door, oakDoor, veil, move} = this.passage.frame(this.state, crossing ? {forward: 0} : keys, t / 1000, {ready: !!this.inside, oakReady:!!this.oakInside});
       if (move) { this.stopTapWalk(); this.state = pose(move); this.glideFrom = null; moved = true; }
+      if (move?.place === 'treehouse') this.loadOakPrints();
       // (floor 0 flushes on entry; floor 1 drains quietly in background frames and flushes when approaching or climbing the stair)
       if (this.state.place === 'cabin' && this.inside) {
         const floor = this.state.floor;

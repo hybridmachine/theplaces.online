@@ -678,8 +678,6 @@ export function herbarium(kit,[x,y,w,d],z) {
   }
 }
 
-// A small refractor on a surveyor's tripod. Lathe each part along the
-// optical axis, including the return into the front lens and eyecup.
 // The Lake Gallery faces north. Sew the stripe into each curved sail in
 // adjoining panels so the colours share a seam at every viewing angle.
 const lakeBlue=[.058,.204,.288], vermilion=[.64,.116,.046];

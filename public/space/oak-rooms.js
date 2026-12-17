@@ -142,6 +142,7 @@ export function pickOak(hit) {
 export function buildOakRooms(THREE, {art, interiorArt, treeArt, bare = false} = {}) {
   const scene = new THREE.Scene(), batches = new Map(), skipped = bare ? [...Object.keys(oakFittings), ...Object.keys(upperFittings), ...Object.keys(canopyFittings), ...Object.keys(crownFittings)] : [];
   let lights = lamps, pane = null, dim = false;
+  const pendingPrints = new Map(), printRooms = new Map();
   const maps = {oak: interiorArt?.surfaces?.wood ?? art?.surfaces?.hills, bark: art?.surfaces?.bark, stone: art?.surfaces?.stone};
   let light;
   try { light = createInteriorLight(THREE, {rooms: 2}); } catch { light = null; }
@@ -269,31 +270,45 @@ export function buildOakRooms(THREE, {art, interiorArt, treeArt, bare = false} =
       const index = trimIndex(back, Math.abs(z-h/2-base)<1e-6, Math.abs(z+h/2-top)<1e-6);
       box(...p(u, z, inset), ...size(width, depth, h), tint, undefined, index);
     };
-    if (treeArt && !bare) {
+    if (!bare) {
       for (const [i, plate] of portraits.entries()) {
         if (plate.room !== room.id || plate.edge !== edge || plate.wall !== fixed ||
             plate.along - .46 < start || plate.along + .46 > end) continue;
-        const u = plate.along, z = base + 1.54;
-        const right = horizontal ? -sign : sign;
-        // Recess the paper behind the lip. The frame touches the wall
-        // and the flat ends of its rails meet the stiles without overlap.
-        for (const d of [-1, 1]) {
-          beam(u + d * .435, z, .05, 1.34, dark, .039, .07);
-          beam(u, z + d * .645, .82, .05, dark, .039, .07);
-          beam(u + d * .414, z, .012, 1.252, brass, .074, .012);
-          beam(u, z + d * .62, .816, .012, brass, .074, .012);
+        printRooms.set(room, plate);
+        const hang = () => hangPrint(i, plate.along);
+        if (treeArt) hang();
+        else {
+          // A visitor can reach this bay before the image arrives. Keep
+          // its lighting context so we can fit both frame and paper later.
+          const context = {lights, pane, dim};
+          if (!pendingPrints.has(room.id)) pendingPrints.set(room.id, []);
+          pendingPrints.get(room.id).push(() => {
+            ({lights, pane, dim} = context);
+            hang();
+          });
         }
-        // Leave eight pixels of paper around each UV rectangle for filtering.
-        const print = sheet(THREE, (s,t) => p(u + right * (s-.5) * .82, z + (t-.5) * 1.24, .05), {
-          outward: size(0,sign,0),
-          uvAt: point => {
-            const s = .5 + right * (point[horizontal ? 0 : 1] - u) / .82;
-            const t = .5 + (point[2] - z) / 1.24;
-            return [(i%4 * 512 + 8 + s*496)/2048, ((3-Math.floor(i/4))*768 + 8 + t*752)/3072];
-          },
-        });
-        lit(print, [1.12,1.14,1.18], 'tree-prints');
       }
+    }
+    function hangPrint(i, u) {
+      const z = base + 1.54, right = horizontal ? -sign : sign;
+      // Recess the paper behind the lip. The frame touches the wall
+      // and the flat ends of its rails meet the stiles without overlap.
+      for (const d of [-1, 1]) {
+        beam(u + d * .435, z, .05, 1.34, dark, .039, .07);
+        beam(u, z + d * .645, .82, .05, dark, .039, .07);
+        beam(u + d * .414, z, .012, 1.252, brass, .074, .012);
+        beam(u, z + d * .62, .816, .012, brass, .074, .012);
+      }
+      // Leave eight pixels of paper around each UV rectangle for filtering.
+      const print = sheet(THREE, (s,t) => p(u + right * (s-.5) * .82, z + (t-.5) * 1.24, .05), {
+        outward: size(0,sign,0),
+        uvAt: point => {
+          const s = .5 + right * (point[horizontal ? 0 : 1] - u) / .82;
+          const t = .5 + (point[2] - z) / 1.24;
+          return [(i%4 * 512 + 8 + s*496)/2048, ((3-Math.floor(i/4))*768 + 8 + t*752)/3072];
+        },
+      });
+      lit(print, [1.12,1.14,1.18], 'tree-prints');
     }
     // Skirting runs through window bays. Only a floor-level opening breaks
     // the run. Stop inside its jambs and butt against the corner returns.
@@ -416,7 +431,7 @@ export function buildOakRooms(THREE, {art, interiorArt, treeArt, bare = false} =
             ...size(width / 7 - .009, .036, high - low), scale([.142,.294,.246],1+.099*Math.sin(i*2)), name);
         }
         for (const z of [low + .35, high - .35]) box(...p(u, z, .055), ...size(width, .045, .12), dark, name);
-        oldLatch({box,rod},u,fixed,low);
+        oldLatch({box,rod},p,size,u,low);
       }
       cursor = b;
     }
@@ -770,6 +785,7 @@ export function buildOakRooms(THREE, {art, interiorArt, treeArt, bare = false} =
       // just as it does the yard's leaves. Wood and rails remain solid.
       mesh.name = walk ? 'oak-floor' : name==='oak-sprays' ? 'leaves' : name;
       mesh.userData.room = id;
+      mesh.visible = id === null || visible.has(id);
       meshes.push(mesh);
       scene.add(mesh);
       for (const g of batch) g.dispose();
@@ -777,6 +793,24 @@ export function buildOakRooms(THREE, {art, interiorArt, treeArt, bare = false} =
     batches.clear();
   }
   flush(null); // Keep the entrance and hall together.
+  function setTreeArt(texture) {
+    if (!texture || treeArt || bare) return;
+    treeArt = texture;
+    for (const [id, hangers] of pendingPrints) {
+      for (const hang of hangers) hang();
+      flush(id);
+    }
+    pendingPrints.clear();
+  }
+  function printDescription({surface, position}) {
+    if (!treeArt) return '';
+    // Connectors can share an id with the room at the end of the hall.
+    for (const [room, plate] of printRooms) {
+      if (room.id === surface && contains(room, position))
+        return 'A print of the ' + plate.name + ' hangs on the ' + plate.edge + ' wall. Face it and press Enter to read it. ';
+    }
+    return '';
+  }
   function update({position, surface}) {
     // The well has no ceiling between turns. A steep view through the
     // vestibule can reach the hall from well below grade.
@@ -847,7 +881,7 @@ export function buildOakRooms(THREE, {art, interiorArt, treeArt, bare = false} =
     return light ? forkSun.value : 0;
   }
   setLight({calendar: {light: 1}});
-  return {scene, skipped, update, visible: id => visible.has(id),
+  return {scene, skipped, update, setTreeArt, printDescription, visible: id => visible.has(id),
     get outdoors() { return visible.has('16') || visible.has('21') || [...highIds].some(id => visible.has(id)); }, get lit() { return !!light; }, setLight,
     setDoor,
     setSky({horizon}) { scene.getObjectByName('round-glass').material.color.setRGB(...horizon, THREE.SRGBColorSpace); },
@@ -855,15 +889,16 @@ export function buildOakRooms(THREE, {art, interiorArt, treeArt, bare = false} =
       if (!light) return;
       for (const mesh of meshes) {
         if(mesh.name==='canopy-glass' || mesh.material.transparent) continue;
-        const {map,alphaTest}=mesh.material;
+        const {map,alphaTest,side}=mesh.material;
         mesh.material = flat(map);
         mesh.material.alphaTest=alphaTest;
-        if(mesh.name==='leaves') mesh.material.side=THREE.DoubleSide;
+        mesh.material.side=side;
       }
       light.dispose();
       light = null;
     },
     dispose() {
+      pendingPrints.clear();
       cube.dispose();
       for (const batch of batches.values()) for (const g of batch) g.dispose();
       batches.clear();
