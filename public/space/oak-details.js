@@ -1,7 +1,7 @@
 import {sleepingLoft, weatherStation, aviary} from './oak-lofts.js';
 import {lookoutScope, worktop} from './oak-joinery.js';
 import {rootwork} from './oak-old-walks.js';
-import {sheet, tube} from './geometry.js';
+import {sheet, tube, toThree} from './geometry.js';
 import {libraryCase, writingDesk, herbarium, rainBowls} from './oak-fittings.js';
 import {stream} from './scene/noise.js';
 import {spiralHeight, spiralPoint} from '../../shared/oak-heartwood.js';
@@ -396,6 +396,25 @@ function rootShoulders({THREE,lit,rod}) {
   }
 }
 
+// A small raised stone inset beyond the one-metre turning circle. Its
+// underside never duplicates the landing floor and its brass is inset relief.
+function rootMedallion({THREE,lit,rod}) {
+  const point=(a,b,h)=>[a,-4.621+b*.38,rootFloor+h];
+  lit(sheet(THREE,(s,t)=>point(.17*t*Math.cos(s*2*Math.PI),
+    .095*t*Math.sin(s*2*Math.PI),.009+.006*(1-t*t)),{ns:48,nt:5}),[.62,.58,.46],'stone');
+  const stroke=(points)=>rod(points.map(([a,b,h=.019])=>[...point(a,b,h),.002]),brass,'bronze',5);
+  stroke(Array.from({length:65},(_,i)=>{
+    const a=i*Math.PI/32;
+    return [.151*Math.cos(a),.079*Math.sin(a),.013];
+  }));
+  // Acorn body and scalloped cup, with a small spiral growing from its stem.
+  stroke([[-.048,.018],[-.047,-.009],[-.031,-.043],[0,-.064],
+    [.031,-.043],[.047,-.009],[.048,.018]]);
+  stroke([[-.052,.021],[-.041,.035],[-.02,.04],[0,.043],[.02,.04],[.041,.035],[.052,.021]]);
+  stroke([[-.048,.017],[0,.012],[.048,.017]]);
+  stroke([[0,.043],[.012,.063],[.042,.063],[.065,.049],[.063,.033],[.048,.03],[.043,.041]]);
+}
+
 export function rootDoor(kit) {
   const {THREE,lit,box,rod}=kit, spring=1.404;
   const block=(x,y,h,w,d,height,tint)=>box(x,wall+y,rootFloor+h,w,d,height,tint);
@@ -415,6 +434,7 @@ export function rootDoor(kit) {
   }
   rootArch(kit,spring);
   rootShoulders(kit);
+  if(!kit.bare) rootMedallion(kit);
   branchCarving(kit,0,wall+.042,rootFloor+1.34,1);
   const rivet=(x,h,r)=>rod([[x,wall+.067,rootFloor+h,r],[x,wall+.083,rootFloor+h,r],[x,wall+.092,rootFloor+h,.002]],brass);
   for(const h of [.39,1.68]) {
@@ -444,7 +464,8 @@ export function rootDoor(kit) {
 
 // A07. All decoration follows the landing's radial frame. The broad leaves of the
 // ledger are propped on the Keeper's shallow writing shelf, inside its 18 cm depth.
-export function nicheDetails({box, rod, lit, THREE}, {id, step, z}) {
+export function nicheDetails(kit, {id, step, z}) {
+  const {box,rod,lit,THREE}=kit;
   const at = (a,h,r,depth = .05) => [...spiralPoint(step,3.9-depth,a), z+h, r];
   wallLantern(rod,[...spiralPoint(step,3.829,.57),z+1.8],spiralPoint(step,0,-1),.78);
   const pane = OAK_PANES[id];
@@ -480,8 +501,85 @@ export function nicheDetails({box, rod, lit, THREE}, {id, step, z}) {
         page(sign*.123,.028*i,.164+.027*Math.sin(i),.005,.015,ink);
       }
     }
+    if(!kit.bare) {
+      for(const sign of [-1,1]) for(const end of [-1,1]) {
+        page(sign*.239,end*.113,.034,.016,.019,brass);
+        page(sign*.247,end*.099,.014,.025,.024,brass);
+      }
+      const p=(a,h,depth)=>[a,-3.821-s*h+c*depth,z+1.16+c*h+s*depth];
+      // A lobed pressed leaf on the left page; raised vein and wax seal
+      // have their own depths, clear of the printed lines underneath.
+      lit(sheet(THREE,(t,u)=>{
+        const width=.022*Math.sin(Math.PI*t)*(1+.24*Math.sin(7*Math.PI*t));
+        return p(-.075+(2*u-1)*width,-.105+.2*t,.024+.002*Math.sin(Math.PI*u));
+      },{ns:24,nt:4,outward:[0,c,s]}),fern,'leaves');
+      rod([[...p(-.075,-.127,.028),.0015],[...p(-.075,.095,.028),.001]],sage,'leaves',4);
+      rod([[...p(.161,-.079,.022),.026],[...p(.161,-.079,.027),.025],
+        [...p(.161,-.079,.031),.019]],rust,'bronze',12);
+      rod([[...p(.151,-.088,.034),.002],[...p(.169,-.071,.034),.002]],brass,'bronze',5);
+    }
     box(.375,-3.811,z+1.082,.10,.095,.10,ink);
     rod([[.375,-3.811,z+1.13,.008],[.416,-3.822,z+1.27,.026],[.455,-3.83,z+1.39,.002]],paper);
+  }
+  if(!kit.bare) nicheKeepsakes(kit,{id,step,z});
+}
+
+// Fitted additions use the niche's radial frame. Eye-height decoration
+// stays within 8 cm of a side wall or 12 cm of the back wall.
+function nicheKeepsakes({THREE,lit,rod}, {id,step,z}) {
+  const at=(a,h,depth)=>[...spiralPoint(step,3.9-depth,a),z+h];
+  const rail=(points,tint=brass,name='bronze',sides=6)=>
+    rod(points.map(([a,h,d,r])=>[...at(a,h,d),r]),tint,name,sides);
+  const block=(a,h,d,w,height,depth,tint)=>{
+    const g=new THREE.BoxGeometry(w,height,depth);
+    g.rotateY(Math.PI-step*Math.PI/12).translate(...toThree(at(a,h,d)));
+    lit(g,tint,'joinery');
+  };
+  if(id==='green') {
+    // A shallow seed chest beneath the sill, with recessed drawer fronts.
+    block(-.43,.65,.101,.46,.48,.17,walnut);
+    block(-.43,.904,.115,.49,.026,.205,straw);
+    for(let i=0;i<3;i++) {
+      const h=.49+i*.15;
+      block(-.43,h,.193,.405,.125,.012,bark);
+      block(-.43,h,.203,.372,.102,.006,walnut);
+      rail([[-.43,h,.209,.012],[-.43,h,.23,.012]],brass);
+      block(-.54,h,.208,.058,.026,.003,paper);
+    }
+  } else if(id==='listening') {
+    // A flared wooden ear with a brass lip in the innermost growth rings.
+    rail([[-.11,1.4,.018,.032],[-.11,1.4,.045,.045],
+      [-.11,1.4,.073,.072],[-.11,1.4,.092,.119]],walnut,'polish',24);
+    rail([[-.11,1.4,.095,.122],[-.11,1.4,.106,.127]],brass,'bronze',24);
+    rail([[-.11,1.4,.021,.026],[-.11,1.4,.025,.001]],ink,'polish',16);
+  } else if(id==='knothole') {
+    block(-.08,1.375,.092,.93,.024,.162,walnut);
+    const feather=t=>[-.45+.39*t,1.394+.008*Math.sin(t*Math.PI),.1+.025*Math.sin(t*Math.PI)];
+    for(const side of [-1,1]) {
+      lit(sheet(THREE,(t,u)=>{
+        const [a,h,d]=feather(t);
+        return at(a,h+.004*Math.sin(Math.PI*u),d+side*u*.033*Math.sin(Math.PI*t));
+      },{ns:24,nt:4,colour:([x,y])=>{
+        const a=-x*Math.cos(step*Math.PI/12)+y*Math.sin(step*Math.PI/12);
+        const v=Math.sin((a+.45)*150)>.1?.43:.86;
+        return [v,v*.79,v*.55];
+      }}),null,'paper');
+    }
+    rail(Array.from({length:25},(_,i)=>[...feather(i/24),.0015]),straw,'paper',4);
+    rail([[.25,1.389,.09,.001],[.25,1.399,.09,.025],[.25,1.416,.09,.032]],walnut,'polish',10);
+    rail([[.25,1.419,.09,.035],[.25,1.431,.09,.026],[.25,1.445,.09,.004]],straw,'polish',10);
+  } else if(id==='keeper') {
+    // The rack and every key stay at offsets .69.. .746; the closest
+    // tested eye line is .62. Ring planes follow the side wall.
+    rail([[.735,1.77,.22,.009],[.735,1.77,.68,.009]],ink);
+    for(let i=0;i<3;i++) {
+      const d=.28+i*.16, h=1.65-i*.025, tint=i===1?ink:brass;
+      rail([[.738,1.77,d,.006],[.712,1.75,d,.006],[.712,1.72,d,.004]],ink);
+      rail(Array.from({length:25},(_,j)=>[.708,h+.029*Math.cos(j*Math.PI/12),
+        d+.029*Math.sin(j*Math.PI/12),.005]),tint);
+      rail([[.708,h-.029,d,.005],[.708,h-.137,d,.005]],tint);
+      for(const drop of [.109,.133]) rail([[.708,h-drop,d,.005],[.708,h-drop,d+.027,.005]],tint);
+    }
   }
 }
 

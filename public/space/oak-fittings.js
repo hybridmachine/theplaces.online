@@ -1,4 +1,4 @@
-import {sheet} from './geometry.js';
+import {sheet, tube} from './geometry.js';
 import {stream} from './scene/noise.js';
 
 import {oak, walnut, recess, porcelain, celadon, ink, honey, clay, jade, curve, worktop, upholsteredPad, lookoutScope} from './oak-joinery.js';
@@ -868,5 +868,191 @@ export function rainBowls(kit,[x,y,w,d],z) {
     turn(a,b,h-.133,[[0,.016],[0,.032],[.017,.034],[.026,.031],[.047,.023],[.058,.019]],honey,'bronze',14);
     turn(a,b,h-.134,[[0,0],[0,.018],[.011,.018]],ink);
     turn(a,b,h-.179,[[0,0],[.006,.01],[.016,.011],[.033,.003],[.047,.002]],[.245,.56,.625],'glaze',10);
+  }
+}
+
+// Great Fork (02) fitted bookcase replacing the original four-colour box shelves.
+// Fits strictly inside oakFittings.shelves ([-6.7, -1.3, 0.48, 2.4]), facing east.
+export function hallShelves(kit, [x, y, w, d], z) {
+  const {block, turn, line} = worktop(kit, x, y, z);
+  const back = -w / 2 + .035, side = .065, span = d - 2 * side - .006;
+  // Plinth, sides, back panel, moulded cornice and brass lip.
+  block(0, 0, .062, w - .03, d - .02, .124, walnut);
+  block(back, 0, 1.01, .036, d - 2 * side, 1.88, recess);
+  for (const s of [-1, 1]) {
+    block(0, s * (d / 2 - side / 2), 1.01, w - .02, side, 1.88, walnut);
+    block(w / 2 - .02, s * (d / 2 - side / 2), 1.01, .022, .038, 1.82, oak);
+  }
+  block(.002, 0, 1.984, w - .016, d - .012, .056, walnut);
+  block(.004, 0, 2.026, w - .008, d - .004, .022, oak);
+  block(w / 2 - .012, 0, 1.984, .01, d - .04, .016, honey, 'bronze');
+
+  const random = stream(62, 2);
+  const levels = [.145, .515, .885, 1.255, 1.625];
+  for (let row = 0; row < levels.length; row++) {
+    const h = levels[row];
+    block(.014, 0, h, w - .052, span, .038, oak);
+    block(w / 2 - .016, 0, h - .006, .012, span - .01, .012, honey, 'bronze');
+    const shelfTop = h + .022;
+    let cursor = -d / 2 + side + .04;
+    const end = d / 2 - side - .04;
+    let idx = 0;
+    while (cursor < end - .14) {
+      // Leave small breathing pauses for a laid folio (row 2) or celadon jar (row 3).
+      if (row === 2 && Math.abs(cursor - .05) < .24) {
+        laidBook(block, .02, .12, shelfTop, .28, .36, .056, bindings[2]);
+        laidBook(block, .03, .11, shelfTop + .06, .24, .31, .048, bindings[0]);
+        cursor = .36;
+        continue;
+      }
+      if (row === 3 && Math.abs(cursor + .25) < .2) {
+        turn(.02, -.14, shelfTop, [
+          [0, .068], [.018, .086], [.095, .098], [.172, .082],
+          [.204, .052], [.224, .056], [.226, 0],
+        ], celadon, 'glaze', 18);
+        turn(.02, -.14, shelfTop + .09, [[0, .1], [.012, .1]], honey, 'bronze', 18);
+        cursor = .04;
+        continue;
+      }
+      const thick = .052 + .042 * random();
+      if (cursor + thick > end) break;
+      const height = .21 + .105 * random();
+      const depth = .24 + .08 * random();
+      const cover = bindings[(row * 5 + idx * 3 + Math.floor(random() * 3)) % bindings.length];
+      const by = cursor + thick / 2;
+      const bx = .012 + (w / 2 - .058 - depth / 2) * (.5 + .5 * random());
+      block(bx, by, shelfTop + height / 2, depth, thick - .004, height, cover, 'paper');
+      // Subtle gilded spine band proud of the spine face.
+      if (idx % 3 === 0) {
+        block(bx + depth / 2 + .004, by, shelfTop + height * .76, .004, thick - .008, .012, honey, 'bronze');
+      }
+      cursor += thick + .008;
+      idx++;
+    }
+    // Small brass bookend on the south end of shelf 1.
+    if (row === 1) {
+      line([[.02, end - .02, shelfTop, .01], [.02, end - .02, shelfTop + .14, .01],
+        [.02, end - .11, shelfTop + .01, .008]], honey, 'bronze', 6);
+    }
+  }
+}
+
+// Great Fork (02) upholstered hall chair replacing the original slat box chair.
+// Fits strictly inside oakFittings.chair ([-5.1, -0.65, 0.65, 0.65]), facing east.
+export function hallChair(kit, [x, y, w, d], z) {
+  const {block, turn, line} = worktop(kit, x, y, z);
+  const leg = [[0, .034], [.026, .042], [.06, .026], [.18, .021],
+    [.22, .036], [.26, .038], [.31, .028], [.38, .041]];
+  const side = d / 2 - .065;
+  for (const s of [-1, 1]) {
+    const b = s * side;
+    for (const a of [-.24, .24]) {
+      turn(a, b, 0, leg, oak, 'joinery', 10);
+      turn(a, b, .228, [[0, .039], [.014, .039]], honey, 'bronze', 10);
+    }
+    block(0, b, .155, .44, .034, .034, walnut);
+    // Slightly raked rear stile topped with a turned finial (strictly inside x >= -w/2).
+    line([[-.23, b, .37, .034], [-.258, b, .72, .032], [-.278, b, 1.02, .029],
+      [-.278, b, 1.055, .038], [-.278, b, 1.095, .02], [-.278, b, 1.115, .001]], oak, 'joinery', 10);
+  }
+  block(0, 0, .385, w - .11, d - .09, .072, walnut);
+  block(.01, 0, .426, w - .08, d - .07, .024, oak);
+  // Shaped crest rail and five gently curved backrest spindles.
+  const crest = t => 1.005 + .078 * Math.sin(t * Math.PI) ** 2;
+  line(curve(22, t => [-.278, (2 * t - 1) * side, crest(t), .034]), walnut, 'joinery', 10);
+  line(curve(22, t => [-.248, (2 * t - 1) * side, crest(t) + .022, .009]), honey, 'bronze', 6);
+  for (let i = -2; i <= 2; i++) {
+    const u = i * .095, t = (u / side + 1) / 2;
+    line([[-.232, u, .435, .015], [-.256, u, .72, .014], [-.278, u, crest(t) - .018, .013]], oak, 'joinery', 7);
+  }
+  // Upholstered indigo-blue linen cushion with warm cream piping.
+  upholsteredPad(kit, (u, v, h) => [x + .02 + .245 * u, y + .245 * v, z + .458 + h],
+    [0, 0, 1], .062, lakeBlue, pages, [[0, 0]]);
+}
+
+// Little Kitchen (03) overhead oak-and-iron pot rack with copper pans and dried herbs.
+// Hung cleanly along the east rafter bay (x = -8.15), well above 2.30 m headroom
+// and clear of the central kitchen lantern at x = -9.
+export function kitchenCeiling(kit, [w, e, s, n], top) {
+  const x = e - 1.15, y = (s + n) / 2, barZ = top - .33;
+  const {block, turn, line} = worktop(kit, x, y, barZ);
+  const iron = [.08, .07, .065], copper = [.96, .38, .15], herb = [.24, .38, .14];
+  // Two vertical iron hangers from the ceiling (stopping 4 mm below ceiling plane).
+  for (const b of [-.72, .72]) {
+    line([[0, b, 0, .011], [0, b, top - barZ - .004, .011]], iron, 'bronze', 6);
+  }
+  block(0, 0, 0, .06, 1.72, .055, walnut);
+  block(0, 0, -.036, .018, 1.66, .014, iron, 'bronze');
+  // Three turned copper pans hanging along the rack (lowest tip >= top - 0.62 > FORK + 2.30).
+  for (const [b, r] of [[-.56, .115], [0, .135], [.56, .105]]) {
+    line([[0, b, -.044, .006], [0, b, -.11, .006]], iron, 'bronze', 5);
+    line([[0, b, -.105, .007], [.012, b, -.236, .009]], iron, 'bronze', 5);
+    // Vertical hanging copper pan body anchored directly onto the handle end.
+    turn(.012, b, -.275, [[0, .02], [.018, r * .92], [.042, r], [.048, r * .92], [.024, .015]], copper, 'bronze', 16);
+    turn(.012, b, -.275, [[.038, r * 1.02], [.044, r * 1.02]], honey, 'bronze', 16);
+  }
+  // Three hanging dried-herb bundles tucked between the pans.
+  for (const b of [-.28, .28, .82]) {
+    line([[0, b, -.044, .005], [0, b, -.09, .007]], pages, 'linen', 5);
+    for (let j = 0; j < 5; j++) {
+      const a = j * 2 * Math.PI / 5;
+      line([
+        [0, b, -.088, .008],
+        [.032 * Math.cos(a), b + .032 * Math.sin(a), -.19, .016],
+        [.048 * Math.cos(a), b + .048 * Math.sin(a), -.265, .003],
+      ], j % 2 ? herb : celadon, 'leaves', 5);
+    }
+  }
+}
+
+// Rain Room (12) copper rain chain descending from the rafters into the central
+// catchment screen plus animated concentric water-ripple rings responding to
+// weather.rain and motionSeconds. Stays strictly clear of the three pool test
+// rays at [rx + i*0.64 + 0.067, ry + 0.028].
+export function rainChain(kit, [x, y], z, top) {
+  const {turn, line} = worktop(kit, x, y, z);
+  const copper = [.96, .38, .15], rippleTint = [.52, .84, .88];
+  const chainTop = top - z - .006;
+  const chainBottom = 1.77;
+  const cy = -.155;
+  // Linked flared copper catchment cups from ceiling down to the middle screen arch.
+  line([[0, cy, chainBottom, .007], [0, cy, chainTop, .007]], honey, 'bronze', 6);
+  const cups = 6;
+  for (let i = 0; i < cups; i++) {
+    const h = chainBottom + .08 + (chainTop - chainBottom - .16) * (i / (cups - 1));
+    turn(0, cy, h, [
+      [0, .016], [.018, .036], [.056, .054], [.066, .058], [.068, .048], [.026, .026],
+    ], copper, 'bronze', 14);
+    turn(0, cy, h + .056, [[0, .058], [.008, .059]], honey, 'bronze', 14);
+  }
+  // Three animated water-ripple rings hovering 6 mm above each glazed pool at
+  // radius 0.118 (well clear of the r = 0.067 test ray) with raycast disabled.
+  if (!kit.animated) return;
+  for (const i of [-1, 0, 1]) {
+    const a = i * .64, b = .028;
+    const base = .773 + i * .156;
+    const floor = i < 0 ? .65 : base + .033;
+    const poolZ = z + floor + .202;
+    const pts = curve(28, t => {
+      const ang = t * 2 * Math.PI;
+      return [x + a + .118 * Math.cos(ang), y + b + .118 * Math.sin(ang), poolZ, .0035];
+    });
+    const g = tube(kit.THREE, pts, {sides: 5});
+    const phase = (i + 1) * .33;
+    const mesh = kit.animated(g, rippleTint, 'glaze', [x + a, y + b, poolZ], (m, frame) => {
+      const rain = frame?.rain ?? 0;
+      m.visible = rain > .02;
+      if (!m.visible) return;
+      // Derive ripple phase from motionSeconds alone so changing rain intensity
+      // never moves rings when reduced motion freezes motionSeconds.
+      const raw = (frame?.motionSeconds ?? 0) * .72 + phase;
+      const t = raw - Math.floor(raw);
+      const s = .78 + .42 * t;
+      m.scale.set(s, 1, s);
+    });
+    if (mesh) {
+      mesh.raycast = () => {};
+      mesh.userData.hideInFallback = true;
+    }
   }
 }

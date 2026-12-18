@@ -1,4 +1,4 @@
-import {sheet} from './geometry.js';
+import {sheet, tube, mergeGeometries} from './geometry.js';
 import {stream} from './scene/noise.js';
 import {oak, walnut, recess, ink, honey, jade, curve, worktop, dial} from './oak-joinery.js';
 
@@ -132,7 +132,7 @@ export function lanternPost(kit,[x,y],z) {
   line(curve(18,t=>[0,.057*Math.sin(t*tau),1.578-.057*Math.cos(t*tau),.008]),iron,'bronze',6);
 }
 
-// Old Gallery. The hands and pendulum are fixed, like the original clock.
+// Keep the original face and pivot cap; moving hands sit in separate depth planes.
 function clockFace(kit,x,y,z) {
   const {stroke,disk,tick,needle}=dial(kit,[x,y,z],[0,-1],.347);
   for(let i=0;i<60;i++) tick(i*tau/60,i%5?.808:.767,.868,i%5?.006:.012,iron);
@@ -152,12 +152,26 @@ function clockFace(kit,x,y,z) {
   });
   disk([[.06,.482],[.065,.473],[.065,.468],[.059,.46]],brass);
   disk([[.058,.416],[.061,0]],[.943,.674,.334],'paper');
-  needle(-1.14,.517,.039,.109,iron);
-  needle(.843,.785,.024,.159,ink);
+  if (kit.animated) {
+    const pivot=[x,y-.04,z];
+    for (const [period,length,width,depth] of [[12,.179,.009,0],[1,.272,.005,.018]]) {
+      const g=tube(kit.THREE,[[-.044,.001],[-.033,width],[.038,width*.64],
+        [length*.75,width],[length,.0007]].map(([h,r])=>[x,y-.04-depth,z+h,r]));
+      kit.animated(g,brass,'bronze',pivot,(mesh,frame)=>{
+        const hour=Number.isFinite(frame.calendar?.hour) ? frame.calendar.hour : 0;
+        // Viewed from the south, clockwise is negative Three Z.
+        mesh.rotation.z=-tau*(hour%period)/period;
+      });
+    }
+  } else {
+    needle(-1.14,.517,.039,.109,iron);
+    needle(.843,.785,.024,.159,ink);
+  }
   disk([[.062,.043],[.172,.044],[.18,.069],[.208,.06],[.223,0]],brass,'bronze',18);
 }
 
 export function longcaseClock(kit,[x,y,w,d],z) {
+  if(kit.bare) return;
   const {block,line,turn}=worktop(kit,x,y,z);
   // Recess the movement behind two turned columns and a pair of brass weights.
   block(0,.017,.109,w-.083,d-.173,.218,walnut);
@@ -176,10 +190,26 @@ export function longcaseClock(kit,[x,y,w,d],z) {
     line([[u,-.219,.867+sign*.061,.006],[u,-.219,1.184,.005]],brass,'bronze');
     turn(u,-.219,.647+sign*.061,[[0,0],[.018,.038],[.047,.04],[.215,.036],[.239,.02],[.251,0]],honey,'bronze',12);
   }
-  line([[0,-.237,.44,.012],[0,-.237,1.19,.016]],brass,'bronze');
-  line([[0,-.209,.551,.021],[0,-.228,.551,.139],[0,-.271,.551,.144],
-    [0,-.293,.551,.106],[0,-.314,.551,.001]],honey,'bronze',32);
-  line([[0,-.306,.551,.036],[0,-.328,.551,.029],[0,-.331,.551,.001]],walnut,'bronze',14);
+  const pendulum=[
+    [[[0,-.237,.44,.012],[0,-.237,1.19,.016]],brass,8],
+    [[[0,-.209,.551,.021],[0,-.228,.551,.139],[0,-.271,.551,.144],
+      [0,-.293,.551,.106],[0,-.314,.551,.001]],honey,32],
+    [[[0,-.306,.551,.036],[0,-.328,.551,.029],[0,-.331,.551,.001]],walnut,14],
+  ];
+  if (kit.animated) {
+    const parts=pendulum.map(([path,c,sides])=>{
+      const g=tube(kit.THREE,path.map(([a,b,h,r])=>[x+a,y+b,z+h,r]),{sides});
+      const colour=g.attributes.color;
+      for(let i=0;i<colour.count;i++) colour.setXYZ(i,...c);
+      return g;
+    });
+    const g=mergeGeometries(kit.THREE,parts);
+    parts.forEach(part=>part.dispose());
+    kit.animated(g,null,'bronze',[x,y-.237,z+1.19],(mesh,frame)=>{
+      const seconds=Number.isFinite(frame.motionSeconds) ? frame.motionSeconds : 0;
+      mesh.rotation.z=Math.sin(seconds*2.6)*.085;
+    });
+  } else for(const [path,c,sides] of pendulum) line(path,c,'bronze',sides);
 
   block(0,0,1.142,w-.102,d-.103,.068,oak);
   block(0,.003,1.554,w-.16,d-.149,.76,walnut);
@@ -200,6 +230,32 @@ export function longcaseClock(kit,[x,y,w,d],z) {
     {ns:24,outward:[0,-1,0]}),walnut);
   line(curve(24,t=>[.9*(t-.5),-.168,crest(t),.037]),oak,'joinery',10);
   turn(0,-.163,2.216,[[0,.033],[.046,.022],[.081,.052],[.11,.054],[.165,.001]],honey,'bronze');
+}
+
+// These three wall bays avoid the portrait collection, openings and root straps.
+// The deepest point is 84 mm from the wall; everything starts above 2.20 m.
+export function passageCraft(kit,room) {
+  if(kit.bare || room.connector || !['09','18','19'].includes(room.id)) return;
+  const [,e,s]=room.bounds;
+  const along=room.id==='09' ? -11.2 : room.id==='18' ? -2.25 : -7.25;
+  const east=room.id==='09', z=room.base;
+  const p=(u,d,h)=>east ? [e-d,along+u,z+h] : [along+u,s+d,z+h];
+  const box=(u,d,h,width,depth,height,c)=>
+    kit.box(...p(u,d,h),...(east?[depth,width,height]:[width,depth,height]),c,'joinery');
+  const line=(pts,c,name='bronze')=>kit.rod(pts.map(([u,d,h,r])=>[...p(u,d,h),r]),c,name,6);
+  box(0,.046,2.36,.64,.076,.026,walnut);
+  for(const side of [-1,1]) {
+    // Carved brackets stop short of the shelf underside by 3 mm.
+    line([[side*.245,.023,2.235,.012],[side*.245,.029,2.28,.012],
+      [side*.245,.069,2.332,.012]],oak,'joinery');
+    line([[side*.245,.01,2.258,.009],[side*.245,.037,2.258,.009]],honey);
+  }
+  // A tiny seed vessel and a single bent botanical stem above the shelf.
+  const {turn}=worktop(kit,...p(-.12,.045,2.376));
+  turn(0,0,0,[[0,.016],[.016,.024],[.052,.021],[.06,.012]],jade,'glaze',10);
+  line([[-.12,.045,2.44,.003],[-.105,.046,2.49,.003],[-.075,.047,2.513,.001]],honey);
+  for(const [u,h] of [[-.135,2.466],[-.087,2.486]])
+    line([[u-.014,.046,h-.009,.001],[u,.046,h,.006],[u+.016,.046,h+.006,.001]],jade,'leaves');
 }
 
 const straps=[[-1.13,.775,.084],[-.032,1.189,.093],[.836,1.322,.093]];

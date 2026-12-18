@@ -1,8 +1,11 @@
-import {sheet} from './geometry.js';
+import {sheet, tube, mergeGeometries} from './geometry.js';
+import {overcast} from '../../shared/sky.js';
 import {oak, walnut, recess, porcelain, honey, clay, jade, curve, worktop, dial, upholsteredPad} from './oak-joinery.js';
 
 const brass=[1.12,.617,.18], midnight=[.034,.101,.143], blue=[.051,.232,.34], cream=[.98,.812,.534];
 const tau=2*Math.PI;
+const finite=value=>Number.isFinite(value)?value:0;
+const unit=value=>Math.max(0,Math.min(1,finite(value)));
 
 // The cloth goes over both long edges, then doubles back at the pillow.
 // Each band owns its rows of the sheet. There are no decals on the folds.
@@ -95,12 +98,23 @@ function gauge(kit,x,y,z,r,side) {
       stroke(curve(12,t=>[.47*(t-.5),-.36+.074*i+.028*Math.sin(t*tau),.077,.015]),blue);
     }
   }
-  needle(side<0 ? -1.25 : side===0 ? .494 : 1.835,.783,.045,.139,midnight);
+  if(kit.animated) {
+    const pivot=[x+r*.139,y,z];
+    const g=tube(kit.THREE,[[-.156,.004],[-.117,.045],[.11,.0288],[.783*.75,.045],[.783,.002]]
+      .map(([h,width])=>[pivot[0],y,z+r*h,r*width]));
+    kit.animated(g,midnight,'paper',pivot,(mesh,frame)=>{
+      const amount=side<0 ? unit(frame.rain) : side>0 ? unit(Math.abs(finite(frame.wind))) :
+        overcast({cloud:finite(frame.weather?.cloud)});
+      // The face looks east: clockwise sweeps towards plan +Y (Three -Z).
+      mesh.rotation.x=2.4-4.8*amount;
+    });
+  } else needle(side<0 ? -1.25 : side===0 ? .494 : 1.835,.783,.045,.139,midnight);
   disk([[.059,.036],[.157,.042],[.164,.087],[.198,.084],[.228,0]],brass,'bronze',16);
   disk([[.214,.039],[.236,0]],recess,'bronze',12);
 }
 
 export function weatherStation(kit,[x,y],z) {
+  if(kit.bare) return;
   const {block,line,turn}=worktop(kit,x,y,z);
   block(-.026,0,.558,.556,1.659,.783,walnut);
   block(-.011,0,.953,.658,1.789,.068,oak);
@@ -128,10 +142,48 @@ export function weatherStation(kit,[x,y],z) {
   turn(-.048,0,1.548,[[0,.082],[.091,.081],[.109,.044],[.156,.019],[.42,.019],
     [.431,.052],[.5,.047],[.53,.017],[.586,.038],[.622,0]],brass,'bronze');
   const shaft=(u,h,r)=>[-.048,u,h+2.012,r];
-  line([shaft(-.606,0,.001),shaft(-.59,0,.014),shaft(.489,0,.014),shaft(.471,0,.089),shaft(.69,0,0)],honey,'bronze',12);
+  const feathers=[];
+  const feather=(path,c,sides)=>{
+    if(!kit.animated) return line(path,c,'bronze',sides);
+    const g=tube(kit.THREE,path.map(([a,b,h,r])=>[x+a,y+b,z+h,r]),{sides});
+    const colour=g.attributes.color;
+    for(let i=0;i<colour.count;i++) colour.setXYZ(i,...c);
+    feathers.push(g);
+  };
+  feather([shaft(-.606,0,.001),shaft(-.59,0,.014),shaft(.489,0,.014),shaft(.471,0,.089),shaft(.69,0,0)],honey,12);
   for(const sign of [-1,1]) for(let i=0;i<5;i++) {
     const b=-.537+.063*i;
-    line([shaft(b,0,.022),shaft(b-.072,sign*.081,.036),shaft(b-.113,sign*.114,.001)],clay,'bronze',8);
+    feather([shaft(b,0,.022),shaft(b-.072,sign*.081,.036),shaft(b-.113,sign*.114,.001)],clay,8);
+  }
+  if(kit.animated) {
+    const g=mergeGeometries(kit.THREE,feathers);
+    feathers.forEach(part=>part.dispose());
+    kit.animated(g,null,'bronze',[x-.048,y,z+2.012],(mesh,frame)=>{
+      const wind=finite(frame.wind), seconds=finite(frame.motionSeconds);
+      mesh.rotation.y=wind*.65+Math.sin(seconds*.73)*.045*unit(Math.abs(wind));
+    });
+  }
+}
+
+// Brass studs sit 15 mm below the ceiling, with short, separately spaced lines.
+export function loftCeilingStars(kit,room) {
+  if(kit.bare || room.id!=='22' || room.connector) return;
+  const {THREE,lit,rod}=kit, [w,e,s,n]=room.bounds;
+  const x=(w+e)/2, y=(s+n)/2, z=room.top-.015;
+  const stars=[[-1.3,-.72,.085],[-.72,-.25,.06],[-.09,-.52,.09],[.57,.05,.07],
+    [1.12,.64,.11],[.17,1.12,.065],[-.52,.67,.075]];
+  for(const [a,b,r] of stars) {
+    // Faceted five-point relief: the raised centre and rim share their edges.
+    lit(sheet(THREE,(u,v)=>{
+      const angle=tau*u, radius=(Math.round(u*10)%2 ? .4 : 1)*r*v;
+      return [x+a+radius*Math.sin(angle),y+b+radius*Math.cos(angle),z-.004*(1-v)];
+    },{ns:10,outward:[0,0,-1]}),brass,'bronze');
+    rod([[x+a,y+b,z+.002,.006],[x+a,y+b,room.top-.004,.006]],brass,'bronze',6);
+  }
+  for(const [i,j] of [[0,1],[1,2],[2,3],[3,4],[3,5],[5,6]]) {
+    const [a,b,r]=stars[i], [c,d,q]=stars[j], length=Math.hypot(c-a,d-b);
+    const p=t=>[x+a+(c-a)*t,y+b+(d-b)*t,z-.008,.002];
+    rod([p((r+.008)/length),p(1-(q+.008)/length)],honey,'bronze',5);
   }
 }
 

@@ -339,6 +339,15 @@ vec3 forkLight(vec3 light, out float glimmer) {
       glimmer=sky*(smoothstep(.14,.72,flecks)+.16*polish*sheen);
     }
   }
+  if(furnished && forkSun>0. && n.z>.85 && p.y<-6.8 && p.y>-10.3) {
+    vec2 sp=(p.xy-vec2(${entrance.x.toFixed(2)},-8.85))*vec2(1.45,.92);
+    float disc=1.-smoothstep(.42,.95,length(sp));
+    if(disc>0.) {
+      float lobe=smoothstep(-.1,.45,cos(atan(sp.y,sp.x)*5.+sp.y*2.));
+      vec3 jewel=mix(vec3(.24,.66,.28),vec3(1.,.68,.18),lobe);
+      colour+=jewel*forkSun*disc*.32;
+    }
+  }
   return colour;
 }
 // Closest approach of the visible ray to a shaft through the canopy.
@@ -464,7 +473,11 @@ export function finishFork(material,sun,wind,name,bare,cards,room) {
     shader.uniforms.furnished={value:!bare};
     shader.vertexShader=shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vForkPoint; varying vec3 vForkNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvForkPoint=vec3(position.x,-position.z,position.y); vForkNormal=vec3(normal.x,-normal.z,normal.y);');
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vec4 forkWorld=modelMatrix*vec4(position,1.0);
+vec3 forkNorm=normalize(mat3(modelMatrix)*normal);
+vForkPoint=vec3(forkWorld.x,-forkWorld.z,forkWorld.y);
+vForkNormal=vec3(forkNorm.x,-forkNorm.z,forkNorm.y);`);
     if(hide) {
       shader.fragmentShader=shader.fragmentShader
         .replace('#include <common>', '#include <common>\n'+hideFragment)
