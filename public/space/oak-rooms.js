@@ -934,11 +934,13 @@ export function buildOakRooms(THREE, {art, interiorArt, treeArt, bare = false} =
   setDoor(0);
   let lastFrame = {calendar: {light: 1}, sky: null, weather: null, motionSeconds: 0, sun: 1, dusk: 0, rain: 0, wind: 0};
   function syncDynamic() {
-    if (light) {
-      for (const item of animated) {
-        const id = item.mesh.userData.room;
-        const roomVisible = id ? visible.has(id) : visible.has('01') || visible.has('02');
-        if (roomVisible) item.update(item.mesh, lastFrame);
+    for (const item of animated) {
+      const id = item.mesh.userData.room;
+      const roomVisible = id ? visible.has(id) : visible.has('01') || visible.has('02');
+      if (!light) {
+        if (item.mesh.userData.hideInFallback) item.mesh.visible = false;
+      } else if (roomVisible) {
+        item.update(item.mesh, lastFrame);
       }
     }
     for (const layer of particles) {
@@ -958,7 +960,7 @@ export function buildOakRooms(THREE, {art, interiorArt, treeArt, bare = false} =
     const lampDial = .28 + .72 * Math.max(dusk, 1 - sun * .85);
     const fire = lanternBreath(motionSeconds, dusk);
     light?.set({day: [.95, .98, 1].map(c => c * sun), lamps: [lampDial, 1.38], fill: [.28, .26, .24], fire});
-    lastFrame = {calendar, sky, weather, motionSeconds, sun, dusk, rain, wind: windScalar};
+    lastFrame = {calendar, sky, weather, motionSeconds, sun: forkSun.value, dusk, rain, wind: windScalar};
     syncDynamic();
     return light ? forkSun.value : 0;
   }

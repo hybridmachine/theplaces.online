@@ -1038,15 +1038,21 @@ export function rainChain(kit, [x, y], z, top) {
       return [x + a + .118 * Math.cos(ang), y + b + .118 * Math.sin(ang), poolZ, .0035];
     });
     const g = tube(kit.THREE, pts, {sides: 5});
-    const phase = (i + 1) * 2.1;
+    const phase = (i + 1) * .33;
     const mesh = kit.animated(g, rippleTint, 'glaze', [x + a, y + b, poolZ], (m, frame) => {
       const rain = frame?.rain ?? 0;
       m.visible = rain > .02;
       if (!m.visible) return;
-      const t = ((frame?.motionSeconds ?? 0) * (.55 + .45 * rain) + phase) % 1;
+      // Derive ripple phase from motionSeconds alone so changing rain intensity
+      // never moves rings when reduced motion freezes motionSeconds.
+      const raw = (frame?.motionSeconds ?? 0) * .72 + phase;
+      const t = raw - Math.floor(raw);
       const s = .78 + .42 * t;
       m.scale.set(s, 1, s);
     });
-    if (mesh) mesh.raycast = () => {};
+    if (mesh) {
+      mesh.raycast = () => {};
+      mesh.userData.hideInFallback = true;
+    }
   }
 }

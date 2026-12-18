@@ -3,6 +3,12 @@ import {sheet} from './geometry.js';
 import {entrance} from '../../shared/oak-rooms.js';
 
 const tau = 2 * Math.PI;
+export const PARTICLE_PERIOD = 120;
+export function particlePhase(motionSeconds = 0) {
+  const s = Number.isFinite(motionSeconds) ? motionSeconds : 0;
+  const wrapped = ((s % PARTICLE_PERIOD) + PARTICLE_PERIOD) % PARTICLE_PERIOD;
+  return wrapped * (tau / PARTICLE_PERIOD);
+}
 const walnut = [.225, .10, .045], oak = [.64, .36, .17], brass = [1.45, .88, .28];
 const amber = [2.6, 1.55, .36], emerald = [.34, .92, .42], indigo = [.07, .19, .29], cream = [.96, .82, .56];
 
@@ -49,7 +55,9 @@ export function createParticleLayer(THREE, {count, bounds, size, seed, room, kin
     const cb = colorA[2] + (colorB[2] - colorA[2]) * mixT;
 
     const phase = random() * tau;
-    const speed = .45 + .95 * random();
+    // Exact integer harmonic base so every shader trig term is 2*pi-periodic in uPhase
+    // with zero discontinuity at the PARTICLE_PERIOD wrap boundary.
+    const harmonic = 4 + Math.floor(random() * 6);
     const drift = .08 + .16 * random();
     const glow = .65 + .55 * random();
 
@@ -74,7 +82,7 @@ export function createParticleLayer(THREE, {count, bounds, size, seed, room, kin
       spill[vi * 2] = 0;
       spill[vi * 2 + 1] = -1;
       seeds[vi * 4] = phase;
-      seeds[vi * 4 + 1] = speed;
+      seeds[vi * 4 + 1] = harmonic;
       seeds[vi * 4 + 2] = drift;
       seeds[vi * 4 + 3] = glow;
     }
@@ -90,7 +98,7 @@ export function createParticleLayer(THREE, {count, bounds, size, seed, room, kin
   geometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 4));
 
   const uniforms = {
-    uTime: {value: 0},
+    uPhase: {value: 0},
     uOpacity: {value: 0},
     uWind: {value: new THREE.Vector3()},
   };
@@ -109,18 +117,19 @@ export function createParticleLayer(THREE, {count, bounds, size, seed, room, kin
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 aSeed;
-uniform float uTime;
+uniform float uPhase;
 uniform vec3 uWind;
 varying vec2 vOrbUv;
 varying float vPulse;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 vOrbUv = uv;
-float t = uTime * aSeed.y + aSeed.x;
+float h = aSeed.y;
+float p = aSeed.x;
 float drift = aSeed.z;
-transformed.x += sin(t * 0.73) * drift + uWind.x * ${isFirefly ? '0.28' : '0.12'};
-transformed.y += sin(t * 0.51 + 1.3) * drift * ${isFirefly ? '0.9' : '1.4'};
-transformed.z += cos(t * 0.67 + 2.1) * drift - uWind.y * ${isFirefly ? '0.28' : '0.12'};
-vPulse = aSeed.w * (${isFirefly ? '0.22 + 0.78 * pow(0.5 + 0.5 * sin(t * 1.7), 3.0)' : '0.52 + 0.48 * sin(t * 0.85)'});`);
+transformed.x += sin(uPhase * (h + 2.0) + p) * drift + uWind.x * ${isFirefly ? '0.28' : '0.12'};
+transformed.y += sin(uPhase * h + p * 1.7 + 1.3) * drift * ${isFirefly ? '0.9' : '1.4'};
+transformed.z += cos(uPhase * (h + 1.0) + p * 2.3 + 2.1) * drift - uWind.y * ${isFirefly ? '0.28' : '0.12'};
+vPulse = aSeed.w * (${isFirefly ? '0.22 + 0.78 * pow(0.5 + 0.5 * sin(uPhase * (h * 2.0 + 4.0) + p), 3.0)' : '0.52 + 0.48 * sin(uPhase * (h + 3.0) + p)'});`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform float uOpacity;
@@ -130,7 +139,7 @@ varying float vPulse;`)
 vec2 d = vOrbUv - vec2(0.5, 0.5);
 float r2 = dot(d, d);
 if (r2 > 0.061) discard;
-float edge = smoothstep(0.061, 0.012, r2);
+float edge = 1.0 - smoothstep(0.012, 0.061, r2);
 float halo = exp(-r2 * ${isFirefly ? '78.0' : '92.0'}) * edge;
 diffuseColor.a *= uOpacity * vPulse * halo;`);
   };
@@ -154,7 +163,7 @@ diffuseColor.a *= uOpacity * vPulse * halo;`);
         mesh.visible = false;
         return;
       }
-      uniforms.uTime.value = motionSeconds;
+      uniforms.uPhase.value = particlePhase(motionSeconds);
       if (wind) uniforms.uWind.value.copy(wind);
       const strength = isFirefly
         ? Math.max(0, (dusk - .18) / .82) * Math.max(0, 1 - rain * 2.5) * .92

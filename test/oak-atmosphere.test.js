@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {buildOakRooms} from '../public/space/oak-rooms.js';
-import {lanternBreath} from '../public/space/oak-atmosphere.js';
+import {lanternBreath, particlePhase, PARTICLE_PERIOD} from '../public/space/oak-atmosphere.js';
 import {toThree} from '../public/space/geometry.js';
 
 const hit = (inside, point, dir, reach = 10) => {
@@ -42,11 +42,30 @@ test('Old Oak vertices carry fire-channel warmth and dusk/day particles respond 
   assert.ok(motes, 'Great Fork dust motes exist');
   assert.equal(bare.scene.children.find(m => m.name === 'oak-motes'), undefined, 'bare mode skips motes');
 
-  // Daylight activates Great Fork motes; night hides them.
-  inside.setLight({calendar: {light: 1, elevation: .6, hour: 14}, weather: {rain: 0}, motionSeconds: 1});
+  // Daylight activates Great Fork motes; overcast clouds and night hide them.
+  const clearSun = inside.setLight({calendar: {light: 1, elevation: .6, hour: 14}, weather: {cloud: 0, rain: 0}, motionSeconds: 1});
+  assert.ok(clearSun > .9);
   assert.equal(motes.visible, true);
-  inside.setLight({calendar: {light: 0, elevation: -.2, hour: 23}, weather: {rain: 0}, motionSeconds: 1});
+  const overcastSun = inside.setLight({calendar: {light: 1, elevation: .6, hour: 14}, weather: {cloud: 1, rain: 0}, motionSeconds: 1});
+  assert.equal(overcastSun, 0, 'fully overcast sky extinguishes forkSun');
+  assert.equal(motes.visible, false, 'motes hide when overcast removes the sun shaft');
+  inside.setLight({calendar: {light: 0, elevation: -.2, hour: 23}, weather: {cloud: 0, rain: 0}, motionSeconds: 1});
   assert.equal(motes.visible, false);
+
+  // Particle shader keeps bounded Float32 phase at 30 days, integer harmonics, and ordered smoothstep edges.
+  const epoch30d = 30 * 86400;
+  const pA = particlePhase(epoch30d), pB = particlePhase(epoch30d + 1 / 30);
+  assert.ok(pA >= 0 && pA < 2 * Math.PI && pB >= 0 && pB < 2 * Math.PI);
+  assert.notEqual(Math.fround(pA), Math.fround(pB), '30-day phase stays Float32-distinct across 30 fps frames');
+  assert.ok(Math.abs(particlePhase(PARTICLE_PERIOD) - particlePhase(0)) < 1e-12, 'phase wraps cleanly at PARTICLE_PERIOD');
+  const seedAttr = motes.geometry.attributes.aSeed;
+  for (let i = 0; i < seedAttr.count; i++) {
+    assert.ok(Number.isInteger(seedAttr.getY(i)), 'particle harmonic is an exact integer for seamless wrap');
+  }
+  const mockShader = {uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>'};
+  motes.material.onBeforeCompile(mockShader);
+  assert.ok(mockShader.fragmentShader.includes('1.0 - smoothstep(0.012, 0.061, r2)'), 'halo smoothstep uses ordered edges');
+  assert.ok(!mockShader.fragmentShader.includes('smoothstep(0.061, 0.012'), 'no reversed smoothstep edges');
 
   // Visit Canopy Garden (23) and High Bridge (24) to build fireflies.
   inside.update({surface: '23', position: [-13, 9]});

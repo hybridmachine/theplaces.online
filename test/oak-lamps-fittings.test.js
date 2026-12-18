@@ -148,4 +148,21 @@ test('Little Kitchen ceiling rack and Rain Room rain chain with animated ripples
   const scaleA = ripples[0].scale.x;
   inside.setLight({calendar: {light: .6}, weather: {rain: .7}, motionSeconds: 1.4});
   assert.notEqual(ripples[0].scale.x, scaleA, 'ripples expand smoothly as motionSeconds advances');
+
+  // Reduced motion: changing nonzero rain at frozen motionSeconds keeps ring scales identical.
+  inside.setLight({calendar: {light: .6}, weather: {rain: .2}, motionSeconds: 92503});
+  const frozenScales = ripples.map(m => [m.scale.x, m.scale.z]);
+  inside.setLight({calendar: {light: .6}, weather: {rain: .9}, motionSeconds: 92503});
+  assert.deepEqual(ripples.map(m => [m.scale.x, m.scale.z]), frozenScales, 'rain intensity alone never moves frozen ripples');
+
+  // Flat fallback: dry rings remain hidden after fallBack(), room revisit, and next setLight().
+  inside.setLight({calendar: {light: 1}, weather: {rain: 0}, motionSeconds: 2});
+  assert.ok(ripples.every(m => !m.visible));
+  inside.fallBack();
+  inside.update({surface: '10', position: [5, -13.5]});
+  inside.update({surface: '12', position: [rx, ry + 1.2]});
+  inside.setLight({calendar: {light: 1}, weather: {rain: 0}, motionSeconds: 3});
+  assert.ok(ripples.every(m => !m.visible), 'dry ripples stay hidden after fallBack and room revisit');
+  inside.setLight({calendar: {light: .6}, weather: {rain: .8}, motionSeconds: 4});
+  assert.ok(ripples.every(m => !m.visible), 'ripple overlays remain hidden throughout flat fallback');
 });
