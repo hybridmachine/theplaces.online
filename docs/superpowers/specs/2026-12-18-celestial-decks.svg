@@ -1,0 +1,359 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1360" viewBox="0 0 1320 1360" role="img" aria-labelledby="title desc">
+<title id="title">The Celestial • Deck guide</title>
+<desc id="desc">Three plans facing right toward the cork. The aft stair A and forward stair B join all levels. The living deck leads from the great cabin through the studies and mess to the galley and crew berths. Below, the workshop and stores lead to the sounding well.</desc>
+<defs>
+<style>
+text{fill:#183e43;font-family:Georgia,'Times New Roman',serif}
+.title{font-size:63px;letter-spacing:1px}
+.label{font-size:21px;font-weight:bold}
+.number,.deck{font-size:31px}
+.number,.num{fill:#a34c32}
+.num,.note,.key,.cap,.small{font:600 15px Arial,sans-serif;letter-spacing:2px}
+.small{font-size:16px;letter-spacing:.3px;font-weight:400}
+.note{font-size:14px;letter-spacing:1.6px;fill:#416362}
+.cap{font-size:15px;letter-spacing:3px;fill:#944728}
+.key{font-size:17px;fill:#fffbec;letter-spacing:0}
+.wall,.rail,.thin,.dash,.leader{stroke:#20464a;stroke-width:3;fill:none;stroke-linejoin:round}
+.thin,.leader{stroke-width:1.4}
+.leader{stroke:#9e4e32}
+.rail{stroke:#ab813f;stroke-width:2}
+.dash{stroke:#287074;stroke-width:2.5;stroke-dasharray:7 6}
+.fit,.stair,.brass,.dark{fill:#ebd9ae;stroke:#896537;stroke-width:1.6}
+.stair{fill:#fff8e6;stroke:#1a494e;stroke-width:2}
+.dark{fill:#194249;stroke:none}
+.brass{fill:#c9964f}
+</style>
+<clipPath id="cut">
+<path d="M130 -77 Q290 -137 650 -126 Q1000 -120 1150 0 Q1000 120 650 126 Q290 137 130 77 Q109 0 130 -77Z"/>
+</clipPath>
+<pattern id="wood" width="85" height="24" patternUnits="userSpaceOnUse">
+<rect width="85" height="24" fill="#fcf3dc"/>
+<path d="M0 0H85M0 12H85M20 0V12M68 12V24" stroke="#e6d9ba" stroke-width=".8"/>
+</pattern>
+</defs>
+<rect width="1320" height="1360" fill="#f9f5e9"/>
+<text x="65" y="54" class="cap" text-anchor="start">THE SKY ROOM    /    EXPEDITION VESSEL</text>
+<text x="64" y="120" class="title" text-anchor="start">The Celestial</text>
+<text x="1125" y="73" class="note" text-anchor="end">DECK GUIDE    •    01</text>
+<text x="1125" y="105" class="small" text-anchor="end">40.8 m hull    /    10.2 m beam    /    1:150</text>
+<g transform="translate(1210 83)">
+<circle cx="0" cy="0" r="34" class="rail"/>
+<g transform="rotate(0)">
+<path d="M0 -44L8 0H-8Z" fill="#b47b36"/>
+<path d="M0 -44L0 0H-8Z" fill="#184248"/>
+</g>
+<g transform="rotate(45)">
+<path d="M0 -25L8 0H-8Z" fill="#b47b36"/>
+<path d="M0 -25L0 0H-8Z" fill="#184248"/>
+</g>
+<g transform="rotate(90)">
+<path d="M0 -44L8 0H-8Z" fill="#b47b36"/>
+<path d="M0 -44L0 0H-8Z" fill="#184248"/>
+</g>
+<g transform="rotate(135)">
+<path d="M0 -25L8 0H-8Z" fill="#b47b36"/>
+<path d="M0 -25L0 0H-8Z" fill="#184248"/>
+</g>
+<g transform="rotate(180)">
+<path d="M0 -44L8 0H-8Z" fill="#b47b36"/>
+<path d="M0 -44L0 0H-8Z" fill="#184248"/>
+</g>
+<g transform="rotate(225)">
+<path d="M0 -25L8 0H-8Z" fill="#b47b36"/>
+<path d="M0 -25L0 0H-8Z" fill="#184248"/>
+</g>
+<g transform="rotate(270)">
+<path d="M0 -44L8 0H-8Z" fill="#b47b36"/>
+<path d="M0 -44L0 0H-8Z" fill="#184248"/>
+</g>
+<g transform="rotate(315)">
+<path d="M0 -25L8 0H-8Z" fill="#b47b36"/>
+<path d="M0 -25L0 0H-8Z" fill="#184248"/>
+</g>
+<circle cx="0" cy="0" r="5" class="dark"/>
+</g>
+<path d="M65 150H1255" class="thin"/>
+<text x="66" y="181" class="note" text-anchor="start">←  STERN</text>
+<text x="660" y="181" class="note" text-anchor="middle">PORT   ·   STORM PAINTING</text>
+<text x="1254" y="181" class="note" text-anchor="end">BOW  /  CORK  →</text>
+<g transform="translate(0 392)">
+<text x="68" y="-154" class="number" text-anchor="start">I</text>
+<text x="121" y="-154" class="deck" text-anchor="start">Weather deck</text>
+<text x="1250" y="-155" class="note" text-anchor="end">THE HELM, THE RIGGING AND THE WAY HOME</text>
+<path d="M130 -77 Q290 -137 650 -126 Q1000 -120 1150 0 Q1000 120 650 126 Q290 137 130 77 Q109 0 130 -77Z" fill="#e5d8bb" transform="translate(0 5)"/>
+<path d="M130 -77 Q290 -137 650 -126 Q1000 -120 1150 0 Q1000 120 650 126 Q290 137 130 77 Q109 0 130 -77Z" fill="url(#wood)" stroke="#193f46" stroke-width="5"/>
+<g clip-path="url(#cut)">
+<path d="M100 -130H288V130H100ZM950 -100H1160V100H950Z" fill="#eadbb7" opacity=".65"/>
+<path d="M288 -127V-28M288 28V127M950 -86V-22M950 22V86" class="wall"/>
+<path d="M273 -27v54M938 -20v40" class="thin"/>
+<path d="M279 -27v54M944 -20v40" class="thin"/>
+<path d="M285 -27v54M950 -20v40" class="thin"/>
+<path d="M291 -27v54M956 -20v40" class="thin"/>
+<path d="M297 -27v54M962 -20v40" class="thin"/>
+<g transform="translate(206 -31)">
+<path transform="rotate(0)" d="M0 0V-31" class="wall"/>
+<path transform="rotate(45)" d="M0 0V-31" class="wall"/>
+<path transform="rotate(90)" d="M0 0V-31" class="wall"/>
+<path transform="rotate(135)" d="M0 0V-31" class="wall"/>
+<path transform="rotate(180)" d="M0 0V-31" class="wall"/>
+<path transform="rotate(225)" d="M0 0V-31" class="wall"/>
+<path transform="rotate(270)" d="M0 0V-31" class="wall"/>
+<path transform="rotate(315)" d="M0 0V-31" class="wall"/>
+<circle cx="0" cy="0" r="22" class="rail"/>
+<circle cx="0" cy="0" r="6" class="brass"/>
+</g>
+<text x="209" y="13" class="num" text-anchor="middle">01</text>
+<text x="209" y="37" class="label" text-anchor="middle">Helm</text>
+<path d="M437 -87 Q505 -124 572 -87 Q505 -48 437 -87Z" class="fit"/>
+<path d="M471 -101v28" class="thin"/>
+<path d="M488 -101v28" class="thin"/>
+<path d="M505 -101v28" class="thin"/>
+<path d="M522 -101v28" class="thin"/>
+<path d="M539 -101v28" class="thin"/>
+<text x="471" y="-10" class="num" text-anchor="middle">02</text>
+<text x="471" y="14" class="label" text-anchor="middle">Main deck</text>
+<rect x="413" y="50" width="112" height="32" rx="3" class="fit"/>
+<path d="M419 51v30" class="thin"/>
+<path d="M428 51v30" class="thin"/>
+<path d="M437 51v30" class="thin"/>
+<path d="M446 51v30" class="thin"/>
+<path d="M455 51v30" class="thin"/>
+<path d="M464 51v30" class="thin"/>
+<path d="M473 51v30" class="thin"/>
+<path d="M482 51v30" class="thin"/>
+<path d="M491 51v30" class="thin"/>
+<path d="M500 51v30" class="thin"/>
+<path d="M509 51v30" class="thin"/>
+<path d="M518 51v30" class="thin"/>
+<path d="M604 -10L648 -54" class="leader"/>
+<text x="741" y="-58" class="num" text-anchor="middle">04  /  ALOFT</text>
+<text x="741" y="-34" class="label" text-anchor="middle">Lookout</text>
+<text x="803" y="29" class="num" text-anchor="middle">03</text>
+<text x="803" y="53" class="label" text-anchor="middle">Forecastle</text>
+<path d="M866 42H968L990 21" class="leader"/>
+<rect x="990" y="-32" width="20" height="64" rx="8" class="fit"/>
+<circle cx="1000" cy="0" r="6" class="brass"/>
+<path d="M1060 -5H1175V5H1060Z" class="fit"/>
+<path d="M592 130V87L645 56" class="leader"/>
+<circle cx="592" cy="94" r="8" fill="#a3402f"/>
+<text x="656" y="61" class="cap" text-anchor="start">HOME</text>
+</g>
+<path d="M130 -77 Q290 -137 650 -126 Q1000 -120 1150 0 Q1000 120 650 126 Q290 137 130 77 Q109 0 130 -77Z" transform="translate(10 0) scale(.98 .925)" class="rail"/>
+<g transform="translate(346 -51)">
+<rect x="-32" y="-15" width="64" height="30" rx="1" class="stair"/>
+<path d="M-24 -14v28" class="thin"/>
+<path d="M-16 -14v28" class="thin"/>
+<path d="M-8 -14v28" class="thin"/>
+<path d="M0 -14v28" class="thin"/>
+<path d="M8 -14v28" class="thin"/>
+<path d="M16 -14v28" class="thin"/>
+<path d="M24 -14v28" class="thin"/>
+<circle cx="0" cy="0" r="16" class="dark"/>
+<text x="0" y="6" class="key" text-anchor="middle">A</text>
+</g>
+<g transform="translate(905 -40)">
+<rect x="-32" y="-15" width="64" height="30" rx="1" class="stair"/>
+<path d="M-24 -14v28" class="thin"/>
+<path d="M-16 -14v28" class="thin"/>
+<path d="M-8 -14v28" class="thin"/>
+<path d="M0 -14v28" class="thin"/>
+<path d="M8 -14v28" class="thin"/>
+<path d="M16 -14v28" class="thin"/>
+<path d="M24 -14v28" class="thin"/>
+<circle cx="0" cy="0" r="16" class="dark"/>
+<text x="0" y="6" class="key" text-anchor="middle">B</text>
+</g>
+<circle cx="325" cy="0" r="14" class="fit"/>
+<circle cx="325" cy="0" r="9" class="brass"/>
+<circle cx="325" cy="0" r="3" class="dark"/>
+<circle cx="595" cy="0" r="14" class="fit"/>
+<circle cx="595" cy="0" r="9" class="brass"/>
+<circle cx="595" cy="0" r="3" class="dark"/>
+<circle cx="880" cy="0" r="14" class="fit"/>
+<circle cx="880" cy="0" r="9" class="brass"/>
+<circle cx="880" cy="0" r="3" class="dark"/>
+</g>
+<path d="M1145 388L1240 392L1145 396" class="rail"/>
+<text x="1190" y="432" class="small" text-anchor="middle">Bowsprit</text>
+<text x="660" y="545" class="note" text-anchor="middle">STARBOARD   ·   TELESCOPE</text>
+<g transform="translate(0 765)">
+<text x="68" y="-154" class="number" text-anchor="start">II</text>
+<text x="121" y="-154" class="deck" text-anchor="start">Living deck</text>
+<text x="1250" y="-155" class="note" text-anchor="end">TWO STUDIES OPEN ONTO A SHARED PASSAGE</text>
+<path d="M130 -77 Q290 -137 650 -126 Q1000 -120 1150 0 Q1000 120 650 126 Q290 137 130 77 Q109 0 130 -77Z" fill="#e5d8bb" transform="translate(0 5)"/>
+<path d="M130 -77 Q290 -137 650 -126 Q1000 -120 1150 0 Q1000 120 650 126 Q290 137 130 77 Q109 0 130 -77Z" fill="url(#wood)" stroke="#193f46" stroke-width="5"/>
+<g clip-path="url(#cut)">
+<path d="M90 -110H276V110H90ZM394 -128H552V-23H394ZM394 23H552V128H394ZM685 -128H847V-23H685ZM685 23H847V128H685Z" fill="#dce9dd" opacity=".7"/>
+<path d="M276 -110V-20M276 20V110M394 -126V-23H452M489 -23H552V-131M394 126V23H452M489 23H552V131M685 -131V-23H749M787 -23H847V-124M685 131V23H749M787 23H847V124" class="wall"/>
+<path d="M139 -62v17" class="rail"/>
+<path d="M139 -36v17" class="rail"/>
+<path d="M139 -10v17" class="rail"/>
+<path d="M139 16v17" class="rail"/>
+<path d="M139 42v17" class="rail"/>
+<text x="205" y="-21" class="num" text-anchor="middle">05</text>
+<text x="205" y="3" class="label" style="font-size:19px" text-anchor="middle">Great cabin</text>
+<text x="483" y="-81" class="num" text-anchor="middle">06</text>
+<text x="483" y="-57" class="label" text-anchor="middle">Chart room</text>
+<text x="480" y="56" class="num" text-anchor="middle">07</text>
+<text x="480" y="80" class="label" text-anchor="middle">Naturalist</text>
+<rect x="609" y="-88" width="43" height="59" rx="14" class="fit"/>
+<circle cx="630" cy="-57" r="10" class="fit"/>
+<text x="630" y="61" class="num" text-anchor="middle">08</text>
+<text x="630" y="85" class="label" text-anchor="middle">Mess</text>
+<text x="775" y="-75" class="num" text-anchor="middle">09</text>
+<text x="775" y="-51" class="label" text-anchor="middle">Galley</text>
+<text x="779" y="46" class="num" text-anchor="middle">10</text>
+<text x="779" y="70" class="label" text-anchor="middle">Crew berths</text>
+<rect x="956" y="-33" width="17" height="66" rx="3" class="fit"/>
+<rect x="979" y="-27" width="17" height="54" rx="3" class="fit"/>
+<rect x="1002" y="-21" width="17" height="42" rx="3" class="fit"/>
+<path d="M347 -34V0H563Q595 68 627 0H848Q880 65 905 0V-23" class="dash"/>
+<rect x="303" y="53" width="57" height="26" rx="2" class="fit"/>
+<circle cx="317" cy="66" r="4" class="fit"/>
+<circle cx="331" cy="66" r="4" class="fit"/>
+<circle cx="345" cy="66" r="4" class="fit"/>
+</g>
+<path d="M130 -77 Q290 -137 650 -126 Q1000 -120 1150 0 Q1000 120 650 126 Q290 137 130 77 Q109 0 130 -77Z" transform="translate(10 0) scale(.98 .925)" class="rail"/>
+<g transform="translate(346 -51)">
+<rect x="-32" y="-15" width="64" height="30" rx="1" class="stair"/>
+<path d="M-24 -14v28" class="thin"/>
+<path d="M-16 -14v28" class="thin"/>
+<path d="M-8 -14v28" class="thin"/>
+<path d="M0 -14v28" class="thin"/>
+<path d="M8 -14v28" class="thin"/>
+<path d="M16 -14v28" class="thin"/>
+<path d="M24 -14v28" class="thin"/>
+<circle cx="0" cy="0" r="16" class="dark"/>
+<text x="0" y="6" class="key" text-anchor="middle">A</text>
+</g>
+<g transform="translate(905 -40)">
+<rect x="-32" y="-15" width="64" height="30" rx="1" class="stair"/>
+<path d="M-24 -14v28" class="thin"/>
+<path d="M-16 -14v28" class="thin"/>
+<path d="M-8 -14v28" class="thin"/>
+<path d="M0 -14v28" class="thin"/>
+<path d="M8 -14v28" class="thin"/>
+<path d="M16 -14v28" class="thin"/>
+<path d="M24 -14v28" class="thin"/>
+<circle cx="0" cy="0" r="16" class="dark"/>
+<text x="0" y="6" class="key" text-anchor="middle">B</text>
+</g>
+<circle cx="325" cy="0" r="14" class="fit"/>
+<circle cx="325" cy="0" r="9" class="brass"/>
+<circle cx="325" cy="0" r="3" class="dark"/>
+<circle cx="595" cy="0" r="14" class="fit"/>
+<circle cx="595" cy="0" r="9" class="brass"/>
+<circle cx="595" cy="0" r="3" class="dark"/>
+<circle cx="880" cy="0" r="14" class="fit"/>
+<circle cx="880" cy="0" r="9" class="brass"/>
+<circle cx="880" cy="0" r="3" class="dark"/>
+</g>
+<g transform="translate(0 1113)">
+<text x="68" y="-154" class="number" text-anchor="start">III</text>
+<text x="121" y="-154" class="deck" text-anchor="start">Lower hold</text>
+<text x="1250" y="-155" class="note" text-anchor="end">FROM THE STEERING GEAR TO THE WATER BELOW</text>
+<path d="M130 -77 Q290 -137 650 -126 Q1000 -120 1150 0 Q1000 120 650 126 Q290 137 130 77 Q109 0 130 -77Z" fill="#e5d8bb" transform="translate(0 5)"/>
+<path d="M130 -77 Q290 -137 650 -126 Q1000 -120 1150 0 Q1000 120 650 126 Q290 137 130 77 Q109 0 130 -77Z" fill="url(#wood)" stroke="#193f46" stroke-width="5"/>
+<g clip-path="url(#cut)">
+<path d="M393 -125V-22M393 22V125M855 -110V-22M855 22V110" class="wall"/>
+<rect x="163" y="-49" width="115" height="31" rx="3" class="fit"/>
+<path d="M185 -48v20" class="thin"/>
+<path d="M205 -48v20" class="thin"/>
+<path d="M225 -48v20" class="thin"/>
+<path d="M245 -48v20" class="thin"/>
+<text x="266" y="27" class="num" text-anchor="middle">11</text>
+<text x="266" y="51" class="label" text-anchor="middle">Workshop</text>
+<circle cx="433" cy="-69" r="20" class="fit"/>
+<circle cx="433" cy="-69" r="13" class="rail"/>
+<circle cx="481" cy="-69" r="20" class="fit"/>
+<circle cx="481" cy="-69" r="13" class="rail"/>
+<circle cx="529" cy="-69" r="20" class="fit"/>
+<circle cx="529" cy="-69" r="13" class="rail"/>
+<circle cx="577" cy="-69" r="20" class="fit"/>
+<circle cx="577" cy="-69" r="13" class="rail"/>
+<circle cx="625" cy="-69" r="20" class="fit"/>
+<circle cx="625" cy="-69" r="13" class="rail"/>
+<rect x="683" y="-89" width="43" height="43" rx="2" class="fit"/>
+<path d="M683 -89l43 43m0 -43l-43 43" class="thin"/>
+<rect x="732" y="-89" width="43" height="43" rx="2" class="fit"/>
+<path d="M732 -89l43 43m0 -43l-43 43" class="thin"/>
+<rect x="781" y="-89" width="43" height="43" rx="2" class="fit"/>
+<path d="M781 -89l43 43m0 -43l-43 43" class="thin"/>
+<text x="615" y="61" class="num" text-anchor="middle">12</text>
+<text x="615" y="85" class="label" text-anchor="middle">Stores and cargo</text>
+<text x="956" y="24" class="num" text-anchor="middle">13</text>
+<text x="956" y="48" class="label" text-anchor="middle">Sounding well</text>
+<circle cx="1043" cy="0" r="22" class="brass"/>
+<circle cx="1043" cy="0" r="15" class="dark"/>
+<path d="M347 -34V0H563Q595 68 627 0H848Q880 65 905 0V-23" class="dash"/>
+</g>
+<path d="M130 -77 Q290 -137 650 -126 Q1000 -120 1150 0 Q1000 120 650 126 Q290 137 130 77 Q109 0 130 -77Z" transform="translate(10 0) scale(.98 .925)" class="rail"/>
+<g transform="translate(346 -51)">
+<rect x="-32" y="-15" width="64" height="30" rx="1" class="stair"/>
+<path d="M-24 -14v28" class="thin"/>
+<path d="M-16 -14v28" class="thin"/>
+<path d="M-8 -14v28" class="thin"/>
+<path d="M0 -14v28" class="thin"/>
+<path d="M8 -14v28" class="thin"/>
+<path d="M16 -14v28" class="thin"/>
+<path d="M24 -14v28" class="thin"/>
+<circle cx="0" cy="0" r="16" class="dark"/>
+<text x="0" y="6" class="key" text-anchor="middle">A</text>
+</g>
+<g transform="translate(905 -40)">
+<rect x="-32" y="-15" width="64" height="30" rx="1" class="stair"/>
+<path d="M-24 -14v28" class="thin"/>
+<path d="M-16 -14v28" class="thin"/>
+<path d="M-8 -14v28" class="thin"/>
+<path d="M0 -14v28" class="thin"/>
+<path d="M8 -14v28" class="thin"/>
+<path d="M16 -14v28" class="thin"/>
+<path d="M24 -14v28" class="thin"/>
+<circle cx="0" cy="0" r="16" class="dark"/>
+<text x="0" y="6" class="key" text-anchor="middle">B</text>
+</g>
+<circle cx="325" cy="0" r="14" class="fit"/>
+<circle cx="325" cy="0" r="9" class="brass"/>
+<circle cx="325" cy="0" r="3" class="dark"/>
+<circle cx="595" cy="0" r="14" class="fit"/>
+<circle cx="595" cy="0" r="9" class="brass"/>
+<circle cx="595" cy="0" r="3" class="dark"/>
+<circle cx="880" cy="0" r="14" class="fit"/>
+<circle cx="880" cy="0" r="9" class="brass"/>
+<circle cx="880" cy="0" r="3" class="dark"/>
+</g>
+<path d="M65 1271H1255" class="thin"/>
+<g transform="translate(105 1311)">
+<rect x="-32" y="-15" width="64" height="30" rx="1" class="stair"/>
+<path d="M-24 -14v28" class="thin"/>
+<path d="M-16 -14v28" class="thin"/>
+<path d="M-8 -14v28" class="thin"/>
+<path d="M0 -14v28" class="thin"/>
+<path d="M8 -14v28" class="thin"/>
+<path d="M16 -14v28" class="thin"/>
+<path d="M24 -14v28" class="thin"/>
+<circle cx="0" cy="0" r="16" class="dark"/>
+<text x="0" y="6" class="key" text-anchor="middle">A</text>
+</g>
+<text x="155" y="1317" class="small" text-anchor="start">Aft stair</text>
+<g transform="translate(326 1311)">
+<rect x="-32" y="-15" width="64" height="30" rx="1" class="stair"/>
+<path d="M-24 -14v28" class="thin"/>
+<path d="M-16 -14v28" class="thin"/>
+<path d="M-8 -14v28" class="thin"/>
+<path d="M0 -14v28" class="thin"/>
+<path d="M8 -14v28" class="thin"/>
+<path d="M16 -14v28" class="thin"/>
+<path d="M24 -14v28" class="thin"/>
+<circle cx="0" cy="0" r="16" class="dark"/>
+<text x="0" y="6" class="key" text-anchor="middle">B</text>
+</g>
+<text x="376" y="1317" class="small" text-anchor="start">Forward stair</text>
+<circle cx="563" cy="1311" r="14" class="fit"/>
+<circle cx="563" cy="1311" r="9" class="brass"/>
+<circle cx="563" cy="1311" r="3" class="dark"/>
+<text x="592" y="1317" class="small" text-anchor="start">Mast</text>
+<path d="M711 1311h61" class="dash"/>
+<text x="785" y="1317" class="small" text-anchor="start">Passage</text>
+<text x="1255" y="1317" class="note" text-anchor="end">CONCEPT   /   NOT TO SCALE</text>
+</svg>
