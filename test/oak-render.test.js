@@ -248,20 +248,31 @@ test('passage walls hide the backs of Entrance Hall panels and rafters without c
   }
 });
 
-test('the Weather Loft posts reach the sloping rail and the Library guard is capped below', t => {
+test('straight flight turned balusters meet the climbing rail and upper guards stand cleanly on the upper floor', t => {
   const inside = buildOakRooms(THREE);
   t.after(() => inside.dispose());
-  at(inside, [-10, -2], 'H');
-  for (const side of [-1,1]) for (const i of [5,6]) {
-    // Just outside the round rail, look down on the square post's corner.
-    const top = CANOPY + (CROWN-CANOPY)*i/7 + 1.02;
-    const pos = [-10+side*.784, -4.125+4.25*i/7-.034, top+.04];
-    const cap = hits(inside,pos,[0,0,-1],.06);
-    assert.ok(cap.some(h => Math.abs(h.distance-.04)<1e-5), pos.join());
+  for (const f of oakFlights.filter(flight => !flight.turn)) {
+    const {x, y, ns, length, rises, rise, base, id} = f;
+    const steps = rises - 1, run = length / steps, top = base + rises * rise;
+    const p = (along, side) => ns ? [x + side, y - length / 2 + along] : [x - length / 2 + along, y + side];
+    const dir = sign => ns ? [sign, 0, 0] : [0, sign, 0];
+    at(inside, [x, y], id);
+    // Probe climbing balusters near top of flight (treads 13 and 16) from centerline outward.
+    for (const sign of [-1, 1]) for (const idx of [12, 15]) {
+      const along = (idx + .5) * run;
+      const z = base + (along / length) * (top - base) + .55;
+      const hit = hits(inside, [...p(along, 0), z], dir(sign), .8)[0];
+      assert.ok(hit && hit.distance > .66 && hit.distance < .75, `${id} climbing baluster ${idx} at ${hit?.distance}`);
+    }
+    // Probe upper stairwell guard rail and midpoint newel above the upper floor slab.
+    at(inside, p(length + .5, 0), f.to);
+    for (const sign of [-1, 1]) {
+      const railHit = hits(inside, [...p(length * .25, 0), top + 1.0], dir(sign), .85)[0];
+      assert.ok(railHit && railHit.distance > .74 && railHit.distance < .82, `${id} upper guard cap at ${railHit?.distance}`);
+      const newelHit = hits(inside, [...p(length / 2, 0), top + 1.0], dir(sign), .85)[0];
+      assert.ok(newelHit && newelHit.distance > .72 && newelHit.distance < .76, `${id} upper mid newel at ${newelHit?.distance}`);
+    }
   }
-  at(inside, [-12, 1], 'B');
-  const under = hits(inside,[-12+.73,-1.125+4.25/7,GALLERY-.1],[0,0,1],.11);
-  assert.ok(under.some(h => Math.abs(h.distance-.1)<1e-5));
 });
 
 test('both open windows retain their exterior frames and the Library guard rails', t => {
@@ -331,17 +342,22 @@ test('all eight stair openings clear the full climb and have pickable treads and
   inside.dispose();
 });
 
-test('looking down from the gallery, the nosings leave the first descending taps clear', t => {
+test('looking down from the gallery and upper landings, flush nosings leave descending taps clear on A–G', t => {
   const inside = buildOakRooms(THREE);
   t.after(()=>inside.dispose());
-  const p = stairPoint(flightA,1.2);
-  at(inside,p,'21');
-  const eye = [...p,flightA.base+flightA.rise*flightA.rises+1.6];
-  for (const i of [17,16,15,14,13]) {
-    const point = [...stairPoint(flightA,(i-.5)/17),flightA.base+flightA.rise*i];
-    const hit = hits(inside,eye,point.map((n,j)=>n-eye[j]))[0];
-    const tap = pickOak(hit);
-    assert.ok(tap && Math.abs(tap.height-point[2])<.001,'descending to tread '+i);
+  for (const f of oakFlights.filter(flight => flight.id !== 'H')) {
+    const views = f.turn ? [[1.2, 0]] : [[1.2, .25], [1.14, 0]];
+    for (const [lead, offset] of views) {
+      const p = stairPoint(f, lead);
+      at(inside, p, f.to);
+      const eye = [...p, f.base + f.rise * f.rises + 1.6];
+      for (const i of [17, 16, 15, 14, 13]) {
+        const point = [...stairPoint(f, (i - .5 - offset) / 17), f.base + f.rise * i];
+        const hit = hits(inside, eye, point.map((n, j) => n - eye[j]))[0];
+        const tap = pickOak(hit);
+        assert.ok(tap && Math.abs(tap.height - point[2]) < .001, `descending ${f.id} from ${lead} to tread ${i}`);
+      }
+    }
   }
 });
 

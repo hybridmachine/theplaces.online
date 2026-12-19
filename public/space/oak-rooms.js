@@ -11,6 +11,7 @@ import {forkFurniture, teaPanel, lakeStudies, nookPanels, hallShelves, hallChair
 import {walkLantern, lanternFrames, oldLatch, rootMounts, trailingIvy, carvingFrame, passageCraft} from './oak-old-walks.js';
 import {nightWeaving, loftCeilingStars} from './oak-lofts.js';
 import {roomLamp, connectorLintel, acornFinial} from './oak-lamps.js';
+import {straightStair, entranceSteps} from './oak-stairs.js';
 import {OAK_PANES} from '../../shared/window-views.js';
 import {outdoors, oakEye, entrance, FORK, oakFittings, oakRooms, upperRooms, upperFittings, oakFlights, flightA, galleryVoid, canopyRooms, crownRooms, canopyFittings, crownFittings, CANOPY, CROWN} from '../../shared/oak-rooms.js';
 import {mergeGeometries, sheet, tube} from './geometry.js';
@@ -489,27 +490,7 @@ export function buildOakRooms(THREE, {art, interiorArt, treeArt, bare = false} =
   // share the flight's own axis, so a sideways flight needs no special model.
   function stair(f) {
     if (f.turn) return forkStair({THREE,lit,rod,face});
-    const {x, y, ns, width, length, rises, rise, base} = f;
-    const half = width / 2 + .05, run = length / (rises - 1);
-    const top = base + rises * rise;
-    const guard=f.id==='H' ? (x,y,u,v,z)=>galleryEdge({rod, newel},x,y,u,v,z,0) : rail;
-    const p = (along, side) => ns ? [x + side, y - length/2 + along] : [x - length/2 + along, y + side];
-    const span = (along, across) => ns ? [across, along] : [along, across];
-    for (let i = 1; i < rises; i++) {
-      const h = i * rise;
-      box(...p((i - .5) * run, 0), base + (h - .035)/2, ...span(run, 2 * half), h - .035, timber);
-      box(...p((i - .5) * run, 0), base + h - .0175, ...span(run, 2 * half), .035,
-        i === 4 ? pale : scale(timber, 1.22), 'oak-floor');
-    }
-    for (const side of [-half, half]) {
-      rail(...p(0,side), ...span(length,0), base, top - base, f.id==='H'?timber:pale, guard===rail);
-      guard(...p(0,side), ...span(length,0), top);
-      if (!bare && f.id !== 'H') {
-        acornFinial({THREE, lit, box, rod}, [...p(0, side), base + 1.05]);
-        acornFinial({THREE, lit, box, rod}, [...p(length, side), top + 1.05]);
-      }
-    }
-    guard(...p(0,-half), ...span(0,2*half), top);
+    straightStair({THREE,lit,box,rod,face}, f, {bare, acornFinial});
   }
 
   function deck(room, upward, downward) {
@@ -636,22 +617,7 @@ export function buildOakRooms(THREE, {art, interiorArt, treeArt, bare = false} =
       }
     }
     if (room.base === entrance.floor) {
-      const {start, run, count, floor: z, rise} = entrance;
-      floor(w, e, s, start, z);
-      for (let i = 1; i <= count; i++) {
-        const y = start + (i - 1) * run, h = z + i * rise;
-        if (i<count) floor(w, e, y, y + run, h, i === 2 ? pale : timber);
-        face([w, y, h - rise], [e - w, 0, 0], [0, 0, rise], [0, -1, 0], dark);
-      }
-      // The last tread and level approach share the hall's shader seams.
-      const landing=start+(count-1)*run;
-      face([w,landing,FORK],[e-w,0,0],[0,n-landing,0],[0,0,1],timber,'oak-floor');
-      for (const x of [w + .12, e - .12]) {
-        const end=start+count*run;
-        rod([[x,s,z+.93,.055],[x,start,z+.93,.055],[x,end,FORK+.93,.055],
-          [x,end+.095,FORK+.9,.052],[x,end+.13,FORK+.82,.047],[x,end+.13,FORK+.77,.01]],pale);
-      }
-      face([w, s, room.top], [e - w, 0, 0], [0, n - s, 0], [0, 0, -1], timber);
+      entranceSteps({face, rod}, room, entrance, {FORK, timber, floor});
     } else deck(room, upward, downward);
     if (outdoors(room)) {
       guards({THREE,lit,box,rod},room);
@@ -717,21 +683,8 @@ export function buildOakRooms(THREE, {art, interiorArt, treeArt, bare = false} =
     newels.add(key);
     return true;
   }
-  function rail(x, y, u, v, z, rise = 0, cap = pale, aligned = false) {
-    if (lights===lamps) return galleryEdge({rod, newel},x,y,u,v,z,rise);
-    const n = Math.ceil(Math.hypot(u, v) / .65);
-    // The level guard supplies the final post. Only matching grids share
-    // intermediate posts. The Crown's turned balusters use a different pitch.
-    for (let i = 0; i <= (rise ? n-1 : n); i++) {
-      const a = x + u*i/n, b = y + v*i/n, foot = z + rise*i/n;
-      const height = aligned ? Math.min(1.02, z + rise - foot) : 1.02;
-      if (newel(a,b,foot)) {
-        // Only the first rising post sits entirely on the floor.
-        const index = trimIndex(null, rise > 0 && i === 0, height < 1.02);
-        box(a,b,foot+height/2,.072,.072,height,timber,undefined,index);
-      }
-    }
-    for (const h of [.45, 1]) rod([[x, y, z + h, .05], [x + u, y + v, z + h + rise, .05]], cap);
+  function rail(x, y, u, v, z) {
+    return galleryEdge({rod, newel}, x, y, u, v, z, 0);
   }
 
   function lamp(x, y, h) {
