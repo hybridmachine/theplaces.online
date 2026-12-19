@@ -179,6 +179,13 @@ function bridgeRopes({THREE,lit,rod,box},[w,e,s,n]) {
 // The garden stands on a rectangular deck. The uprights sit on its rim
 // and turn inwards to meet an oval ring above head height. Leave out
 // the middle post facing the bridge and keep the southern path open.
+function gardenFoot({bounds:[w,e,s,n]},i) {
+  const x=(w+e)/2, y=(s+n)/2;
+  const foot=i===13 ? Math.atan2(-1,(gardenPath[1]+.15-x)/4) : i*tau/16;
+  const scale=1/Math.max(Math.abs(Math.cos(foot)),Math.abs(Math.sin(foot)));
+  return {foot,scale,u:x+4*scale*Math.cos(foot),v:y+3*scale*Math.sin(foot)};
+}
+
 export function gardenRibs({rod,box},room) {
   const [w,e,s,n]=room.bounds, x=(w+e)/2,y=(s+n)/2, z=room.base;
   const iron=[.28,.24,.144], brass=[1.49,.82,.29];
@@ -196,9 +203,7 @@ export function gardenRibs({rod,box},room) {
     bar([arch(a,2.47,.002),arch(a,2.56,.064),arch(a,2.7,.029)],brass);
     if(!i) continue;
     // Set the southeast post beyond the path rail, then curve back to the regular rib.
-    const foot=i===13 ? Math.atan2(-1,(gardenPath[1]+.15-x)/4) : a;
-    const scale=1/Math.max(Math.abs(Math.cos(foot)),Math.abs(Math.sin(foot)));
-    const u=x+4*scale*Math.cos(foot), v=y+3*scale*Math.sin(foot);
+    const {foot,scale,u,v}=gardenFoot(room,i);
     const at=(h,r)=>[u,v,z+h,r];
     bar([at(0,.071),at(.91,.068),at(1.04,.048),at(2.28,.041),
       at(2.36,.065),arch(foot,2.52,.041,scale*.89+.11),arch(a,2.72,.041,scale*.58+.42),arch(a,2.8,.042)],iron,8);
@@ -421,13 +426,51 @@ for (const room of [...oakRooms, ...canopyRooms].filter(outdoors)) {
   guardRuns.set(room,runs);
 }
 
+const garden=canopyRooms.find(room=>room.id==='23' && !room.connector);
+const ribFeet=Array.from({length:15},(_,i)=>gardenFoot(garden,i+1));
+
+function guardUpright({rod},x,y,z,post,low) {
+  const turn=(profile,colour)=>rod(profile.map(([h,r])=>[x,y,z+h,r]),colour,undefined,post?9:5);
+  if(!post) {
+    // Open ends tuck inside the shoe and under-rail; no horizontal end caps.
+    turn([[.16,.023],[.25,.02],[.3,.032],[.36,.024],
+      [.69,.015],[.83,.026],[.935,.022]],worn);
+    return;
+  }
+  turn([[0,.057],[.045,.064],[.125,.064],[.165,.05],
+    [.21,.042],[.8,.037],[.857,.054],[.87,.06]],timber);
+  // Consecutive open rings meet at their edges, without overlapping collars.
+  turn([[.87,.06],[.878,.067],[.902,.067],[.914,.056]],bronze);
+  if(low) {
+    // Shallow caps clear the east gate flowers and the view down from
+    // the crossing into the Great Fork.
+    turn([[.914,.056],[.982,.055],[1.004,.06],[1.025,.035],[1.036,0]],worn);
+  } else {
+    turn([[.914,.056],[1.037,.055]],timber);
+    turn([[1.037,.055],[1.052,.034],[1.069,.048],
+      [1.107,.06],[1.148,.048],[1.173,.026],[1.178,0]],worn);
+  }
+}
+
 export function guards(kit,room) {
   if(room.id==='24') return bridgeRopes(kit,room.bounds);
   if(room.id==='28') return crownGuard(kit,room);
-  const {box,rod}=kit;
-  for (const {points,z} of guardRuns.get(room)) {
-    for (const {x,y,post} of points) if (post) box(x,y,z+.5,.068,.068,1.03,timber);
-    for (const h of [.4,1]) rod(points.map(({x,y})=>[x,y,z+h,h===1?.05:.026]),h===1?worn:timber);
+  const {rod}=kit, [w,e,s,n]=room.bounds;
+  const clear=(x,y)=>!(room.id==='23' && ribFeet.some(p=>Math.hypot(x-p.u,y-p.v)<.14)) &&
+    !(room.id==='16' && [w,e].some(u=>Math.hypot(x-u,y-(s+n)/2)<.1));
+  const upright=(x,y,z,post)=>{
+    if(clear(x,y)) guardUpright(kit,x,y,z,post,room.id==='crossing' ||
+      room.id==='23' && Math.abs(x-garden.bounds[1])<1e-6);
+  };
+  for (const {points,z,a,b,horizontal,fixed} of guardRuns.get(room)) {
+    for (const {x,y,post} of points) if(post) upright(x,y,z,true);
+    for(let i=1;i<points.length;i++)
+      upright((points[i-1].x+points[i].x)/2,(points[i-1].y+points[i].y)/2,z,false);
+    // Bury each end in its shared newel (or rib/beam column). The setback
+    // also prevents perpendicular rail faces from overlapping at corners.
+    const inset=Math.min(.048,(b-a)/3);
+    for(const [h,r,c] of [[.16,.032,timber],[.935,.022,heart],[1,.042,worn]])
+      rod([a+inset,b-inset].map(u=>horizontal?[u,fixed,z+h,r]:[fixed,u,z+h,r]),c,undefined,10);
   }
 }
 
