@@ -187,6 +187,12 @@ All 22 reproductions come from The Metropolitan Museum of Art, New York. Each ob
 
 Run `node scripts/prepare-interior-assets.mjs --only wall-art` to regenerate the atlas offline. The exporter fits the complete museum images to their physical frame openings with cream mounts, reserving ten pixels around each sampled rectangle. Printed seals, photographic borders and the bindings on Anna Atkins's two cyanotypes are retained. The atlas uses WebP quality 0.82. Local sRGB sampling, matte finishes and the cabin's own lighting make the colors vary with the time and weather. The JPEGs stay outside the public directory.
 
+## The Celestial, Phase 0
+
+The [six storyboard plates](docs/storyboards/celestial.html) are concept illustrations. The [art direction](docs/storyboards/celestial-art-direction.md) records their image prompts and room references. No plate is used as a backdrop or surface in the preview. The cabin, pictures, instruments and skylight are the existing live 3D scene.
+
+The [foreground study](public/space/ship/study.js) builds its own deck grain, seams, eight-pointed stars, laid rope, mast scar, cork, wax, glass streaks and bubbles procedurally. Its animated water uses the displayed motion clock. The room shader in [room-view.js](public/space/ship/room-view.js) samples the lit room once, bending the edges of the view on full tier. Glass tint and highlights come from the local revolved shell on every tier.
+
 ## Sky-room telescope
 
 Jupiter, Saturn, Uranus and Neptune use one still from NASA’s Goddard Space Flight Center,

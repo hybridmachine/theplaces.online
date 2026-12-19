@@ -62,6 +62,30 @@ helpButton.onclick = () => {
 matchMedia('(pointer:coarse)').addEventListener('change', () => {
   if (painter.shown) refreshWalkingHelp();
 });
+const shipButton = $('#ship-button'), shipNext = $('#ship-next');
+function syncShip() {
+  const visible = !!(painter.aboard || painter.canPreviewShip);
+  const label = painter.shipPreview ? 'Back to Sky Room' : painter.openingShip ? 'Cancel' : 'Preview the Celestial';
+  if (shipButton.hidden === !visible && shipButton.textContent === label) return;
+  if (!visible && document.activeElement === shipButton) helpButton.focus({preventScroll:true});
+  shipButton.hidden = !visible;
+  shipButton.textContent = label;
+  shipNext.hidden = !painter.shipPreview;
+  if (painter.aboard) {
+    setWalkingHelp(false);
+    $('#toast').classList.remove('show');
+  }
+  document.body.classList.toggle('aboard', !!painter.shipPreview);
+  if (visible) wake();
+}
+shipButton.onclick = () => {
+  setWalkingHelp(false); gesture = null;
+  setKeepDisabled(true);
+  if (painter.aboard) painter.leaveShip();
+  else painter.previewShip();
+  syncShip();
+};
+shipNext.onclick = () => painter.shipPreview?.next();
 const scopeButton = $('#scope-button'), eyepiece = $('#eyepiece');
 let focusAfterEscape = false;
 function syncScope() {
@@ -113,6 +137,9 @@ scopeButton.onclick = () => {
 document.addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.repeat && !isDialogOpen() &&
       (event.target === document.body || world.contains(event.target)) && showTree()) event.preventDefault();
+  if (event.key === 'Escape' && !isDialogOpen() && painter.aboard) {
+    gesture = null; painter.leaveShip(); shipButton.focus({preventScroll:true});
+  }
   if (event.key === 'Escape' && !isDialogOpen() && (painter.observing || painter.openingScope)) {
     gesture = null; painter.stepBack(); focusAfterEscape = true;
   }
@@ -185,7 +212,7 @@ $('#return-live').onclick=()=>{study=null;document.querySelectorAll('[data-light
 
 const setText=(selector,text)=>{if($(selector).textContent!==text)$(selector).textContent=text;};
 const scene=new SceneDescriber({describe:text=>setText('#scene-description',text),announce:text=>setText('#scene-announcement',text)});
-const sceneOptions=()=>({oak:painter.oakDescription,scope:painter.observing?(painter.scope.shaded?'shaded':'open'):null,study,paused:pausedAt!==null,disconnected:client.isExpired(),staticCottage:!painter.cottageActive,reducedMotion:!painter.motion,birdUnavailable:!painter.birdRenderer.valid,coincidenceActive:painter.coincidenceActive,room:painter.room??null,lit:painter.lit??null,furnished:!!painter.furnished,pictureTitles:painter.pictureTitles??[],skippedPieces:painter.skippedPieces??[]});
+const sceneOptions=()=>({ship:painter.shipPreview?.name,oak:painter.oakDescription,scope:painter.observing?(painter.scope.shaded?'shaded':'open'):null,study,paused:pausedAt!==null,disconnected:client.isExpired(),staticCottage:!painter.cottageActive,reducedMotion:!painter.motion,birdUnavailable:!painter.birdRenderer.valid,coincidenceActive:painter.coincidenceActive,room:painter.room??null,lit:painter.lit??null,furnished:!!painter.furnished,pictureTitles:painter.pictureTitles??[],skippedPieces:painter.skippedPieces??[]});
 function accept(data){
   // WorldClient has checked ordering and anchored the shared clock before this callback.
   snapshot=data;connection='live';
@@ -219,6 +246,8 @@ function frame(timestamp){
     const displayedNow=now(),shown=pausedSnapshot??snapshot,result=painter.render(shown,displayedNow,study);
     rendered=result;
     syncScope();
+    syncShip();
+    if (painter.shipError) { painter.shipError = false; toast('The Celestial preview is unavailable.'); }
     if (painter.shown && (painter.state.place !== helpPlace || painter.insideFailed !== helpInsideFailed || painter.oakFailed !== helpOakFailed || !!painter.oakTreeArt !== helpPrints || painter.canObserve !== helpScope)) {
       refreshWalkingHelp();
       wake();
@@ -266,7 +295,7 @@ world.addEventListener('pointerup', event => {
   const tapped = !gesture.skipTap && !gesture.dragging && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 8;
   gesture = null;
   if (tapped && showTree(event.clientX, event.clientY)) return;
-  if (tapped && !painter.observing && !painter.openingScope && event.pointerType !== 'mouse' && painter.shown && !painter.passage?.busy && painter.walkToScreen) {
+  if (tapped && !painter.aboard && !painter.observing && !painter.openingScope && event.pointerType !== 'mouse' && painter.shown && !painter.passage?.busy && painter.walkToScreen) {
     if (!painter.walkToScreen(event.clientX, event.clientY)) {
       toast(painter.state.place === 'treehouse' || painter.state.surface
         ? 'Tap a clear floor or stair tread to walk there.' : painter.state.place === 'cabin' ? 'Tap a clear spot on the floor to walk there.' : 'Tap a clear spot on the ground to walk there.');
@@ -312,7 +341,7 @@ function showSpace(on){
   if (on) refreshWalkingHelp(true);
   for (const id of ['#painting', '#life', '#fallback']) $(id).hidden = on;
 }
-function usePainting(){painter.dispose();showSpace(false);painter=new Painting($('#painting'),$('#life'));syncScope();return painter.init();}
+function usePainting(){painter.dispose();showSpace(false);painter=new Painting($('#painting'),$('#life'));syncScope();syncShip();return painter.init();}
 async function startPainter(){
   if(painter instanceof Painting)return painter.init();
   const view=painter,ready=await view.init().catch(error=>{console.warn('The 3D view could not start; showing the painting.',error);return false;});

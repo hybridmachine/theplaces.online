@@ -144,11 +144,16 @@ dialog.notes-panel{
 }
 
 /* The same native button keeps focus on both sides of the eyepiece. */
-#scope-button{
+:is(#scope-button,#ship-button,#ship-next){
   border:1px solid #cdb58988;background:#17251fe6;color:#fff2d5;padding:0 16px;min-height:44px;
   border-radius:24px;letter-spacing:.25px;font-size:13px
 }
-#scope-button:hover{background:#384439}
+:is(#scope-button,#ship-button,#ship-next):hover{background:#384439}
+.aboard :is(#welcome,.conditions,.eyebrow,#walk-help-button,.scene-caption h1){display:none}
+.aboard .scene-footer.quiet{opacity:1}
+.aboard .scene-footer.quiet .tools{opacity:0}
+.aboard .scene-footer.quiet :is(#ship-button,#ship-next){pointer-events:auto}
+.aboard .caption-details{gap:8px;justify-content:flex-start}
 #eyepiece{
   position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);aspect-ratio:1;border-radius:50%;
   pointer-events:none;background:radial-gradient(circle closest-side,transparent 72%,#060f1722 92%,#02070c99);

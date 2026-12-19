@@ -14,7 +14,7 @@ Each row ends in a reviewable change. Check a row only after saving the evidence
 
 | Stage | Scope and dependencies | Exit evidence |
 | --- | --- | --- |
-| [ ] 0 | Record the baseline, extract common dimensions and prove the live room view. | Existing cabin comparisons, projected landmark coordinates, moving-eye glass study and a failed-pass recovery. |
+| [x] 0 | Record the baseline, extract common dimensions and prove the live room view. | Existing cabin comparisons, projected landmark coordinates, moving-eye glass study and a failed-pass recovery. |
 | [ ] 1 | Fit all three decks as walkable volumes. Build A, B and the mast crossings before committing to partitions. Requires 0. | Continuous keyboard and touch circuits, clearance report, section cuts and 13 reachable destinations. |
 | [ ] 2 | Complete the first playable walk in four passes, using 0 and 1. | Frames 01–06, 09, 19, 20 and 24, including approach, reverse views, dusk phone walk and a return with the light changed. This is the visual quality decision. |
 | [ ] 3 | Finish the working deck, rigging, lookout and water using the approved treatments. | Frames 05–08, trim extremes, visible rudder wake and anchor travel, climb and descent. |
@@ -27,11 +27,13 @@ Stage 0–2 is the first milestone. Stages 3–6 make the complete everyday visi
 
 ## 0. Prove the scale and the view first
 
+[Phase 0 review, captures and measurements](../../ship-validation/README.md) · Preview remains opt-in.
+
 ### 0A. Establish a baseline
 
-- [ ] Record the existing day and dusk approach, [current room](../../interior-validation/furnish-skyroom-close.jpg), pedestal broadside and telescope eyepiece. Capture the sky-room queue, mesh counts, u1 day/night calls, allocations and render cost on the same machine and browser used for the comparison. Save exact camera, viewport, time, motion and study inputs. Repeat with the ship disabled.
-- [ ] Use **ship** as the implementation namespace. The existing `shared/celestial.js`, `celestial-projection.js`, `scripts/check-celestial-browser.mjs` and celestial validation directory concern astronomy. Introduce `?ship=1` for preview within enabled 3D interiors, then default on at stage 6 with `?ship=0` retained. Keep failure injection, direct poses, timers, debug views and material switches behind `?check`. Do not couple entry to the Oak switch.
-- [ ] Create the capture harness first. Add `scripts/check-ship-browser.mjs`, a temporary `SHIP_VALIDATION_DIR`, frame IDs below and a separate `docs/ship-validation/` evidence folder. Record a walk and posed views independently. A teleported camera cannot prove that visitors can reach the shot.
+- [x] Record the existing day and dusk approach, [current room](../../interior-validation/furnish-skyroom-close.jpg), pedestal broadside and telescope eyepiece. Capture the sky-room queue, mesh counts, u1 day/night calls, allocations and render cost on the same machine and browser used for the comparison. Save exact camera, viewport, time, motion and study inputs. Repeat with the ship disabled.
+- [x] Use **ship** as the implementation namespace. The existing `shared/celestial.js`, `celestial-projection.js`, `scripts/check-celestial-browser.mjs` and celestial validation directory concern astronomy. Introduce `?ship=1` for preview within enabled 3D interiors, then default on at stage 6 with `?ship=0` retained. Keep failure injection, direct poses, timers, debug views and material switches behind `?check`. Do not couple entry to the Oak switch.
+- [x] Create the capture harness first. Add `scripts/check-ship-browser.mjs`, a temporary `SHIP_VALIDATION_DIR`, frame IDs below and a separate `docs/ship-validation/` evidence folder. Record a walk and posed views independently. A teleported camera cannot prove that visitors can reach the shot.
 
 ### 0B. One hull at two scales
 
@@ -57,8 +59,8 @@ Here the pedestal is at [1.25, 10.55], turn 1.25 radians, height 1.10 m above th
 
 These are calculated outer dimensions, not usable floor widths. The model’s deck uses 88% of that span. Subtract ribs, lining, rails and inward taper at each elevation. The nominal water is h = −4.14 m, glass axis +5.16 m, barrel radius 16.8 m, lowest barrel point −11.64 m. The mainmast tip is at +19.56 m with about 2.40 m to the outer crown before the pennant and glass allowance. The cork’s inner face is at s = 69 m and the jibboom tip at 52.2 m. Use the full revolved profile, including the returning punt and rolled lip, for containment. A constant-radius tube fails at both ends.
 
-- [ ] Verify the transform and inverse at the knot, window lamp, bowsprit, three mast tops and two off-axis points. Use basis-vector tests for handedness, not just scalar round trips. Compare screen projections within 2 CSS pixels at the same eye and FOV with optical effects disabled.
-- [ ] Compare these calculated plan bearings against the live render. Positive degrees point to port from the bow. Values use the listed furniture centers or inside wall plane, not the exact luminous pixels. Generate the final aim targets from built geometry, including instrument height and the actual painting crop.
+- [x] Verify the transform and inverse at the knot, window lamp, bowsprit, three mast tops and two off-axis points. Use basis-vector tests for handedness, not just scalar round trips. Compare screen projections within 2 CSS pixels at the same eye and FOV with optical effects disabled.
+- [x] Compare these calculated plan bearings against the live render. Positive degrees point to port from the bow. Values use the listed furniture centers or inside wall plane, not the exact luminous pixels. Generate the final aim targets from built geometry, including instrument height and the actual painting crop.
 
 | Landmark | Stern center | s = 17, p = 0 | Bow center |
 | --- | ---: | ---: | ---: |
@@ -72,11 +74,11 @@ The globe belongs almost directly aft. The signal needs a port-facing return win
 
 ### 0C. Draw the real room once
 
-- [ ] Prototype `public/space/ship/room-view.js` with a local ship camera and a mapped cabin camera of equal aspect, zoom and vertical FOV. Use independent near/far planes and clear depth between spaces. Begin with the actual lit Sky Room drawn directly behind an open rail. Confirm parallax while moving fore and aft, and while strafing past the knot. A static panorama fails this test.
-- [ ] The bottle is merged into several material meshes. Use `buildFurniture`’s `object.userData.pieces` ranges for `sky-ship-bottle` to prepare alternate indices excluding every triangle belonging to it. Check indexed and non-indexed inputs, range boundaries and empty buckets. Share immutable vertex attributes. Preserve the pedestal and unrelated glass, including the bell jar. Do not hide the whole room or a material bucket. Apply the override only during the mapped draw and restore ownership and indices even on exceptions. Test that the ordinary furniture ray hits are identical afterward.
-- [ ] Factor the cabin pass in `space-view.js` so sight planes, `showFrom('sky-room', …)`, lighting and live roof opening use the mapped eye. The current `updateSight()` assumes a cabin pose. Never present ship coordinates to `roomAt`, `openWindows` or yard rain. Reuse the existing window stencil and sky time for the skylight. Reserve at most one live roof view aboard. No recursive cabin or ship draws.
-- [ ] Full tier may sample a single color target with depth/stencil for the room. Composite it behind the local water, opaque hull, cork and contents. Bend UVs gently near the glass shoulder, retain a clear center and clamp edge sampling. Add depth-tested inner glints and bubbles behind opaque rigging. Resolve color space once. Flat/direct rendering must work without the target. Avoid filtering twice with the yard painterly pass.
-- [ ] In `finally`, restore render target, viewport, scissor, stencil locks, clipping planes, clears, camera, visibility, sky/life aim, materials and lighting. Force a throw between passes and re-enter the telescope. A broken decorative effect loses that effect. If the real room cannot render, abandon boarding or return safely. A closed hold can skip the room draw only with a proven opaque enclosure.
+- [x] Prototype `public/space/ship/room-view.js` with a local ship camera and a mapped cabin camera of equal aspect, zoom and vertical FOV. Use independent near/far planes and clear depth between spaces. Begin with the actual lit Sky Room drawn directly behind an open rail. Confirm parallax while moving fore and aft, and while strafing past the knot. A static panorama fails this test.
+- [x] The bottle is merged into several material meshes. Use `buildFurniture`’s `object.userData.pieces` ranges for `sky-ship-bottle` to prepare alternate indices excluding every triangle belonging to it. Check indexed and non-indexed inputs, range boundaries and empty buckets. Share immutable vertex attributes. Preserve the pedestal and unrelated glass, including the bell jar. Do not hide the whole room or a material bucket. Apply the override only during the mapped draw and restore ownership and indices even on exceptions. Test that the ordinary furniture ray hits are identical afterward.
+- [x] Factor the cabin pass in `space-view.js` so sight planes, `showFrom('sky-room', …)`, lighting and live roof opening use the mapped eye. The current `updateSight()` assumes a cabin pose. Never present ship coordinates to `roomAt`, `openWindows` or yard rain. Reuse the existing window stencil and sky time for the skylight. Reserve at most one live roof view aboard. No recursive cabin or ship draws.
+- [x] Full tier may sample a single color target with depth/stencil for the room. Composite it behind the local water, opaque hull, cork and contents. Bend UVs gently near the glass shoulder, retain a clear center and clamp edge sampling. Add depth-tested inner glints and bubbles behind opaque rigging. Resolve color space once. Flat/direct rendering must work without the target. Avoid filtering twice with the yard painterly pass.
+- [x] In `finally`, restore render target, viewport, scissor, stencil locks, clipping planes, clears, camera, visibility, sky/life aim, materials and lighting. Force a throw between passes and re-enter the telescope. A broken decorative effect loses that effect. If the real room cannot render, abandon boarding or return safely. A closed hold can skip the room draw only with a proven opaque enclosure.
 
 **Decision before detailing.** Save plain and full views with a bare rail, a mast and a moving wave. Confirm the horizon ends at glass, the cork is a wall ahead, and the telescope moves relative to the charts. If the effect depends on extreme distortion or a false backdrop, fix the mapping and staging now.
 

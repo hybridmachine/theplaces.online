@@ -6,8 +6,12 @@ import {sampleCoincidence} from '../shared/coincidences.js';
 
 const list = new Intl.ListFormat('en');
 
-export function sceneText(snapshot, now, { oak = '', scope = null, study = null, paused = false, disconnected = false, staticCottage = false, reducedMotion = false, birdUnavailable = false, coincidenceActive = false, room = null, lit = null, furnished = false, pictureTitles = [], skippedPieces = [] } = {}) {
+export function sceneText(snapshot, now, { oak = '', ship = '', scope = null, study = null, paused = false, disconnected = false, staticCottage = false, reducedMotion = false, birdUnavailable = false, coincidenceActive = false, room = null, lit = null, furnished = false, pictureTitles = [], skippedPieces = [] } = {}) {
   const { calendar, weather } = viewConditions(snapshot.world.epoch, now, study);
+  if (ship) {
+    const announcement = 'Aboard the Celestial. ' + ship + '. The Sky Room towers beyond the curved glass.';
+    return {announcement, description: announcement + ' Drag or use arrows to look around. Walk with WASD or choose Next view. Press Escape to return.'};
+  }
   if (scope) {
     const status = scope === 'shaded' ? 'The lens is shaded near the sun.' : calendar.period + '. ' + weather.name + '.';
     const announcement = (study ? 'Private light study. ' : '') + 'Through the sky-room telescope. ' + status +
@@ -135,13 +139,13 @@ export class SceneDescriber {
   constructor({describe,announce}){this.describe=describe;this.announce=announce;this.ripple=null;this.room=undefined;this.lit=undefined;this.pictures=undefined;}
   update(snapshot,now,options,{announce=true}={}){
     const {description,announcement}=sceneText(snapshot,now,options);
-    this.oak=options.oak;this.pictures=picturesKey(options);this.scope=options.scope;this.ripple=!!options.coincidenceActive;this.room=options.room??null;this.lit=litKey(options.lit);this.describe(description);
+    this.ship=options.ship;this.oak=options.oak;this.pictures=picturesKey(options);this.scope=options.scope;this.ripple=!!options.coincidenceActive;this.room=options.room??null;this.lit=litKey(options.lit);this.describe(description);
     if(announce)this.announce(announcement);
   }
   // Call after each frame with the rendered snapshot and its displayed time.
   // The live announcement keeps the cadence of update().
   rendered(snapshot,now,options){
-    if(this.oak===options.oak&&picturesKey(options)===this.pictures&&options.scope===this.scope&&!!options.coincidenceActive===this.ripple&&(options.room??null)===this.room&&litKey(options.lit)===this.lit)return false;
+    if(this.ship===options.ship&&this.oak===options.oak&&picturesKey(options)===this.pictures&&options.scope===this.scope&&!!options.coincidenceActive===this.ripple&&(options.room??null)===this.room&&litKey(options.lit)===this.lit)return false;
     this.update(snapshot,now,options,{announce:false});return true;
   }
 }

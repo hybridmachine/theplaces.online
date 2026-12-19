@@ -167,3 +167,13 @@ Steer gently between bands of luminous water or leave the helm and walk below. I
 Begin with the starboard knot, a walk to the helm, stair A, the great cabin and a signal across the glass. Return to the pedestal and pick out the light in the very window where you sat. Check that sequence in sun and at dusk, with touch, keyboard, muted sound and reduced motion.
 
 Three questions decide whether to go further. Can a visitor point to where they stood in the room? Can they find their way home without a map? Can they describe someone who lives on the ship without having seen a soul?
+
+## As built · Phase 0, 18 December 2026
+
+[Review and comparison frames](../../ship-validation/README.md) · [Cabin baseline](../../ship-validation/baseline.json) · [Deck study](../../ship-validation/study.json)
+
+The opt-in `?ship=1` study starts beside the Sky Room pedestal. The local eye is 1.60 m above the deck and moves at walking speed. A second camera maps that eye to the actual lit room at 1:150. The room renders with the miniature excluded and the pedestal, other glass, furniture, pictures and live skylight intact. The entry pose stays in the cottage. The deck strip, mast, knot, water, glass and cork are the extent of this prototype.
+
+All 1,108 local tests passed on the isolated rerun, including ten dedicated ship tests. The first run timed out in the existing HTTP catch-up test while browser checks were active. In Chrome 159 on Apple M1 Metal, all 16 ordinary cabin canvas comparisons matched across the flag change. The five landmark projections from three stations differed by less than 0.001 CSS pixels before distortion on both tiers. The portrait pan kept the same eye. An injected optics failure preserved a direct room view. Interrupting the mapped pass returned to the same Sky Room pose and allowed another telescope visit.
+
+At 1440 × 810, the full rail took 130 calls and 187,984 triangles. The live roof view took 99 calls and 489,254 triangles. The initial targets of 120 calls and 250,000 triangles remain open for optimization. The preview stays off by default. The three-deck layout, boarding journey, interactions and night crossing remain planned.
