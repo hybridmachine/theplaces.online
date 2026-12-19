@@ -1,4 +1,5 @@
-import {TELESCOPE} from '../../../shared/lakeside-interior.js';
+import {LAKESIDE_INTERIOR, TELESCOPE} from '../../../shared/lakeside-interior.js';
+import {BOTTLE_PROFILE, BOTTLE_SCALE, SHIP_MASTS, SHIP_RECIPE, SHIP_STATIONS, bottleRadiusAt, mastX} from '../../../shared/lakeside-ship.js';
 import {KINDS, withDependents} from '../../../shared/furniture.js';
 import {lightSum} from '../../../shared/interior-light.js';
 import {ceilingHeight, roomAt} from '../../../shared/interior.js';
@@ -11,6 +12,43 @@ import {createKit, TUCK} from './furniture-kit.js';
 import {MANTEL} from './fireplace.js';
 import {CLEAR_GLASS} from './light.js';
 import {TRIM} from './trim.js';
+
+export {BOTTLE_PROFILE, BOTTLE_SCALE};
+
+// Bounds in the interior frame of a built piece or one of its material ranges.
+function furnitureBounds(object, id, material) {
+  const ranges = object.userData.pieces.get(id);
+  if (!ranges) return null;
+  const box = {a: [Infinity, -Infinity], d: [Infinity, -Infinity], z: [Infinity, -Infinity]};
+  for (const {mesh, first, count} of ranges) {
+    if (material && mesh !== material) continue;
+    const p = object.getObjectByName(mesh).geometry.getAttribute('position');
+    for (let i = first; i < first + count; i++) for (const [k, v] of [['a', p.getX(i)], ['d', -p.getZ(i)], ['z', p.getY(i)]]) {
+      box[k][0] = Math.min(box[k][0], v); box[k][1] = Math.max(box[k][1], v);
+    }
+  }
+  return Number.isFinite(box.a[0]) ? box : null;
+}
+
+// Plan bearings use the standing centres and west wall plane. Aim at the actual cloth, globe,
+// cropped atlas canvas and printed dials (excluding the hook above them) or the telescope pivot.
+export function shipLandmarks(inside) {
+  const group = inside.scene.getObjectByName('furniture-sky-room'), landmarks = {};
+  if (!group) return landmarks;
+  const mid = ([lo, hi]) => (lo + hi) / 2;
+  const materials = {telescope: 'metal', daybed: 'cloth', 'sky-floor-globe': 'porcelain',
+    'sky-storm-painting': 'atlas', 'sky-west-instruments': 'atlas'};
+  for (const [id, material] of Object.entries(materials)) {
+    const box = furnitureBounds(group, id, 'furniture-' + material);
+    if (!box) continue;
+    const entry = LAKESIDE_INTERIOR.furniture.find(e => e.id === id);
+    const plan = entry.at ?? [entry.line + LAKESIDE_INTERIOR.wall / 2, mid(entry.along)];
+    const floor = LAKESIDE_INTERIOR.rooms.find(r => r.id === entry.room).floor * LAKESIDE_INTERIOR.floorRise;
+    const target = id === 'telescope' ? [...plan, floor + TELESCOPE.pivot] : [mid(box.a), mid(box.d), mid(box.z)];
+    landmarks[id] = {plan, target};
+  }
+  return landmarks;
+}
 
 // The furniture of the furnished rooms (the blueprint's interior.furniture), drawn from the kit (furniture-kit.js) by one recipe per
 // kind and merged into a few meshes by material: wood (the shell's lit `surface` material), cloth (its double-sided `leafed` one) and
@@ -2463,7 +2501,7 @@ export const RECIPES = {
   'ship-in-a-bottle'(kit, e, pal) {
     const baseAt = kit.placed(e), S = BOTTLE_SCALE;
     const at = Object.assign((x, y, z) => baseAt(x * S, y * S, z * S), {room: baseAt.room}), out = {};
-    const zc = .088; // horizontal bottle centerline height above pedestal top
+    const zc = SHIP_RECIPE.axis; // horizontal bottle centerline height above pedestal top
     const walnut = pal.walnut(0, .05, 1.05);
     const darkOak = pal.darkOak(1, .05, .86);
     const sparWood = pal.colour([.56, .39, .22], 2, .05);
@@ -2534,7 +2572,7 @@ export const RECIPES = {
 
     // 2. Sculpted glossy Prussian-teal ocean waves + crimson wax seal cap on porcelain bucket
     put(out, 'china', kit.soup(at, ({poly, tube}) => {
-      const nx = 15, ny = 8, xStart = -.139, xEnd = .056, zSeaBase = .057;
+      const nx = 15, ny = 8, xStart = -.139, xEnd = .056, zSeaBase = SHIP_RECIPE.water;
       const waveZ = (x, y) => {
         const swell = .0026 * Math.sin(x * 76 + y * 44) + .0016 * Math.cos(x * 134 - y * 68);
         const bowDist = Math.hypot((x - .022) * 1.1, y * 2.2);
@@ -2600,24 +2638,12 @@ export const RECIPES = {
 
     // 3. Three-masted full-rigged tall ship hull, deckhouses, masts, yards, bowsprit, spanker spars & cork stopper (wood)
     // Braced ~35° (classic ship-in-a-bottle broad-reach trim) so all 8 square sails open their billowing sunlit bellies toward the viewer.
-    const brace = .62, cb = Math.cos(brace), sb = Math.sin(brace);
-    const masts = [
-      {x0: -.012, xTop: -.016, z0: .073, zTop: .130, r0: .0023, r1: .0010, topZ: .097,
-        yards: [[.088, .021, .0145], [.105, .017, .013], [.120, .0125, .010]]},
-      {x0: -.050, xTop: -.055, z0: .073, zTop: .136, r0: .0025, r1: .0011, topZ: .100,
-        yards: [[.089, .023, .0155], [.107, .019, .014], [.124, .0135, .0105]]},
-      {x0: -.086, xTop: -.091, z0: .075, zTop: .126, r0: .0020, r1: .0009, topZ: .096,
-        yards: [[.097, .016, .0125], [.113, .0115, .0095]]},
-    ];
-    const mastX = (m, z) => m.x0 + (m.xTop - m.x0) * ((z - m.z0) / (m.zTop - m.z0));
+    const brace = SHIP_RECIPE.brace, cb = Math.cos(brace), sb = Math.sin(brace);
+    const masts = SHIP_MASTS;
 
     put(out, 'wood', kit.soup(at, ({poly, tube}) => {
       // Sculpted clipper hull lofted across 10 longitudinal stations (x = -0.112 stern .. +0.024 stem)
-      const stations = [
-        [-.112, .0105, .079], [-.098, .0138, .078], [-.082, .0158, .075], [-.064, .0168, .0735],
-        [-.044, .0170, .073], [-.024, .0162, .0735], [-.006, .0142, .075], [.008, .0105, .0765],
-        [.018, .0048, .0778], [.024, .0008, .0786],
-      ];
+      const stations = SHIP_STATIONS;
       // 4 height bands per side: copper waterline -> dark hull -> ochre gunport stripe -> dark bulwark rail
       const zFracs = [[0, .62, copperHull], [.32, .88, hullDark], [.56, 1.0, hullStripe], [.78, .96, hullStripe], [1.0, .92, hullDark]];
       const zKeel = .056;
@@ -2645,7 +2671,7 @@ export const RECIPES = {
       // Honey-teak deck top & raised stern transom plate
       const deckPts = [], deckUvs = [], deckTris = [];
       for (let i = 0; i < stations.length; i++) {
-        const [x, beam, sheer] = stations[i], w = beam * .88, zd = sheer - .0022;
+        const [x, beam, sheer] = stations[i], w = beam * SHIP_RECIPE.deckFraction, zd = sheer - SHIP_RECIPE.deckInset;
         deckPts.push([x, -w, zd], [x, w, zd]);
         deckUvs.push([x / .20, -w / .20], [x / .20, w / .20]);
       }
@@ -2663,7 +2689,7 @@ export const RECIPES = {
       soupBox(poly, [-.108, -.094], [-.007, .007], [.075, .080], darkOak, {skip: ['under'], tile: .20});
 
       // Bowsprit, jibboom & dolphin striker reaching into bottle shoulder
-      tube([[.012, 0, .075], [.038, 0, .0815], [.062, 0, .0875]], [.0024, .0017, .0010], sparWood, {sides: 5, capStart: false, capEnd: true});
+      tube(SHIP_RECIPE.bowsprit, [.0024, .0017, .0010], sparWood, {sides: 5, capStart: false, capEnd: true});
       tube([[.036, 0, .081], [.038, 0, .071]], [.0010, .0007], sparWood, {sides: 4, capStart: false, capEnd: true});
 
       // Three tapered masts, fighting tops, and braced square yards
@@ -2683,7 +2709,7 @@ export const RECIPES = {
       tube([[mastX(masts[2], .101), 0, .101], [-.114, 0, .112]], [.0012, .0008], sparWood, {sides: 4, capStart: false, capEnd: true});
 
       // Natural cork stopper seated inside the bottle neck (x = +0.118..+0.153)
-      tube([[.118, 0, zc], [.140, 0, zc], [.152, 0, zc]], [.0138, .0152, .0160], corkCol, {sides: 10, capStart: true, capEnd: true});
+      tube([[SHIP_RECIPE.cork, 0, zc], [.140, 0, zc], [.152, 0, zc]], [SHIP_RECIPE.corkRadius, .0152, .0160], corkCol, {sides: 10, capStart: true, capEnd: true});
     }, {tile: .25}));
 
     // 4. Billowing cream-linen square sails, jibs, spanker, crimson pennants, and standing rigging (cloth, DoubleSide)
@@ -2770,7 +2796,7 @@ export const RECIPES = {
     // 5. Gilded brass ship accents, cradle studs, and braided neck collar band (metal)
     put(out, 'brass', kit.soup(at, ({poly, tube}) => {
       // Gilded stern gallery trim & bow figurehead scroll
-      soupBox(poly, [-.1135, -.1115], [-.0075, .0075], [.0725, .0765], brass, {skip: ['right'], tile: .20});
+      soupBox(poly, ...SHIP_RECIPE.transom, brass, {skip: ['right'], tile: .20});
       tube([[.021, 0, .074], [.027, 0, .0775]], [.0018, .0011], brass, {sides: 5, capStart: false, capEnd: true});
       // Tiny cathead anchors on port & starboard bow
       for (const side of [-1, 1]) {
@@ -3589,36 +3615,6 @@ function framedAtlasPiece(kit, e, pal, uvRect, {frameW = .038, depth = .032, gil
   return out;
 }
 
-// Spun horizontal bottle profile [radius, x] at unit 0.30 m base scale; multiplied by BOTTLE_SCALE (2 -> 0.60 m / 60 cm glass length).
-export const BOTTLE_SCALE = 2;
-export const BOTTLE_PROFILE = Object.freeze([
-  Object.freeze([.000, -.144]),
-  Object.freeze([.036, -.148]),
-  Object.freeze([.049, -.150]),
-  Object.freeze([.055, -.145]),
-  Object.freeze([.056, -.135]),
-  Object.freeze([.056, -.045]),
-  Object.freeze([.056,  .046]),
-  Object.freeze([.053,  .058]),
-  Object.freeze([.044,  .072]),
-  Object.freeze([.031,  .085]),
-  Object.freeze([.0205, .096]),
-  Object.freeze([.0185, .112]),
-  Object.freeze([.0185, .135]),
-  Object.freeze([.0225, .139]),
-  Object.freeze([.0225, .146]),
-  Object.freeze([.0195, .150]),
-  Object.freeze([.0155, .149]),
-]);
-
-function bottleRadiusAt(x) {
-  for (let i = 3; i < BOTTLE_PROFILE.length - 1; i++) {
-    const [r0, x0] = BOTTLE_PROFILE[i], [r1, x1] = BOTTLE_PROFILE[i + 1];
-    if (x >= x0 && x <= x1 && x1 > x0) return r0 + (r1 - r0) * ((x - x0) / (x1 - x0));
-  }
-  return x < -.145 ? .050 : .0185;
-}
-
 // Subtracts sorted cutout intervals `holes` ([lo, hi]) from [x0, x1], returning remaining non-empty spans.
 function subtractSpans([x0, x1], holes) {
   let spans = [[x0, x1]];
@@ -3967,17 +3963,7 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
     m.userData.walkOverRanges = entries.filter(e => KINDS[e.kind]?.standing === 'walk-over')
       .flatMap(e => ranges.get(e.id) ?? []).filter(range => range.mesh === m.name);
   }
-  // A piece's box in the interior frame {a, d, z}, from its own vertices; null for a piece not drawn.
-  const pieceBox = id => {
-    const own = ranges.get(id);
-    if (!own) return null;
-    const box = {a: [Infinity, -Infinity], d: [Infinity, -Infinity], z: [Infinity, -Infinity]};
-    for (const {mesh, first, count} of own) {
-      const p = object.getObjectByName(mesh).geometry.getAttribute('position');
-      for (let i = first; i < first + count; i++) for (const [k, v] of [['a', p.getX(i)], ['d', -p.getZ(i)], ['z', p.getY(i)]]) { box[k][0] = Math.min(box[k][0], v); box[k][1] = Math.max(box[k][1], v); }
-    }
-    return box;
-  };
+  const pieceBox = id => furnitureBounds(object, id);
   // ── the grounding: one patch a solid piece, merged into one mesh ──
   // A walk-over piece (a rug) the piece's middle stands on: the patch lies just over its top, not under it.
   const rugs = entries.filter(e => KINDS[e.kind]?.standing === 'walk-over' && ranges.has(e.id));

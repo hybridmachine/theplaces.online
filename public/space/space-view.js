@@ -100,6 +100,9 @@ export class SpaceView {
     this.keys = new WalkKeys(window, {blocked: () => [...document.querySelectorAll('dialog')].some(d => d.open)});
     let storage = null; try { storage = localStorage; } catch {}
     const flags = new URLSearchParams(location.search);
+    this.shipEnabled = !!interior && flags.get('ship') === '1';
+    this.shipFailure = flags.has('check') ? flags.get('shipFail') : null;
+    this.shipPreview = null; this.openingShip = null; this.shipError = false;
     this.treehouse = !!interior && flags.get('oak') !== '0';
     this.oakFailure = flags.has('check') ? flags.get('oakFail') : null;
     this.oakBare = flags.has('check') && flags.get('bare') === '1';
@@ -165,7 +168,7 @@ export class SpaceView {
   get tier() { return this.meter.tier; }
   // Only offer a picture once the canvas contains a complete, unobscured view.
   get captureKind() {
-    if (!this.shown || this.failed || this.disposed || this.passage?.busy || this.openingScope) return null;
+    if (!this.shown || this.failed || this.disposed || this.passage?.busy || this.openingScope || this.aboard) return null;
     if (this.observing) return this.scope.shaded ? null : 'telescope';
     if (this.state.place === 'treehouse') return this.oakInside ? 'treehouse' : null;
     if (this.state.surface) return 'oakStair';
@@ -420,14 +423,16 @@ export class SpaceView {
   }
   // Indoors, each frame: the casement and the door leaf set as the yard and the passage have them, the openings worth drawing
   // chosen (by the tier's cap and the view budget), their panes marked and their views prepared. Returns the live ids.
-  openWindows() {
-    const {inside, state, camera} = this, door = this.door;
+  openWindows(camera = this.camera, mappedEye = null) {
+    const {inside, door} = this;
+    const state = mappedEye ? {place:'cabin', floor:1, position:mappedEye.slice(0,2), yaw:-camera.rotation.y, pitch:camera.rotation.x} : this.state;
     inside.setCasement(this.yard.cottage.open); inside.setDoor(door);
     if (this.viewsBarred()) {
       if (!this.barredWarned) { this.barredWarned = true; console.warn("The cabin's windows stay blank while the painterly pass is on: this browser draws its multisampled target through WEBGL_multisampled_render_to_texture."); }
       inside.setLive([]); return [];
     }
-    const views = this.windowViews(), ids = views ? liveOpenings(this.openings, this.interior, state, {eye: indoorEye(this.interior, state, this.space.eyeHeight),
+    const openings = mappedEye ? this.openings.filter(o => o.id === 'sky-room') : this.openings;
+    const views = this.windowViews(), ids = views ? liveOpenings(openings, this.interior, state, {eye: mappedEye ?? indoorEye(this.interior, state, this.space.eyeHeight),
       yaw: state.yaw, pitch: state.pitch, fov: camera.fov * Math.PI / 180, aspect: camera.aspect}, {limit: this.budget.limit(this.tier), doorOpen: door}) : [];
     inside.setLive(ids);
     if (!views) return [];
@@ -442,8 +447,7 @@ export class SpaceView {
   // it is drawn so wherever some of it lies over a live pane, and otherwise with the rooms. Through the pass all of it goes into the scene target before the filter: the pass's
   // `views` hook draws the views (and says whether it drew any) and its `over` the added light.
   // The camera's four side frustum planes for this draw, in the interior frame [a, d, z]; null when unavailable.
-  viewPlanes() {
-    const cam = this.camera;
+  viewPlanes(cam = this.camera) {
     if (!cam) return null;
     if (this.canvas && (this.canvas.width <= 0 || this.canvas.height <= 0)) return null;
     if (this.renderer?.getContext?.()?.isContextLost?.()) return null;
@@ -471,28 +475,29 @@ export class SpaceView {
       ? roomAt(this.interior, this.state.floor, this.state.position)?.id ?? null : null;
     this.inside.showFrom(from, from ? this.viewPlanes() : null);
   }
-  drawIndoors({flat = false} = {}) {
-    this.updateSight();
+  drawIndoors({flat = false, camera = this.camera, mappedEye = null, target = null} = {}) {
+    if (mappedEye) this.inside.showFrom('sky-room', this.viewPlanes(camera));
+    else this.updateSight();
     let ids = [];
-    if (flat) this.inside.setLive([]); else ids = this.openWindows();
+    if (flat) this.inside.setLive([]); else ids = this.openWindows(camera, mappedEye);
     // (made once; this frame's views, if any, are set on it, and its `over` only when something of the overlay lies over a live pane:
     // each draw into the pass's multisampled target is resolved in full, about a millisecond, so a frame that need not skips it)
     const view = this, hook = this.overDraw ??= {views: null, over: null, get prepared() { return this.views ? this.views.prepared : []; },
       draw(renderer) { return this.views ? this.views.draw(renderer) !== false : false; },
-      overlay(renderer) {
+      overlay(renderer, eye) {
         const autoClear = renderer.autoClear;
         renderer.state.buffers.stencil.setTest(false); renderer.autoClear = false;
-        try { renderer.render(view.inside.overlay, view.camera); } finally { renderer.autoClear = autoClear; }
+        try { renderer.render(view.inside.overlay, eye); } finally { renderer.autoClear = autoClear; }
       }};
     // The overlay after the views only when some of it lies over a live pane; otherwise it is drawn with the rooms, as nothing will cover it.
     hook.views = ids.length ? this.viewDraw : null;
-    const need = this.inside.overlayNeed(this.camera, hook.views ? hook.views.prepared : []);
+    const need = this.inside.overlayNeed(camera, hook.views ? hook.views.prepared : []);
     this.inside.overlayWithRooms(need < 2); hook.over = need === 2 ? hook.overlay : null;
     // Indoors bypasses PainterlyPass completely so realistic wood grain, white porcelain, and woven fabrics render crisp and MSAA-clean.
-    this.renderer.setRenderTarget(null);
-    this.renderer.render(this.inside.scene, this.camera);
+    this.renderer.setRenderTarget(target);
+    this.renderer.render(this.inside.scene, camera);
     hook.draw(this.renderer);
-    hook.over?.(this.renderer);
+    hook.over?.(this.renderer, camera);
     this.checkLight();
     return ids;
   }
@@ -632,7 +637,41 @@ export class SpaceView {
     this.pass.dispose(); this.pass = null;
   }
   panBy() {} // Dragging pans only the 2D painting; here it looks (lookBy).
+  get aboard() { return !!(this.shipPreview || this.openingShip); }
+  get canPreviewShip() {
+    if (!this.shipEnabled || !this.shown || this.disposed || this.failed || this.passage?.busy || this.openingScope ||
+        this.observing || this.state.place !== 'cabin' || this.state.floor !== 1 || !this.furnished ||
+        roomAt(this.interior, 1, this.state.position)?.id !== 'sky-room' || this.skippedPieces.includes('sky-ship-bottle')) return false;
+    const stand = this.interior.furniture.find(p => p.id === 'sky-pedestal');
+    const [a,d] = this.state.position;
+    return !!stand && Math.hypot(a-stand.at[0], d-stand.at[1]) <= 1.35;
+  }
+  async previewShip() {
+    if (this.aboard || !this.canPreviewShip) return;
+    this.clearMotion();
+    this.shipError = false;
+    const request = this.openingShip = {};
+    try {
+      const {createShipPreview} = await import('./ship/room-view.js');
+      if (request === this.openingShip && this.canPreviewShip) this.shipPreview = createShipPreview(THREE, this);
+    } catch (error) {
+      if (request === this.openingShip) this.leaveShip(error);
+    } finally {
+      if (request === this.openingShip) this.openingShip = null;
+    }
+  }
+  leaveShip(error) {
+    if (!this.aboard) return;
+    this.openingShip = null;
+    this.shipPreview?.dispose(); this.shipPreview = null;
+    this.clearMotion();
+    if (error) {
+      this.shipError = true;
+      console.warn('The Celestial preview is unavailable.', error);
+    }
+  }
   get canObserve() {
+    if (this.aboard) return false;
     if (!this.shown || this.disposed || this.scopeFailed || this.passage?.busy || this.state.floor !== 1 ||
         this.state.place !== 'cabin' || !this.interior || roomAt(this.interior, 1, this.state.position)?.id !== 'sky-room' || !this.furnished || this.skippedPieces.includes('telescope')) return false;
     const scope = this.interior.furniture.find(p => p.id === 'telescope');
@@ -678,7 +717,7 @@ export class SpaceView {
   // Grab-style: dragging right turns the view left, dragging down tilts it up.
   lookBy(dx, dy) {
     if (!this.shown) return; // a drag before the view is shown is dropped
-    if (this.openingScope) return;
+    if (this.openingScope || this.openingShip) return;
     if (this.observing) {
       const scale = this.scope.dragScale;
       this.scope.move(-dx * scale, dy * scale);
@@ -695,7 +734,7 @@ export class SpaceView {
   stopTapWalk() { this.route = null; }
   readTree(x, y) {
     if (!this.shown || this.state.place !== 'treehouse' || !this.oakTreeArt || !this.oakInside ||
-        this.observing || this.openingScope || this.passage?.busy) return null;
+        this.aboard || this.observing || this.openingScope || this.passage?.busy) return null;
     if (x === undefined) {
       const rect = this.canvas.getBoundingClientRect();
       x = rect.left + rect.width / 2;
@@ -707,12 +746,13 @@ export class SpaceView {
     return {...target, image: this.oakTreeArt.image};
   }
   walkToScreen(x, y) {
-    if (!this.shown || this.observing || this.openingScope || this.passage?.busy) return false;
+    if (!this.shown || this.aboard || this.observing || this.openingScope || this.passage?.busy) return false;
     this.glideFrom = null;
     this.route = tapRoute(this, pickDestination(this, x, y));
     return !!this.route;
   }
   returnToArrival() {
+    this.leaveShip();
     this.stepBack();
     this.stopTapWalk();
     this.look = [0, 0];
@@ -747,6 +787,11 @@ export class SpaceView {
     const t = performance.now(), dt = this.lastStep === null ? 0 : (t - this.lastStep) / 1000;
     this.lastStep = t;
     let keys = this.keys.input(), walking = this.keys.moving(), look = this.look;
+    if (this.aboard) {
+      this.shipPreview?.step({...keys,look},dt);
+      this.look = [0,0]; this.looked = false;
+      return;
+    }
     if (this.observing || this.openingScope) {
       const angle = Math.min(.1, dt) * .18;
       if (this.observing) this.scope.move(keys.turn * angle, keys.tilt * angle);
@@ -874,8 +919,14 @@ export class SpaceView {
     this.life.update(lifeFrame({snapshot, now, study, motion: this.motion, motionSeconds, realSeconds, camera: this.camera, conditions, fixture, rainAt}));
     // Indoors the rooms are drawn instead of the yard, which (sky, light and life) carries on all the same, and is drawn again
     // through each live pane into the same frame.
-    if (this.inside) this.updateSight();
-    const ids = this.live = tree ? this.drawOak(c, {zenith,horizon}, w, motionSeconds) : indoors ? this.drawIndoors() : [];
+    if (!indoors && this.inside) this.updateSight();
+    let previewIds;
+    if (this.shipPreview) {
+      if (!this.canPreviewShip) this.leaveShip();
+      else try { previewIds = this.shipPreview.draw({tier:this.tier, calendar:c, weather:w, motionSeconds}); }
+      catch (error) { this.leaveShip(error); }
+    }
+    const ids = this.live = previewIds ?? (tree ? this.drawOak(c, {zenith,horizon}, w, motionSeconds) : indoors ? this.drawIndoors() : []);
     if (!indoors && !tree) { if (this.passMode === 'off' || !this.pass) this.renderer.render(this.scene, this.camera); else this.pass.render(this.scene, this.camera, {water: true, views: null}); }
     // Frames across the door are not measured. The rooms are far cheaper to draw than the yard, so frames indoors may step the
     // tier down but never lock it: the yard is still measured the first time the visitor is out there.
@@ -901,6 +952,7 @@ export class SpaceView {
   }
   dispose() {
     if (this.disposed) return;
+    this.leaveShip();
     this.stepBack();
     this.scope?.dispose(); this.scope = null;
     this.disposed = true;
