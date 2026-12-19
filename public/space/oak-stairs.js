@@ -39,7 +39,7 @@ export const BALUSTER_PROFILE = Object.freeze([
 ]);
 export const GUARD_BALUSTER_PROFILE = Object.freeze([
   [.08, .024], [.17, .028], [.31, .017], [.42, .030], [.55, .019],
-  [.86, .016], [.95, .024],
+  [.86, .016], [.95, .024], [.995, .024],
 ]);
 
 // Climbing handrail stack (centered at +/-0.715, outer edge 0.749 < 0.75 apron,
@@ -99,21 +99,22 @@ export function straightStair(kit, f, {bare = false, acornFinial} = {}) {
   const backward = ns ? [0, -1, 0] : [-1, 0, 0];
   const sideNormal = sign => ns ? [sign, 0, 0] : [0, sign, 0];
 
+  const nosing = .012;
   // 1. Treads, dark inlays, risers, flush oak nosings, and gold under-beads.
   for (let i = 0; i < steps; i++) {
     const a0 = i * run;
     const z = base + (i + 1) * rise;
-    const plank = (u, v) => at(a0 + v * run, treadHalf * (2 * u - 1), z);
+    const plank = (u, v) => at(a0 + nosing + v * (run - nosing), treadHalf * (2 * u - 1), z);
     lit(sheet(THREE, plank, {ns: 3, nt: 3, uvOffset: [0, i * .29]}), tread, 'oak-floor');
     // Lifted 0.5 mm above the tread so the inlay never z-fights and stays pickable.
     lit(sheet(THREE, (u, v) => at(a0 + (.09 + .055 * v) * run, treadHalf * (2 * u - 1), z + .0005)),
       walnut, 'oak-floor');
-    const start = at(a0, -treadHalf, z);
-    const end = at(a0, treadHalf, z);
+    const start = at(a0, -treadHalf, z - nosing);
+    const end = at(a0, treadHalf, z - nosing);
     const across = [end[0] - start[0], end[1] - start[1], 0];
-    face(start, across, [0, 0, -rise], backward, walnut);
-    // Tangent round nosing (top == z, front == a0) keeps downward descending taps unobstructed.
-    rod([[...p(a0 + .012, -treadHalf), z - .012, .012], [...p(a0 + .012, treadHalf), z - .012, .012]], oak, 'oak-floor');
+    face(start, across, [0, 0, -(rise - nosing)], backward, walnut);
+    // Tangent round nosing (top == z, front == a0) exposes the front quarter-round with zero overhang.
+    rod([[...p(a0 + nosing, -treadHalf), z - nosing, nosing], [...p(a0 + nosing, treadHalf), z - nosing, nosing]], oak, 'oak-floor');
     rod([[...p(a0 + .004, -treadHalf), z - .032, .007], [...p(a0 + .004, treadHalf), z - .032, .007]], gold);
   }
 
@@ -140,12 +141,7 @@ export function straightStair(kit, f, {bare = false, acornFinial} = {}) {
       return at(a, side, lo + (hi - lo) * u);
     };
     lit(sheet(THREE, stringerPoint(outSide), {nt: steps, outward: sideNormal(sign)}), oak);
-    lit(sheet(THREE, (u, t) => {
-      const a = t * length;
-      const lo = Math.max(base + .002, pitch(a) - .02);
-      const hi = pitch(a) + .20;
-      return at(a, inSide, lo + (hi - lo) * u);
-    }, {nt: steps, outward: sideNormal(-sign)}), oak);
+    lit(sheet(THREE, stringerPoint(inSide), {nt: steps, outward: sideNormal(-sign)}), oak);
 
     // Stringer mouldings (all outer edges <= 0.748, strictly inside +/-0.75 apron).
     rod([

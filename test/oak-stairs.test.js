@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {
   straightStair, entranceSteps,
-  CLIMB_SIDE, GUARD_SIDE, HEAD_NEWEL_SIDE, NEWEL_CAP_Z,
+  CLIMB_SIDE, GUARD_SIDE, HEAD_NEWEL_SIDE, NEWEL_CAP_Z, GUARD_BALUSTER_PROFILE,
 } from '../public/space/oak-stairs.js';
 import {acornFinial} from '../public/space/oak-lamps.js';
 import {buildOakRooms} from '../public/space/oak-rooms.js';
@@ -85,14 +85,22 @@ test('straightStair aligns 17 turned balusters per side to tread centers and cle
       }
     }
 
-    // Flush oak nosings sit on 'oak-floor' with top exactly equal to tread height z.
+    // Flush oak nosings sit on 'oak-floor' with top exactly equal to tread height z,
+    // and each riser stops 12 mm below z so the front quarter-round is exposed.
     const nosings = c.rods.filter(r => r.name === 'oak-floor');
     assert.equal(nosings.length, steps, `${f.id} has 17 flush oak nosings`);
+    assert.equal(c.faces.length, steps, `${f.id} has 17 trimmed risers`);
     for (let i = 0; i < steps; i++) {
       const z = f.base + (i + 1) * f.rise;
       const topZ = nosings[i].points[0][2] + nosings[i].points[0][3];
       assert.ok(Math.abs(topZ - z) < 1e-5, `${f.id} tread ${i + 1} nosing flush with tread top`);
+      assert.ok(Math.abs(c.faces[i].origin[2] - (z - .012)) < 1e-5, `${f.id} riser ${i + 1} trimmed for nosing`);
+      assert.ok(Math.abs(c.faces[i].v[2] + (f.rise - .012)) < 1e-5, `${f.id} riser ${i + 1} reaches lower tread`);
     }
+
+    // Upper guard balusters bury their full 24 mm rim inside the 0.038 m handrail at z = 1.00.
+    const [topH, topR] = GUARD_BALUSTER_PROFILE.at(-1);
+    assert.ok(topH > .975 && topH < 1.0 && topR <= .024, `${f.id} upper guard baluster seats into handrail`);
 
     // Climbing handrails stay strictly inside (0.66, 0.75) across.
     const climbRails = c.rods.filter(r => !vertical(r.points) && Math.abs(r.points[0][2] - r.points.at(-1)[2]) > 2.5);

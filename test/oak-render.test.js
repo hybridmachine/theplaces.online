@@ -271,7 +271,68 @@ test('straight flight turned balusters meet the climbing rail and upper guards s
       assert.ok(railHit && railHit.distance > .74 && railHit.distance < .82, `${id} upper guard cap at ${railHit?.distance}`);
       const newelHit = hits(inside, [...p(length / 2, 0), top + 1.0], dir(sign), .85)[0];
       assert.ok(newelHit && newelHit.distance > .72 && newelHit.distance < .76, `${id} upper mid newel at ${newelHit?.distance}`);
+      // Upper side-guard balusters seat into the handrail with no air gap at top + 0.955.
+      const balHit = hits(inside, [...p(2.5 * run, 0), top + .955], dir(sign), .85)[0];
+      assert.ok(balHit && balHit.object.name === 'joinery' && balHit.distance > .75 && balHit.distance < .78,
+        `${id} upper side baluster seated at ${balHit?.distance}`);
     }
+    // Foot-return guard balusters also seat into the handrail with no air gap at top + 0.955.
+    const fwd = ns ? [0, 1, 0] : [1, 0, 0];
+    const footBalHit = hits(inside, [...p(-.4, -.79 + 2 * .79 / 6), top + .955], fwd, .5)[0];
+    assert.ok(footBalHit && footBalHit.object.name === 'joinery' && footBalHit.distance > .3 && footBalHit.distance < .35,
+      `${id} foot-return baluster seated at ${footBalHit?.distance}`);
+  }
+});
+
+test('straight flights seal inner stringers beside upper treads and expose rounded nosings on B–H', t => {
+  const inside = buildOakRooms(THREE);
+  t.after(() => inside.dispose());
+  // Exact regression probe on B: side ray from valid upper-stair eye must hit the inner stringer, not the Library floor.
+  assert.ok(validOakPose({place: 'treehouse', surface: 'B', position: [-12.4, 2.335], yaw: 0, pitch: 0}));
+  at(inside, [-12.4, 2.335], 'B');
+  const bOrigin = [-12.4, 2.335, 8.31774];
+  const bTarget = [-11.264, 2.335, 6.67];
+  const bHit = hits(inside, bOrigin, bTarget.map((v, i) => v - bOrigin[i]))[0];
+  assert.ok(bHit && bHit.object.name === 'joinery' && Math.abs(bHit.point.y - 6.67) < .05,
+    `B inner stringer sealed at z=${bHit?.point.y}`);
+
+  for (const f of oakFlights.filter(flight => !flight.turn)) {
+    const {x, y, ns, length, rises, rise, base, id} = f;
+    const steps = rises - 1, run = length / steps;
+    const p = (along, side) => ns ? [x + side, y - length / 2 + along] : [x - length / 2 + along, y + side];
+    // Side-facing rays near the back of treads 14 and 17 must be blocked by the inner stringer on both sides.
+    for (const idx of [13, 16]) {
+      const along = (idx + .85) * run;
+      const treadZ = base + (idx + 1) * rise;
+      for (const sign of [-1, 1]) {
+        const pos = p(along, -sign * .4);
+        assert.ok(validOakPose({place: 'treehouse', surface: id, position: pos, yaw: 0, pitch: 0}));
+        at(inside, pos, id);
+        const eye = oakEye({surface: id, position: pos});
+        const aim = [...p(along, sign * .736), treadZ + .07];
+        const hit = hits(inside, eye, aim.map((v, i) => v - eye[i]))[0];
+        assert.ok(hit && hit.object.name === 'joinery' && hit.point.y > treadZ && hit.distance < 2.2,
+          `${id} tread ${idx + 1} inner stringer sealed (z=${hit?.point.y}, d=${hit?.distance})`);
+      }
+    }
+    // Oblique rays aimed at the upper and lower bevels of the rounded nosing must hit
+    // the exposed oak quarter-round first (never occluded by a square tread or full riser).
+    const a0 = 7 * run, z = base + 8 * rise;
+    at(inside, p(a0 - .25, 0), id);
+    const to = [...p(a0 + .012, 0), z - .012];
+    const upperFrom = [...p(a0 - .05, 0), z + .1];
+    const upperHit = hits(inside, upperFrom, to.map((v, i) => v - upperFrom[i]), .5)[0];
+    assert.ok(upperHit && upperHit.object.name === 'oak-floor' && pickOak(upperHit), `${id} upper nosing bevel pickable`);
+    const upperAlong = (ns ? -upperHit.point.z - y : upperHit.point.x - x) + length / 2;
+    assert.ok(upperAlong > a0 + .004 && upperAlong < a0 + .011, `${id} upper nosing exposed along (${upperAlong - a0})`);
+    assert.ok(upperHit.point.y < z - .001 && upperHit.point.y > z - .005, `${id} upper nosing exposed z (${z - upperHit.point.y})`);
+
+    const lowerFrom = [...p(a0 - .1, 0), z + .05];
+    const lowerHit = hits(inside, lowerFrom, to.map((v, i) => v - lowerFrom[i]), .5)[0];
+    assert.ok(lowerHit && lowerHit.object.name === 'oak-floor', `${id} lower nosing bevel exposed above trimmed riser`);
+    const lowerAlong = (ns ? -lowerHit.point.z - y : lowerHit.point.x - x) + length / 2;
+    assert.ok(lowerAlong > a0 + .0008 && lowerAlong < a0 + .005, `${id} lower nosing exposed along (${lowerAlong - a0})`);
+    assert.ok(lowerHit.point.y < z - .004 && lowerHit.point.y > z - .011, `${id} lower nosing exposed z (${z - lowerHit.point.y})`);
   }
 });
 
