@@ -117,23 +117,64 @@ function windows({use,box,face,rod}, {turned,curve,star,ledge,lamp}) {
   for(let i=0;i<3;i++)rod(ink,[.169,-.071,-.091+i*.058],[.169,i===2?.054:-.005,-.091+i*.058],.008,4);
 }
 
+// Each mitred profile owns the strip up to the next reveal. The recessed
+// field closes the opening, with no other panel at the same depth.
+function moulding(face,point,width,height,frame,field,back) {
+  const ring=(d,z)=>[[d,d],[width-d,d],[width-d,height-d],[d,height-d]].map(([u,v])=>point(u,v,z));
+  let rim=ring(0,0);
+  if(back) {
+    const returns=[[0,0],[width,0],[width,height],[0,height]].map(([u,h])=>point(u,h,back(h)));
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4;
+      face(frame,rim[i],returns[i],returns[j],rim[j]);
+    }
+  }
+  for(const [inset,depth,c] of [[.035,0,frame],[.05,.014,oak],[.06,.014,brass],[.074,-.012,frame]]) {
+    const next=ring(inset,depth);
+    for(let i=0;i<4;i++) {
+      const j=(i+1)%4;
+      face(c,rim[i],rim[j],next[j],next[i]);
+    }
+    rim=next;
+  }
+  face(field,...rim);
+}
+
+function lining({use,face}) {
+  use('05','paint',null,'carving');
+  // Stop below the side light and fit each bay between the curved knees.
+  // Follow the hull stations at the change of flare near the desk.
+  for(const side of [-1,1]) for(const [a,b] of [[.12,.91],[1.09,2.41],[2.59,3.91],[4.2,5.41]]) {
+    if(side<0 && a===2.59) continue; // Behind the sleeping berth.
+    const at=(u,h,z)=>{
+      const s=side>0?a+u:b-u;
+      return [s,side*(halfWidth('living',s)-.045-z),-2.307+h];
+    };
+    // Return the four edges into the flared planking.
+    moulding(face,at,b-a,.385,rose,[.39,.103,.038],h=>-.061-.064*h);
+  }
+}
+
 function bench({use,box,rod,face,panel},{curve,star}) {
   use('05','paint',null,'bench');
-  const edge=(u,v)=>[.16+.68*u+.088*Math.sin(v*Math.PI),-1.794+3.588*v];
-  for(let i=0;i<12;i++){
-    const l=i/12,r=(i+1)/12;
-    const wall=(v,z)=>[...edge(1,v),z];
-    face(i%2?navy:teal,wall(l,-2.45),wall(r,-2.45),wall(r,-2.04),wall(l,-2.04));
-    if(i%2===0) star(gold,(q,h)=>[wall((l+r)/2,0)[0]+.014,wall((l+r)/2,0)[1]+q,-2.227+h],.082);
+  const span=3.588, bay=span/5;
+  const edge=(u,v)=>[.16+.68*u+.088*Math.sin(v*Math.PI),span*(v-.5)];
+  for(let i=0;i<5;i++){
+    const at=(u,h,z)=>{
+      const [x,y]=edge(1,(i+u/bay)/5);
+      return [x+z,y,-2.45+h];
+    };
+    moulding(face,at,bay,.41,navy,teal);
+    star(gold,(u,v)=>at(bay/2+u,.205+v,0),.091);
   }
-  for(const h of [-2.407,-2.061])curve(brass,.022,12,t=>[...edge(1,t),h]);
-  const cushion=(u,v)=>[...edge(u,v),-1.99+.123*Math.sin(u*Math.PI)**.52*(.85+.15*Math.cos(16*Math.PI*v))];
+  const cushion=(u,v)=>[...edge(u,v),-1.99+.125*Math.sin(u*Math.PI)**.52*(.82-.18*Math.cos(10*Math.PI*v))];
   use('05','fittings',null,'piping');
   for(let i=0;i<10;i++)for(let j=0;j<20;j++) {
     const a=i/10,b=(i+1)/10,p=j/20,q=(j+1)/20;
     panel('cushion',lapis,[cushion(a,p),cushion(b,p),cushion(b,q),cushion(a,q)],[[a,p],[b,p],[b,q],[a,q]]);
   }
   use('05','paint',null,'bench');
+  for(let i=1;i<5;i++)curve(navy,.008,10,u=>cushion(u,i/5));
   for(const u of [0,1]){
     curve(gold,.012,20,t=>cushion(u,t));
     curve(lapis,.064,20,t=>[...edge(u,t),-2.026]);
@@ -146,6 +187,33 @@ function bench({use,box,rod,face,panel},{curve,star}) {
     rod(brass,[.783,p,-1.834],[.805,p,-1.834],.056,10);
   }
   box(navy,.189,.77,-1.807,1.807,-2.06,-2.005);
+}
+
+// A dog-eared tally on the log. Seven fathoms in the captain's hand,
+// sixteen in a scrawled red correction. Ink and paper share one surface.
+function soundingSlip(face,top) {
+  const hinge=.028+.021*Math.sin(.2185*7);
+  const at=(u,v)=>top(4.5285+u*.001,2.719+v*.001-u*.000145,hinge+.00007*u);
+  // In millimetres along the tally. The second hand runs uphill.
+  const rows=[
+    [0,13,[]],
+    [13,22,[[40,50],[105,116],[138,185]]],
+    [22,44,[[40,50,55,65],[108,116,112,120],[138,147,142,151],[176,185,182,190]]],
+    [44,53,[[55,65],[112,120,114,122],[142,190]]],
+    [53,74,[[55,65,69,79],[114,122,119,127],[142,151,151,160]]],
+    [74,83,[[23,79],[110,127],[151,192]]],
+    [83,99,[]]
+  ];
+  for(const [lo,hi,strokes] of rows){
+    let x=0,y=0;
+    for(const [a,b,l=a,r=b] of strokes){
+      face(ivory,at(x,lo),at(a,lo),at(l,hi),at(y,hi));
+      face(a<100?ink:scarlet,at(a,lo),at(b,lo),at(r,hi),at(l,hi));
+      x=b;y=r;
+    }
+    face(ivory,at(x,lo),at(211,lo),at(211,hi),at(y,hi));
+  }
+  face(linen,at(211,0),[4.77,2.712,-1.423],at(211,99));
 }
 
 function desk({use,face,rod,box,panel},{turned,ledge,lamp,star}) {
@@ -174,15 +242,21 @@ function desk({use,face,rod,box,panel},{turned,ledge,lamp,star}) {
       [[left,0],[right,0],[right,1],[left,1]]);
   }
   use('05','paint',null,'desk');
+  soundingSlip(face,top);
   box(rose,3.84,4.779,2.287,2.965,-1.572,-1.554);
   for(const y of [2.31,2.931])for(const side of [-1,1])for(let i=0;i<8;i++){
     const a=4.31+side*i*.054625,b=a+side*.054625;
     face(linen,[a,y,-1.556],[b,y,-1.556],leaf(b,y,.028),leaf(a,y,.028));
   }
   for(const x of [3.873,4.747])face(linen,[x,2.31,-1.556],[x,2.931,-1.556],leaf(x,2.931,.028),leaf(x,2.31,.028));
+  // Fold the three ribbons over the desk lip, clear of the drawer fronts.
   for(const [j,c] of [scarlet,teal,gold].entries()){
     const x=4.17+j*.076;
-    face(c,top(x,2.306,.03),top(x+.036,2.306,.03),[x+.028,2.202,-1.733],[x,2.202,-1.706]);
+    const end=-1.746+j*.022;
+    face(c,top(x,2.31,.03),top(x+.036,2.31,.03),[x+.036,2.219,-1.559],[x,2.219,-1.559]);
+    const tail=(v,h)=>[x+.036*v+.29*(h+1.559),2.219+.066*(h+1.559),h];
+    face(c,tail(0,-1.559),tail(1,-1.559),tail(1,end+.02),tail(0,end+.02));
+    for(const side of [0,1]) face(c,tail(side,end+.02),tail(.5,end+.02),tail(side,end));
   }
   lamp(3.68,2.806,-1.577,false);
   turned(navy,4.947,2.832,-1.576,[[0,.078],[.091,.085],[.118,.049],[.158,.041]],8);
@@ -208,21 +282,38 @@ function berth({use,box,face,rod,panel},{turned,curve,ledge}) {
   for(const s of [2.405,4.665])for(const p of [-2.916,-2.18])
     turned(oak,s,p,-2.45,[[0,.066],[.448,.06],[.505,.082],[.557,.053],[1.93,.044],[1.994,.063],[2.04,.04]],7);
   box(linen,2.376,4.713,-2.923,-2.157,-1.94,-1.737);
-  box(ink,2.44,4.615,-2.813,-2.252,-2.449,-2.14);
+  box(rose,2.44,4.615,-2.813,-2.252,-2.45,-2.137);
+  for(let i=0;i<3;i++){
+    const x=2.448+i*.721;
+    moulding(face,(u,v,z)=>[x+.713-u,-2.207+z,-2.444+v],.713,.3,rose,oak,()=>-.045);
+    rod(brass,[x+.356,-2.219,-2.294],[x+.356,-2.17,-2.294],.03,8,.019,false);
+    rod(gold,[x+.356,-2.17,-2.294],[x+.356,-2.15,-2.294],.036,8);
+  }
   box(ivory,2.483,2.914,-2.88,-2.238,-1.739,-1.59);
   box(teal,3.04,4.571,-2.916,-2.133,-1.751,-1.682);
   for(let i=0;i<3;i++)box(gold,3.124+i*.041,3.143+i*.041,-2.92,-2.124,-1.69,-1.677);
-  rod(brass,[2.349,-2.174,-.443],[4.723,-2.174,-.443],.026);
+  rod(brass,[2.349,-2.131,-.443],[4.723,-2.131,-.443],.026);
   for(const sign of [-1,1]){
-    const fold=(t,u)=>[3.54+sign*(1.103-t*(.474+.092*Math.sin(6*u)-.057*Math.sin(Math.PI*u))),
-      -2.192+.053*Math.cos(t*26+.66*Math.sin(6*u))+.055*Math.sin(5*u),-.475-1.46*u];
-    for(let j=0;j<23;j++)for(let k=0;k<8;k++){
-      const a=j/23,b=(j+1)/23,p=k/8,q=p+.125;
-      face(k===7?brass:j%6<2?navy:lapis,fold(a,p),fold(b,p),fold(b,q),fold(a,q));
+    // The loose linen gathers at the cord and flares out below it.
+    const fold=(t,u)=>{
+      const gather=Math.sin(Math.PI*u)**2;
+      return [3.54+sign*(1.103-t*(.512-.289*gather)),
+        -2.076+(.042-.025*gather)*Math.cos(t*26+.66*Math.sin(6*u)),-.475-1.444*u];
+    };
+    for(let j=0;j<24;j++)for(let k=0;k<12;k++){
+      const a=j/24,b=(j+1)/24,p=k/12,q=(k+1)/12;
+      const colour=k===10||j===21?scarlet:k===11||j===23?brass:j%6<3?ivory:linen;
+      face(colour,fold(a,p),fold(b,p),fold(b,q),fold(a,q));
     }
     curve(gold,.009,12,t=>fold(1,t));
-    curve(gold,.024,16,t=>[3.54+sign*(1.11-.545*t),-2.066,-1.36+.09*Math.sin(t*Math.PI)]);
-    for(let j=0;j<6;j++)rod(gold,[3.54+sign*(.74+.064*j),-2.18,-.47],[3.54+sign*(.74+.064*j),-2.18,-.408],.027);
+    const x=3.54+sign*.987;
+    curve(gold,.016,14,t=>[x+.132*Math.cos(t*tau),-2.088+.063*Math.sin(t*tau),-1.197]);
+    rod(scarlet,[x,-2.025,-1.197],[x,-2.012,-1.397],.013,6,.042);
+    rod(gold,[x,-2.022,-1.25],[x,-2.02,-1.28],.033,8);
+    for(let j=0;j<6;j++){
+      const [s,p,h]=fold((j+.5)/6,0);
+      rod(gold,[s,p,h-.01],[s,-2.131,-.424],.014,6);
+    }
   }
   // Pinned botanical plate on the small bulkhead above the open bunk.
   use('05','papers',null,'pages');
@@ -480,7 +571,7 @@ function rail({use,rod,face,box},{turned,curve,star}) {
 
 export function fitOut(kit) {
   const t=tools(kit);
-  for(const build of [windows,bench,desk,berth,helm,steering,transom,rail,cabin]) build(kit,t);
+  for(const build of [windows,lining,bench,desk,berth,helm,steering,transom,rail,cabin]) build(kit,t);
 }
 
 function cabin({use,panel,box,face,rod},{curve,turned,lamp,star,ledge}) {

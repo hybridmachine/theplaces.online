@@ -201,3 +201,9 @@ The [stair frames](2026-12-19-celestial-stair-frames-design.md) open the space b
 [Working deck design](2026-12-19-celestial-weather-deck-design.md) · [Frames 05–08 and controls](../../ship-validation/phase-3/README.md)
 
 The wheel and tiller now share the rudder setting with the stern current. Three sheet marks control the rig and the shade over the mess. The bow chain travels five metres. The lookout sights point to the actual globe, telescope and painted ship. All 87 visibility pairs matched. Frame 08 drew 141 calls and 278,404 triangles. The moored preview remains opt-in while the ship's lower rooms and the release budgets are unfinished.
+
+## As built · Phase 4, 20 December 2026
+
+[Living deck design](2026-12-20-celestial-living-deck-design.md) · [Frames 09–14 and controls](../../ship-validation/phase-4/README.md)
+
+All six living spaces now share the moored visit. The chart traces the quilt, the mirror lights three specimens, the music strip plays six notes and one tray carries tea into the mess. Seven star openings warm at night. The full and plain runs recorded 129 views. All 87 visibility pairs matched. The mess reached 169 calls and the forward berth view reached 590,944 triangles across passes. Keep the preview opt-in through the performance review.

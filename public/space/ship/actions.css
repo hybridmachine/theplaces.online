@@ -120,3 +120,46 @@
   }
   #ship-actions[data-mode=aiming] button{padding-inline:9px}
 }
+
+/* Large print and the naturalist's card sit above the same controls used
+   with the actual table. Leave the scene accessible around the paper. */
+#ship-actions button:disabled{opacity:.5;cursor:default}
+.ship-rotation{display:flex;align-items:center;gap:4px}
+.ship-rotation input{pointer-events:auto;accent-color:var(--gilt);width:clamp(90px,20vw,180px);height:40px}
+.ship-study{
+  position:absolute;left:50%;top:clamp(75px,12vh,140px);transform:translateX(-50%);
+  --paper-height:calc(100dvh - var(--footer-room,105px) - 325px);
+  width:min(90vw,47vh,430px);max-height:var(--paper-height);
+  padding:12px;overflow:auto;pointer-events:auto;overscroll-behavior:contain;
+  border:4px double #825429;box-shadow:0 4px 25px #23100077;border-radius:6px;
+  background:radial-gradient(ellipse at top,#fff0cc,#efd29a 80%,#caa169);
+  color:#253e40;font:17px/1.34 Georgia,serif;
+}
+.ship-study svg{width:100%;display:block;max-height:min(40vh,var(--paper-height) - 34px)}
+.ship-study h2{font:normal 24px Georgia,serif;margin:5px}
+.ship-study p{margin:12px auto;text-align:left;max-width:32ch}
+.ship-study p i{color:#90391d}
+.ship-study text{stroke:none;fill:#1e3f47;letter-spacing:.5px}
+.ship-study:not(.lit) .ship-paint-stroke{opacity:.08}
+.ship-score:not([hidden]){
+  display:flex;align-items:center;gap:10px;background:repeating-linear-gradient(#f7dfa8 0 8px,#c99966 8px 9px);
+  padding:0 5px;border:2px solid #714520;border-radius:6px;
+}
+.ship-score svg{width:132px;fill:#462911}
+.ship-score .playing{fill:#b42e19;stroke:#f6c64f;stroke-width:3px}
+@media(max-width:600px){
+  #ship-actions:is([data-mode=trace],[data-mode=lens],[data-mode=tea],[data-mode=mess]) .ship-tools [role=status]{
+    position:absolute;top:80px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;
+  }
+  .ship-study{top:140px;width:min(92vw,40vh);padding:8px}
+  .ship-study svg{max-height:min(34vh,var(--paper-height) - 26px)}
+  .ship-rotation{width:100%;justify-content:center}
+  .ship-rotation input{width:45vw}
+  .ship-score:not([hidden]){width:100%;justify-content:space-around}
+}
+@media(max-height:620px){
+  #ship-actions:is([data-mode=trace],[data-mode=lens]) .ship-tools{max-height:100%;overflow:auto;pointer-events:auto}
+  .ship-study{position:static;transform:none;max-height:none;order:-1;width:100%}
+  .ship-study svg{max-height:40vh}
+  #ship-actions:is([data-mode=trace],[data-mode=lens]) .ship-tools [role=status]{position:static;transform:none}
+}

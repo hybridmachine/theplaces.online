@@ -227,3 +227,5 @@ A tiny red knot marks the point where two scales meet. Two cameras move together
 The [first playable visit](docs/ship-validation/phase-2/README.md) is opt-in. Boarding never changes shared weather, time or cottage state. Every close view has a way back, and a visitor can leave from any deck. A saved place means where their feet were, even while reading or using the glass.
 
 On the [weather deck](docs/ship-validation/phase-3/README.md), follow a single gesture across the ship. A spoke turns the rudder and curves the stern current. Easing a line moves a yard and a patch of daylight on the mess table. A white chain link marks the limit of the windlass. The main top gives the visitor three fixed bearings and the freedom to look past them.
+
+On the [living deck](docs/ship-validation/phase-4/README.md), a fold in the quilt upstairs becomes a ridge on a chart. The mirror brings out a fleck of blue on the naturalist’s gold. In the mess there are seven places and a worn circle in the folding leaf. Take down the blue cup before pushing the tea through the hatch. The last view is from a hammock, looking up through seven holes stitched into the canvas above.

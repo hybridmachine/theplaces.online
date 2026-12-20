@@ -459,7 +459,8 @@ test('ship cues need a live opted-in visit and stop on pause, hidden page, mute 
 test('ship cues release their own voices once, and bounded scheduling ignores unknown names',async()=>{
   const {audio,context}=audioHarness();
   await audio.toggle();
-  for(const name of ['step','rope','bell','shutter','page','glass','seat','lantern','reply','home']){
+  for(const name of ['step','rope','bell','shutter','page','glass','seat','lantern','reply','home',
+    'chime0','chime2','chime4','chime7','chime9']){
     audio.update(.8,.2,{active:true,ship:'hold',now:1000,validUntil:2000});
     audio.shipCue(name);
     assert.ok(audio.shipNodes.size>=2,name);

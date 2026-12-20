@@ -1,12 +1,21 @@
 import {CONTROL_KEY,shipActions,mooredControls,shipAction} from '../../../shared/ship-actions.js';
-import {deckHeight} from '../../../shared/ship-plan.js';
+import {deckHeight,roomAt} from '../../../shared/ship-plan.js';
+import {TUNE,noteIndex} from '../../../shared/ship-living.js';
+import {CHART} from './chart.js';
+import {specimenTarget,specimenView,specimenClose} from './specimens.js';
+import {messTarget,messView,musicView} from './mess.js';
+import {teaTarget,teaView,serveView} from './galley.js';
+import {restTarget,restView} from './berths.js';
+import {fieldNote} from './living-panel.js';
 import {WALK} from '../../../shared/walker.js';
 import {shipEye} from '../../../shared/ship-walk.js';
 import {sightAngle} from './landmarks.js';
 import {shipPanel,logEntries} from './ship-panel.js';
 
 const lantern=[1.22,1.06,-1.15],seat=[.8,.44,-1.2];
-const cues={wake:'seat',port:'rope',starboard:'rope',center:'rope',mark:'rope',lower:'rope',haul:'rope',
+const cues={trace:'page',sheet:'page',lift:'page',sample:'glass',mirror:'lantern',card:'page',
+  leaf:'shutter',cup:'glass',drawer:'shutter',serve:'glass',rest:'seat',still:'rope',mess:'seat',
+  wake:'seat',port:'rope',starboard:'rope',center:'rope',mark:'rope',lower:'rope',haul:'rope',
   bell:'bell',seat:'seat',glass:'glass',log:'page',page:'page',shutter:'shutter',
   closed:'lantern',steady:'lantern',pair:'lantern'};
 
@@ -21,6 +30,11 @@ const targets=[
   {id:'windlass',surface:'weather',at:[34.65,.61,.98],half:[.4,.66,.47],reach:2.15},
   {id:'aim',surface:'lookout',at:[15.52,-1.14,9.54],half:[.50,.19,.21],reach:3.5},
   {id:'bell',surface:'weather',at:[35.3,1.45,1.55],half:[.28,.28,.4],reach:1.9},
+  {id:'trace',surface:'living',at:CHART.centre,half:[.59,.78,.35],reach:2.1},
+  {id:'lens',...specimenTarget},
+  {id:'mess',...messTarget},
+  {id:'tea',...teaTarget},
+  {id:'rest',...restTarget},
   {id:'log',surface:'living',at:[4.31,2.64,-1.51],half:[.52,.38,.15],reach:2.1},
   {id:'lantern',surface:'living',at:[.45,1.87,-1.26],half:[.26,.27,.41],reach:2.5},
   {id:'seat',surface:'living',at:[.47,0,-1.9],half:[.44,1.84,.34],reach:2.15}
@@ -28,6 +42,9 @@ const targets=[
 // [station, port, height, yaw, pitch]. These close views never move
 // the walker, even when looking down over the protected rail.
 const views={
+  trace:[12.89,CHART.centre[1],-.69,-Math.PI/2,-1.2],
+  lens:specimenView,magnified:specimenClose,
+  mess:messView,music:musicView,tea:teaView,serving:serveView,rest:restView,
   helm:[2.16,0,1.96,Math.PI/2,-.43],
   wake:[.17,0,1.95,-Math.PI/2,-.87],
   trim:[20.27,-3.35,1.6,Math.PI,-.35],
@@ -38,6 +55,10 @@ const views={
 // On a portrait screen stand farther back so the whole wheel and drum
 // remain visible above the controls.
 const portraitViews={
+  trace:[13.18,CHART.centre[1],-.36,-Math.PI/2,-1.08],
+  magnified:specimenView,
+  mess:[messView[0]+.17,.12,-.94,0,-.63],
+  music:[musicView[0],.40,-1.65,0,-.22],
   helm:[1.41,0,1.96,Math.PI/2,-.61],
   windlass:[33.04,.55,1.94,1.51,-.64],
   trim:[20.27,-2.64,1.6,Math.PI,-.49]
@@ -45,7 +66,7 @@ const portraitViews={
 function reachable(pose,t) {
   if(pose.surface!==t.surface) return false;
   const [s,p]=pose.position;
-  if(t.surface==='living' && s>=5.95) return false;
+  if(t.surface==='living' && roomAt(t.surface,pose.position)!==roomAt(t.surface,t.at)) return false;
   return Math.hypot(s-t.at[0],p-t.at[1])<=t.reach;
 }
 function nearby(pose) {
@@ -83,10 +104,12 @@ export function createShipActions(THREE,scene,camera,canvas,{cancel,home,cue,cha
     if(!storm && state.reply) state={...state,status:"One long light answers. The painting is unavailable."};
     if(!paused) {
       if(cues[event.type]) cue?.(cues[event.type]);
+      const note=noteIndex(state);
+      if(note>=0 && note!==noteIndex(before)) cue?.('chime'+TUNE[note]);
       if(state.reply && !before.reply) cue?.('reply');
     }
     if(event.type!=='tick' && event.type!=='look') {
-      if(!study && ['closed','steady','pair','port','starboard','center','mark'].includes(event.type)) {
+      if(!study && ['closed','steady','pair','port','starboard','center','mark','sheet'].includes(event.type)) {
         try { sessionStorage.setItem(CONTROL_KEY,JSON.stringify(mooredControls(state))); }
         catch { /* Preserve the current operation without storage. */ }
       }
@@ -95,7 +118,7 @@ export function createShipActions(THREE,scene,camera,canvas,{cancel,home,cue,cha
     return true;
   }
 
-  function activate(name) {
+  function activate(name,angle) {
     if(!active || !standing) return false;
     const aloft=standing.surface==='lookout';
     if(!storm && (name==='wave' || (name==='aim' && !aloft))) return false;
@@ -110,19 +133,24 @@ export function createShipActions(THREE,scene,camera,canvas,{cancel,home,cue,cha
     cancel?.();
     const [type,n]=name.split('-');
     if(type==='aim' && state.mode!=='aiming') aimFrom=state.mode;
-    const ok=apply({type,index:Number(n)-1,zoom:Number(n),sight:aloft?'free':'wave'});
+    const ok=apply({type,angle,index:Number(n)-1,zoom:Number(n),sight:aloft?'free':'wave'});
     if(ok) panel.show(state,nearby(standing),active,aloft);
     return ok;
   }
-  function display(pose) {
+  function display(pose,{motionSeconds=0}) {
     const aiming=state.mode==='aiming', mode=aiming?aimFrom:state.mode;
     if(mode==='walking' && !aiming) return pose;
     if(mode==='inspection') return {...pose,position:[4.31,2.05],yaw:0,pitch:-.86};
     if(Object.hasOwn(views,mode)) {
-      const key=state.view || mode;
+      let key=state.view || mode;
+      if(mode==='lens' && state.specimenZoom) key='magnified';
+      if(mode==='mess' && state.drawerOpen) key='music';
+      if(mode==='tea' && (state.serving || state.tray)) key='serving';
       const [s,p,h,yaw,pitch]=camera?.aspect<.8 && portraitViews[key] ? portraitViews[key] : views[key];
-      return {...pose,position:[s,p],eyeHeight:h-deckHeight(pose.surface,s),yaw:yaw+state.yaw,
-        pitch:Math.max(-1.47,Math.min(WALK.pitchLimit,pitch+state.pitch))};
+      const sway=mode==='rest' && !state.still && !reduced ? .013*Math.sin(motionSeconds*1.2):0;
+      const limit=mode==='rest'?Math.PI/2:WALK.pitchLimit;
+      return {...pose,position:[s,p+sway],eyeHeight:h-deckHeight(pose.surface,s),yaw:yaw+state.yaw,
+        pitch:Math.max(-1.47,Math.min(limit,pitch+state.pitch))};
     }
     const eye=mode==='operating'?lantern:mode==='seated'?seat:shipEye(pose);
     const base=aiming ? (state.sight==='free'?pose:sightAngle(eye,state.sight)) :
@@ -143,7 +171,7 @@ export function createShipActions(THREE,scene,camera,canvas,{cancel,home,cue,cha
         const page=logEntries[state.page];
         return [page.title,page.entry,page.note,state.status].join(' ');
       }
-      return state.status;
+      return fieldNote(state) || state.status;
     },
     activate,
     back(){return state.mode!=='walking' && activate('back');},
@@ -185,7 +213,7 @@ export function createShipActions(THREE,scene,camera,canvas,{cancel,home,cue,cha
         study=nextStudy;
         if(!study) live=null;
       }
-      return display(pose);
+      return display(pose,frame);
     },
     dispose(){active=false;panel.dispose();}
   };

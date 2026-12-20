@@ -19,6 +19,12 @@ const shipNotes={
   home:[...homeStrike,...homeStrike.map(([delay,...note])=>[delay+.32,...note])],
   bell:[[0,1.25,844,841,.103],[0,.47,1980,1975,.056],[.43,.91,842,840,.027],[.43,.24,1976,1973,.011]]
 };
+// Each pin on the music-box cylinder plucks a single tine. The local
+// watch sends the pitch as it reaches each hole, with no audio look-ahead.
+for(let semitone=0;semitone<=12;semitone++){
+  const hz=523.25*2**(semitone/12);
+  shipNotes['chime'+semitone]=[[0,.62,hz,hz*.999,.076],[0,.19,hz*2.01,hz*2,.024]];
+}
 
 function texturedNoise(ctx,kind){
   const buffer=ctx.createBuffer(1,ctx.sampleRate*11,ctx.sampleRate),data=buffer.getChannelData(0);

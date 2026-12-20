@@ -296,3 +296,131 @@ test('tapping the fitted wheel, windlass, pin, bench and slung spyglass opens th
     assert.ok(c.back());
   }
 });
+
+test('the chart fits both pins by degrees or steps and only the selected sheet persists',()=>{
+  let s=event(shipActions(),'trace');
+  assert.equal(event(s,'sample',{index:1}),s);
+  assert.equal(event(s,'sheet',{index:'length'}),s);
+  for(const angle of [-180,180]) assert.equal(event(s,'rotate',{angle}).chartAngle,angle);
+  for(const [index,name] of ['coast','depth','night'].entries()) {
+    s=event(s,'sheet',{index});
+    assert.equal(s.chart,name);
+    assert.equal(s.chartAngle,30);
+    for(let i=0;i<6;i++) s=event(s,'turn',{index:0});
+    assert.equal(s.chartAngle,0);
+    s=event(s,'rotate',{angle:-167});
+    assert.equal(s.chartAngle,-167);
+    s=event(s,'rotate',{angle:359});
+    assert.equal(s.chartAngle,0);
+    s=event(s,'lift');
+    assert.equal(event(s,'rotate',{angle:35}),s);
+    const restored=shipActions(mooredControls(s));
+    assert.deepEqual([restored.chart,restored.chartAngle,restored.chartLift],[name,30,false]);
+  }
+});
+
+test('specimen text and the flat drawing survive a missing room atlas and close without moving',()=>{
+  const pose=DESTINATIONS[6], c=create(pose,{storm:false});
+  assert.ok(c.activate('lens'));
+  assert.ok(c.activate('flat'));
+  assert.equal(event(c.state,'sample',{index:'constructor'}),c.state);
+  for(const [i,word] of ['strands','burnished','lights'].entries()) {
+    assert.ok(c.activate('sample-'+(i+1)));
+    assert.ok(c.activate('mirror'));
+    assert.ok(c.activate('card'));
+    assert.ok(c.description.includes(word));
+  }
+  assert.ok(c.back());
+  assert.equal(c.state.flat,false);
+  assert.equal(c.update(pose),pose);
+  c.dispose();
+});
+
+test('the music box advances one shared score in silence, pauses on the same note and never queues a replay',async()=>{
+  const {BEAT,TUNE,noteIndex}=await import('../shared/ship-living.js');
+  const pose=DESTINATIONS[7];
+  for(const reducedMotion of [false,true]) {
+    const cues=[], c=create(pose,{cue:name=>cues.push(name)});
+    c.update(pose,{reducedMotion});
+    assert.ok(c.activate('mess'));
+    assert.ok(!c.activate('wind') && !c.activate('cup') && !c.activate('drawer'));
+    assert.ok(c.activate('leaf'));
+    c.step(pose,{},1);
+    assert.ok(c.activate('drawer'));
+    c.step(pose,{},1);
+    assert.ok(c.activate('wind'));
+    assert.ok(!c.activate('wind') && !c.activate('drawer'));
+    for(let i=0;i<TUNE.length;i++) {
+      assert.equal(noteIndex(c.state),i);
+      c.update(pose,{paused:true,reducedMotion});
+      c.step(pose,{},4);
+      assert.equal(noteIndex(c.state),i);
+      c.update(pose,{paused:false,reducedMotion});
+      c.step(pose,{},BEAT+.001);
+    }
+    assert.deepEqual(cues.filter(n=>n.startsWith('chime')),TUNE.map(n=>'chime'+n));
+    assert.equal(c.state.music,-1);
+    c.dispose();
+  }
+});
+
+test('a single tray serves either brew, samples the spare place once and resets after interruption',()=>{
+  for(const brew of ['mint','orange']) for(const cup of [false,true]) {
+    let s=event(shipActions(),'mess');
+    s=tick(event(s,'leaf'),1);
+    if(cup) s=event(s,'cup');
+    if(cup) assert.equal(event(s,'leaf'),s);
+    s=event(event(s,'back'),'tea');
+    s=event(s,brew);
+    s=tick(event(s,'pour'),.7);
+    assert.ok(s.pour>0 && s.pour<1);
+    assert.equal(event(s,'serve'),s);
+    s=event(s,'back');
+    assert.equal(s.pour,0);
+    s=tick(event(event(s,'tea'),'pour'),2);
+    assert.equal(s.brew,brew);
+    s=tick(event(s,'serve'),.3);
+    assert.ok(s.tray>0 && s.tray<1);
+    assert.equal(event(s,'refill'),s);
+    assert.equal(event(s,'serve'),s);
+    assert.equal(shipActions(mooredControls(s)).tray,0);
+    s=tick(event(s,'back'),1);
+    assert.deepEqual([s.tray,s.filled,s.cup],[1,cup,cup]);
+    s=event(event(s,'tea'),'refill');
+    assert.deepEqual([s.tray,s.pour,s.filled],[0,0,false]);
+  }
+});
+
+test('living deck stations pick the frontmost fitting, respect partitions and restore the standing eye',async t=>{
+  const {createDecks}=await import('../public/space/ship/decks.js');
+  const decks=createDecks(THREE),camera=new THREE.PerspectiveCamera(68,1,.04,120);
+  const canvas={getBoundingClientRect:()=>({left:0,top:0,width:100,height:100})};
+  const c=createShipActions(THREE,decks.scene,camera,canvas);
+  t.after(()=>{decks.dispose();c.dispose();});
+  for(const [room,point,mode] of [
+    [6,[12.57,3.085,-1.502],'trace'],[7,[15.83,-3.29,-1.19],'lens'],
+    [8,[21.31,1.67,-1.57],'mess'],[9,[23.97,3.45,-1.32],'tea'],[10,[24.6,-3.5,-1.9],'rest']
+  ]) {
+    const pose=DESTINATIONS[room-1];
+    c.sync({...pose,position:[pose.position[0],Math.sign(point[1])*1.6]});
+    if(room!==8) assert.equal(c.activate(mode),false,mode+' through wall');
+    c.sync(pose);
+    camera.position.set(...toThree(shipEye(pose)));
+    camera.lookAt(...toThree(point));camera.updateMatrixWorld();
+    decks.update({pose,camera,actions:c.state});decks.scene.updateMatrixWorld();
+    assert.ok(c.tap(pose,50,50),mode);
+    assert.equal(c.state.mode,mode);
+    const display=c.update(pose,{motionSeconds:3});
+    assert.notDeepEqual(display.position,pose.position);
+    if(mode==='rest') {
+      assert.ok(display.pitch>1.5);
+      const quiet=tick(c.state,.1,true);
+      assert.ok(quiet.still && quiet.restReduced);
+      assert.equal(tick(quiet,.1,false).restReduced,false);
+      c.activate('still');
+      assert.deepEqual(c.update(pose,{motionSeconds:0}),c.update(pose,{motionSeconds:7}));
+    }
+    assert.ok(c.back());
+    assert.equal(c.update(pose),pose);
+  }
+});
