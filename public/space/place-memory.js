@@ -107,3 +107,24 @@ export class PlaceMemory {
     };
   }
 }
+
+// A one-use same-tab reload hint. The persistent place stays the cabin, so
+// an opt-out or a failed import always has the normal return path. The ship
+// validates the actual surface and coordinates after loading its plan.
+const previewKey = PLACE_KEY + ':ship-preview';
+export function savePreviewPose(pose) {
+  try {
+    if (!pose) { sessionStorage.removeItem(previewKey); return; }
+    const {surface,position,yaw,pitch} = pose;
+    sessionStorage.setItem(previewKey,JSON.stringify({version:4,plan:1,place:'ship',surface,position,yaw,pitch}));
+  } catch { /* Private storage may be disabled. */ }
+}
+export function takePreviewPose() {
+  try {
+    const raw = sessionStorage.getItem(previewKey);
+    sessionStorage.removeItem(previewKey);
+    if (!raw || raw.length>MAX_TEXT || performance.getEntriesByType('navigation')[0]?.type!=='reload') return null;
+    const p = JSON.parse(raw);
+    return p?.version===4 && p.plan===1 && p.place==='ship' ? p : null;
+  } catch { return null; }
+}

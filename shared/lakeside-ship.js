@@ -47,16 +47,23 @@ export const SHIP_STATIONS = deep([
   [.018, .0048, .0778], [.024, .0008, .0786],
 ]);
 
-// From fore to mizzen, with [height, half span, drop] per yard.
+// Courses gathered to h=2.91 m, main topsail yard raised above the lookout. From fore to mizzen, with [height, half span, drop] per yard.
 export const SHIP_MASTS = deep([
   {x0: -.012, xTop: -.016, z0: .073, zTop: .130, r0: .0023, r1: .0010, topZ: .097,
-    yards: [[.088, .021, .0145], [.105, .017, .013], [.120, .0125, .010]]},
+    yards: [[.088, .021, .0075], [.105, .017, .013], [.120, .0125, .010]]},
   {x0: -.050, xTop: -.055, z0: .073, zTop: .136, r0: .0025, r1: .0011, topZ: .100,
-    yards: [[.089, .023, .0155], [.107, .019, .014], [.124, .0135, .0105]]},
+    yards: [[.089, .023, .0085], [.110, .019, .014], [.124, .0135, .0105]]},
   {x0: -.086, xTop: -.091, z0: .075, zTop: .126, r0: .0020, r1: .0009, topZ: .096,
     yards: [[.097, .016, .0125], [.113, .0115, .0095]]},
 ]);
 export const mastX = (m, z) => m.x0 + (m.xTop - m.x0) * ((z - m.z0) / (m.zTop - m.z0));
+
+// Both scales use the same windward curve and foot spread in recipe units.
+export function squareSail(cx, yz, hw, drop, u, v, sb, cb) {
+  const w = u * hw * (1 + .10 * v);
+  const b = .0072 * Math.sin(Math.PI * v) * (1 - .45 * u * u);
+  return [cx + w * sb + b * cb + .0012, w * cb - b * sb, yz - drop * v];
+}
 
 export const SHIP_RECIPE = deep({
   axis: .088, water: .057, cork: .118, corkRadius: .0138, deckInset: .0022, deckFraction: .88, brace: .62,

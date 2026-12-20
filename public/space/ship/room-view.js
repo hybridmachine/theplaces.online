@@ -1,7 +1,9 @@
 // The cabin stays at its own scale, including the view through the skylight.
 // Only the foreground uses ship metres. Neither camera replaces the saved walker.
 import {shipEyeToCabin, shipYawToCabin} from '../../../shared/lakeside-ship.js';
-import {stepOn} from '../../../shared/walker.js';
+import {canClimb,climbShip,restoreShipPose,shipEye} from '../../../shared/ship-walk.js';
+import {createDecks,hullHalfWidth} from './decks.js';
+import {locationName,navigation} from './navigation.js';
 import {toThree} from '../geometry.js';
 import {createShipStudy} from './study.js';
 
@@ -49,21 +51,6 @@ export function withoutBottle(THREE, group) {
   };
 }
 
-// A short inspection strip between the rails, pending the walkable hull.
-const strip = {
-  softMargin: .18,
-  edgeDistance([s,p]) {
-    return Math.min(s-7, 35-s, 3.5-.15*Math.max(0,s-27)-Math.abs(p), Math.hypot(s-18.6,p)-1.15);
-  },
-  walkable(p) { return this.edgeDistance(p) >= 0; }
-};
-const views = [
-  [18,-3.1,3.60,-.20,'Starboard rail'],
-  [11,-1.5,1.49,.11,'Mainmast'],
-  [34,0,Math.PI/2,.04,'Bottle neck'],
-  [18,3.1,-1.02,.17,'Port rail']
-];
-
 function optics(THREE) {
   const target = new THREE.WebGLRenderTarget(1,1,{depthBuffer:true, stencilBuffer:true});
   const material = new THREE.ShaderMaterial({
@@ -94,31 +81,34 @@ function aim(camera, source, eye, yaw, pitch) {
   camera.updateMatrixWorld();
 }
 
-export function createShipPreview(THREE, view) {
+export function createShipPreview(THREE, view, saved = null) {
   const {renderer, inside} = view;
   const group = inside.scene.children.find(o => o.userData.pieces?.has('sky-ship-bottle'));
   const mask = withoutBottle(THREE, group);
   const camera = new THREE.PerspectiveCamera(75,1,.04,120);
   const mapped = new THREE.PerspectiveCamera(75,1,.012,view.camera.far);
   const size = new THREE.Vector2(), viewport = new THREE.Vector4(), scissor = new THREE.Vector4();
-  const study = createShipStudy(THREE);
+  const scene = new THREE.Scene();
+  const decks = createDecks(THREE);
+  let study;
+  try { study = createShipStudy(THREE,hullHalfWidth); }
+  catch (error) { decks.dispose(); mask.dispose(); throw error; }
+  scene.add(study.scene,decks.scene);
+  const nav = navigation(THREE,scene,camera,view.canvas);
   const live = [...view.live];
-  let index = -1, glass = null, direct = false;
+  const start = restoreShipPose(saved);
+  if (!saved && view.camera.aspect < 1) start.yaw = 3.83;
+  let glass = null, direct = false;
   const preview = {
-    camera, mapped, study,
+    camera, mapped, study, decks, scene, nav, pose:start,
     get target() { return glass?.target ?? null; },
-    next() {
-      index = (index+1)%views.length;
-      const [s,p,yaw,pitch,name] = views[index];
-      // Centre the tripod in the narrower phone crop. Only the eye turns.
-      const portrait = index === 0 && view.camera.aspect < 1;
-      this.pose = {position:[s,p],yaw:portrait ? 3.83 : yaw,pitch};
-      this.name = name;
-    },
-    step(input, dt) { this.pose = stepOn(strip, this.pose, input, dt); },
+    get name() { return locationName(this.pose); },
+    get climbLabel() { return canClimb(this.pose) ? this.pose.surface==='lookout' ? 'Descend' : 'Climb to lookout' : ''; },
+    climb() { nav.cancel(); this.pose = climbShip(this.pose); },
+    step(input, dt) { this.pose = nav.step(this.pose,input,dt); },
     draw(frame) {
-      const {position,yaw,pitch} = this.pose;
-      const eye = [...position,view.space.eyeHeight], cabin = shipEyeToCabin(eye);
+      const {yaw,pitch} = this.pose;
+      const eye = shipEye(this.pose,view.space.eyeHeight), cabin = shipEyeToCabin(eye);
       aim(camera,view.camera,eye,yaw,pitch);
       aim(mapped,view.camera,cabin,shipYawToCabin(yaw),pitch);
       const target = renderer.getRenderTarget(), clipping = renderer.clippingPlanes;
@@ -162,7 +152,9 @@ export function createShipPreview(THREE, view) {
         renderer.autoClear = false;
         renderer.clearDepth();
         study.update(frame);
-        renderer.render(study.scene,camera);
+        decks.update({...frame,pose:this.pose,camera,allVisible:view.check && !!view.shipAllVisible});
+        renderer.render(scene,camera);
+        view.checkLight(decks);
         view.checkLight(study);
         return ids;
       } finally {
@@ -175,13 +167,12 @@ export function createShipPreview(THREE, view) {
         view.sky.centreOn(view.camera.position); view.life.aim(view.camera);
       }
     },
-    dispose() { mask.dispose(); glass?.dispose(); study.dispose(); }
+    dispose() { mask.dispose(); glass?.dispose(); study.dispose(); decks.dispose(); scene.clear(); }
   };
   function dropGlass(error) {
     direct = true;
     glass?.dispose(); glass = null;
     console.warn('Using the direct Sky Room view.',error);
   }
-  preview.next();
   return preview;
 }

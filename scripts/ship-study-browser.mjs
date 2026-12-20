@@ -69,7 +69,7 @@ async function inspect({browser, base, directory, shipBaselinePose, waitRender},
   });
   assert.equal(Object.keys(setup.landmarks).length,5);
   const pose = async (s,p,yaw,pitch) => {
-    await page.evaluate(value => { window.__space.shipPreview.pose = value; },{position:[s,p],yaw,pitch});
+    await page.evaluate(value => { window.__space.shipPreview.pose = value; },{surface:'weather',position:[s,p],yaw,pitch});
     await waitRender(page);
   };
   const shot = async name => {
@@ -152,7 +152,7 @@ async function inspect({browser, base, directory, shipBaselinePose, waitRender},
     for (const id of Object.keys(setup.landmarks)) {
       const point = await page.evaluate(({s,id}) => {
         const v = window.__space.shipPreview;
-        v.pose = {position:[s,0],yaw:0,pitch:0};
+        v.pose = {surface:'weather',position:[s,0],yaw:0,pitch:0};
         return window.__space.projections()[id];
       },{s,id});
       await pose(s,0,Math.PI/2-point.aim*Math.PI/180,0);

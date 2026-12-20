@@ -25,7 +25,7 @@ import {sampleCloudLayers, skyBodies} from '../../shared/sky.js';
 import {SkyDome, overcast} from './sky-dome.js';
 import {pickDestination, tapRoute, tapInput} from './tap-walk.js';
 import {WalkKeys, walkHint} from './walk-keys.js';
-import {PlaceMemory, plain as pose} from './place-memory.js';
+import {PlaceMemory, plain as pose, takePreviewPose, savePreviewPose} from './place-memory.js';
 import {PainterlyPass, canPaint} from './painterly-pass.js';
 import {TIERS, createTierMeter} from './tier.js';
 import {createLife, lifeFrame} from './life/index.js';
@@ -101,6 +101,7 @@ export class SpaceView {
     let storage = null; try { storage = localStorage; } catch {}
     const flags = new URLSearchParams(location.search);
     this.shipEnabled = !!interior && flags.get('ship') === '1';
+    this.resumeShip = this.shipEnabled ? takePreviewPose() : null;
     this.shipFailure = flags.has('check') ? flags.get('shipFail') : null;
     this.shipPreview = null; this.openingShip = null; this.shipError = false;
     this.treehouse = !!interior && flags.get('oak') !== '0';
@@ -646,14 +647,14 @@ export class SpaceView {
     const [a,d] = this.state.position;
     return !!stand && Math.hypot(a-stand.at[0], d-stand.at[1]) <= 1.35;
   }
-  async previewShip() {
+  async previewShip(saved = null) {
     if (this.aboard || !this.canPreviewShip) return;
     this.clearMotion();
     this.shipError = false;
     const request = this.openingShip = {};
     try {
       const {createShipPreview} = await import('./ship/room-view.js');
-      if (request === this.openingShip && this.canPreviewShip) this.shipPreview = createShipPreview(THREE, this);
+      if (request === this.openingShip && this.canPreviewShip) this.shipPreview = createShipPreview(THREE, this, saved);
     } catch (error) {
       if (request === this.openingShip) this.leaveShip(error);
     } finally {
@@ -731,7 +732,7 @@ export class SpaceView {
     return s.place !== 'yard' || Math.hypot(s.position[0] - a.position[0], s.position[1] - a.position[1]) > .035
       || Math.abs(Math.sin((s.yaw - a.yaw) / 2)) > .009 || Math.abs(s.pitch - a.pitch) > .018;
   }
-  stopTapWalk() { this.route = null; }
+  stopTapWalk() { this.route = null; this.shipPreview?.nav.cancel(); }
   readTree(x, y) {
     if (!this.shown || this.state.place !== 'treehouse' || !this.oakTreeArt || !this.oakInside ||
         this.aboard || this.observing || this.openingScope || this.passage?.busy) return null;
@@ -746,6 +747,7 @@ export class SpaceView {
     return {...target, image: this.oakTreeArt.image};
   }
   walkToScreen(x, y) {
+    if (this.shipPreview) return this.shipPreview.nav.tap(this.shipPreview.pose,x,y);
     if (!this.shown || this.aboard || this.observing || this.openingScope || this.passage?.busy) return false;
     this.glideFrom = null;
     this.route = tapRoute(this, pickDestination(this, x, y));
@@ -780,6 +782,9 @@ export class SpaceView {
     return `${movement} ${door} to ${indoors ? 'leave' : 'enter'}.`;
   }
   get hasPlaceToSave() { return this.placed && (this.awayFromArrival || !!this.memory.written); }
+  pageHidden() {
+    if (this.shipEnabled) savePreviewPose(this.shipPreview?.pose);
+  }
   flushPlace() { if (!this.passage?.busy && this.hasPlaceToSave) this.memory.flush(this.state); }
   forgetPlace() { return this.memory.forget(this.placed && this.awayFromArrival ? this.state : null); }
   // Advances the visitor by the real time since the previous frame; the world's clock (paused or studied) plays no part.
@@ -787,6 +792,11 @@ export class SpaceView {
     const t = performance.now(), dt = this.lastStep === null ? 0 : (t - this.lastStep) / 1000;
     this.lastStep = t;
     let keys = this.keys.input(), walking = this.keys.moving(), look = this.look;
+    if (this.resumeShip && (this.canPreviewShip || this.state.place!=='cabin' || this.insideFailed || this.furnished)) {
+      const saved = this.resumeShip;
+      this.resumeShip = null;
+      if (this.canPreviewShip) this.previewShip(saved);
+    }
     if (this.aboard) {
       this.shipPreview?.step({...keys,look},dt);
       this.look = [0,0]; this.looked = false;

@@ -62,15 +62,22 @@ helpButton.onclick = () => {
 matchMedia('(pointer:coarse)').addEventListener('change', () => {
   if (painter.shown) refreshWalkingHelp();
 });
-const shipButton = $('#ship-button'), shipNext = $('#ship-next');
+const shipButton = $('#ship-button'), shipClimb = $('#ship-climb'), shipLocation = $('#ship-location');
 function syncShip() {
   const visible = !!(painter.aboard || painter.canPreviewShip);
   const label = painter.shipPreview ? 'Back to Sky Room' : painter.openingShip ? 'Cancel' : 'Preview the Celestial';
+  const climb = painter.shipPreview?.climbLabel ?? '';
+  if (shipClimb.hidden !== !climb || shipClimb.textContent !== climb) {
+    if (!climb && document.activeElement === shipClimb) shipButton.focus({preventScroll:true});
+    shipClimb.hidden = !climb;
+    shipClimb.textContent = climb;
+  }
+  if (painter.shipPreview) setText('#ship-location',painter.shipPreview.name);
   if (shipButton.hidden === !visible && shipButton.textContent === label) return;
   if (!visible && document.activeElement === shipButton) helpButton.focus({preventScroll:true});
   shipButton.hidden = !visible;
   shipButton.textContent = label;
-  shipNext.hidden = !painter.shipPreview;
+  shipLocation.hidden = !painter.shipPreview;
   if (painter.aboard) {
     setWalkingHelp(false);
     $('#toast').classList.remove('show');
@@ -85,7 +92,11 @@ shipButton.onclick = () => {
   else painter.previewShip();
   syncShip();
 };
-shipNext.onclick = () => painter.shipPreview?.next();
+shipClimb.onclick = () => {
+  gesture = null;
+  painter.clearMotion();
+  painter.shipPreview?.climb();
+};
 const scopeButton = $('#scope-button'), eyepiece = $('#eyepiece');
 let focusAfterEscape = false;
 function syncScope() {
@@ -294,6 +305,10 @@ world.addEventListener('pointerup', event => {
   if (gesture?.id !== event.pointerId) return;
   const tapped = !gesture.skipTap && !gesture.dragging && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 8;
   gesture = null;
+  if (tapped && painter.shipPreview) {
+    if (!painter.walkToScreen(event.clientX,event.clientY)) toast('Choose a clear deck plank or stair tread within sight.');
+    return;
+  }
   if (tapped && showTree(event.clientX, event.clientY)) return;
   if (tapped && !painter.aboard && !painter.observing && !painter.openingScope && event.pointerType !== 'mouse' && painter.shown && !painter.passage?.busy && painter.walkToScreen) {
     if (!painter.walkToScreen(event.clientX, event.clientY)) {
@@ -359,4 +374,4 @@ keepStream(()=>new EventSource('/api/stream'),{
 setInterval(()=>{if(!document.hidden)client.recover(connection!=='live').catch(()=>{connection='reconnecting';updateLabels();});},1000);
 wake();
 // A bfcache suspension keeps the renderer; permanent navigation releases it.
-addEventListener('pagehide',event=>{painter.flushPlace?.();fieldNotes.cancel();fieldNotes.memory.flush(true);if(!event.persisted){keepView.dispose();painter.dispose();}});
+addEventListener('pagehide',event=>{painter.pageHidden?.();painter.flushPlace?.();fieldNotes.cancel();fieldNotes.memory.flush(true);if(!event.persisted){keepView.dispose();painter.dispose();}});

@@ -1,5 +1,5 @@
 import {LAKESIDE_INTERIOR, TELESCOPE} from '../../../shared/lakeside-interior.js';
-import {BOTTLE_PROFILE, BOTTLE_SCALE, SHIP_MASTS, SHIP_RECIPE, SHIP_STATIONS, bottleRadiusAt, mastX} from '../../../shared/lakeside-ship.js';
+import {BOTTLE_PROFILE, BOTTLE_SCALE, SHIP_MASTS, SHIP_RECIPE, SHIP_STATIONS, bottleRadiusAt, mastX, squareSail} from '../../../shared/lakeside-ship.js';
 import {KINDS, withDependents} from '../../../shared/furniture.js';
 import {lightSum} from '../../../shared/interior-light.js';
 import {ceilingHeight, roomAt} from '../../../shared/interior.js';
@@ -2719,15 +2719,10 @@ export const RECIPES = {
         const nu = 4, nv = 3, colsCount = nu + 1;
         const pts = [], uvs = [], cols = [], tris = [];
         for (let iv = 0; iv <= nv; iv++) {
-          const v = iv / nv, z = yz - drop * v;
-          const belly = .0072 * Math.sin(Math.PI * v);
-          const footSpread = 1 + .10 * v;
+          const v = iv / nv;
           for (let iu = 0; iu <= nu; iu++) {
-            const u = -1 + 2 * (iu / nu), w = u * hw * footSpread;
-            const b = belly * (1 - .45 * u * u);
-            const x = cx + w * sb + b * cb + .0012;
-            const y = w * cb - b * sb;
-            pts.push([x, y, z]);
+            const u = -1 + 2 * (iu / nu);
+            pts.push(squareSail(cx, yz, hw, drop, u, v, sb, cb));
             uvs.push([(iu / nu) * .15, v * .15]);
             cols.push(v > .16 && v < .84 && Math.abs(u) < .78 ? sailLight : sailShade);
           }
@@ -2755,7 +2750,7 @@ export const RECIPES = {
         const tris = [[0, 1, 3], [1, 2, 3], [2, 0, 3]];
         poly(pts, tris, [sailShade, sailShade, sailShade, sailLight], {nHint: [0, -1, 0]});
       };
-      addTriSail([mastX(masts[0], .108), 0, .108], [.038, 0, .082], [.008, -.002, .078], -.0045);
+      addTriSail([mastX(masts[0], .108), 0, .108], [.038, 0, .082], [.008, -.002, .081], -.0045);
       addTriSail([mastX(masts[0], .122), 0, .122], [.058, 0, .087], [.026, -.002, .081], -.0040);
 
       // Trapezoidal aft spanker sail between mizzen gaff and boom

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {toThree} from '../public/space/geometry.js';
 import {BOTTLE_PROFILE, SHIP_DIMS, recipeToShip} from '../shared/lakeside-ship.js';
+import {createDecks,hullHalfWidth} from '../public/space/ship/decks.js';
+import {sweepRig} from '../scripts/ship-rig-check.mjs';
 import {createShipStudy} from '../public/space/ship/study.js';
 
 function hits(scene, eye, direction) {
@@ -11,12 +13,15 @@ function hits(scene, eye, direction) {
 }
 
 test('ship study occludes the mapped room at the mast, deck and cork but leaves the rail sightline clear', () => {
-  const study=createShipStudy(THREE), {scene}=study;
+  const study=createShipStudy(THREE,hullHalfWidth), {scene}=study;
   study.update({motionSeconds:17});
   scene.updateMatrixWorld();
   const railEye=[18,-3.1,1.6];
   assert.equal(hits(scene, railEye, [0,-1,0])[0].object.name,'ship-glass');
-  assert.equal(hits(scene, railEye, [0,0,-1])[0].object.name,'ship-deck');
+  const decks=createDecks(THREE);
+  decks.scene.updateMatrixWorld();
+  assert.equal(hits(decks.scene, railEye, [0,0,-1])[0].object.userData.shipSurface,'weather');
+  decks.dispose();
   assert.equal(hits(scene, [11,0,1.2], [1,0,0])[0].object.name,'ship-wood');
   const stop=hits(scene, [34,0,1.6], [SHIP_DIMS.cork-34,.3,SHIP_DIMS.axis-1.5])[0];
   assert.ok(Math.abs(stop.point.x-SHIP_DIMS.cork)<1e-4);
@@ -27,7 +32,7 @@ test('ship study occludes the mapped room at the mast, deck and cork but leaves 
 });
 
 test('waves change only with displayed motion and stay within the bottle, including the shoulder', () => {
-  const study=createShipStudy(THREE);
+  const study=createShipStudy(THREE,hullHalfWidth);
   const {position}=study.scene.getObjectByName('ship-water').geometry.attributes;
   const rings=BOTTLE_PROFILE.map(([r,x])=>recipeToShip([x,r,0]));
   study.update({motionSeconds:3});
@@ -52,7 +57,7 @@ test('waves change only with displayed motion and stay within the bottle, includ
 });
 
 test('study survives a flat light fallback and releases its private geometry, maps and both material sets', () => {
-  const study=createShipStudy(THREE);
+  const study=createShipStudy(THREE,hullHalfWidth);
   const owned=new Set();
   function track(resource) {
     if(!resource || owned.has(resource)) return;
@@ -71,4 +76,13 @@ test('study survives a flat light fallback and releases its private geometry, ma
   study.dispose();
   assert.equal(study.scene.children.length,0);
   assert.equal(owned.size,0);
+});
+
+test('the trimmed rig clears both walking volumes and fits the curved bottle', () => {
+  const sweep=sweepRig();
+  assert.equal(sweep.length,45);
+  for(const {weather,lookout,lookoutGap,shell} of sweep) {
+    assert.ok(weather>=2.1 && lookout>=2.1);
+    assert.ok(lookoutGap>0 && shell>0);
+  }
 });
