@@ -1,0 +1,1845 @@
+{
+  "browser": "159.0.8154.110",
+  "gust": {
+    "time": 1782,
+    "crest": 1.674055084223891,
+    "broad": 4.575804468357264,
+    "settle": 4.266360393764117,
+    "strength": 0.9965425117479335
+  },
+  "desktop": {
+    "tier": "full",
+    "viewport": {
+      "width": 1250,
+      "height": 810
+    },
+    "reduced": false,
+    "foot": {
+      "surface": "weather",
+      "position": [
+        16.79,
+        -0.24
+      ],
+      "yaw": 1.4,
+      "pitch": 0.45
+    },
+    "top": {
+      "surface": "lookout",
+      "position": [
+        15.82,
+        -0.75
+      ],
+      "yaw": 3.9631853071795864,
+      "pitch": -0.31
+    },
+    "restored": {
+      "helm": 1,
+      "trim": 0.72
+    },
+    "frames": [
+      {
+        "file": "05.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            2.16,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.29
+        },
+        "eye": [
+          2.16,
+          1.96,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 0,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 62,
+        "triangles": 223777
+      },
+      {
+        "file": "wheel-port.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            2.16,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.29
+        },
+        "eye": [
+          2.16,
+          1.96,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "helm",
+        "status": "24° port · Compass steady",
+        "helm": -1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 69,
+        "triangles": 241553
+      },
+      {
+        "file": "wake-port.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            2.16,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.29
+        },
+        "eye": [
+          0.17,
+          1.9499999999999997,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "helm",
+        "status": "24° port · Compass steady",
+        "helm": -1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 60,
+        "triangles": 229542
+      },
+      {
+        "file": "wheel-starboard.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            2.16,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.29
+        },
+        "eye": [
+          2.16,
+          1.96,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "helm",
+        "status": "24° starboard · Compass steady",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 69,
+        "triangles": 241553
+      },
+      {
+        "file": "wake-starboard.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            2.16,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.29
+        },
+        "eye": [
+          0.17,
+          1.9499999999999997,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "helm",
+        "status": "24° starboard · Compass steady",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 60,
+        "triangles": 229542
+      },
+      {
+        "file": "tiller.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "hold",
+          "position": [
+            4.05,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.48
+        },
+        "eye": [
+          4.05,
+          -3.3000000000000003,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 57,
+        "triangles": 210633
+      },
+      {
+        "file": "stern.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            1.66,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.2
+        },
+        "eye": [
+          0.17,
+          1.9499999999999997,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "wake",
+        "status": "Stern bench · Starboard helm",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 60,
+        "triangles": 229542
+      },
+      {
+        "file": "longboat.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            13.84,
+            -1.35
+          ],
+          "yaw": 0,
+          "pitch": -1.02
+        },
+        "eye": [
+          13.84,
+          1.6,
+          1.35
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 39,
+        "triangles": 209649
+      },
+      {
+        "file": "yard-ease.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            20.27,
+            -3.35
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.35
+        },
+        "eye": [
+          22.6,
+          1.6,
+          2.62
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "trim",
+        "status": "Sheet eased",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.28,
+        "calls": 35,
+        "triangles": 204232
+      },
+      {
+        "file": "06.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            16,
+            3.1
+          ],
+          "yaw": 5.423185307179586,
+          "pitch": 0.16
+        },
+        "eye": [
+          16,
+          1.6,
+          -3.1
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.28,
+        "calls": 54,
+        "triangles": 229062
+      },
+      {
+        "file": "grating-ease.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            20.2,
+            1.8
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.95
+        },
+        "eye": [
+          20.2,
+          1.6,
+          -1.8
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.28,
+        "calls": 47,
+        "triangles": 213834
+      },
+      {
+        "file": "mess-ease.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            19.68,
+            1.82
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.42
+        },
+        "eye": [
+          19.68,
+          -0.8500000000000001,
+          -1.82
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.28,
+        "calls": 49,
+        "triangles": 213878
+      },
+      {
+        "file": "pins.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            20.27,
+            -3.35
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.35
+        },
+        "eye": [
+          20.27,
+          1.6,
+          3.35
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "trim",
+        "status": "Made fast at the middle mark",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 133,
+        "triangles": 262476
+      },
+      {
+        "file": "yard-middle.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            20.27,
+            -3.35
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.35
+        },
+        "eye": [
+          22.6,
+          1.6,
+          2.62
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "trim",
+        "status": "Made fast at the middle mark",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 35,
+        "triangles": 204232
+      },
+      {
+        "file": "gust.jpg",
+        "seconds": 5878,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            20.27,
+            -3.35
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.35
+        },
+        "eye": [
+          22.6,
+          1.6,
+          2.62
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "trim",
+        "status": "Made fast at the middle mark",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 35,
+        "triangles": 204232
+      },
+      {
+        "file": "yard-draw.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            20.27,
+            -3.35
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.35
+        },
+        "eye": [
+          22.6,
+          1.6,
+          2.62
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "trim",
+        "status": "Sheet drawn in",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 35,
+        "triangles": 204232
+      },
+      {
+        "file": "grating-draw.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            20.2,
+            1.8
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.95
+        },
+        "eye": [
+          20.2,
+          1.6,
+          -1.8
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 47,
+        "triangles": 213834
+      },
+      {
+        "file": "mess-draw.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            19.68,
+            1.82
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.42
+        },
+        "eye": [
+          19.68,
+          -0.8500000000000001,
+          -1.82
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 49,
+        "triangles": 213878
+      },
+      {
+        "file": "07.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            33.4,
+            0.2
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          33.4,
+          1.96,
+          -0.2
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 37,
+        "triangles": 205570
+      },
+      {
+        "file": "windlass.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            33.4,
+            0.2
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          33.55,
+          1.7199999999999998,
+          -0.19
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "windlass",
+        "status": "Anchor home",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 37,
+        "triangles": 203798
+      },
+      {
+        "file": "anchor-up.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            33.4,
+            0.2
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          36.04,
+          1.9,
+          -3.01
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "windlass",
+        "status": "Anchor home",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 56,
+        "triangles": 217474
+      },
+      {
+        "file": "anchor-down.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            33.4,
+            0.2
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          36.04,
+          1.9,
+          -3.01
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "windlass",
+        "status": "Anchor down to the white mark",
+        "helm": 1,
+        "anchor": 1,
+        "trim": 0.72,
+        "calls": 56,
+        "triangles": 223474
+      },
+      {
+        "file": "watch-bell.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            35.78,
+            1.15
+          ],
+          "yaw": 0,
+          "pitch": -0.1
+        },
+        "eye": [
+          35.78,
+          1.96,
+          -1.15
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "One bell sounds on the forecastle.",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 33,
+        "triangles": 200238
+      },
+      {
+        "file": "net.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            42.2,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": 0.1
+        },
+        "eye": [
+          42.2,
+          1.96,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 28,
+        "triangles": 197284
+      },
+      {
+        "file": "08.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "lookout",
+          "position": [
+            15.82,
+            -0.75
+          ],
+          "yaw": 3.9631853071795864,
+          "pitch": -0.31
+        },
+        "eye": [
+          15.82,
+          10.36,
+          0.75
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 141,
+        "triangles": 278404
+      },
+      {
+        "file": "sling.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "lookout",
+          "position": [
+            15.55,
+            -0.24
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.64
+        },
+        "eye": [
+          15.55,
+          10.36,
+          0.24
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 141,
+        "triangles": 270108
+      },
+      {
+        "file": "oilskin.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "lookout",
+          "position": [
+            16.3,
+            0
+          ],
+          "yaw": 0,
+          "pitch": -0.39
+        },
+        "eye": [
+          16.3,
+          10.36,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 31,
+        "triangles": 199484
+      },
+      {
+        "file": "sight-eye.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "lookout",
+          "position": [
+            15.82,
+            -0.75
+          ],
+          "yaw": 3.9631853071795864,
+          "pitch": -0.31
+        },
+        "eye": [
+          15.82,
+          10.36,
+          0.75
+        ],
+        "zoom": 3,
+        "mappedZoom": 3,
+        "mode": "aiming",
+        "status": "Telescope · 3×",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 89,
+        "triangles": 558582
+      },
+      {
+        "file": "sight-globe.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "lookout",
+          "position": [
+            15.82,
+            -0.75
+          ],
+          "yaw": 3.9631853071795864,
+          "pitch": -0.31
+        },
+        "eye": [
+          15.82,
+          10.36,
+          0.75
+        ],
+        "zoom": 3,
+        "mappedZoom": 3,
+        "mode": "aiming",
+        "status": "Floor globe · 3×",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 47,
+        "triangles": 213830
+      },
+      {
+        "file": "sight-wave.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "lookout",
+          "position": [
+            15.82,
+            -0.75
+          ],
+          "yaw": 3.9631853071795864,
+          "pitch": -0.31
+        },
+        "eye": [
+          15.82,
+          10.36,
+          0.75
+        ],
+        "zoom": 3,
+        "mappedZoom": 3,
+        "mode": "aiming",
+        "status": "Storm painting · 3×",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 29,
+        "triangles": 188224
+      },
+      {
+        "file": "center.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            2.16,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.29
+        },
+        "eye": [
+          2.16,
+          1.96,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "helm",
+        "status": "Rudder amidships · Compass steady",
+        "helm": 0,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 69,
+        "triangles": 241553
+      }
+    ],
+    "errors": []
+  },
+  "touch": {
+    "tier": "plain",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "reduced": true,
+    "foot": {
+      "surface": "weather",
+      "position": [
+        16.79,
+        -0.24
+      ],
+      "yaw": 1.4,
+      "pitch": 0.45
+    },
+    "top": {
+      "surface": "lookout",
+      "position": [
+        15.82,
+        -0.75
+      ],
+      "yaw": 3.9631853071795864,
+      "pitch": -0.31
+    },
+    "restored": {
+      "helm": 1,
+      "trim": 0.72
+    },
+    "frames": [
+      {
+        "file": "phone-05.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            2.16,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.29
+        },
+        "eye": [
+          2.16,
+          1.96,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 0,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 58,
+        "triangles": 220623
+      },
+      {
+        "file": "phone-wheel-port.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            2.16,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.29
+        },
+        "eye": [
+          1.41,
+          1.96,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "helm",
+        "status": "24° port · Compass steady",
+        "helm": -1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 67,
+        "triangles": 239566
+      },
+      {
+        "file": "phone-wake-port.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            2.16,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.29
+        },
+        "eye": [
+          0.17,
+          1.9499999999999997,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "helm",
+        "status": "24° port · Compass steady",
+        "helm": -1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 53,
+        "triangles": 226582
+      },
+      {
+        "file": "phone-wheel-starboard.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            2.16,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.29
+        },
+        "eye": [
+          1.41,
+          1.96,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "helm",
+        "status": "24° starboard · Compass steady",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 67,
+        "triangles": 239566
+      },
+      {
+        "file": "phone-wake-starboard.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            2.16,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.29
+        },
+        "eye": [
+          0.17,
+          1.9499999999999997,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "helm",
+        "status": "24° starboard · Compass steady",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 53,
+        "triangles": 226582
+      },
+      {
+        "file": "phone-tiller.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "hold",
+          "position": [
+            4.05,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.48
+        },
+        "eye": [
+          4.05,
+          -3.3000000000000003,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 48,
+        "triangles": 207857
+      },
+      {
+        "file": "phone-stern.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            1.66,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.2
+        },
+        "eye": [
+          0.17,
+          1.9499999999999997,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "wake",
+        "status": "Stern bench · Starboard helm",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 53,
+        "triangles": 226582
+      },
+      {
+        "file": "phone-longboat.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            13.84,
+            -1.35
+          ],
+          "yaw": 0,
+          "pitch": -1.02
+        },
+        "eye": [
+          13.84,
+          1.6,
+          1.35
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 34,
+        "triangles": 203807
+      },
+      {
+        "file": "phone-yard-ease.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            20.27,
+            -3.35
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.35
+        },
+        "eye": [
+          22.6,
+          1.6,
+          2.62
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "trim",
+        "status": "Sheet eased",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.28,
+        "calls": 29,
+        "triangles": 191918
+      },
+      {
+        "file": "phone-06.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            16,
+            3.1
+          ],
+          "yaw": 5.423185307179586,
+          "pitch": 0.16
+        },
+        "eye": [
+          16,
+          1.6,
+          -3.1
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.28,
+        "calls": 27,
+        "triangles": 189976
+      },
+      {
+        "file": "phone-grating-ease.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            20.2,
+            1.8
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.95
+        },
+        "eye": [
+          20.2,
+          1.6,
+          -1.8
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.28,
+        "calls": 41,
+        "triangles": 210444
+      },
+      {
+        "file": "phone-mess-ease.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            19.68,
+            1.82
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.42
+        },
+        "eye": [
+          19.68,
+          -0.8500000000000001,
+          -1.82
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.28,
+        "calls": 44,
+        "triangles": 210312
+      },
+      {
+        "file": "phone-pins.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            20.27,
+            -3.35
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.35
+        },
+        "eye": [
+          20.27,
+          1.6,
+          2.64
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "trim",
+        "status": "Made fast at the middle mark",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 107,
+        "triangles": 251560
+      },
+      {
+        "file": "phone-yard-middle.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            20.27,
+            -3.35
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.35
+        },
+        "eye": [
+          22.6,
+          1.6,
+          2.62
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "trim",
+        "status": "Made fast at the middle mark",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.62,
+        "calls": 29,
+        "triangles": 191918
+      },
+      {
+        "file": "phone-yard-draw.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            20.27,
+            -3.35
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.35
+        },
+        "eye": [
+          22.6,
+          1.6,
+          2.62
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "trim",
+        "status": "Sheet drawn in",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 29,
+        "triangles": 191918
+      },
+      {
+        "file": "phone-grating-draw.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            20.2,
+            1.8
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.95
+        },
+        "eye": [
+          20.2,
+          1.6,
+          -1.8
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 41,
+        "triangles": 210444
+      },
+      {
+        "file": "phone-mess-draw.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            19.68,
+            1.82
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.42
+        },
+        "eye": [
+          19.68,
+          -0.8500000000000001,
+          -1.82
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 44,
+        "triangles": 210312
+      },
+      {
+        "file": "phone-07.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            33.4,
+            0.2
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          33.4,
+          1.96,
+          -0.2
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 32,
+        "triangles": 202296
+      },
+      {
+        "file": "phone-windlass.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            33.4,
+            0.2
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          33.04,
+          1.94,
+          -0.55
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "windlass",
+        "status": "Anchor home",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 34,
+        "triangles": 202648
+      },
+      {
+        "file": "phone-anchor-up.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            33.4,
+            0.2
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          36.04,
+          1.9,
+          -3.01
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "windlass",
+        "status": "Anchor home",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 37,
+        "triangles": 201460
+      },
+      {
+        "file": "phone-anchor-down.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            33.4,
+            0.2
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          36.04,
+          1.9,
+          -3.01
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "windlass",
+        "status": "Anchor down to the white mark",
+        "helm": 1,
+        "anchor": 1,
+        "trim": 0.72,
+        "calls": 37,
+        "triangles": 207460
+      },
+      {
+        "file": "phone-watch-bell.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            35.78,
+            1.15
+          ],
+          "yaw": 0,
+          "pitch": -0.1
+        },
+        "eye": [
+          35.78,
+          1.96,
+          -1.15
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "One bell sounds on the forecastle.",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 31,
+        "triangles": 200118
+      },
+      {
+        "file": "phone-net.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            42.2,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": 0.1
+        },
+        "eye": [
+          42.2,
+          1.96,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 25,
+        "triangles": 189486
+      },
+      {
+        "file": "phone-08.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "lookout",
+          "position": [
+            15.82,
+            -0.75
+          ],
+          "yaw": 3.9631853071795864,
+          "pitch": -0.31
+        },
+        "eye": [
+          15.82,
+          10.36,
+          0.75
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 67,
+        "triangles": 223958
+      },
+      {
+        "file": "phone-sling.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "lookout",
+          "position": [
+            15.55,
+            -0.24
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.64
+        },
+        "eye": [
+          15.55,
+          10.36,
+          0.24
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 107,
+        "triangles": 251286
+      },
+      {
+        "file": "phone-oilskin.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "lookout",
+          "position": [
+            16.3,
+            0
+          ],
+          "yaw": 0,
+          "pitch": -0.39
+        },
+        "eye": [
+          16.3,
+          10.36,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "walking",
+        "status": "",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 30,
+        "triangles": 199482
+      },
+      {
+        "file": "phone-sight-eye.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "lookout",
+          "position": [
+            15.82,
+            -0.75
+          ],
+          "yaw": 3.9631853071795864,
+          "pitch": -0.31
+        },
+        "eye": [
+          15.82,
+          10.36,
+          0.75
+        ],
+        "zoom": 3,
+        "mappedZoom": 3,
+        "mode": "aiming",
+        "status": "Telescope · 3×",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 61,
+        "triangles": 534658
+      },
+      {
+        "file": "phone-sight-globe.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "lookout",
+          "position": [
+            15.82,
+            -0.75
+          ],
+          "yaw": 3.9631853071795864,
+          "pitch": -0.31
+        },
+        "eye": [
+          15.82,
+          10.36,
+          0.75
+        ],
+        "zoom": 3,
+        "mappedZoom": 3,
+        "mode": "aiming",
+        "status": "Floor globe · 3×",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 42,
+        "triangles": 212460
+      },
+      {
+        "file": "phone-sight-wave.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "lookout",
+          "position": [
+            15.82,
+            -0.75
+          ],
+          "yaw": 3.9631853071795864,
+          "pitch": -0.31
+        },
+        "eye": [
+          15.82,
+          10.36,
+          0.75
+        ],
+        "zoom": 3,
+        "mappedZoom": 3,
+        "mode": "aiming",
+        "status": "Storm painting · 3×",
+        "helm": 1,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 29,
+        "triangles": 195786
+      },
+      {
+        "file": "phone-center.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            2.16,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.29
+        },
+        "eye": [
+          1.41,
+          1.96,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "mode": "helm",
+        "status": "Rudder amidships · Compass steady",
+        "helm": 0,
+        "anchor": 0,
+        "trim": 0.72,
+        "calls": 68,
+        "triangles": 239730
+      }
+    ],
+    "errors": []
+  },
+  "circuits": {
+    "keyboard": [
+      19,
+      19
+    ],
+    "climbOrigin": {
+      "surface": "weather",
+      "position": [
+        16.899999999999984,
+        3.0531133177191805e-16
+      ],
+      "yaw": 0,
+      "pitch": -0.2
+    },
+    "descent": {
+      "surface": "weather",
+      "position": [
+        16.899999999999984,
+        3.0531133177191805e-16
+      ],
+      "yaw": 0,
+      "pitch": -0.2
+    },
+    "taps": [
+      30,
+      30
+    ],
+    "errors": []
+  },
+  "visibility": {
+    "viewport": {
+      "width": 1000,
+      "height": 600
+    },
+    "pairs": 87,
+    "changedPixels": 0,
+    "errors": []
+  },
+  "sweep": {
+    "samples": 45,
+    "minimumMetres": {
+      "weather": 2.517999999999996,
+      "lookout": 2.7579999999999973,
+      "lookoutGap": 0.9194410971216992,
+      "shell": 5.190026089785797
+    }
+  },
+  "signals": {
+    "lantern-1": {
+      "pixels": 2839,
+      "peak": 155,
+      "center": 155
+    },
+    "closed-lantern-1": {
+      "pixels": 0,
+      "peak": 0,
+      "center": 0
+    },
+    "lantern-3": {
+      "pixels": 25583,
+      "peak": 155,
+      "center": 155
+    },
+    "closed-lantern-3": {
+      "pixels": 0,
+      "peak": 0,
+      "center": 0
+    },
+    "seat-3": {
+      "pixels": 25656,
+      "peak": 156,
+      "center": 156
+    },
+    "closed-seat-3": {
+      "pixels": 0,
+      "peak": 0,
+      "center": 0
+    },
+    "reply-lookout-3": {
+      "pixels": 23073,
+      "peak": 164,
+      "center": 164
+    }
+  },
+  "retained": [
+    "05.jpg",
+    "06.jpg",
+    "07.jpg",
+    "08.jpg",
+    "anchor-down.jpg",
+    "anchor-up.jpg",
+    "center.jpg",
+    "grating-draw.jpg",
+    "grating-ease.jpg",
+    "gust.jpg",
+    "longboat.jpg",
+    "mess-draw.jpg",
+    "mess-ease.jpg",
+    "net.jpg",
+    "oilskin.jpg",
+    "phone-anchor-down.jpg",
+    "phone-pins.jpg",
+    "phone-sight-eye.jpg",
+    "phone-watch-bell.jpg",
+    "phone-wheel-port.jpg",
+    "pins.jpg",
+    "reply-lookout-3-after.jpg",
+    "reply-lookout-3-before.jpg",
+    "sight-eye.jpg",
+    "sight-globe.jpg",
+    "sight-wave.jpg",
+    "sling.jpg",
+    "tiller.jpg",
+    "wake-port.jpg",
+    "wake-starboard.jpg",
+    "wheel-port.jpg",
+    "wheel-starboard.jpg",
+    "windlass.jpg",
+    "yard-draw.jpg",
+    "yard-ease.jpg",
+    "yard-middle.jpg"
+  ]
+}

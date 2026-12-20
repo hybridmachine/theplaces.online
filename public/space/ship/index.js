@@ -116,7 +116,11 @@ export async function loadShip(THREE,view,request) {
           Math.cos(this.pose.yaw-landing.yaw)>.99 && Math.abs(this.pose.pitch-landing.pitch)<.1;
       },
       describe(){ return [this.name,controls.description].filter(Boolean).join('. '); },
-      capture(){ return {name:this.name,mode:controls.state.mode,lens:controls.lens,signal:controls.state.signal}; },
+      capture(){
+        const {mode,signal,helm,trim,anchor,sight,zoom}=controls.state;
+        return {name:this.name,mode,lens:controls.lens,signal,helm,trim,anchor,
+          ...(controls.lens?{sight,zoom}:{})};
+      },
       pick(x,y){ return controls.tap(this.pose,x,y) || this.nav.tap(this.pose,x,y); },
       step(input,dt){
         const [x,y]=this.pose.position;

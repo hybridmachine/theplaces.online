@@ -98,13 +98,22 @@ export function createShipPreview(THREE, view, saved = null, {art,landmarks,buff
   const live = [...view.live];
   const start = restoreShipPose(saved);
   if (!saved && view.camera.aspect < 1) start.yaw = 3.83;
-  let glass = null, direct = false;
+  let glass = null, direct = false, ladderOrigin = null;
   const preview = {
     camera, mapped, study, decks, scene, nav, pose:start,
     get target() { return glass?.target ?? null; },
     get name() { return locationName(this.pose); },
     get climbLabel() { return canClimb(this.pose) ? this.pose.surface==='lookout' ? 'Descend' : 'Climb to lookout' : ''; },
-    climb() { nav.cancel(); this.pose = climbShip(this.pose); },
+    climb() {
+      if(!canClimb(this.pose) || (this.controls && this.controls.state.mode!=='walking')) return;
+      nav.cancel();
+      const up=this.pose.surface==='weather';
+      const next=up || !ladderOrigin ? climbShip(this.pose) : ladderOrigin;
+      // Remember the actual approach for this excursion only. Reloading
+      // aloft falls back to the original surveyed foot of the ladder.
+      ladderOrigin=up?this.pose:null;
+      this.pose=next;
+    },
     step(input, dt) { this.pose = nav.step(this.pose,input,dt); },
     draw(frame) {
       const shown = frame.display ?? this.pose;

@@ -191,3 +191,108 @@ test('reboarding a study borrows only the study lamp, and unavailable paintings 
   assert.equal(c.mooredLamp,0);
   c.dispose();
 });
+
+test('wheel, sheet and windlass stop at their marks and reverse in flight',()=>{
+  let s=event(shipActions(),'helm');
+  for(let i=0;i<3;i++) s=event(s,'port');
+  assert.equal(tick(s,4).helm,-1);
+  s=tick(s,.2);
+  assert.ok(s.helm<0 && s.helm>-1);
+  assert.equal(event(s,'lower'),s);
+  assert.equal(event(s,'mark',{index:1}),s);
+  for(let i=0;i<5;i++) s=event(s,'starboard');
+  s=tick(s,2);
+  assert.equal(s.helm,1);
+  assert.equal(shipActions(mooredControls(event(s,'back'))).helm,1);
+  s=event(s,'center');
+  s=tick(event(s,'back'),2);
+  assert.equal(s.helm,0);
+  s=event(s,'trim');
+  for(const [index,value] of [[0,.28],[2,.72],[1,.62]]) {
+    s=tick(event(s,'mark',{index}),2);
+    assert.equal(s.trim,value);
+    assert.equal(shipActions(mooredControls(s)).trim,value);
+  }
+  assert.equal(event(s,'mark',{index:3}),s);
+  s=event(event(s,'back'),'windlass');
+  const half=tick(event(s,'lower'),1);
+  assert.ok(half.anchor>0 && half.anchor<1);
+  assert.equal(tick(event(half,'haul'),1.1).anchor,0);
+  const down=tick(half,10);
+  assert.equal(down.anchor,1);
+  assert.equal(shipActions(mooredControls(down)).anchor,0);
+  assert.equal(event(s,'lower',{},true).anchor,1);
+});
+
+test('working views return the same stance, ignore movement, pause and discard study changes',()=>{
+  for(const [pose,id,command,key] of [
+    [DESTINATIONS[0],'helm','starboard','helm'],
+    [ACTIONS.find(a=>a.id==='trim'),'trim','mark-1','trim'],
+    [DESTINATIONS[2],'windlass','lower','anchor']
+  ]) {
+    const c=create(pose,{saved:{}});
+    c.update(pose,{study:'day'});
+    const value=c.state[key];
+    assert.ok(c.activate(id));
+    assert.ok(c.activate('view'));
+    const eye=c.update(pose,{study:'day',paused:true});
+    assert.ok(c.activate(command));
+    assert.ok(c.step(pose,{forward:1},.3));
+    assert.equal(c.state[key],value);
+    c.update(pose,{study:'day'});
+    c.step(pose,{forward:1},.3);
+    assert.notEqual(c.state[key],value);
+    assert.deepEqual(c.update(pose,{study:'day'}),eye);
+    assert.ok(c.back());
+    assert.equal(c.update(pose),pose);
+    assert.equal(c.state[key],value);
+    c.dispose();
+  }
+});
+
+test('the lookout can pan and use two etched stops even when the picture atlas is missing',()=>{
+  const pose=ACTIONS.find(a=>a.id==='descend');
+  const c=create(pose,{storm:false});
+  assert.ok(c.activate('aim'));
+  assert.equal(c.state.sight,'free');
+  assert.equal(c.activate('wave'),false);
+  assert.equal(c.update(pose).yaw,pose.yaw);
+  for(const name of ['globe','eye']) {
+    assert.ok(c.activate(name));
+    assert.equal(c.state.yaw,0);
+    c.step(pose,{look:[.6,.4]},0);
+    assert.equal(c.state.yaw,.3);
+    assert.equal(c.state.pitch,.2);
+    assert.match(c.description,/Free aim/);
+  }
+  c.back();
+  assert.equal(c.update(pose),pose);
+  c.dispose();
+});
+
+test('tapping the fitted wheel, windlass, pin, bench and slung spyglass opens their nearby action',async t=>{
+  const {createDecks,hullHalfWidth}=await import('../public/space/ship/decks.js');
+  const {createShipStudy}=await import('../public/space/ship/study.js');
+  const study=createShipStudy(THREE,hullHalfWidth), decks=createDecks(THREE);
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(68,1,.04,120);
+  scene.add(study.scene,decks.scene);
+  const canvas={getBoundingClientRect:()=>({left:0,top:0,width:100,height:100})};
+  const c=createShipActions(THREE,scene,camera,canvas);
+  t.after(()=>{decks.dispose();study.dispose();c.dispose();});
+  const station=id=>ACTIONS.find(a=>a.id===id);
+  for(const [pose,point,mode] of [
+    [DESTINATIONS[0],[3.1,0,1.09],'helm'],
+    [DESTINATIONS[2],[34.65,.61,1.02],'windlass'],
+    [station('trim'),[20.27,-4.47,1.27],'trim'],
+    [station('wake'),[.77,0,.88],'wake'],
+    [station('descend'),[15.52,-1.13,9.536],'aiming']
+  ]) {
+    c.sync(pose);
+    camera.position.set(...toThree(shipEye(pose)));
+    camera.lookAt(...toThree(point));camera.updateMatrixWorld();
+    decks.update({pose,camera});scene.updateMatrixWorld();
+    assert.ok(c.tap(pose,50,50),mode);
+    assert.equal(c.state.mode,mode);
+    assert.ok(c.back());
+  }
+});

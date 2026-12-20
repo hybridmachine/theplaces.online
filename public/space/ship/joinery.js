@@ -1,5 +1,5 @@
 // The Celestial's carved work, in ship metres. Static parts go straight into
-// the room's indexed batches. Only a shutter, the weight and lamp move.
+// the room's indexed batches. Only working hardware gets its own pivot.
 import {halfWidth} from '../../../shared/ship-plan.js';
 
 const navy=[.014,.048,.096], lapis=[.028,.102,.277], teal=[.026,.185,.21];
@@ -8,7 +8,7 @@ const ink=[.022,.012,.008], iron=[.054,.074,.086], rose=[.272,.062,.021], oak=[.
 const ivory=[1,.834,.55], linen=[.83,.622,.35], scarlet=[.55,.009,.008], cyan=[.013,.47,.93];
 const tau=2*Math.PI;
 
-export function setHardware(meshes,{shutters,lamp=0,glass=false}) {
+export function setHardware(meshes,{shutters,lamp=0,glass=false,helm=0}) {
   for(const m of meshes) {
     const id=m.userData.shipPart;
     if(id.startsWith('shutter')) {
@@ -27,6 +27,9 @@ export function setHardware(meshes,{shutters,lamp=0,glass=false}) {
     } else if(id==='shade') {
       m.rotation.y=-lamp*1.75;
       m.position.set(.45,-1.26,-1.87);
+    } else if((id==='wheel'||id==='pointer'||id==='rope'||id.startsWith('tiller')) && m.userData.helm!==helm) {
+      m.userData.helm=helm;
+      steer(m,id,helm);
     }
   }
 }
@@ -228,67 +231,239 @@ function berth({use,box,face,rod,panel},{turned,curve,ledge}) {
   box(rose,3.088,3.973,-3.116,-3.072,-1.484,-.574);
 }
 
-function helm({use,face,rod,box,panel},{turned,curve,ledge}) {
+// Helm and barrel share a shaft. The rope slides across the tiller at a
+// fixed station, so its travel is the tangent of the rudder angle.
+const hub=1.09, stock=-.30, lead=2.65, barrel=.172, pitch=.031;
+function steer(mesh,id,helm) {
+  const rudder=helm*Math.PI*24/180;
+  const travel=(lead-stock)*Math.tan(rudder);
+  const turn=travel/barrel;
+  if(id==='wheel'||id==='pointer') {
+    const a=id==='wheel'?turn:rudder*3;
+    mesh.rotation.x=a;
+    mesh.position.set(0,hub*(1-Math.cos(a)),-hub*Math.sin(a));
+  } else if(id==='rope') {
+    // Screw the winding across the barrel while the two falls stay plumb.
+    mesh.position.x=-pitch*turn/tau;
+  } else if(id==='tiller') {
+    mesh.rotation.y=rudder;
+    mesh.position.set(stock*(1-Math.cos(rudder)),0,stock*Math.sin(rudder));
+  } else if(id==='tillerSlide') {
+    mesh.position.z=-travel;
+  }
+}
+
+function helm({use,face,rod,box,panel},{turned}) {
   use('01','paint',null,'helm');
-  turned(rose,3.337,0,.36,[[0,.202],[.074,.196],[.128,.127],[.606,.116],[.78,.16]]);
-  rod(rose,[3.07,0,1.09],[3.464,0,1.09],.172,16);
-  for(let i=0;i<8;i++)rod(i===0||i===7?brass:linen,[3.161+i*.033,0,1.09],[3.192+i*.033,0,1.09],.179,14);
-  const wheel=(a,r,x=3.1)=>[x,r*Math.cos(tau*a),1.09+r*Math.sin(tau*a)];
-  curve(rose,.055,36,t=>wheel(t,.473),8);
-  for(const r of [.465,.501])curve(brass,.01,36,t=>wheel(t,r,3.051));
+  turned(rose,3.451,0,.36,[[0,.094],[.074,.092],[.128,.069],[.48,.059],[.525,.078]]);
+  box(ink,3.477,3.54,-.091,.091,.885,1.09);
+  rod(brass,[3.466,0,hub],[3.54,0,hub],.127,16);
+  for(const sign of [-1,1]) {
+    const x=sign===1?3.406:3.202;
+    const p=sign*barrel;
+    box(rose,x-.092,x+.092,p-.049,p+.049,.36,.395);
+    box(brass,x-.082,x+.082,p-.04,p+.04,.395,.408);
+    box(ink,x-.065,x+.065,p-.024,p+.024,.408,.411);
+  }
+
+  use('01','paint',null,'wheel');
+  rod(rose,[3.073,0,hub],[3.456,0,hub],.158,20,.158,false);
+  for(const x of [3.123,3.461]) rod(brass,[x-.005,0,hub],[x+.005,0,hub],.19,20);
+  const wheel=(a,r,x=3.1)=>[x,r*Math.cos(tau*a),hub+r*Math.sin(tau*a)];
+  // Lathe the wheel rim and its two raised brass beads together.
+  const section=[[.418,3.077],[.439,3.049],[.448,3.048],[.456,3.042],
+    [.46,3.049],[.495,3.049],[.501,3.042],[.508,3.048],[.527,3.071],
+    [.527,3.13],[.5,3.151],[.44,3.151],[.418,3.133]];
+  for(let i=0;i<48;i++) for(let j=0;j<section.length;j++) {
+    const point=(u,v)=>wheel(u/48,...section[v%section.length]);
+    const c=[2,3,5,6].includes(j)?brass:i%6<3?rose:[.32,.085,.027];
+    face(c,point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1));
+  }
   for(let i=0;i<8;i++){
     const a=i/8;
-    for (const [r,R,x,y,c] of [[.086,.157,.058,.043,gold],[.157,.298,.047,.028,oak],[.298,.413,.028,.038,rose],
-      [.413,.523,.038,.042,brass],[.523,.577,.03,.044,oak],[.577,.643,.044,.028,oak],[.643,.681,.043,.036,brass]])
-      rod(c,wheel(a,r),wheel(a,R),x,8,y);
-    rod(gold,wheel(a,.477,3.032),wheel(a,.477,3.054),.019);
+    for (const [r,R,x,y,c] of [[.13,.174,.058,.043,gold],[.174,.298,.047,.028,oak],[.298,.41,.028,.038,rose],
+      [.41,.426,.04,.042,brass],[.522,.577,.03,.044,oak],[.577,.643,.044,.028,oak],[.643,.681,.043,.036,brass]])
+      rod(c,wheel(a,r),wheel(a,R),x,8,y,r===.643);
+    rod(gold,wheel(a,.477,3.032),wheel(a,.477,3.049),.019);
   }
-  rod(brass,[3.016,0,1.09],[3.073,0,1.09],.102,16,.153);
-  rod(gold,[3.003,0,1.09],[3.015,0,1.09],.047,12,.076);
+  // The red whipping identifies the king spoke from either side.
+  for(let i=0;i<5;i++){
+    const r=.554+i*.009;
+    rod(i===2?ivory:scarlet,wheel(.25,r),wheel(.25,r+.008),.046,9,.046,false);
+  }
+  rod(brass,[3.019,0,hub],[3.073,0,hub],.141,24,.165);
+
+  use('01','paint',null,'rope');
+  const rope=(i,j)=>{
+    const t=i*tau/20, a=j*tau/6, r=barrel+.014*Math.cos(a);
+    return [3.202+pitch*i/20+.014*Math.sin(a),-r*Math.cos(t),hub+r*Math.sin(t)];
+  };
+  for(let i=0;i<130;i++) for(let j=0;j<6;j++)
+    face((i+j)%4?linen:ivory,rope(i,j),rope(i+1,j),rope(i+1,j+1),rope(i,j+1));
+  for(const sign of [-1,1]){
+    const x=3.202+(sign===1?6.5*pitch:0);
+    rod(linen,[x,sign*barrel,.411],[x,sign*barrel,hub],.014,6,.014,false);
+  }
+
+  // A stationary quadrant carried by the end of the spindle. Only the
+  // needle swings. The true compass in the binnacle stays at its bearing.
+  use('01','paint',null,'helm');
+  rod(navy,[3.014,0,hub],[3.019,0,hub],.122,24);
+  for(let i=-4;i<=4;i++){
+    const t=.25-i/20, u=i%2?.092:.083;
+    rod(i===0?ivory:i>0?scarlet:teal,wheel(t,u,3.012),wheel(t,.11,3.012),.003,5);
+  }
+  use('01','paint',null,'pointer');
+  face(gold,[3.006,.015,hub],[3.006,0,hub+.103],[3.006,-.015,hub],[3.006,0,hub-.037]);
+  rod(brass,[3.001,0,hub],[3.013,0,hub],.014);
+
+  use('01','paint',null,'helm');
   // Binnacle pocket within the helm's existing starboard envelope.
-  turned(navy,3.32,-.547,.36,[[0,.121],[.054,.138],[.14,.092],[.882,.08],[.973,.146]]);
-  turned(brass,3.32,-.547,1.333,[[0,.162],[.042,.173],[.075,.15]],16);
+  turned(navy,3.32,-.547,.36,[[0,.121],[.054,.138],[.14,.092],[1.052,.08],[1.143,.146]]);
+  turned(brass,3.32,-.547,1.503,[[0,.162],[.042,.173],[.075,.15]],16);
   for(let i=0;i<12;i++){
     const edge=(j,h)=>[3.32+.157*Math.cos((j-6)*tau/24),-.547+.157*Math.sin((j-6)*tau/24),h];
-    face(navy,edge(i,1.391),edge(i+1,1.391),edge(i+1,1.523),edge(i,1.523));
-    face(brass,edge(i,1.52),edge(i+1,1.52),[3.316,-.547,1.57]);
+    face(navy,edge(i,1.561),edge(i+1,1.561),edge(i+1,1.693),edge(i,1.693));
+    face(brass,edge(i,1.69),edge(i+1,1.69),[3.316,-.547,1.74]);
   }
   use('01','fittings',null,'dial');
   for(let i=0;i<24;i++){
     const at=j=>[.5+.5*Math.cos(j*tau/24),.5+.5*Math.sin(j*tau/24)];
-    const pos=([x,y])=>[3.32+(x-.5)*.285,-.547+(y-.5)*.285,1.412];
+    const pos=([x,y])=>[3.32+(x-.5)*.285,-.547+(y-.5)*.285,1.582];
     const uv=[[.5,.5],at(i),at(i+.5),at(i+1)];
     panel('compass',ivory,uv.map(pos),uv);
   }
   use('01','metal',null,'helm');
   for(const side of [-1,1])
-    face(side===1?scarlet:ink,[3.318,-.569,1.419],[3.322,-.525,1.419],[3.32+side*.118,-.547+side*.026,1.419]);
-  rod(gold,[3.32,-.547,1.42],[3.32,-.547,1.437],.022);
+    face(side===1?scarlet:ink,[3.318,-.569,1.589],[3.322,-.525,1.589],[3.32+side*.118,-.547+side*.026,1.589]);
+  rod(gold,[3.32,-.547,1.59],[3.32,-.547,1.607],.022);
+
+  // A striped wool mitten tucked under the starboard side of the hood.
+  use('01','paint',null,'mitten');
+  const wool=[.59,.036,.016];
+  turned(wool,3.277,-.645,1.326,[[0,.028],[.023,.057],[.094,.064],[.166,.046],[.19,.056]]);
+  rod(wool,[3.266,-.617,1.441],[3.259,-.56,1.381],.032,9,.022);
+  for(let j=0;j<4;j++) {
+    const z=1.463+j*.009;
+    rod(j===1||j===3?ivory:scarlet,[3.277,-.645,z],[3.277,-.645,z+.008],.058,9);
+  }
+}
+
+// The tiller runs through the closed lazarette into the steering locker.
+// The blade and the tiller share a stock. A sliding block transmits the
+// transverse pull of the wire through a pin in the slot of the arm.
+function steering({use,face,rod,box}) {
+  use('shell','paint',null,'tiller');
+  rod(iron,[stock,0,-5.06],[stock,0,-3.29],.106,14);
+  box(rose,-1.25,stock,-.069,.069,-4.99,-3.69);
+  box(copper,-1.25,stock,-.07,.07,-5.08,-4.99);
+  for(const z of [-4.81,-4.07,-3.888])
+    box(brass,-1.21,stock,-.079,.079,z,z+.072);
+  box(rose,stock,2.45,-.121,.121,-4.138,-3.968);
+  for(const side of [-1,1]) {
+    const p=.092*side;
+    box(oak,2.45,3.066,p-.043,p+.043,-4.123,-3.983);
+  }
+  box(brass,3.066,3.143,-.139,.139,-4.134,-3.974);
+
+  use('11','paint',null,'tillerSlide');
+  rod(gold,[lead,0,-4.168],[lead,0,-3.822],.044,10);
+  rod(scarlet,[lead,-.105,-3.85],[lead,.105,-3.85],.082,10);
+  for(const side of [-1,1])
+    rod(brass,[lead,.08*side,-3.85],[lead,.1*side,-3.85],.089,10);
+
+  use('shell','paint',null,'pintle');
+  // Pintles behind the transom's copper belt carry the stock.
+  for(const z of [-4.57,-3.54]){
+    rod(brass,[stock,0,z],[stock,0,z+.084],.119,14);
+    box(iron,stock+.105,0,-.056,.056,z+.005,z+.079);
+  }
+  use('11','paint',null,'steering');
+  box(navy,2.142,3.192,-1.8,1.8,-4.9,-4.32);
+  for(const side of [-1,1]){
+    const p=side*1.75;
+    box(rose,2.133,3.211,p-.05,p+.05,-4.32,-3.5);
+    rod(brass,[lead,p-side*.034,-3.85],[lead,p-side*.156,-3.85],.116,12);
+    // End pilasters and lower rail leave a clear view through the grille.
+    rod(rose,[3.184,p*.81,-4.237],[3.184,p*.81,-3.564],.029,10);
+  }
+  rod(linen,[lead,-1.594,-3.85],[lead,1.594,-3.85],.025,8);
+  box(rose,3.155,3.213,-1.7,1.7,-4.32,-4.237);
+  box(rose,3.123,3.218,-1.7,1.7,-3.564,-3.49);
+  for(let i=-6;i<=6;i++) {
+    const p=i*.208+.042;
+    rod(brass,[3.184,p,-4.237],[3.184,p,-3.564],.012);
+  }
+  for(let i=-5;i<=5;i++) {
+    const p=i*.257;
+    const z=i===0?-3.56:-3.55;
+    face(i===0?ivory:gold,[3.221,p-.035,-3.496],[3.221,p+.035,-3.496],[3.221,p,z]);
+  }
+}
+
+// The lettering faces outboard. Looking down across the stern cap one
+// reads the name upside down, between two compass stars.
+function transom({use,box,rod,face},{star}) {
+  use('01','paint',null,'transom');
+  for(const side of [-1,1]) {
+    const p=1.16*side;
+    rod(rose,[0,p,.78],[0,p,1.26],.051,10);
+    rod(brass,[0,p,1.193],[0,p,1.25],.059,10);
+  }
+  box(navy,-.127,.085,-.628,.628,1.394,1.45);
+  for(const x of [-.119,.077])
+    box(brass,x-.008,x+.008,-.628,.628,1.45,1.459);
+  for(const side of [-1,1])
+    star(gold,(x,y)=>[-.021+x,side*.539+y,1.452],.071);
+  // Cut the gilded capitals in horizontal sections. The flared ends
+  // and the counters are in the outlines, with no stacked strokes.
+  const stem=[[0,0,12],[2,0,12],[2,1,3],[14,1,3],[14,0,12],[16,0,12]];
+  const middle=[[7,3,9],[9,3,9]];
+  const upright=[[0,0,12],[2,0,12],[2,5,7],[13,5,7],[15,4,8],[15,2,10],[16,2,10]];
+  const letters={
+    C:[[[0,4,12],[2,2,12],[2,2,5],[5,0,3],[8,0,2],[11,0,3],[14,2,5],[14,2,12],[16,4,12]]],
+    E:[stem,middle],
+    L:[[[0,0,6],[1,0,6],[1,1,5],[2,1,3],[14,1,3],[14,0,12],[16,0,12]],[[11,11.5,12],[14,9,12]]],
+    S:[[[0,3,12],[2,1,12],[2,1,4],[5,0,3],[7,3,8],[9,7,12],[11,9,12],
+      [14,8,11],[14,0,11],[16,0,9]]],
+    T:[upright],
+    I:[[[0,2,10],[1,2,10],[1,4,8],[3,5,7],...upright.slice(3)]],
+    A:[[[0,5,7],[4,3.75,8.25]],[[4,3.75,6],[16,0,2.25]],[[4,6,8.25],[16,9.75,12]],
+      [[10,4.125,7.875],[12,3.5,8.5]]]
+  };
+  for(const [i,c] of [...'CELESTIAL'].entries()) for(const stroke of letters[c]){
+    let last;
+    for(const [row,l,r] of stroke) {
+      const point=u=>[.045-row*.00825,(4-i)*.099+(6-u)*.0063,1.452];
+      if(last && last[0]!==row) face(gold,last[1],point(l),point(r),last[2]);
+      last=[row,point(l),point(r)];
+    }
+  }
 }
 
 function rail({use,rod,face,box},{turned,curve,star}) {
-  function bell(x,p,h) {
+  function bell(x,p,h,foot) {
     turned(gold,x,p,h-.147,[[0,.15],[.022,.142],[.059,.103],[.182,.079],[.219,.045],[.25,.023]],14);
     rod(iron,[x,p,h-.202],[x,p,h-.138],.026);
     rod(brass,[x,p,h+.083],[x,p,h+.226],.018);
-    rod(oak,[x+.176,p,h-.605],[x+.176,p,h+.238],.047);
+    rod(oak,[x+.176,p,foot],[x+.176,p,h+.238],.047);
     rod(oak,[x-.056,p,h+.225],[x+.208,p,h+.225],.035);
   }
   use('02','metal',null,'home');
-  bell(17.21,-4.42,1.34);
+  bell(17.21,-4.42,1.34,.735);
   use('03','metal',null,'watch');
-  bell(35.3,1.45,1.55);
+  bell(35.3,1.45,1.55,.36);
   use('03','paint',null,'swallow');
   for(const side of [-1,1]) {
-    const at=(s,p,h)=>[s,side*p,h];
+    const at=(s,p,h)=>[s+5.4,side*p,h];
     face(gold,at(38.2,.85,1.32),at(38.4,.39,1.607),at(39.04,.008,1.45),at(38.52,.006,1.295));
     face(navy,at(38.24,.87,1.34),at(38.42,.4,1.616),at(37.638,1.103,1.866));
     face(brass,at(38.52,.006,1.31),at(38.743,.15,1.338),at(38,.18,1.18));
   }
-  rod(rose,[38.61,0,.72],[38.77,0,1.362],.043);
-  rod(oak,[38.61,0,.73],[38.61,0,.352],.083);
-  rod(navy,[38.817,0,1.415],[39.08,0,1.49],.124,9,.054);
-  rod(brass,[39.07,0,1.49],[39.207,0,1.476],.038,6,.002);
+  rod(rose,[44.01,0,.72],[44.17,0,1.362],.043);
+  rod(oak,[43,0,.58],[44.01,0,.73],.083);
+  rod(navy,[44.217,0,1.415],[44.48,0,1.49],.124,9,.054);
+  rod(brass,[44.47,0,1.49],[44.607,0,1.476],.038,6,.002);
   for(const side of [-1,1])for(const s of [8,16,21,30]){
     use(s>29?'03':'02','paint',null,'blocks');
     const p=side*(halfWidth('weather',s)+.13);
@@ -305,7 +480,7 @@ function rail({use,rod,face,box},{turned,curve,star}) {
 
 export function fitOut(kit) {
   const t=tools(kit);
-  for(const build of [windows,bench,desk,berth,helm,rail,cabin]) build(kit,t);
+  for(const build of [windows,bench,desk,berth,helm,steering,transom,rail,cabin]) build(kit,t);
 }
 
 function cabin({use,panel,box,face,rod},{curve,turned,lamp,star,ledge}) {

@@ -209,7 +209,8 @@ export const DESTINATIONS = freeze([
 export const ACTIONS = freeze([
   {...DESTINATIONS[1],id:'knot',name:'Home pull'},
   pose('climb','Climb to lookout','weather',16.9,0,Math.PI/2,.72),
-  pose('descend','Descend','lookout',16.35,0,-Math.PI/2),
+  // Clear all three sights past the mizzen at every trim mark.
+  pose('descend','Descend','lookout',15.82,-.75,-2.32,-.31),
   pose('wake','Stern bench','weather',1.66,0,-Math.PI/2,-.22),
   pose('trim','Pin rail','weather',20.7,-3.35,Math.PI),
   pose('bell','Watch bell','weather',35.78,1.15,0,-.1),
