@@ -194,6 +194,8 @@ Visitors can now board, follow the blue rail to the desk, fit the blue glass, op
 
 The [companionway repair](2026-12-19-celestial-railings-design.md) separates the sloped handrails from the deck guards on all four flights. The narrowest clearance between fittings is 942 mm. The repair added 80 triangles and no draw calls in the 16 comparison views.
 
+The [stair frames](2026-12-19-celestial-stair-frames-design.md) open the space below all four flights. Paired oak stringers, braced posts and a recessed underside replace the solid sides and backs while retaining the walking boundaries.
+
 ## As built · Phase 3, 19 December 2026
 
 [Working deck design](2026-12-19-celestial-weather-deck-design.md) · [Frames 05–08 and controls](../../ship-validation/phase-3/README.md)

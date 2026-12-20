@@ -243,9 +243,84 @@ function companionwayRails({face,box,rod},f,colour) {
   handrail(face,colour,[end,p-r+deckHalf,cap],[end,q+r-deckHalf,cap],deckHalf);
 }
 
+// Meet the bearing surfaces without end caps. Keep the grain along the
+// timber, within a single board of the planking texture.
+function frameTimber(face,c,from,to) {
+  for(let i=0;i<4;i++) {
+    const j=(i+1)%4;
+    const grain=k=>.04+Math.hypot(...V.sub(to[k],from[k]))/4.8;
+    face(c,from[i],from[j],to[j],to[i],[[.04,.024],[.04,.099],[grain(j),.099],[grain(i),.024]]);
+  }
+}
+
+// The rake touches the underside of each board at its uphill edge. A cut
+// stringer fills the small triangle under each tread, then runs as one
+// continuous timber to a level cut at the deck.
+function stairFrame({use,face},f,board,inset,lowerSign) {
+  const {s0:a,s1:b,p0:p,p1:q,going,rise}=f, d=Math.sign(b-a);
+  const floor=deckHeight(f.bottom,b), head=f.treads[0].h-board, slope=rise/going;
+  const soffit=.045, depth=.17, width=.092, centre=midpoint(p,q);
+  const foot=drop=>a+d*(head-drop-floor)/slope;
+  use('shell','boards');
+  const inner=inset+width;
+  const toe=foot(soffit);
+  const [left,right]=d>0?[p+inner,q-inner]:[q-inner,p+inner];
+  face(walnut,[a,left,head-soffit],[a,right,head-soffit],[toe,right,floor],[toe,left,floor]);
+  face(walnut,[a,p+inner,head],[a,q-inner,head],[a,q-inner,head-soffit],[a,p+inner,head-soffit]);
+
+  for(const side of [-1,1]) {
+    const edge=side<0?p:q, outer=edge-side*inset, inside=edge-side*inner;
+    const bevel=outer-side*.012;
+    function cheek(c,...points) {
+      if(d!==side) points.reverse();
+      const grain=points.map(([s,,h])=>[.04+Math.abs(s-a)/4,.06+.28*(h-head+slope*Math.abs(s-a))]);
+      face(c,points[0],points[1],points[2],points[3],grain);
+    }
+    // Each edge of the moulding ends at its own intersection with the deck.
+    function strip(c,y,drop,z,other) {
+      cheek(c,[a,y,head-drop],[foot(drop),y,floor],[foot(other),z,floor],[a,z,head-other]);
+    }
+    for(const t of f.treads) {
+      const x=d>0?t.s0:t.s1, y=d>0?t.s1:t.s0, h=t.h-board;
+      const low=Math.max(floor,h-rise);
+      cheek(oak,[x,outer,h],[y,outer,h],[y,outer,low]);
+      if(low===floor) cheek(oak,[x,outer,h],[y,outer,low],[foot(0),outer,floor]);
+    }
+    strip(oak,outer,0,outer,.104);
+    strip(brass,outer,.104,outer,.117);
+    strip(walnut,outer,.117,outer,depth-.016);
+    strip(honey,outer,depth-.016,bevel,depth);
+    strip(walnut,bevel,depth,inside,depth);
+    strip(oak,inside,depth,inside,soffit);
+    face(oak,[a,outer,head],[a,inside,head],[a,inside,head-depth],[a,bevel,head-depth]);
+    face(oak,[a,outer,head],[a,bevel,head-depth],[a,outer,head-depth+.016]);
+
+    const u=bevel-side*.004, v=inside+side*.004, front=.11;
+    const corners=[[.02,u],[front,u],[front,v],[.02,v]];
+    if(d===side) corners.reverse();
+    const level=h=>corners.map(([x,y])=>[a+d*x,y,floor+h]);
+    const beam=(x,y)=>[a+d*x,y,head-depth-slope*x];
+    frameTimber(face,walnut,level(0),level(.105));
+    frameTimber(face,brass,level(.105),level(.125));
+    frameTimber(face,walnut,level(.125),corners.map(([x,y])=>beam(x,y)));
+
+    // Cut each end of the knee to its support. The two top corners
+    // reach the sloping beam at different distances from the post.
+    const knee=[[u-side*.006,1.07],[v+side*.006,1.07],[v+side*.006,1.205],[u-side*.006,1.205]];
+    if(d===side) knee.reverse();
+    const pitch=.84;
+    frameTimber(face,oak,knee.map(([y,h])=>[a+d*front,y,floor+h]),
+      knee.map(([y,h])=>beam((head-depth-floor-h+pitch*front)/(slope+pitch),y)));
+    const [x,h]=lowerSign;
+    const crossbar=y=>[[x-.015,y,h-.08],[x+.015,y,h-.08],[x+.015,y,h+.08],[x-.015,y,h+.08]];
+    const end=centre+side*.23;
+    frameTimber(face,oak,crossbar(Math.max(v,end)),crossbar(Math.min(v,end)));
+  }
+}
+
 function stairs(kit) {
   const {use,box,face}=kit;
-  const board=.075;
+  const board=.075, inset=.018;
   for(const f of FLIGHTS) {
     const {s0:a,s1:b,p0:p,p1:q,cutEnd}=f,d=Math.sign(b-a),r=GUARD/2;
     const top=deckHeight(f.top,a), bottom=deckHeight(f.bottom,b),colour=f.id.startsWith('A')?blue:sail;
@@ -258,21 +333,17 @@ function stairs(kit) {
       box(honey,x,y,p,q,t.h-board,t.h);
       box(brass,nose-.014,nose+.014,p-.003,q+.003,t.h-.012,t.h+.002);
       use('shell','boards');
-      face(walnut,[riser,p,t.h],[riser,p,last],[riser,q,last],[riser,q,t.h]);
+      face(walnut,[riser,p+inset,t.h],[riser,p+inset,last],[riser,q-inset,last],[riser,q-inset,t.h]);
       last=t.h-board;
     }
+    face(walnut,[b,p+inset,last],[b,p+inset,bottom],[b,q-inset,bottom],[b,q-inset,last]);
+    const lowerSign=[a+d*.065,bottom+1.59];
+    stairFrame(kit,f,board,inset,lowerSign);
     use('shell');
-    face(walnut,[b,p,last],[b,p,bottom],[b,q,bottom],[b,q,last]);
-    for(const side of [-1,1]) {
-      const y=side===1?q+r:p-r;
-      face(walnut,[a,y,top-.1],[b,y,bottom],[a,y,bottom]);
-    }
     companionwayRails(kit,f,colour);
-    const back=f.treads[0].h-board;
-    face(blue,[a,p,bottom],[a,q,bottom],[a,q,back],[a,p,back]);
     // Repeat the two companionway emblems on both approaches. The eight
     // points pick out A, a forked swallow tail marks the pale rope of B.
-    for(const [x,z] of [[cutEnd+d*r,top+.54],[a-d*.005,bottom+1.59]]) {
+    for(const [x,z] of [[cutEnd+d*r,top+.54],lowerSign]) {
       const y=midpoint(p,q);
       box(blue,x-.018,x+.018,y-.23,y+.23,z-.208,z+.208);
       for(const side of [-1,1]) {
