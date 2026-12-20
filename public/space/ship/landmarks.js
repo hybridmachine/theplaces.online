@@ -18,10 +18,18 @@ const target=[storm.line+I.wall/2+.018,
   lo+.056+(hi-lo-.112)*(wick[0]-u0)/(u1-u0),
   I.floorRise+storm.z+(KINDS[storm.kind].height-.112)*((wick[1]-v0)/(v1-v0)-.5)];
 export const STORM_REPLY=Object.freeze(cabinEyeToShip(target));
-export function stormAimEye(eye) {
-  const [s,p,h]=STORM_REPLY.map((v,i)=>v-eye[i]);
+// Fixed sights use the actual room pieces in ship coordinates. Panning
+// and zoom are applied identically to the foreground and mapped eyes.
+export const SIGHTS={
+  globe:cabinEyeToShip([...piece('sky-floor-globe').at,I.floorRise+.84]),
+  eye:cabinEyeToShip([...piece('telescope').at,I.floorRise+TELESCOPE.pivot]),
+  wave:STORM_REPLY
+};
+export function sightAngle(eye,sight) {
+  const [s,p,h]=SIGHTS[sight].map((v,i)=>v-eye[i]);
   return {yaw:Math.atan2(s,p),pitch:Math.atan2(h,Math.hypot(s,p))};
 }
+export const stormAimEye=eye=>sightAngle(eye,'wave');
 export const stormAim=pose=>stormAimEye(shipEye(pose));
 
 // Reuse the real canvas triangles, lighting and texture. Only a small island

@@ -2,12 +2,60 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {withoutBottle} from '../public/space/ship/room-view.js';
+import {createLandmarks,SIGHTS,sightAngle} from '../public/space/ship/landmarks.js';
+import {toThree} from '../public/space/geometry.js';
 import {buildInterior} from '../public/space/interior/index.js';
+import {shipEyeToCabin,shipYawToCabin} from '../shared/lakeside-ship.js';
+import {ACTIONS} from '../shared/ship-plan.js';
+import {shipEye} from '../shared/ship-walk.js';
 import {LAKESIDE_INTERIOR as interior} from '../shared/lakeside-interior.js';
 import {LAKESIDE_SPACE} from '../shared/lakeside-space.js';
 import {LAKESIDE_DRESSING} from '../shared/lakeside-dressing.js';
 import {viewOpenings} from '../shared/window-views.js';
 import {stubArt} from './stub-art.js';
+
+test('the three lookout marks aim through the masked bottle at the actual Sky Room pieces',t=>{
+  const openings=viewOpenings(interior,LAKESIDE_SPACE,LAKESIDE_DRESSING);
+  const inside=buildInterior(THREE,{interior,art:stubArt(),openings});
+  inside.buildRest();
+  inside.scene.updateMatrixWorld();
+  const group=inside.scene.getObjectByName('furniture-sky-room');
+  const mask=withoutBottle(THREE,group), landmarks=createLandmarks(THREE,group);
+  const atlas=new THREE.Texture();
+  t.after(()=>{landmarks.dispose();mask.dispose();inside.dispose();atlas.dispose();});
+  const eye=shipEye(ACTIONS.find(a=>a.id==='descend'));
+  const camera=new THREE.PerspectiveCamera(68,1,.012,120);
+  camera.position.set(...toThree(shipEyeToCabin(eye)));
+  const ray=new THREE.Raycaster();
+  const cast=()=>ray.intersectObject(inside.scene,true)[0];
+  const sights={globe:'sky-floor-globe',eye:'telescope',wave:'sky-storm-painting'};
+  for(const map of [null,atlas]) {
+    if(map) inside.setExplorerAtlas(map);
+    assert.equal(landmarks.storm,!!map);
+    for(const [mark,id] of Object.entries(sights)) {
+      if(!map && mark==='wave') continue;
+      const {yaw,pitch}=sightAngle(eye,mark);
+      camera.rotation.set(pitch,-shipYawToCabin(yaw),0,'YXZ');
+      camera.zoom=map?3:1;
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      ray.setFromCamera({x:0,y:0},camera);
+      const target=new THREE.Vector3(...toThree(shipEyeToCabin(SIGHTS[mark])));
+      assert.ok(ray.ray.distanceToPoint(target)<1e-5,mark);
+      mask.draw(()=>{
+        // Identify the original piece by vertex range. The mapped pass adds
+        // turnings to the same batch, including a hinge over the telescope.
+        const base=cast();
+        assert.ok(group.userData.pieces.get(id).some(({mesh,first,count})=>
+          group.getObjectByName(mesh)===base.object && base.face.a>=first && base.face.a<first+count),id);
+        const hit=landmarks.draw(cast);
+        assert.equal(hit.object,base.object,id);
+        assert.ok(hit.point.distanceTo(base.point)<.025,id);
+        if(mark==='wave') assert.ok(hit.uv.distanceTo(new THREE.Vector2(754/2048,1-443/2048))<1e-5);
+      });
+    }
+  }
+});
 
 for (const indexed of [true,false]) test('exclude only miniature triangles, indexed = '+indexed, () => {
   const group = new THREE.Group(), ranges = [];

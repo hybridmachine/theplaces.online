@@ -209,6 +209,10 @@ The renderer reads the channels as linear multipliers. The complete wood tile re
 
 The [joinery](public/space/ship/joinery.js) supplies the illustrated log on the desk, turned lamp cages, helm, rail fittings and five independently hinged shutters. [Receiver lighting](public/space/ship/lighting.js) projects the stern lights and grating in ship coordinates. The physical shutters, glass weight and lamp also move in the flat fallback. Inspection text lives separately in the accessible controls.
 
+### The working weather deck
+
+The [rig](public/space/ship/rigging.js) reuses the linen sheet, tints the repair directly on the cloth and adds stitched edges. The grating and table project to the same sail shadow. The [ocean](public/space/ship/ocean.js) follows the lacquer wave phases with smaller amplitudes and a meniscus at the glass. A translucent patch above a painted shoal shows the chain and fish. The gold name, etched sights, mitten and oilskin are procedural meshes. The [review frames](docs/ship-validation/phase-3/README.md) come from the running preview. No new texture downloads.
+
 ## Sky-room telescope
 
 Jupiter, Saturn, Uranus and Neptune use one still from NASA’s Goddard Space Flight Center,

@@ -73,7 +73,7 @@ export async function checkKeyboard({browser,base,directory,shipBaselinePose,wai
     await press('#ship-climb');
     report.descended = await current();
     assert.equal(report.descended.surface,'weather');
-    assert.deepEqual(report.descended.position,climb.position);
+    assert.deepEqual(report.descended,report.toLadder.at(-1).pose);
     await press('#ship-button');
     await page.waitForFunction(()=>!window.__space.aboard);
     report.returned = await page.evaluate(()=>window.__space.aboard ? null : window.__space.state);

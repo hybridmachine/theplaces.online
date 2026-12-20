@@ -86,3 +86,31 @@ test('the trimmed rig clears both walking volumes and fits the curved bottle', (
     assert.ok(lookoutGap>0 && shell>0);
   }
 });
+
+test('all three lookout marks clear the built rig on arrival, with real mast occlusion farther to port',async t=>{
+  const {SIGHTS,sightAngle}=await import('../public/space/ship/landmarks.js');
+  const {ACTIONS}=await import('../shared/ship-plan.js');
+  const {shipEye}=await import('../shared/ship-walk.js');
+  const study=createShipStudy(THREE,hullHalfWidth),decks=createDecks(THREE);
+  t.after(()=>{study.dispose();decks.dispose();});
+  const eye=shipEye(ACTIONS.find(a=>a.id==='descend'));
+  const camera=new THREE.PerspectiveCamera(68,1,.04,120);
+  const ray=(at,name)=>{
+    const {yaw,pitch}=sightAngle(at,name);
+    camera.position.set(...toThree(at));
+    camera.rotation.set(pitch,-yaw,0,'YXZ');
+    camera.updateMatrixWorld();
+    const r=new THREE.Raycaster();
+    r.setFromCamera({x:0,y:0},camera);
+    const target=new THREE.Vector3(...toThree(SIGHTS[name]));
+    assert.ok(r.ray.distanceToPoint(target)<1e-5);
+    return r.intersectObjects([study.scene,decks.scene],true).find(hit=>!hit.object.material.transparent);
+  };
+  decks.scene.updateMatrixWorld();
+  for(const trim of [.28,.62,.72]) {
+    study.update({actions:{trim},motionSeconds:1234});
+    study.scene.updateMatrixWorld();
+    for(const name of ['globe','eye','wave']) assert.equal(ray(eye,name)?.object.name,undefined,name+' '+trim);
+    assert.equal(ray([16.35,0,eye[2]],'globe')?.object.name,'ship-wood');
+  }
+});

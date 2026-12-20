@@ -4,9 +4,11 @@ import {GUARD, HEADROOM, DECKS, FLIGHTS, STEPS, OPENINGS, OBSTACLES, deckHeight,
 import {V, basis} from '../geometry.js';
 import {createInteriorLight} from '../interior/light.js';
 import {boards} from './study.js';
+import {mainTop} from './lookout.js';
 import {shipLighting} from './lighting.js';
 import {shipCell} from '../../../shared/lakeside-ship-art.js';
 import {fitOut, setHardware} from './joinery.js';
+import {forecastle, netWalk, setBowHardware} from './forecastle.js';
 
 const tau = 2*Math.PI;
 const oak=[.39,.16,.058], honey=[.59,.31,.118], walnut=[.145,.048,.023], ebony=[.036,.021,.018];
@@ -37,7 +39,7 @@ function batches() {
   let batch;
   // Furniture on one surface shares a draw per finish. Keep only moving
   // hardware independent so a shutter can turn about its own hinge.
-  const movable=/^(shade|wick|weight|shutter)/;
+  const movable=/^(shade|wick|weight|shutter|wheel|rope|pointer|tiller|bow)/;
   function use(room,finish='paint',surface=null,part='') {
     if(part && !movable.test(part)) part='detail';
     const key=[room,finish,surface].join('/')+part;
@@ -98,6 +100,7 @@ export function deckBuffers() {
   for(const level of Object.keys(DECKS)) floorAndCeiling(kit,level);
   hull(kit); stairs(kit); guards(kit); sounding(kit); fittings(kit);
   fitOut(kit);
+  forecastle(kit);
   const result=[];
   for(const b of kit.sets.values()) {
     if(!b.index.length) continue;
@@ -398,29 +401,12 @@ function hull({use,face,box,rod}) {
   }
 }
 
-function guards({use,rod}) {
+function guards(kit) {
+  const {use,rod}=kit;
+  const height=DECKS.lookout.h;
+  mainTop(kit);
   use('shell');
-  function panel(a,b,net) {
-    const along=(t,h)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),a[2]+h];
-    const n=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/1.35);
-    for(let i=0;i<=n;i++) rod(blue,along(i/n,0),along(i/n,1.02),.047);
-    rod(honey,along(0,1),along(1,1),.067);
-    rod(brass,along(0,.47),along(1,.47),.024);
-    if(net) for(let i=0;i<4*n;i++) for(const side of [0,1]){
-      rod(sail,along(i/(4*n),side),along((i+1)/(4*n),1-side),.012,4);
-    }
-  }
-  const top=DECKS.lookout, height=top.h;
-  for(let i=0;i<top.polygon.length;i++) {
-    const a=top.polygon[i],b=top.polygon[(i+1)%top.polygon.length];
-    panel([...a,height],[...b,height],false);
-  }
-  const h=deckH(40);
-  for (const sign of [-1,1]) {
-    panel([38.5,sign*weatherWidth(38.5),h],[netStart,sign*.75,h],true);
-    panel([netStart,sign*.75,h],[43,sign*.75,h],true);
-  }
-  panel([43,-.75,h],[43,.75,h],true);
+  netWalk(kit,netStart,weatherWidth(38.5),deckH(40));
   const rung=(z,p)=>[mix(17.82,17.05,z/height),p,z];
   for (const p of [-.32,.32]) rod(walnut,rung(0,p),rung(height,p),.036);
   for (let z=.22;z<height;z+=.32) rod(honey,rung(z,-.34),rung(z,.34),.027);
@@ -520,6 +506,7 @@ export function createDecks(THREE,{art,buffers}={}) {
   }
   const moving=scene.children.filter(m=>m.userData.shipPart && m.userData.shipPart!=='detail');
   setHardware(moving,{});
+  setBowHardware(moving);
   const vp=new THREE.Matrix4();
   let flat=false,visible=[...edges.keys()];
   return {
@@ -529,6 +516,7 @@ export function createDecks(THREE,{art,buffers}={}) {
       const day=(calendar?.light??1)*(1-.35*(weather?.cloud??0));
       receivers.set(day,frame);
       setHardware(moving,actions);
+      setBowHardware(moving,frame);
       light.set({day:[day,day*.94,day*.86],fill:[.075+.088*day,.092+.11*day,.19+.14*day],lamps:[1-.55*day],fire:1});
       visible=allVisible||!pose||!camera?[...edges.keys()]:
         visibleCells(pose,vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements);
@@ -636,7 +624,7 @@ function fittings({use,box,rod,face}) {
       partition(box,o);
       continue;
     }
-    if(['wheel','writing-desk','window-seat','bunk'].includes(o.id)) continue;
+    if(['windlass','anchor','wheel','steering','writing-desk','window-seat','bunk'].includes(o.id)) continue;
     use(o.room);
     furniture({box,rod,face},o);
   }
@@ -653,15 +641,46 @@ function furniture({box,face,rod},o) {
     rod(brass,[s,v,z+.21],[s,v,z+.29],.118,8,.039);
   }
   if (kind==='boat') {
-    for(const s of [a+.86,b-.86]) box(walnut,s-.105,s+.105,p+.24,q-.24,h,h+.32);
-    const rim=(i,r,z)=>[x+(b-x)*Math.cos(tau*i/24)*r,y+(q-y)*Math.sin(tau*i/24)*r,z+.079*Math.cos(i*tau/12)];
-    for(let i=0;i<24;i++) {
-      face(blue,rim(i,.71,h+.23),rim(i+1,.71,h+.23),rim(i+1,1,k-.13),rim(i,1,k-.13));
-      face(walnut,[x,y,h+.23],rim(i,.71,h+.23),rim(i+1,.71,h+.23));
-      rod(honey,rim(i,1,k-.13),rim(i+1,1,k-.13),.043);
+    // The boat sits in two chocks. Planking bands share edges, including
+    // the pale boot stripe just below the rubbing strake.
+    for(const s of [a+.86,b-.86]) {
+      box(walnut,s-.105,s+.105,p+.24,q-.24,h,h+.28);
+      for(const side of [-1,1]) rod(brass,[s,y+side*.42,h+.24],[s,y+side*.54,h+.48],.028);
     }
-    for (const s of [x-1,x,x+1]) box(honey,s-.13,s+.13,p+.23,q-.23,k-.29,k-.22);
-  } else if(kind==='windlass' || kind==='reel') {
+    const rim=(i,v)=>{
+      const t=tau*i/32,r=.71+.29*v;
+      return [x+(b-x-.04)*Math.cos(t)*r,y+(q-y-.04)*Math.sin(t)*r,
+        mix(h+.23,k-.13,v)+.079*Math.cos(2*t)];
+    };
+    for(let i=0;i<32;i++) {
+      face(walnut,[x,y,h+.23],rim(i,0),rim(i+1,0));
+      for(const [lo,hi,c] of [[0,.32,teal],[.32,.61,blue],[.61,.69,sail],[.69,1,blue]])
+        face(c,rim(i,lo),rim(i+1,lo),rim(i+1,hi),rim(i,hi));
+      rod(honey,rim(i,1),rim(i+1,1),.042,8,.042,false);
+      if(i%2===0) rod(oak,rim(i,.03),rim(i,.99),.024,6);
+    }
+    const seat=k-.22;
+    for(const s of [x-1,x,x+1]) {
+      const half=s===x?.732:.554;
+      box(honey,s-.13,s+.13,y-half,y+half,seat-.07,seat);
+      for(const side of [-1,1]) rod(brass,[s,y+side*(half-.095),seat],[s,y+side*(half-.095),seat+.006],.014);
+    }
+    // A folded white triangle drapes over the thwart. Nearby, a stitched
+    // leather palm with a brass thimble and a spool of waxed thread.
+    const canvas=[1.37,1.27,1.05], leather=[.31,.092,.024];
+    const fold=[x+.13,y-.43,seat+.011],end=[x+.13,y-.11,seat+.019];
+    face(canvas,[x-.121,y-.48,seat+.005],fold,end,[x-.12,y-.18,seat+.006]);
+    face(paper,fold,[x+.19,y-.18,seat-.205],end);
+    const loop=i=>[x+.071*Math.cos(tau*i/16),y+.203+.124*Math.sin(tau*i/16),seat+.017];
+    for(let i=0;i<16;i++) rod(leather,loop(i),loop(i+1),.018,7,.018,false);
+    box(leather,x-.065,x+.067,y+.111,y+.213,seat+.012,seat+.042);
+    rod(brass,[x,y+.16,seat+.042],[x,y+.16,seat+.059],.037,12,.031);
+    const spool=z=>[x+.026,y+.421,seat+z];
+    rod(oak,spool(0),spool(.014),.056,10);
+    rod(sail,spool(.014),spool(.121),.041,10);
+    rod(oak,spool(.121),spool(.138),.056,10);
+    rod(sail,spool(.044),loop(4),.005);
+  } else if(kind==='reel') {
     const z=k-.33;
     for(const v of [p+.069,q-.069]) {
       box(blue,a+.076,b-.076,v-.06,v+.06,h,z);
@@ -669,10 +688,6 @@ function furniture({box,face,rod},o) {
     }
     rod(walnut,[x,p+.1,z],[x,q-.1,z],.196,12);
     for(let v=p+.19;v<q-.14;v+=.08) rod(sail,[x,v-.034,z],[x,v+.034,z],.207,12);
-  } else if (kind==='anchor') {
-    rod(iron,[x,y,h],[x,y,k],.056);
-    for(const s of [a+.044,b-.044]) rod(iron,[s,y,k-.18],[x,y,h+.14],.04);
-    rod(iron,[a+.046,y,k-.06],[b-.046,y,k-.06],.034);
   } else if(kind==='desk' || kind==='table') {
     for(const s of [a+.09,b-.09]) for(const v of [p+.09,q-.09])
       rod(walnut,[s,v,h],[s,v,k-.11],.052,7,.083);

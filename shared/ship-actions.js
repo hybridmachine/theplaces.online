@@ -1,5 +1,8 @@
 // A private watch. No clock or persistence here: the host supplies elapsed
 // time, and only mooredControls() is allowed to leave the active visit.
+import {TRIM} from './ship-rig.js';
+
+export const TRIM_MARKS=[TRIM.min,TRIM.centre,TRIM.max];
 export const CONTROL_KEY = 'a-view:celestial:controls';
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const within=(n,lo,hi,fallback)=>Number.isFinite(n) && n>=lo && n<=hi ? n : fallback;
@@ -7,9 +10,10 @@ const within=(n,lo,hi,fallback)=>Number.isFinite(n) && n>=lo && n<=hi ? n : fall
 export function shipActions(saved) {
   const controls=saved?.version===1 ? saved : {};
   const lamp=controls.lamp===true;
+  const helm=within(controls.helm,-1,1,0), trim=within(controls.trim,TRIM.min,TRIM.max,TRIM.centre);
   return {
     mode:'walking', zoom:1, yaw:0, pitch:0, page:0, glass:false,
-    helm:within(controls.helm,-1,1,0), trim:within(controls.trim,.28,.72,.62),
+    helm, rudder:helm, trim, mark:trim, anchor:0, chain:0, view:'', sight:'wave',
     chart:['coast','depth','night'].includes(controls.chart)?controls.chart:'coast',
     shutters:[1,1,1,1,1], targets:[1,1,1,1,1],
     lamp:Number(lamp), signal:lamp?'steady':'closed', elapsed:0, reply:0, answered:false,
@@ -17,8 +21,8 @@ export function shipActions(saved) {
   };
 }
 
-export function mooredControls({helm,trim,chart,signal}) {
-  return {version:1,helm,trim,chart,lamp:signal!=='closed'};
+export function mooredControls({rudder,mark,chart,signal}) {
+  return {version:1,helm:rudder,trim:mark,chart,lamp:signal!=='closed'};
 }
 
 function describe(s) {
@@ -34,7 +38,19 @@ function describe(s) {
     const n=s.targets.reduce((a,b)=>a+b,0);
     return n===0?'All shutters closed.':n===5?'All shutters open.':n+' of 5 shutters open.';
   }
-  if(s.mode==='aiming') return 'Storm painting · '+s.zoom+'×';
+  if(s.mode==='helm') {
+    const angle=Math.round(Math.abs(s.helm)*24);
+    return (angle ? angle+'° '+(s.helm<0?'port':'starboard') : 'Rudder amidships')+' · Compass steady';
+  }
+  if(s.mode==='wake') return 'Stern bench · '+(s.helm===0?'Rudder amidships':s.helm<0?'Port helm':'Starboard helm');
+  if(s.mode==='trim') return s.trim!==s.mark?'The yard swings…':
+    s.mark===TRIM.min?'Sheet eased':s.mark===TRIM.max?'Sheet drawn in':'Made fast at the middle mark';
+  if(s.mode==='windlass') return s.anchor!==s.chain ? (s.chain?'Paying out chain…':'Hauling in…') :
+    s.chain?'Anchor down to the white mark':'Anchor home';
+  if(s.mode==='aiming') {
+    const name={wave:'Storm painting',eye:'Telescope',globe:'Floor globe',free:'Free aim'}[s.sight];
+    return (s.yaw || s.pitch?'Free aim':name)+' · '+s.zoom+'×';
+  }
   return '';
 }
 
@@ -44,8 +60,16 @@ function advance(s,dt,reduced) {
   const elapsed=s.signal==='pair'?s.elapsed+dt:0;
   const bell=Math.max(0,s.bell-dt);
   let next=s;
+  // The helm, yard and chain can reverse in transit. Each mechanism and
+  // its effects use the current position, even after leaving a close view.
+  for(const [key,target,speed] of [['helm',s.rudder,1.35],['trim',s.mark,.32],['anchor',s.chain,.37]]) {
+    if(s[key]!==target) {
+      const delta=target-s[key];
+      next={...next,[key]:reduced || Math.abs(delta)<=speed*dt ? target : s[key]+Math.sign(delta)*speed*dt};
+    }
+  }
   if(s.shutters.some((v,i)=>v!==s.targets[i])) {
-    next={...s,shutters:s.shutters.map((v,i)=>v+clamp(s.targets[i]-v,-dt*2.5,dt*2.5))};
+    next={...next,shutters:s.shutters.map((v,i)=>v+clamp(s.targets[i]-v,-dt*2.5,dt*2.5))};
   }
   if(s.signal==='pair') {
     const lit=elapsed<.35 || (elapsed>=.70 && elapsed<1.05) || elapsed>=2.05;
@@ -60,6 +84,22 @@ function change(s,event,reduced) {
   switch(event.type) {
     case 'tick': return advance(s,within(event.dt,0,Infinity,0),reduced);
     case 'back': return walk?s:{...s,mode:'walking',zoom:1,yaw:0,pitch:0};
+    case 'helm': case 'wake': case 'trim': case 'windlass':
+      return walk?{...s,mode:event.type,view:'',yaw:0,pitch:0}:s;
+    case 'port': case 'starboard': case 'center': {
+      if(s.mode!=='helm') return s;
+      const rudder=event.type==='center'?0:clamp(s.rudder+(event.type==='port'?-.5:.5),-1,1);
+      return {...s,rudder};
+    }
+    case 'mark':
+      return s.mode==='trim' && Number.isInteger(event.index) && TRIM_MARKS[event.index]!==undefined
+        ? {...s,mark:TRIM_MARKS[event.index]} : s;
+    case 'lower': case 'haul':
+      return s.mode==='windlass'?{...s,chain:Number(event.type==='lower')}:s;
+    case 'view': {
+      const view={helm:'wake',windlass:'hawse',trim:'yard'}[s.mode];
+      return view?{...s,view:s.view?'':view,yaw:0,pitch:0}:s;
+    }
     case 'log': return walk?{...s,mode:'inspection'}:s;
     case 'page': return reading && [0,1,2].includes(event.index)?{...s,page:event.index}:s;
     case 'glass': return reading?{...s,glass:!s.glass}:s;
@@ -71,7 +111,10 @@ function change(s,event,reduced) {
       const targets=s.targets.map((v,i)=>i===event.index?1-v:v);
       return {...s,targets};
     }
-    case 'aim': return reading?s:{...s,mode:'aiming',zoom:2,yaw:0,pitch:0};
+    case 'aim': return walk || s.mode==='operating' || s.mode==='seated' || s.mode==='aiming'
+      ? {...s,mode:'aiming',sight:event.sight??'wave',zoom:2,yaw:0,pitch:0}:s;
+    case 'globe': case 'eye': case 'wave':
+      return s.mode==='aiming'?{...s,sight:event.type,yaw:0,pitch:0}:s;
     case 'zoom': return s.mode==='aiming' && [1,2,3].includes(event.zoom)?{...s,zoom:event.zoom}:s;
     case 'look': {
       if(walk || reading || !Number.isFinite(event.yaw) || !Number.isFinite(event.pitch)) return s;
@@ -88,6 +131,8 @@ function change(s,event,reduced) {
 
 export function shipAction(state,event,{reduced=false}={}) {
   let next=change(state,event,reduced);
+  if(reduced && (next.helm!==next.rudder || next.trim!==next.mark || next.anchor!==next.chain))
+    next={...next,helm:next.rudder,trim:next.mark,anchor:next.chain};
   if(reduced && next.shutters!==next.targets) next={...next,shutters:next.targets};
   if(next===state) return state;
   return {...next,status:describe(next)};

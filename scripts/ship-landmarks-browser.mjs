@@ -134,6 +134,20 @@ export async function checkLandmarks({browser,base,directory}) {
           compare('closed-'+name+'-'+zoom,signal);
           toggle();
         }
+        // Replay the same instant from aloft, retaining the real foreground.
+        // This is a sight test. The visitor needn't race the signal upstairs.
+        const {ACTIONS}=await import('/shared/ship-plan.js');
+        const top=ACTIONS.find(a=>a.id==='descend'), cabin=v.pose;
+        compare('reply-lookout-3',reply=>{
+          c.back();
+          v.pose=cabin; c.sync(cabin,true);
+          c.activate('lantern'); c.activate(reply?'pair':'steady');
+          if(reply) c.step(cabin,{},2.2);
+          c.back();
+          v.pose=top; c.sync(top,true);
+          c.activate('aim'); c.activate('wave'); c.activate('zoom-3');
+          s.fixed();
+        });
         return frames;
       } finally {
         info.autoReset=reset;

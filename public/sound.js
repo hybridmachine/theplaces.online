@@ -5,6 +5,8 @@ import {rustleLevel,distantReply} from './ambient-score.js';
 
 // Triggered by local actions or accepted strides, never by a repeating timer.
 // Each partial gives delay, length, initial and final Hz, and gain.
+// The home pull strikes twice. The higher watch bell gets a quieter neck echo.
+const homeStrike=[[0,.84,639,636,.104],[0,.39,1542,1537,.064],[0,.14,2182,2181,.038]];
 const shipNotes={
   step:[[0,.095,148,68,.14],[.052,.063,282,190,.036]],
   rope:[[0,.13,344,176,.11],[.23,.12,318,167,.09]],
@@ -14,9 +16,9 @@ const shipNotes={
   seat:[[0,.26,204,152,.047],[.012,.11,120,66,.11]],
   lantern:[[0,.08,902,854,.056],[.074,.096,602,597,.041]],
   reply:[[0,.6,781,782,.029],[.012,.42,1571,1572,.022]],
-  bell:[[0,.84,639,636,.104],[0,.39,1542,1537,.064],[0,.14,2182,2181,.038]]
+  home:[...homeStrike,...homeStrike.map(([delay,...note])=>[delay+.32,...note])],
+  bell:[[0,1.25,844,841,.103],[0,.47,1980,1975,.056],[.43,.91,842,840,.027],[.43,.24,1976,1973,.011]]
 };
-shipNotes.home=[...shipNotes.bell,...shipNotes.bell.map(([delay,...note])=>[delay+.32,...note])];
 
 function texturedNoise(ctx,kind){
   const buffer=ctx.createBuffer(1,ctx.sampleRate*11,ctx.sampleRate),data=buffer.getChannelData(0);

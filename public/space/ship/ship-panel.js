@@ -1,3 +1,4 @@
+import {TRIM_MARKS} from '../../../shared/ship-actions.js';
 // The captain's entries, marginal hand and pen drawings are authored here.
 // All interpolated markup is local. Neither tab storage nor world text is HTML.
 export const logEntries=[
@@ -87,7 +88,10 @@ function chart() {
   </svg>`;
 }
 
-const labels={home:'Ring twice and return',bell:'Ring the watch bell',log:'Read the log',seat:'Sit at the windows',
+const labels={
+  helm:'Take the helm',wake:'Sit at the stern',port:'Port',starboard:'Starboard',center:'Center rudder',
+  trim:'Trim the mainsail',windlass:'Work the windlass',lower:'Pay out',haul:'Haul home',
+  globe:'Globe',eye:'Eye',wave:'Wave',home:'Ring twice and return',bell:'Ring the watch bell',log:'Read the log',seat:'Sit at the windows',
   lantern:'Signal lantern',aim:'View storm painting',closed:'Closed',steady:'Steady',pair:'Two short flashes',back:'Back'};
 const button=(id,text=labels[id])=>`<button type="button" data-ship-action="${id}">${text}</button>`;
 const row=names=>names.map(name=>button(name)).join('');
@@ -107,15 +111,21 @@ function book() {
   </article>`;
 }
 
-function content(mode,choices) {
+function content(mode,choices,aloft,storm) {
   if(mode==='inspection') return book();
   let controls;
-  if(mode==='walking') controls=row(choices);
+  if(mode==='walking') controls=aloft?button('aim','Raise the spyglass'):row(choices);
+  if(mode==='helm') controls=row(['port','center','starboard'])+button('view','Watch wake')+button('back','Release');
+  if(mode==='wake') controls=button('back','Stand up');
+  if(mode==='trim') controls=['Ease','Make fast','Draw in'].map((v,i)=>button('mark-'+(i+1),v)).join('')+
+    button('view','Look up')+button('back');
+  if(mode==='windlass') controls=row(['lower','haul'])+button('view','Watch anchor')+button('back');
   if(mode==='seated') {
     controls=`<div class="ship-shutters" role="group" aria-label="Window shutters">${['I','II','III','IV','V'].map((v,i)=>button('shutter-'+(i+1),v)).join('')}</div>`+row(['lantern','aim','back']);
   }
   if(mode==='operating') controls=row(['closed','steady','pair','seat','aim','back']);
-  if(mode==='aiming') controls=[1,2,3].map(n=>button('zoom-'+n,n+'×')).join('')+button('aim','Centre')+button('back');
+  if(mode==='aiming') controls=(aloft?row(storm?['globe','eye','wave']:['globe','eye']):'')+
+    [1,2,3].map(n=>button('zoom-'+n,n+'×')).join('')+button('aim',aloft?'Free aim':'Centre')+button('back');
   return `<div class="ship-tools"><div role="status"></div><div class="ship-buttons">${controls}</div></div>`;
 }
 
@@ -144,11 +154,11 @@ export function shipPanel(activate,storm) {
     if(mode==='walking') trigger=action;
     activate(action);
   };
-  function show(state,choices,active) {
+  function show(state,choices,active,aloft) {
     if(!active) {host.hidden=true;return;}
-    if(!storm) choices=choices.filter(c=>c!=='aim');
-    const key=state.mode+(state.mode==='walking'?choices.join(''):'');
-    const next=[key,state.page,state.glass,state.zoom,state.signal,state.status,...state.targets].join('/');
+    if(!storm && !aloft) choices=choices.filter(c=>c!=='aim');
+    const key=state.mode+aloft+(state.mode==='walking'?choices.join(''):'');
+    const next=[key,state.view,state.mark,state.chain,state.sight,state.page,state.glass,state.zoom,state.signal,state.status,...state.targets].join('/');
     host.hidden=state.mode==='walking' && !choices.length && !state.status;
     if(signature===next) return;
     signature=next;
@@ -158,14 +168,25 @@ export function shipPanel(activate,storm) {
       layout=key;mode=state.mode;page=-1;
       host.dataset.mode=mode;
       host.onclick=click;
-      host.innerHTML=content(mode,choices);
-      if(!storm) control('aim')?.remove();
+      host.innerHTML=content(mode,choices,aloft,storm);
+      if(!storm && !aloft) control('aim')?.remove();
       if(focus || (was==='walking' && mode!=='walking')) {
         const target=mode==='walking'?control(trigger)||select('button')||document.querySelector('#ship-button'):select('button');
         target?.focus({preventScroll:true});
       }
     }
     select('[role=status]').textContent=state.status;
+    if(mode==='helm') control('view').textContent=state.view?'Wheel':'Watch wake';
+    if(mode==='trim') {
+      control('view').textContent=state.view?'Pin rail':'Look up';
+      TRIM_MARKS.forEach((value,i)=>pressed('mark-'+(i+1),state.mark===value));
+    }
+    if(mode==='windlass') {
+      control('view').textContent=state.view?'Windlass':'Watch anchor';
+      pressed('lower',!!state.chain);pressed('haul',!state.chain);
+    }
+    if(mode==='aiming' && aloft) for(const sight of ['globe','eye','wave'])
+      if(control(sight)) pressed(sight,state.sight===sight && !state.yaw && !state.pitch);
     if(mode==='seated') state.targets.forEach((v,i)=>{
       const id='shutter-'+(i+1);
       pressed(id,!!v);

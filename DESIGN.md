@@ -225,3 +225,5 @@ The cottage entrance in the [approach study](docs/superpowers/specs/2026-12-15-c
 A tiny red knot marks the point where two scales meet. Two cameras move together, one among the ship's fittings and one in the cottage. The storm picture, telescope and quilt stay anchored in the real room. The illustrated log gives the visitor a reason to look back at the picture. Two flashes from the stern bring one long answer and the same lamp shines in the miniature on return.
 
 The [first playable visit](docs/ship-validation/phase-2/README.md) is opt-in. Boarding never changes shared weather, time or cottage state. Every close view has a way back, and a visitor can leave from any deck. A saved place means where their feet were, even while reading or using the glass.
+
+On the [weather deck](docs/ship-validation/phase-3/README.md), follow a single gesture across the ship. A spoke turns the rudder and curves the stern current. Easing a line moves a yard and a patch of daylight on the mess table. A white chain link marks the limit of the windlass. The main top gives the visitor three fixed bearings and the freedom to look past them.

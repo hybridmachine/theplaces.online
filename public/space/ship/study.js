@@ -2,14 +2,15 @@
 // [station, port, height], in metres. The Sky Room is drawn independently.
 import {BOTTLE_PROFILE, SHIP_DIMS, SHIP_MASTS, SHIP_RECIPE, SHIP_STATIONS, recipeToShip} from '../../../shared/lakeside-ship.js';
 import {shipCell} from '../../../shared/lakeside-ship-art.js';
-import {shipRig} from '../../../shared/ship-rig.js';
+import {sea} from './ocean.js';
+import {rigging} from './rigging.js';
 import {deckHeight} from '../../../shared/ship-plan.js';
 import {sheet, tube, mergeGeometries} from '../geometry.js';
 import {createInteriorLight} from '../interior/light.js';
 import {hash, noise, smoothstep} from '../scene/noise.js';
 
 const TAU = Math.PI * 2;
-const {axis, water, cork} = SHIP_DIMS;
+const {axis, cork} = SHIP_DIMS;
 const profile = BOTTLE_PROFILE.map(([r,x]) => recipeToShip([x,r,0]).slice(0,2));
 const edges = SHIP_STATIONS.map(([x,r]) => recipeToShip([x,r*SHIP_RECIPE.deckFraction,0]).slice(0,2));
 const mast = SHIP_MASTS[1];
@@ -152,31 +153,18 @@ function railAndMast(THREE,face,rod) {
       rod([[s,p,base+.035,.074],[s,p,base+.102,.074]],gold,'brass',6);
     }
   }
-  const rig=shipRig();
-  for(const {a,b,r,finish} of rig.lines) rod([[...a,r],[...b,r]],finish==='wood'?teak:rope,finish,7);
-  for(const [id,sail] of rig.sails.entries()) {
-    face(sail,([s,p,h])=>{
-      const tint=.90+.09*Math.cos(6.4*p+.6*s)+.035*Math.sin(37*h);
-      return [1,.83,.53].map(c=>c*tint);
-    },'linen',{ns:24,nt:12,outward:[1,-1,0]});
-    for(const u of [0,.25,.5,.75,1])
-      rod(path(12,v=>[...sail(u,v),.019]),[.61,.43,.25],'paint',5);
-    rod(path(24,u=>[...sail(u,1),.032]),[.45,.28,.14],'paint',5);
-    if(id<8) for(let j=1;j<=10;j++) {
-      const [s,p,h]=sail(j/11,.891);
-      rod([[s,p,h,.013],[s+.047,p-.034,h-.154,.01]],rope,'paint',4);
-    }
-    if(id===3){
-      // A newer patch on the main course. Shift it along the sail normal
-      // to keep the fabric and its stitched edge at distinct depths.
-      const corner=(u,v)=>{
-        const [s,p,h]=sail(.615+.092*u,.23+.32*v);
-        return [s-.055,p+.048,h];
-      };
-      face(corner,[1.44,1.37,1.13],'linen',{ns:6,nt:4,outward:[1,-1,0]});
-      for(const u of [0,1]) for(let j=0;j<9;j++)
-        rod([[...corner(u,j/9),.013],[...corner(u,(j+.53)/9),.013]],rope,'paint',4);
-    }
+  // Above the swallow, two cheeks at the walking stop carry the visible
+  // outer bowsprit. Keep the inboard spar under the visitor's netted walk.
+  const [,heel,jibTip]=SHIP_RECIPE.bowsprit.map(recipeToShip);
+  const spar=(x,r)=>[x,0,heel[2]+(jibTip[2]-heel[2])*(x-heel[0])/(jibTip[0]-heel[0]),r];
+  rod([spar(43.24,.002),spar(43.29,.132),spar(45,.132),spar(jibTip[0],.068),spar(jibTip[0]+.02,.002)],teak,'wood',12);
+  for(const side of [-1,1]) {
+    rod([[43,side*.75,1.36,.046],spar(43.57,.045)],navy,'paint',8);
+    rod([[43,side*.75,.53,.026],spar(45,.021)],rope,'paint',6);
+  }
+  for(const x of [43.47,44.94,50.96]) {
+    const r=x>45?.096:.149;
+    rod([spar(x,r),spar(x+.092,r)],gold,'brass',12);
   }
   // One continuous red line with a double turn, crossing tails and a brass
   // pull. Wind the strands around a carried frame at a constant pitch.
@@ -252,57 +240,6 @@ function bottle(THREE,put,face,rod) {
   },'paint',{ns:120,nt:39,outward:[-1,0,0]});
 }
 
-// Fade the wave displacement to zero where the still water meets the
-// piecewise profile. Find the contact stations on the two sloping ends.
-function sea(THREE,hullHalfWidth) {
-  const depth=axis-water;
-  const atDepth=i=>{
-    const [x,r]=profile[i-1], [y,q]=profile[i];
-    return x+(y-x)*(depth-r)/(q-r);
-  };
-  const left=atDepth(profile.findIndex(([,r])=>r>=depth));
-  const right=atDepth(profile.findIndex(([,r],i)=>i>1 && r<depth));
-  const width=s=>Math.sqrt(Math.max(0,radius(profile,s)**2-depth**2));
-  // Four patches keep the sea out of the hold. Finish the inner
-  // edge at the copper bead and still the waves against the planking.
-  const patch=(a,b,n,side)=>sheet(THREE,(u,v)=>{
-    const x=a+(b-a)*u, out=width(x), inner=side ? hullHalfWidth(x,water)+.055 : 0;
-    return [x,side ? side*(inner+v*(out-inner)) : (2*v-1)*out,water];
-  },{ns:n,nt:side?36:72});
-  const pieces=[patch(left,0,24,0),patch(0,38.5,82,1),patch(0,38.5,82,-1),patch(38.5,right,54,0)];
-  const g=mergeGeometries(THREE,pieces);
-  for(const part of pieces) part.dispose();
-  const {position,color,normal}=g.attributes;
-  for(const a of [position,color,normal]) a.setUsage(THREE.DynamicDrawUsage);
-  const fade=new Float32Array(position.count), lip=new Float32Array(position.count);
-  for(let i=0;i<position.count;i++) {
-    const x=position.getX(i),p=position.getZ(i);
-    const outer=smoothstep(0,1.4,width(x)-Math.abs(p));
-    const hull=Math.max(-x,x-38.5,Math.abs(p)-hullHalfWidth(Math.max(0,Math.min(38.5,x)),water));
-    fade[i]=outer*smoothstep(.08,.88,hull);
-    lip[i]=(1-outer)**4;
-  }
-  let last;
-  return {geometry:g,update(t) {
-    if(t===last) return;
-    last=t;
-    for(let i=0;i<position.count;i++) {
-      const x=position.getX(i),p=position.getZ(i);
-      const a=x*1.19+p*.57-t*1.45, b=p*1.8-x*.62-t*1.74, c=x*3.1+p*2.7+t*2;
-      const swell=Math.sin(a)+.68*Math.sin(b)+.28*Math.cos(c);
-      const amplitude=.19*fade[i];
-      position.setY(i,water+amplitude*swell+.16*lip[i]);
-      // The analytic slopes are cheaper than rebuilding all triangle
-      // normals. The sheen shader normalizes them in the fragment.
-      const da=Math.cos(a),db=.68*Math.cos(b),dc=-.28*Math.sin(c);
-      normal.setXYZ(i,-amplitude*(1.19*da-.62*db+3.1*dc),1,-amplitude*(.57*da+1.8*db+2.7*dc));
-      const foam=smoothstep(1.38,1.83,swell)+.93*lip[i]*(1-fade[i]);
-      color.setXYZ(i,.009+.72*foam,.217+.099*swell+.64*foam,.267+.077*swell+.58*foam);
-    }
-    position.needsUpdate=color.needsUpdate=normal.needsUpdate=true;
-  }};
-}
-
 export function createShipStudy(THREE,hullHalfWidth,{art}={}) {
   const scene=new THREE.Scene(), light=createInteriorLight(THREE,{rooms:1}), map=art?.surfaces??boards(THREE);
   const finishes={
@@ -310,7 +247,7 @@ export function createShipStudy(THREE,hullHalfWidth,{art}={}) {
     brass:{sheen:.8,gloss:44,metallic:.68},
     glass:{sheen:.65,gloss:94,fresnelAlpha:.52,transparent:true,depthWrite:false,opacity:.36},
     glint:{transparent:true,depthWrite:false,opacity:.61},
-    water:{sheen:.73,gloss:38}
+    water:{transparent:true,sheen:.73,gloss:38}
   };
   const parts=new Map();
   function put(g,tint,finish='wood') {
@@ -329,6 +266,7 @@ export function createShipStudy(THREE,hullHalfWidth,{art}={}) {
         g.attributes.uv.setXY(j*(ns+1)+i,...shipCell('sail',i/ns,1-j/nt));
     }
     put(g,tint,finish);
+    return g;
   };
   const rod=(pts,tint,finish='wood',sides=10)=>{
     const g=tube(THREE,pts,{sides,tile:3});
@@ -338,21 +276,30 @@ export function createShipStudy(THREE,hullHalfWidth,{art}={}) {
       for(let i=0;i<uv.count;i++) uv.setXY(i,.03+uv.getY(i)*.061,.008+uv.getX(i)*.064);
     }
     put(g,tint,finish);
+    return g;
   };
   railAndMast(THREE,face,rod);
   bottle(THREE,put,face,rod);
   const waves=sea(THREE,hullHalfWidth);
   put(waves.geometry,null,'water');
 
-  function lit(g) {
-    const {position,normal}=g.attributes;
-    const weights=new Float32Array(4*position.count);
+  const rig=rigging(face,rod);
+
+  function weight(g) {
+    const {position,normal,light}=g.attributes;
+    const weights=light.array;
     for(let i=0;i<position.count;i++) {
       const facing=.3*normal.getX(i)+.78*normal.getY(i)+.55*normal.getZ(i);
       weights[4*i]=.32+.72*Math.max(0,facing);
       weights[4*i+1]=.14+.22*Math.max(0,normal.getY(i));
     }
-    g.setAttribute('light',new THREE.BufferAttribute(weights,4));
+    light.needsUpdate=true;
+  }
+  let linen;
+  function lit(g) {
+    const {position}=g.attributes;
+    g.setAttribute('light',new THREE.BufferAttribute(new Float32Array(4*position.count),4));
+    weight(g);
     g.setAttribute('spill',new THREE.BufferAttribute(new Float32Array(2*position.count),2));
     return g;
   }
@@ -360,16 +307,24 @@ export function createShipStudy(THREE,hullHalfWidth,{art}={}) {
     const geometry=list.length===1 ? list[0] : mergeGeometries(THREE,list);
     if(list.length>1) for(const part of list) part.dispose();
     const mesh=new THREE.Mesh(lit(geometry),light.material(finishes[finish]));
+    rig.bind(finish,geometry);
+    if(finish==='linen') linen=geometry;
     mesh.name='ship-'+finish;
     scene.add(mesh);
   }
   let flat=false;
   return {scene,get lit(){return !flat;},
-    update({motionSeconds=0,calendar={},weather={},variant='final'}={}) {
+    update(frame={}) {
+      const {calendar={},weather={},variant='final'}=frame;
       for(const m of scene.children) if(m.name==='ship-glint'||m.name==='ship-glass') m.visible=variant==='final';
       const day=variant==='bare'?.48:(calendar.light??1)*(1-.35*(weather.cloud??0));
       light.set({day:[day,day*.94,day*.86],fill:[.08+.14*day,.12+.15*day,.22+.12*day],lamps:[1-day],fire:0});
-      waves.update(motionSeconds);
+      waves.update(frame);
+      if(rig.update(frame) && !flat) {
+        // A turning sail reveals a different face to the painted light.
+        linen.computeVertexNormals();
+        weight(linen);
+      }
     },
     fallBack() {
       if(flat) return;

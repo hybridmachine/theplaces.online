@@ -111,3 +111,12 @@
   .ship-tools [role=status]{font-size:14px}
   .ship-tools{max-height:100%;overflow:auto;pointer-events:auto}
 }
+
+/* Clear the bottom of the glass and the wheel on portrait phones. */
+@media(max-aspect-ratio: 4/5) and (min-height:600px){
+  #ship-actions:is([data-mode=aiming],[data-mode=helm],[data-mode=windlass],[data-mode=trim]) .ship-tools [role=status]{
+    position:absolute;top:clamp(86px,19vh,calc(50% - 41vmin - 50px));left:50%;
+    transform:translateX(-50%);width:max-content;max-width:94%;
+  }
+  #ship-actions[data-mode=aiming] button{padding-inline:9px}
+}

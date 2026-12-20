@@ -1,11 +1,13 @@
 import {CONTROL_KEY,shipActions,mooredControls,shipAction} from '../../../shared/ship-actions.js';
+import {deckHeight} from '../../../shared/ship-plan.js';
 import {WALK} from '../../../shared/walker.js';
 import {shipEye} from '../../../shared/ship-walk.js';
-import {stormAimEye} from './landmarks.js';
+import {sightAngle} from './landmarks.js';
 import {shipPanel,logEntries} from './ship-panel.js';
 
 const lantern=[1.22,1.06,-1.15],seat=[.8,.44,-1.2];
-const cues={bell:'bell',seat:'seat',glass:'glass',log:'page',page:'page',shutter:'shutter',
+const cues={wake:'seat',port:'rope',starboard:'rope',center:'rope',mark:'rope',lower:'rope',haul:'rope',
+  bell:'bell',seat:'seat',glass:'glass',log:'page',page:'page',shutter:'shutter',
   closed:'lantern',steady:'lantern',pair:'lantern'};
 
 // Bounds in ship metres, checked against the first visible surface. Buttons
@@ -13,11 +15,33 @@ const cues={bell:'bell',seat:'seat',glass:'glass',log:'page',page:'page',shutter
 const targets=[
   {id:'home',surface:'weather',at:[17.8,-4.465,.98],half:[.46,.32,.49],reach:2.05},
   {id:'home',surface:'weather',at:[17.21,-4.42,1.34],half:[.27,.29,.34],reach:2.05},
+  {id:'helm',surface:'weather',at:[3.1,0,1.09],half:[.13,.70,.70],reach:1.82},
+  {id:'wake',surface:'weather',at:[.765,0,.79],half:[.29,1.08,.27],reach:1.62},
+  {id:'trim',surface:'weather',at:[20.27,-4.47,1.27],half:[.6,.18,.5],reach:2.12},
+  {id:'windlass',surface:'weather',at:[34.65,.61,.98],half:[.4,.66,.47],reach:2.15},
+  {id:'aim',surface:'lookout',at:[15.52,-1.14,9.54],half:[.50,.19,.21],reach:3.5},
   {id:'bell',surface:'weather',at:[35.3,1.45,1.55],half:[.28,.28,.4],reach:1.9},
   {id:'log',surface:'living',at:[4.31,2.64,-1.51],half:[.52,.38,.15],reach:2.1},
   {id:'lantern',surface:'living',at:[.45,1.87,-1.26],half:[.26,.27,.41],reach:2.5},
   {id:'seat',surface:'living',at:[.47,0,-1.9],half:[.44,1.84,.34],reach:2.15}
 ];
+// [station, port, height, yaw, pitch]. These close views never move
+// the walker, even when looking down over the protected rail.
+const views={
+  helm:[2.16,0,1.96,Math.PI/2,-.43],
+  wake:[.17,0,1.95,-Math.PI/2,-.87],
+  trim:[20.27,-3.35,1.6,Math.PI,-.35],
+  yard:[22.6,-2.62,1.6,-1.04,.95],
+  windlass:[33.55,.19,1.72,1.17,-.49],
+  hawse:[36.04,3.01,1.9,-1.11,-1.30]
+};
+// On a portrait screen stand farther back so the whole wheel and drum
+// remain visible above the controls.
+const portraitViews={
+  helm:[1.41,0,1.96,Math.PI/2,-.61],
+  windlass:[33.04,.55,1.94,1.51,-.64],
+  trim:[20.27,-2.64,1.6,Math.PI,-.49]
+};
 function reachable(pose,t) {
   if(pose.surface!==t.surface) return false;
   const [s,p]=pose.position;
@@ -25,7 +49,6 @@ function reachable(pose,t) {
   return Math.hypot(s-t.at[0],p-t.at[1])<=t.reach;
 }
 function nearby(pose) {
-  if(pose.surface==='lookout') return ['aim'];
   return [...new Set(targets.filter(t=>reachable(pose,t)).map(t=>t.id))];
 }
 function pick(THREE,scene,camera,canvas,x,y) {
@@ -63,7 +86,7 @@ export function createShipActions(THREE,scene,camera,canvas,{cancel,home,cue,cha
       if(state.reply && !before.reply) cue?.('reply');
     }
     if(event.type!=='tick' && event.type!=='look') {
-      if(!study && ['closed','steady','pair'].includes(event.type)) {
+      if(!study && ['closed','steady','pair','port','starboard','center','mark'].includes(event.type)) {
         try { sessionStorage.setItem(CONTROL_KEY,JSON.stringify(mooredControls(state))); }
         catch { /* Preserve the current operation without storage. */ }
       }
@@ -73,7 +96,10 @@ export function createShipActions(THREE,scene,camera,canvas,{cancel,home,cue,cha
   }
 
   function activate(name) {
-    if(!active || !standing || (!storm && name==='aim')) return false;
+    if(!active || !standing) return false;
+    const aloft=standing.surface==='lookout';
+    if(!storm && (name==='wave' || (name==='aim' && !aloft))) return false;
+    if(!aloft && ['eye','globe','wave'].includes(name)) return false;
     if(state.mode==='walking' && !nearby(standing).includes(name)) return false;
     if(name==='home') {
       if(state.mode!=='walking') return false;
@@ -84,16 +110,23 @@ export function createShipActions(THREE,scene,camera,canvas,{cancel,home,cue,cha
     cancel?.();
     const [type,n]=name.split('-');
     if(type==='aim' && state.mode!=='aiming') aimFrom=state.mode;
-    const ok=apply({type,index:Number(n)-1,zoom:Number(n)});
-    if(ok) panel.show(state,nearby(standing),active);
+    const ok=apply({type,index:Number(n)-1,zoom:Number(n),sight:aloft?'free':'wave'});
+    if(ok) panel.show(state,nearby(standing),active,aloft);
     return ok;
   }
   function display(pose) {
     const aiming=state.mode==='aiming', mode=aiming?aimFrom:state.mode;
     if(mode==='walking' && !aiming) return pose;
     if(mode==='inspection') return {...pose,position:[4.31,2.05],yaw:0,pitch:-.86};
+    if(Object.hasOwn(views,mode)) {
+      const key=state.view || mode;
+      const [s,p,h,yaw,pitch]=camera?.aspect<.8 && portraitViews[key] ? portraitViews[key] : views[key];
+      return {...pose,position:[s,p],eyeHeight:h-deckHeight(pose.surface,s),yaw:yaw+state.yaw,
+        pitch:Math.max(-1.47,Math.min(WALK.pitchLimit,pitch+state.pitch))};
+    }
     const eye=mode==='operating'?lantern:mode==='seated'?seat:shipEye(pose);
-    const base=aiming || mode==='operating'?stormAimEye(eye):{yaw:-Math.PI/2,pitch:.03};
+    const base=aiming ? (state.sight==='free'?pose:sightAngle(eye,state.sight)) :
+      mode==='operating'?sightAngle(eye,'wave'):{yaw:-Math.PI/2,pitch:.03};
     const eyeHeight=mode==='walking'?undefined:eye[2]+2.45;
     return {...pose,position:eye.slice(0,2),eyeHeight,yaw:base.yaw+state.yaw,
       pitch:Math.max(-WALK.pitchLimit,Math.min(WALK.pitchLimit,base.pitch+state.pitch))};
@@ -117,7 +150,7 @@ export function createShipActions(THREE,scene,camera,canvas,{cancel,home,cue,cha
     sync(pose,visible=true) {
       active=!!visible;
       standing=pose;
-      panel.show(state,nearby(pose),active);
+      panel.show(state,nearby(pose),active,pose.surface==='lookout');
     },
     step(pose,input,dt) {
       standing=pose;

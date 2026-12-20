@@ -22,7 +22,12 @@ float s=P.x,p=P.y,h=P.z;
 // grating mask, neighbouring fragments may take different branches.
 float pane=(p+.34*s)/.96+2.5;
 float up=(h+1.67+.39*s)/1.28;
-vec2 g=vec2((s-20.8+.18*h)/.16,(p-1.2+.09*h)/.16);
+// Back-project each receiver along the same ray to the grating plane.
+// The sail shadow on the table is exactly the one above the open squares.
+vec2 deck=P.xy+vec2(.18,.09)*h;
+vec2 g=(deck-vec2(20.8,1.2))/.16;
+float projection=dot(deck-vec2(19.98,-.8),vec2(cos(yardAngle),-sin(yardAngle)));
+float sail=(1.-smoothstep(.38,.72,abs(projection)))*(1.-smoothstep(5.,6.,abs(deck.y)));
 vec4 spread=fwidth(vec4(pane,up,g));
 if(treatment<.5){
   diffuseColor.rgb=vec3(dot(vColor.rgb,vec3(.32,.51,.17))*.47+.18);
@@ -35,9 +40,7 @@ if(treatment<.5){
     vec2 st=P.xy;
     ao-=.44*ground*max(max(foot(st-vec2(3.28,0.),vec2(.34,.65)),foot(st-vec2(13.82,0.),vec2(1.83,.77))),
            max(foot(st-vec2(18.6,0.),vec2(.59)),foot(st-vec2(7.8,0.),vec2(.48))));
-    float projection=dot(st-vec2(18.6,-.4),vec2(cos(yardAngle),-sin(yardAngle)));
-    float sail=(1.-smoothstep(1.4,2.4,abs(projection)))*(1.-smoothstep(5.,6.,abs(p)));
-    ao*=1.-.38*sail*sunlight;
+    ao*=1.-.54*sail*sunlight;
     float trail=1.-smoothstep(.25,1.2,abs(p-1.43));
     bounce+=.044*vec3(1.,.87,.63)*trail*sunlight;
   }
@@ -54,9 +57,9 @@ if(treatment<.5){
       vec3 d=P-vec3(.45,1.87,-1.26);
       vec3 e=P-vec3(3.72,2.76,-1.2);
       bounce+=vec3(1.,.41,.092)*(lantern*2.1/(1.+7.*dot(d,d))+1.4/(1.+8.*dot(e,e)));
-    } else if (abs(s-21.68)<1.22 && abs(p-2.24)<1.6){
-      float coverage=(1.-smoothstep(4.7,5.3,max(abs(g.x-5.),abs(g.y-5.))))*bars(g.x,.36,spread.z)*bars(g.y,.36,spread.w);
-      bounce+=vec3(.91,.74,.45)*coverage*sunlight*(.7+.28*cos(3.*yardAngle+p));
+    } else if (max(abs(g.x-5.),abs(g.y-5.))<5.){
+      float coverage=bars(g.x,.36,spread.z)*bars(g.y,.36,spread.w);
+      bounce+=vec3(1.22,.98,.61)*coverage*sunlight*(1.-.94*sail);
     }
   }
   if(treatment>2.5){
