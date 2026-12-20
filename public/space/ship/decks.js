@@ -164,7 +164,84 @@ function floorAndCeiling({use,face,box},level) {
   }
 }
 
-function stairs({use,box,rod,face}) {
+const railDepth=.055;
+// A swept grip with eased edges. Both ends are plumb cuts against the
+// newels, even on a steep rake. The flat underside seats the spindles.
+function handrail(face,colour,from,to,halfWidth) {
+  const across=from[0]===to[0], bevel=.006;
+  // Wind the top face upwards on both the forward and aft flights.
+  if(from[0]<to[0]) [from,to]=[to,from];
+  const point=([x,y,z],u,h)=>[x+(across?u:0),y+(across?0:u),z+h];
+  const profile=[[-halfWidth,-railDepth],[halfWidth,-railDepth],[halfWidth,-bevel],[halfWidth-bevel,0],
+    [-halfWidth+bevel,0],[-halfWidth,-bevel]];
+  for(let i=0;i<profile.length;i++) {
+    const a=profile[i],b=profile[(i+1)%profile.length];
+    face(colour,point(from,...a),point(to,...a),point(to,...b),point(from,...b));
+  }
+}
+
+function companionwayRails({face,box,rod},f,colour) {
+  const {s0:a,s1:b,p0:p,p1:q,cutEnd}=f, d=Math.sign(b-a), r=GUARD/2;
+  const top=deckHeight(f.top,a), end=cutEnd+d*r, centre=midpoint(p,q);
+  const stairHalf=.021, deckHalf=.026, inset=stairHalf+.010;
+  const grip=s=>deckHeight(f.id,s)+.89;
+  const cap=top+.965, waist=top+.51;
+
+  // The little brass cap overhangs the timber. Its underside and the
+  // ferrule are on separate levels, leaving a dark reveal between them.
+  function newel(x,y,w,depth,foot,h) {
+    box(walnut,x-w,x+w,y-depth,y+depth,foot,h+.018);
+    box(brass,x-w-.002,x+w+.002,y-depth-.002,y+depth+.002,h-.102,h-.085);
+    box(brass,x-w-.003,x+w+.003,y-depth-.002,y+depth+.002,h+.018,h+.038);
+  }
+  for(const side of [-1,1]) {
+    const edge=side<0?p:q, outside=edge+side*r, inside=edge-side*inset;
+    // One broad head post receives the two rails on different parts of
+    // its face. Keep the descending grip entirely inside the opening.
+    const head=a+d*.035, start=head+d*.035, last=b-d*.065;
+    const inner=inside-side*stairHalf, outer=outside+side*deckHalf;
+    newel(head,midpoint(inner,outer),.035,Math.abs(outer-inner)/2,top,cap);
+    // The inboard heel continues to the first step, clear of the deck lip.
+    box(walnut,head-.031,head+.031,inside-stairHalf,inside+stairHalf,f.treads[0].h,top);
+    newel(last,inside,.029,stairHalf,f.treads.at(-1).h,grip(last)+.04);
+    const stop=last-d*.029;
+    handrail(face,colour,[start,inside,grip(start)],[stop,inside,grip(stop)],stairHalf);
+
+    // Cut the top of each timber to the rake and land its foot squarely
+    // on a tread, away from the brass nosing.
+    for(let i=2;i<f.treads.length-1;i+=2) {
+      const t=f.treads[i],x=midpoint(t.s0,t.s1), w=.015;
+      const corners=[[x-w,inside-w],[x+w,inside-w],[x+w,inside+w],[x-w,inside+w]];
+      for(let j=0;j<4;j++) {
+        const [u,v]=corners[j],[m,n]=corners[(j+1)%4];
+        face(walnut,[u,v,t.h],[m,n,t.h],[m,n,grip(m)-railDepth],[u,v,grip(u)-railDepth]);
+      }
+      box(brass,x-.018,x+.018,inside-.018,inside+.018,t.h+.005,t.h+.038);
+    }
+
+    // The deck rail stands outside the cut. Fit the brass bars between
+    // posts and carry the cap to the corner post before turning across.
+    newel(end,outside,deckHalf,deckHalf,top,cap);
+    const corner=end-d*deckHalf;
+    handrail(face,colour,[start,outside,cap],[corner,outside,cap],deckHalf);
+    const bar=(x,y)=>rod(brass,[x,outside,waist],[y,outside,waist],.014,8,.014,false);
+    let prev=start;
+    for(let i=1;i<4;i++) {
+      const x=mix(start,corner,i/4);
+      box(walnut,x-.022,x+.022,outside-.022,outside+.022,top,cap-railDepth);
+      box(brass,x-.025,x+.025,outside-.025,outside+.025,top+.008,top+.05);
+      bar(prev,x-d*.022);
+      prev=x+d*.022;
+    }
+    bar(prev,corner);
+    // The emblem itself joins the two halves of the end bar.
+    rod(brass,[end,outside-side*deckHalf,waist],[end,centre+side*.23,waist],.014,8,.014,false);
+  }
+  handrail(face,colour,[end,p-r+deckHalf,cap],[end,q+r-deckHalf,cap],deckHalf);
+}
+
+function stairs(kit) {
+  const {use,box,face}=kit;
   const board=.075;
   for(const f of FLIGHTS) {
     const {s0:a,s1:b,p0:p,p1:q,cutEnd}=f,d=Math.sign(b-a),r=GUARD/2;
@@ -185,28 +262,14 @@ function stairs({use,box,rod,face}) {
     face(walnut,[b,p,last],[b,p,bottom],[b,q,bottom],[b,q,last]);
     for(const side of [-1,1]) {
       const y=side===1?q+r:p-r;
-      // Close the stair skirt under the treads. A low rail follows each rake;
-      // the upper balustrade stands on the deck around the cut.
-      face(walnut,[a,y,top],[b,y,bottom],[a,y,bottom]);
-      // Share the upper newel. Keep the handrails slimmer than the posts
-      // to avoid matching facets where the rail crosses a post.
-      rod(colour,[a,y,top+.87],[b,y,bottom+.87],r*.8);
-      for(let i=0;i<=4;i++){
-        const s=mix(a,b,i/4),h=mix(top,bottom,i/4);
-        if(i>0) rod(colour,[s,y,h],[s,y,h+.87],r*.9);
-        const post=mix(a,cutEnd,i/4);
-        rod(walnut,[post,y,top-.09],[post,y,top+.94],r);
-      }
-      rod(colour,[a,y,top+.94],[cutEnd,y,top+.94],r*.9);
-      rod(brass,[a,y,top+.51],[cutEnd,y,top+.51],.014);
-      rod(brass,[a,y,top+.94],[a,y,top+1.02],r);
+      face(walnut,[a,y,top-.1],[b,y,bottom],[a,y,bottom]);
     }
-    for(const h of [.47,.94]) rod(colour,[cutEnd+r*d,p,top+h],[cutEnd+r*d,q,top+h],r);
+    companionwayRails(kit,f,colour);
     const back=f.treads[0].h-board;
     face(blue,[a,p,bottom],[a,q,bottom],[a,q,back],[a,p,back]);
     // Repeat the two companionway emblems on both approaches. The eight
     // points pick out A, a forked swallow tail marks the pale rope of B.
-    for(const [x,z] of [[cutEnd+d*.063,top+.54],[a-d*.005,bottom+1.59]]) {
+    for(const [x,z] of [[cutEnd+d*r,top+.54],[a-d*.005,bottom+1.59]]) {
       const y=midpoint(p,q);
       box(blue,x-.018,x+.018,y-.23,y+.23,z-.208,z+.208);
       for(const side of [-1,1]) {

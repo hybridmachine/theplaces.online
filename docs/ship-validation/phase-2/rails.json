@@ -1,0 +1,95 @@
+{
+  "browser": "159.0.8154.110",
+  "study": "day",
+  "motion": 1234,
+  "comparison": {
+    "base": "05d2e6b",
+    "viewport": [
+      1250,
+      810
+    ],
+    "tier": "full",
+    "matchedPoses": 16,
+    "addedCalls": 0,
+    "addedTriangles": 80,
+    "savedViews": [
+      {
+        "after": "rails-turn.jpg",
+        "pose": {
+          "surface": "living",
+          "position": [
+            10.38,
+            2.825
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.84
+        },
+        "calls": 58,
+        "beforeTriangles": 209854,
+        "afterTriangles": 209934
+      },
+      {
+        "before": "rails-before.jpg",
+        "after": "rails-after.jpg",
+        "pose": {
+          "surface": "weather",
+          "position": [
+            30.619999999999997,
+            1.61
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.84
+        },
+        "calls": 64,
+        "beforeTriangles": 198076,
+        "afterTriangles": 198156
+      },
+      {
+        "after": "rails-joint.jpg",
+        "pose": {
+          "surface": "B-upper",
+          "position": [
+            29.02,
+            1.61
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": 0.27
+        },
+        "calls": 34,
+        "beforeTriangles": 175706,
+        "afterTriangles": 175786
+      }
+    ]
+  },
+  "keyboard": {
+    "viewport": {
+      "width": 1000,
+      "height": 600
+    },
+    "routeEnds": [
+      "weather",
+      "weather"
+    ],
+    "restored": "A-upper"
+  },
+  "emulatedTouch": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "taps": [
+      30,
+      30
+    ],
+    "errors": []
+  },
+  "visibility": {
+    "viewport": {
+      "width": 1000,
+      "height": 600
+    },
+    "pairs": 87,
+    "changedPixels": 0,
+    "errors": []
+  }
+}

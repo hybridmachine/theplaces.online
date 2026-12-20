@@ -16,6 +16,20 @@
 | ![Log and blue glass](keyboard-log.jpg) | ![The distant ship replies](keyboard-answer.jpg) | ![The miniature after dark](24-full-final.jpg) |
 | [Touch](phone-log.jpg) | [Touch](phone-answer.jpg) · [Closed shutters](phone-shut.jpg) | [Lit](keyboard-returned.jpg) · [Dark](phone-returned.jpg) |
 
+## Companionway railings
+
+Stand at the ivory stair by the foremast and follow the sloping grip past the first brass bar. The grip runs inside the opening, with the level guard on the other side of the deck edge. Look back from halfway down to see how both rails meet the same walnut post.
+
+| Before | After |
+| --- | --- |
+| ![Ivory grip disappearing through the deck and guard](rails-before.jpg) | ![Separate deck and stair railings from the same spot](rails-after.jpg) |
+
+| Looking up the ivory stair | Turning down the blue stair |
+| --- | --- |
+| ![Two rails seated on separate parts of a capped post](rails-joint.jpg) | ![Lower flight from the middle landing](rails-turn.jpg) |
+
+Across 16 matching daytime views, the four flights together added 80 triangles and no draw calls. The [measurement record](rails.json) includes camera positions for these pictures. Both keyboard routes and both 30-tap circuits in phone emulation passed. All 87 views matched with room culling on and off.
+
 ## Storyboard review
 
 Open `index.html` from the checkout for the side-by-side plates and crops. Select a view and use the pass buttons, arrow keys or an image to enlarge it. [Poses and render counts](review.json) cover 78 canvas captures. For each of 11 ship angles, desktop holds the same eye while comparing base geometry, receiver lighting, fittings, then glass, contact shade and atmosphere. The original ship studies retain their own materials in the base pass. The real cottage is constant across passes. Doorway, pedestal, macro and home use the finished miniature. Each mark also has a portrait render and a plain-tier render. Motion is sampled at 1,234 s. The interface shots come from separate continuous visits.
