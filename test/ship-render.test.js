@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {createDecks, hullHalfWidth} from '../public/space/ship/decks.js';
 import {toThree} from '../public/space/geometry.js';
-import {deckHeight, FLIGHTS, OPENINGS, STEPS, DESTINATIONS, ACTIONS} from '../shared/ship-plan.js';
+import {deckHeight, FLIGHTS, GUARD, OPENINGS, STEPS, DESTINATIONS, ACTIONS} from '../shared/ship-plan.js';
 import {shipEye} from '../shared/ship-walk.js';
 
 function build(t){
@@ -81,6 +81,34 @@ test('step edges, risers and the underside of each grating have unambiguous dept
     const s=o.s0+(o.s1-o.s0)/Math.ceil((o.s1-o.s0)/.17);
     const p=o.p0+(o.p1-o.p0)/Math.ceil((o.p1-o.p0)/.17);
     singleFace(decks,[s+.004,p-.003,o.h-.095],[.14,.23,-.56],o.id);
+  }
+});
+
+test('each descending grip clears the deck posts, waist rail and lip on both sides',t=>{
+  const decks=build(t);
+  for(const f of FLIGHTS) {
+    const d=Math.sign(f.s1-f.s0),top=deckHeight(f.top,f.s0);
+    for(const side of [-1,1]) {
+      const edge=side<0?f.p0:f.p1;
+      // These stations include the old waist-rail crossing, first upright
+      // and deck edge. A vertical probe beside the grip must reach the tread.
+      for(const u of [.405,.765,1.02,1.53,2.295]) {
+        const s=f.s0+d*u, h=deckHeight(f.id,s), label=f.id+' '+side+' at '+u;
+        singleFace(decks,[s,edge-side*.031,h+.89],[0,0,.15],label+' handrail');
+        const gap=first(decks,[s,edge-side*.005,top+1.1],[0,0,-1]);
+        assert.equal(gap?.object.userData.shipSurface,f.id,label+' obstructed gap');
+        const guard=first(decks,[s,edge+side*GUARD/2,top+1.1],[0,0,-1]);
+        assert.ok(guard && guard.point.y>top+.94,label+' missing deck rail');
+      }
+      // Probe just above the tread and just below the grip. Each spindle
+      // must reach both ends, including the downhill side of the joint.
+      for(let i=2;i<f.treads.length-1;i+=2) {
+        const tread=f.treads[i],s=(tread.s0+tread.s1)/2+d*.009;
+        for(const z of [tread.h+.003,deckHeight(f.id,s)+.832]) {
+          singleFace(decks,[s,edge-side*.046,z],[0,-side*.1,0],f.id+' spindle '+i);
+        }
+      }
+    }
   }
 });
 

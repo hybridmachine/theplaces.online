@@ -191,3 +191,5 @@ Both keyboard and emulated touch circuits passed in each direction, including a 
 [First playable visit](2026-12-19-celestial-first-visit-design.md) · [Gallery and review](../../ship-validation/phase-2/README.md)
 
 Visitors can now board, follow the blue rail to the desk, fit the blue glass, operate five shutters and signal the painted ship. Return after a pair to see the tiny quarter light. The knot stays within one CSS pixel across the scale change from both tested approaches. The 3× glass and paused postcard preserve the real room. The review compares 78 posed renders alongside keyboard and touch visits. All 87 visibility pairs matched. A 30-second deck sweep measured 30.0 fps median with a 331.1 ms outlier. Keep the visit opt-in while refining material detail, the open doorway and skylight costs, and the later working decks. The night voyage remains a separate chapter.
+
+The [companionway repair](2026-12-19-celestial-railings-design.md) separates the sloped handrails from the deck guards on all four flights. The narrowest clearance between fittings is 942 mm. The repair added 80 triangles and no draw calls in the 16 comparison views.
