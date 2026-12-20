@@ -72,6 +72,16 @@ Culling reduced calls in 33 pairs, saving 49 of 5,759 total calls. The hull and 
 
 The [cabin regression](baseline.json) matched 16 enabled and disabled views before entry. This compares the updated miniature with itself under both flags. Both tiers recovered to the pedestal after a forced room failure and the telescope reopened. The regression logs name intermediate captures that can be regenerated locally.
 
+## Trim repair
+
+Look along the right edge of the serving hatch. The wall boards used to reach the inside face of the gold lining. As the camera moved, patches of blue showed through. The boards now end inside the casing and the brass bands replace short sections of wood.
+
+| Before | After |
+| --- | --- |
+| ![Blue and gold alternate along the right jamb](trim-before.jpg) | ![Continuous gold lining beside the hatch](trim-after.jpg) |
+
+The [close view and visibility results](trim.json) record the camera position and the rerun of all 87 pairs. The [mesh tests](../../../test/ship-render.test.js) also check the exposed faces from both approaches to every door and the hatch, plus deck steps, stair edges and the undersides of the gratings.
+
 ## Reproduce
 
 Use separate terminals with the development Playwright installation. The recorded run used Chrome 159 on Apple M1 with Metal. Set `BROWSER_EXECUTABLE` to the Chrome binary and `SKY_GPU=metal` on a Mac to reproduce that configuration.
