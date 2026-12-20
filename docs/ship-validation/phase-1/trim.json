@@ -1,0 +1,30 @@
+{
+  "browser": "159.0.8154.110",
+  "viewport": {
+    "width": 1000,
+    "height": 600
+  },
+  "motion": 1234,
+  "study": "day",
+  "pairs": 87,
+  "changedPixels": 0,
+  "errors": [],
+  "closeView": {
+    "viewport": [
+      960,
+      720
+    ],
+    "surface": "living",
+    "position": [
+      22.45,
+      3.19
+    ],
+    "aim": [
+      23,
+      3.06
+    ],
+    "pitch": -0.04,
+    "before": "trim-before.jpg",
+    "after": "trim-after.jpg"
+  }
+}

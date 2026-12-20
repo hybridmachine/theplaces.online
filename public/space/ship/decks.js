@@ -124,7 +124,8 @@ function floorAndCeiling({use,face,box},level) {
     const w=width(s);
     face(walnut,[s,-w,Math.min(before,after)-.1],[s,w,Math.min(before,after)-.1],[s,w,Math.min(before,after)],[s,-w,Math.min(before,after)]);
     face(honey,[s,-w,before],[s,w,before],[s,w,after],[s,-w,after]);
-    box(brass,s-.009,s+.009,-w,w,Math.max(before,after)-.045,Math.max(before,after));
+    const high=Math.max(before,after);
+    box(brass,s-.009,s+.009,-w,w,high-.045,high+.003);
   }
   // Cap the planking between the top and underside at every open cut.
   for(const o of cuts) if (o.kind==='stair') {
@@ -142,24 +143,28 @@ function floorAndCeiling({use,face,box},level) {
     }
     for(let i=0;i<=m;i++) {
       const y=mix(p,q,i/m);
-      box(i===0||i===m?brass:oak,a,b,y-.022,y+.022,h-.095,h+.001);
+      // Stagger both faces of the lattice, including the view from below.
+      box(i===0||i===m?brass:oak,a,b,y-.022,y+.022,h-.09,h+.001);
     }
   }
 }
 
 function stairs({use,box,rod,face}) {
+  const board=.075;
   for(const f of FLIGHTS) {
     const {s0:a,s1:b,p0:p,p1:q,cutEnd}=f,d=Math.sign(b-a),r=GUARD/2;
     const top=deckHeight(f.top,a), bottom=deckHeight(f.bottom,b),colour=f.id.startsWith('A')?blue:sail;
-    let last=top;
+    // Risers meet the underside of the previous board. Start at the
+    // underside of the deck cap, and leave the tread edges exposed.
+    let last=top-.1;
     for (const t of f.treads) {
       use('shell','boards',f.id);
       const x=t.s0,y=t.s1,riser=d>0?x:y,nose=d>0?y:x;
-      box(honey,x,y,p,q,t.h-.075,t.h);
-      box(brass,nose-.014,nose+.014,p,q,t.h-.012,t.h+.002);
+      box(honey,x,y,p,q,t.h-board,t.h);
+      box(brass,nose-.014,nose+.014,p-.003,q+.003,t.h-.012,t.h+.002);
       use('shell','boards');
       face(walnut,[riser,p,t.h],[riser,p,last],[riser,q,last],[riser,q,t.h]);
-      last=t.h;
+      last=t.h-board;
     }
     use('shell');
     face(walnut,[b,p,last],[b,p,bottom],[b,q,bottom],[b,q,last]);
@@ -168,19 +173,22 @@ function stairs({use,box,rod,face}) {
       // Close the stair skirt under the treads. A low rail follows each rake;
       // the upper balustrade stands on the deck around the cut.
       face(walnut,[a,y,top],[b,y,bottom],[a,y,bottom]);
-      rod(colour,[a,y,top+.87],[b,y,bottom+.87],r);
+      // Share the upper newel. Keep the handrails slimmer than the posts
+      // to avoid matching facets where the rail crosses a post.
+      rod(colour,[a,y,top+.87],[b,y,bottom+.87],r*.8);
       for(let i=0;i<=4;i++){
         const s=mix(a,b,i/4),h=mix(top,bottom,i/4);
-        rod(colour,[s,y,h],[s,y,h+.87],r);
+        if(i>0) rod(colour,[s,y,h],[s,y,h+.87],r*.9);
         const post=mix(a,cutEnd,i/4);
         rod(walnut,[post,y,top-.09],[post,y,top+.94],r);
       }
-      rod(colour,[a,y,top+.94],[cutEnd,y,top+.94],r);
+      rod(colour,[a,y,top+.94],[cutEnd,y,top+.94],r*.9);
       rod(brass,[a,y,top+.51],[cutEnd,y,top+.51],.014);
       rod(brass,[a,y,top+.94],[a,y,top+1.02],r);
     }
     for(const h of [.47,.94]) rod(colour,[cutEnd+r*d,p,top+h],[cutEnd+r*d,q,top+h],r);
-    face(blue,[a,p,bottom],[a,q,bottom],[a,q,top],[a,p,top]);
+    const back=f.treads[0].h-board;
+    face(blue,[a,p,bottom],[a,q,bottom],[a,q,back],[a,p,back]);
     // Repeat the two companionway emblems on both approaches. The eight
     // points pick out A, a forked swallow tail marks the pale rope of B.
     for(const [x,z] of [[cutEnd+d*.063,top+.54],[a-d*.005,bottom+1.59]]) {
@@ -197,7 +205,7 @@ function stairs({use,box,rod,face}) {
         } else {
           for(const sign of [-1,1]) {
             face(sail,mark(0,0),mark(sign*.19,.13),mark(sign*.08,-.024),mark(0,-.06));
-            face(brass,mark(0,.02),mark(sign*.09,-.15),mark(0,-.053));
+            face(brass,mark(0,-.06),mark(sign*.08,-.024),mark(sign*.09,-.15));
           }
         }
       }
@@ -271,7 +279,7 @@ function hull({use,face,box,rod}) {
     box(walnut,-.01,.095,p-.062,p+.062,sill,head);
     box(brass,.095,.11,p-.026,p+.026,sill,head);
   }
-  for(const h of [sill,head]) box(brass,0,.12,y-.08,z+.08,h-.04,h+.04);
+  for(const h of [sill,head]) box(brass,-.02,.12,y-.08,z+.08,h-.04,h+.04);
   for(const s of [2,33.5,36.6]){
     const h=s===33.5?-2.45:-4.9, u=s===2?.02:-.02;
     box(walnut,s+u-.012,s+u+.012,-.72,.72,h,h+2.19);
@@ -291,7 +299,8 @@ function hull({use,face,box,rod}) {
       const top=level==='living'?deckH(s):DECKS.living.h;
       const w=hullHalfWidth(s,top-.13);
       const cut=OPENINGS.some(o=>(o.kind==='grating'||o.kind==='stair') && s>=o.s0-.35 && s<=o.s1+.35);
-      if(!cut) box(walnut,s-.065,s+.065,-w,w,h+HEADROOM,top-.095);
+      // The lintels run just below the ceiling beams at crossings.
+      if(!cut) box(walnut,s-.065,s+.065,-w,w,h+HEADROOM+.01,top-.095);
       for (const side of [-1,1]) {
         if (level==='living' && windows.some(o=>side*(o.p1+o.p0)>0 && s>=o.s0-.11 && s<=o.s1+.11)) continue;
         rod(walnut,[s,side*hullHalfWidth(s,h),h],[s,side*w,top-.1],.064,6);
@@ -436,9 +445,64 @@ export function createDecks(THREE) {
   };
 }
 
+const framed = OPENINGS.filter(o=>o.kind==='door' || o.kind==='serving');
+const jambWidth = .078, sillDepth = .05;
+
+// The walk plan measures the finished opening. Stop the boards inside the
+// jamb so the end grain never shares the exposed plane of the lining.
+function partition(box,wall) {
+  let {s0:a,s1:b,p0:p,p1:q,h,height}=wall;
+  for(const o of framed) {
+    if(o.surface!==wall.surface) continue;
+    if(wall.s0===o.s0 && wall.s1===o.s1) {
+      if(p===o.p1) p+=jambWidth/2;
+      if(q===o.p0) q-=jambWidth/2;
+    } else if(wall.p0===o.p0 && wall.p1===o.p1) {
+      if(a===o.s1) a+=jambWidth/2;
+      if(b===o.s0) b-=jambWidth/2;
+    }
+  }
+  // At a T joint the corridor runs along the very edge of the cross
+  // passage. Recess its planking behind the edge of the door casing.
+  if(wall.s1-wall.s0>wall.p1-wall.p0) {
+    if(p>0) p+=.006;
+    else q-=.006;
+  }
+  box(walnut,a,b,p,q,h,h+.15);
+  box(oak,a,b,p,q,h+.15,h+.78);
+  box(honey,a,b,p,q,h+.78,wall.kind==='sill'?h+height-sillDepth:h+.83);
+  if(wall.kind!=='sill') box(wall.surface==='hold'?blue:teal,a,b,p,q,h+.83,h+height-.099);
+}
+
+function frameOpening({use,box},o) {
+  const {s0:a,s1:b,p0:p,p1:q,h,height}=o, head=h+height;
+  const cross=b-a<q-p;
+  const [lo,hi]=cross?[p,q]:[a,b];
+  function trim(colour,u,v,z,k,depth) {
+    if(cross) box(colour,a-depth,b+depth,u,v,z,k);
+    else box(colour,u,v,p-depth,q+depth,z,k);
+  }
+  use('shell','boards');
+  trim(walnut,lo-jambWidth/2,hi+jambWidth/2,head+.03,DECKS[o.surface].h+2.35,0);
+  use('shell');
+  if(o.kind==='serving') trim(honey,lo,hi,h-sillDepth,h,.09);
+  for(const [u,v] of [[lo-jambWidth,lo],[hi,hi+jambWidth]]) {
+    // Inlay the two brass bands between lengths of wood. Overlaying a
+    // second box here would leave two faces on the inside of each jamb.
+    let base=h;
+    if(cross) for(const z of [h+.105,head-.16]) {
+      trim(honey,u,v,base,z,.034);
+      trim(brass,u,v,z,z+.043,.036);
+      base=z+.043;
+    }
+    trim(honey,u,v,base,head,.034);
+  }
+  trim(honey,lo-jambWidth-.001,hi+jambWidth+.001,head,head+.061,.035);
+}
+
 function fittings({use,box,rod,face}) {
   for (const o of OBSTACLES) {
-    const {kind,s0:a,s1:b,p0:p,p1:q,h,height}=o,k=h+height;
+    const {kind,h,height}=o,k=h+height;
     if(kind==='mast') {
       if(o.surface==='weather') continue;
       use('shell');
@@ -457,32 +521,13 @@ function fittings({use,box,rod,face}) {
     }
     if(kind==='wall' || kind==='sill'){
       use('shell','boards');
-      box(walnut,a,b,p,q,h,h+.15);
-      box(oak,a,b,p,q,h+.15,h+.78);
-      box(honey,a,b,p,q,h+.78,h+.83);
-      box(o.surface==='hold'?blue:teal,a,b,p,q,h+.83,kind==='sill'?k:k-.099);
+      partition(box,o);
       continue;
     }
     use(o.room);
     furniture({box,rod,face},o);
   }
-  for (const o of OPENINGS) if (o.kind==='door'||o.kind==='serving'){
-    const {s0:a,s1:b,p0:p,p1:q,h,height}=o;
-    use('shell','boards');
-    box(walnut,a,b,p,q,h+height,DECKS[o.surface].h+2.35);
-    use('shell');
-    if(o.kind==='serving') box(honey,a-.09,b+.09,p,q,h-.035,h);
-    const cross=b-a<q-p;
-    if(cross){
-      for(const [u,v] of [[p-.078,p],[q,q+.078]]) box(honey,a-.034,b+.034,u,v,h,h+height);
-      box(honey,a-.035,b+.035,p-.079,q+.079,h+height,h+height+.061);
-      for (const z of [h+.105,h+height-.16]) for (const [u,v] of [[p-.081,p],[q,q+.081]])
-        box(brass,a-.036,b+.036,u,v,z,z+.043);
-    } else {
-      for(const [u,v] of [[a-.078,a],[b,b+.078]]) box(honey,u,v,p-.034,q+.034,h,h+height);
-      box(honey,a-.079,b+.079,p-.035,q+.035,h+height,h+height+.061);
-    }
-  }
+  for(const o of framed) frameOpening({use,box},o);
 }
 
 // First pass at the silhouettes inside the conservative movement envelopes.

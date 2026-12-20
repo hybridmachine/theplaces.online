@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {createDecks, hullHalfWidth} from '../public/space/ship/decks.js';
 import {toThree} from '../public/space/geometry.js';
-import {deckHeight, FLIGHTS, OPENINGS, DESTINATIONS, ACTIONS} from '../shared/ship-plan.js';
+import {deckHeight, FLIGHTS, OPENINGS, STEPS, DESTINATIONS, ACTIONS} from '../shared/ship-plan.js';
 import {shipEye} from '../shared/ship-walk.js';
 
 function build(t){
@@ -26,6 +26,63 @@ function aim(decks,pose,allVisible=false) {
   decks.update({pose,camera,allVisible});
   return camera;
 }
+
+// Two hits at the same depth can trade places as the view moves. Aim off
+// triangle diagonals and test the first exposed face, including both finishes.
+function singleFace(decks,point,offset,label) {
+  const target=vector(point), delta=vector(offset);
+  const eye=target.clone().add(delta);
+  const ray=new THREE.Raycaster(eye,target.clone().sub(eye).normalize());
+  const [front,next]=ray.intersectObjects(decks.scene.children,false);
+  assert.ok(front && front.point.distanceTo(target)<1e-5,label+' missing face');
+  assert.ok(!next || next.distance-front.distance>1e-5,label+' competing faces');
+  return front;
+}
+
+test('each finished jamb, header and hatch sill has one visible lining from either approach',t=>{
+  const decks=build(t);
+  const openings=OPENINGS.filter(o=>o.kind==='door'||o.kind==='serving');
+  assert.equal(openings.length,12);
+  for(const o of openings) {
+    const {s0:a,s1:b,p0:p,p1:q,h,height}=o, cross=b-a<q-p;
+    const axes=(u,v,z)=>cross?[u,v,z]:[v,u,z];
+    const centre=cross?(a+b)/2:(p+q)/2, lo=cross?p:a, hi=cross?q:b;
+    for(const side of [-1,1]) {
+      const along=side*.64;
+      for(const edge of [-1,1]) {
+        const v=edge<0?lo:hi;
+        for(const z of [.123,.416,.804,height-.53,height-.14]) {
+          const hit=singleFace(decks,axes(centre+.013,v,h+z),axes(along,-edge*.38,.06),o.id+' jamb '+z);
+          assert.ok(!hit.object.material.map,o.id+' exposed wall boards');
+        }
+      }
+      const v=lo+.43*(hi-lo);
+      singleFace(decks,axes(centre-.014,v,h+height),axes(along,.02,-.43),o.id+' header');
+      if(o.kind==='serving') singleFace(decks,axes(centre+.011,v,h),axes(along,.03,.48),'sill');
+    }
+  }
+});
+
+test('step edges, risers and the underside of each grating have unambiguous depth',t=>{
+  const decks=build(t);
+  for(const {s,before,after} of STEPS) {
+    const inset=.005*Math.sign(after-before);
+    singleFace(decks,[s+inset,-1.21,Math.max(before,after)+.003],[.14,.17,.45],'step cap');
+  }
+  for(const f of FLIGHTS) {
+    const d=Math.sign(f.s1-f.s0), p=f.p0+.42;
+    for(const t of f.treads) {
+      const nose=d>0?t.s1:t.s0;
+      singleFace(decks,[nose,p,t.h-.038],[d*.16,.03,.11],f.id+' tread edge');
+      singleFace(decks,[nose,p,t.h-.102],[d*.16,.03,.11],f.id+' riser');
+    }
+  }
+  for(const o of OPENINGS.filter(o=>o.kind==='grating')) {
+    const s=o.s0+(o.s1-o.s0)/Math.ceil((o.s1-o.s0)/.17);
+    const p=o.p0+(o.p1-o.p0)/Math.ceil((o.p1-o.p0)/.17);
+    singleFace(decks,[s+.004,p-.003,o.h-.095],[.14,.23,-.56],o.id);
+  }
+});
 
 test('ship deck and companionway picks agree with all 48 finished tread heights and clear widths', t=>{
   const decks=build(t);
