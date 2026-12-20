@@ -22,6 +22,16 @@ Shared instructions for AI coding agents working in this repository. For full ar
   npm test
   ```
 
+## 3D geometry and railings
+
+Apply these rules across all 3D spaces, including the cabin, Old Oak and the Celestial.
+
+- **Prevent z-fighting.** Give each exposed surface one owner. Faces may share edges, but overlapping coplanar or nearly coplanar faces can flicker. Cut back or recess the backing behind trim, jambs and inlays. Never mask an overlap with arbitrary offsets, render order, disabled depth testing or camera changes.
+- **Separate handrails and guards.** Use the same flight dimensions as the walker. Keep the sloping grip inside the stair opening and the level guard outside it. Check the full width of rails, caps and fittings against the deck edge, nearby rails and walking path.
+- **Fit the joints.** Join rail runs at a shared post or fitted return. Stop crossbars at their supports. Seat each baluster on a tread, stringer or deck and fit its top to the underside of the rail. Check both sides of every flight, especially at corners and turns.
+- **Test the built meshes.** Add regression checks for [coplanar overlaps](test/oak-overlap.test.js) or [ray hits at the same depth](test/ship-render.test.js). Probe gaps between rails and guards and both ends of each baluster. Verify [stair clearances](test/oak-stairs.test.js), headroom and tread picking.
+- **Inspect in motion.** Move past seams at close range and shallow angles from both directions in the browser. Walk up and down, look back from each landing and verify keyboard and tap navigation. For the Celestial, run `node scripts/check-ship-browser.mjs --circuits` against the temporary server. Matching visibility frames alone cannot rule out flicker or intersecting rails.
+
 ## Workspace Skills
 
 Read the relevant skill under `.agents/skills/` before editing its area:
