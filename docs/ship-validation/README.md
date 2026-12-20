@@ -2,6 +2,8 @@
 
 **Phase 0 archive.** For the current preview, see [The first visit](phase-2/README.md). The captures and costs below describe the earlier scale study.
 
+Continue to the [weather deck](phase-3/README.md) and the [living deck](phase-4/README.md) for the furnished rooms and working stations.
+
 [Phase 0](https://github.com/hybridmachine/theplaces.online/issues/65) · [Plan](../superpowers/plans/2026-12-18-celestial.md) · [Storyboard](../storyboards/celestial.html) · [Cabin measurements](baseline.json) · [Deck measurements](study.json)
 
 **Decision.** Keep the live Sky Room and two independent cameras. The plain view preserves the telescope, chart, glass edge and scale change. The full view adds a small bend toward the edges. The red rope slides across the cabin as you move, while the chart and brass telescope stay fixed in the room. The water surface stops at the curved wall. Looking forward, the cork blocks the end of the neck.

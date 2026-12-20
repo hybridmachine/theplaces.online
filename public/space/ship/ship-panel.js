@@ -1,4 +1,5 @@
 import {TRIM_MARKS} from '../../../shared/ship-actions.js';
+import {livingPanel,updateLivingPanel} from './living-panel.js';
 // The captain's entries, marginal hand and pen drawings are authored here.
 // All interpolated markup is local. Neither tab storage nor world text is HTML.
 export const logEntries=[
@@ -89,6 +90,7 @@ function chart() {
 }
 
 const labels={
+  trace:'Lay a tracing',lens:'Inspect specimens',mess:'Take the empty place',tea:'Brew watch tea',rest:'Rest in the hammock',
   helm:'Take the helm',wake:'Sit at the stern',port:'Port',starboard:'Starboard',center:'Center rudder',
   trim:'Trim the mainsail',windlass:'Work the windlass',lower:'Pay out',haul:'Haul home',
   globe:'Globe',eye:'Eye',wave:'Wave',home:'Ring twice and return',bell:'Ring the watch bell',log:'Read the log',seat:'Sit at the windows',
@@ -113,7 +115,7 @@ function book() {
 
 function content(mode,choices,aloft,storm) {
   if(mode==='inspection') return book();
-  let controls;
+  let controls=livingPanel(mode,button);
   if(mode==='walking') controls=aloft?button('aim','Raise the spyglass'):row(choices);
   if(mode==='helm') controls=row(['port','center','starboard'])+button('view','Watch wake')+button('back','Release');
   if(mode==='wake') controls=button('back','Stand up');
@@ -158,7 +160,10 @@ export function shipPanel(activate,storm) {
     if(!active) {host.hidden=true;return;}
     if(!storm && !aloft) choices=choices.filter(c=>c!=='aim');
     const key=state.mode+aloft+(state.mode==='walking'?choices.join(''):'');
-    const next=[key,state.view,state.mark,state.chain,state.sight,state.page,state.glass,state.zoom,state.signal,state.status,...state.targets].join('/');
+    const next=[key,state.view,state.mark,state.chain,state.sight,state.page,state.glass,state.zoom,state.signal,state.status,
+      state.chart,state.chartAngle,state.chartLift,state.chartDetail,state.specimen,state.specimenBack,state.specimenZoom,
+      state.specimenLamp,state.flat,state.leafOpen,state.leaf===1,state.drawerOpen,state.drawer===1,state.drawer===0,
+      state.cup,state.serving,state.brew,state.pouring,state.pour>0,state.still,state.restReduced,...state.targets].join('/');
     host.hidden=state.mode==='walking' && !choices.length && !state.status;
     if(signature===next) return;
     signature=next;
@@ -169,6 +174,19 @@ export function shipPanel(activate,storm) {
       host.dataset.mode=mode;
       host.onclick=click;
       host.innerHTML=content(mode,choices,aloft,storm);
+      const angle=select('.ship-rotation input');
+      if(angle) {
+        angle.oninput=()=>{signature='';activate('rotate',angle.valueAsNumber);};
+        angle.onkeydown=e=>{
+          if(!e.key.startsWith('Arrow')) return;
+          e.stopPropagation();
+          // A single native step from zero falls back inside the pin tolerance.
+          if(!angle.valueAsNumber) {
+            e.preventDefault();
+            activate('rotate',e.key==='ArrowUp'||e.key==='ArrowRight'?3:-3);
+          }
+        };
+      }
       if(!storm && !aloft) control('aim')?.remove();
       if(focus || (was==='walking' && mode!=='walking')) {
         const target=mode==='walking'?control(trigger)||select('button')||document.querySelector('#ship-button'):select('button');
@@ -176,6 +194,7 @@ export function shipPanel(activate,storm) {
       }
     }
     select('[role=status]').textContent=state.status;
+    updateLivingPanel(state,select,control,pressed);
     if(mode==='helm') control('view').textContent=state.view?'Wheel':'Watch wake';
     if(mode==='trim') {
       control('view').textContent=state.view?'Pin rail':'Look up';

@@ -1,6 +1,7 @@
 // A private watch. No clock or persistence here: the host supplies elapsed
 // time, and only mooredControls() is allowed to leave the active visit.
 import {TRIM} from './ship-rig.js';
+import {livingState,livingAction,livingModes,livingDescription,advanceLiving} from './ship-living.js';
 
 export const TRIM_MARKS=[TRIM.min,TRIM.centre,TRIM.max];
 export const CONTROL_KEY = 'a-view:celestial:controls';
@@ -14,7 +15,7 @@ export function shipActions(saved) {
   return {
     mode:'walking', zoom:1, yaw:0, pitch:0, page:0, glass:false,
     helm, rudder:helm, trim, mark:trim, anchor:0, chain:0, view:'', sight:'wave',
-    chart:['coast','depth','night'].includes(controls.chart)?controls.chart:'coast',
+    ...livingState(controls.chart),
     shutters:[1,1,1,1,1], targets:[1,1,1,1,1],
     lamp:Number(lamp), signal:lamp?'steady':'closed', elapsed:0, reply:0, answered:false,
     bell:0, status:''
@@ -26,6 +27,7 @@ export function mooredControls({rudder,mark,chart,signal}) {
 }
 
 function describe(s) {
+  if(livingModes.includes(s.mode)) return livingDescription(s);
   if(s.mode==='inspection') return s.glass?'The blue glass fits the missing island.':'A piece of blue glass holds the log open.';
   if(s.bell>0) return 'One bell sounds on the forecastle.';
   if(s.reply) return 'A long light answers in the storm painting.';
@@ -82,8 +84,12 @@ function advance(s,dt,reduced) {
 function change(s,event,reduced) {
   const walk=s.mode==='walking', reading=s.mode==='inspection';
   switch(event.type) {
-    case 'tick': return advance(s,within(event.dt,0,Infinity,0),reduced);
-    case 'back': return walk?s:{...s,mode:'walking',zoom:1,yaw:0,pitch:0};
+    case 'tick': {
+      const dt=within(event.dt,0,Infinity,0);
+      return advanceLiving(advance(s,dt,reduced),dt,reduced);
+    }
+    case 'back': return livingModes.includes(s.mode)?livingAction(s,event,reduced):
+      walk?s:{...s,mode:'walking',zoom:1,yaw:0,pitch:0};
     case 'helm': case 'wake': case 'trim': case 'windlass':
       return walk?{...s,mode:event.type,view:'',yaw:0,pitch:0}:s;
     case 'port': case 'starboard': case 'center': {
@@ -125,12 +131,13 @@ function change(s,event,reduced) {
       return {...s,signal:event.type,lamp:event.type==='closed'?0:1,reply:0,elapsed:0,answered:false,
         yaw:0,pitch:0};
     }
-    default: return s;
+    default: return livingAction(s,event,reduced);
   }
 }
 
 export function shipAction(state,event,{reduced=false}={}) {
   let next=change(state,event,reduced);
+  if(reduced && next!==state && event.type!=='tick') next=advanceLiving(next,0,true);
   if(reduced && (next.helm!==next.rudder || next.trim!==next.mark || next.anchor!==next.chain))
     next={...next,helm:next.rudder,trim:next.mark,anchor:next.chain};
   if(reduced && next.shutters!==next.targets) next={...next,shutters:next.targets};

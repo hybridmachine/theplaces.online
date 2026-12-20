@@ -213,6 +213,11 @@ The [joinery](public/space/ship/joinery.js) supplies the illustrated log on the 
 
 The [rig](public/space/ship/rigging.js) reuses the linen sheet, tints the repair directly on the cloth and adds stitched edges. The grating and table project to the same sail shadow. The [ocean](public/space/ship/ocean.js) follows the lacquer wave phases with smaller amplitudes and a meniscus at the glass. A translucent patch above a painted shoal shows the chain and fish. The gold name, etched sights, mitten and oilskin are procedural meshes. The [review frames](docs/ship-validation/phase-3/README.md) come from the running preview. No new texture downloads.
 
+### The living deck
+
+[Frames 09–14](docs/ship-validation/phase-4/README.md) use the existing ship atlas and procedural geometry. The chart follows six vertices along the Sky Room quilt. The lens shows enlarged reliefs of rope, painted gilt and a drop of water. The large-print chart, specimen drawings and music strip are inline SVG in `public/space/ship/living-panel.js`. The night stars are openings cut into the curved canvas with a light behind them. This pass adds no downloaded art or runtime textures.
+
+
 ## Sky-room telescope
 
 Jupiter, Saturn, Uranus and Neptune use one still from NASA’s Goddard Space Flight Center,

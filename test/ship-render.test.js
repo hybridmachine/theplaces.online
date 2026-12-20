@@ -48,7 +48,8 @@ test('each finished jamb, header and hatch sill has one visible lining from eith
     const axes=(u,v,z)=>cross?[u,v,z]:[v,u,z];
     const centre=cross?(a+b)/2:(p+q)/2, lo=cross?p:a, hi=cross?q:b;
     for(const side of [-1,1]) {
-      const along=side*.64;
+      // Start between the hatch and the teapot on the galley side.
+      const along=o.kind==='serving' && side===1 ? .30 : side*.64;
       for(const edge of [-1,1]) {
         const v=edge<0?lo:hi;
         for(const z of [.123,.416,.804,height-.53,height-.14]) {
@@ -206,18 +207,21 @@ test('visibility traverses portals both ways, keeps both landings and agrees wit
   let culled=0;
   for(const pose of [...DESTINATIONS,...passes.map(p=>p[0])]) {
     const camera=aim(decks,pose);
-    culled+=decks.scene.children.filter(m=>!m.visible).length;
+    // Compare the same hardware settings. Inactive tracings and samples
+    // stay put away even when the room visibility filter is disabled.
+    const fitted=decks.scene.children.filter(m=>!m.userData.hidden);
+    culled+=fitted.filter(m=>!m.visible).length;
     for(const x of [-.7,0,.7]) for (const y of [-.55,0,.55]){
       const ray=new THREE.Raycaster();
       ray.setFromCamera({x,y},camera);
       // Raycaster can hit invisible meshes. A nearest surface must always be drawn.
-      const hit=ray.intersectObjects(decks.scene.children,false)[0];
+      const hit=ray.intersectObjects(fitted,false)[0];
       assert.ok(!hit||hit.object.visible,pose.name+' '+hit?.object.name);
     }
   }
   assert.ok(culled>0);
   aim(decks,DESTINATIONS[0],true);
-  assert.ok(decks.scene.children.every(m=>m.visible));
+  assert.ok(decks.scene.children.every(m=>m.visible===!m.userData.hidden));
 });
 
 test('ship room batches retain vertex lighting, flat fallback and release geometry, map and both material sets',t=>{

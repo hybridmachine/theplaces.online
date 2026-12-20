@@ -1,0 +1,4705 @@
+{
+  "browser": "159.0.8154.110",
+  "desktop": {
+    "tier": "full",
+    "viewport": {
+      "width": 1250,
+      "height": 810
+    },
+    "reduced": false,
+    "frames": [
+      {
+        "file": "quilt.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "lookout",
+          "position": [
+            15.25,
+            -0.98
+          ],
+          "yaw": 2.811,
+          "pitch": -0.348
+        },
+        "eye": [
+          15.25,
+          10.36,
+          0.98
+        ],
+        "zoom": 3,
+        "mappedZoom": 3,
+        "study": "live",
+        "mode": "aiming",
+        "status": "Free aim · 3×",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 52,
+        "triangles": 219850
+      },
+      {
+        "file": "eye.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "lookout",
+          "position": [
+            15.82,
+            -0.75
+          ],
+          "yaw": 2.876,
+          "pitch": -0.279
+        },
+        "eye": [
+          15.82,
+          10.36,
+          0.75
+        ],
+        "zoom": 3,
+        "mappedZoom": 3,
+        "study": "live",
+        "mode": "aiming",
+        "status": "Telescope · 3×",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 89,
+        "triangles": 559126
+      },
+      {
+        "file": "09.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            5.5,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.11
+        },
+        "eye": [
+          5.5,
+          -0.8500000000000001,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 72,
+        "triangles": 236497
+      },
+      {
+        "file": "09-reverse.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            1.26,
+            -1.88
+          ],
+          "yaw": 1.01,
+          "pitch": -0.09
+        },
+        "eye": [
+          1.26,
+          -0.8500000000000001,
+          1.88
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 91,
+        "triangles": 278028
+      },
+      {
+        "file": "desk.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            4.36,
+            1.58
+          ],
+          "yaw": 0,
+          "pitch": -0.44
+        },
+        "eye": [
+          4.36,
+          -0.8500000000000001,
+          -1.58
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 36,
+        "triangles": 213053
+      },
+      {
+        "file": "log-1.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            4.36,
+            1.58
+          ],
+          "yaw": 0,
+          "pitch": -0.44
+        },
+        "eye": [
+          4.31,
+          -0.8500000000000001,
+          -2.05
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "inspection",
+        "status": "A piece of blue glass holds the log open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 37,
+        "triangles": 205701
+      },
+      {
+        "file": "log-2.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            4.36,
+            1.58
+          ],
+          "yaw": 0,
+          "pitch": -0.44
+        },
+        "eye": [
+          4.31,
+          -0.8500000000000001,
+          -2.05
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "inspection",
+        "status": "A piece of blue glass holds the log open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 37,
+        "triangles": 205701
+      },
+      {
+        "file": "log-3.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            4.36,
+            1.58
+          ],
+          "yaw": 0,
+          "pitch": -0.44
+        },
+        "eye": [
+          4.31,
+          -0.8500000000000001,
+          -2.05
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "inspection",
+        "status": "A piece of blue glass holds the log open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 37,
+        "triangles": 205701
+      },
+      {
+        "file": "island.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            4.36,
+            1.58
+          ],
+          "yaw": 0,
+          "pitch": -0.44
+        },
+        "eye": [
+          4.31,
+          -0.8500000000000001,
+          -2.05
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "inspection",
+        "status": "The blue glass fits the missing island.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 37,
+        "triangles": 205701
+      },
+      {
+        "file": "cushion.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            1.64,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.1
+        },
+        "eye": [
+          0.8,
+          -1.2,
+          -0.44
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "seated",
+        "status": "All shutters open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 58,
+        "triangles": 229097
+      },
+      {
+        "file": "shutter-1.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            1.64,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.1
+        },
+        "eye": [
+          0.8,
+          -1.2,
+          -0.44
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "seated",
+        "status": "4 of 5 shutters open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 57,
+        "triangles": 228869
+      },
+      {
+        "file": "shutter-2.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            1.64,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.1
+        },
+        "eye": [
+          0.8,
+          -1.2,
+          -0.44
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "seated",
+        "status": "4 of 5 shutters open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 58,
+        "triangles": 229097
+      },
+      {
+        "file": "shutter-3.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            1.64,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.1
+        },
+        "eye": [
+          0.8,
+          -1.2,
+          -0.44
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "seated",
+        "status": "4 of 5 shutters open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 58,
+        "triangles": 229097
+      },
+      {
+        "file": "shutter-4.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            1.64,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.1
+        },
+        "eye": [
+          0.8,
+          -1.2,
+          -0.44
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "seated",
+        "status": "4 of 5 shutters open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 58,
+        "triangles": 229097
+      },
+      {
+        "file": "shutter-5.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            1.64,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.1
+        },
+        "eye": [
+          0.8,
+          -1.2,
+          -0.44
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "seated",
+        "status": "4 of 5 shutters open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 58,
+        "triangles": 229097
+      },
+      {
+        "file": "10.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.65,
+            2.69
+          ],
+          "yaw": 4.963185307179586,
+          "pitch": -0.25
+        },
+        "eye": [
+          14.65,
+          -0.8500000000000001,
+          -2.69
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 83,
+        "triangles": 249792
+      },
+      {
+        "file": "10-reverse.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            13.63,
+            3.7
+          ],
+          "yaw": 1.84,
+          "pitch": -0.11
+        },
+        "eye": [
+          13.63,
+          -0.8500000000000001,
+          -3.7
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 71,
+        "triangles": 245716
+      },
+      {
+        "file": "chart-table.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14,
+            3
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.45
+        },
+        "eye": [
+          14,
+          -0.8500000000000001,
+          -3
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 83,
+        "triangles": 249824
+      },
+      {
+        "file": "offset.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14,
+            3
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.45
+        },
+        "eye": [
+          12.89,
+          -0.69,
+          -3.085
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "trace",
+        "status": "30° clockwise · Match the rings to the pins.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 55,
+        "triangles": 222808
+      },
+      {
+        "file": "matched.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14,
+            3
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.45
+        },
+        "eye": [
+          12.89,
+          -0.69,
+          -3.085
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "trace",
+        "status": "The ridges follow the folds of the quilt.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 55,
+        "triangles": 222808
+      },
+      {
+        "file": "lifted.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14,
+            3
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.45
+        },
+        "eye": [
+          12.89,
+          -0.69,
+          -3.085
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "trace",
+        "status": "Tracing lifted. The two brass pins are bare.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 54,
+        "triangles": 222030
+      },
+      {
+        "file": "coast.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14,
+            3
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.45
+        },
+        "eye": [
+          12.89,
+          -0.69,
+          -3.085
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "trace",
+        "status": "The ridges follow the folds of the quilt.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 55,
+        "triangles": 222808
+      },
+      {
+        "file": "depths.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14,
+            3
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.45
+        },
+        "eye": [
+          12.89,
+          -0.69,
+          -3.085
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "trace",
+        "status": "The soundings circle the Great Brass Eye.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "depth",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 55,
+        "triangles": 222746
+      },
+      {
+        "file": "night.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14,
+            3
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.45
+        },
+        "eye": [
+          12.89,
+          -0.69,
+          -3.085
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "trace",
+        "status": "One mark lies beyond the glass.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 55,
+        "triangles": 222802
+      },
+      {
+        "file": "11.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.1,
+            -2.61
+          ],
+          "yaw": 2,
+          "pitch": -0.21
+        },
+        "eye": [
+          14.1,
+          -0.8500000000000001,
+          2.61
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 81,
+        "triangles": 258894
+      },
+      {
+        "file": "11-reverse.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.94,
+            -3.91
+          ],
+          "yaw": 5.5231853071795864,
+          "pitch": -0.18
+        },
+        "eye": [
+          14.94,
+          -0.8500000000000001,
+          3.91
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 76,
+        "triangles": 253101
+      },
+      {
+        "file": "cabinet.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          14.4,
+          -0.8500000000000001,
+          3.14
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 70,
+        "triangles": 243979
+      },
+      {
+        "file": "nautilus.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.05,
+          -0.73,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "A flake of gilt in the nautilus.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 71,
+        "triangles": 244339
+      },
+      {
+        "file": "thread.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.4,
+          -0.706,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "The red strand has the twist of the home rope.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "thread",
+        "trim": 0.28,
+        "calls": 72,
+        "triangles": 245307
+      },
+      {
+        "file": "thread-lamp.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.4,
+          -0.706,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "The red strand has the twist of the home rope.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "thread",
+        "trim": 0.28,
+        "calls": 72,
+        "triangles": 245307
+      },
+      {
+        "file": "thread-card.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.4,
+          -0.706,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "The red strand has the twist of the home rope.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "thread",
+        "trim": 0.28,
+        "calls": 72,
+        "triangles": 245307
+      },
+      {
+        "file": "gilt.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.4,
+          -0.706,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "A flake of gilt in the nautilus.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 72,
+        "triangles": 245355
+      },
+      {
+        "file": "gilt-lamp.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.4,
+          -0.706,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "A stroke of blue sea on the gilt.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 72,
+        "triangles": 245355
+      },
+      {
+        "file": "gilt-card.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.4,
+          -0.706,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "A stroke of blue sea on the gilt.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 72,
+        "triangles": 245355
+      },
+      {
+        "file": "water.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.4,
+          -0.706,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "Tiny swimmers glow at dusk in this drop of bottle water.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.28,
+        "calls": 72,
+        "triangles": 244611
+      },
+      {
+        "file": "water-lamp.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.4,
+          -0.706,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "Tiny swimmers glow at dusk in this drop of bottle water.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.28,
+        "calls": 72,
+        "triangles": 244611
+      },
+      {
+        "file": "water-card.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.4,
+          -0.706,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "Tiny swimmers glow at dusk in this drop of bottle water.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.28,
+        "calls": 72,
+        "triangles": 244611
+      },
+      {
+        "file": "drawing.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.4,
+          -0.706,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "Tiny swimmers glow at dusk in this drop of bottle water.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.28,
+        "calls": 72,
+        "triangles": 244611
+      },
+      {
+        "file": "water-dusk.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.4,
+          -0.706,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "dusk",
+        "mode": "lens",
+        "status": "Tiny swimmers glow at dusk in this drop of bottle water.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.28,
+        "calls": 72,
+        "triangles": 244611
+      },
+      {
+        "file": "12.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            22.43,
+            3.73
+          ],
+          "yaw": 3.8631853071795863,
+          "pitch": -0.19
+        },
+        "eye": [
+          22.43,
+          -0.8500000000000001,
+          -3.73
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.28,
+        "calls": 169,
+        "triangles": 310590
+      },
+      {
+        "file": "12-reverse.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            17.6,
+            2.95
+          ],
+          "yaw": 2,
+          "pitch": -0.14
+        },
+        "eye": [
+          17.6,
+          -0.8500000000000001,
+          -2.95
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.28,
+        "calls": 83,
+        "triangles": 250751
+      },
+      {
+        "file": "mess-ease.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            21.28,
+            0.4
+          ],
+          "yaw": 0,
+          "pitch": -0.42
+        },
+        "eye": [
+          21.28,
+          -0.8500000000000001,
+          -0.4
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.28,
+        "calls": 44,
+        "triangles": 211193
+      },
+      {
+        "file": "mess-draw.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            21.28,
+            0.4
+          ],
+          "yaw": 0,
+          "pitch": -0.42
+        },
+        "eye": [
+          21.28,
+          -0.8500000000000001,
+          -0.4
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 44,
+        "triangles": 211193
+      },
+      {
+        "file": "hook.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            21.28,
+            0.4
+          ],
+          "yaw": 0,
+          "pitch": -0.42
+        },
+        "eye": [
+          21.54,
+          -1.06,
+          -0.56
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "mess",
+        "status": "Seven settings and a blue cup on its hook.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 43,
+        "triangles": 203675
+      },
+      {
+        "file": "leaf.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            21.28,
+            0.4
+          ],
+          "yaw": 0,
+          "pitch": -0.42
+        },
+        "eye": [
+          21.54,
+          -1.06,
+          -0.56
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "mess",
+        "status": "A ring in the wood marks the eighth place.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 43,
+        "triangles": 203675
+      },
+      {
+        "file": "cup.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            21.28,
+            0.4
+          ],
+          "yaw": 0,
+          "pitch": -0.42
+        },
+        "eye": [
+          21.54,
+          -1.06,
+          -0.56
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "mess",
+        "status": "The blue cup fits the old ring.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": true,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 43,
+        "triangles": 203675
+      },
+      {
+        "file": "music.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            21.28,
+            0.4
+          ],
+          "yaw": 0,
+          "pitch": -0.42
+        },
+        "eye": [
+          21.54,
+          -1.694,
+          -0.82
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "mess",
+        "status": "The blue cup fits the old ring.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": true,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 43,
+        "triangles": 211191
+      },
+      {
+        "file": "playing.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            21.28,
+            0.4
+          ],
+          "yaw": 0,
+          "pitch": -0.42
+        },
+        "eye": [
+          21.54,
+          -1.694,
+          -0.82
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "mess",
+        "status": "The music box · 1 of 6",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": true,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 44,
+        "triangles": 211193
+      },
+      {
+        "file": "13.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            24.94,
+            2.51
+          ],
+          "yaw": 5.373185307179586,
+          "pitch": -0.26
+        },
+        "eye": [
+          24.94,
+          -0.8500000000000001,
+          -2.51
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": true,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 88,
+        "triangles": 260713
+      },
+      {
+        "file": "13-reverse.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            23.52,
+            2.56
+          ],
+          "yaw": 1.02,
+          "pitch": -0.26
+        },
+        "eye": [
+          23.52,
+          -0.8500000000000001,
+          -2.56
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": true,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 47,
+        "triangles": 211747
+      },
+      {
+        "file": "stove.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            25.1,
+            3.25
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.23
+        },
+        "eye": [
+          25.1,
+          -0.8500000000000001,
+          -3.25
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": true,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 113,
+        "triangles": 275058
+      },
+      {
+        "file": "brew.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            25.1,
+            3.25
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.23
+        },
+        "eye": [
+          23.84,
+          -0.76,
+          -2.36
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "tea",
+        "status": "A chart scrap says “One sprig or a single curl.”",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": true,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 38,
+        "triangles": 211133
+      },
+      {
+        "file": "pouring.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            25.1,
+            3.25
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.23
+        },
+        "eye": [
+          23.84,
+          -0.76,
+          -2.36
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "tea",
+        "status": "The water takes on colour…",
+        "brew": "mint",
+        "pour": 0.36872000005245215,
+        "tray": 0,
+        "cup": true,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 40,
+        "triangles": 211269
+      },
+      {
+        "file": "mint.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            25.1,
+            3.25
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.23
+        },
+        "eye": [
+          23.84,
+          -0.76,
+          -2.36
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "tea",
+        "status": "Mint tea is ready.",
+        "brew": "mint",
+        "pour": 1,
+        "tray": 0,
+        "cup": true,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 39,
+        "triangles": 211253
+      },
+      {
+        "file": "served.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            25.1,
+            3.25
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.23
+        },
+        "eye": [
+          23.86,
+          -0.9750000000000001,
+          -2.795
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "tea",
+        "status": "Served. The eighth cup is full.",
+        "brew": "mint",
+        "pour": 1,
+        "tray": 1,
+        "cup": true,
+        "filled": true,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 75,
+        "triangles": 252731
+      },
+      {
+        "file": "tray.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            22.25,
+            3.35
+          ],
+          "yaw": 1.42,
+          "pitch": -0.57
+        },
+        "eye": [
+          22.25,
+          -0.8500000000000001,
+          -3.35
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "mint",
+        "pour": 1,
+        "tray": 1,
+        "cup": true,
+        "filled": true,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 46,
+        "triangles": 217557
+      },
+      {
+        "file": "filled.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            21.28,
+            0.4
+          ],
+          "yaw": 0,
+          "pitch": -0.42
+        },
+        "eye": [
+          21.54,
+          -1.06,
+          -0.56
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "mess",
+        "status": "Tea in the eighth cup.",
+        "brew": "mint",
+        "pour": 1,
+        "tray": 1,
+        "cup": true,
+        "filled": true,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 45,
+        "triangles": 203807
+      },
+      {
+        "file": "orange.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            25.1,
+            3.25
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.23
+        },
+        "eye": [
+          23.84,
+          -0.76,
+          -2.36
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "tea",
+        "status": "Orange peel tea is ready.",
+        "brew": "orange",
+        "pour": 1,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 39,
+        "triangles": 211253
+      },
+      {
+        "file": "seven.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            22.25,
+            3.35
+          ],
+          "yaw": 1.42,
+          "pitch": -0.57
+        },
+        "eye": [
+          22.25,
+          -0.8500000000000001,
+          -3.35
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 1,
+        "tray": 1,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 46,
+        "triangles": 217557
+      },
+      {
+        "file": "14.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            24.5,
+            -1.35
+          ],
+          "yaw": 3.1,
+          "pitch": -0.28
+        },
+        "eye": [
+          24.5,
+          -0.8500000000000001,
+          1.35
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 1,
+        "tray": 1,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 148,
+        "triangles": 590712
+      },
+      {
+        "file": "14-reverse.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            25.61,
+            -2.4
+          ],
+          "yaw": 4.133185307179586,
+          "pitch": -0.21
+        },
+        "eye": [
+          25.61,
+          -0.8500000000000001,
+          2.4
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 1,
+        "tray": 1,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 149,
+        "triangles": 297795
+      },
+      {
+        "file": "portrait.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            25.12,
+            -2.41
+          ],
+          "yaw": 2.67,
+          "pitch": -0.08
+        },
+        "eye": [
+          25.12,
+          -0.8500000000000001,
+          2.41
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 1,
+        "tray": 1,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 131,
+        "triangles": 574316
+      },
+      {
+        "file": "hammocks.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            24.6,
+            -2.57
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.24
+        },
+        "eye": [
+          24.6,
+          -0.8500000000000001,
+          2.57
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 1,
+        "tray": 1,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 151,
+        "triangles": 590944
+      },
+      {
+        "file": "stars.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            24.6,
+            -2.57
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.24
+        },
+        "eye": [
+          24.6,
+          -1.565,
+          3.5279117918295073
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "rest",
+        "status": "The canvas sways beneath the Little Moon.",
+        "brew": "orange",
+        "pour": 1,
+        "tray": 1,
+        "cup": false,
+        "filled": false,
+        "still": false,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 36,
+        "triangles": 213908
+      },
+      {
+        "file": "night-stars.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            24.6,
+            -2.57
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.24
+        },
+        "eye": [
+          24.6,
+          -1.565,
+          3.5279117918295073
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "night",
+        "mode": "rest",
+        "status": "The canvas sways beneath the Little Moon.",
+        "brew": "orange",
+        "pour": 1,
+        "tray": 1,
+        "cup": false,
+        "filled": false,
+        "still": false,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 36,
+        "triangles": 213908
+      }
+    ],
+    "errors": []
+  },
+  "touch": {
+    "tier": "plain",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "reduced": true,
+    "frames": [
+      {
+        "file": "phone-quilt.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "lookout",
+          "position": [
+            15.25,
+            -0.98
+          ],
+          "yaw": 2.811,
+          "pitch": -0.348
+        },
+        "eye": [
+          15.25,
+          10.36,
+          0.98
+        ],
+        "zoom": 3,
+        "mappedZoom": 3,
+        "study": "live",
+        "mode": "aiming",
+        "status": "Free aim · 3×",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 45,
+        "triangles": 213786
+      },
+      {
+        "file": "phone-eye.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "lookout",
+          "position": [
+            15.82,
+            -0.75
+          ],
+          "yaw": 2.876,
+          "pitch": -0.279
+        },
+        "eye": [
+          15.82,
+          10.36,
+          0.75
+        ],
+        "zoom": 3,
+        "mappedZoom": 3,
+        "study": "live",
+        "mode": "aiming",
+        "status": "Telescope · 3×",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 61,
+        "triangles": 535202
+      },
+      {
+        "file": "phone-09.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            5.5,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.11
+        },
+        "eye": [
+          5.5,
+          -0.8500000000000001,
+          0
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 62,
+        "triangles": 233613
+      },
+      {
+        "file": "phone-09-reverse.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            1.26,
+            -1.88
+          ],
+          "yaw": 1.01,
+          "pitch": -0.09
+        },
+        "eye": [
+          1.26,
+          -0.8500000000000001,
+          1.88
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 59,
+        "triangles": 251014
+      },
+      {
+        "file": "phone-desk.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            4.36,
+            1.58
+          ],
+          "yaw": 0,
+          "pitch": -0.44
+        },
+        "eye": [
+          4.36,
+          -0.8500000000000001,
+          -1.58
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 34,
+        "triangles": 212763
+      },
+      {
+        "file": "phone-log-1.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            4.36,
+            1.58
+          ],
+          "yaw": 0,
+          "pitch": -0.44
+        },
+        "eye": [
+          4.31,
+          -0.8500000000000001,
+          -2.05
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "inspection",
+        "status": "A piece of blue glass holds the log open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 33,
+        "triangles": 205199
+      },
+      {
+        "file": "phone-log-2.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            4.36,
+            1.58
+          ],
+          "yaw": 0,
+          "pitch": -0.44
+        },
+        "eye": [
+          4.31,
+          -0.8500000000000001,
+          -2.05
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "inspection",
+        "status": "A piece of blue glass holds the log open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 33,
+        "triangles": 205199
+      },
+      {
+        "file": "phone-log-3.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            4.36,
+            1.58
+          ],
+          "yaw": 0,
+          "pitch": -0.44
+        },
+        "eye": [
+          4.31,
+          -0.8500000000000001,
+          -2.05
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "inspection",
+        "status": "A piece of blue glass holds the log open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 33,
+        "triangles": 205199
+      },
+      {
+        "file": "phone-island.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            4.36,
+            1.58
+          ],
+          "yaw": 0,
+          "pitch": -0.44
+        },
+        "eye": [
+          4.31,
+          -0.8500000000000001,
+          -2.05
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "inspection",
+        "status": "The blue glass fits the missing island.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 33,
+        "triangles": 205199
+      },
+      {
+        "file": "phone-cushion.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            1.64,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.1
+        },
+        "eye": [
+          0.8,
+          -1.2,
+          -0.44
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "seated",
+        "status": "All shutters open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 46,
+        "triangles": 225637
+      },
+      {
+        "file": "phone-shutter-1.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            1.64,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.1
+        },
+        "eye": [
+          0.8,
+          -1.2,
+          -0.44
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "seated",
+        "status": "4 of 5 shutters open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 46,
+        "triangles": 225637
+      },
+      {
+        "file": "phone-shutter-2.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            1.64,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.1
+        },
+        "eye": [
+          0.8,
+          -1.2,
+          -0.44
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "seated",
+        "status": "4 of 5 shutters open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 46,
+        "triangles": 225637
+      },
+      {
+        "file": "phone-shutter-3.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            1.64,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.1
+        },
+        "eye": [
+          0.8,
+          -1.2,
+          -0.44
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "seated",
+        "status": "4 of 5 shutters open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 46,
+        "triangles": 225637
+      },
+      {
+        "file": "phone-shutter-4.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            1.64,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.1
+        },
+        "eye": [
+          0.8,
+          -1.2,
+          -0.44
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "seated",
+        "status": "4 of 5 shutters open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 46,
+        "triangles": 225637
+      },
+      {
+        "file": "phone-shutter-5.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            1.64,
+            0
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.1
+        },
+        "eye": [
+          0.8,
+          -1.2,
+          -0.44
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "seated",
+        "status": "4 of 5 shutters open.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 46,
+        "triangles": 225637
+      },
+      {
+        "file": "phone-10.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.65,
+            2.69
+          ],
+          "yaw": 4.963185307179586,
+          "pitch": -0.25
+        },
+        "eye": [
+          14.65,
+          -0.8500000000000001,
+          -2.69
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 57,
+        "triangles": 238525
+      },
+      {
+        "file": "phone-10-reverse.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            13.63,
+            3.7
+          ],
+          "yaw": 1.84,
+          "pitch": -0.11
+        },
+        "eye": [
+          13.63,
+          -0.8500000000000001,
+          -3.7
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 61,
+        "triangles": 238153
+      },
+      {
+        "file": "phone-chart-table.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14,
+            3
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.45
+        },
+        "eye": [
+          14,
+          -0.8500000000000001,
+          -3
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 74,
+        "triangles": 246728
+      },
+      {
+        "file": "phone-offset.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14,
+            3
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.45
+        },
+        "eye": [
+          13.18,
+          -0.3599999999999999,
+          -3.085
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "trace",
+        "status": "30° clockwise · Match the rings to the pins.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 30,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 51,
+        "triangles": 219522
+      },
+      {
+        "file": "phone-matched.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14,
+            3
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.45
+        },
+        "eye": [
+          13.18,
+          -0.3599999999999999,
+          -3.085
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "trace",
+        "status": "The ridges follow the folds of the quilt.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 51,
+        "triangles": 219522
+      },
+      {
+        "file": "phone-lifted.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14,
+            3
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.45
+        },
+        "eye": [
+          13.18,
+          -0.3599999999999999,
+          -3.085
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "trace",
+        "status": "Tracing lifted. The two brass pins are bare.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 50,
+        "triangles": 218744
+      },
+      {
+        "file": "phone-coast.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14,
+            3
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.45
+        },
+        "eye": [
+          13.18,
+          -0.3599999999999999,
+          -3.085
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "trace",
+        "status": "The ridges follow the folds of the quilt.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "coast",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 51,
+        "triangles": 219522
+      },
+      {
+        "file": "phone-depths.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14,
+            3
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.45
+        },
+        "eye": [
+          13.18,
+          -0.3599999999999999,
+          -3.085
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "trace",
+        "status": "The soundings circle the Great Brass Eye.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "depth",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 51,
+        "triangles": 219460
+      },
+      {
+        "file": "phone-night.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14,
+            3
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.45
+        },
+        "eye": [
+          13.18,
+          -0.3599999999999999,
+          -3.085
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "trace",
+        "status": "One mark lies beyond the glass.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 51,
+        "triangles": 219516
+      },
+      {
+        "file": "phone-11.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.1,
+            -2.61
+          ],
+          "yaw": 2,
+          "pitch": -0.21
+        },
+        "eye": [
+          14.1,
+          -0.8500000000000001,
+          2.61
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 42,
+        "triangles": 220618
+      },
+      {
+        "file": "phone-11-reverse.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.94,
+            -3.91
+          ],
+          "yaw": 5.5231853071795864,
+          "pitch": -0.18
+        },
+        "eye": [
+          14.94,
+          -0.8500000000000001,
+          3.91
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 41,
+        "triangles": 225229
+      },
+      {
+        "file": "phone-cabinet.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          14.4,
+          -0.8500000000000001,
+          3.14
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 51,
+        "triangles": 227718
+      },
+      {
+        "file": "phone-nautilus.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.05,
+          -0.73,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "A flake of gilt in the nautilus.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 50,
+        "triangles": 226614
+      },
+      {
+        "file": "phone-thread.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.05,
+          -0.73,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "The red strand has the twist of the home rope.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "thread",
+        "trim": 0.28,
+        "calls": 51,
+        "triangles": 227582
+      },
+      {
+        "file": "phone-thread-lamp.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.05,
+          -0.73,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "The red strand has the twist of the home rope.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "thread",
+        "trim": 0.28,
+        "calls": 51,
+        "triangles": 227582
+      },
+      {
+        "file": "phone-thread-card.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.05,
+          -0.73,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "The red strand has the twist of the home rope.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "thread",
+        "trim": 0.28,
+        "calls": 51,
+        "triangles": 227582
+      },
+      {
+        "file": "phone-gilt.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.05,
+          -0.73,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "A flake of gilt in the nautilus.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 51,
+        "triangles": 227630
+      },
+      {
+        "file": "phone-gilt-lamp.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.05,
+          -0.73,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "A stroke of blue sea on the gilt.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 51,
+        "triangles": 227630
+      },
+      {
+        "file": "phone-gilt-card.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.05,
+          -0.73,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "A stroke of blue sea on the gilt.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "gilt",
+        "trim": 0.28,
+        "calls": 51,
+        "triangles": 227630
+      },
+      {
+        "file": "phone-water.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.05,
+          -0.73,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "Tiny swimmers glow at dusk in this drop of bottle water.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.28,
+        "calls": 51,
+        "triangles": 226886
+      },
+      {
+        "file": "phone-water-lamp.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.05,
+          -0.73,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "Tiny swimmers glow at dusk in this drop of bottle water.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.28,
+        "calls": 51,
+        "triangles": 226886
+      },
+      {
+        "file": "phone-water-card.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.05,
+          -0.73,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "Tiny swimmers glow at dusk in this drop of bottle water.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.28,
+        "calls": 51,
+        "triangles": 226886
+      },
+      {
+        "file": "phone-drawing.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.05,
+          -0.73,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "lens",
+        "status": "Tiny swimmers glow at dusk in this drop of bottle water.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.28,
+        "calls": 51,
+        "triangles": 226886
+      },
+      {
+        "file": "phone-water-dusk.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            14.4,
+            -3.14
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.34
+        },
+        "eye": [
+          15.05,
+          -0.73,
+          3.29
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "dusk",
+        "mode": "lens",
+        "status": "Tiny swimmers glow at dusk in this drop of bottle water.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.28,
+        "calls": 51,
+        "triangles": 226886
+      },
+      {
+        "file": "phone-12.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            22.43,
+            3.73
+          ],
+          "yaw": 3.8631853071795863,
+          "pitch": -0.19
+        },
+        "eye": [
+          22.43,
+          -0.8500000000000001,
+          -3.73
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.28,
+        "calls": 85,
+        "triangles": 249787
+      },
+      {
+        "file": "phone-12-reverse.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            17.6,
+            2.95
+          ],
+          "yaw": 2,
+          "pitch": -0.14
+        },
+        "eye": [
+          17.6,
+          -0.8500000000000001,
+          -2.95
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.28,
+        "calls": 50,
+        "triangles": 226444
+      },
+      {
+        "file": "phone-mess-ease.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            21.28,
+            0.4
+          ],
+          "yaw": 0,
+          "pitch": -0.42
+        },
+        "eye": [
+          21.28,
+          -0.8500000000000001,
+          -0.4
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.28,
+        "calls": 36,
+        "triangles": 204558
+      },
+      {
+        "file": "phone-mess-draw.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            21.28,
+            0.4
+          ],
+          "yaw": 0,
+          "pitch": -0.42
+        },
+        "eye": [
+          21.28,
+          -0.8500000000000001,
+          -0.4
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 36,
+        "triangles": 204558
+      },
+      {
+        "file": "phone-hook.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            21.28,
+            0.4
+          ],
+          "yaw": 0,
+          "pitch": -0.42
+        },
+        "eye": [
+          21.71,
+          -0.94,
+          -0.12
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "mess",
+        "status": "Seven settings and a blue cup on its hook.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 38,
+        "triangles": 200250
+      },
+      {
+        "file": "phone-leaf.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            21.28,
+            0.4
+          ],
+          "yaw": 0,
+          "pitch": -0.42
+        },
+        "eye": [
+          21.71,
+          -0.94,
+          -0.12
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "mess",
+        "status": "A ring in the wood marks the eighth place.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 38,
+        "triangles": 200250
+      },
+      {
+        "file": "phone-cup.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            21.28,
+            0.4
+          ],
+          "yaw": 0,
+          "pitch": -0.42
+        },
+        "eye": [
+          21.71,
+          -0.94,
+          -0.12
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "mess",
+        "status": "The blue cup fits the old ring.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": true,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 38,
+        "triangles": 200250
+      },
+      {
+        "file": "phone-music.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            21.28,
+            0.4
+          ],
+          "yaw": 0,
+          "pitch": -0.42
+        },
+        "eye": [
+          21.54,
+          -1.65,
+          -0.4
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "mess",
+        "status": "The blue cup fits the old ring.",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": true,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 37,
+        "triangles": 204782
+      },
+      {
+        "file": "phone-playing.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            21.28,
+            0.4
+          ],
+          "yaw": 0,
+          "pitch": -0.42
+        },
+        "eye": [
+          21.54,
+          -1.65,
+          -0.4
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "mess",
+        "status": "The music box · 1 of 6",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": true,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 38,
+        "triangles": 204784
+      },
+      {
+        "file": "phone-13.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            24.94,
+            2.51
+          ],
+          "yaw": 5.373185307179586,
+          "pitch": -0.26
+        },
+        "eye": [
+          24.94,
+          -0.8500000000000001,
+          -2.51
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": true,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 34,
+        "triangles": 209865
+      },
+      {
+        "file": "phone-13-reverse.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            23.52,
+            2.56
+          ],
+          "yaw": 1.02,
+          "pitch": -0.26
+        },
+        "eye": [
+          23.52,
+          -0.8500000000000001,
+          -2.56
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": true,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 35,
+        "triangles": 208348
+      },
+      {
+        "file": "phone-stove.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            25.1,
+            3.25
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.23
+        },
+        "eye": [
+          25.1,
+          -0.8500000000000001,
+          -3.25
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": true,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 88,
+        "triangles": 261666
+      },
+      {
+        "file": "phone-brew.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            25.1,
+            3.25
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.23
+        },
+        "eye": [
+          23.84,
+          -0.76,
+          -2.36
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "tea",
+        "status": "A chart scrap says “One sprig or a single curl.”",
+        "brew": "orange",
+        "pour": 0,
+        "tray": 0,
+        "cup": true,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 33,
+        "triangles": 201683
+      },
+      {
+        "file": "phone-mint.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            25.1,
+            3.25
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.23
+        },
+        "eye": [
+          23.84,
+          -0.76,
+          -2.36
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "tea",
+        "status": "Mint tea is ready.",
+        "brew": "mint",
+        "pour": 1,
+        "tray": 0,
+        "cup": true,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 34,
+        "triangles": 201803
+      },
+      {
+        "file": "phone-served.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            25.1,
+            3.25
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.23
+        },
+        "eye": [
+          23.86,
+          -0.9750000000000001,
+          -2.795
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "tea",
+        "status": "Served. The eighth cup is full.",
+        "brew": "mint",
+        "pour": 1,
+        "tray": 1,
+        "cup": true,
+        "filled": true,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 37,
+        "triangles": 211105
+      },
+      {
+        "file": "phone-tray.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            22.25,
+            3.35
+          ],
+          "yaw": 1.42,
+          "pitch": -0.57
+        },
+        "eye": [
+          22.25,
+          -0.8500000000000001,
+          -3.35
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "mint",
+        "pour": 1,
+        "tray": 1,
+        "cup": true,
+        "filled": true,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 43,
+        "triangles": 217263
+      },
+      {
+        "file": "phone-filled.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            21.28,
+            0.4
+          ],
+          "yaw": 0,
+          "pitch": -0.42
+        },
+        "eye": [
+          21.71,
+          -0.94,
+          -0.12
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "mess",
+        "status": "Tea in the eighth cup.",
+        "brew": "mint",
+        "pour": 1,
+        "tray": 1,
+        "cup": true,
+        "filled": true,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 40,
+        "triangles": 201864
+      },
+      {
+        "file": "phone-orange.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            25.1,
+            3.25
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.23
+        },
+        "eye": [
+          23.84,
+          -0.76,
+          -2.36
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "tea",
+        "status": "Orange peel tea is ready.",
+        "brew": "orange",
+        "pour": 1,
+        "tray": 0,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 34,
+        "triangles": 201803
+      },
+      {
+        "file": "phone-seven.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            22.25,
+            3.35
+          ],
+          "yaw": 1.42,
+          "pitch": -0.57
+        },
+        "eye": [
+          22.25,
+          -0.8500000000000001,
+          -3.35
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 1,
+        "tray": 1,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 43,
+        "triangles": 217263
+      },
+      {
+        "file": "phone-14.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            24.5,
+            -1.35
+          ],
+          "yaw": 3.1,
+          "pitch": -0.28
+        },
+        "eye": [
+          24.5,
+          -0.8500000000000001,
+          1.35
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 1,
+        "tray": 1,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 120,
+        "triangles": 567064
+      },
+      {
+        "file": "phone-14-reverse.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            25.61,
+            -2.4
+          ],
+          "yaw": 4.133185307179586,
+          "pitch": -0.21
+        },
+        "eye": [
+          25.61,
+          -0.8500000000000001,
+          2.4
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 1,
+        "tray": 1,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 58,
+        "triangles": 223436
+      },
+      {
+        "file": "phone-portrait.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            25.12,
+            -2.41
+          ],
+          "yaw": 2.67,
+          "pitch": -0.08
+        },
+        "eye": [
+          25.12,
+          -0.8500000000000001,
+          2.41
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 1,
+        "tray": 1,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 69,
+        "triangles": 538136
+      },
+      {
+        "file": "phone-hammocks.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            24.6,
+            -2.57
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.24
+        },
+        "eye": [
+          24.6,
+          -0.8500000000000001,
+          2.57
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "walking",
+        "status": "",
+        "brew": "orange",
+        "pour": 1,
+        "tray": 1,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 120,
+        "triangles": 567110
+      },
+      {
+        "file": "phone-stars.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            24.6,
+            -2.57
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.24
+        },
+        "eye": [
+          24.6,
+          -1.565,
+          3.54
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "live",
+        "mode": "rest",
+        "status": "The hammock hangs still.",
+        "brew": "orange",
+        "pour": 1,
+        "tray": 1,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 30,
+        "triangles": 203628
+      },
+      {
+        "file": "phone-night-stars.jpg",
+        "seconds": 6400,
+        "pose": {
+          "surface": "living",
+          "position": [
+            24.6,
+            -2.57
+          ],
+          "yaw": 3.141592653589793,
+          "pitch": -0.24
+        },
+        "eye": [
+          24.6,
+          -1.565,
+          3.54
+        ],
+        "zoom": 1,
+        "mappedZoom": 1,
+        "study": "night",
+        "mode": "rest",
+        "status": "The hammock hangs still.",
+        "brew": "orange",
+        "pour": 1,
+        "tray": 1,
+        "cup": false,
+        "filled": false,
+        "still": true,
+        "sheet": "night",
+        "angle": 0,
+        "specimen": "water",
+        "trim": 0.72,
+        "calls": 30,
+        "triangles": 203628
+      }
+    ],
+    "errors": []
+  },
+  "retained": [
+    "09-reverse.jpg",
+    "09.jpg",
+    "10-reverse.jpg",
+    "10.jpg",
+    "11-reverse.jpg",
+    "11.jpg",
+    "12-reverse.jpg",
+    "12.jpg",
+    "13-reverse.jpg",
+    "13.jpg",
+    "14-reverse.jpg",
+    "14.jpg",
+    "brew.jpg",
+    "cabinet.jpg",
+    "chart-table.jpg",
+    "cup.jpg",
+    "cushion.jpg",
+    "desk.jpg",
+    "drawing.jpg",
+    "eye.jpg",
+    "filled.jpg",
+    "gilt-lamp.jpg",
+    "gilt.jpg",
+    "hammocks.jpg",
+    "hook.jpg",
+    "island.jpg",
+    "leaf.jpg",
+    "lifted.jpg",
+    "log-1.jpg",
+    "log-2.jpg",
+    "log-3.jpg",
+    "matched.jpg",
+    "mess-draw.jpg",
+    "mess-ease.jpg",
+    "mint.jpg",
+    "nautilus.jpg",
+    "night-stars.jpg",
+    "offset.jpg",
+    "orange.jpg",
+    "phone-coast.jpg",
+    "phone-depths.jpg",
+    "phone-gilt-card.jpg",
+    "phone-night-stars.jpg",
+    "phone-night.jpg",
+    "phone-served.jpg",
+    "phone-thread-card.jpg",
+    "phone-water-card.jpg",
+    "playing.jpg",
+    "portrait.jpg",
+    "pouring.jpg",
+    "quilt.jpg",
+    "served.jpg",
+    "seven.jpg",
+    "shutter-1.jpg",
+    "shutter-2.jpg",
+    "shutter-3.jpg",
+    "shutter-4.jpg",
+    "shutter-5.jpg",
+    "stars.jpg",
+    "stove.jpg",
+    "thread-lamp.jpg",
+    "thread.jpg",
+    "tray.jpg",
+    "water-dusk.jpg",
+    "water-lamp.jpg",
+    "water.jpg"
+  ],
+  "navigation": {
+    "keyboardSteps": [
+      19,
+      19
+    ],
+    "reload": {
+      "before": {
+        "surface": "A-upper",
+        "position": [
+          8.780000000000003,
+          1.6100000000000003
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      },
+      "after": {
+        "surface": "A-upper",
+        "position": [
+          8.780000000000003,
+          1.6100000000000003
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      },
+      "cabinPosition": [
+        1.93,
+        10.32
+      ]
+    },
+    "lookout": {
+      "surface": "lookout",
+      "position": [
+        15.82,
+        -0.75
+      ],
+      "yaw": 3.9631853071795864,
+      "pitch": -0.31
+    },
+    "touchTaps": [
+      30,
+      30
+    ],
+    "touchErrors": [],
+    "comparisonPairs": 87,
+    "changedPixels": 0,
+    "viewErrors": []
+  },
+  "cabin": {
+    "keyboard": {
+      "browser": "159.0.8154.110",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "input": "keyboard",
+      "tier": "full",
+      "study": "dusk",
+      "muted": true,
+      "steps": 13,
+      "shots": [
+        "approach",
+        "aboard",
+        "log",
+        "shut",
+        "seated",
+        "closed",
+        "answer",
+        "aim",
+        "returned"
+      ],
+      "errors": []
+    },
+    "phone": {
+      "browser": "159.0.8154.110",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "input": "phone",
+      "tier": "plain",
+      "study": "dusk",
+      "muted": true,
+      "steps": 13,
+      "shots": [
+        "approach",
+        "aboard",
+        "log",
+        "shut",
+        "seated",
+        "closed",
+        "answer",
+        "aim",
+        "returned"
+      ],
+      "errors": []
+    }
+  }
+}

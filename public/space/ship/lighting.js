@@ -3,7 +3,7 @@
 // across timber in local space so it cannot slide as the eye turns.
 const declarations=`
 varying vec3 shipP;
-uniform float sunlight, lantern, weatherTime, yardAngle, treatment;
+uniform float sunlight, lantern, weatherTime, yardAngle, treatment, mirrorLamp;
 uniform float panes[5];
 float foot(vec2 delta,vec2 bounds){
   vec2 d=max(abs(delta)-bounds,0.);
@@ -61,6 +61,33 @@ if(treatment<.5){
       float coverage=bars(g.x,.36,spread.z)*bars(g.y,.36,spread.w);
       bounce+=vec3(1.22,.98,.61)*coverage*sunlight*(1.-.94*sail);
     }
+    if(s>11.6 && s<26.2) {
+      // Foot shadows stay local to the planking. The round ports throw
+      // cool ellipses inboard across the darker lower parts of the rooms.
+      vec2 floorPoint=P.xy;
+      float contact=max(foot(floorPoint-vec2(12.57,3.085),vec2(.49,.69)),
+                        foot(floorPoint-vec2(16.,-3.29),vec2(.59,.61)));
+      contact=max(contact,max(foot(floorPoint-vec2(21.3,1.675),vec2(.93,.39)),
+                              foot(floorPoint-vec2(21.2,2.78),vec2(.72,.19))));
+      contact=max(contact,max(foot(floorPoint-vec2(23.8,3.55),vec2(.43,.41)),
+                              foot(floorPoint-vec2(24.6,-3.51),vec2(1.12,.28))));
+      ao-=ground*.54*contact;
+      if(abs(p)>1.95 && (s<17. || s>23.)) {
+        float aft=s<17.?1.:0.;
+        float port=mix(24.6,14.4,aft);
+        float reach=4.3-abs(p);
+        vec2 oval=vec2(s-port+sign(p)*reach*.58,h+1.02+reach*.62);
+        float spill=1.-smoothstep(.14,.54,dot(oval,oval));
+        bounce+=vec3(.58,.88,1.1)*sunlight*(.11+spill*mix(.47,1.,aft));
+        vec3 source=p>0.?mix(vec3(23.83,3.6,-1.63),vec3(12.26,2.49,-.56),aft):
+          mix(vec3(24.62,-3.51,-.53),vec3(15.78,-3.76,-.59),aft);
+        vec3 toLamp=P-source;
+        bounce+=vec3(1.,.48,.13)*mix(.62,1.74,aft)/(1.+5.*dot(toLamp,toLamp));
+        vec3 mirror=P-vec3(15.83,-3.29,-1.09);
+        bounce+=mirrorLamp*vec3(.95,.4,.11)/(1.+18.*dot(mirror,mirror));
+        ao*=.67+.33*smoothstep(.07,.44,-h);
+      }
+    }
   }
   if(treatment>2.5){
     // Slight unevenness on handled surfaces. The caustic band ends at the
@@ -86,7 +113,7 @@ if(treatment<.5){
 
 export function shipLighting() {
   const dials={sunlight:{value:1},lantern:{value:0},weatherTime:{value:0},yardAngle:{value:.62},
-    treatment:{value:3},panes:{value:new Float32Array(5).fill(1)}};
+    treatment:{value:3},mirrorLamp:{value:0},panes:{value:new Float32Array(5).fill(1)}};
   return {
     shade(material){
       const patch=material.onBeforeCompile,key=material.customProgramCacheKey();
@@ -107,6 +134,7 @@ export function shipLighting() {
       dials.sunlight.value=sun;
       dials.weatherTime.value=motionSeconds%6283.185307;
       dials.lantern.value=actions.lamp??0;
+      dials.mirrorLamp.value=Number(!!actions.specimenLamp);
       dials.yardAngle.value=actions.trim??.62;
       dials.treatment.value=({bare:0,lit:1,furnished:2})[variant]??3;
       for(let i=0;i<5;i++) dials.panes.value[i]=actions.shutters?.[i]??1;
