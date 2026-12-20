@@ -149,7 +149,8 @@ dialog.notes-panel{
   border-radius:24px;letter-spacing:.25px;font-size:13px
 }
 :is(#scope-button,#ship-button,#ship-climb):hover{background:#384439}
-.aboard :is(#welcome,.conditions,.eyebrow,#walk-help-button,.scene-caption h1){display:none}
+#ship-glint{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 44% 41%,#fff7cd63 0%,#fafdebc9 55%,#b6f1edcc 100%),linear-gradient(118deg,transparent 36%,#fff 40%,transparent 42%,#fff9 45%,transparent 52%)}
+.aboard :is(#welcome,.conditions,.eyebrow,.scene-caption h1){display:none}
 .aboard .scene-footer.quiet{opacity:1}
 .aboard .scene-footer.quiet .tools{opacity:0}
 .aboard .scene-footer.quiet :is(#ship-button,#ship-climb){pointer-events:auto}

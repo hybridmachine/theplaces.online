@@ -1,0 +1,229 @@
+// Sky Room details belong to the mapped camera only. The angles below are
+// derived from the *cropped* artwork, not from the centre of its frame.
+import {cabinEyeToShip} from '../../../shared/lakeside-ship.js';
+import {LAKESIDE_INTERIOR as I, TELESCOPE} from '../../../shared/lakeside-interior.js';
+import {KINDS} from '../../../shared/furniture.js';
+import {shipEye} from '../../../shared/ship-walk.js';
+import {EXPLORER_UV} from '../interior/furniture.js';
+import {createKit} from '../interior/furniture-kit.js';
+import {mergeGeometries} from '../geometry.js';
+
+const piece=id=>I.furniture.find(e=>e.id===id);
+const storm=piece('sky-storm-painting');
+const [u0,v0,u1,v1]=EXPLORER_UV.storm;
+// The two bright panes on the painted quarterdeck are centred on pixel
+// (754,443), measured from the top left of the 2048² source before flipY.
+const wick=[754/2048,1-443/2048], [lo,hi]=storm.along;
+const target=[storm.line+I.wall/2+.018,
+  lo+.056+(hi-lo-.112)*(wick[0]-u0)/(u1-u0),
+  I.floorRise+storm.z+(KINDS[storm.kind].height-.112)*((wick[1]-v0)/(v1-v0)-.5)];
+export const STORM_REPLY=Object.freeze(cabinEyeToShip(target));
+export function stormAimEye(eye) {
+  const [s,p,h]=STORM_REPLY.map((v,i)=>v-eye[i]);
+  return {yaw:Math.atan2(s,p),pitch:Math.atan2(h,Math.hypot(s,p))};
+}
+export const stormAim=pose=>stormAimEye(shipEye(pose));
+
+// Reuse the real canvas triangles, lighting and texture. Only a small island
+// inside the storm crop lifts through the lens. Move the lamp with that swell.
+function answeringAtlas(source,uniform) {
+  const material=source.clone();
+  material.name='CelestialStorm';
+  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-storm';
+  material.onBeforeCompile=(shader,renderer)=>{
+    source.onBeforeCompile(shader,renderer);
+    shader.uniforms.celestialSignal=uniform;
+    shader.fragmentShader=shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec2 celestialSignal;')
+      .replace('#include <map_fragment>',`
+        vec2 stormUV=vMapUv;
+        vec2 chart=(stormUV-vec2(${u0},${v0}))/vec2(${u1-u0},${v1-v0});
+        vec2 rim=smoothstep(vec2(.015),vec2(.20),min(chart,1.0-chart));
+        stormUV.y-=rim.x*rim.y*celestialSignal.y;
+        vec4 sampledDiffuseColor=texture2D(map,stormUV);
+        diffuseColor*=sampledDiffuseColor;`)
+      .replace('#include <opaque_fragment>',`
+        vec2 delta=(stormUV-vec2(${wick[0]},${wick[1]}))*2048.0;
+        float r=length(delta);
+        float glow=exp(-r*.13)+.5*exp(-abs(delta.x)*.035-abs(delta.y)*.65);
+        outgoingLight+=celestialSignal.x*(vec3(1.0,.42,.09)*glow+
+          vec3(3.5,2.2,.73)*(1.0-smoothstep(1.0,6.5,r)));
+        #include <opaque_fragment>`);
+  };
+  return material;
+}
+
+// The upper face is the first sheet of the daybed (no bottom) and the
+// second of each tilted cushion. Follow the actual triangles, including
+// every dent and the seeded turn. Do not approximate the top with a plane.
+function stitch({tube},base,range,id) {
+  const {position:p,uv}=base.attributes;
+  const bed=id==='daybed', throwEdge=id==='throw-daybed';
+  const start=range.first+(bed || throwEdge ? 0 : 16);
+  let width=1;
+  while(start+width<range.first+range.count && uv.getX(start+width)>0) width++;
+  const height=throwEdge ? range.count/(2*width) : 4;
+  if(!Number.isInteger(height) || (throwEdge ? width<2 : width!==4)) return;
+  const point=(x,y)=>{
+    const i=Math.min(Math.floor(x),width-2), j=Math.min(Math.floor(y),height-2);
+    const u=x-i,v=y-j, a=start+j*width+i;
+    const axis=get=>get(a)*(1-Math.max(u,v))+get(a+1)*Math.max(0,u-v)+
+      get(a+width)*Math.max(0,v-u)+get(a+width+1)*Math.min(u,v);
+    return [axis(i=>p.getX(i)),axis(i=>-p.getZ(i)),axis(i=>p.getY(i))];
+  };
+  const indigo=[.075,.135,.22], flax=[.81,.65,.42];
+  const warp=bed ? indigo : flax, W=width-1,H=height-1;
+  const line=(a,b,c,d,r,col)=>{
+    // A bias seam crosses a triangle halfway between two grid edges.
+    const steps=((c-a)*(d-b)<0 ? 4 : 2)*Math.max(Math.abs(c-a),Math.abs(d-b));
+    tube(Array.from({length:steps+1},(_,i)=>point(a+(c-a)*i/steps,b+(d-b)*i/steps)),r,col,{sides:4});
+  };
+  for(const x of [0,W]) line(x,0,x,H,.004,warp);
+  for(const y of [0,H]) line(0,y,W,y,.004,warp);
+  if(bed) {
+    for(let i=1;i<12;i++) {
+      const a=Math.max(0,i/2-3),b=Math.min(3,i/2);
+      line(a,b,b,a,.0019,[.34,.24,.155]);
+      line(3-a,b,3-b,a,.0019,[.34,.24,.155]);
+    }
+  } else if(throwEdge) {
+    for(let k=0;k<=W*4;k++) {
+      const [x,y,z]=point(k/4,H);
+      tube([[x,y,z],[x+.003*Math.sin(k*4),y-.004,z-.038+.006*Math.cos(k)]],.003,k%2?flax:indigo,{sides:4});
+    }
+  }
+}
+
+// Merge extra turnings, horizon marks and stitched hems into the masked
+// batches. Each source mesh remains unchanged and supplies local light.
+function enrich(THREE,group,mesh) {
+  const base=mesh.geometry;
+  const additions=[];
+  const kit=createKit(THREE,{lit:g=>g});
+  function decorate(id,build) {
+    const range=group.userData.pieces.get(id)?.find(r=>r.mesh===mesh.name);
+    if(!range) return;
+    const e=piece(id);
+    let at=(x,y,z)=>[x,y,z];
+    if(build && e.at) at=kit.placed({...e,lift:I.floorRise});
+    if(e.wall) {
+      const mid=(e.along[0]+e.along[1])/2, west=e.wall==='a';
+      at=kit.placed({at:west?[e.line+I.wall/2,mid]:[mid,e.line-I.wall/2],turn:west?Math.PI/2:0,lift:I.floorRise+e.z});
+    }
+    const [g]=kit.soup(at,build ?? (tools=>stitch(tools,base,range,id)));
+    if(!g) return;
+    const count=g.attributes.position.count;
+    for(const key of ['light','spill']) {
+      const attr=base.attributes[key];
+      if(!attr) continue;
+      const n=attr.itemSize, data=new Float32Array(count*n);
+      const sample=attr.array.subarray(range.first*n,(range.first+1)*n);
+      for(let i=0;i<count;i++) data.set(sample,i*n);
+      g.setAttribute(key,new THREE.BufferAttribute(data,n));
+    }
+    additions.push(g);
+  }
+  const gilt=[1,.68,.24], bronze=[.32,.15,.053], dark=[.047,.055,.069];
+  const ring=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i*2*Math.PI/n));
+  if(mesh.name==='furniture-cloth')
+    for(const id of ['daybed','throw-daybed','cushion-daybed-1','cushion-daybed-2']) decorate(id);
+  decorate('telescope',({tube})=>{
+    const q=kit.moved((x,y,z)=>[x,y,z],[0,0,TELESCOPE.pivot],{tilt:TELESCOPE.tilt});
+    for(const [z,r] of [[-.151,.032],[-.128,.033],[-.035,.035],[.035,.037],[.183,.04],[.208,.046],[.32,.045],[.352,.045]]) {
+      tube(ring(20,t=>q(r*Math.cos(t),r*Math.sin(t),z)),.0038,gilt,{sides:5,capEnd:false});
+    }
+    for(const sign of [-1,1]) {
+      const hinge=[sign*.057,0,TELESCOPE.pivot];
+      const cap=[sign*.07,0,TELESCOPE.pivot];
+      tube([[sign*.032,0,TELESCOPE.pivot],hinge,cap],[.014,.027,.022],gilt,{sides:12});
+      tube([cap,[sign*.074,0,TELESCOPE.pivot]],.01,dark,{sides:8});
+    }
+    // Rack, pinion and focus wheel sit just below the drawtube.
+    tube([q(-.051,.03,-.126),q(.051,.03,-.126)],.006,bronze,{sides:6});
+    for(const sign of [-1,1]) tube([q(sign*.04,.03,-.126),q(sign*.053,.03,-.126)],.02,gilt,{sides:12});
+    for(let i=0;i<3;i++) {
+      const a=Math.PI/2+i*2*Math.PI/3;
+      const point=r=>[r*Math.cos(a),r*Math.sin(a),(.27-r)/.245*(TELESCOPE.pivot-.13)];
+      tube([point(.033),point(.042)],[.022,.019],gilt,{sides:8});
+    }
+  });
+  decorate('sky-west-instruments',({tube})=>{
+    for(const [x,r] of [[-.14,.155],[.19,.118]]) {
+      const rim=(u,a,d)=>[x+u*Math.cos(a),d,u*Math.sin(a)];
+      tube(ring(48,a=>rim(r*.89,a,-.061)),.0028,bronze,{sides:4});
+      tube(ring(48,a=>rim(r*.95,a,-.062)),.0036,gilt,{sides:5});
+      for(let i=0;i<4;i++){
+        const a=Math.PI*(i+.5)/2;
+        tube([rim(r*.95,a,-.062),rim(r*.95,a,-.067)],.004,dark,{sides:6});
+      }
+    }
+  });
+  for(const id of ['sky-chart-south-1','sky-chart-south-2','sky-chart-south-3',storm.id]) {
+    const e=piece(id), depth=id===storm.id ? -.045 : -.031;
+    const w=(e.along[1]-e.along[0])/2-.012,h=KINDS[e.kind].height/2-.012;
+    decorate(id,({tube})=>{
+      for(const side of [-1,1]) {
+        tube([[-w,depth,side*h],[w,depth,side*h]],.0028,gilt,{sides:4});
+        tube([[side*w,depth,-h],[side*w,depth,h]],.0028,gilt,{sides:4});
+      }
+    });
+  }
+  decorate('sky-floor-globe',({tube})=>{
+    for(let i=0;i<72;i++) {
+      const a=i*Math.PI/36, point=r=>[r*Math.cos(a),r*Math.sin(a),.86];
+      tube([point(i%6 ? .246 : .232),point(.256)],i%6 ? .0012 : .0019,gilt,{sides:4});
+    }
+    for(const tilt of [-.41,0,.41]) {
+      const ct=Math.cos(.41),st=Math.sin(.41),z=.206*Math.sin(tilt);
+      tube(ring(48,a=>{
+        const x=.206*Math.cos(tilt)*Math.cos(a);
+        return [x*ct+z*st,.206*Math.cos(tilt)*Math.sin(a),.84-x*st+z*ct];
+      }),.0012,bronze,{sides:4,capEnd:false});
+    }
+  });
+  if(!additions.length) return null;
+  const detailed=mergeGeometries(THREE,[base,...additions]);
+  for(const g of additions) g.dispose();
+  return detailed;
+}
+
+export function createLandmarks(THREE,group) {
+  const atlas=group.getObjectByName('furniture-atlas');
+  const batches=['furniture-metal','furniture-cloth'].map(name=>group.getObjectByName(name))
+    .filter(Boolean).map(mesh=>({mesh}));
+  const miniature=group.userData.celestial;
+  const uniform={value:new THREE.Vector2()};
+  let art,source;
+  return {
+    get storm(){return !!(group.userData.pieces.has(storm.id)&&atlas?.material.map);},
+    update(actions,seconds=0,motion=true) {
+      miniature?.setLamp(actions?.lamp??0);
+      const swell=motion && actions?.mode==='aiming' && actions.zoom>1;
+      uniform.value.set(this.storm ? actions?.reply??0 : 0,swell ? .002*Math.sin(seconds*1.4) : 0);
+    },
+    draw(render) {
+      const canvas=atlas?.material;
+      if(this.storm && source!==canvas) {
+        art?.dispose();
+        art=answeringAtlas(canvas,uniform);
+        source=canvas;
+      }
+      for(const b of batches) if(b.base!==b.mesh.geometry) {
+        b.detail?.dispose();
+        b.detail=enrich(THREE,group,b.mesh);
+        b.base=b.mesh.geometry;
+      }
+      try {
+        if(this.storm && art) atlas.material=art;
+        for(const b of batches) if(b.detail) b.mesh.geometry=b.detail;
+        return render();
+      } finally {
+        // A lighting failure can replace every cabin material mid-pass.
+        // Keep that replacement and rebind its atlas on the next draw.
+        if(atlas && atlas.material===art) atlas.material=canvas;
+        for(const b of batches) b.mesh.geometry=b.base;
+      }
+    },
+    dispose(){art?.dispose();for(const b of batches) b.detail?.dispose();}
+  };
+}

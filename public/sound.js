@@ -3,6 +3,21 @@ import {validBirdState} from '../shared/bird.js';
 import {validCottageState} from '../shared/cottage.js';
 import {rustleLevel,distantReply} from './ambient-score.js';
 
+// Triggered by local actions or accepted strides, never by a repeating timer.
+// Each partial gives delay, length, initial and final Hz, and gain.
+const shipNotes={
+  step:[[0,.095,148,68,.14],[.052,.063,282,190,.036]],
+  rope:[[0,.13,344,176,.11],[.23,.12,318,167,.09]],
+  shutter:[[0,.22,230,337,.055],[.18,.069,192,105,.11]],
+  page:[[0,.12,710,420,.033],[.09,.095,548,225,.04]],
+  glass:[[0,.21,1640,1628,.045],[0,.12,2270,2260,.03]],
+  seat:[[0,.26,204,152,.047],[.012,.11,120,66,.11]],
+  lantern:[[0,.08,902,854,.056],[.074,.096,602,597,.041]],
+  reply:[[0,.6,781,782,.029],[.012,.42,1571,1572,.022]],
+  bell:[[0,.84,639,636,.104],[0,.39,1542,1537,.064],[0,.14,2182,2181,.038]]
+};
+shipNotes.home=[...shipNotes.bell,...shipNotes.bell.map(([delay,...note])=>[delay+.32,...note])];
+
 function texturedNoise(ctx,kind){
   const buffer=ctx.createBuffer(1,ctx.sampleRate*11,ctx.sampleRate),data=buffer.getChannelData(0);
   let seed=kind==='leaves'?941:173,until=0,age=0,length=1,level=0;
@@ -27,6 +42,7 @@ export class Ambience {
     this.createContext=createContext;this.isHidden=isHidden;
     this.phraseNodes=new Set();this.lastPhraseId=null;
     this.replyNodes=new Set();this.cottageNodes=new Set();this.pendingReply=null;this.lastCottageId=null;
+    this.shipNodes=new Set();this.ship=false;this.lastShipCue=new Map();
     this.lastRustleAt=-Infinity;this.rustleTarget=0;
     this.lastGainAt=-Infinity;this.gainTarget=null;
     this.background=background;this.waterTarget=null;this.rainTarget=0;this.lastRainAt=-Infinity;
@@ -68,12 +84,17 @@ export class Ambience {
   }
   update(light,rain,display=null){
     this.light=light;
+    const ship=display?.ship||false;
     if(!this.enabled||this.transition||this.context?.state!=='running'||this.isHidden()||!display?.active||
       !Number.isFinite(display.now)||!Number.isFinite(display.validUntil)||display.now>=display.validUntil)this.hold();
     // A live visit can briefly wait at a commit boundary while its lease is valid.
     // Keep only an already-heard call's candidate; no details play on held time.
     else if(display.waitingForCommit)this.hold({preserveReply:true});
-    else{
+    else if(ship){
+      if(!this.ship)this.hold();
+      this.ship=ship;
+    }else{
+      if(this.ship)this.silenceShip();
       this.syncBird(display);
       this.syncCottage(display);
       this.syncReply(display,light,rain);
@@ -81,7 +102,8 @@ export class Ambience {
     }
     if(!this.enabled||this.context?.state!=='running')return;
     const time=this.context.currentTime,wet=Number.isFinite(rain)?Math.max(0,Math.min(1,rain)):0,target=.24+wet*.06;
-    for(const [name,value]of [['water',this.background ? .025 : 0],['rain',.6*wet*wet]]){
+    const outside=!ship?1:ship==='weather'||ship==='lookout'?.42:.14;
+    for(const [name,value]of [['water',this.background ? .025*outside : 0],['rain',.6*wet*wet*outside]]){
       if(value===this[`${name}Target`])continue;
       if(name==='rain'&&(time-this.lastRainAt<.5||(value!==0&&Math.abs(value-this.rainTarget)<.001)))continue;
       const gain=this[name].gain,current=gain.value;gain.cancelScheduledValues(0);gain.setValueAtTime(current,time);gain.setTargetAtTime(value,time,.15);this[`${name}Target`]=value;
@@ -95,11 +117,30 @@ export class Ambience {
     this.lastGainAt=time;this.gainTarget=target;
   }
   hold({preserveReply=false}={}){
+    this.silenceShip();
     this.cancelBird();if(!preserveReply)this.pendingReply=null;
     this.cancelVoices(this.replyNodes);this.cancelVoices(this.cottageNodes);
     if(this.rustle&&(this.rustleTarget!==0||this.rustle.gain.value!==0)){
       this.rustle.gain.cancelScheduledValues(0);this.rustle.gain.setValueAtTime(0,this.context.currentTime);
       this.rustleTarget=0;this.lastRustleAt=-Infinity;
+    }
+  }
+  silenceShip(){
+    this.ship=false;
+    this.cancelVoices(this.shipNodes);
+    this.lastShipCue.clear();
+  }
+  shipCue(name){
+    if(!this.ship||!this.enabled||this.transition||this.context?.state!=='running'||this.isHidden()||
+      !Object.hasOwn(shipNotes,name))return;
+    const time=this.context.currentTime, last=this.lastShipCue.get(name)??-Infinity;
+    if(time-last<(name==='step'?.19:.08)||this.shipNodes.size+shipNotes[name].length>16)return;
+    this.lastShipCue.set(name,time);
+    const bright=this.ship==='weather'||this.ship==='lookout';
+    const wood=['rope','step','page','seat','shutter'].includes(name);
+    for(const [delay,duration,frequency,endFrequency,peak] of shipNotes[name]){
+      this.voice(this.shipNodes,{time:time+delay,duration,frequency,endFrequency,peak,position:0,
+        type:wood?'triangle':'sine',cutoff:wood?(bright?1400:750):3300});
     }
   }
   cancelBird(){

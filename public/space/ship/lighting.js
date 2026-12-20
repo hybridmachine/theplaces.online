@@ -1,0 +1,112 @@
+// Local receiver lighting in ship metres. No shadow map, extra pass, scene
+// lights or dependency on the cottage lamp array. The window pattern moves
+// across timber in local space so it cannot slide as the eye turns.
+const declarations=`
+varying vec3 shipP;
+uniform float sunlight, lantern, weatherTime, yardAngle, treatment;
+uniform float panes[5];
+float foot(vec2 delta,vec2 bounds){
+  vec2 d=max(abs(delta)-bounds,0.);
+  return 1.-smoothstep(0.,.25,dot(d,d)*3.);
+}
+float bars(float x,float halfWidth,float spread){
+  float edge=abs(fract(x)-.5);
+  float aa=min(.22,.012+spread);
+  return 1.-smoothstep(halfWidth-aa,halfWidth+aa,edge);
+}
+`;
+const shade=`
+vec3 P=shipP;
+float s=P.x,p=P.y,h=P.z;
+// Compute derivatives across the entire fragment quad. Inside a room or
+// grating mask, neighbouring fragments may take different branches.
+float pane=(p+.34*s)/.96+2.5;
+float up=(h+1.67+.39*s)/1.28;
+vec2 g=vec2((s-20.8+.18*h)/.16,(p-1.2+.09*h)/.16);
+vec4 spread=fwidth(vec4(pane,up,g));
+if(treatment<.5){
+  diffuseColor.rgb=vec3(dot(vColor.rgb,vec3(.32,.51,.17))*.47+.18);
+}else{
+  // Warm skylight and soft contact beneath braces and fittings.
+  float ao=1.;
+  vec3 bounce=vec3(0.);
+  if(h>-.01 && h<.4){
+    float ground=1.-smoothstep(.001,.38,h);
+    vec2 st=P.xy;
+    ao-=.44*ground*max(max(foot(st-vec2(3.28,0.),vec2(.34,.65)),foot(st-vec2(13.82,0.),vec2(1.83,.77))),
+           max(foot(st-vec2(18.6,0.),vec2(.59)),foot(st-vec2(7.8,0.),vec2(.48))));
+    float projection=dot(st-vec2(18.6,-.4),vec2(cos(yardAngle),-sin(yardAngle)));
+    float sail=(1.-smoothstep(1.4,2.4,abs(projection)))*(1.-smoothstep(5.,6.,abs(p)));
+    ao*=1.-.38*sail*sunlight;
+    float trail=1.-smoothstep(.25,1.2,abs(p-1.43));
+    bounce+=.044*vec3(1.,.87,.63)*trail*sunlight;
+  }
+  if(h<-.02 && h> -2.49){
+    float ground=1.-smoothstep(-2.45,-2.21,h);
+    if(s<6.08){
+      ao-=.51*ground*max(max(foot(P.xy-vec2(4.32,2.655),vec2(.84,.39)),foot(P.xy-vec2(3.54,-2.54),vec2(1.18,.45))),
+             foot(P.xy-vec2(.515,0.),vec2(.35,1.83)));
+      float mask=bars(pane,.425,spread.x)*bars(up,.48,spread.y)*step(.0,pane)*step(pane,4.999)*step(0.,up)*step(up,1.);
+      float amount=panes[int(clamp(floor(pane),0.,4.))];
+      float spill=max(0.,1.-s*.145);
+      bounce+=vec3(1.28,1.18,.85)*mask*spill*sunlight*amount;
+      bounce+=vec3(.09,.16,.23)*spill*sunlight*amount;
+      vec3 d=P-vec3(.45,1.87,-1.26);
+      vec3 e=P-vec3(3.72,2.76,-1.2);
+      bounce+=vec3(1.,.41,.092)*(lantern*2.1/(1.+7.*dot(d,d))+1.4/(1.+8.*dot(e,e)));
+    } else if (abs(s-21.68)<1.22 && abs(p-2.24)<1.6){
+      float coverage=(1.-smoothstep(4.7,5.3,max(abs(g.x-5.),abs(g.y-5.))))*bars(g.x,.36,spread.z)*bars(g.y,.36,spread.w);
+      bounce+=vec3(.91,.74,.45)*coverage*sunlight*(.7+.28*cos(3.*yardAngle+p));
+    }
+  }
+  if(treatment>2.5){
+    // Slight unevenness on handled surfaces. The caustic band ends at the
+    // lower hull, well below the compartment lining.
+    if(h< -3.97 && h> -4.83 && abs(p)>3.4)
+      bounce+=vec3(.04,.21,.2)*pow(.5+.5*cos(s*6.+sin(p*6.+weatherTime)+weatherTime),6.);
+    diffuseColor.rgb*=ao;
+  }
+  diffuseColor.rgb+=min(vColor.rgb,1.45*diffuseColor.rgb)*bounce;
+  // Uneven brush grain breaks up uninterrupted expanses of pigment.
+  vec2 uvPaint=vec2(s+p*.72,h*8.+p*1.5);
+  float brush=sin(dot(uvPaint,vec2(9.,22.))+1.9*sin(uvPaint.x*4.))*.03
+      +sin(dot(uvPaint,vec2(22.,12.)))*.024;
+  diffuseColor.rgb*=.98+brush;
+  // Damp the inside face where the deckhead joins the frames.
+  if(h<-.02 && h> -2.48 && s<6.2){
+    diffuseColor.rgb*=.69+.31*smoothstep(-.04,.26,-h);
+    float falloff=1.-smoothstep(.45,4.5,length(vec2(s-2.15,p)));
+    diffuseColor.rgb+=falloff*vec3(.088,.036,.014)*diffuseColor.rgb;
+  }
+}
+`;
+
+export function shipLighting() {
+  const dials={sunlight:{value:1},lantern:{value:0},weatherTime:{value:0},yardAngle:{value:.62},
+    treatment:{value:3},panes:{value:new Float32Array(5).fill(1)}};
+  return {
+    shade(material){
+      const patch=material.onBeforeCompile,key=material.customProgramCacheKey();
+      material.onBeforeCompile=shader=>{
+        patch(shader);
+        Object.assign(shader.uniforms,dials);
+        shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 shipP;')
+          .replace('#include <project_vertex>',`#include <project_vertex>
+          vec3 shipPoint=(modelMatrix*vec4(transformed,1.)).xyz;
+          shipP=vec3(shipPoint.x,-shipPoint.z,shipPoint.y);`);
+        shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\n'+declarations)
+          .replace('#include <alphamap_fragment>',shade+'\n#include <alphamap_fragment>');
+      };
+      material.customProgramCacheKey=()=>key+'-ship-receivers';
+      return material;
+    },
+    set(sun,{motionSeconds=0,variant='final',actions={}}){
+      dials.sunlight.value=sun;
+      dials.weatherTime.value=motionSeconds%6283.185307;
+      dials.lantern.value=actions.lamp??0;
+      dials.yardAngle.value=actions.trim??.62;
+      dials.treatment.value=({bare:0,lit:1,furnished:2})[variant]??3;
+      for(let i=0;i<5;i++) dials.panes.value[i]=actions.shutters?.[i]??1;
+    }
+  };
+}

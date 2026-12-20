@@ -9,12 +9,29 @@ export {PLACE_KEY};
 export const STILL_MS = 3000;
 const MAX_TEXT = 512, TAU = Math.PI * 2;
 
+// Store only the safe standing pose. The ship plan stays behind the lazy
+// import so this parser cannot decide whether a particular tread still fits.
+export const SHIP_PLAN = 1;
+export function shipHome(interior, candidate) {
+  const pedestal=interior?.furniture?.find(p=>p.id==='sky-pedestal');
+  if (!pedestal) return null;
+  const fallback={place:'cabin',floor:1,position:[1.93,10.32],yaw:TAU-1.25,pitch:-.43};
+  for(const p of [candidate,fallback]) {
+    if(p?.place!=='cabin'||p.floor!==1||!Array.isArray(p.position)||p.position.length!==2||
+       !p.position.every(Number.isFinite)||!Number.isFinite(p.yaw)||!Number.isFinite(p.pitch)||Math.abs(p.pitch)>WALK.pitchLimit) continue;
+    const [x,y]=p.position;
+    if(Math.hypot(x-pedestal.at[0],y-pedestal.at[1])<=1.35 && floorArea(interior,1,p.position)) return plain(p);
+  }
+  return null;
+}
+
 const placeOf = s => s.place ?? 'yard';
 const same = (a, b) => !!a && !!b && placeOf(a) === placeOf(b) && a.floor === b.floor && a.surface === b.surface && a.position[0] === b.position[0] && a.position[1] === b.position[1] && a.yaw === b.yaw && a.pitch === b.pitch;
 export const plain = s => placeOf(s) === 'cabin'
   ? {place: 'cabin', floor: s.floor, position: [s.position[0], s.position[1]], yaw: s.yaw, pitch: s.pitch}
-  : {place: placeOf(s), ...(s.surface ? {surface:s.surface} : {}), position: [s.position[0], s.position[1]], yaw: s.yaw, pitch: s.pitch};
-const serialize = (s, savedAt) => JSON.stringify(s.surface ? {version: 3, ...s, ...(s.surface === 'A' ? {curved:true} : {}), savedAt} : s.place === 'cabin'
+  : {place: placeOf(s), ...(s.place==='ship' && s.home?.place==='cabin' ? {home:plain(s.home)} : {}), ...(s.surface ? {surface:s.surface} : {}), position: [s.position[0], s.position[1]], yaw: s.yaw, pitch: s.pitch};
+const serialize = (s, savedAt) => JSON.stringify(s.place==='ship'
+  ? {version:4,plan:SHIP_PLAN,...s,savedAt} : s.surface ? {version: 3, ...s, ...(s.surface === 'A' ? {curved:true} : {}), savedAt} : s.place === 'cabin'
   ? {version: 2, ...s, savedAt} : {version: 1, position: s.position, yaw: s.yaw, pitch: s.pitch, savedAt});
 
 // Recover pre-realignment positions only if the original surface no
@@ -31,7 +48,8 @@ function movedOakPosition({surface,position:[x,y]}) {
 
 // Remembers where a visitor stopped. Any storage failure ends all further storage use for this instance.
 export class PlaceMemory {
-  constructor({storage, space, interior = null, treehouse = false, clock = Date.now}) {
+  constructor({storage, space, interior = null, treehouse = false, ship = false, clock = Date.now}) {
+    this.ship = ship; this.pendingShip = null;
     this.treehouse = treehouse; this.storage = storage; this.space = space; this.interior = interior; this.clock = clock;
     this.dead = !storage; this.written = null; this.noted = null; this.stillSince = null; this.forgotten = null;
   }
@@ -40,10 +58,22 @@ export class PlaceMemory {
     try { return fn(this.storage); } catch { this.dead = true; return null; }
   }
   load() {
+    this.pendingShip=null;
     const text = this.#use(s => s.getItem(PLACE_KEY));
     if (typeof text !== 'string' || text.length > MAX_TEXT) return null;
     let r; try { r = JSON.parse(text); } catch { return null; }
     if (!r || typeof r !== 'object') return null;
+    if (r.version===4 && r.place==='ship') {
+      const home=shipHome(this.interior,r.home);
+      if (!home) return null;
+      if (this.ship && r.plan===SHIP_PLAN && typeof r.surface==='string' && r.surface.length<=16 &&
+          Array.isArray(r.position) && r.position.length===2 && r.position.every(Number.isFinite) &&
+          Number.isFinite(r.yaw) && Number.isFinite(r.pitch) && Math.abs(r.pitch)<=WALK.pitchLimit) {
+        this.pendingShip={...plain(r),home};
+      }
+      // Rebuild the cabin first. Only a successful lazy draw commits the ship.
+      return home;
+    }
     const cabin = r.version === 2 && r.place === 'cabin' && !!this.interior;
     const oak = r.version === 3 && this.treehouse && typeof r.surface === 'string'
       && (r.place === 'treehouse' || (r.place === 'yard' && ['landing','stair'].includes(r.surface)));
@@ -90,7 +120,9 @@ export class PlaceMemory {
     if (this.forgotten) { if (same(state, this.forgotten)) return; this.forgotten = null; }
     if (same(state, this.written)) return;
     const next = plain(state);
-    const ok = this.#use(s => (s.setItem(PLACE_KEY, serialize(next, this.clock())), true));
+    const text=serialize(next,this.clock());
+    if(text.length>MAX_TEXT) return;
+    const ok = this.#use(s => (s.setItem(PLACE_KEY,text), true));
     if (ok) this.written = next;
   }
   forget(state) {
@@ -106,25 +138,4 @@ export class PlaceMemory {
       return true;
     };
   }
-}
-
-// A one-use same-tab reload hint. The persistent place stays the cabin, so
-// an opt-out or a failed import always has the normal return path. The ship
-// validates the actual surface and coordinates after loading its plan.
-const previewKey = PLACE_KEY + ':ship-preview';
-export function savePreviewPose(pose) {
-  try {
-    if (!pose) { sessionStorage.removeItem(previewKey); return; }
-    const {surface,position,yaw,pitch} = pose;
-    sessionStorage.setItem(previewKey,JSON.stringify({version:4,plan:1,place:'ship',surface,position,yaw,pitch}));
-  } catch { /* Private storage may be disabled. */ }
-}
-export function takePreviewPose() {
-  try {
-    const raw = sessionStorage.getItem(previewKey);
-    sessionStorage.removeItem(previewKey);
-    if (!raw || raw.length>MAX_TEXT || performance.getEntriesByType('navigation')[0]?.type!=='reload') return null;
-    const p = JSON.parse(raw);
-    return p?.version===4 && p.plan===1 && p.place==='ship' ? p : null;
-  } catch { return null; }
 }

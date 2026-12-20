@@ -3,7 +3,7 @@ import {clockLabel} from '../shared/world.js';
 export const NOTE_LIMIT = 160;
 export const MAX_CAPTURE_EDGE = 2560;
 const studies = {dawn:'Dawn', day:'Afternoon', dusk:'Dusk', night:'Night', rain:'Rain'};
-const views = {yard:'Yard', treehouse:'Old Oak', oakStair:'Old Oak stair', cabin:'Cabin', telescope:'Telescope'};
+const views = {ship:'The Celestial', yard:'Yard', treehouse:'Old Oak', oakStair:'Old Oak stair', cabin:'Cabin', telescope:'Telescope'};
 
 // Metadata comes from the completed render, never a later clock sample.
 export function captureMetadata(scene, calendar, {kind='painting', study=null, paused=false, disconnected=false, reconnecting=false, staticPainting=false, reducedMotion=false, capturedAt=Date.now()}={}) {
@@ -44,24 +44,30 @@ export function captureFrame(painter, result, modes={}) {
   pixels.height = size.height;
   const ctx = pixels.getContext('2d');
   if (!ctx) throw new Error('Canvas unavailable');
+  const ship=kind==='ship' ? painter.shipPreview.capture() : null;
   let staticPainting = false;
   if (kind==='painting') staticPainting = drawPainting(ctx,painter,result);
   else {
     if (!result?.calendar || painter.renderer.getContext().isContextLost()) throw new Error('No complete 3D frame');
-    if (kind==='telescope') {
+    if (kind==='telescope' || ship?.lens) {
       ctx.save();
-      try { drawEyepiece(ctx,gpu,painter.scope.diameter); }
+      try {
+        const rect=gpu.getBoundingClientRect();
+        drawEyepiece(ctx,gpu,ship?.lens ? .82*Math.min(rect.width,rect.height) : painter.scope.diameter,ship?.lens);
+      }
       finally { ctx.restore(); }
     } else ctx.drawImage(gpu,0,0,pixels.width,pixels.height);
   }
-  if (kind!=='telescope') edgeShade(ctx);
+  if (kind!=='telescope' && !ship?.lens) edgeShade(ctx);
   const metadata = captureMetadata(painter.captureScene,result?.calendar,{...modes,kind,staticPainting,reducedMotion:!painter.motion});
+  if(ship) return {pixels,metadata:Object.freeze({...metadata,ship,modeLabel:metadata.modeLabel+' / '+ship.name+' / '+ship.mode,
+    filename:'celestial-'+metadata.filename})};
   return {pixels, metadata};
 }
 
 // Match #eyepiece in style.css. Work in CSS pixels so the thin brass bands
 // follow the viewport even at the renderer's pixel ratio cap or on downscale.
-function drawEyepiece(ctx,gpu,diameter) {
+function drawEyepiece(ctx,gpu,diameter,ship=false) {
   const {width,height} = gpu.getBoundingClientRect();
   if (!(width>0 && height>0 && diameter>0)) throw new Error('No lens');
   ctx.scale(ctx.canvas.width/width,ctx.canvas.height/height);
@@ -69,8 +75,8 @@ function drawEyepiece(ctx,gpu,diameter) {
   function circle(r) {
     ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);
   }
-  ctx.fillStyle='#080e10';ctx.fillRect(0,0,width,height);
-  for (const [spread,color] of [[8,'#766140'],[7,'#3b3123'],[4,'#a48758'],[3,'#0a0e0f']]) {
+  ctx.fillStyle=ship?'#050d10':'#080e10';ctx.fillRect(0,0,width,height);
+  for (const [spread,color] of ship ? [[8,'#826747'],[7,'#172323'],[3,'#bea367'],[2,'#281d12']] : [[8,'#766140'],[7,'#3b3123'],[4,'#a48758'],[3,'#0a0e0f']]) {
     circle(radius+spread);ctx.fillStyle=color;ctx.fill();
   }
   circle(radius);ctx.clip();

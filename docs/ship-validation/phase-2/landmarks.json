@@ -1,0 +1,716 @@
+{
+  "browser": "159.0.8154.110",
+  "viewport": {
+    "width": 1440,
+    "height": 810
+  },
+  "study": "dusk",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+  "room": {
+    "rooms": [
+      "sky-room"
+    ],
+    "vertices": 12359,
+    "meshes": 8,
+    "ms": 35.299999952316284
+  },
+  "pose": {
+    "place": "cabin",
+    "floor": 1,
+    "position": [
+      1.93,
+      10.32
+    ],
+    "yaw": 5.033185307179586,
+    "pitch": -0.43
+  },
+  "seconds": 1234,
+  "fov": 67.67274797076357,
+  "buffer": [
+    1440,
+    810
+  ],
+  "frames": [
+    {
+      "name": "approach",
+      "diff": {
+        "pixels": 48,
+        "peak": 170,
+        "center": 0
+      },
+      "shots": [
+        {
+          "file": "approach-before.jpg",
+          "calls": 20,
+          "triangles": 52566,
+          "batches": [
+            1.0649999976158142,
+            0.4299999952316284,
+            0.45499999523162843,
+            0.4350000023841858,
+            0.425,
+            0.47000000476837156
+          ],
+          "medianMs": 0.4449999988079071
+        },
+        {
+          "file": "approach-after.jpg",
+          "calls": 20,
+          "triangles": 52566,
+          "batches": [
+            0.5300000071525574,
+            0.4449999928474426,
+            0.425,
+            0.4,
+            0.39499999284744264,
+            0.4300000071525574
+          ],
+          "medianMs": 0.4275000035762787
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "crossing",
+      "diff": {
+        "pixels": 957,
+        "peak": 168,
+        "center": 0
+      },
+      "shots": [
+        {
+          "file": "crossing-before.jpg",
+          "calls": 15,
+          "triangles": 49238,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "crossing-after.jpg",
+          "calls": 15,
+          "triangles": 49238,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "telescope-1",
+      "diff": {
+        "pixels": 3132,
+        "peak": 102,
+        "center": 91
+      },
+      "shots": [
+        {
+          "file": "telescope-1-before.jpg",
+          "calls": 154,
+          "triangles": 458252,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "telescope-1-after.jpg",
+          "calls": 154,
+          "triangles": 466668,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "telescope-3",
+      "diff": {
+        "pixels": 14882,
+        "peak": 115,
+        "center": 92
+      },
+      "shots": [
+        {
+          "file": "telescope-3-before.jpg",
+          "calls": 76,
+          "triangles": 411874,
+          "batches": [
+            1.8100000023841858,
+            1.7899999976158143,
+            1.6,
+            1.6199999928474427,
+            1.625,
+            1.625
+          ],
+          "medianMs": 1.625
+        },
+        {
+          "file": "telescope-3-after.jpg",
+          "calls": 76,
+          "triangles": 420290,
+          "batches": [
+            1.6600000023841859,
+            1.7850000023841859,
+            2.075,
+            1.5699999928474426,
+            1.6399999976158142,
+            1.5700000047683715
+          ],
+          "medianMs": 1.65
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "daybed-1",
+      "diff": {
+        "pixels": 9380,
+        "peak": 116,
+        "center": 63
+      },
+      "shots": [
+        {
+          "file": "daybed-1-before.jpg",
+          "calls": 110,
+          "triangles": 110572,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "daybed-1-after.jpg",
+          "calls": 110,
+          "triangles": 118988,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "daybed-3",
+      "diff": {
+        "pixels": 34732,
+        "peak": 130,
+        "center": 70
+      },
+      "shots": [
+        {
+          "file": "daybed-3-before.jpg",
+          "calls": 30,
+          "triangles": 61054,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "daybed-3-after.jpg",
+          "calls": 30,
+          "triangles": 69470,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "sky-floor-globe-1",
+      "diff": {
+        "pixels": 7224,
+        "peak": 106,
+        "center": 60
+      },
+      "shots": [
+        {
+          "file": "sky-floor-globe-1-before.jpg",
+          "calls": 51,
+          "triangles": 62770,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "sky-floor-globe-1-after.jpg",
+          "calls": 51,
+          "triangles": 71186,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "sky-floor-globe-3",
+      "diff": {
+        "pixels": 6326,
+        "peak": 106,
+        "center": 0
+      },
+      "shots": [
+        {
+          "file": "sky-floor-globe-3-before.jpg",
+          "calls": 36,
+          "triangles": 59480,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "sky-floor-globe-3-after.jpg",
+          "calls": 36,
+          "triangles": 67896,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "sky-storm-painting-1",
+      "diff": {
+        "pixels": 11996,
+        "peak": 128,
+        "center": 0
+      },
+      "shots": [
+        {
+          "file": "sky-storm-painting-1-before.jpg",
+          "calls": 27,
+          "triangles": 58506,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "sky-storm-painting-1-after.jpg",
+          "calls": 27,
+          "triangles": 66922,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "sky-storm-painting-3",
+      "diff": {
+        "pixels": 636955,
+        "peak": 117,
+        "center": 29
+      },
+      "shots": [
+        {
+          "file": "sky-storm-painting-3-before.jpg",
+          "calls": 16,
+          "triangles": 40044,
+          "batches": [
+            0.5149999976158142,
+            0.375,
+            0.3850000023841858,
+            0.3799999952316284,
+            0.3549999952316284,
+            0.3799999952316284
+          ],
+          "medianMs": 0.3799999952316284
+        },
+        {
+          "file": "sky-storm-painting-3-after.jpg",
+          "calls": 16,
+          "triangles": 48460,
+          "batches": [
+            0.41000000238418577,
+            0.425,
+            0.5,
+            0.4149999976158142,
+            0.4199999928474426,
+            0.41000000238418577
+          ],
+          "medianMs": 0.4174999952316284
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "sky-west-instruments-1",
+      "diff": {
+        "pixels": 10571,
+        "peak": 137,
+        "center": 97
+      },
+      "shots": [
+        {
+          "file": "sky-west-instruments-1-before.jpg",
+          "calls": 15,
+          "triangles": 46410,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "sky-west-instruments-1-after.jpg",
+          "calls": 15,
+          "triangles": 54826,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "sky-west-instruments-3",
+      "diff": {
+        "pixels": 45579,
+        "peak": 139,
+        "center": 86
+      },
+      "shots": [
+        {
+          "file": "sky-west-instruments-3-before.jpg",
+          "calls": 15,
+          "triangles": 46410,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "sky-west-instruments-3-after.jpg",
+          "calls": 15,
+          "triangles": 54826,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "chart-1",
+      "diff": {
+        "pixels": 9102,
+        "peak": 118,
+        "center": 0
+      },
+      "shots": [
+        {
+          "file": "chart-1-before.jpg",
+          "calls": 62,
+          "triangles": 384620,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "chart-1-after.jpg",
+          "calls": 62,
+          "triangles": 393036,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "chart-3",
+      "diff": {
+        "pixels": 17315,
+        "peak": 62,
+        "center": 0
+      },
+      "shots": [
+        {
+          "file": "chart-3-before.jpg",
+          "calls": 35,
+          "triangles": 366204,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "chart-3-after.jpg",
+          "calls": 35,
+          "triangles": 374620,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "reply-1",
+      "diff": {
+        "pixels": 4465,
+        "peak": 242,
+        "center": 242
+      },
+      "shots": [
+        {
+          "file": "reply-1-before.jpg",
+          "calls": 24,
+          "triangles": 66246,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "reply-1-after.jpg",
+          "calls": 24,
+          "triangles": 66246,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "reply-3",
+      "diff": {
+        "pixels": 40421,
+        "peak": 242,
+        "center": 242
+      },
+      "shots": [
+        {
+          "file": "reply-3-before.jpg",
+          "calls": 14,
+          "triangles": 47262,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "reply-3-after.jpg",
+          "calls": 14,
+          "triangles": 47262,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "lantern-1",
+      "diff": {
+        "pixels": 2839,
+        "peak": 155,
+        "center": 155
+      },
+      "shots": [
+        {
+          "file": "lantern-1-before.jpg",
+          "calls": 45,
+          "triangles": 207262,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "lantern-1-after.jpg",
+          "calls": 45,
+          "triangles": 207262,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "closed-lantern-1",
+      "diff": {
+        "pixels": 0,
+        "peak": 0,
+        "center": 0
+      },
+      "shots": [
+        {
+          "file": "closed-lantern-1-before.jpg",
+          "calls": 45,
+          "triangles": 207262,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "closed-lantern-1-after.jpg",
+          "calls": 45,
+          "triangles": 207262,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "lantern-3",
+      "diff": {
+        "pixels": 25583,
+        "peak": 155,
+        "center": 155
+      },
+      "shots": [
+        {
+          "file": "lantern-3-before.jpg",
+          "calls": 35,
+          "triangles": 188246,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "lantern-3-after.jpg",
+          "calls": 35,
+          "triangles": 188246,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "closed-lantern-3",
+      "diff": {
+        "pixels": 0,
+        "peak": 0,
+        "center": 0
+      },
+      "shots": [
+        {
+          "file": "closed-lantern-3-before.jpg",
+          "calls": 35,
+          "triangles": 188246,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "closed-lantern-3-after.jpg",
+          "calls": 35,
+          "triangles": 188246,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "seat-3",
+      "diff": {
+        "pixels": 25656,
+        "peak": 156,
+        "center": 156
+      },
+      "shots": [
+        {
+          "file": "seat-3-before.jpg",
+          "calls": 34,
+          "triangles": 188368,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "seat-3-after.jpg",
+          "calls": 34,
+          "triangles": 188368,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    },
+    {
+      "name": "closed-seat-3",
+      "diff": {
+        "pixels": 0,
+        "peak": 0,
+        "center": 0
+      },
+      "shots": [
+        {
+          "file": "closed-seat-3-before.jpg",
+          "calls": 34,
+          "triangles": 188368,
+          "batches": [],
+          "medianMs": null
+        },
+        {
+          "file": "closed-seat-3-after.jpg",
+          "calls": 34,
+          "triangles": 188368,
+          "batches": [],
+          "medianMs": null
+        }
+      ],
+      "growth": {
+        "geometries": 0,
+        "textures": 0,
+        "programs": 0
+      }
+    }
+  ],
+  "errors": []
+}

@@ -413,3 +413,70 @@ test('late opt-in skips missed phrases and malformed bird state cannot create so
   audio.update(1,0,display(callingBird('next')));assert.equal(oscillators.length,3);
   await audio.toggle();
 });
+
+test('ship cues need a live opted-in visit and stop on pause, hidden page, mute or return',async()=>{
+  const {audio,context,oscillators,setHidden}=audioHarness();
+  const aboard={active:true,now:10,validUntil:5000,ship:'weather'};
+  audio.shipCue('home');
+  assert.equal(audio.context,null);
+  await audio.toggle();
+  audio.shipCue('home');
+  assert.equal(oscillators.length,0);
+  audio.update(.7,.8,aboard);
+  const deckWater=audio.waterTarget;
+  assert.ok(deckWater>0&&deckWater<.025);
+  audio.shipCue('home');
+  audio.shipCue('home');
+  assert.equal(oscillators.length,6);
+  assert.deepEqual(oscillators.map(o=>o.starts[0]),[0,0,0,.32,.32,.32]);
+  context.currentTime=.12;
+  audio.update(.7,.8,{...aboard,active:false});
+  assert.equal(audio.shipNodes.size,0);
+  assert.ok(oscillators.every(o=>o.onended===null));
+  audio.shipCue('step');
+  assert.equal(oscillators.length,6);
+  audio.update(.7,.8,{...aboard,ship:'living'});
+  assert.ok(audio.waterTarget<deckWater);
+  audio.shipCue('step');
+  audio.shipCue('step');
+  assert.equal(audio.shipNodes.size,2);
+  audio.update(.7,.8,{...aboard,ship:false});
+  assert.equal(audio.shipNodes.size,0);
+  assert.equal(audio.waterTarget,.025);
+  audio.update(.7,.8,aboard);
+  setHidden(true);
+  audio.shipCue('rope');
+  assert.equal(audio.shipNodes.size,0);
+  setHidden(false);
+  audio.shipCue('rope');
+  assert.equal(audio.shipNodes.size,2);
+  await audio.toggle();
+  assert.equal(audio.shipNodes.size,0);
+  audio.shipCue('bell');
+  assert.equal(audio.shipNodes.size,0);
+});
+
+test('ship cues release their own voices once, and bounded scheduling ignores unknown names',async()=>{
+  const {audio,context}=audioHarness();
+  await audio.toggle();
+  for(const name of ['step','rope','bell','shutter','page','glass','seat','lantern','reply','home']){
+    audio.update(.8,.2,{active:true,ship:'hold',now:1000,validUntil:2000});
+    audio.shipCue(name);
+    assert.ok(audio.shipNodes.size>=2,name);
+    for(const voice of [...audio.shipNodes]) {
+      const release=voice.osc.onended;
+      release();release();
+    }
+    assert.equal(audio.shipNodes.size,0);
+  }
+  audio.shipCue('constructor');audio.shipCue('whistle');
+  assert.equal(audio.shipNodes.size,0);
+  for(let i=0;i<100;i++) {
+    context.currentTime+=.09;
+    audio.shipCue('glass');
+    assert.ok(audio.shipNodes.size<=16);
+  }
+  audio.update(.8,.2,{active:true,ship:'hold',now:1000,validUntil:1000});
+  assert.equal(audio.shipNodes.size,0);
+  await audio.toggle();
+});

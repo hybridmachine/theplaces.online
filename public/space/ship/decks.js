@@ -1,9 +1,12 @@
 // One ship in local [station, port, height] metres. The hull follows the walk
 // sections. No mesh coordinates are fed back to the movement model.
 import {GUARD, HEADROOM, DECKS, FLIGHTS, STEPS, OPENINGS, OBSTACLES, deckHeight, halfWidth, roomAt} from '../../../shared/ship-plan.js';
-import {V, basis, toThree} from '../geometry.js';
+import {V, basis} from '../geometry.js';
 import {createInteriorLight} from '../interior/light.js';
 import {boards} from './study.js';
+import {shipLighting} from './lighting.js';
+import {shipCell} from '../../../shared/lakeside-ship-art.js';
+import {fitOut, setHardware} from './joinery.js';
 
 const tau = 2*Math.PI;
 const oak=[.39,.16,.058], honey=[.59,.31,.118], walnut=[.145,.048,.023], ebony=[.036,.021,.018];
@@ -29,33 +32,38 @@ export function hullHalfWidth(s,h) {
 
 // Write a small number of indexed meshes directly, one per cell, finish and
 // pick surface. The UV basis follows the wood on horizontal and vertical faces.
-function batches(THREE,scene,materials) {
+function batches() {
   const sets = new Map();
   let batch;
-  function use(room,finish='paint',surface=null) {
-    const key=[room,finish,surface].join('/');
-    if (!sets.has(key)) sets.set(key,{room,finish,surface,key,index:[],position:[],normal:[],color:[],uv:[],light:[]});
+  // Furniture on one surface shares a draw per finish. Keep only moving
+  // hardware independent so a shutter can turn about its own hinge.
+  const movable=/^(shade|wick|weight|shutter)/;
+  function use(room,finish='paint',surface=null,part='') {
+    if(part && !movable.test(part)) part='detail';
+    const key=[room,finish,surface].join('/')+part;
+    if (!sets.has(key)) sets.set(key,{room,finish,surface,part,key,index:[],position:[],normal:[],color:[],uv:[],light:[]});
     batch=sets.get(key);
   }
-  function face(c,a,b,d,e) {
+  function face(c,a,b,d,e,uv) {
     const n=V.norm(V.cross(V.sub(b,a),V.sub(d,a)));
     const first=batch.position.length/3;
     const [x,y,z]=n.map(Math.abs), wall=z<.5;
-    const shade=.53+.39*z+.17*n[0]+.085*n[1];
+    const shade=.48+.37*z+.23*n[0]+.115*n[1]+.08*n[2];
     const metal=c===brass || c===copper;
     for (const p of e?[a,b,d,e]:[a,b,d]) {
       const [s,q,h]=p;
       const outside=h>=-.005, low=h< -2.52;
       const edge = outside ? clamp((weatherWidth(s)-Math.abs(q))*1.35,0,1) : 1;
       const day=outside ? .54+.50*edge : low ? .07 : .26+.115*Math.abs(q);
-      const pool = Math.max(0,Math.cos(s*2.15+.45*q));
+      const pool = .95/(1+.7*((s%4.5-1.5)**2+(Math.abs(q)-2.6)**2));
       const lantern = outside ? .13 : .46+.76*pool*pool;
       const foot = low ? -4.9 : -2.45;
       const join = outside ? 1 : .65+.35*clamp((h-foot)/.45,0,1);
       batch.light.push(day*shade*join,lantern*shade*join,c===glow ? 2 : 0,0);
-      batch.position.push(...toThree(p));
-      batch.normal.push(...toThree(n));
-      batch.uv.push((wall && x>y?q:s)/4.8,(wall?h:q)/1.5);
+      batch.position.push(s,h,-q);
+      batch.normal.push(n[0],n[2],-n[1]);
+      if(uv) batch.uv.push(...uv[batch.uv.length/2-first]);
+      else batch.uv.push((wall && x>y?q:s)/4.8,(wall?h:q)/1.5);
       batch.color.push(...(metal && z>.8?tint(c,1.2):c));
     }
     batch.index.push(first,first+1,first+2);
@@ -66,32 +74,39 @@ function batches(THREE,scene,materials) {
     face(c,E,F,G,H); face(c,D,C,B,A);
     face(c,A,B,F,E); face(c,B,C,G,F); face(c,C,D,H,G); face(c,D,A,E,H);
   }
-  function rod(c,a,b,r,steps=7,R=r) {
+  function rod(c,a,b,r,steps=7,R=r,caps=true) {
     const [u,v]=basis(V.norm(V.sub(b,a)));
     const at=i=>V.add(V.scale(u,Math.cos(i*tau/steps)),v,Math.sin(i*tau/steps));
     let x=V.add(a,u,r),y=V.add(b,u,R);
     for(let i=1;i<=steps;i++) {
       const n=at(i),z=V.add(a,n,r),w=V.add(b,n,R);
-      face(c,x,z,w,y); face(c,a,z,x); face(c,b,y,w);
+      face(c,x,z,w,y);
+      if(caps) { face(c,a,z,x); face(c,b,y,w); }
       x=z; y=w;
     }
   }
-  function finish() {
-    for (const {key,room,finish,surface,index,position,normal,color,uv,light} of sets.values()) {
-      if (!index.length) continue;
-      const g=new THREE.BufferGeometry().setIndex(index);
-      for (const [name,data,n] of [['position',position,3],['normal',normal,3],['color',color,3],['uv',uv,2],['light',light,4]])
-        g.setAttribute(name,new THREE.Float32BufferAttribute(data,n));
-      g.setAttribute('spill',new THREE.BufferAttribute(new Float32Array(position.length/3*2),2));
-      const m = new THREE.Mesh(g,materials[finish]);
-      m.name='ship/'+key;
-      m.userData.shipRoom=room;
-      if (surface) m.userData.shipSurface=surface;
-      scene.add(m);
-    }
-    sets.clear();
+  function panel(name,c,points,coords=[[0,0],[1,0],[1,1],[0,1]]) {
+    face(c,...points,coords.map(([u,v])=>shipCell(name,u,v)));
   }
-  return {use,face,box,rod,finish};
+  return {use,face,panel,box,rod,sets};
+}
+
+// No renderer, image or DOM dependencies. Identical worker and synchronous
+// paths produce transferable, tightly packed buffers in a stable draw order.
+export function deckBuffers() {
+  const kit=batches();
+  for(const level of Object.keys(DECKS)) floorAndCeiling(kit,level);
+  hull(kit); stairs(kit); guards(kit); sounding(kit); fittings(kit);
+  fitOut(kit);
+  const result=[];
+  for(const b of kit.sets.values()) {
+    if(!b.index.length) continue;
+    const Index=b.position.length/3>=65536?Uint32Array:Uint16Array;
+    b.index=new Index(b.index);
+    for(const name of ['position','normal','color','uv','light']) b[name]=new Float32Array(b[name]);
+    result.push(b);
+  }
+  return result;
 }
 
 function floorAndCeiling({use,face,box},level) {
@@ -223,6 +238,17 @@ function hull({use,face,box,rod}) {
     const a=stations[i-1], b=stations[i], s=midpoint(a,b), h=deckH(s);
     for(const sign of [-1,1]) {
       const point=(x,z)=>[x,sign*hullHalfWidth(x,z),z];
+      // The topsides and copper belt stop at the lower edge of the row
+      // of ports. Keep real cutouts through every exterior finish.
+      const band=(z,t,c)=> {
+        const outside=(x,k)=>[x,sign*(hullHalfWidth(x,k)+.031),k];
+        face(c,outside(a,z),outside(b,z),outside(b,t),outside(a,t));
+      };
+      band(-4.193,-3.76,copper);
+      band(-3.76,-3.64,brass);
+      band(-3.64,-2.1,blue);
+      band(-2.1,-1.89,honey);
+      band(-1.89,-1.81,blue);
       const strip=(z,t,c)=>face(c,point(a,z),point(b,z),point(b,t),point(a,t));
       const w=windows.find(o=>o.s0<s && o.s1>s && sign*(o.p0+o.p1)>0);
       strip(-5.15,-4.9,copper);
@@ -408,39 +434,62 @@ function visibleCells(pose,matrix) {
   return [...spans.keys()];
 }
 
-export function createDecks(THREE) {
-  const scene=new THREE.Group(), light=createInteriorLight(THREE,{rooms:1}), map=boards(THREE);
+export function createDecks(THREE,{art,buffers}={}) {
+  const scene=new THREE.Group(), light=createInteriorLight(THREE,{rooms:1}), map=art?.surfaces??boards(THREE);
   const materials={paint:light.material({side:THREE.DoubleSide,sheen:.12,gloss:45}),
-    boards:light.material({map,side:THREE.DoubleSide})};
-  const kit=batches(THREE,scene,materials);
-  // Eagerly build all compact room batches at entry so neither the camera nor
-  // a fast stair crossing can outpace the adjacent cell.
-  for(const level of Object.keys(DECKS)) floorAndCeiling(kit,level);
-  hull(kit); stairs(kit); guards(kit); sounding(kit); fittings(kit);
-  kit.finish();
+    boards:light.material({map,side:THREE.DoubleSide}),
+    fittings:light.material({map:art?.fittings??null,side:THREE.DoubleSide,sheen:.09}),
+    papers:light.material({map:art?.papers??null,side:THREE.DoubleSide}),
+    metal:light.material({side:THREE.DoubleSide,sheen:.68,gloss:35,metallic:.72})};
+  const receivers=shipLighting();
+  for(const m of Object.values(materials)) receivers.shade(m);
+  for(const b of buffers??deckBuffers()) {
+    const g=new THREE.BufferGeometry().setIndex(new THREE.BufferAttribute(b.index,1));
+    for(const [name,n] of [['position',3],['normal',3],['color',3],['uv',2],['light',4]])
+      g.setAttribute(name,new THREE.BufferAttribute(b[name],n));
+    g.setAttribute('spill',new THREE.BufferAttribute(new Float32Array(b.position.length/3*2),2));
+    const m=new THREE.Mesh(g,materials[b.finish]);
+    m.name='ship/'+b.key;
+    m.userData.shipRoom=b.room;
+    m.userData.shipPart=b.part;
+    if(b.surface) m.userData.shipSurface=b.surface;
+    scene.add(m);
+  }
+  const moving=scene.children.filter(m=>m.userData.shipPart && m.userData.shipPart!=='detail');
+  setHardware(moving,{});
   const vp=new THREE.Matrix4();
   let flat=false,visible=[...edges.keys()];
   return {
     scene,get visible(){return visible;},get lit(){return !flat;},
-    update({pose,camera,calendar,weather,allVisible=false}) {
+    update(frame) {
+      const {pose,camera,calendar,weather,allVisible=false,actions={},variant='final'}=frame;
       const day=(calendar?.light??1)*(1-.35*(weather?.cloud??0));
-      light.set({day:[day,day*.94,day*.86],fill:[.11+.12*day,.14+.12*day,.21+.11*day],lamps:[1-.48*day],fire:1});
+      receivers.set(day,frame);
+      setHardware(moving,actions);
+      light.set({day:[day,day*.94,day*.86],fill:[.075+.088*day,.092+.11*day,.19+.14*day],lamps:[1-.55*day],fire:1});
       visible=allVisible||!pose||!camera?[...edges.keys()]:
         visibleCells(pose,vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements);
-      for(const mesh of scene.children) mesh.visible=mesh.userData.shipRoom==='shell'||visible.includes(mesh.userData.shipRoom);
+      for(const mesh of scene.children) {
+        const {shipRoom,shipPart}=mesh.userData;
+        mesh.visible=(shipRoom==='shell'||visible.includes(shipRoom)) &&
+          (!(variant==='bare'||variant==='lit')||!shipPart);
+      }
     },
     fallBack(){
       if(flat) return;
       flat=true;
-      const plain=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
-      const wood=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,map});
-      for(const mesh of scene.children) mesh.material=mesh.material===materials.paint?plain:wood;
+      const flats=new Map();
+      for(const mesh of scene.children) {
+        const texture=mesh.material.map;
+        if(!flats.has(texture)) flats.set(texture,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,map:texture}));
+        mesh.material=flats.get(texture);
+      }
       light.dispose();
     },
     dispose(){
       if(flat) for(const material of new Set(scene.children.map(m=>m.material))) material.dispose();
       for(const mesh of scene.children) mesh.geometry.dispose();
-      scene.clear(); light.dispose(); map.dispose();
+      scene.clear(); light.dispose(); if(!art?.surfaces) map.dispose();
     }
   };
 }
@@ -524,6 +573,7 @@ function fittings({use,box,rod,face}) {
       partition(box,o);
       continue;
     }
+    if(['wheel','writing-desk','window-seat','bunk'].includes(o.id)) continue;
     use(o.room);
     furniture({box,rod,face},o);
   }
@@ -539,18 +589,7 @@ function furniture({box,face,rod},o) {
     rod(glow,[s,v,z+.03],[s,v,z+.21],.082,8,.098);
     rod(brass,[s,v,z+.21],[s,v,z+.29],.118,8,.039);
   }
-  if (kind==='helm') {
-    box(walnut,a+.15,b-.04,-.135,.135,h,h+.84);
-    rod(brass,[a,0,h+.73],[b,0,h+.73],.133,12);
-    const wheel=(i,r)=>[a+.115,r*Math.cos(i*tau/24),h+.73+r*Math.sin(i*tau/24)];
-    for (let i=0;i<24;i++) {
-      rod(oak,wheel(i,.453),wheel(i+1,.453),.047);
-      if (i%3===0) {
-        rod(honey,wheel(i,0),wheel(i,.596),.029);
-        rod(brass,wheel(i,.553),wheel(i,.572),.04);
-      }
-    }
-  } else if (kind==='boat') {
+  if (kind==='boat') {
     for(const s of [a+.86,b-.86]) box(walnut,s-.105,s+.105,p+.24,q-.24,h,h+.32);
     const rim=(i,r,z)=>[x+(b-x)*Math.cos(tau*i/24)*r,y+(q-y)*Math.sin(tau*i/24)*r,z+.079*Math.cos(i*tau/12)];
     for(let i=0;i<24;i++) {

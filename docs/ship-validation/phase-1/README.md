@@ -1,5 +1,7 @@
 # The Celestial · Walking the three decks
 
+**Phase 1 archive.** See [the first playable visit](../phase-2/README.md) for current controls, visual comparisons and timing.
+
 [Phase 1](https://github.com/hybridmachine/theplaces.online/issues/66) · [Sections](../sections.svg) · [Clearances and reachability](../sections.json) · [Storyboard](../../storyboards/celestial.html) · [Phase 0 archive](../README.md)
 
 Open the 3D cottage with `?ship=1`. Walk up to the bottled ship in the upstairs Sky Room and choose **Preview the Celestial**. You start at the red knot, facing the telescope. Drag or use the arrow keys to look. Use WASD, or tap clear planks and individual stair treads within sight. Walk up to the ladder at the mainmast for **Climb to lookout**. Come back to the ladder to descend. **Back to Sky Room** or Escape returns you to the pedestal.

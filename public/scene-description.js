@@ -9,8 +9,8 @@ const list = new Intl.ListFormat('en');
 export function sceneText(snapshot, now, { oak = '', ship = '', scope = null, study = null, paused = false, disconnected = false, staticCottage = false, reducedMotion = false, birdUnavailable = false, coincidenceActive = false, room = null, lit = null, furnished = false, pictureTitles = [], skippedPieces = [] } = {}) {
   const { calendar, weather } = viewConditions(snapshot.world.epoch, now, study);
   if (ship) {
-    const announcement = 'Aboard the Celestial. ' + ship + '.';
-    return {announcement, description: announcement + ' Drag or use arrows to look around. Walk with WASD or tap a clear deck plank or stair tread. Use the ladder control by the mainmast to climb or descend. Press Escape to return.'};
+    const announcement = 'Aboard the Celestial. ' + ship + (/[.!?…]$/.test(ship) ? '' : '.');
+    return {announcement, description: announcement + ' Drag or use arrows to look around. Walk with WASD or tap a clear deck plank or stair tread. Choose a nearby action, or climb by the mainmast. Back or Escape leaves a close view. Return to Sky Room takes you to the pedestal.'};
   }
   if (scope) {
     const status = scope === 'shaded' ? 'The lens is shaded near the sun.' : calendar.period + '. ' + weather.name + '.';

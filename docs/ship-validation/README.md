@@ -1,6 +1,6 @@
 # The Celestial · Scale and glass
 
-**Phase 0 archive.** For the current preview, see [Walking the three decks](phase-1/README.md). The captures and costs below describe the earlier scale study.
+**Phase 0 archive.** For the current preview, see [The first visit](phase-2/README.md). The captures and costs below describe the earlier scale study.
 
 [Phase 0](https://github.com/hybridmachine/theplaces.online/issues/65) · [Plan](../superpowers/plans/2026-12-18-celestial.md) · [Storyboard](../storyboards/celestial.html) · [Cabin measurements](baseline.json) · [Deck measurements](study.json)
 

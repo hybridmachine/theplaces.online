@@ -1,5 +1,5 @@
 import {LAKESIDE_INTERIOR, TELESCOPE} from '../../../shared/lakeside-interior.js';
-import {BOTTLE_PROFILE, BOTTLE_SCALE, SHIP_MASTS, SHIP_RECIPE, SHIP_STATIONS, bottleRadiusAt, mastX, squareSail} from '../../../shared/lakeside-ship.js';
+import {BOTTLE_PROFILE, BOTTLE_SCALE, SHIP_MASTS, SHIP_RECIPE, SHIP_STATIONS, SHIP_SCALE, bottleRadiusAt, mastX, squareSail} from '../../../shared/lakeside-ship.js';
 import {KINDS, withDependents} from '../../../shared/furniture.js';
 import {lightSum} from '../../../shared/interior-light.js';
 import {ceilingHeight, roomAt} from '../../../shared/interior.js';
@@ -2485,6 +2485,20 @@ export const RECIPES = {
       const py = -sy0 - .001, pz0 = h * .768, pz1 = h * .816, pzm = (pz0 + pz1) / 2;
       soupBox(poly, [-.090, .090], [py - .006, py], [pz0, pz1], brass, {skip: ['back'], tile: .20});
       soupBox(poly, [-.082, .082], [py - .0075, py - .0058], [pz0 + .007, pz1 - .007], brassDark, {skip: ['back'], tile: .20});
+      if (e.id==='sky-pedestal') {
+        // Single-stroke raised lettering on the existing brass plate.
+        // Digits are points in a 3 by 3 grid, numbered from top left.
+        const letters={C:'2068',E:'2068/34',L:'068',S:'203586',T:'02/17',I:'02/17/68',A:'6028/35'};
+        const enamel=pal.colour([.039,.021,.013],23,.01);
+        for(const [i,c] of Array.from('CELESTIAL').entries()) for(const line of letters[c].split('/')) {
+          const at=k=>[(i-4)*.015+(k%3-1)*.0049,py-.0084,pzm+(1-Math.floor(k/3))*.009];
+          for(let j=1;j<line.length;j++) {
+            const [x,y,z]=at(+line[j-1]),[u,,v]=at(+line[j]);
+            const scale=.001/Math.hypot(u-x,v-z),dx=(v-z)*scale,dz=(x-u)*scale;
+            poly([[x-dx,y,z-dz],[u-dx,y,v-dz],[u+dx,y,v+dz],[x+dx,y,z+dz]],[[0,1,2],[0,2,3]],enamel,{nHint:[0,-1,0]});
+          }
+        }
+      }
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
         const px = sx * .076, pz = pzm + sz * .017;
         tube([[px, py - .006, pz], [px, py - .0095, pz]], [.0024, .0018], brass, {sides: 5, capStart: false, capEnd: true});
@@ -2506,7 +2520,7 @@ export const RECIPES = {
     const darkOak = pal.darkOak(1, .05, .86);
     const sparWood = pal.colour([.56, .39, .22], 2, .05);
     const teak = pal.colour([.54, .38, .22], 3, .05);
-    const hullDark = pal.colour([.10, .07, .06], 4, .03);
+    const hullDark = pal.colour([.025, .078, .16], 4, .018);
     const hullStripe = pal.colour([.86, .70, .42], 5, .03);
     const copperHull = pal.colour([.54, .20, .13], 6, .04);
     const corkCol = pal.colour([.64, .48, .30], 7, .06);
@@ -2641,33 +2655,27 @@ export const RECIPES = {
     const brace = SHIP_RECIPE.brace, cb = Math.cos(brace), sb = Math.sin(brace);
     const masts = SHIP_MASTS;
 
-    put(out, 'wood', kit.soup(at, ({poly, tube}) => {
-      // Sculpted clipper hull lofted across 10 longitudinal stations (x = -0.112 stern .. +0.024 stem)
-      const stations = SHIP_STATIONS;
-      // 4 height bands per side: copper waterline -> dark hull -> ochre gunport stripe -> dark bulwark rail
-      const zFracs = [[0, .62, copperHull], [.32, .88, hullDark], [.56, 1.0, hullStripe], [.78, .96, hullStripe], [1.0, .92, hullDark]];
-      const zKeel = .056;
-      for (const side of [-1, 1]) {
-        const pts = [], uvs = [], cols = [], tris = [];
-        const nSt = stations.length, nRow = zFracs.length;
-        for (let i = 0; i < nSt; i++) {
-          const [x, beam, sheer] = stations[i];
-          for (let j = 0; j < nRow; j++) {
-            const [f, bScale, col] = zFracs[j];
-            const z = zKeel + (sheer - zKeel) * f;
-            pts.push([x, side * beam * bScale, z]);
-            uvs.push([x / .20, z / .20]);
-            cols.push(col);
+    // Split the colour boundaries at the same stations. A shared row
+    // interpolates away the navy band under the knot in the macro view.
+    const stations=SHIP_STATIONS, zKeel=.056;
+    put(out,'china',kit.soup(at,({poly})=>{
+      const rows=[[0,.62],[.32,.88],[.56,1],[.78,.96],[1,.92]];
+      for(const side of [-1,1]) {
+        for(const [j,paint] of [copperHull,hullDark,hullStripe,hullDark].entries()) {
+          const pts=[],tris=[];
+          for(const [x,beam,sheer] of stations) {
+            for(const [height,width] of [rows[j],rows[j+1]]) {
+              pts.push([x,side*beam*width,zKeel+(sheer-zKeel)*height]);
+            }
+            const a=pts.length-4;
+            if(a>=0) tris.push([a,a+1,a+3],[a,a+3,a+2]);
           }
+          poly(pts,tris,paint,{nHint:[0,side,.12]});
         }
-        for (let i = 0; i < nSt - 1; i++) {
-          for (let j = 0; j < nRow - 1; j++) {
-            const a = i * nRow + j, b = a + 1, c = a + nRow + 1, d = a + nRow;
-            tris.push([a, b, c], [a, c, d]);
-          }
-        }
-        poly(pts, tris, cols, {nHint: [0, side, .12], uvs});
       }
+    },{tile:STONE_TILE}));
+
+    put(out, 'wood', kit.soup(at, ({poly, tube}) => {
       // Honey-teak deck top & raised stern transom plate
       const deckPts = [], deckUvs = [], deckTris = [];
       for (let i = 0; i < stations.length; i++) {
@@ -2810,6 +2818,64 @@ export const RECIPES = {
       tube(cPts, .0018, brass, {sides: 4, capStart: false, capEnd: false});
     }, {tile: .20}));
 
+    // Keep the thread anchored to the same rail as the full-scale pull. The
+    // little free end moves without rebuilding the merged furniture mesh.
+    const unit=BOTTLE_SCALE*SHIP_SCALE, datum=SHIP_STATIONS[4][2]-SHIP_RECIPE.deckInset;
+    const xKnot=SHIP_STATIONS[0][0]+17.8/unit;
+    const [x0,b0]=SHIP_STATIONS[3],[x1,b1]=SHIP_STATIONS[4];
+    const beamAtKnot=b0+(b1-b0)*(xKnot-x0)/(x1-x0);
+    const knot=[xKnot,-beamAtKnot*SHIP_RECIPE.deckFraction,datum+.98/unit];
+    const [kx,ky,kz]=knot;
+    const part=(name,surface,build)=>{
+      const [g]=kit.soup(at,build,{tile:.20});
+      g.userData.celestial={name,knot:at(...knot)};
+      put(out,surface,[g]);
+    };
+    part('knot','cloth',({tube})=>{
+      const loop=ringLoop(16,a=>[kx+.00048*(a-Math.PI),ky+.0017*Math.cos(a*2),kz+.0017*Math.sin(a*2)]);
+      tube(loop,.00086,pennant,{sides:5});
+    });
+    part('thread','cloth',({tube})=>{
+      tube([[kx,ky-.001,kz],[kx+.002,ky-.003,kz-.002],[kx+.001,ky-.004,kz-.006],[kx+.004,ky-.005,kz-.009]],.00072,pennant,{sides:5});
+    });
+    part('stern','china',({poly})=>{
+      const shade=pal.colour([.055,.10,.14],20,.02);
+      // Five dark stern panes and a corner light visible broadside.
+      for(let i=-2;i<=2;i++){
+        const y=i*.0032;
+        poly([[-.1137,y-.0013,.068],[-.1137,y+.0013,.068],[-.1137,y+.0013,.072],[-.1137,y-.0013,.072]],[[0,1,2],[0,2,3]],shade,{nHint:[-1,0,0]});
+      }
+      for(const side of [-1,1]) {
+        const y=side*.0119;
+        poly([[-.111,y,.068],[-.106,y,.068],[-.106,y,.0725],[-.111,y,.0725]],[[0,1,2],[0,2,3]],shade,{nHint:[0,side,0]});
+      }
+    });
+    put(out,'brass',kit.soup(at,({poly})=>{
+      // Gilded cap following the sheer and two framed quarter lights. The
+      // lamp lives behind its mullions so even the macro view holds together.
+      const quad=[[0,1,2],[0,2,3]];
+      for(const side of [-1,1]) {
+        const nHint=[0,side,0];
+        const rim=(i,d)=>{
+          const [x,r,h]=stations[i];
+          return [x,side*(r*.946+.0003),h+d];
+        };
+        for(let i=0;i<stations.length-1;i++)
+          poly([rim(i,0),rim(i+1,0),rim(i+1,-.00075),rim(i,-.00075)],quad,brass,{nHint});
+        const y=side*.01232;
+        const bar=(a,b,h,k)=>poly([[a,y,h],[b,y,h],[b,y,k],[a,y,k]],quad,brass,{nHint});
+        for(const x of [-.11145,-.10868,-.106]) bar(x,x+.00045,.0679,.07258);
+        for(const z of [.0674,.07258]) bar(-.112,-.105,z,z+.0005);
+        bar(-.111,-.106,.0702,.07054);
+      }
+      for(let i=0;i<16;i++) {
+        const ray=k=>{
+          const a=k*Math.PI/8,r=k%2?.0013:k%4?.0027:.0038;
+          return [kx+.016+r*Math.cos(a),-.0174,.067+r*Math.sin(a)];
+        };
+        poly([[kx+.016,-.0175,.067],ray(i),ray(i+1)],[[0,1,2]],brass,{nHint:[0,-1,0]});
+      }
+    }));
     // 6. Spun 60 cm translucent blown-glass bottle shell (base x = -0.150..+0.150 scaled by BOTTLE_SCALE, routed to `furniture-glass`)
     const segs = 22, profile = BOTTLE_PROFILE;
     const spans = profile.slice(1).map(([r, x], k) => {
@@ -3876,7 +3942,7 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
   // standing on a piece that is not there and the walker's plan can leave them all out: withoutPieces)
   const lists = {wood: [], cloth: [], rug: [], porcelain: [], metal: [], wicker: [], stone: [], glass: [], atlas: [], pictures: [], shades: []};
   const counts = {wood: 0, cloth: 0, rug: 0, porcelain: 0, metal: 0, wicker: 0, stone: 0, glass: 0, atlas: 0, pictures: 0, shades: 0};
-  const ranges = new Map(), scene = {interior: I, treads, plain};
+  const ranges = new Map(), scene = {interior: I, treads, plain}, shipParts = {};
   const why = new Map(), makes = [];
   for (const entry of entries) {
     const recipe = Object.hasOwn(recipes, entry?.kind) ? recipes[entry.kind] : null;
@@ -3895,7 +3961,12 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
     if (why.has(entry.id)) { for (const list of Object.values(made)) for (const g of list) g.dispose(); continue; }
     const own = [];
     for (const [k, list] of Object.entries(made)) {
-      const count = list.reduce((t, g) => t + g.getAttribute('position').count, 0);
+      let count=0;
+      for(const g of list) {
+        const part=g.userData.celestial, size=g.getAttribute('position').count;
+        if(part) shipParts[part.name]={mesh:MESHES[k],first:counts[k]+count,count:size,knot:part.knot};
+        count+=size;
+      }
       own.push({mesh: MESHES[k], first: counts[k], count}); lists[k].push(...list); counts[k] += count;
     }
     ranges.set(entry.id, own);
@@ -3958,6 +4029,7 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
     m.userData.walkOverRanges = entries.filter(e => KINDS[e.kind]?.standing === 'walk-over')
       .flatMap(e => ranges.get(e.id) ?? []).filter(range => range.mesh === m.name);
   }
+  if(shipParts.knot) object.userData.celestial=miniature(object,shipParts);
   const pieceBox = id => furnitureBounds(object, id);
   // ── the grounding: one patch a solid piece, merged into one mesh ──
   // A walk-over piece (a rug) the piece's middle stands on: the patch lies just over its top, not under it.
@@ -4064,4 +4136,44 @@ export function buildFurniture(THREE, {interior: I, art, interiorArt = null, lig
       for (const m of object.children) if (map[m.name]) m.material = map[m.name];
     },
     dispose() { object.traverse(o => o.geometry?.dispose()); ownStone?.dispose(); ownGlass?.dispose(); ownAtlas?.dispose(); shadeMaterial?.dispose(); ground?.material.dispose(); }};
+}
+
+// Update just the tiny marked ranges of the original buffers. Keep immutable
+// rest values so paused motion and closing the hood are exactly reversible.
+function miniature(group,ranges) {
+  function writer({mesh,first,count},attribute) {
+    const target=group.getObjectByName(mesh).geometry.attributes[attribute];
+    const rest=target.array.slice(first*3,(first+count)*3);
+    return change=>{
+      for(let i=0;i<count;i++) change(target,first+i,rest,i*3);
+      target.clearUpdateRanges();
+      target.addUpdateRange(first*3,count*3);
+      target.needsUpdate=true;
+    };
+  }
+  const paint=writer(ranges.stern,'color'), move=writer(ranges.thread,'position');
+  const {knot}=ranges.knot;
+  let lamp=0, seconds=0;
+  return {
+    knot,ranges,get lamp(){return lamp;},
+    setLamp(value) {
+      value=Number.isFinite(value)?Math.max(0,Math.min(1,value)):0;
+      if(lamp===value) return;
+      lamp=value;
+      paint((a,i,r,j)=>{
+        // The two quarter lights and the port pane catch the signal directly.
+        const k=lamp*(j>=48?1:.16);
+        a.setXYZ(i,r[j]+18*k,r[j+1]+5.4*k,r[j+2]+.78*k);
+      });
+    },
+    thread(time) {
+      if(!Number.isFinite(time)||time===seconds) return;
+      seconds=time;
+      move((a,i,r,j)=>{
+        const lift=Math.max(0,knot[2]-r[j+1]-.002)/.017;
+        a.setY(i,r[j+1]+.003*lift*Math.sin(2.2*time));
+        a.setZ(i,r[j+2]+.004*lift*Math.sin(1.6*time));
+      });
+    }
+  };
 }

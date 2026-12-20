@@ -8,11 +8,11 @@ import {FLIGHTS,deckHeight} from '../shared/ship-plan.js';
 import {shipEye} from '../shared/ship-walk.js';
 
 const viewport={width:390,height:844};
-function point(surface,x,p) { return {surface,position:[x,p],h:deckHeight(surface,x)}; }
+export function point(surface,x,p) { return {surface,position:[x,p],h:deckHeight(surface,x)}; }
 const weather=(x,p)=>point('weather',x,p);
 const hold=(x,p)=>point('hold',x,p);
 const living=(x,p)=>point('living',x,p);
-function stair(letter) {
+export function stair(letter) {
   const a=letter==='A', x=a?6.35:31.4, land=a?10.89:26.91;
   const tread=(lane,i)=>{
     const f=FLIGHTS.find(f=>f.id===letter+'-'+lane), t=f.treads[i];
@@ -36,6 +36,26 @@ export async function checkTouch({browser,base,directory,shipBaselinePose,waitRe
   await page.waitForFunction(()=>window.__space?.canPreviewShip && window.__space.explorerAtlas && !window.__space.inside.pending.length);
   await page.locator('#ship-button').tap();
   await page.waitForFunction(()=>!!window.__space?.shipPreview);
+  const {target}=await touchWalk(page,directory,waitRender);
+  for(const route of [path,path.toReversed()]) {
+    const steps=[];
+    for(const goal of route.slice(1)) {
+      steps.push(await target(goal));
+      if(steps.length===5) await page.screenshot({path:join(directory,'touch-'+goal.surface+'.jpg'),quality:92});
+    }
+    circuits.push(steps);
+    console.log('Touch circuit',circuits.length,'completed',steps.length,'taps');
+  }
+  await page.locator('#ship-button').tap();
+  await page.waitForFunction(()=>!window.__space.aboard);
+  const returned=await page.evaluate(()=>window.__space.state.position);
+  assert.deepEqual(returned,shipBaselinePose.position);
+  assert.deepEqual(errors,[]);
+  await writeFile(join(directory,'touch.json'),JSON.stringify({browser:browser.version(),viewport,circuits,returned,errors},null,2)+'\n');
+  await page.close();
+}
+
+export async function touchWalk(page,directory,waitRender){
   await page.evaluate(()=>{
     const s=window.__space, step=s.step.bind(s);
     s.step=()=>{
@@ -53,7 +73,7 @@ export async function checkTouch({browser,base,directory,shipBaselinePose,waitRe
       const dx=Math.round(Math.max(-310,Math.min(310,Math.atan2(Math.sin(d),Math.cos(d))/.004)));
       const dy=Math.round(Math.max(-450,Math.min(450,(pitch-before.pitch)/.004)));
       if(Math.hypot(dx,dy)<9) return;
-      const x=Math.round(195-dx/2),y=Math.round(393-dy/2);
+      const x=Math.round(195-dx/2),y=Math.round(365-dy/2);
       await touch('touchStart',x,y);
       await touch('touchMove',x+dx,y+dy);
       await touch('touchEnd');
@@ -82,20 +102,5 @@ export async function checkTouch({browser,base,directory,shipBaselinePose,waitRe
     }
     return {goal,tap,end,error};
   };
-  for(const route of [path,path.toReversed()]) {
-    const steps=[];
-    for(const goal of route.slice(1)) {
-      steps.push(await target(goal));
-      if(steps.length===5) await page.screenshot({path:join(directory,'touch-'+goal.surface+'.jpg'),quality:92});
-    }
-    circuits.push(steps);
-    console.log('Touch circuit',circuits.length,'completed',steps.length,'taps');
-  }
-  await page.locator('#ship-button').tap();
-  await page.waitForFunction(()=>!window.__space.aboard);
-  const returned=await page.evaluate(()=>window.__space.state.position);
-  assert.deepEqual(returned,shipBaselinePose.position);
-  assert.deepEqual(errors,[]);
-  await writeFile(join(directory,'touch.json'),JSON.stringify({browser:browser.version(),viewport,circuits,returned,errors},null,2)+'\n');
-  await page.close();
+  return {target,aim,read};
 }

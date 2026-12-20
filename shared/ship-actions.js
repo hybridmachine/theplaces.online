@@ -1,0 +1,94 @@
+// A private watch. No clock or persistence here: the host supplies elapsed
+// time, and only mooredControls() is allowed to leave the active visit.
+export const CONTROL_KEY = 'a-view:celestial:controls';
+const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+const within=(n,lo,hi,fallback)=>Number.isFinite(n) && n>=lo && n<=hi ? n : fallback;
+
+export function shipActions(saved) {
+  const controls=saved?.version===1 ? saved : {};
+  const lamp=controls.lamp===true;
+  return {
+    mode:'walking', zoom:1, yaw:0, pitch:0, page:0, glass:false,
+    helm:within(controls.helm,-1,1,0), trim:within(controls.trim,.28,.72,.62),
+    chart:['coast','depth','night'].includes(controls.chart)?controls.chart:'coast',
+    shutters:[1,1,1,1,1], targets:[1,1,1,1,1],
+    lamp:Number(lamp), signal:lamp?'steady':'closed', elapsed:0, reply:0, answered:false,
+    bell:0, status:''
+  };
+}
+
+export function mooredControls({helm,trim,chart,signal}) {
+  return {version:1,helm,trim,chart,lamp:signal!=='closed'};
+}
+
+function describe(s) {
+  if(s.mode==='inspection') return s.glass?'The blue glass fits the missing island.':'A piece of blue glass holds the log open.';
+  if(s.bell>0) return 'One bell sounds on the forecastle.';
+  if(s.reply) return 'A long light answers in the storm painting.';
+  if(s.signal==='pair') return s.elapsed<1.05 ? 'Sending two short flashes.' : 'Watching the painted ship for a reply…';
+  if(s.mode==='operating') {
+    if(s.answered) return 'One long reply. The lantern stays lit.';
+    return s.signal==='steady'?'The lantern shines steadily.':'Two short marks, then one long, scratched in the brass.';
+  }
+  if(s.mode==='seated') {
+    const n=s.targets.reduce((a,b)=>a+b,0);
+    return n===0?'All shutters closed.':n===5?'All shutters open.':n+' of 5 shutters open.';
+  }
+  if(s.mode==='aiming') return 'Storm painting · '+s.zoom+'×';
+  return '';
+}
+
+// Shutters can reverse from wherever they are. A pair is one operation,
+// and the shade ends open even if the visitor steps away during the gap.
+function advance(s,dt,reduced) {
+  const elapsed=s.signal==='pair'?s.elapsed+dt:0;
+  const bell=Math.max(0,s.bell-dt);
+  let next=s;
+  if(s.shutters.some((v,i)=>v!==s.targets[i])) {
+    next={...s,shutters:s.shutters.map((v,i)=>v+clamp(s.targets[i]-v,-dt*2.5,dt*2.5))};
+  }
+  if(s.signal==='pair') {
+    const lit=elapsed<.35 || (elapsed>=.70 && elapsed<1.05) || elapsed>=2.05;
+    if(elapsed>=4.05) next={...next,signal:'steady',elapsed:0,answered:true,lamp:1,reply:0};
+    else next={...next,elapsed,lamp:reduced || lit?1:0,reply:elapsed>=2.05?1:0};
+  }
+  return bell===s.bell?next:{...next,bell};
+}
+
+function change(s,event,reduced) {
+  const walk=s.mode==='walking', reading=s.mode==='inspection';
+  switch(event.type) {
+    case 'tick': return advance(s,within(event.dt,0,Infinity,0),reduced);
+    case 'back': return walk?s:{...s,mode:'walking',zoom:1,yaw:0,pitch:0};
+    case 'log': return walk?{...s,mode:'inspection'}:s;
+    case 'page': return reading && [0,1,2].includes(event.index)?{...s,page:event.index}:s;
+    case 'glass': return reading?{...s,glass:!s.glass}:s;
+    case 'seat': return walk || s.mode==='operating'?{...s,mode:'seated',yaw:0,pitch:0}:s;
+    case 'bell': return walk?{...s,bell:2}:s;
+    case 'lantern': return walk || s.mode==='seated'?{...s,mode:'operating',yaw:0,pitch:0}:s;
+    case 'shutter': {
+      if(s.mode!=='seated' || !Number.isInteger(event.index) || event.index<0 || event.index>4) return s;
+      const targets=s.targets.map((v,i)=>i===event.index?1-v:v);
+      return {...s,targets};
+    }
+    case 'aim': return reading?s:{...s,mode:'aiming',zoom:2,yaw:0,pitch:0};
+    case 'zoom': return s.mode==='aiming' && [1,2,3].includes(event.zoom)?{...s,zoom:event.zoom}:s;
+    case 'look': {
+      if(walk || reading || !Number.isFinite(event.yaw) || !Number.isFinite(event.pitch)) return s;
+      return {...s,yaw:s.yaw+event.yaw/s.zoom,pitch:clamp(s.pitch+event.pitch/s.zoom,-1.1,.9)};
+    }
+    case 'steady': case 'closed': case 'pair': {
+      if(s.mode!=='operating') return s;
+      return {...s,signal:event.type,lamp:event.type==='closed'?0:1,reply:0,elapsed:0,answered:false,
+        yaw:0,pitch:0};
+    }
+    default: return s;
+  }
+}
+
+export function shipAction(state,event,{reduced=false}={}) {
+  let next=change(state,event,reduced);
+  if(reduced && next.shutters!==next.targets) next={...next,shutters:next.targets};
+  if(next===state) return state;
+  return {...next,status:describe(next)};
+}

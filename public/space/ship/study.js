@@ -1,6 +1,7 @@
 // A local, depth-tested foreground for the walkable ship. Positions are
 // [station, port, height], in metres. The Sky Room is drawn independently.
 import {BOTTLE_PROFILE, SHIP_DIMS, SHIP_MASTS, SHIP_RECIPE, SHIP_STATIONS, recipeToShip} from '../../../shared/lakeside-ship.js';
+import {shipCell} from '../../../shared/lakeside-ship-art.js';
 import {shipRig} from '../../../shared/ship-rig.js';
 import {deckHeight} from '../../../shared/ship-plan.js';
 import {sheet, tube, mergeGeometries} from '../geometry.js';
@@ -113,6 +114,15 @@ function railAndMast(THREE,face,rod) {
   rod([scar(1.2,.26),scar(1.11,.42),scar(.72,.55)], [.067,.025,.008],'paint');
   for (const side of [-1,1]) for (const x of [15,16,21,22]) {
     const p=side*(edge(x)+1);
+    // Project the channels beyond the rail. The deadeyes terminate in
+    // iron chains fastened to the topsides, clear of the walking radius.
+    for(const d of [-.23,.23]) {
+      rod([[x+d,side*edge(x+d),.29,.083],[x+d,p,.45,.084]],teak,'wood',6);
+      rod([[x+d,p,.45,.027],[x+d,side*edge(x+d),-.59,.027]],navy,'paint',6);
+    }
+    rod([[x-.29,p,.45,.093],[x+.29,p,.45,.093]],teak,'wood',7);
+    for(const d of [-.055,.055]) rod([[x+d,p,.45,.019],[x+d,p,.98,.019]],rope,'paint',5);
+    rod([[x,p-side*.077,.682,.123],[x,p+side*.077,.682,.123]],teak,'wood',8);
     const stay=(z,r)=>{
       const u=(z-.98)/(12-.98);
       return [x+(trunk(12)[0]-x)*u,p+(side*.45-p)*u,z,r];
@@ -121,9 +131,30 @@ function railAndMast(THREE,face,rod) {
     rod([stay(.98,.091),stay(1.16,.068),stay(1.42,.058),stay(1.48,.033)],navy,'paint');
     for(const z of [1.1,1.18,1.39]) rod([stay(z,.077),stay(z+.03,.077)],gold,'brass');
   }
+  // Wrapped collars and fan stays on the fore and mizzen masts.
+  for(const m of SHIP_MASTS) {
+    const [x,r]=recipeToShip([m.x0,m.r0,m.z0]);
+    const [tip,r1,h]=recipeToShip([m.xTop,m.r1,m.zTop]);
+    const pos=t=>x+(tip-x)*(t+.06)/(h+.06);
+    for(const y of [1.03,2.38]){
+      rod(path(28,t=>{
+        const a=t*TAU*2.75,k=y+t*.143,R=r+(r1-r)*(k+.06)/(h+.06)+.013;
+        return [pos(k)+R*Math.cos(a),R*Math.sin(a),k,.032];
+      }),[.46,.28,.125],'paint',5);
+    }
+    if(m===mast) continue;
+    for(const side of [-1,1]) for(const dx of [-1.44,-.47,.47,1.44]){
+      const s=x+dx,p=side*(edge(s)+.023);
+      const base=level(s)+.95;
+      const stay=t=>[s+(pos(10)-s)*t,p+(side*r*.62-p)*t,base+(10-base)*t,.026];
+      rod([stay(0),stay(1)],rope,'paint',5);
+      rod([[s,p,base-.25,.063],[s,p,base+.138,.059]],teak,'wood',7);
+      rod([[s,p,base+.035,.074],[s,p,base+.102,.074]],gold,'brass',6);
+    }
+  }
   const rig=shipRig();
   for(const {a,b,r,finish} of rig.lines) rod([[...a,r],[...b,r]],finish==='wood'?teak:rope,finish,7);
-  for(const sail of rig.sails) {
+  for(const [id,sail] of rig.sails.entries()) {
     face(sail,([s,p,h])=>{
       const tint=.90+.09*Math.cos(6.4*p+.6*s)+.035*Math.sin(37*h);
       return [1,.83,.53].map(c=>c*tint);
@@ -131,6 +162,21 @@ function railAndMast(THREE,face,rod) {
     for(const u of [0,.25,.5,.75,1])
       rod(path(12,v=>[...sail(u,v),.019]),[.61,.43,.25],'paint',5);
     rod(path(24,u=>[...sail(u,1),.032]),[.45,.28,.14],'paint',5);
+    if(id<8) for(let j=1;j<=10;j++) {
+      const [s,p,h]=sail(j/11,.891);
+      rod([[s,p,h,.013],[s+.047,p-.034,h-.154,.01]],rope,'paint',4);
+    }
+    if(id===3){
+      // A newer patch on the main course. Shift it along the sail normal
+      // to keep the fabric and its stitched edge at distinct depths.
+      const corner=(u,v)=>{
+        const [s,p,h]=sail(.615+.092*u,.23+.32*v);
+        return [s-.055,p+.048,h];
+      };
+      face(corner,[1.44,1.37,1.13],'linen',{ns:6,nt:4,outward:[1,-1,0]});
+      for(const u of [0,1]) for(let j=0;j<9;j++)
+        rod([[...corner(u,j/9),.013],[...corner(u,(j+.53)/9),.013]],rope,'paint',4);
+    }
   }
   // One continuous red line with a double turn, crossing tails and a brass
   // pull. Wind the strands around a carried frame at a constant pitch.
@@ -250,17 +296,17 @@ function sea(THREE,hullHalfWidth) {
       // normals. The sheen shader normalizes them in the fragment.
       const da=Math.cos(a),db=.68*Math.cos(b),dc=-.28*Math.sin(c);
       normal.setXYZ(i,-amplitude*(1.19*da-.62*db+3.1*dc),1,-amplitude*(.57*da+1.8*db+2.7*dc));
-      const foam=smoothstep(1.27,1.81,swell)+.77*lip[i]*(1-fade[i]);
-      color.setXYZ(i,.009+.72*foam,.167+.065*swell+.64*foam,.21+.053*swell+.58*foam);
+      const foam=smoothstep(1.38,1.83,swell)+.93*lip[i]*(1-fade[i]);
+      color.setXYZ(i,.009+.72*foam,.217+.099*swell+.64*foam,.267+.077*swell+.58*foam);
     }
     position.needsUpdate=color.needsUpdate=normal.needsUpdate=true;
   }};
 }
 
-export function createShipStudy(THREE, hullHalfWidth) {
-  const scene=new THREE.Scene(), light=createInteriorLight(THREE,{rooms:1}), map=boards(THREE);
+export function createShipStudy(THREE,hullHalfWidth,{art}={}) {
+  const scene=new THREE.Scene(), light=createInteriorLight(THREE,{rooms:1}), map=art?.surfaces??boards(THREE);
   const finishes={
-    linen:{side:THREE.DoubleSide}, wood:{map,sheen:.13}, paint:{sheen:.11},
+    linen:{side:THREE.DoubleSide,map:art?.fittings??null}, wood:{map,sheen:.13}, paint:{sheen:.11},
     brass:{sheen:.8,gloss:44,metallic:.68},
     glass:{sheen:.65,gloss:94,fresnelAlpha:.52,transparent:true,depthWrite:false,opacity:.36},
     glint:{transparent:true,depthWrite:false,opacity:.61},
@@ -275,7 +321,15 @@ export function createShipStudy(THREE, hullHalfWidth) {
     }
     parts.get(finish).push(g);
   }
-  const face=(f,tint,finish,opt)=>put(sheet(THREE,f,{...opt,colour:typeof tint==='function' ? tint : undefined}),tint,finish);
+  const face=(f,tint,finish,opt)=>{
+    const g=sheet(THREE,f,{...opt,colour:typeof tint==='function' ? tint : undefined});
+    if(finish==='linen'){
+      const {ns,nt}=opt;
+      for(let j=0;j<=nt;j++) for(let i=0;i<=ns;i++)
+        g.attributes.uv.setXY(j*(ns+1)+i,...shipCell('sail',i/ns,1-j/nt));
+    }
+    put(g,tint,finish);
+  };
   const rod=(pts,tint,finish='wood',sides=10)=>{
     const g=tube(THREE,pts,{sides,tile:3});
     // Align the grain with each timber and crop out the deck's pitch seams.
@@ -311,8 +365,9 @@ export function createShipStudy(THREE, hullHalfWidth) {
   }
   let flat=false;
   return {scene,get lit(){return !flat;},
-    update({motionSeconds=0,calendar={},weather={}}={}) {
-      const day=(calendar.light??1)*(1-.35*(weather.cloud??0));
+    update({motionSeconds=0,calendar={},weather={},variant='final'}={}) {
+      for(const m of scene.children) if(m.name==='ship-glint'||m.name==='ship-glass') m.visible=variant==='final';
+      const day=variant==='bare'?.48:(calendar.light??1)*(1-.35*(weather.cloud??0));
       light.set({day:[day,day*.94,day*.86],fill:[.08+.14*day,.12+.15*day,.22+.12*day],lamps:[1-day],fire:0});
       waves.update(motionSeconds);
     },
@@ -332,7 +387,7 @@ export function createShipStudy(THREE, hullHalfWidth) {
       }
       scene.clear();
       light.dispose();
-      map.dispose();
+      if(!art?.surfaces) map.dispose();
     }
   };
 }

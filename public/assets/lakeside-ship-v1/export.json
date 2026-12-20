@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "root": "/assets/lakeside-ship-v1/",
+  "seed": 18050817,
+  "cells": {
+    "surfaces": [
+      "teak"
+    ],
+    "fittings": [
+      "sail",
+      "cushion",
+      "panel",
+      "compass"
+    ],
+    "papers": [
+      "log",
+      "map",
+      "botany",
+      "soundings"
+    ]
+  },
+  "budget": 2000000,
+  "author": "A View contributors",
+  "license": "MIT",
+  "space": "linear RGB",
+  "source": "scripts/prepare-ship-assets.mjs",
+  "padding": 32,
+  "files": {
+    "surfaces": {
+      "width": 2048,
+      "height": 2048,
+      "bytes": 115412,
+      "sha256": "ea5098ab98eaf4a6db3f05c9833706aa433a9330ae581fe13891f27d2f33d3e8"
+    },
+    "surfaces-small": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 47598,
+      "sha256": "7787f1517b4372553f1bd448c874d0a80ed77c543c0cde39785a12a9fe54b03a"
+    },
+    "fittings": {
+      "width": 2048,
+      "height": 2048,
+      "bytes": 389392,
+      "sha256": "1c22f1203278a6bc81072aab95174197f1a8db2957aa8cd1ae8d826c23829a05"
+    },
+    "fittings-small": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 144598,
+      "sha256": "cec583a17711691314bcee8d2d5cd76dc24dec3c7631f2ddf5af0b5f3dbe8440"
+    },
+    "papers": {
+      "width": 2048,
+      "height": 2048,
+      "bytes": 419334,
+      "sha256": "edb07573577a9d3c9e3f869bc6bf2ef16e6e77d3842c8b36be38eceb4b416950"
+    },
+    "papers-small": {
+      "width": 1024,
+      "height": 1024,
+      "bytes": 164786,
+      "sha256": "e2966f1c9dc58b00e388dc54ba89eb23ee3116a3b492e62018375be38195e4b5"
+    }
+  }
+}

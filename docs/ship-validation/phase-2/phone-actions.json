@@ -1,0 +1,704 @@
+{
+  "browser": "159.0.8154.110",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "input": "phone",
+  "tier": "plain",
+  "study": "dusk",
+  "muted": true,
+  "steps": [
+    {
+      "goal": {
+        "surface": "weather",
+        "position": [
+          18,
+          -1.4
+        ],
+        "h": 0
+      },
+      "tap": [
+        195,
+        422
+      ],
+      "end": {
+        "surface": "weather",
+        "position": [
+          17.997988590757625,
+          -1.4030489184057446
+        ],
+        "yaw": 6.282,
+        "pitch": -0.756
+      },
+      "error": 0.003652625163522681
+    },
+    {
+      "goal": {
+        "surface": "weather",
+        "position": [
+          12.3,
+          -1.4
+        ],
+        "h": 0
+      },
+      "tap": [
+        194,
+        423
+      ],
+      "end": {
+        "surface": "weather",
+        "position": [
+          12.301459494700918,
+          -1.4046305433385942
+        ],
+        "yaw": 4.7139999999999995,
+        "pitch": -0.272
+      },
+      "error": 0.004855106218467835
+    },
+    {
+      "goal": {
+        "surface": "weather",
+        "position": [
+          6.35,
+          -1.4
+        ],
+        "h": 0
+      },
+      "tap": [
+        195,
+        417
+      ],
+      "end": {
+        "surface": "weather",
+        "position": [
+          6.356572711296954,
+          -1.3950532058341067
+        ],
+        "yaw": 4.7139999999999995,
+        "pitch": -0.272
+      },
+      "error": 0.008226257126592976
+    },
+    {
+      "goal": {
+        "surface": "weather",
+        "position": [
+          6.35,
+          1.61
+        ],
+        "h": 0
+      },
+      "tap": [
+        195,
+        423
+      ],
+      "end": {
+        "surface": "weather",
+        "position": [
+          6.3530155997534035,
+          1.6059493519475116
+        ],
+        "yaw": 6.282,
+        "pitch": -0.488
+      },
+      "error": 0.005049910050471952
+    },
+    {
+      "goal": {
+        "surface": "A-upper",
+        "position": [
+          8.519,
+          1.61
+        ],
+        "h": -0.9423076923076924
+      },
+      "tap": [
+        194,
+        423
+      ],
+      "end": {
+        "surface": "A-upper",
+        "position": [
+          8.516097433001764,
+          1.6119791367227752
+        ],
+        "yaw": 1.570814692820414,
+        "pitch": -0.864
+      },
+      "error": 0.003513100816470192
+    },
+    {
+      "goal": {
+        "surface": "A-upper",
+        "position": [
+          9.669,
+          1.61
+        ],
+        "h": -1.8846153846153848
+      },
+      "tap": [
+        195,
+        423
+      ],
+      "end": {
+        "surface": "A-upper",
+        "position": [
+          9.668842980408508,
+          1.611957965368632
+        ],
+        "yaw": 1.570814692820414,
+        "pitch": -1.1360000000000001
+      },
+      "error": 0.0019642513935019604
+    },
+    {
+      "goal": {
+        "surface": "living",
+        "position": [
+          10.89,
+          1.61
+        ],
+        "h": -2.45
+      },
+      "tap": [
+        195,
+        421
+      ],
+      "end": {
+        "surface": "living",
+        "position": [
+          10.89097789001646,
+          1.6119355196076932
+        ],
+        "yaw": 1.570814692820414,
+        "pitch": -1.032
+      },
+      "error": 0.002168526005390649
+    },
+    {
+      "goal": {
+        "surface": "living",
+        "position": [
+          10.89,
+          -1.4
+        ],
+        "h": -2.45
+      },
+      "tap": [
+        195,
+        422
+      ],
+      "end": {
+        "surface": "living",
+        "position": [
+          10.887294427761793,
+          -1.4022561108893585
+        ],
+        "yaw": 3.142814692820414,
+        "pitch": -0.488
+      },
+      "error": 0.003522805342513631
+    },
+    {
+      "goal": {
+        "surface": "living",
+        "position": [
+          6.46,
+          -1.4
+        ],
+        "h": -2.45
+      },
+      "tap": [
+        194,
+        421
+      ],
+      "end": {
+        "surface": "living",
+        "position": [
+          6.451558487729598,
+          -1.4000704744252706
+        ],
+        "yaw": 4.714814692820414,
+        "pitch": -0.348
+      },
+      "error": 0.008441806445065984
+    },
+    {
+      "goal": {
+        "surface": "living",
+        "position": [
+          4.36,
+          -1.4
+        ],
+        "h": -2.45
+      },
+      "tap": [
+        196,
+        423
+      ],
+      "end": {
+        "surface": "living",
+        "position": [
+          4.3712841770914155,
+          -1.3985800830245108
+        ],
+        "yaw": 4.710814692820414,
+        "pitch": -0.6519999999999999
+      },
+      "error": 0.011373162130546673
+    },
+    {
+      "goal": {
+        "surface": "living",
+        "position": [
+          4.36,
+          1.58
+        ],
+        "h": -2.45
+      },
+      "tap": [
+        195,
+        423
+      ],
+      "end": {
+        "surface": "living",
+        "position": [
+          4.3582934201918375,
+          1.5736963784220284
+        ],
+        "yaw": 6.278814692820415,
+        "pitch": -0.4919999999999999
+      },
+      "error": 0.006530548188314631
+    },
+    {
+      "goal": {
+        "surface": "living",
+        "position": [
+          1.64,
+          1.58
+        ],
+        "h": -2.45
+      },
+      "tap": [
+        195,
+        422
+      ],
+      "end": {
+        "surface": "living",
+        "position": [
+          1.6400179366688326,
+          1.5802901459988916
+        ],
+        "yaw": 4.714814692820414,
+        "pitch": -0.5319999999999998
+      },
+      "error": 0.0002906998877908011
+    },
+    {
+      "goal": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0
+        ],
+        "h": -2.45
+      },
+      "tap": [
+        195,
+        422
+      ],
+      "end": {
+        "surface": "living",
+        "position": [
+          1.6380955581292287,
+          0.007200236535634064
+        ],
+        "yaw": 3.142814692820414,
+        "pitch": -0.7919999999999998
+      },
+      "error": 0.007447838948864709
+    }
+  ],
+  "shots": {
+    "approach": {
+      "file": "phone-approach.jpg",
+      "place": "cabin",
+      "model": 0,
+      "motion": false
+    },
+    "aboard": {
+      "file": "phone-aboard.jpg",
+      "place": "ship",
+      "model": 0,
+      "motion": false,
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 3.83,
+        "pitch": -0.2
+      },
+      "eye": [
+        18,
+        1.6,
+        3.1
+      ],
+      "actions": {
+        "mode": "walking",
+        "zoom": 1,
+        "yaw": 0,
+        "pitch": 0,
+        "page": 0,
+        "glass": false,
+        "helm": 0,
+        "trim": 0.62,
+        "chart": "coast",
+        "shutters": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "targets": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "lamp": 0,
+        "signal": "closed",
+        "elapsed": 0,
+        "reply": 0,
+        "answered": false,
+        "bell": 0,
+        "status": ""
+      }
+    },
+    "log": {
+      "file": "phone-log.jpg",
+      "place": "ship",
+      "model": 0,
+      "motion": false,
+      "pose": {
+        "surface": "living",
+        "position": [
+          4.3582934201918375,
+          1.5736963784220284
+        ],
+        "yaw": 6.2828146928204145,
+        "pitch": -0.5799999999999998
+      },
+      "eye": [
+        4.31,
+        -0.8500000000000001,
+        -2.05
+      ],
+      "actions": {
+        "mode": "inspection",
+        "zoom": 1,
+        "yaw": 0,
+        "pitch": 0,
+        "page": 2,
+        "glass": true,
+        "helm": 0,
+        "trim": 0.62,
+        "chart": "coast",
+        "shutters": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "targets": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "lamp": 0,
+        "signal": "closed",
+        "elapsed": 0,
+        "reply": 0,
+        "answered": false,
+        "bell": 0,
+        "status": "The blue glass fits the missing island."
+      }
+    },
+    "shut": {
+      "file": "phone-shut.jpg",
+      "place": "ship",
+      "model": 0,
+      "motion": false,
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.6380955581292287,
+          0.007200236535634064
+        ],
+        "yaw": 3.142814692820414,
+        "pitch": -0.7919999999999998
+      },
+      "eye": [
+        0.8,
+        -1.2,
+        -0.44
+      ],
+      "actions": {
+        "mode": "seated",
+        "zoom": 1,
+        "yaw": 0,
+        "pitch": 0,
+        "page": 2,
+        "glass": true,
+        "helm": 0,
+        "trim": 0.62,
+        "chart": "coast",
+        "shutters": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "targets": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "lamp": 0,
+        "signal": "closed",
+        "elapsed": 0,
+        "reply": 0,
+        "answered": false,
+        "bell": 0,
+        "status": "All shutters closed."
+      }
+    },
+    "seated": {
+      "file": "phone-seated.jpg",
+      "place": "ship",
+      "model": 0,
+      "motion": false,
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.6380955581292287,
+          0.007200236535634064
+        ],
+        "yaw": 3.142814692820414,
+        "pitch": -0.7919999999999998
+      },
+      "eye": [
+        0.8,
+        -1.2,
+        -0.44
+      ],
+      "actions": {
+        "mode": "seated",
+        "zoom": 1,
+        "yaw": 0,
+        "pitch": 0,
+        "page": 2,
+        "glass": true,
+        "helm": 0,
+        "trim": 0.62,
+        "chart": "coast",
+        "shutters": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "targets": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "lamp": 0,
+        "signal": "closed",
+        "elapsed": 0,
+        "reply": 0,
+        "answered": false,
+        "bell": 0,
+        "status": "All shutters open."
+      }
+    },
+    "closed": {
+      "file": "phone-closed.jpg",
+      "place": "ship",
+      "model": 0,
+      "motion": false,
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.6380955581292287,
+          0.007200236535634064
+        ],
+        "yaw": 3.142814692820414,
+        "pitch": -0.7919999999999998
+      },
+      "eye": [
+        1.22,
+        -1.15,
+        -1.06
+      ],
+      "actions": {
+        "mode": "operating",
+        "zoom": 1,
+        "yaw": 0,
+        "pitch": 0,
+        "page": 2,
+        "glass": true,
+        "helm": 0,
+        "trim": 0.62,
+        "chart": "coast",
+        "shutters": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "targets": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "lamp": 0,
+        "signal": "closed",
+        "elapsed": 0,
+        "reply": 0,
+        "answered": false,
+        "bell": 0,
+        "status": "Two short marks, then one long, scratched in the brass."
+      }
+    },
+    "answer": {
+      "file": "phone-answer.jpg",
+      "place": "ship",
+      "model": 1,
+      "motion": false,
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.6380955581292287,
+          0.007200236535634064
+        ],
+        "yaw": 3.142814692820414,
+        "pitch": -0.7919999999999998
+      },
+      "eye": [
+        1.22,
+        -1.15,
+        -1.06
+      ],
+      "actions": {
+        "mode": "operating",
+        "zoom": 1,
+        "yaw": 0,
+        "pitch": 0,
+        "page": 2,
+        "glass": true,
+        "helm": 0,
+        "trim": 0.62,
+        "chart": "coast",
+        "shutters": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "targets": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "lamp": 1,
+        "signal": "pair",
+        "elapsed": 2.0665,
+        "reply": 1,
+        "answered": false,
+        "bell": 0,
+        "status": "A long light answers in the storm painting."
+      }
+    },
+    "aim": {
+      "file": "phone-aim.jpg",
+      "place": "ship",
+      "model": 1,
+      "motion": false,
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.6380955581292287,
+          0.007200236535634064
+        ],
+        "yaw": 3.142814692820414,
+        "pitch": -0.7919999999999998
+      },
+      "eye": [
+        1.22,
+        -1.15,
+        -1.06
+      ],
+      "actions": {
+        "mode": "aiming",
+        "zoom": 3,
+        "yaw": 0,
+        "pitch": 0,
+        "page": 2,
+        "glass": true,
+        "helm": 0,
+        "trim": 0.62,
+        "chart": "coast",
+        "shutters": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "targets": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "lamp": 1,
+        "signal": "steady",
+        "elapsed": 0,
+        "reply": 0,
+        "answered": true,
+        "bell": 0,
+        "status": "Storm painting · 3×"
+      }
+    },
+    "returned": {
+      "file": "phone-returned.jpg",
+      "place": "cabin",
+      "model": 0,
+      "motion": false
+    }
+  },
+  "errors": []
+}
