@@ -84,6 +84,41 @@ test('step edges, risers and the underside of each grating have unambiguous dept
   }
 });
 
+test('companionways have open frames, two fitted stringers and a recessed underside',t=>{
+  const decks=build(t);
+  for(const f of FLIGHTS) {
+    const d=Math.sign(f.s1-f.s0), floor=deckHeight(f.bottom,f.s1), centre=(f.p0+f.p1)/2;
+    const rake=x=>f.treads[0].h-.075-x*f.rise/f.going;
+    for(const x of [.37,1.1,1.83]) {
+      const s=f.s0+d*x;
+      singleFace(decks,[s,centre,rake(x)-.045],[.012,.02,-.25],f.id+' underside');
+      for(const side of [-1,1]) {
+        const edge=side<0?f.p0:f.p1;
+        const through=first(decks,[s,edge+side*.045,floor+.29],[0,-side,0]);
+        assert.ok(!through || through.distance>f.p1-f.p0+.09,f.id+' closed side');
+        singleFace(decks,[s,edge-side*.065,rake(x)-.17],[.01,0,-.21],f.id+' beam');
+        singleFace(decks,[s,edge-side*.018,rake(x)-.11],[d*.16,side*.09,-.113],f.id+' inlay');
+      }
+    }
+    const back=first(decks,[f.s0-d*.09,centre,floor+.61],[d,0,0]);
+    assert.ok(!back || back.distance>1.5,f.id+' closed back');
+    for(const side of [-1,1]) {
+      const edge=side<0?f.p0:f.p1;
+      const post=f.s0+d*.063;
+      for(const z of [floor+.003,floor+.115,rake(.063)-.173]) {
+        singleFace(decks,[post,edge-side*.034,z],[0,side*.07,0],f.id+' post');
+      }
+      singleFace(decks,[f.s0+d*.32,edge-side*.04,floor+1.31],[0,side*.08,0],f.id+' knee');
+      const foot=f.s0+d*(rake(0)-floor-.17)*f.going/f.rise;
+      singleFace(decks,[foot-d*.012,edge-side*.06,floor],[0,0,.005],f.id+' foot');
+      for(const t of f.treads) {
+        const s=(t.s0+t.s1)/2;
+        singleFace(decks,[s,edge-side*.018,t.h-.081],[0,side*.065,0],f.id+' tread bearing '+s+' '+side);
+      }
+    }
+  }
+});
+
 test('each descending grip clears the deck posts, waist rail and lip on both sides',t=>{
   const decks=build(t);
   for(const f of FLIGHTS) {

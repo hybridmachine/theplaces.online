@@ -1,0 +1,132 @@
+{
+  "browser": "159.0.8154.110",
+  "study": "day",
+  "motion": 1234,
+  "comparison": {
+    "base": "9df19b3",
+    "viewport": [
+      1250,
+      810
+    ],
+    "tier": "full",
+    "matchedPoses": 64,
+    "addedCalls": 0,
+    "addedTriangles": 544,
+    "savedViews": [
+      {
+        "after": "frame-side.jpg",
+        "pose": {
+          "surface": "hold",
+          "position": [
+            29.02,
+            0.04999999999999982
+          ],
+          "yaw": 0,
+          "pitch": -0.25
+        },
+        "calls": 31,
+        "beforeTriangles": 192882,
+        "afterTriangles": 193426
+      },
+      {
+        "before": "frame-before.jpg",
+        "after": "frame-after.jpg",
+        "pose": {
+          "surface": "hold",
+          "position": [
+            30.99,
+            0.5799999999999998
+          ],
+          "yaw": 5.558185307179587,
+          "pitch": -0.275
+        },
+        "calls": 55,
+        "beforeTriangles": 214094,
+        "afterTriangles": 214638
+      },
+      {
+        "after": "frame-back.jpg",
+        "pose": {
+          "surface": "hold",
+          "position": [
+            26.52,
+            2.04
+          ],
+          "yaw": 0.972,
+          "pitch": -0.182
+        },
+        "calls": 37,
+        "beforeTriangles": 196174,
+        "afterTriangles": 196718
+      }
+    ]
+  },
+  "keyboard": {
+    "viewport": {
+      "width": 1000,
+      "height": 600
+    },
+    "downA": {
+      "surface": "weather",
+      "position": [
+        18.00000000000027,
+        -3.100000000000002
+      ],
+      "yaw": 0,
+      "pitch": -0.2
+    },
+    "downB": {
+      "surface": "weather",
+      "position": [
+        17.999999999999968,
+        -3.100000000000002
+      ],
+      "yaw": 0,
+      "pitch": -0.2
+    },
+    "reload": {
+      "before": {
+        "surface": "A-upper",
+        "position": [
+          8.780000000000003,
+          1.6100000000000003
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      },
+      "after": {
+        "surface": "A-upper",
+        "position": [
+          8.780000000000003,
+          1.6100000000000003
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      },
+      "cabinPosition": [
+        1.93,
+        10.32
+      ]
+    }
+  },
+  "touch": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "taps": [
+      30,
+      30
+    ],
+    "errors": []
+  },
+  "visibility": {
+    "viewport": {
+      "width": 1000,
+      "height": 600
+    },
+    "pairs": 87,
+    "changedPixels": 0,
+    "errors": []
+  }
+}

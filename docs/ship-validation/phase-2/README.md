@@ -30,6 +30,18 @@ Stand at the ivory stair by the foremast and follow the sloping grip past the fi
 
 Across 16 matching daytime views, the four flights together added 80 triangles and no draw calls. The [measurement record](rails.json) includes camera positions for these pictures. Both keyboard routes and both 30-tap circuits in phone emulation passed. All 87 views matched with room culling on and off.
 
+## Open stair frames
+
+From the hold, look up the ivory flight toward the living deck. Each tread rests on two cut oak stringers. A brass line follows the rake down to the deck. Walk around the back to see the braced posts, recessed walnut underside and the swallow on its crosspiece.
+
+| Before | After |
+| --- | --- |
+| ![Solid triangular side below the steps](frame-before.jpg) | ![Open timber frame under the same flight](frame-after.jpg) |
+| **Side** | **Back** |
+| ![Cut stringer, knee brace and brass foot band](frame-side.jpg) | ![Swallow sign between posts under the sloping boards](frame-back.jpg) |
+
+The [matched views](frames.json) compare the stairs after the weather deck work. The four new frames together added 544 triangles and no draw calls in 64 daytime comparisons. The space under the stairs remains outside the walking route.
+
 ## Storyboard review
 
 Open `index.html` from the checkout for the side-by-side plates and crops. Select a view and use the pass buttons, arrow keys or an image to enlarge it. [Poses and render counts](review.json) cover 78 canvas captures. For each of 11 ship angles, desktop holds the same eye while comparing base geometry, receiver lighting, fittings, then glass, contact shade and atmosphere. The original ship studies retain their own materials in the base pass. The real cottage is constant across passes. Doorway, pedestal, macro and home use the finished miniature. Each mark also has a portrait render and a plain-tier render. Motion is sampled at 1,234 s. The interface shots come from separate continuous visits.
