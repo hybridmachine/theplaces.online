@@ -185,3 +185,9 @@ At 1440 × 810, the full rail took 130 calls and 187,984 triangles. The live roo
 The preview now connects three decks and the mainmast lookout. At 0.50 m and 0.90 m body widths, both floods reached all 13 destinations and 14 action stances. Stair cuts extend 300 mm beyond the lower step. The worst headroom is 2.162 m. The miniature and the ship share the gathered lower courses. The rooms contain static landmarks for circulation testing.
 
 Both keyboard and emulated touch circuits passed in each direction, including a separate keyboard check of mid-flight reload and return. The 87 visibility pairs matched. The full rail view still uses 135 calls at 1440 × 810 and the live roof view draws 525,462 triangles. Further cost and finish work remains before release.
+
+## As built · Phase 2, 19 December 2026
+
+[First playable visit](2026-12-19-celestial-first-visit-design.md) · [Gallery and review](../../ship-validation/phase-2/README.md)
+
+Visitors can now board, follow the blue rail to the desk, fit the blue glass, operate five shutters and signal the painted ship. Return after a pair to see the tiny quarter light. The knot stays within one CSS pixel across the scale change from both tested approaches. The 3× glass and paused postcard preserve the real room. The review compares 78 posed renders alongside keyboard and touch visits. All 87 visibility pairs matched. A 30-second deck sweep measured 30.0 fps median with a 331.1 ms outlier. Keep the visit opt-in while refining material detail, the open doorway and skylight costs, and the later working decks. The night voyage remains a separate chapter.

@@ -1,0 +1,567 @@
+{
+  "browser": "159.0.8154.110",
+  "sweep": {
+    "hardware": {
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+      "cores": 8,
+      "dpr": 1,
+      "tier": "full",
+      "buffer": [
+        1000,
+        600
+      ]
+    },
+    "hz": 60.00600060005992,
+    "duration": 30017.799999952316,
+    "frames": 893,
+    "medianMs": 33.30000019073486,
+    "fps": 30.030029858024815,
+    "p95": 34,
+    "max": 331.10000014305115,
+    "over100": 1,
+    "endTier": "full"
+  },
+  "approaches": [
+    {
+      "home": {
+        "place": "cabin",
+        "floor": 1,
+        "position": [
+          1.93,
+          10.32
+        ],
+        "yaw": 5.033185307179586,
+        "pitch": -0.43
+      },
+      "cabin": 0,
+      "deck": 3.0562851979683032e-12,
+      "cut": false
+    },
+    {
+      "home": {
+        "place": "cabin",
+        "floor": 1,
+        "position": [
+          1.754,
+          9.79
+        ],
+        "yaw": 5.63,
+        "pitch": -0.35
+      },
+      "cabin": 8.221795775254202e-12,
+      "deck": 3.0562851979683032e-12,
+      "cut": false
+    }
+  ],
+  "caption": "The Celestial / Paused view / Great cabin / aiming",
+  "groups": {
+    "cold": {
+      "import": 10.3,
+      "decode": 91.3,
+      "art": 95.5,
+      "worker": 66.1,
+      "prepared": 103.9,
+      "build": 67.3,
+      "compile": 25.2,
+      "update": 2.2,
+      "firstDraw": 295.1,
+      "ready": 512,
+      "arrival": 1487.6,
+      "firstInput": 1522.9,
+      "main": 69.5,
+      "totalCPU": 143.4
+    },
+    "warm": {
+      "import": 0.3,
+      "decode": 0.2,
+      "art": 0.7,
+      "worker": 55.1,
+      "prepared": 91.4,
+      "build": 44.9,
+      "compile": 14.4,
+      "update": 0.9,
+      "firstDraw": 103.9,
+      "ready": 295.9,
+      "arrival": 1265.5,
+      "firstInput": 1302,
+      "main": 45.8,
+      "totalCPU": 100.7
+    }
+  },
+  "afterEachReboard": {
+    "geometries": 129,
+    "textures": 15,
+    "programs": 26
+  },
+  "matchedCabin": [
+    "01-doorway-day",
+    "01-approach-day",
+    "02-walk-day",
+    "01-room-day",
+    "02-broadside-day",
+    "02-oblique-day",
+    "telescope-day",
+    "01-doorway-dusk",
+    "01-approach-dusk",
+    "02-walk-dusk",
+    "01-room-dusk",
+    "02-broadside-dusk",
+    "02-oblique-dusk",
+    "telescope-dusk",
+    "u1-day",
+    "u1-night"
+  ],
+  "baseline": {
+    "off": {
+      "room": {
+        "rooms": [
+          "sky-room"
+        ],
+        "vertices": 12359,
+        "meshes": 8,
+        "ms": 33.69999980926514
+      },
+      "costs": {
+        "day": {
+          "calls": 41,
+          "triangles": 372478,
+          "geometries": 75,
+          "textures": 26,
+          "programs": 37,
+          "growth": {
+            "geometries": 0,
+            "textures": 0,
+            "programs": 0
+          },
+          "views": [
+            "sky-room"
+          ],
+          "batches": [
+            1.675,
+            1.8699999928474427,
+            1.4799999952316285,
+            1.4449999928474426,
+            1.4799999952316285,
+            1.7300000071525574
+          ],
+          "medianMs": 1.4799999952316285,
+          "lampFixture": null
+        },
+        "night": {
+          "calls": 43,
+          "triangles": 378238,
+          "geometries": 75,
+          "textures": 26,
+          "programs": 37,
+          "growth": {
+            "geometries": 0,
+            "textures": 0,
+            "programs": 0
+          },
+          "views": [
+            "sky-room"
+          ],
+          "batches": [
+            1.4549999952316284,
+            1.5,
+            1.775,
+            1.5200000047683715,
+            1.6050000071525574,
+            1.6450000047683715
+          ],
+          "medianMs": 1.6050000071525574,
+          "lampFixture": {
+            "lamps": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "hearth": {
+              "fire": 0,
+              "embers": 0
+            }
+          }
+        }
+      }
+    },
+    "on": {
+      "room": {
+        "rooms": [
+          "sky-room"
+        ],
+        "vertices": 12359,
+        "meshes": 8,
+        "ms": 32.60000014305115
+      },
+      "costs": {
+        "day": {
+          "calls": 41,
+          "triangles": 372478,
+          "geometries": 75,
+          "textures": 26,
+          "programs": 37,
+          "growth": {
+            "geometries": 0,
+            "textures": 0,
+            "programs": 0
+          },
+          "views": [
+            "sky-room"
+          ],
+          "batches": [
+            1.484999990463257,
+            1.4299999952316285,
+            1.4150000095367432,
+            1.475,
+            1.5549999952316285,
+            1.525
+          ],
+          "medianMs": 1.475,
+          "lampFixture": null
+        },
+        "night": {
+          "calls": 43,
+          "triangles": 378238,
+          "geometries": 75,
+          "textures": 26,
+          "programs": 37,
+          "growth": {
+            "geometries": 0,
+            "textures": 0,
+            "programs": 0
+          },
+          "views": [
+            "sky-room"
+          ],
+          "batches": [
+            1.6699999928474427,
+            1.4899999976158143,
+            1.6149999976158143,
+            1.5399999976158143,
+            1.5200000047683715,
+            1.4850000023841858
+          ],
+          "medianMs": 1.5200000047683715,
+          "lampFixture": {
+            "lamps": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "hearth": {
+              "fire": 0,
+              "embers": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "study": {
+    "04-rail": {
+      "cpuMs": 1.5999999046325684,
+      "calls": 137,
+      "triangles": 241854,
+      "geometries": 145,
+      "textures": 18,
+      "programs": 48,
+      "time": 1234
+    },
+    "04-wave": {
+      "cpuMs": 2.5,
+      "calls": 137,
+      "triangles": 241854,
+      "geometries": 145,
+      "textures": 18,
+      "programs": 48,
+      "time": 1235
+    },
+    "04-strafe": {
+      "cpuMs": 1.7999999523162842,
+      "calls": 137,
+      "triangles": 241854,
+      "geometries": 145,
+      "textures": 18,
+      "programs": 48,
+      "time": 1235
+    },
+    "05-mast": {
+      "cpuMs": 0.7999999523162842,
+      "calls": 44,
+      "triangles": 184040,
+      "geometries": 159,
+      "textures": 18,
+      "programs": 48,
+      "time": 1235
+    },
+    "05-forward": {
+      "cpuMs": 1,
+      "calls": 43,
+      "triangles": 183592,
+      "geometries": 159,
+      "textures": 18,
+      "programs": 48,
+      "time": 1235
+    },
+    "06-painting": {
+      "cpuMs": 0.6000001430511475,
+      "calls": 61,
+      "triangles": 213110,
+      "geometries": 179,
+      "textures": 19,
+      "programs": 48,
+      "time": 1235
+    },
+    "07-cork": {
+      "cpuMs": 0.5999999046325684,
+      "calls": 31,
+      "triangles": 177674,
+      "geometries": 179,
+      "textures": 19,
+      "programs": 48,
+      "time": 1235
+    },
+    "08-roof": {
+      "cpuMs": 1.2000000476837158,
+      "calls": 106,
+      "triangles": 543124,
+      "geometries": 198,
+      "textures": 30,
+      "programs": 59,
+      "time": 1235
+    },
+    "04-portrait-telescope": {
+      "cpuMs": 1,
+      "calls": 71,
+      "triangles": 213726,
+      "geometries": 200,
+      "textures": 30,
+      "programs": 59,
+      "time": 1235
+    },
+    "04-portrait-bed": {
+      "cpuMs": 1.2999999523162842,
+      "calls": 72,
+      "triangles": 511034,
+      "geometries": 201,
+      "textures": 30,
+      "programs": 59,
+      "time": 1235
+    },
+    "08-direct": {
+      "cpuMs": 1.2999999523162842,
+      "calls": 105,
+      "triangles": 543122,
+      "geometries": 200,
+      "textures": 29,
+      "programs": 71,
+      "time": 1235
+    }
+  },
+  "gallery": {
+    "01-full-final.jpg": [
+      69,
+      394146
+    ],
+    "02-full-final.jpg": [
+      15,
+      43526
+    ],
+    "19-full-final.jpg": [
+      65,
+      209748
+    ],
+    "20-full-final.jpg": [
+      60,
+      217778
+    ],
+    "04-full-final.jpg": [
+      139,
+      242822
+    ],
+    "05-full-final.jpg": [
+      58,
+      207424
+    ],
+    "06-full-final.jpg": [
+      51,
+      205864
+    ],
+    "09-full-final.jpg": [
+      64,
+      206642
+    ],
+    "rail-reverse-full-final.jpg": [
+      40,
+      182156
+    ],
+    "helm-reverse-full-final.jpg": [
+      66,
+      211168
+    ],
+    "desk-full-final.jpg": [
+      35,
+      189750
+    ],
+    "cabin-reverse-full-final.jpg": [
+      57,
+      205698
+    ],
+    "seat-full-final.jpg": [
+      56,
+      205474
+    ],
+    "03-full-final.jpg": [
+      15,
+      49238
+    ],
+    "24-full-final.jpg": [
+      16,
+      49286
+    ]
+  },
+  "landmarks": {
+    "approach": {
+      "pixels": 48,
+      "peak": 170,
+      "center": 0
+    },
+    "crossing": {
+      "pixels": 957,
+      "peak": 168,
+      "center": 0
+    },
+    "telescope-1": {
+      "pixels": 3132,
+      "peak": 102,
+      "center": 91
+    },
+    "telescope-3": {
+      "pixels": 14882,
+      "peak": 115,
+      "center": 92
+    },
+    "daybed-1": {
+      "pixels": 9380,
+      "peak": 116,
+      "center": 63
+    },
+    "daybed-3": {
+      "pixels": 34732,
+      "peak": 130,
+      "center": 70
+    },
+    "sky-floor-globe-1": {
+      "pixels": 7224,
+      "peak": 106,
+      "center": 60
+    },
+    "sky-floor-globe-3": {
+      "pixels": 6326,
+      "peak": 106,
+      "center": 0
+    },
+    "sky-storm-painting-1": {
+      "pixels": 11996,
+      "peak": 128,
+      "center": 0
+    },
+    "sky-storm-painting-3": {
+      "pixels": 636955,
+      "peak": 117,
+      "center": 29
+    },
+    "sky-west-instruments-1": {
+      "pixels": 10571,
+      "peak": 137,
+      "center": 97
+    },
+    "sky-west-instruments-3": {
+      "pixels": 45579,
+      "peak": 139,
+      "center": 86
+    },
+    "chart-1": {
+      "pixels": 9102,
+      "peak": 118,
+      "center": 0
+    },
+    "chart-3": {
+      "pixels": 17315,
+      "peak": 62,
+      "center": 0
+    },
+    "reply-1": {
+      "pixels": 4465,
+      "peak": 242,
+      "center": 242
+    },
+    "reply-3": {
+      "pixels": 40421,
+      "peak": 242,
+      "center": 242
+    },
+    "lantern-1": {
+      "pixels": 2839,
+      "peak": 155,
+      "center": 155
+    },
+    "closed-lantern-1": {
+      "pixels": 0,
+      "peak": 0,
+      "center": 0
+    },
+    "lantern-3": {
+      "pixels": 25583,
+      "peak": 155,
+      "center": 155
+    },
+    "closed-lantern-3": {
+      "pixels": 0,
+      "peak": 0,
+      "center": 0
+    },
+    "seat-3": {
+      "pixels": 25656,
+      "peak": 156,
+      "center": 156
+    },
+    "closed-seat-3": {
+      "pixels": 0,
+      "peak": 0,
+      "center": 0
+    }
+  },
+  "pairs": 87,
+  "changed": 0
+}

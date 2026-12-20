@@ -73,15 +73,15 @@ function optics(THREE) {
   return {target, quad, dispose(){ target.dispose(); quad.geometry.dispose(); material.dispose(); }};
 }
 
-function aim(camera, source, eye, yaw, pitch) {
+function aim(camera, source, eye, yaw, pitch, zoom) {
   camera.position.set(...toThree(eye));
   camera.rotation.set(pitch,-yaw,0,'YXZ');
-  camera.fov = source.fov; camera.aspect = source.aspect; camera.zoom = source.zoom;
+  camera.fov = source.fov; camera.aspect = source.aspect; camera.zoom = source.zoom * zoom;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
 }
 
-export function createShipPreview(THREE, view, saved = null) {
+export function createShipPreview(THREE, view, saved = null, {art,landmarks,buffers}={}) {
   const {renderer, inside} = view;
   const group = inside.scene.children.find(o => o.userData.pieces?.has('sky-ship-bottle'));
   const mask = withoutBottle(THREE, group);
@@ -89,9 +89,9 @@ export function createShipPreview(THREE, view, saved = null) {
   const mapped = new THREE.PerspectiveCamera(75,1,.012,view.camera.far);
   const size = new THREE.Vector2(), viewport = new THREE.Vector4(), scissor = new THREE.Vector4();
   const scene = new THREE.Scene();
-  const decks = createDecks(THREE);
+  const decks = createDecks(THREE,{art,buffers});
   let study;
-  try { study = createShipStudy(THREE,hullHalfWidth); }
+  try { study = createShipStudy(THREE,hullHalfWidth,{art}); }
   catch (error) { decks.dispose(); mask.dispose(); throw error; }
   scene.add(study.scene,decks.scene);
   const nav = navigation(THREE,scene,camera,view.canvas);
@@ -107,20 +107,22 @@ export function createShipPreview(THREE, view, saved = null) {
     climb() { nav.cancel(); this.pose = climbShip(this.pose); },
     step(input, dt) { this.pose = nav.step(this.pose,input,dt); },
     draw(frame) {
-      const {yaw,pitch} = this.pose;
-      const eye = shipEye(this.pose,view.space.eyeHeight), cabin = shipEyeToCabin(eye);
-      aim(camera,view.camera,eye,yaw,pitch);
-      aim(mapped,view.camera,cabin,shipYawToCabin(yaw),pitch);
+      const shown = frame.display ?? this.pose;
+      const {yaw,pitch} = shown, zoom = frame.zoom ?? 1;
+      const eye = shipEye(shown,shown.eyeHeight ?? view.space.eyeHeight), cabin = shipEyeToCabin(eye);
+      aim(camera,view.camera,eye,yaw,pitch,zoom);
+      aim(mapped,view.camera,cabin,shipYawToCabin(yaw),pitch,zoom);
+      landmarks.update(frame.actions,frame.motionSeconds,frame.motion);
       const target = renderer.getRenderTarget(), clipping = renderer.clippingPlanes;
       const {autoClear} = renderer, scissorTest = renderer.getScissorTest();
       renderer.getViewport(viewport); renderer.getScissor(scissor);
       const {stencil,depth} = renderer.state.buffers;
       const withRooms = !inside.overlay.children.length;
-      const room = output => mask.draw(() => {
+      const room = output => mask.draw(() => landmarks.draw(() => {
         const ids = view.drawIndoors({camera:mapped,mappedEye:cabin,target:output});
         if (view.shipFailure === 'room') throw new Error('Injected mapped room failure');
         return ids;
-      });
+      }));
       try {
         renderer.autoClear = true;
         if (frame.tier !== 'full') { glass?.dispose(); glass = null; }
@@ -151,8 +153,10 @@ export function createShipPreview(THREE, view, saved = null) {
         stencil.setTest(false); depth.setMask(true);
         renderer.autoClear = false;
         renderer.clearDepth();
+        const start=frame.timing && performance.now();
         study.update(frame);
-        decks.update({...frame,pose:this.pose,camera,allVisible:view.check && !!view.shipAllVisible});
+        decks.update({...frame,pose:shown,camera,allVisible:view.check && !!view.shipAllVisible});
+        if(frame.timing) frame.timing.update=performance.now()-start;
         renderer.render(scene,camera);
         view.checkLight(decks);
         view.checkLight(study);

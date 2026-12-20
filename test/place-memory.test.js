@@ -176,3 +176,38 @@ test('a floor-1 remembered place inside linen-press or trunk-1 falls back to arr
   assert.deepEqual(at([...I.upperSpots.boxRoom]).position, [...I.upperSpots.boxRoom]);
   assert.deepEqual(at([...I.upperSpots.linenShelf]).position, [...I.upperSpots.linenShelf]);
 });
+
+test('ship v4 starts in the cabin and only offers a standing pose to the loaded layout',()=>{
+  const home={place:'cabin',floor:1,position:[1.93,10.32],yaw:5,pitch:-.43};
+  const stance={place:'ship',surface:'A-upper',position:[8.78,1.61],yaw:0,pitch:-.2,home};
+  const storage=store(), options={storage,space:S,interior:I,ship:true};
+  const memory=new PlaceMemory(options);
+  memory.flush({...stance,mode:'inspection',zoom:4});
+  const raw=storage.getItem(PLACE_KEY), v=JSON.parse(raw);
+  assert.ok(raw.length<=512);
+  assert.equal(v.version,4);
+  assert.ok(!('mode' in v || 'zoom' in v));
+  assert.deepEqual(memory.load(),home);
+  assert.deepEqual(memory.pendingShip,stance);
+  const undo=memory.forget(stance);
+  memory.flush(stance);
+  assert.equal(storage.getItem(PLACE_KEY),null);
+  assert.ok(undo());
+  assert.deepEqual(memory.load(),home);
+  assert.deepEqual(memory.pendingShip,stance);
+  const disabled=new PlaceMemory({...options,ship:false});
+  assert.deepEqual(disabled.load(),home);
+  assert.equal(disabled.pendingShip,null);
+  assert.equal(new PlaceMemory({...options,interior:null}).load(),null);
+  for(const change of [{plan:0},{position:['8',2]},{surface:23},{pitch:9}]) {
+    storage.setItem(PLACE_KEY,JSON.stringify({...v,...change}));
+    assert.deepEqual(memory.load(),home);
+    assert.equal(memory.pendingShip,null);
+  }
+  storage.setItem(PLACE_KEY,JSON.stringify({...v,home:{...home,position:[1.25,10.55]}}));
+  assert.deepEqual(memory.load().position,home.position);
+  const denied=new PlaceMemory({...options,storage:{getItem(){throw Error('denied');}}});
+  assert.equal(denied.load(),null);
+  denied.flush(stance);
+  assert.equal(denied.forget(stance),null);
+});

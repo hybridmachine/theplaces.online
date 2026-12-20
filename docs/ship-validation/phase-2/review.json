@@ -1,0 +1,4089 @@
+{
+  "browser": "159.0.8154.110",
+  "motion": 1234,
+  "frames": [
+    {
+      "file": "01-full-final.jpg",
+      "pose": {
+        "place": "cabin",
+        "floor": 1,
+        "position": [
+          7.6,
+          9.5
+        ],
+        "yaw": 4.71238898038469,
+        "pitch": -0.05
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 69,
+      "triangles": 394146,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 43,
+          "triangles": 66698
+        },
+        {
+          "pass": "surroundings",
+          "calls": 26,
+          "triangles": 327448
+        }
+      ],
+      "live": [
+        "sky-room"
+      ],
+      "model": 0
+    },
+    {
+      "file": "02-full-final.jpg",
+      "pose": {
+        "place": "cabin",
+        "floor": 1,
+        "position": [
+          1.93,
+          10.32
+        ],
+        "yaw": 5.033185307179586,
+        "pitch": -0.43
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 15,
+      "triangles": 43526,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 43526
+        }
+      ],
+      "live": [],
+      "model": 0
+    },
+    {
+      "file": "19-full-bare.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0.85
+        ],
+        "yaw": -0.91,
+        "pitch": -0.33
+      },
+      "light": "dusk",
+      "variant": "bare",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 54,
+      "triangles": 170726,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 43,
+          "triangles": 68536
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 10,
+          "triangles": 102188
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "steady",
+      "reply": 0,
+      "lit": true,
+      "model": 1
+    },
+    {
+      "file": "19-full-lit.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0.85
+        ],
+        "yaw": -0.91,
+        "pitch": -0.33
+      },
+      "light": "dusk",
+      "variant": "lit",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 54,
+      "triangles": 170726,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 43,
+          "triangles": 68536
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 10,
+          "triangles": 102188
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "steady",
+      "reply": 0,
+      "lit": true,
+      "model": 1
+    },
+    {
+      "file": "19-full-furnished.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0.85
+        ],
+        "yaw": -0.91,
+        "pitch": -0.33
+      },
+      "light": "dusk",
+      "variant": "furnished",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 63,
+      "triangles": 188532,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 43,
+          "triangles": 68536
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 19,
+          "triangles": 119994
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "steady",
+      "reply": 0,
+      "lit": true,
+      "model": 1
+    },
+    {
+      "file": "19-full-final.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0.85
+        ],
+        "yaw": -0.91,
+        "pitch": -0.33
+      },
+      "light": "dusk",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 65,
+      "triangles": 209748,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 43,
+          "triangles": 68536
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 21,
+          "triangles": 141210
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "steady",
+      "reply": 0,
+      "lit": true,
+      "model": 1
+    },
+    {
+      "file": "20-full-bare.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          16,
+          3.1
+        ],
+        "yaw": -1.01275025960866,
+        "pitch": 0.2078899719247018
+      },
+      "light": "dusk",
+      "variant": "bare",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 40,
+      "triangles": 169716,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 27,
+          "triangles": 66922
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 12,
+          "triangles": 102792
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "05"
+      ],
+      "mode": "walking",
+      "signal": "pair",
+      "reply": 1,
+      "lit": true,
+      "model": 1
+    },
+    {
+      "file": "20-full-lit.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          16,
+          3.1
+        ],
+        "yaw": -1.01275025960866,
+        "pitch": 0.2078899719247018
+      },
+      "light": "dusk",
+      "variant": "lit",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 40,
+      "triangles": 169716,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 27,
+          "triangles": 66922
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 12,
+          "triangles": 102792
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "05"
+      ],
+      "mode": "walking",
+      "signal": "pair",
+      "reply": 1,
+      "lit": true,
+      "model": 1
+    },
+    {
+      "file": "20-full-furnished.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          16,
+          3.1
+        ],
+        "yaw": -1.01275025960866,
+        "pitch": 0.2078899719247018
+      },
+      "light": "dusk",
+      "variant": "furnished",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 58,
+      "triangles": 196562,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 27,
+          "triangles": 66922
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 30,
+          "triangles": 129638
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "05"
+      ],
+      "mode": "walking",
+      "signal": "pair",
+      "reply": 1,
+      "lit": true,
+      "model": 1
+    },
+    {
+      "file": "20-full-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          16,
+          3.1
+        ],
+        "yaw": -1.01275025960866,
+        "pitch": 0.2078899719247018
+      },
+      "light": "dusk",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 60,
+      "triangles": 217778,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 27,
+          "triangles": 66922
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 32,
+          "triangles": 150854
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "05"
+      ],
+      "mode": "walking",
+      "signal": "pair",
+      "reply": 1,
+      "lit": true,
+      "model": 1
+    },
+    {
+      "file": "04-full-bare.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 3.6,
+        "pitch": -0.2
+      },
+      "light": "day",
+      "variant": "bare",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 135,
+      "triangles": 217518,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 124,
+          "triangles": 115328
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 10,
+          "triangles": 102188
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "07",
+        "11",
+        "corridor-a",
+        "08",
+        "12"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "04-full-lit.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 3.6,
+        "pitch": -0.2
+      },
+      "light": "day",
+      "variant": "lit",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 135,
+      "triangles": 217518,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 124,
+          "triangles": 115328
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 10,
+          "triangles": 102188
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "07",
+        "11",
+        "corridor-a",
+        "08",
+        "12"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "04-full-furnished.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 3.6,
+        "pitch": -0.2
+      },
+      "light": "day",
+      "variant": "furnished",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 137,
+      "triangles": 221606,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 124,
+          "triangles": 115328
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 12,
+          "triangles": 106276
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "07",
+        "11",
+        "corridor-a",
+        "08",
+        "12"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "04-full-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 3.6,
+        "pitch": -0.2
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 139,
+      "triangles": 242822,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 124,
+          "triangles": 115328
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 14,
+          "triangles": 127492
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "07",
+        "11",
+        "corridor-a",
+        "08",
+        "12"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "05-full-bare.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          2.16,
+          -0.39
+        ],
+        "yaw": 1.305,
+        "pitch": -0.4
+      },
+      "light": "day",
+      "variant": "bare",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 43,
+      "triangles": 158868,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49298
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 27,
+          "triangles": 109568
+        }
+      ],
+      "live": [],
+      "visible": [
+        "01",
+        "02",
+        "lobby-a",
+        "lobby-b",
+        "03",
+        "04",
+        "08",
+        "sky",
+        "05",
+        "06",
+        "07",
+        "09",
+        "10",
+        "corridor-a",
+        "corridor-b",
+        "12",
+        "11",
+        "13"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "05-full-lit.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          2.16,
+          -0.39
+        ],
+        "yaw": 1.305,
+        "pitch": -0.4
+      },
+      "light": "day",
+      "variant": "lit",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 43,
+      "triangles": 158868,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49298
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 27,
+          "triangles": 109568
+        }
+      ],
+      "live": [],
+      "visible": [
+        "01",
+        "02",
+        "lobby-a",
+        "lobby-b",
+        "03",
+        "04",
+        "08",
+        "sky",
+        "05",
+        "06",
+        "07",
+        "09",
+        "10",
+        "corridor-a",
+        "corridor-b",
+        "12",
+        "11",
+        "13"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "05-full-furnished.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          2.16,
+          -0.39
+        ],
+        "yaw": 1.305,
+        "pitch": -0.4
+      },
+      "light": "day",
+      "variant": "furnished",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 56,
+      "triangles": 186208,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49298
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 40,
+          "triangles": 136908
+        }
+      ],
+      "live": [],
+      "visible": [
+        "01",
+        "02",
+        "lobby-a",
+        "lobby-b",
+        "03",
+        "04",
+        "08",
+        "sky",
+        "05",
+        "06",
+        "07",
+        "09",
+        "10",
+        "corridor-a",
+        "corridor-b",
+        "12",
+        "11",
+        "13"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "05-full-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          2.16,
+          -0.39
+        ],
+        "yaw": 1.305,
+        "pitch": -0.4
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 58,
+      "triangles": 207424,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49298
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 42,
+          "triangles": 158124
+        }
+      ],
+      "live": [],
+      "visible": [
+        "01",
+        "02",
+        "lobby-a",
+        "lobby-b",
+        "03",
+        "04",
+        "08",
+        "sky",
+        "05",
+        "06",
+        "07",
+        "09",
+        "10",
+        "corridor-a",
+        "corridor-b",
+        "12",
+        "11",
+        "13"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "06-full-bare.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          16,
+          3.1
+        ],
+        "yaw": -0.86,
+        "pitch": 0.16
+      },
+      "light": "day",
+      "variant": "bare",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 36,
+      "triangles": 162820,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 23,
+          "triangles": 60026
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 12,
+          "triangles": 102792
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "05",
+        "corridor-a",
+        "06"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "06-full-lit.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          16,
+          3.1
+        ],
+        "yaw": -0.86,
+        "pitch": 0.16
+      },
+      "light": "day",
+      "variant": "lit",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 36,
+      "triangles": 162820,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 23,
+          "triangles": 60026
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 12,
+          "triangles": 102792
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "05",
+        "corridor-a",
+        "06"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "06-full-furnished.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          16,
+          3.1
+        ],
+        "yaw": -0.86,
+        "pitch": 0.16
+      },
+      "light": "day",
+      "variant": "furnished",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 49,
+      "triangles": 184648,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 23,
+          "triangles": 60026
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 25,
+          "triangles": 124620
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "05",
+        "corridor-a",
+        "06"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "06-full-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          16,
+          3.1
+        ],
+        "yaw": -0.86,
+        "pitch": 0.16
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 51,
+      "triangles": 205864,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 23,
+          "triangles": 60026
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 27,
+          "triangles": 145836
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "05",
+        "corridor-a",
+        "06"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "09-full-bare.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          5.46,
+          -0.24
+        ],
+        "yaw": -1.503,
+        "pitch": -0.26
+      },
+      "light": "day",
+      "variant": "bare",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 49,
+      "triangles": 166862,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 37,
+          "triangles": 64356
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 11,
+          "triangles": 102504
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "09-full-lit.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          5.46,
+          -0.24
+        ],
+        "yaw": -1.503,
+        "pitch": -0.26
+      },
+      "light": "day",
+      "variant": "lit",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 49,
+      "triangles": 166862,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 37,
+          "triangles": 64356
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 11,
+          "triangles": 102504
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "09-full-furnished.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          5.46,
+          -0.24
+        ],
+        "yaw": -1.503,
+        "pitch": -0.26
+      },
+      "light": "day",
+      "variant": "furnished",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 62,
+      "triangles": 185426,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 37,
+          "triangles": 64356
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 24,
+          "triangles": 121068
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "09-full-final.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          5.46,
+          -0.24
+        ],
+        "yaw": -1.503,
+        "pitch": -0.26
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 64,
+      "triangles": 206642,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 37,
+          "triangles": 64356
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 26,
+          "triangles": 142284
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "rail-reverse-full-bare.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 1.22,
+        "pitch": -0.34
+      },
+      "light": "day",
+      "variant": "bare",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 35,
+      "triangles": 155496,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49298
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 19,
+          "triangles": 106196
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-b",
+        "01",
+        "03",
+        "04",
+        "08",
+        "sky",
+        "06",
+        "09",
+        "10",
+        "corridor-b",
+        "corridor-a",
+        "12"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "rail-reverse-full-lit.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 1.22,
+        "pitch": -0.34
+      },
+      "light": "day",
+      "variant": "lit",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 35,
+      "triangles": 155496,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49298
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 19,
+          "triangles": 106196
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-b",
+        "01",
+        "03",
+        "04",
+        "08",
+        "sky",
+        "06",
+        "09",
+        "10",
+        "corridor-b",
+        "corridor-a",
+        "12"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "rail-reverse-full-furnished.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 1.22,
+        "pitch": -0.34
+      },
+      "light": "day",
+      "variant": "furnished",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 38,
+      "triangles": 160940,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49298
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 22,
+          "triangles": 111640
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-b",
+        "01",
+        "03",
+        "04",
+        "08",
+        "sky",
+        "06",
+        "09",
+        "10",
+        "corridor-b",
+        "corridor-a",
+        "12"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "rail-reverse-full-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 1.22,
+        "pitch": -0.34
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 40,
+      "triangles": 182156,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49298
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 24,
+          "triangles": 132856
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-b",
+        "01",
+        "03",
+        "04",
+        "08",
+        "sky",
+        "06",
+        "09",
+        "10",
+        "corridor-b",
+        "corridor-a",
+        "12"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "helm-reverse-full-bare.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          4.24,
+          -0.32
+        ],
+        "yaw": -1.47,
+        "pitch": -0.46
+      },
+      "light": "day",
+      "variant": "bare",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 48,
+      "triangles": 166826,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 36,
+          "triangles": 64320
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 11,
+          "triangles": 102504
+        }
+      ],
+      "live": [],
+      "visible": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "sky",
+        "05",
+        "lobby-a"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "helm-reverse-full-lit.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          4.24,
+          -0.32
+        ],
+        "yaw": -1.47,
+        "pitch": -0.46
+      },
+      "light": "day",
+      "variant": "lit",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 48,
+      "triangles": 166826,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 36,
+          "triangles": 64320
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 11,
+          "triangles": 102504
+        }
+      ],
+      "live": [],
+      "visible": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "sky",
+        "05",
+        "lobby-a"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "helm-reverse-full-furnished.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          4.24,
+          -0.32
+        ],
+        "yaw": -1.47,
+        "pitch": -0.46
+      },
+      "light": "day",
+      "variant": "furnished",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 64,
+      "triangles": 189952,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 36,
+          "triangles": 64320
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 27,
+          "triangles": 125630
+        }
+      ],
+      "live": [],
+      "visible": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "sky",
+        "05",
+        "lobby-a"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "helm-reverse-full-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          4.24,
+          -0.32
+        ],
+        "yaw": -1.47,
+        "pitch": -0.46
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 66,
+      "triangles": 211168,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 36,
+          "triangles": 64320
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 29,
+          "triangles": 146846
+        }
+      ],
+      "live": [],
+      "visible": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "sky",
+        "05",
+        "lobby-a"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "desk-full-bare.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          4.36,
+          1.7
+        ],
+        "yaw": -0.14,
+        "pitch": -0.57
+      },
+      "light": "day",
+      "variant": "bare",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 27,
+      "triangles": 151592,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49114
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 11,
+          "triangles": 102476
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "corridor-a",
+        "06",
+        "09",
+        "02",
+        "01",
+        "03",
+        "04",
+        "08"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "desk-full-lit.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          4.36,
+          1.7
+        ],
+        "yaw": -0.14,
+        "pitch": -0.57
+      },
+      "light": "day",
+      "variant": "lit",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 27,
+      "triangles": 151592,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49114
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 11,
+          "triangles": 102476
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "corridor-a",
+        "06",
+        "09",
+        "02",
+        "01",
+        "03",
+        "04",
+        "08"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "desk-full-furnished.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          4.36,
+          1.7
+        ],
+        "yaw": -0.14,
+        "pitch": -0.57
+      },
+      "light": "day",
+      "variant": "furnished",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 33,
+      "triangles": 168534,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49114
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 17,
+          "triangles": 119418
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "corridor-a",
+        "06",
+        "09",
+        "02",
+        "01",
+        "03",
+        "04",
+        "08"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "desk-full-final.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          4.36,
+          1.7
+        ],
+        "yaw": -0.14,
+        "pitch": -0.57
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 35,
+      "triangles": 189750,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49114
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 19,
+          "triangles": 140634
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "corridor-a",
+        "06",
+        "09",
+        "02",
+        "01",
+        "03",
+        "04",
+        "08"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "cabin-reverse-full-bare.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0
+        ],
+        "yaw": 1.52,
+        "pitch": -0.24
+      },
+      "light": "day",
+      "variant": "bare",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 44,
+      "triangles": 161304,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 16,
+          "triangles": 51734
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 27,
+          "triangles": 109568
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "02",
+        "11",
+        "corridor-a",
+        "08",
+        "06",
+        "07",
+        "12",
+        "corridor-b",
+        "09",
+        "lobby-b",
+        "10",
+        "13",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "cabin-reverse-full-lit.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0
+        ],
+        "yaw": 1.52,
+        "pitch": -0.24
+      },
+      "light": "day",
+      "variant": "lit",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 44,
+      "triangles": 161304,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 16,
+          "triangles": 51734
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 27,
+          "triangles": 109568
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "02",
+        "11",
+        "corridor-a",
+        "08",
+        "06",
+        "07",
+        "12",
+        "corridor-b",
+        "09",
+        "lobby-b",
+        "10",
+        "13",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "cabin-reverse-full-furnished.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0
+        ],
+        "yaw": 1.52,
+        "pitch": -0.24
+      },
+      "light": "day",
+      "variant": "furnished",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 55,
+      "triangles": 184482,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 16,
+          "triangles": 51734
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 38,
+          "triangles": 132746
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "02",
+        "11",
+        "corridor-a",
+        "08",
+        "06",
+        "07",
+        "12",
+        "corridor-b",
+        "09",
+        "lobby-b",
+        "10",
+        "13",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "cabin-reverse-full-final.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0
+        ],
+        "yaw": 1.52,
+        "pitch": -0.24
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 57,
+      "triangles": 205698,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 16,
+          "triangles": 51734
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 40,
+          "triangles": 153962
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "02",
+        "11",
+        "corridor-a",
+        "08",
+        "06",
+        "07",
+        "12",
+        "corridor-b",
+        "09",
+        "lobby-b",
+        "10",
+        "13",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "seat-full-bare.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0
+        ],
+        "yaw": -1.57,
+        "pitch": -0.15
+      },
+      "light": "day",
+      "variant": "bare",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 46,
+      "triangles": 166136,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 36,
+          "triangles": 64142
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 9,
+          "triangles": 101992
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "seated",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "seat-full-lit.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0
+        ],
+        "yaw": -1.57,
+        "pitch": -0.15
+      },
+      "light": "day",
+      "variant": "lit",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 46,
+      "triangles": 166136,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 36,
+          "triangles": 64142
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 9,
+          "triangles": 101992
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "seated",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "seat-full-furnished.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0
+        ],
+        "yaw": -1.57,
+        "pitch": -0.15
+      },
+      "light": "day",
+      "variant": "furnished",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 54,
+      "triangles": 184258,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 36,
+          "triangles": 64142
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 17,
+          "triangles": 120114
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "seated",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "seat-full-final.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0
+        ],
+        "yaw": -1.57,
+        "pitch": -0.15
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 56,
+      "triangles": 205474,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 36,
+          "triangles": 64142
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 19,
+          "triangles": 141330
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "seated",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "03-full-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 3.6,
+        "pitch": -0.2
+      },
+      "light": "dusk",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 15,
+      "triangles": 49238,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49238
+        }
+      ],
+      "live": [],
+      "visible": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "sky",
+        "05"
+      ],
+      "mode": "operating",
+      "signal": "steady",
+      "reply": 0,
+      "lit": true,
+      "model": 1
+    },
+    {
+      "file": "24-full-final.jpg",
+      "pose": {
+        "place": "cabin",
+        "floor": 1,
+        "position": [
+          1.93,
+          10.32
+        ],
+        "yaw": 5.033185307179586,
+        "pitch": -0.43
+      },
+      "light": "night",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "full",
+      "calls": 16,
+      "triangles": 49286,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 16,
+          "triangles": 49286
+        }
+      ],
+      "live": [],
+      "model": 1
+    },
+    {
+      "file": "01-phone-final.jpg",
+      "pose": {
+        "place": "cabin",
+        "floor": 1,
+        "position": [
+          7.6,
+          9.5
+        ],
+        "yaw": 4.71238898038469,
+        "pitch": -0.05
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "tier": "full",
+      "calls": 44,
+      "triangles": 377042,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 31,
+          "triangles": 64810
+        },
+        {
+          "pass": "surroundings",
+          "calls": 13,
+          "triangles": 312232
+        }
+      ],
+      "live": [
+        "sky-room"
+      ],
+      "model": 0
+    },
+    {
+      "file": "02-phone-final.jpg",
+      "pose": {
+        "place": "cabin",
+        "floor": 1,
+        "position": [
+          1.93,
+          10.32
+        ],
+        "yaw": 5.033185307179586,
+        "pitch": -0.43
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "tier": "full",
+      "calls": 16,
+      "triangles": 47074,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 16,
+          "triangles": 47074
+        }
+      ],
+      "live": [],
+      "model": 0
+    },
+    {
+      "file": "19-phone-final.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0.85
+        ],
+        "yaw": -0.91,
+        "pitch": -0.33
+      },
+      "light": "dusk",
+      "variant": "final",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "tier": "full",
+      "calls": 36,
+      "triangles": 195810,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 54826
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 20,
+          "triangles": 140982
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "steady",
+      "reply": 0,
+      "lit": true,
+      "model": 1
+    },
+    {
+      "file": "20-phone-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          16,
+          3.1
+        ],
+        "yaw": -1.01275025960866,
+        "pitch": 0.2078899719247018
+      },
+      "light": "dusk",
+      "variant": "final",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "tier": "full",
+      "calls": 28,
+      "triangles": 174364,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 14,
+          "triangles": 47262
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 13,
+          "triangles": 127100
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "01",
+        "03",
+        "04",
+        "sky"
+      ],
+      "mode": "walking",
+      "signal": "pair",
+      "reply": 1,
+      "lit": true,
+      "model": 1
+    },
+    {
+      "file": "04-phone-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 3.6,
+        "pitch": -0.2
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "tier": "full",
+      "calls": 105,
+      "triangles": 541782,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 73,
+          "triangles": 92064
+        },
+        {
+          "pass": "surroundings",
+          "calls": 17,
+          "triangles": 322224
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 14,
+          "triangles": 127492
+        }
+      ],
+      "live": [
+        "sky-room"
+      ],
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "11",
+        "corridor-a",
+        "08",
+        "12"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "05-phone-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          2.16,
+          -0.39
+        ],
+        "yaw": 1.305,
+        "pitch": -0.4
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "tier": "full",
+      "calls": 52,
+      "triangles": 205556,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 14,
+          "triangles": 49066
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 37,
+          "triangles": 156488
+        }
+      ],
+      "live": [],
+      "visible": [
+        "01",
+        "02",
+        "lobby-a",
+        "lobby-b",
+        "03",
+        "04",
+        "08",
+        "sky",
+        "05",
+        "06",
+        "09",
+        "corridor-a",
+        "corridor-b",
+        "12",
+        "11",
+        "10"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "06-phone-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          16,
+          3.1
+        ],
+        "yaw": -0.86,
+        "pitch": 0.16
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "tier": "full",
+      "calls": 27,
+      "triangles": 168604,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 13,
+          "triangles": 41502
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 13,
+          "triangles": 127100
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "01",
+        "03",
+        "04",
+        "sky"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "09-phone-final.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          5.46,
+          -0.24
+        ],
+        "yaw": -1.503,
+        "pitch": -0.26
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "tier": "full",
+      "calls": 58,
+      "triangles": 208354,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 30,
+          "triangles": 61584
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 27,
+          "triangles": 146768
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "rail-reverse-phone-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 1.22,
+        "pitch": -0.34
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "tier": "full",
+      "calls": 37,
+      "triangles": 181004,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 14,
+          "triangles": 49066
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 22,
+          "triangles": 131936
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-b",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "06",
+        "corridor-a",
+        "08",
+        "corridor-b",
+        "09",
+        "10",
+        "12"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "helm-reverse-phone-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          4.24,
+          -0.32
+        ],
+        "yaw": -1.47,
+        "pitch": -0.46
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "tier": "full",
+      "calls": 60,
+      "triangles": 208432,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 30,
+          "triangles": 61584
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 29,
+          "triangles": 146846
+        }
+      ],
+      "live": [],
+      "visible": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "sky",
+        "05",
+        "lobby-a"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "desk-phone-final.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          4.36,
+          1.7
+        ],
+        "yaw": -0.14,
+        "pitch": -0.57
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "tier": "full",
+      "calls": 34,
+      "triangles": 189462,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49114
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 18,
+          "triangles": 140346
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "corridor-a",
+        "06",
+        "09",
+        "02",
+        "01",
+        "03",
+        "04",
+        "08"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "cabin-reverse-phone-final.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0
+        ],
+        "yaw": 1.52,
+        "pitch": -0.24
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "tier": "full",
+      "calls": 54,
+      "triangles": 203006,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 14,
+          "triangles": 49066
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 39,
+          "triangles": 153938
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "02",
+        "11",
+        "corridor-a",
+        "08",
+        "06",
+        "07",
+        "12",
+        "corridor-b",
+        "09",
+        "lobby-b",
+        "10",
+        "13",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "seat-phone-final.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0
+        ],
+        "yaw": -1.57,
+        "pitch": -0.15
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "tier": "full",
+      "calls": 45,
+      "triangles": 202016,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 28,
+          "triangles": 61368
+        },
+        {
+          "pass": "optics",
+          "calls": 1,
+          "triangles": 2
+        },
+        {
+          "pass": "ship",
+          "calls": 16,
+          "triangles": 140646
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "seated",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "03-phone-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 3.6,
+        "pitch": -0.2
+      },
+      "light": "dusk",
+      "variant": "final",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "tier": "full",
+      "calls": 15,
+      "triangles": 49238,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49238
+        }
+      ],
+      "live": [],
+      "visible": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "sky",
+        "05"
+      ],
+      "mode": "operating",
+      "signal": "steady",
+      "reply": 0,
+      "lit": true,
+      "model": 1
+    },
+    {
+      "file": "24-phone-final.jpg",
+      "pose": {
+        "place": "cabin",
+        "floor": 1,
+        "position": [
+          1.93,
+          10.32
+        ],
+        "yaw": 5.033185307179586,
+        "pitch": -0.43
+      },
+      "light": "night",
+      "variant": "final",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "tier": "full",
+      "calls": 17,
+      "triangles": 52834,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 17,
+          "triangles": 52834
+        }
+      ],
+      "live": [],
+      "model": 1
+    },
+    {
+      "file": "01-plain-final.jpg",
+      "pose": {
+        "place": "cabin",
+        "floor": 1,
+        "position": [
+          7.6,
+          9.5
+        ],
+        "yaw": 4.71238898038469,
+        "pitch": -0.05
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "plain",
+      "calls": 69,
+      "triangles": 394146,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 43,
+          "triangles": 66698
+        },
+        {
+          "pass": "surroundings",
+          "calls": 26,
+          "triangles": 327448
+        }
+      ],
+      "live": [
+        "sky-room"
+      ],
+      "model": 0
+    },
+    {
+      "file": "02-plain-final.jpg",
+      "pose": {
+        "place": "cabin",
+        "floor": 1,
+        "position": [
+          1.93,
+          10.32
+        ],
+        "yaw": 5.033185307179586,
+        "pitch": -0.43
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "plain",
+      "calls": 15,
+      "triangles": 43526,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 43526
+        }
+      ],
+      "live": [],
+      "model": 0
+    },
+    {
+      "file": "19-plain-final.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0.85
+        ],
+        "yaw": -0.91,
+        "pitch": -0.33
+      },
+      "light": "dusk",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "plain",
+      "calls": 64,
+      "triangles": 209746,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 43,
+          "triangles": 68536
+        },
+        {
+          "pass": "ship",
+          "calls": 21,
+          "triangles": 141210
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "steady",
+      "reply": 0,
+      "lit": true,
+      "model": 1
+    },
+    {
+      "file": "20-plain-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          16,
+          3.1
+        ],
+        "yaw": -1.01275025960866,
+        "pitch": 0.2078899719247018
+      },
+      "light": "dusk",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "plain",
+      "calls": 59,
+      "triangles": 217776,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 27,
+          "triangles": 66922
+        },
+        {
+          "pass": "ship",
+          "calls": 32,
+          "triangles": 150854
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "05"
+      ],
+      "mode": "walking",
+      "signal": "pair",
+      "reply": 1,
+      "lit": true,
+      "model": 1
+    },
+    {
+      "file": "04-plain-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 3.6,
+        "pitch": -0.2
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "plain",
+      "calls": 138,
+      "triangles": 242820,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 124,
+          "triangles": 115328
+        },
+        {
+          "pass": "ship",
+          "calls": 14,
+          "triangles": 127492
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "07",
+        "11",
+        "corridor-a",
+        "08",
+        "12"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "05-plain-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          2.16,
+          -0.39
+        ],
+        "yaw": 1.305,
+        "pitch": -0.4
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "plain",
+      "calls": 57,
+      "triangles": 207422,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49298
+        },
+        {
+          "pass": "ship",
+          "calls": 42,
+          "triangles": 158124
+        }
+      ],
+      "live": [],
+      "visible": [
+        "01",
+        "02",
+        "lobby-a",
+        "lobby-b",
+        "03",
+        "04",
+        "08",
+        "sky",
+        "05",
+        "06",
+        "07",
+        "09",
+        "10",
+        "corridor-a",
+        "corridor-b",
+        "12",
+        "11",
+        "13"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "06-plain-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          16,
+          3.1
+        ],
+        "yaw": -0.86,
+        "pitch": 0.16
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "plain",
+      "calls": 50,
+      "triangles": 205862,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 23,
+          "triangles": 60026
+        },
+        {
+          "pass": "ship",
+          "calls": 27,
+          "triangles": 145836
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "05",
+        "corridor-a",
+        "06"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "09-plain-final.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          5.46,
+          -0.24
+        ],
+        "yaw": -1.503,
+        "pitch": -0.26
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "plain",
+      "calls": 63,
+      "triangles": 206640,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 37,
+          "triangles": 64356
+        },
+        {
+          "pass": "ship",
+          "calls": 26,
+          "triangles": 142284
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "rail-reverse-plain-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 1.22,
+        "pitch": -0.34
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "plain",
+      "calls": 39,
+      "triangles": 182154,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49298
+        },
+        {
+          "pass": "ship",
+          "calls": 24,
+          "triangles": 132856
+        }
+      ],
+      "live": [],
+      "visible": [
+        "02",
+        "lobby-b",
+        "01",
+        "03",
+        "04",
+        "08",
+        "sky",
+        "06",
+        "09",
+        "10",
+        "corridor-b",
+        "corridor-a",
+        "12"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "helm-reverse-plain-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          4.24,
+          -0.32
+        ],
+        "yaw": -1.47,
+        "pitch": -0.46
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "plain",
+      "calls": 65,
+      "triangles": 211166,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 36,
+          "triangles": 64320
+        },
+        {
+          "pass": "ship",
+          "calls": 29,
+          "triangles": 146846
+        }
+      ],
+      "live": [],
+      "visible": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "sky",
+        "05",
+        "lobby-a"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "desk-plain-final.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          4.36,
+          1.7
+        ],
+        "yaw": -0.14,
+        "pitch": -0.57
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "plain",
+      "calls": 34,
+      "triangles": 189748,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49114
+        },
+        {
+          "pass": "ship",
+          "calls": 19,
+          "triangles": 140634
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "corridor-a",
+        "06",
+        "09",
+        "02",
+        "01",
+        "03",
+        "04",
+        "08"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "cabin-reverse-plain-final.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0
+        ],
+        "yaw": 1.52,
+        "pitch": -0.24
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "plain",
+      "calls": 56,
+      "triangles": 205696,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 16,
+          "triangles": 51734
+        },
+        {
+          "pass": "ship",
+          "calls": 40,
+          "triangles": 153962
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "lobby-a",
+        "02",
+        "11",
+        "corridor-a",
+        "08",
+        "06",
+        "07",
+        "12",
+        "corridor-b",
+        "09",
+        "lobby-b",
+        "10",
+        "13",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "walking",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "seat-plain-final.jpg",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0
+        ],
+        "yaw": -1.57,
+        "pitch": -0.15
+      },
+      "light": "day",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "plain",
+      "calls": 55,
+      "triangles": 205472,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 36,
+          "triangles": 64142
+        },
+        {
+          "pass": "ship",
+          "calls": 19,
+          "triangles": 141330
+        }
+      ],
+      "live": [],
+      "visible": [
+        "05",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "mode": "seated",
+      "signal": "closed",
+      "reply": 0,
+      "lit": true,
+      "model": 0
+    },
+    {
+      "file": "03-plain-final.jpg",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 3.6,
+        "pitch": -0.2
+      },
+      "light": "dusk",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "plain",
+      "calls": 15,
+      "triangles": 49238,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 15,
+          "triangles": 49238
+        }
+      ],
+      "live": [],
+      "visible": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "sky",
+        "05"
+      ],
+      "mode": "operating",
+      "signal": "steady",
+      "reply": 0,
+      "lit": true,
+      "model": 1
+    },
+    {
+      "file": "24-plain-final.jpg",
+      "pose": {
+        "place": "cabin",
+        "floor": 1,
+        "position": [
+          1.93,
+          10.32
+        ],
+        "yaw": 5.033185307179586,
+        "pitch": -0.43
+      },
+      "light": "night",
+      "variant": "final",
+      "viewport": {
+        "width": 1000,
+        "height": 600
+      },
+      "tier": "plain",
+      "calls": 16,
+      "triangles": 49286,
+      "passes": [
+        {
+          "pass": "cabin",
+          "calls": 16,
+          "triangles": 49286
+        }
+      ],
+      "live": [],
+      "model": 1
+    }
+  ]
+}

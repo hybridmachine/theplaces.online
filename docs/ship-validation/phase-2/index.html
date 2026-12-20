@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Celestial · First visit · Visual comparisons</title>
+<style>
+:root{--ink:#193747;--rust:#924420;--rule:#bdb29d;--paper:#faf5e9}
+*{box-sizing:border-box}
+body{margin:0 auto;background:var(--paper);color:var(--ink);font:16px/1.45 Georgia,serif;max-width:1680px;padding:clamp(16px,3vw,54px)}
+h1,h2,p,figure{margin:0;font-weight:400}
+h1{font-size:clamp(38px,4vw,70px);line-height:1.16;letter-spacing:-.04em;font-style:italic}
+h2{font-size:clamp(25px,2.3vw,42px);line-height:1.15}
+a{color:inherit;text-underline-offset:4px}
+button{cursor:pointer;color:inherit;font:inherit;background:none;border:none;padding:0}
+:focus-visible{outline:3px solid #05769a;outline-offset:3px}
+header,.bar,.tools,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{border-bottom:3px double var(--ink);padding-bottom:16px}
+header div{flex:1}
+small,figcaption,h3,.stamp{font:600 11px/1.3 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--rust)}
+.bar{margin:22px 0 14px}
+.tools{font:14px/1.4 system-ui,sans-serif;gap:0}
+.tools button{padding:9px 13px;border:1px solid var(--rule);margin-left:-1px}
+.tools button:hover,nav button:hover{background:#e8ddc6}
+.tools [aria-pressed=true],.tools [aria-pressed=true]:hover{color:white;background:var(--ink);border-color:var(--ink)}
+#comparison{display:grid;grid-template-columns:9fr 10fr 2.77fr;align-items:start;gap:1.2vw}
+#comparison.pair{grid-template-columns:9fr 10fr}
+figure{min-width:0}
+figcaption{margin-bottom:8px}
+.photo,.crop{overflow:hidden;position:relative;display:block;width:100%;cursor:zoom-in}
+img{display:block;width:100%;height:auto}
+.crop{aspect-ratio:1.5}
+/* Each 1420 × 1373 plate includes captions. Keep 633 × 422 of each illustration. */
+.crop img{position:absolute;width:calc(100% * 1420 / 633);max-width:none;max-height:none;left:calc(-100% * var(--x) / 633);top:calc(-100% * var(--y) / 422)}
+.note{padding:14px 0 20px;color:#4c554d;font-style:italic}
+nav{display:grid;grid-template-columns:2fr 1fr 1fr;gap:2vw}
+h3{border-top:1px solid var(--rule);padding-top:12px;margin:0 0 12px}
+.views{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+nav button{font:13px/1.25 system-ui,sans-serif;text-align:left;padding-bottom:4px;align-self:stretch;display:flex;flex-direction:column;gap:6px}
+nav button img{aspect-ratio:5/3;object-fit:cover}
+nav button[aria-current]{color:var(--rust);font-weight:700}
+nav button[aria-current] img{outline:3px solid var(--rust);outline-offset:2px}
+nav section+section .views{grid-template-columns:repeat(3,minmax(0,1fr))}
+footer{margin-top:26px;padding-top:12px;border-top:3px double var(--ink);font-size:14px}
+dialog{padding:12px;background:#122836;color:var(--paper);border:0;max-width:96vw;max-height:96dvh}
+dialog::backdrop{background:#071a24ea}
+dialog .bar{margin:0 0 10px}
+dialog button{padding:6px}
+dialog img{width:auto;max-width:90vw;max-height:78dvh}
+dialog .crop{width:min(90vw,117dvh)}
+@media(max-width:1010px){
+ nav{grid-template-columns:1fr 1fr}
+ nav section:first-child{grid-column:1/-1}
+ nav section+section .views{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-width:740px){
+ header svg{display:none}
+ header a{font-size:14px}
+ .bar{margin-bottom:12px}
+ .tools button{padding:10px 8px;font-size:13px}
+ #comparison,#comparison.pair{grid-template-columns:2fr 1fr;gap:16px 10px}
+ #comparison figure:nth-child(2){grid-area:1/1/2/-1}
+ #comparison.pair figure:first-child{grid-column:1/-1}
+ nav{display:block}
+ h3{margin-top:14px}
+ .views,nav section+section .views{grid-template-columns:repeat(auto-fit,minmax(78px,1fr))}
+ nav button{font-size:12px}
+ figcaption{letter-spacing:.08em}
+}
+</style>
+</head>
+<body>
+<header>
+  <svg width="72" height="72" viewBox="-38 -38 76 76" fill="none" stroke="currentColor" aria-hidden="true">
+    <circle r="27"/><circle r="30" stroke-dasharray="1 3"/>
+    <path d="M-19-19 0-7 19-19 7 0 19 19 0 7 -19 19 -7 0Z" stroke="#924420"/>
+    <path d="M0-36 5-5 36 0 5 5 0 36 -5 5 -36 0 -5-5Z" fill="#faf5e9"/>
+    <path d="M0-36 0 0 -5-5ZM36 0H0L5-5ZM0 36V0L5 5ZM-36 0H0L-5 5Z" fill="currentColor"/>
+  </svg>
+  <div><small>Phase II · First visit</small><h1>The Celestial</h1></div>
+  <a href="../../storyboards/celestial.html">Complete storyboard ↗</a>
+</header>
+<main>
+  <div class="bar">
+    <div aria-live="polite"><div class="stamp" id="number"></div><h2 id="title"></h2></div>
+    <div class="tools" id="passes" role="group" aria-label="Desktop rendering"></div>
+  </div>
+  <div id="comparison"></div>
+  <p class="note" id="note"></p>
+  <nav aria-label="Select a view"></nav>
+</main>
+<footer><span>Select an image to enlarge it. Use ← and → to move between views.</span><a id="source">Original plate ↗</a></footer>
+<dialog aria-labelledby="caption">
+  <div class="bar"><span id="caption"></span><a id="file" target="_blank" rel="noopener">Open JPEG ↗</a><button autofocus>Close ×</button></div>
+  <div id="enlarged"></div>
+</dialog>
+<script>
+const get = id => document.getElementById(id);
+const groups = [
+  ['Story frames', [
+    ['01','Sky Room','The Sky Room'], ['02','Bottle','The sealed sea'], ['03','Stern','The stern light'],
+    ['04','Gangway','The starboard gangway'], ['05','Helm','Quarterdeck'], ['06','Rigging','Main deck, looking to port'],
+    ['09','Cabin','The great cabin'], ['19','Lantern','The signal lantern'], ['20','Reply','An answer from the wall'],
+    ['24','Return','Two bells for home']
+  ]],
+  ['Reverse views & details', [
+    ['rail-reverse','Rail','From the starboard rail','04'], ['helm-reverse','Wheel','Looking aft at the helm','05'],
+    ['cabin-reverse','Door','Facing the cabin entrance','09'], ['desk','Desk','The writing desk','09'],
+    ['seat','Seat','At the stern windows','09']
+  ]],
+  ['In use', [
+    ['log','Log','Reading the log','09'], ['shut','Shutters','At the shutters','09'],
+    ['aim','Aim','Finding the storm painting','20'], ['answer','Answer','The answering light','20'],
+    ['postcard','Postcard','Keeping the view','19']
+  ]]
+];
+const views = groups.flatMap(([name,rows]) => rows.map(([id,label,title,frame=id]) => ({
+  id,label,title,frame,name,action:name==='In use',variants:!['01','02','03','24'].includes(id)
+})));
+const photo = (view,pass='final',phone=false) => {
+  if (view.id==='postcard') return 'postcard.jpg';
+  if (view.action) return (phone?'phone-':'keyboard-')+view.id+'.jpg';
+  if (phone || pass==='plain') return view.id+(phone?'-phone':'-plain')+'-final.jpg';
+  return view.id+'-full-'+pass+'.jpg';
+};
+const nav = document.querySelector('nav'), dialog = document.querySelector('dialog');
+for (const [name] of groups) {
+  const rows = views.filter(v => v.name===name);
+  nav.insertAdjacentHTML('beforeend',`<section><h3>${name}</h3><div class="views">${rows.map(v =>
+    `<button id="view-${v.id}" data-id="${v.id}" title="${v.title}"><img src="${photo(v)}" alt=""><span>${v.id===v.frame?v.id+' ':''}${v.label}</span></button>`
+  ).join('')}</div></section>`);
+}
+const stages = {
+  bare:'Bare structure under neutral light.',
+  lit:'Light and materials on the same structure.',
+  furnished:'Furniture, fittings and rigging in place.',
+  final:'Finished view with contact shadows, glass and glints.',
+  plain:'Finished view on the lighter rendering tier.'
+};
+let current, pass='final';
+function draw() {
+  current = views.find(v => v.id===location.hash.slice(1)) || views.find(v => v.id==='09');
+  const {id,title,frame,name,action,variants} = current;
+  const q=(Number(frame)-1)%4, plate=Math.ceil(Number(frame)/4);
+  const available = action ? [] : variants ? Object.keys(stages) : ['final','plain'];
+  const selected = available.includes(pass) ? pass : 'final';
+  get('title').textContent=title;
+  get('number').textContent=(id===frame?'Frame '+frame:name+' · Frame '+frame);
+  get('source').href='../../storyboards/celestial.html#plate-'+plate;
+  nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
+  get('view-'+id).setAttribute('aria-current','true');
+  get('passes').innerHTML=available.map(s =>
+    `<button data-pass="${s}" aria-pressed="${s===selected}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('');
+  const figure=(label,src,crop=false) => `<figure><figcaption>${label}</figcaption>
+    <button class="${crop?'crop':'photo'}" aria-label="Enlarge ${label}">
+      <img src="${src}" alt="${title} · ${label}" style="--x:${q%2?727:60};--y:${q>1?777:220}">
+    </button></figure>`;
+  const card=id==='postcard';
+  get('comparison').classList.toggle('pair',card);
+  get('comparison').innerHTML=
+    figure('Storyboard · '+frame,'../../storyboards/celestial/plate-'+plate+'.jpg',true)+
+    figure(action?(card?'Postcard preview':'Keyboard'):'Desktop · '+selected,photo(current,selected))+
+    (card?'':figure(action?'Touch':'Phone · final',photo(current,'final',true)));
+  get('note').textContent=action ? (card?'The paused view in the postcard preview.':'Keyboard and touch captures from separate visits.') :
+    (variants || selected==='plain'?stages[selected]:'Finished view.')+' The phone shows the final scene for comparison.';
+}
+nav.onclick=e=>{
+  const button=e.target.closest('button');
+  if (!button) return;
+  location.hash=button.dataset.id;
+  if (document.querySelector('main').getBoundingClientRect().top < 0)
+    document.querySelector('main').scrollIntoView();
+};
+get('passes').onclick=e=>{
+  if (!e.target.dataset.pass) return;
+  pass=e.target.dataset.pass;
+  draw();
+  get('passes').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+};
+get('comparison').onclick=e=>{
+  const button=e.target.closest('button');
+  if (!button) return;
+  const img=button.firstElementChild;
+  get('enlarged').className=button.className==='crop'?'crop':'';
+  get('enlarged').replaceChildren(img.cloneNode());
+  get('caption').textContent=img.alt;
+  get('file').href=img.src;
+  dialog.showModal();
+};
+dialog.querySelector('button').onclick=()=>dialog.close();
+window.addEventListener('keydown',e=>{
+  if (dialog.open || e.altKey || e.metaKey || e.ctrlKey || !['ArrowLeft','ArrowRight'].includes(e.key)) return;
+  e.preventDefault();
+  location.hash=views[(views.indexOf(current)+(e.key==='ArrowRight'?1:-1)+views.length)%views.length].id;
+});
+window.addEventListener('hashchange',draw);
+draw();
+</script>
+</body>
+</html>

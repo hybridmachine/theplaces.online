@@ -31,6 +31,69 @@ export async function checkKeyboard({browser,base,directory,shipBaselinePose,wai
   page.on('pageerror', e=>errors.push(e.message));
   page.on('console', m=>{ if (m.type()==='error') errors.push(m.text()); });
   const report = {browser:browser.version(),query,viewport,maxTickSeconds:WALK.maxStep};
+  const {current,press,ready,aboard,hold,follow}=keyboardWalk(page,waitRender);
+  try {
+    // Seed only the first approach. Reload must see the real pagehide save.
+    await page.addInitScript(({key,pose})=>{
+      if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({version:2,...pose}));
+    },{key,pose:shipBaselinePose});
+    await page.goto(base+query);
+    await ready();
+    await press('#ship-button');
+    await aboard();
+    report.start = await current();
+    assert.deepEqual(report.start.position,knot.position);
+    report.turn = await hold('ArrowLeft',report.start.yaw/WALK.turn);
+    const beside = mark('weather',knot.position[0],-1.4);
+    const loop = [knot,beside,...companionway('A',6.35,10.76),...companionway('B',31.4,27.04).reverse(),beside,knot];
+    report.downA = await follow(loop.slice(1));
+    console.log('Keyboard A down, B up',report.downA.at(-1).pose);
+    report.downB = await follow(loop.toReversed().slice(1));
+    console.log('Keyboard B down, A up',report.downB.at(-1).pose);
+
+    // Repeat the first approach after both uninterrupted loops. Stop on
+    // an actual tread and restore the flight rather than an overlapping deck.
+    report.approach = await follow(loop.slice(1,5));
+    const before = await current();
+    assert.equal(before.surface,'A-upper');
+    await page.reload();
+    await ready();
+    await aboard();
+    const after = await current();
+    assert.deepEqual(after,before);
+    const cabin = await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+    assert.equal(cabin.version,4);
+    assert.equal(cabin.place,'ship');
+    assert.deepEqual(cabin.home.position,shipBaselinePose.position);
+    report.reload = {before,after,cabinPosition:cabin.home.position};
+    report.toLadder = await follow([loop[3],loop[2],mark('weather',climb.position[0],-1.4),climb]);
+    await press('#ship-climb');
+    report.lookout = await current();
+    assert.equal(report.lookout.surface,'lookout');
+    await press('#ship-climb');
+    report.descended = await current();
+    assert.equal(report.descended.surface,'weather');
+    assert.deepEqual(report.descended.position,climb.position);
+    await press('#ship-button');
+    await page.waitForFunction(()=>!window.__space.aboard);
+    report.returned = await page.evaluate(()=>window.__space.aboard ? null : window.__space.state);
+    assert.deepEqual(report.returned.position,shipBaselinePose.position);
+    assert.equal(report.returned.place,'cabin');
+    assert.deepEqual(errors,[]);
+    await writeFile(join(directory,'keyboard.json'),JSON.stringify(report,null,2)+'\n');
+    console.log('Restored',after.surface,'and visited lookout, returned to',report.returned.position);
+  } catch(error) {
+    console.log('Keyboard diagnostics',errors,await page.evaluate(key=>{
+      const s=window.__space;
+      return {state:s?.state,shown:s?.shown,atlas:!!s?.explorerAtlas,pending:s?.inside?.pending.length,
+        stage:s?.shipStage,canPreview:s?.canPreviewShip,saved:localStorage.getItem(key)};
+    },key));
+    await page.screenshot({path:join(directory,'keyboard-failure.jpg')});
+    throw error;
+  } finally { await page.close(); }
+}
+
+export function keyboardWalk(page,waitRender) {
   const current = () => page.evaluate(()=>window.__space.shipPreview?.pose);
   const press = async id => {
     await page.locator(id).focus();
@@ -38,7 +101,7 @@ export async function checkKeyboard({browser,base,directory,shipBaselinePose,wai
     await waitRender(page);
   };
   async function ready() {
-    await page.waitForFunction(()=>window.__space?.shown && window.__space.canPreviewShip &&
+    await page.waitForFunction(()=>window.__space?.shown && (window.__space.aboard || window.__space.canPreviewShip) &&
       window.__space.explorerAtlas && (window.__space.aboard || !window.__space.inside.pending.length));
     await page.evaluate(()=>document.querySelector('[data-light="day"]').click());
   }
@@ -92,53 +155,5 @@ export async function checkKeyboard({browser,base,directory,shipBaselinePose,wai
     }
     return legs;
   }
-  try {
-    // Seed only the first approach. Reload must see the real pagehide save.
-    await page.addInitScript(({key,pose})=>{
-      if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify({version:2,...pose}));
-    },{key,pose:shipBaselinePose});
-    await page.goto(base+query);
-    await ready();
-    await press('#ship-button');
-    await aboard();
-    report.start = await current();
-    assert.deepEqual(report.start.position,knot.position);
-    report.turn = await hold('ArrowLeft',report.start.yaw/WALK.turn);
-    const beside = mark('weather',knot.position[0],-1.4);
-    const loop = [knot,beside,...companionway('A',6.35,10.76),...companionway('B',31.4,27.04).reverse(),beside,knot];
-    report.downA = await follow(loop.slice(1));
-    console.log('Keyboard A down, B up',report.downA.at(-1).pose);
-    report.downB = await follow(loop.toReversed().slice(1));
-    console.log('Keyboard B down, A up',report.downB.at(-1).pose);
-
-    // Repeat the first approach after both uninterrupted loops. Stop on
-    // an actual tread and restore the flight rather than an overlapping deck.
-    report.approach = await follow(loop.slice(1,5));
-    const before = await current();
-    assert.equal(before.surface,'A-upper');
-    await page.reload();
-    await ready();
-    await aboard();
-    const after = await current();
-    assert.deepEqual(after,before);
-    const cabin = await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
-    assert.equal(cabin.place,'cabin');
-    assert.deepEqual(cabin.position,shipBaselinePose.position);
-    report.reload = {before,after,cabinPosition:cabin.position};
-    report.toLadder = await follow([loop[3],loop[2],mark('weather',climb.position[0],-1.4),climb]);
-    await press('#ship-climb');
-    report.lookout = await current();
-    assert.equal(report.lookout.surface,'lookout');
-    await press('#ship-climb');
-    report.descended = await current();
-    assert.equal(report.descended.surface,'weather');
-    assert.deepEqual(report.descended.position,climb.position);
-    await press('#ship-button');
-    report.returned = await page.evaluate(()=>window.__space.aboard ? null : window.__space.state);
-    assert.deepEqual(report.returned.position,shipBaselinePose.position);
-    assert.equal(report.returned.place,'cabin');
-    assert.deepEqual(errors,[]);
-    await writeFile(join(directory,'keyboard.json'),JSON.stringify(report,null,2)+'\n');
-    console.log('Restored',after.surface,'and visited lookout, returned to',report.returned.position);
-  } finally { await page.close(); }
+  return {current,press,ready,aboard,hold,follow};
 }

@@ -6,7 +6,7 @@ import {SCENES,calendar,viewConditions} from '../shared/world.js';
 const scene=SCENES[0],epoch=1_800_000_000_000;
 test('3D view labels qualify the displayed time without replacing its provenance',()=>{
   const c=calendar(epoch,epoch);
-  for (const [kind,label] of [['yard','Yard'],['cabin','Cabin'],['telescope','Telescope']]) {
+  for (const [kind,label] of [['yard','Yard'],['cabin','Cabin'],['ship','The Celestial'],['telescope','Telescope']]) {
     assert.equal(captureMetadata(scene,c,{kind}).modeLabel,label+' / Live view');
     const held=captureMetadata(scene,c,{kind,reconnecting:true,reducedMotion:true});
     assert.equal(held.modeLabel,label+' / Last displayed view / Reconnecting / Reduced motion');

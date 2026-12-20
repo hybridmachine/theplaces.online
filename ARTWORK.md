@@ -195,6 +195,20 @@ The [foreground study](public/space/ship/study.js) builds its own deck grain, se
 
 The [deck builder](public/space/ship/decks.js) reuses the board texture on the stair treads and cabin joinery. Blue rails, brass nosings, copper waterline trim and a turquoise sounding glass distinguish the routes. The miniature and full-size sails share the gathered cut. The [Phase 1 views](docs/ship-validation/phase-1/README.md) are in-engine captures of this procedural geometry.
 
+### First visit · ship surfaces and painted detail
+
+The [offline painter](scripts/prepare-ship-assets.mjs) draws all three opaque WebP sheets from seed `18050817`. The A View contributors authored these procedural drawings under MIT. The script uses the development Playwright installation and the canvas serif font for the compass letters. Run `node scripts/prepare-ship-assets.mjs` to export both sizes. The [manifest](public/assets/lakeside-ship-v1/export.json) records the source, cell order, dimensions, exact bytes and SHA-256 for each export. Re-exporting with a different font or browser codec can change the hashes.
+
+| Sheet | Marks | 2048 × 2048 full | 1024 × 1024 light and plain |
+| --- | --- | ---: | ---: |
+| surfaces | Staggered teak, pitch seams, pegs, brush grain | 115,412 B | 47,598 B |
+| fittings | Sail seams, upholstery, compass rug, binnacle card | 389,392 B | 144,598 B |
+| papers | Ink marks, island survey, botanical plate and soundings | 419,334 B | 164,786 B |
+
+The renderer reads the channels as linear multipliers. The complete wood tile repeats in both directions. Fittings and paper cells use clamped sampling and a 32 px inset at full size, 16 px on reduced sheets. All have mipmaps. The artwork costs 924,138 encoded bytes and approximately 64 MiB of RGBA8 textures with mipmaps on full, or 356,982 bytes and 16 MiB on reduced tiers. These counts exclude geometry and render targets. The [loader](public/space/ship/art.js) runs only at boarding. A missing wood tile uses the local plank generator. Missing illustrations preserve the page surfaces and readable log controls.
+
+The [joinery](public/space/ship/joinery.js) supplies the illustrated log on the desk, turned lamp cages, helm, rail fittings and five independently hinged shutters. [Receiver lighting](public/space/ship/lighting.js) projects the stern lights and grating in ship coordinates. The physical shutters, glass weight and lamp also move in the flat fallback. Inspection text lives separately in the accessible controls.
+
 ## Sky-room telescope
 
 Jupiter, Saturn, Uranus and Neptune use one still from NASA’s Goddard Space Flight Center,

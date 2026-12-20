@@ -63,26 +63,31 @@ matchMedia('(pointer:coarse)').addEventListener('change', () => {
   if (painter.shown) refreshWalkingHelp();
 });
 const shipButton = $('#ship-button'), shipClimb = $('#ship-climb'), shipLocation = $('#ship-location');
+const shipGlint=$('#ship-glint');
 function syncShip() {
+  const preview=painter.shipPreview, active=preview && !painter.openingShip;
+  preview?.controls.sync(preview.pose,active && !isDialogOpen());
+  shipGlint.hidden=!painter.shipGlint;
+  if(!shipGlint.hidden) shipGlint.style.opacity=painter.shipGlint;
   const visible = !!(painter.aboard || painter.canPreviewShip);
-  const label = painter.shipPreview ? 'Back to Sky Room' : painter.openingShip ? 'Cancel' : 'Preview the Celestial';
-  const climb = painter.shipPreview?.climbLabel ?? '';
+  const label = painter.openingShip ? (painter.shipStage==='returning'?'Return now':'Cancel') : preview ? 'Return to Sky Room' : 'Step aboard';
+  const climb = active && preview.controls.state.mode==='walking' ? preview.climbLabel : '';
   if (shipClimb.hidden !== !climb || shipClimb.textContent !== climb) {
     if (!climb && document.activeElement === shipClimb) shipButton.focus({preventScroll:true});
     shipClimb.hidden = !climb;
     shipClimb.textContent = climb;
   }
-  if (painter.shipPreview) setText('#ship-location',painter.shipPreview.name);
+  if (painter.aboard) setText('#ship-location',active ? preview.name : ({preparing:'Preparing the ship…',shrinking:'Through the glass',returning:'Returning…'})[painter.shipStage]);
   if (shipButton.hidden === !visible && shipButton.textContent === label) return;
   if (!visible && document.activeElement === shipButton) helpButton.focus({preventScroll:true});
   shipButton.hidden = !visible;
   shipButton.textContent = label;
-  shipLocation.hidden = !painter.shipPreview;
+  shipLocation.hidden = !painter.aboard;
   if (painter.aboard) {
     setWalkingHelp(false);
     $('#toast').classList.remove('show');
   }
-  document.body.classList.toggle('aboard', !!painter.shipPreview);
+  document.body.classList.toggle('aboard', !!painter.aboard);
   if (visible) wake();
 }
 shipButton.onclick = () => {
@@ -146,10 +151,15 @@ scopeButton.onclick = () => {
   if (painter.openingScope) syncScope();
 };
 document.addEventListener('keydown', event => {
+  if(event.key==='Enter' && !event.repeat && !isDialogOpen() && (event.target===document.body || world.contains(event.target)) && painter.canPreviewShip) {
+    event.preventDefault(); shipButton.click(); return;
+  }
   if (event.key === 'Enter' && !event.repeat && !isDialogOpen() &&
       (event.target === document.body || world.contains(event.target)) && showTree()) event.preventDefault();
   if (event.key === 'Escape' && !isDialogOpen() && painter.aboard) {
-    gesture = null; painter.leaveShip(); shipButton.focus({preventScroll:true});
+    event.preventDefault(); gesture=null;
+    if (!painter.openingShip && painter.shipPreview?.controls.back()) return;
+    painter.leaveShip(); shipButton.focus({preventScroll:true});
   }
   if (event.key === 'Escape' && !isDialogOpen() && (painter.observing || painter.openingScope)) {
     gesture = null; painter.stepBack(); focusAfterEscape = true;
@@ -223,7 +233,7 @@ $('#return-live').onclick=()=>{study=null;document.querySelectorAll('[data-light
 
 const setText=(selector,text)=>{if($(selector).textContent!==text)$(selector).textContent=text;};
 const scene=new SceneDescriber({describe:text=>setText('#scene-description',text),announce:text=>setText('#scene-announcement',text)});
-const sceneOptions=()=>({ship:painter.shipPreview?.name,oak:painter.oakDescription,scope:painter.observing?(painter.scope.shaded?'shaded':'open'):null,study,paused:pausedAt!==null,disconnected:client.isExpired(),staticCottage:!painter.cottageActive,reducedMotion:!painter.motion,birdUnavailable:!painter.birdRenderer.valid,coincidenceActive:painter.coincidenceActive,room:painter.room??null,lit:painter.lit??null,furnished:!!painter.furnished,pictureTitles:painter.pictureTitles??[],skippedPieces:painter.skippedPieces??[]});
+const sceneOptions=()=>({ship:painter.shipPreview?.describe(),oak:painter.oakDescription,scope:painter.observing?(painter.scope.shaded?'shaded':'open'):null,study,paused:pausedAt!==null,disconnected:client.isExpired(),staticCottage:!painter.cottageActive,reducedMotion:!painter.motion,birdUnavailable:!painter.birdRenderer.valid,coincidenceActive:painter.coincidenceActive,room:painter.room??null,lit:painter.lit??null,furnished:!!painter.furnished,pictureTitles:painter.pictureTitles??[],skippedPieces:painter.skippedPieces??[]});
 function accept(data){
   // WorldClient has checked ordering and anchored the shared clock before this callback.
   snapshot=data;connection='live';
@@ -254,11 +264,12 @@ function frame(timestamp){
   lastRender=timestamp-(timestamp-lastRender)%(1000/30);
   let rendered=null;
   if(snapshot){
+    painter.shipPaused=pausedAt!==null || isDialogOpen();
     const displayedNow=now(),shown=pausedSnapshot??snapshot,result=painter.render(shown,displayedNow,study);
     rendered=result;
     syncScope();
     syncShip();
-    if (painter.shipError) { painter.shipError = false; toast('The Celestial preview is unavailable.'); }
+    if (painter.shipError) { painter.shipError = false; toast('The Celestial is unavailable.'); }
     if (painter.shown && (painter.state.place !== helpPlace || painter.insideFailed !== helpInsideFailed || painter.oakFailed !== helpOakFailed || !!painter.oakTreeArt !== helpPrints || painter.canObserve !== helpScope)) {
       refreshWalkingHelp();
       wake();
@@ -271,11 +282,12 @@ function frame(timestamp){
     // Ripple visibility follows the drawn frame, not the four-second label timer.
     scene.rendered(shown,displayedNow,sceneOptions());
     fieldNotes.update(shown,{live:pausedAt===null&&!study,valid:!client.needsRefresh(),study:!!study,paused:pausedAt!==null,visible:!document.hidden});
-    if(result)audio.update(result.calendar.light,result.weather.rain,{bird:shown.world.bird,cottage:shown.world.cottage,epoch:shown.world.epoch,now:displayedNow,
+    if(result)audio.update(result.calendar.light,result.weather.rain,{ship:painter.shipPreview?.pose.surface,bird:shown.world.bird,cottage:shown.world.cottage,epoch:shown.world.epoch,now:displayedNow,
       active:pausedAt===null&&!study&&!client.isExpired(),waitingForCommit:client.needsRefresh(),
       birdActive:painter.birdActive,cottageActive:painter.cottageActive&&painter.motion,
       validUntil:Math.min(shown.validUntil,shown.nextCommitAt??Infinity)});
   }
+  if(shipSounds.length) for(const name of shipSounds.splice(0)) audio.shipCue(name);
   const kind=painter.captureKind;
   setKeepDisabled(kind===null || (kind!=='painting' && !rendered));
   if(keepView.pending)keepView.rendered(painter,rendered,{study,paused:pausedAt!==null,disconnected:client.isExpired(),reconnecting:connection!=='live'});
@@ -283,6 +295,7 @@ function frame(timestamp){
 }
 const world = $('#world');
 let gesture = null;
+const shipSounds=[];
 world.addEventListener('pointerdown', event => {
   if (!event.isPrimary || event.button !== 0) { gesture = null; return; }
   const dismissingHelp = !walkingInstructions.hidden;
@@ -305,6 +318,8 @@ world.addEventListener('pointerup', event => {
   if (gesture?.id !== event.pointerId) return;
   const tapped = !gesture.skipTap && !gesture.dragging && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 8;
   gesture = null;
+  if(tapped && painter.tapBottle?.(event.clientX,event.clientY)) { setKeepDisabled(true); syncShip(); return; }
+  if(tapped && painter.openingShip) return;
   if (tapped && painter.shipPreview) {
     if (!painter.walkToScreen(event.clientX,event.clientY)) toast('Choose a clear deck plank or stair tread within sight.');
     return;
@@ -359,7 +374,11 @@ function showSpace(on){
 function usePainting(){painter.dispose();showSpace(false);painter=new Painting($('#painting'),$('#life'));syncScope();syncShip();return painter.init();}
 async function startPainter(){
   if(painter instanceof Painting)return painter.init();
-  const view=painter,ready=await view.init().catch(error=>{console.warn('The 3D view could not start; showing the painting.',error);return false;});
+  const view=painter;
+  view.shipCue=name=>shipSounds.push(name);
+  view.cancelGesture=()=>{gesture=null;};
+  view.shipChanged=wake;
+  const ready=await view.init().catch(error=>{console.warn('The 3D view could not start; showing the painting.',error);return false;});
   if(painter!==view)return;
   if(ready)showSpace(true);else return usePainting();
 }
@@ -374,4 +393,4 @@ keepStream(()=>new EventSource('/api/stream'),{
 setInterval(()=>{if(!document.hidden)client.recover(connection!=='live').catch(()=>{connection='reconnecting';updateLabels();});},1000);
 wake();
 // A bfcache suspension keeps the renderer; permanent navigation releases it.
-addEventListener('pagehide',event=>{painter.pageHidden?.();painter.flushPlace?.();fieldNotes.cancel();fieldNotes.memory.flush(true);if(!event.persisted){keepView.dispose();painter.dispose();}});
+addEventListener('pagehide',event=>{painter.flushPlace?.();fieldNotes.cancel();fieldNotes.memory.flush(true);if(!event.persisted){keepView.dispose();painter.dispose();}});
