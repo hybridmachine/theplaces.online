@@ -1,0 +1,612 @@
+// One ship in local [station, port, height] metres. The hull follows the walk
+// sections. No mesh coordinates are fed back to the movement model.
+import {GUARD, HEADROOM, DECKS, FLIGHTS, STEPS, OPENINGS, OBSTACLES, deckHeight, halfWidth, roomAt} from '../../../shared/ship-plan.js';
+import {V, basis, toThree} from '../geometry.js';
+import {createInteriorLight} from '../interior/light.js';
+import {boards} from './study.js';
+
+const tau = 2*Math.PI;
+const oak=[.39,.16,.058], honey=[.59,.31,.118], walnut=[.145,.048,.023], ebony=[.036,.021,.018];
+const brass=[.91,.49,.093], copper=[.63,.184,.045], blue=[.018,.066,.133], teal=[.034,.185,.19];
+const iron=[.075,.093,.098], sail=[.84,.69,.45], paper=[.9,.8,.56], glow=[2.8,1.7,.43], glass=[.032,.49,.62];
+const tint = (c,k) => c.map(v=>v*k);
+const midpoint = (a,b) => (a+b)*.5;
+const ordered = xs => [...new Set(xs)].sort((a,b)=>a-b);
+const clamp = (x,a,b) => Math.min(b,Math.max(a,x));
+const mix = (a,b,t) => a+(b-a)*t;
+const deckH = s => deckHeight('weather',s);
+const netStart = DECKS.weather.polygon.find(([s,p])=>s>38 && Math.abs(p+.75)<1e-5)[0];
+const weatherWidth = s => halfWidth('weather',s) + .13*clamp((netStart-s)/(netStart-38.5),0,1);
+
+// The living deck ceiling continues over the hold lockers. The water mesh
+// meets the same lower hull section on both sides, including through the swell.
+export function hullHalfWidth(s,h) {
+  if(s<0 || s>38.5) return 0;
+  const a=halfWidth('living',s), b=halfWidth('hold',s);
+  if(h>=-2.45) return mix(a,weatherWidth(s),clamp((h+2.45)/(deckH(s)+2.45),0,1));
+  return mix(b,a,clamp((h+4.9)/2.45,0,1));
+}
+
+// Write a small number of indexed meshes directly, one per cell, finish and
+// pick surface. The UV basis follows the wood on horizontal and vertical faces.
+function batches(THREE,scene,materials) {
+  const sets = new Map();
+  let batch;
+  function use(room,finish='paint',surface=null) {
+    const key=[room,finish,surface].join('/');
+    if (!sets.has(key)) sets.set(key,{room,finish,surface,key,index:[],position:[],normal:[],color:[],uv:[],light:[]});
+    batch=sets.get(key);
+  }
+  function face(c,a,b,d,e) {
+    const n=V.norm(V.cross(V.sub(b,a),V.sub(d,a)));
+    const first=batch.position.length/3;
+    const [x,y,z]=n.map(Math.abs), wall=z<.5;
+    const shade=.53+.39*z+.17*n[0]+.085*n[1];
+    const metal=c===brass || c===copper;
+    for (const p of e?[a,b,d,e]:[a,b,d]) {
+      const [s,q,h]=p;
+      const outside=h>=-.005, low=h< -2.52;
+      const edge = outside ? clamp((weatherWidth(s)-Math.abs(q))*1.35,0,1) : 1;
+      const day=outside ? .54+.50*edge : low ? .07 : .26+.115*Math.abs(q);
+      const pool = Math.max(0,Math.cos(s*2.15+.45*q));
+      const lantern = outside ? .13 : .46+.76*pool*pool;
+      const foot = low ? -4.9 : -2.45;
+      const join = outside ? 1 : .65+.35*clamp((h-foot)/.45,0,1);
+      batch.light.push(day*shade*join,lantern*shade*join,c===glow ? 2 : 0,0);
+      batch.position.push(...toThree(p));
+      batch.normal.push(...toThree(n));
+      batch.uv.push((wall && x>y?q:s)/4.8,(wall?h:q)/1.5);
+      batch.color.push(...(metal && z>.8?tint(c,1.2):c));
+    }
+    batch.index.push(first,first+1,first+2);
+    if (e) batch.index.push(first,first+2,first+3);
+  }
+  function box(c,a,b,p,q,h,k) {
+    const A=[a,p,h],B=[b,p,h],C=[b,q,h],D=[a,q,h],E=[a,p,k],F=[b,p,k],G=[b,q,k],H=[a,q,k];
+    face(c,E,F,G,H); face(c,D,C,B,A);
+    face(c,A,B,F,E); face(c,B,C,G,F); face(c,C,D,H,G); face(c,D,A,E,H);
+  }
+  function rod(c,a,b,r,steps=7,R=r) {
+    const [u,v]=basis(V.norm(V.sub(b,a)));
+    const at=i=>V.add(V.scale(u,Math.cos(i*tau/steps)),v,Math.sin(i*tau/steps));
+    let x=V.add(a,u,r),y=V.add(b,u,R);
+    for(let i=1;i<=steps;i++) {
+      const n=at(i),z=V.add(a,n,r),w=V.add(b,n,R);
+      face(c,x,z,w,y); face(c,a,z,x); face(c,b,y,w);
+      x=z; y=w;
+    }
+  }
+  function finish() {
+    for (const {key,room,finish,surface,index,position,normal,color,uv,light} of sets.values()) {
+      if (!index.length) continue;
+      const g=new THREE.BufferGeometry().setIndex(index);
+      for (const [name,data,n] of [['position',position,3],['normal',normal,3],['color',color,3],['uv',uv,2],['light',light,4]])
+        g.setAttribute(name,new THREE.Float32BufferAttribute(data,n));
+      g.setAttribute('spill',new THREE.BufferAttribute(new Float32Array(position.length/3*2),2));
+      const m = new THREE.Mesh(g,materials[finish]);
+      m.name='ship/'+key;
+      m.userData.shipRoom=room;
+      if (surface) m.userData.shipSurface=surface;
+      scene.add(m);
+    }
+    sets.clear();
+  }
+  return {use,face,box,rod,finish};
+}
+
+function floorAndCeiling({use,face,box},level) {
+  const {polygon}=DECKS[level], xs=polygon.map(p=>p[0]);
+  const lo=Math.min(...xs),hi=Math.max(...xs);
+  const width=s=>level==='weather'?weatherWidth(s):halfWidth(level,s);
+  const cuts = OPENINGS.filter(o=>o.surface===level && (o.kind==='stair'||o.kind==='grating'));
+  if (level==='hold') cuts.push({s0:34.32,s1:35.68,p0:-.68,p1:.68});
+  const steps=level==='weather'?STEPS:[];
+  const stations=ordered([...xs,38.5,...cuts.flatMap(o=>[o.s0,o.s1]),...steps.map(o=>o.s),
+    ...Array.from({length:Math.floor(hi-lo)},(_,i)=>lo+i+1)].filter(x=>x>=lo&&x<=hi));
+  for(let i=1;i<stations.length;i++) {
+    const a=stations[i-1], b=stations[i], s=midpoint(a,b), h=deckHeight(level,s);
+    const gaps=cuts.filter(o=>o.s0<s && o.s1>s).sort((x,y)=>x.p0-y.p0);
+    const left=width(a), right=width(b);
+    let p=-left,q=-right;
+    for(const g of [...gaps,null]) {
+      const t=g?g.p0:left, u=g?g.p0:right;
+      if (p<t || q<u) {
+        use('shell','boards',level);
+        face(honey,[a,p,h],[b,q,h],[b,u,h],[a,t,h]);
+        use('shell','boards');
+        face(oak,[a,t,h-.1],[b,u,h-.1],[b,q,h-.1],[a,p,h-.1]);
+      }
+      if (g) p=q=g.p1;
+    }
+  }
+  use('shell','boards');
+  for (const {s,before,after} of steps) {
+    const w=width(s);
+    face(walnut,[s,-w,Math.min(before,after)-.1],[s,w,Math.min(before,after)-.1],[s,w,Math.min(before,after)],[s,-w,Math.min(before,after)]);
+    face(honey,[s,-w,before],[s,w,before],[s,w,after],[s,-w,after]);
+    box(brass,s-.009,s+.009,-w,w,Math.max(before,after)-.045,Math.max(before,after));
+  }
+  // Cap the planking between the top and underside at every open cut.
+  for(const o of cuts) if (o.kind==='stair') {
+    const {s0:a,s1:b,p0:p,p1:q}=o,h=deckHeight(level,a);
+    for (const v of [p,q]) face(walnut,[a,v,h],[b,v,h],[b,v,h-.1],[a,v,h-.1]);
+    for (const s of [a,b]) face(walnut,[s,p,h],[s,q,h],[s,q,h-.1],[s,p,h-.1]);
+  }
+  for (const o of cuts) if(o.kind==='grating') {
+    const {s0:a,s1:b,p0:p,p1:q}=o,h=deckHeight(level,a);
+    use('shell','paint',level);
+    const n=Math.ceil((b-a)/.17),m=Math.ceil((q-p)/.17);
+    for(let i=0;i<=n;i++) {
+      const s=mix(a,b,i/n);
+      box(i===0||i===n?brass:walnut,s-.023,s+.023,p,q,h-.095,h+.003);
+    }
+    for(let i=0;i<=m;i++) {
+      const y=mix(p,q,i/m);
+      box(i===0||i===m?brass:oak,a,b,y-.022,y+.022,h-.095,h+.001);
+    }
+  }
+}
+
+function stairs({use,box,rod,face}) {
+  for(const f of FLIGHTS) {
+    const {s0:a,s1:b,p0:p,p1:q,cutEnd}=f,d=Math.sign(b-a),r=GUARD/2;
+    const top=deckHeight(f.top,a), bottom=deckHeight(f.bottom,b),colour=f.id.startsWith('A')?blue:sail;
+    let last=top;
+    for (const t of f.treads) {
+      use('shell','boards',f.id);
+      const x=t.s0,y=t.s1,riser=d>0?x:y,nose=d>0?y:x;
+      box(honey,x,y,p,q,t.h-.075,t.h);
+      box(brass,nose-.014,nose+.014,p,q,t.h-.012,t.h+.002);
+      use('shell','boards');
+      face(walnut,[riser,p,t.h],[riser,p,last],[riser,q,last],[riser,q,t.h]);
+      last=t.h;
+    }
+    use('shell');
+    face(walnut,[b,p,last],[b,p,bottom],[b,q,bottom],[b,q,last]);
+    for(const side of [-1,1]) {
+      const y=side===1?q+r:p-r;
+      // Close the stair skirt under the treads. A low rail follows each rake;
+      // the upper balustrade stands on the deck around the cut.
+      face(walnut,[a,y,top],[b,y,bottom],[a,y,bottom]);
+      rod(colour,[a,y,top+.87],[b,y,bottom+.87],r);
+      for(let i=0;i<=4;i++){
+        const s=mix(a,b,i/4),h=mix(top,bottom,i/4);
+        rod(colour,[s,y,h],[s,y,h+.87],r);
+        const post=mix(a,cutEnd,i/4);
+        rod(walnut,[post,y,top-.09],[post,y,top+.94],r);
+      }
+      rod(colour,[a,y,top+.94],[cutEnd,y,top+.94],r);
+      rod(brass,[a,y,top+.51],[cutEnd,y,top+.51],.014);
+      rod(brass,[a,y,top+.94],[a,y,top+1.02],r);
+    }
+    for(const h of [.47,.94]) rod(colour,[cutEnd+r*d,p,top+h],[cutEnd+r*d,q,top+h],r);
+    face(blue,[a,p,bottom],[a,q,bottom],[a,q,top],[a,p,top]);
+    // Repeat the two companionway emblems on both approaches. The eight
+    // points pick out A, a forked swallow tail marks the pale rope of B.
+    for(const [x,z] of [[cutEnd+d*.063,top+.54],[a-d*.005,bottom+1.59]]) {
+      const y=midpoint(p,q);
+      box(blue,x-.018,x+.018,y-.23,y+.23,z-.208,z+.208);
+      for(const side of [-1,1]) {
+        const mark=(u,v)=>[x+side*.021,y+u,z+v];
+        if(f.id.startsWith('A')) {
+          const ray=i=>{
+            const r=i%2?.048:i%4?.12:.179;
+            return mark(r*Math.cos(tau*i/16),r*Math.sin(tau*i/16));
+          };
+          for(let i=0;i<16;i++) face(i%2?brass:sail,mark(0,0),ray(i),ray(i+1));
+        } else {
+          for(const sign of [-1,1]) {
+            face(sail,mark(0,0),mark(sign*.19,.13),mark(sign*.08,-.024),mark(0,-.06));
+            face(brass,mark(0,.02),mark(sign*.09,-.15),mark(0,-.053));
+          }
+        }
+      }
+    }
+  }
+}
+
+function hull({use,face,box,rod}) {
+  const windows=OPENINGS.filter(o=>o.kind==='window');
+  const stations=ordered([0,2,33.5,36.6,38.5,...STEPS.map(o=>o.s),
+    ...windows.flatMap(o=>[o.s0,o.s1]),...Object.values(DECKS).flatMap(d=>d.polygon.map(p=>p[0])),
+    ...Array.from({length:38},(_,i)=>i+1)].filter(s=>s>=0&&s<=38.5));
+  use('shell','boards');
+  for(let i=1;i<stations.length;i++) {
+    const a=stations[i-1], b=stations[i], s=midpoint(a,b), h=deckH(s);
+    for(const sign of [-1,1]) {
+      const point=(x,z)=>[x,sign*hullHalfWidth(x,z),z];
+      const strip=(z,t,c)=>face(c,point(a,z),point(b,z),point(b,t),point(a,t));
+      const w=windows.find(o=>o.s0<s && o.s1>s && sign*(o.p0+o.p1)>0);
+      strip(-5.15,-4.9,copper);
+      strip(-4.9,-2.45,oak);
+      // Keep the full cylinder outside even at the steep bow taper.
+      const gradient=(hullHalfWidth(b,-4.14)-hullHalfWidth(a,-4.14))/(b-a);
+      const offset=.092*Math.hypot(1,gradient)+.002;
+      const copperLine=x=>[x,sign*(hullHalfWidth(x,-4.14)+offset),-4.14];
+      rod(copper,copperLine(a),copperLine(b),.092,6);
+      strip(-2.45,-2.30,walnut);
+      strip(-2.30,-1.81,oak);
+      if (w) {
+        strip(-1.81,w.h,honey);
+        strip(w.h+w.height,h,oak);
+        for (const z of [w.h,w.h+w.height]) rod(brass,point(a,z),point(b,z),.045);
+        if(a===w.s0) rod(brass,point(a,w.h),point(a,w.h+w.height),.045);
+        if(b===w.s1) rod(brass,point(b,w.h),point(b,w.h+w.height),.045);
+      } else {
+        strip(-1.81,-.34,s<6?blue:teal);
+        strip(-.34,h,oak);
+      }
+      for (const z of [-4.73,-3.32,-1.87,-.28]) rod(z===-1.87?brass:walnut,point(a,z),point(b,z),.025,5);
+    }
+    // The hold ceiling extends past the forward partition of the living deck.
+    if(s>33.5) {
+      const p=hullHalfWidth(a,-2.55),q=hullHalfWidth(b,-2.55);
+      face(oak,[a,-p,-2.55],[a,p,-2.55],[b,q,-2.55],[b,-q,-2.55]);
+    }
+  }
+
+  // Five stern lights open directly onto the mapped room. Close off only the
+  // inaccessible forepeak, lazarette and the unwalkable volume below the keel.
+  const stern=windows.find(o=>o.id==='stern');
+  function end(s,h,k,c) {
+    const a=hullHalfWidth(s,h),b=hullHalfWidth(s,k);
+    face(c,[s,-a,h],[s,a,h],[s,b,k],[s,-b,k]);
+  }
+  for(const x of [0,38.5]) {
+    const front=x===0?-.092:x+.092,w=hullHalfWidth(x,-4.14);
+    rod(copper,[front,-w,-4.14],[front,w,-4.14],.092,6);
+  }
+  end(0,-5.15,-2.45,walnut); end(2,-4.9,-2.45,blue);
+  end(33.5,-2.45,deckH(33.5),blue); end(36.6,-4.9,-2.45,teal);
+  end(38.5,-5.15,deckH(38.5),walnut);
+  end(0,-2.45,stern.h,walnut); end(0,stern.h+stern.height,deckH(0),walnut);
+  const y=stern.p0, z=stern.p1, sill=stern.h, head=sill+stern.height;
+  for (const sign of [-1,1]){
+    const p=sign===1?z:y;
+    face(blue,[0,p,sill],[0,sign*hullHalfWidth(0,sill),sill],[0,sign*hullHalfWidth(0,head),head],[0,p,head]);
+  }
+  use('shell');
+  for(let i=0;i<=5;i++){
+    const p=mix(y,z,i/5);
+    box(walnut,-.01,.095,p-.062,p+.062,sill,head);
+    box(brass,.095,.11,p-.026,p+.026,sill,head);
+  }
+  for(const h of [sill,head]) box(brass,0,.12,y-.08,z+.08,h-.04,h+.04);
+  for(const s of [2,33.5,36.6]){
+    const h=s===33.5?-2.45:-4.9, u=s===2?.02:-.02;
+    box(walnut,s+u-.012,s+u+.012,-.72,.72,h,h+2.19);
+    for (let i=0;i<8;i++){
+      const p=-.68+i*.17;
+      box(oak,s+2*u-.008,s+2*u+.008,p,p+.162,h+.08,h+2.08);
+    }
+    for (const z of [.31,1.73]) box(iron,s+3*u-.01,s+3*u+.01,-.7,.7,h+z,h+z+.085);
+    rod(brass,[s+4*u,-.35,h+1.06],[s+6*u,-.35,h+1.06],.074);
+  }
+
+  // Repeated frames stop short of the deck cuts. Leave 2.20 m clear below
+  // floor beams, even where the deck overhead steps up towards bow or stern.
+  for (const level of ['living','hold']) {
+    const h=DECKS[level].h;
+    for(let s=level==='living'?1:3;s<(level==='living'?33.5:36.6);s+=1.5){
+      const top=level==='living'?deckH(s):DECKS.living.h;
+      const w=hullHalfWidth(s,top-.13);
+      const cut=OPENINGS.some(o=>(o.kind==='grating'||o.kind==='stair') && s>=o.s0-.35 && s<=o.s1+.35);
+      if(!cut) box(walnut,s-.065,s+.065,-w,w,h+HEADROOM,top-.095);
+      for (const side of [-1,1]) {
+        if (level==='living' && windows.some(o=>side*(o.p1+o.p0)>0 && s>=o.s0-.11 && s<=o.s1+.11)) continue;
+        rod(walnut,[s,side*hullHalfWidth(s,h),h],[s,side*w,top-.1],.064,6);
+      }
+    }
+  }
+}
+
+function guards({use,rod}) {
+  use('shell');
+  function panel(a,b,net) {
+    const along=(t,h)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),a[2]+h];
+    const n=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1])/1.35);
+    for(let i=0;i<=n;i++) rod(blue,along(i/n,0),along(i/n,1.02),.047);
+    rod(honey,along(0,1),along(1,1),.067);
+    rod(brass,along(0,.47),along(1,.47),.024);
+    if(net) for(let i=0;i<4*n;i++) for(const side of [0,1]){
+      rod(sail,along(i/(4*n),side),along((i+1)/(4*n),1-side),.012,4);
+    }
+  }
+  const top=DECKS.lookout, height=top.h;
+  for(let i=0;i<top.polygon.length;i++) {
+    const a=top.polygon[i],b=top.polygon[(i+1)%top.polygon.length];
+    panel([...a,height],[...b,height],false);
+  }
+  const h=deckH(40);
+  for (const sign of [-1,1]) {
+    panel([38.5,sign*weatherWidth(38.5),h],[netStart,sign*.75,h],true);
+    panel([netStart,sign*.75,h],[43,sign*.75,h],true);
+  }
+  panel([43,-.75,h],[43,.75,h],true);
+  const rung=(z,p)=>[mix(17.82,17.05,z/height),p,z];
+  for (const p of [-.32,.32]) rod(walnut,rung(0,p),rung(height,p),.036);
+  for (let z=.22;z<height;z+=.32) rod(honey,rung(z,-.34),rung(z,.34),.027);
+}
+
+// The circle is a real opening cut into the planking. Four square-to-circle
+// fans leave a wide, dry path around the flush sealed lens.
+function sounding({use,face,rod}) {
+  const h=DECKS.hold.h;
+  const at=(i,r,z=h)=>[35+r*Math.cos(tau*i/48),r*Math.sin(tau*i/48),z];
+  const outer=i=>at(i,.68/Math.max(Math.abs(Math.sin(tau*i/48)),Math.abs(Math.cos(tau*i/48))));
+  use('shell','boards','hold');
+  for(let i=0;i<48;i++) face(honey,at(i,.67),outer(i),outer(i+1),at(i+1,.67));
+  use('shell');
+  for(let i=0;i<48;i++){
+    face(brass,at(i,.57),at(i,.67),at(i+1,.67),at(i+1,.57));
+    face(iron,at(i,.57),at(i+1,.57),at(i+1,.52,h-.21),at(i,.52,h-.21));
+    face(i%3===0?tint(glass,.86):glass,[35,0,h-.22],at(i,.52,h-.21),at(i+1,.52,h-.21));
+    if(i%3===0) rod(iron,at(i,.62),at(i,.62,h+.012),.018,5);
+  }
+}
+
+// Project the outer corners of each aperture. Keep the whole screen when
+// straddling the eye plane: a false positive costs a batch, a false negative
+// would make the next room disappear at the moment the visitor enters it.
+const full=[-1,-1,1,1];
+function aperture(o,m) {
+  if(o.kind==='passage') return full;
+  const pad=o.kind==='window'?.35:.1;
+  let l=Infinity,b=l,r=-l,t=r,behind=0;
+  for(const s of [o.s0-pad,o.s1+pad]) for(const p of [o.p0-pad,o.p1+pad]) for(const h of [o.h-pad,o.h+o.height+pad]){
+    const w=m[3]*s+m[7]*h-m[11]*p+m[15];
+    if(w<=0){ behind++; continue; }
+    const x=(m[0]*s+m[4]*h-m[8]*p+m[12])/w, y=(m[1]*s+m[5]*h-m[9]*p+m[13])/w;
+    l=Math.min(l,x); r=Math.max(r,x); b=Math.min(b,y); t=Math.max(t,y);
+  }
+  return behind===8?null:behind?full:[l,b,r,t];
+}
+
+const edges=new Map();
+// A sealed lens cannot expose another compartment.
+for(const o of OPENINGS.filter(o=>o.kind!=='well')) for (const [from,to] of [[o.from,o.to],[o.to,o.from]]) {
+  if(!edges.has(from)) edges.set(from,[]);
+  edges.get(from).push({to,o});
+}
+// The open weather deck has an unobstructed view of the outside.
+edges.get('02').push({to:'sky'});
+edges.get('sky').push({to:'02'});
+
+function visibleCells(pose,matrix) {
+  const spans=new Map(), pending=[];
+  function add(id,rect) {
+    const old=spans.get(id);
+    if(old) {
+      const union=[Math.min(old[0],rect[0]),Math.min(old[1],rect[1]),Math.max(old[2],rect[2]),Math.max(old[3],rect[3])];
+      if(union.every((x,i)=>x===old[i])) return;
+      rect=union;
+    }
+    spans.set(id,rect);
+    pending.push(id);
+  }
+  const flight=OPENINGS.find(o=>o.kind==='stair' && o.id===pose.surface);
+  if(flight) {add(flight.from,full);add(flight.to,full);}
+  else add(roomAt(pose.surface,pose.position),full);
+  while(pending.length){
+    const id=pending.pop(), [l,b,r,t]=spans.get(id);
+    for(const {to,o} of edges.get(id)??[]) {
+      const box=o?aperture(o,matrix):full;
+      if(!box) continue;
+      const rect=[Math.max(l,box[0]),Math.max(b,box[1]),Math.min(r,box[2]),Math.min(t,box[3])];
+      if(rect[0]<rect[2] && rect[1]<rect[3]) add(to,rect);
+    }
+  }
+  return [...spans.keys()];
+}
+
+export function createDecks(THREE) {
+  const scene=new THREE.Group(), light=createInteriorLight(THREE,{rooms:1}), map=boards(THREE);
+  const materials={paint:light.material({side:THREE.DoubleSide,sheen:.12,gloss:45}),
+    boards:light.material({map,side:THREE.DoubleSide})};
+  const kit=batches(THREE,scene,materials);
+  // Eagerly build all compact room batches at entry so neither the camera nor
+  // a fast stair crossing can outpace the adjacent cell.
+  for(const level of Object.keys(DECKS)) floorAndCeiling(kit,level);
+  hull(kit); stairs(kit); guards(kit); sounding(kit); fittings(kit);
+  kit.finish();
+  const vp=new THREE.Matrix4();
+  let flat=false,visible=[...edges.keys()];
+  return {
+    scene,get visible(){return visible;},get lit(){return !flat;},
+    update({pose,camera,calendar,weather,allVisible=false}) {
+      const day=(calendar?.light??1)*(1-.35*(weather?.cloud??0));
+      light.set({day:[day,day*.94,day*.86],fill:[.11+.12*day,.14+.12*day,.21+.11*day],lamps:[1-.48*day],fire:1});
+      visible=allVisible||!pose||!camera?[...edges.keys()]:
+        visibleCells(pose,vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements);
+      for(const mesh of scene.children) mesh.visible=mesh.userData.shipRoom==='shell'||visible.includes(mesh.userData.shipRoom);
+    },
+    fallBack(){
+      if(flat) return;
+      flat=true;
+      const plain=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide});
+      const wood=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,map});
+      for(const mesh of scene.children) mesh.material=mesh.material===materials.paint?plain:wood;
+      light.dispose();
+    },
+    dispose(){
+      if(flat) for(const material of new Set(scene.children.map(m=>m.material))) material.dispose();
+      for(const mesh of scene.children) mesh.geometry.dispose();
+      scene.clear(); light.dispose(); map.dispose();
+    }
+  };
+}
+
+function fittings({use,box,rod,face}) {
+  for (const o of OBSTACLES) {
+    const {kind,s0:a,s1:b,p0:p,p1:q,h,height}=o,k=h+height;
+    if(kind==='mast') {
+      if(o.surface==='weather') continue;
+      use('shell');
+      const s=o.centerS;
+      rod(oak,[s,0,h],[s,0,k-.09],o.radius,18);
+      if (o.id.endsWith('main')) {
+        const scar=(v,z)=>[s-o.radius-.014,v,h+z];
+        rod(walnut,scar(0,.44),scar(-.16,1.28),.02);
+        rod(walnut,scar(-.16,1.28),scar(.03,1.96),.02);
+      }
+      for (const z of [h,h+.24,k-.37]) {
+        rod(iron,[s,0,z],[s,0,z+.11],o.radius+.062,18);
+        rod(brass,[s,0,z+.11],[s,0,z+.135],o.radius+.065,18);
+      }
+      continue;
+    }
+    if(kind==='wall' || kind==='sill'){
+      use('shell','boards');
+      box(walnut,a,b,p,q,h,h+.15);
+      box(oak,a,b,p,q,h+.15,h+.78);
+      box(honey,a,b,p,q,h+.78,h+.83);
+      box(o.surface==='hold'?blue:teal,a,b,p,q,h+.83,kind==='sill'?k:k-.099);
+      continue;
+    }
+    use(o.room);
+    furniture({box,rod,face},o);
+  }
+  for (const o of OPENINGS) if (o.kind==='door'||o.kind==='serving'){
+    const {s0:a,s1:b,p0:p,p1:q,h,height}=o;
+    use('shell','boards');
+    box(walnut,a,b,p,q,h+height,DECKS[o.surface].h+2.35);
+    use('shell');
+    if(o.kind==='serving') box(honey,a-.09,b+.09,p,q,h-.035,h);
+    const cross=b-a<q-p;
+    if(cross){
+      for(const [u,v] of [[p-.078,p],[q,q+.078]]) box(honey,a-.034,b+.034,u,v,h,h+height);
+      box(honey,a-.035,b+.035,p-.079,q+.079,h+height,h+height+.061);
+      for (const z of [h+.105,h+height-.16]) for (const [u,v] of [[p-.081,p],[q,q+.081]])
+        box(brass,a-.036,b+.036,u,v,z,z+.043);
+    } else {
+      for(const [u,v] of [[a-.078,a],[b,b+.078]]) box(honey,u,v,p-.034,q+.034,h,h+height);
+      box(honey,a-.079,b+.079,p-.035,q+.035,h+height,h+height+.061);
+    }
+  }
+}
+
+// First pass at the silhouettes inside the conservative movement envelopes.
+// All joinery and props of a cell share a single draw and the same lifetime.
+function furniture({box,face,rod},o) {
+  const {kind,s0:a,s1:b,p0:p,p1:q,h,height}=o,k=h+height,x=midpoint(a,b),y=midpoint(p,q);
+  function lamp(s,v,z) {
+    rod(iron,[s,v,z],[s,v,z+.03],.118);
+    rod(glow,[s,v,z+.03],[s,v,z+.21],.082,8,.098);
+    rod(brass,[s,v,z+.21],[s,v,z+.29],.118,8,.039);
+  }
+  if (kind==='helm') {
+    box(walnut,a+.15,b-.04,-.135,.135,h,h+.84);
+    rod(brass,[a,0,h+.73],[b,0,h+.73],.133,12);
+    const wheel=(i,r)=>[a+.115,r*Math.cos(i*tau/24),h+.73+r*Math.sin(i*tau/24)];
+    for (let i=0;i<24;i++) {
+      rod(oak,wheel(i,.453),wheel(i+1,.453),.047);
+      if (i%3===0) {
+        rod(honey,wheel(i,0),wheel(i,.596),.029);
+        rod(brass,wheel(i,.553),wheel(i,.572),.04);
+      }
+    }
+  } else if (kind==='boat') {
+    for(const s of [a+.86,b-.86]) box(walnut,s-.105,s+.105,p+.24,q-.24,h,h+.32);
+    const rim=(i,r,z)=>[x+(b-x)*Math.cos(tau*i/24)*r,y+(q-y)*Math.sin(tau*i/24)*r,z+.079*Math.cos(i*tau/12)];
+    for(let i=0;i<24;i++) {
+      face(blue,rim(i,.71,h+.23),rim(i+1,.71,h+.23),rim(i+1,1,k-.13),rim(i,1,k-.13));
+      face(walnut,[x,y,h+.23],rim(i,.71,h+.23),rim(i+1,.71,h+.23));
+      rod(honey,rim(i,1,k-.13),rim(i+1,1,k-.13),.043);
+    }
+    for (const s of [x-1,x,x+1]) box(honey,s-.13,s+.13,p+.23,q-.23,k-.29,k-.22);
+  } else if(kind==='windlass' || kind==='reel') {
+    const z=k-.33;
+    for(const v of [p+.069,q-.069]) {
+      box(blue,a+.076,b-.076,v-.06,v+.06,h,z);
+      rod(brass,[x,v-.068,z],[x,v+.068,z],.31,12);
+    }
+    rod(walnut,[x,p+.1,z],[x,q-.1,z],.196,12);
+    for(let v=p+.19;v<q-.14;v+=.08) rod(sail,[x,v-.034,z],[x,v+.034,z],.207,12);
+  } else if (kind==='anchor') {
+    rod(iron,[x,y,h],[x,y,k],.056);
+    for(const s of [a+.044,b-.044]) rod(iron,[s,y,k-.18],[x,y,h+.14],.04);
+    rod(iron,[a+.046,y,k-.06],[b-.046,y,k-.06],.034);
+  } else if(kind==='desk' || kind==='table') {
+    for(const s of [a+.09,b-.09]) for(const v of [p+.09,q-.09])
+      rod(walnut,[s,v,h],[s,v,k-.11],.052,7,.083);
+    box(oak,a,b,p,q,k-.17,k-.07);
+    box(honey,a+.009,b-.009,p+.009,q-.009,k-.07,k);
+    if(o.id==='mess-table') {
+      for(const s of [x-.68,x,x+.68]) for(const v of [y-.22,y+.22]){
+        rod(paper,[s,v,k],[s,v,k+.048],.101,12,.152);
+        rod(blue,[s+.21,v,k],[s+.21,v,k+.127],.06);
+      }
+    } else if (o.id==='workbench') {
+      for(let i=0;i<8;i++) rod(ebony,[a+.14+i*.21,q-.122,k],[a+.14+i*.21,q-.122,k+.005],.019);
+      rod(iron,[a+.32,y,k+.042],[x,y+.28,k+.042],.041);
+      lamp(b-.2,p+.22,k);
+    } else {
+      box(paper,a+.22,b-.24,p+.18,q-.21,k,k+.014);
+      for(let i=0;i<11;i++){
+        const v=p+.215+i*(q-p-.43)/11;
+        box(iron,a+.28,b-.39,v,v+.005,k+.014,k+.015);
+      }
+      rod(o.id==='chart-table'?brass:glass,[x,y,k+.014],[x,y,k+.093],.105,8,.068);
+      lamp(b-.16,q-.16,k);
+    }
+  } else if(kind==='bench' || kind==='berth') {
+    const berth=kind==='berth';
+    box(walnut,a+.04,b-.04,p+.04,q-.04,h,berth?h+.34:k-.16);
+    const layers=o.id==='hammock'?[h+.5,k]:[k];
+    for(const z of layers){
+      box(honey,a,b,p,q,z-.21,z-.14);
+      if(berth) {
+        const points=[a+.08,a+.36,b-.36,b-.08];
+        for(const s of points) box(brass,s-.012,s+.012,q,q+.008,z-.21,z-.14);
+        box(blue,a+.47,b-.18,q+.003,q+.011,z-.174,z-.157);
+      }
+      box(berth?sail:blue,a+.02,b-.02,p+.02,q-.02,z-.14,z);
+      if(berth) {
+        box(paper,a+.11,a+.5,p+.04,q-.04,z,z+.09);
+        box(teal,x,b-.05,p+.01,q-.01,z,z+.032);
+        for(let i=0;i<3;i++)box(sail,x+.06+i*.05,x+.079+i*.05,p+.01,q-.01,z+.032,z+.034);
+      } else for(let v=p+.16;v<q-.05;v+=.21)rod(brass,[a+.12,v,z],[a+.12,v,z+.008],.014);
+    }
+    if(berth) for(const s of [a+.06,b-.06]) for(const v of [p+.06,q-.06])
+      rod(walnut,[s,v,h],[s,v,k+.11],.05);
+  } else if(kind==='stove'){
+    box(iron,a,b,p,q,h,k-.27);
+    box(ebony,b,b+.002,p+.1,q-.1,h+.18,h+.63);
+    for(let v=p+.18;v<q-.13;v+=.097) box(glow,b+.002,b+.005,v,v+.022,h+.29,h+.47);
+    rod(copper,[x,y,k-.27],[x,y,k-.03],.232,14,.185);
+    rod(brass,[x,y,k-.03],[x,y,k],.193,14,.125);
+    rod(iron,[a+.111,q-.113,k-.27],[a+.111,q-.113,h+2.35],.108,10);
+  } else if(kind==='cask'){
+    for(const s of [a+.627,b-.627]){
+      rod(oak,[s,y,h],[s,y,h+.58],.47,14,.578);
+      rod(oak,[s,y,h+.58],[s,y,k],.578,14,.47);
+      for(const z of [h+.15,k-.17]) rod(iron,[s,y,z],[s,y,z+.071],.524,14);
+      rod(iron,[s,y,h+.55],[s,y,h+.63],.583,14);
+    }
+  } else if(kind==='drawers'){
+    box(teal,a,b,p,q-.35,h,k);
+    for(let i=0;i<5;i++){
+      const v=i===3?q:q-.335,w=h+.04+i*.212;
+      box(oak,a+.04,b-.04,q-.36,v,w,w+.19);
+      for(const s of [a+.27,b-.27]) rod(brass,[s,v,w+.094],[s,v+.027,w+.094],.035);
+    }
+    rod(brass,[x,y-.25,k],[x,y-.25,k+.18],.159,12,.03);
+    rod(glass,[x,y-.25,k+.18],[x,y-.25,k+.21],.17,12);
+  } else {
+    box(oak,a,b,p,q,h,k);
+    for(const s of [a+.14,b-.14]) box(iron,s-.032,s+.032,p-.01,q+.01,h,k+.015);
+    for(const v of [p+.077,q-.077]) box(walnut,a-.012,b+.012,v-.05,v+.05,h,k+.019);
+    if(kind==='crate') {
+      for (let i=0;i<6;i++){
+        const v=mix(a+.2,b-.2,i/6),w=mix(a+.2,b-.2,(i+1)/6);
+        box(i%2?walnut:oak,v,w-.008,p-.021,p,h+.1,k-.1);
+      }
+      for (const z of [h+.084,k-.084]) box(honey,a,b,p-.06,p,z-.08,z+.08);
+      for (const s of [a+.088,b-.088]) box(honey,s-.088,s+.088,p-.061,p,h+.16,k-.16);
+      rod(honey,[a+.153,p-.066,h+.16],[b-.153,p-.066,k-.16],.074,4);
+      box(iron,x-.087,x+.087,p-.125,p-.018,k-.27,k+.03);
+      rod(brass,[x,p-.145,k-.19],[x,p-.123,k-.19],.042);
+      lamp(x,y,k+.01);
+    }
+  }
+}

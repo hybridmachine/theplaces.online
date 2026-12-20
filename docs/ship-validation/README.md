@@ -1,5 +1,7 @@
 # The Celestial · Scale and glass
 
+**Phase 0 archive.** For the current preview, see [Walking the three decks](phase-1/README.md). The captures and costs below describe the earlier scale study.
+
 [Phase 0](https://github.com/hybridmachine/theplaces.online/issues/65) · [Plan](../superpowers/plans/2026-12-18-celestial.md) · [Storyboard](../storyboards/celestial.html) · [Cabin measurements](baseline.json) · [Deck measurements](study.json)
 
 **Decision.** Keep the live Sky Room and two independent cameras. The plain view preserves the telescope, chart, glass edge and scale change. The full view adds a small bend toward the edges. The red rope slides across the cabin as you move, while the chart and brass telescope stay fixed in the room. The water surface stops at the curved wall. Looking forward, the cork blocks the end of the neck.
@@ -10,9 +12,9 @@
 | [One second later](04-wave-full.jpg) | [After a keyboard strafe](04-strafe-full.jpg) |
 | ![The wave changes below the rope](04-wave-full.jpg) | ![The knot moves to the left edge](04-strafe-full.jpg) |
 
-### Try the study
+### Original controls
 
-Open the 3D cottage with `?ship=1`. In the upstairs Sky Room, walk within 1.35 m of the pedestal. Choose **Preview the Celestial**. Drag or use arrows to look, use WASD on the short deck strip, or press **Next view** to cycle through the rail, mast, cork and painting. Choose **Back to Sky Room** or press Escape to return. The cabin position stays in place. The preview has no saved location of its own.
+The first study used a short deck strip and four preset views from the Sky Room pedestal. The walkable preview replaces those presets with continuous movement and a climb action.
 
 ### 0A · Approach and inactive cost
 

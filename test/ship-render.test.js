@@ -1,0 +1,128 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
+import {createDecks, hullHalfWidth} from '../public/space/ship/decks.js';
+import {toThree} from '../public/space/geometry.js';
+import {deckHeight, FLIGHTS, OPENINGS, DESTINATIONS, ACTIONS} from '../shared/ship-plan.js';
+import {shipEye} from '../shared/ship-walk.js';
+
+function build(t){
+  const decks=createDecks(THREE);
+  t.after(()=>decks.dispose());
+  decks.scene.updateMatrixWorld();
+  return decks;
+}
+
+const vector=p=>new THREE.Vector3(...toThree(p));
+function first(decks,eye,dir) {
+  const ray=new THREE.Raycaster(vector(eye),vector(dir).normalize());
+  return ray.intersectObjects(decks.scene.children,false)[0];
+}
+function aim(decks,pose,allVisible=false) {
+  const camera=new THREE.PerspectiveCamera(68,1.5,.04,120);
+  camera.rotation.set(pose.pitch,-pose.yaw,0,'YXZ');
+  camera.position.copy(vector(shipEye(pose)));
+  camera.updateMatrixWorld();
+  decks.update({pose,camera,allVisible});
+  return camera;
+}
+
+test('ship deck and companionway picks agree with all 48 finished tread heights and clear widths', t=>{
+  const decks=build(t);
+  for(const f of FLIGHTS) for (const tread of f.treads) {
+    const s=(tread.s0+tread.s1)/2;
+    for(const p of [f.p0+.055,(f.p0+f.p1)/2,f.p1-.055]){
+      const eye=[s,p,deckHeight(f.id,s)+1.6];
+      const hit=first(decks,eye,[0,0,-1]);
+      assert.equal(hit?.object.userData.shipSurface,f.id);
+      assert.ok(Math.abs(hit.point.y-tread.h)<1e-5);
+      const above=first(decks,eye,[0,0,1]);
+      assert.ok(!above || above.distance>=.5, f.id+' blocked overhead');
+    }
+  }
+  for(const pose of DESTINATIONS) {
+    const hit=first(decks,shipEye(pose),[0,0,-1]);
+    assert.equal(hit?.object.userData.shipSurface,pose.surface,pose.name);
+  }
+});
+
+test('open grilles, five stern lights and serving hatch give real sight lines while the well stays sealed',t=>{
+  const decks=build(t);
+  for(const o of OPENINGS.filter(o=>o.kind==='grating')){
+    const hit=first(decks,[o.s0+.08,o.p0+.08,o.h+.5],[0,0,-1]);
+    assert.ok(hit && hit.point.y<o.h-.2);
+    const bar=first(decks,[o.s0,o.p0+.06,o.h+.5],[0,0,-1]);
+    assert.equal(bar.object.userData.shipSurface,o.surface);
+  }
+  for(const p of [-1.92,-.96,0,.96,1.92]) assert.equal(first(decks,[.46,p,-.95],[-1,0,0]),undefined);
+  for(const s of [1,-1]){
+    const p=first(decks,[23+s*.55,3.06,-1.05],[-s,0,0]);
+    assert.ok(!p || p.distance>1.2);
+  }
+  const lens=first(decks,[35,0,-4],[0,0,-1]);
+  assert.ok(lens && lens.point.y< -4.9 && !lens.object.userData.shipSurface);
+  for (const sign of [-1,1]) {
+    const h=first(decks,[36.1,0,-4.14],[0,sign,0]);
+    assert.ok(Math.abs(h.distance-hullHalfWidth(36.1,-4.14))<.01);
+  }
+});
+
+test('visibility traverses portals both ways, keeps both landings and agrees with all-visible picks',t=>{
+  const decks=build(t);
+  const passes=[
+    [ACTIONS.find(a=>a.id==='serve'),'08'],
+    [{surface:'living',position:[22.6,3],yaw:Math.PI/2,pitch:-.1},'09'],
+    [{surface:'weather',position:[20.55,2],yaw:Math.PI/2,pitch:-1.18},'08'],
+    [{surface:'living',position:[20,-2.65],yaw:-Math.PI/2,pitch:-1.17},'12'],
+  ];
+  for (const [pose,id] of passes){
+    aim(decks,pose);
+    assert.ok(decks.visible.includes(id),id);
+  }
+  for (const o of OPENINGS.filter(o=>o.kind==='stair')){
+    aim(decks,{surface:o.id,position:[(o.s0+o.s1)/2,(o.p0+o.p1)/2],yaw:0,pitch:-.4});
+    for(const id of [o.from,o.to]) assert.ok(decks.visible.includes(id),id);
+  }
+  let culled=0;
+  for(const pose of [...DESTINATIONS,...passes.map(p=>p[0])]) {
+    const camera=aim(decks,pose);
+    culled+=decks.scene.children.filter(m=>!m.visible).length;
+    for(const x of [-.7,0,.7]) for (const y of [-.55,0,.55]){
+      const ray=new THREE.Raycaster();
+      ray.setFromCamera({x,y},camera);
+      // Raycaster can hit invisible meshes. A nearest surface must always be drawn.
+      const hit=ray.intersectObjects(decks.scene.children,false)[0];
+      assert.ok(!hit||hit.object.visible,pose.name+' '+hit?.object.name);
+    }
+  }
+  assert.ok(culled>0);
+  aim(decks,DESTINATIONS[0],true);
+  assert.ok(decks.scene.children.every(m=>m.visible));
+});
+
+test('ship room batches retain vertex lighting, flat fallback and release geometry, map and both material sets',t=>{
+  const decks=build(t),objects=decks.scene.children;
+  const disposed=new Set();
+  const observe=o=>o.addEventListener('dispose',()=>disposed.add(o));
+  const textured=objects.find(o=>o.material.map).material.map;
+  observe(textured);
+  const materials=new Set(objects.map(o=>o.material));
+  for (const m of materials) observe(m);
+  for(const mesh of objects) {
+    const g=mesh.geometry;
+    observe(g);
+    for(const a of ['light','spill','normal','uv','color']) {
+      assert.equal(g.attributes[a].count,g.attributes.position.count);
+      assert.ok(g.attributes[a].array.every(Number.isFinite));
+    }
+  }
+  const count=objects.length;
+  decks.fallBack(); decks.fallBack();
+  assert.ok(!decks.lit);
+  assert.equal(disposed.size,materials.size);
+  const flat=new Set(objects.map(o=>o.material));
+  for(const m of flat) observe(m);
+  decks.dispose();
+  assert.equal(disposed.size,materials.size+flat.size+1+count);
+  assert.equal(objects.length,0);
+});

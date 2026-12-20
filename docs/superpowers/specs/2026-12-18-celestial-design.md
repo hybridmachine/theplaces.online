@@ -177,3 +177,11 @@ The opt-in `?ship=1` study starts beside the Sky Room pedestal. The local eye is
 All 1,108 local tests passed on the isolated rerun, including ten dedicated ship tests. The first run timed out in the existing HTTP catch-up test while browser checks were active. In Chrome 159 on Apple M1 Metal, all 16 ordinary cabin canvas comparisons matched across the flag change. The five landmark projections from three stations differed by less than 0.001 CSS pixels before distortion on both tiers. The portrait pan kept the same eye. An injected optics failure preserved a direct room view. Interrupting the mapped pass returned to the same Sky Room pose and allowed another telescope visit.
 
 At 1440 × 810, the full rail took 130 calls and 187,984 triangles. The live roof view took 99 calls and 489,254 triangles. The initial targets of 120 calls and 250,000 triangles remain open for optimization. The preview stays off by default. The three-deck layout, boarding journey, interactions and night crossing remain planned.
+
+## As built · Phase 1, 19 December 2026
+
+[Walkthrough and browser evidence](../../ship-validation/phase-1/README.md) · [Deck sections](../../ship-validation/sections.svg) · [Measurements](../../ship-validation/sections.json)
+
+The preview now connects three decks and the mainmast lookout. At 0.50 m and 0.90 m body widths, both floods reached all 13 destinations and 14 action stances. Stair cuts extend 300 mm beyond the lower step. The worst headroom is 2.162 m. The miniature and the ship share the gathered lower courses. The rooms contain static landmarks for circulation testing.
+
+Both keyboard and emulated touch circuits passed in each direction, including a separate keyboard check of mid-flight reload and return. The 87 visibility pairs matched. The full rail view still uses 135 calls at 1440 × 810 and the live roof view draws 525,462 triangles. Further cost and finish work remains before release.

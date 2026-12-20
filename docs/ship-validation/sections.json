@@ -1,0 +1,239 @@
+{
+  "units": "metres",
+  "passageWidth": 1.2,
+  "samples": 10818,
+  "slices": [
+    {
+      "height": 0.9,
+      "minimumHullMargin": 0.08547
+    },
+    {
+      "height": 1.6,
+      "minimumHullMargin": 0.08547
+    },
+    {
+      "height": 2.1,
+      "minimumHullMargin": 0.08547
+    }
+  ],
+  "doors": 11,
+  "minimumDoor": 1.3,
+  "minimumUnderBeam": 2.2,
+  "travel": {
+    "states": 21,
+    "fittings": [
+      "anchor",
+      "writing-desk",
+      "chart-table",
+      "field-case",
+      "mess-table",
+      "bow-locker",
+      "workbench",
+      "sea-chest"
+    ]
+  },
+  "flights": [
+    {
+      "id": "A-upper",
+      "run": 2.76,
+      "rise": 0.18846,
+      "rises": 13,
+      "going": 0.23,
+      "width": 1.1,
+      "clearLanding": 1.2,
+      "extension": 0.3,
+      "minimumBelowSlab": 2.16154
+    },
+    {
+      "id": "A-lower",
+      "run": 2.76,
+      "rise": 0.18846,
+      "rises": 13,
+      "going": 0.23,
+      "width": 1.05,
+      "clearLanding": 1.2,
+      "extension": 0.3,
+      "minimumBelowSlab": 2.16154
+    },
+    {
+      "id": "B-upper",
+      "run": 2.76,
+      "rise": 0.18846,
+      "rises": 13,
+      "going": 0.23,
+      "width": 1.1,
+      "clearLanding": 1.2,
+      "extension": 0.3,
+      "minimumBelowSlab": 2.16154
+    },
+    {
+      "id": "B-lower",
+      "run": 2.76,
+      "rise": 0.18846,
+      "rises": 13,
+      "going": 0.23,
+      "width": 1.05,
+      "clearLanding": 1.2,
+      "extension": 0.3,
+      "minimumBelowSlab": 2.16154
+    }
+  ],
+  "mastCuts": [
+    {
+      "name": "mizzen",
+      "station": 7.8,
+      "diameter": 1.2,
+      "levels": [
+        {
+          "surface": "weather",
+          "beam": 7.8184,
+          "starboard": 3.2092
+        },
+        {
+          "surface": "living",
+          "beam": 7.7184,
+          "starboard": 3.1592
+        },
+        {
+          "surface": "hold",
+          "beam": 7.4184,
+          "starboard": 3.0092
+        }
+      ]
+    },
+    {
+      "name": "main",
+      "station": 18.6,
+      "diameter": 1.5,
+      "levels": [
+        {
+          "surface": "weather",
+          "beam": 8.68432,
+          "starboard": 3.49216
+        },
+        {
+          "surface": "living",
+          "beam": 8.58432,
+          "starboard": 3.44216
+        },
+        {
+          "surface": "hold",
+          "beam": 8.28432,
+          "starboard": 3.29216
+        }
+      ]
+    },
+    {
+      "name": "fore",
+      "station": 30,
+      "diameter": 1.38,
+      "levels": [
+        {
+          "surface": "weather",
+          "beam": 7.5896,
+          "starboard": 3.0048
+        },
+        {
+          "surface": "living",
+          "beam": 7.4896,
+          "starboard": 2.9548
+        },
+        {
+          "surface": "hold",
+          "beam": 7.1896,
+          "starboard": 2.8048
+        }
+      ]
+    }
+  ],
+  "rig": {
+    "settings": 45,
+    "extremes": [
+      {
+        "angle": 0.28,
+        "weather": 2.668,
+        "lookout": 7.07
+      },
+      {
+        "angle": 0.72,
+        "weather": 2.518,
+        "lookout": 2.87
+      }
+    ],
+    "weather": 2.518,
+    "lookout": 2.87,
+    "lookoutGap": 1.21786
+  },
+  "flood": [
+    {
+      "radius": 0.25,
+      "points": 59959,
+      "destinations": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ],
+      "actions": [
+        "knot",
+        "climb",
+        "descend",
+        "wake",
+        "trim",
+        "bell",
+        "net",
+        "signal",
+        "log",
+        "serve",
+        "leaf",
+        "tiller",
+        "lantern",
+        "sound"
+      ]
+    },
+    {
+      "radius": 0.45,
+      "points": 49788,
+      "destinations": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "05",
+        "06",
+        "07",
+        "08",
+        "09",
+        "10",
+        "11",
+        "12",
+        "13"
+      ],
+      "actions": [
+        "knot",
+        "climb",
+        "descend",
+        "wake",
+        "trim",
+        "bell",
+        "net",
+        "signal",
+        "log",
+        "serve",
+        "leaf",
+        "tiller",
+        "lantern",
+        "sound"
+      ]
+    }
+  ]
+}

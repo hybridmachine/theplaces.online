@@ -232,6 +232,11 @@ async function main() {
   const browser = await chromium.launch({headless:true,args,executablePath:process.env.BROWSER_EXECUTABLE});
   try {
     const context = {browser,base,directory,shipBaselinePose,waitRender};
+    const circuits = process.argv.includes('--circuits');
+    if (circuits || process.argv.includes('--keyboard-only')) await (await import('./ship-keyboard-browser.mjs')).checkKeyboard(context);
+    if (circuits || process.argv.includes('--touch-only')) await (await import('./ship-touch-browser.mjs')).checkTouch(context);
+    if (circuits || process.argv.includes('--views-only')) await (await import('./ship-views-browser.mjs')).checkViews(context);
+    if (circuits || ['--keyboard-only','--touch-only','--views-only'].some(f=>process.argv.includes(f))) return;
     const only = process.argv.includes('--study-only');
     if (!only) {
       const normal = await inactive(context,''), outside = await inactive(context,'&ship=1&interior=0');

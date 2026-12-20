@@ -1,12 +1,14 @@
-// A local, depth-tested foreground for the Phase 0 optics study. Positions are
+// A local, depth-tested foreground for the walkable ship. Positions are
 // [station, port, height], in metres. The Sky Room is drawn independently.
 import {BOTTLE_PROFILE, SHIP_DIMS, SHIP_MASTS, SHIP_RECIPE, SHIP_STATIONS, recipeToShip} from '../../../shared/lakeside-ship.js';
+import {shipRig} from '../../../shared/ship-rig.js';
+import {deckHeight} from '../../../shared/ship-plan.js';
 import {sheet, tube, mergeGeometries} from '../geometry.js';
 import {createInteriorLight} from '../interior/light.js';
 import {hash, noise, smoothstep} from '../scene/noise.js';
 
 const TAU = Math.PI * 2;
-const {axis, water, bow, cork} = SHIP_DIMS;
+const {axis, water, cork} = SHIP_DIMS;
 const profile = BOTTLE_PROFILE.map(([r,x]) => recipeToShip([x,r,0]).slice(0,2));
 const edges = SHIP_STATIONS.map(([x,r]) => recipeToShip([x,r*SHIP_RECIPE.deckFraction,0]).slice(0,2));
 const mast = SHIP_MASTS[1];
@@ -27,7 +29,7 @@ const edge = s => radius(edges,s);
 
 // A repeating plank study, including pitch seams and staggered butt ends.
 // Baked in linear space so no network textures are needed at the pedestal.
-function boards(THREE) {
+export function boards(THREE) {
   const w=512,h=256,data=new Uint8Array(w*h*4);
   for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
     const board=y>>5, end=(x+board*197)%w;
@@ -54,31 +56,45 @@ function railAndMast(THREE,face,rod) {
       const a=ray(i), b=ray(i+1);
       face((u,v)=>{
         const x=s+v*(a[0]+u*(b[0]-a[0])-s);
-        return [x,side*(edge(x)-.018-.044*(1-v)),.21+v*(a[2]+u*(b[2]-a[2])-.21)];
+        return [x,side*(edge(x)-.018-.044*(1-v)),level(x)+.21+v*(a[2]+u*(b[2]-a[2])-.21)];
       },i%2 ? gold : [.58,.25,.045],'brass',{outward:[0,-side,0]});
     }
   }
+  // Insert both ends of each step into the rail profile so its cap
+  // follows the walking surface rather than cutting through the deck.
+  const stations = [...new Set([0,5.4,5.85,32,32.45,38.5,...edges.map(e=>e[0]).filter(x=>x<38.5)])].sort((a,b)=>a-b);
+  const level = s=>deckHeight('weather',s);
   for (const side of [-1,1]) {
-    for (let i=1;i<edges.length;i++) {
-      const [a]=edges[i-1], [b]=edges[i];
-      face((u,v)=>{const s=a+u*(b-a);return [s,side*edge(s),-.12+.54*v];},
+    for (let i=1;i<stations.length;i++) {
+      const a=stations[i-1], b=stations[i], h=level((a+b)/2);
+      face((u,v)=>{const s=a+u*(b-a);return [s,side*edge(s),h-.12+.54*v];},
         navy,'paint',{outward:[0,-side,0]});
     }
-    const rim=(z,r,color,finish)=>rod(edges.map(([x,p])=>[x,side*p,z,r]),color,finish);
+    const rim=(z,r,color,finish)=>rod(stations.flatMap(x=>{
+      const lo=level(x-.001),hi=level(x+.001);
+      const top=t=>[t,side*edge(t),level(t)+z,r];
+      return lo!==hi ? [top(x-.16),top(x+.16)] : [top(x)];
+    }),color,finish);
     rim(.045,.049,teak);rim(.39,.034,gold,'brass');rim(.98,.093,teak);rim(.9,.026,gold,'brass');
-    for (let s=1;s<bow;s+=2) {
-      const p=side*edge(s);
-      rod([[s,p,-.03,.099],[s,p,.96,.071],[s,p,1.04,.01]],navy,'paint');
-      rod([[s,p,.81,.093],[s,p,.88,.093]],gold,'brass');
-      if (s<bow-1) star(s+1,side);
+    for (let s=1;s<38.5;s+=2) {
+      const p=side*edge(s), h=level(s);
+      rod([[s,p,h-.03,.099],[s,p,h+.96,.071],[s,p,h+1.04,.01]],navy,'paint');
+      rod([[s,p,h+.81,.093],[s,p,h+.88,.093]],gold,'brass');
+      star(s+1,side);
     }
   }
-  for (const s of [0,bow]) {
-    const p=edge(s);
-    face((u,v)=>[s,p*(2*u-1),.42*v],navy,'paint',{outward:[s?-1:1,0,0]});
-    rod([[s,-p,.98,.093],[s,p,.98,.093]],teak);
+  const stern=edge(0);
+  face((u,v)=>[0,stern*(2*u-1),level(0)+.42*v],navy,'paint',{outward:[1,0,0]});
+  rod([[0,-stern,level(0)+.98,.093],[0,stern,level(0)+.98,.093]],teak);
+  for (const m of SHIP_MASTS) if (m!==mast) {
+    const [s,r]=recipeToShip([m.x0,m.r0,m.z0]), [x,q,z]=recipeToShip([m.xTop,m.r1,m.zTop]);
+    rod([[s,0,-.06,r],[x,0,z,q]],teak,'wood',18);
+    for(const y of [.16,1.52,4,8]) {
+      const band=t=>[s+(x-s)*t/z,0,t,r+(q-r)*t/z+.025];
+      rod([band(y),band(y+.12)],navy,'paint',18);
+      rod([band(y+.12),band(y+.15)],gold,'brass',18);
+    }
   }
-  // The study uses just the mainmast, leaving the ends open for glass checks.
   const [tip,rt,h]=recipeToShip([mast.xTop,mast.r1,mast.zTop]);
   const trunk=t=>[mastFoot+(tip-mastFoot)*t/h,0,t,mastRadius+(rt-mastRadius)*t/h];
   rod([trunk(-.1),trunk(h),[tip,0,h+.1,.002]],teak,'wood',20);
@@ -96,7 +112,7 @@ function railAndMast(THREE,face,rod) {
     scar(1.78,.08),scar(2,-.11),scar(2.33,-.04),scar(2.85,-.35),scar(3.38,-.49)], [.067,.025,.008],'paint');
   rod([scar(1.2,.26),scar(1.11,.42),scar(.72,.55)], [.067,.025,.008],'paint');
   for (const side of [-1,1]) for (const x of [15,16,21,22]) {
-    const p=side*edge(x);
+    const p=side*(edge(x)+1);
     const stay=(z,r)=>{
       const u=(z-.98)/(12-.98);
       return [x+(trunk(12)[0]-x)*u,p+(side*.45-p)*u,z,r];
@@ -104,6 +120,17 @@ function railAndMast(THREE,face,rod) {
     rod([stay(.98,.037),stay(12,.026)],rope,'paint');
     rod([stay(.98,.091),stay(1.16,.068),stay(1.42,.058),stay(1.48,.033)],navy,'paint');
     for(const z of [1.1,1.18,1.39]) rod([stay(z,.077),stay(z+.03,.077)],gold,'brass');
+  }
+  const rig=shipRig();
+  for(const {a,b,r,finish} of rig.lines) rod([[...a,r],[...b,r]],finish==='wood'?teak:rope,finish,7);
+  for(const sail of rig.sails) {
+    face(sail,([s,p,h])=>{
+      const tint=.90+.09*Math.cos(6.4*p+.6*s)+.035*Math.sin(37*h);
+      return [1,.83,.53].map(c=>c*tint);
+    },'linen',{ns:24,nt:12,outward:[1,-1,0]});
+    for(const u of [0,.25,.5,.75,1])
+      rod(path(12,v=>[...sail(u,v),.019]),[.61,.43,.25],'paint',5);
+    rod(path(24,u=>[...sail(u,1),.032]),[.45,.28,.14],'paint',5);
   }
   // One continuous red line with a double turn, crossing tails and a brass
   // pull. Wind the strands around a carried frame at a constant pitch.
@@ -181,7 +208,7 @@ function bottle(THREE,put,face,rod) {
 
 // Fade the wave displacement to zero where the still water meets the
 // piecewise profile. Find the contact stations on the two sloping ends.
-function sea(THREE) {
+function sea(THREE,hullHalfWidth) {
   const depth=axis-water;
   const atDepth=i=>{
     const [x,r]=profile[i-1], [y,q]=profile[i];
@@ -190,17 +217,24 @@ function sea(THREE) {
   const left=atDepth(profile.findIndex(([,r])=>r>=depth));
   const right=atDepth(profile.findIndex(([,r],i)=>i>1 && r<depth));
   const width=s=>Math.sqrt(Math.max(0,radius(profile,s)**2-depth**2));
-  const g=sheet(THREE,(u,v)=>{
-    const x=left+(right-left)*u;
-    return [x,(2*v-1)*width(x),water];
-  },{ns:160,nt:72});
+  // Four patches keep the sea out of the hold. Finish the inner
+  // edge at the copper bead and still the waves against the planking.
+  const patch=(a,b,n,side)=>sheet(THREE,(u,v)=>{
+    const x=a+(b-a)*u, out=width(x), inner=side ? hullHalfWidth(x,water)+.055 : 0;
+    return [x,side ? side*(inner+v*(out-inner)) : (2*v-1)*out,water];
+  },{ns:n,nt:side?36:72});
+  const pieces=[patch(left,0,24,0),patch(0,38.5,82,1),patch(0,38.5,82,-1),patch(38.5,right,54,0)];
+  const g=mergeGeometries(THREE,pieces);
+  for(const part of pieces) part.dispose();
   const {position,color,normal}=g.attributes;
   for(const a of [position,color,normal]) a.setUsage(THREE.DynamicDrawUsage);
   const fade=new Float32Array(position.count), lip=new Float32Array(position.count);
   for(let i=0;i<position.count;i++) {
     const x=position.getX(i),p=position.getZ(i);
-    fade[i]=smoothstep(0,1.4,width(x)-Math.abs(p));
-    lip[i]=(1-fade[i])**4;
+    const outer=smoothstep(0,1.4,width(x)-Math.abs(p));
+    const hull=Math.max(-x,x-38.5,Math.abs(p)-hullHalfWidth(Math.max(0,Math.min(38.5,x)),water));
+    fade[i]=outer*smoothstep(.08,.88,hull);
+    lip[i]=(1-outer)**4;
   }
   let last;
   return {geometry:g,update(t) {
@@ -223,10 +257,10 @@ function sea(THREE) {
   }};
 }
 
-export function createShipStudy(THREE) {
+export function createShipStudy(THREE, hullHalfWidth) {
   const scene=new THREE.Scene(), light=createInteriorLight(THREE,{rooms:1}), map=boards(THREE);
   const finishes={
-    deck:{map,sheen:.09}, wood:{map,sheen:.13}, paint:{sheen:.11},
+    linen:{side:THREE.DoubleSide}, wood:{map,sheen:.13}, paint:{sheen:.11},
     brass:{sheen:.8,gloss:44,metallic:.68},
     glass:{sheen:.65,gloss:94,fresnelAlpha:.52,transparent:true,depthWrite:false,opacity:.36},
     glint:{transparent:true,depthWrite:false,opacity:.61},
@@ -251,15 +285,9 @@ export function createShipStudy(THREE) {
     }
     put(g,tint,finish);
   };
-  face((u,v)=>[u*bow,(2*v-1)*edge(u*bow),0],([s,p])=>{
-    const foot=Math.hypot(s-mastFoot,p);
-    const glow=(.38+.62*smoothstep(.66,1.54,foot))*(.49+.51*smoothstep(0,.9,edge(s)-Math.abs(p)));
-    const shade=1-.49*(1-smoothstep(.55,1.14,Math.abs(s-mastFoot+.55*p)))*smoothstep(-1,.2,p);
-    return [.56*glow*shade,.276*glow*shade,.095*glow*shade];
-  },'deck',{ns:136,nt:48,uvAt:([s,p])=>[s/5.4,p/2.05]});
   railAndMast(THREE,face,rod);
   bottle(THREE,put,face,rod);
-  const waves=sea(THREE);
+  const waves=sea(THREE,hullHalfWidth);
   put(waves.geometry,null,'water');
 
   function lit(g) {
@@ -292,8 +320,8 @@ export function createShipStudy(THREE) {
       if(flat) return;
       flat=true;
       for(const mesh of scene.children) {
-        const {transparent,opacity,depthWrite,map}=mesh.material;
-        mesh.material=new THREE.MeshBasicMaterial({vertexColors:true,transparent,opacity,depthWrite,map});
+        const {transparent,opacity,depthWrite,map,side}=mesh.material;
+        mesh.material=new THREE.MeshBasicMaterial({vertexColors:true,transparent,opacity,depthWrite,map,side});
       }
       light.dispose();
     },
