@@ -71,7 +71,10 @@ export async function loadShip(THREE,view,request) {
   if(!live() || (request.saved && !validShipPose(request.saved))) return null;
   const metrics=request.metrics;
   const start=performance.now();
-  const decks=prepareDecks(request);
+  // Reuse only immutable CPU data. The view clears it on downgrade or disposal.
+  const template=view.tier==='full' && view.shipDeckTemplate;
+  const decks=template || prepareDecks(request);
+  if(template) metrics.worker=0;
   const art=await loadShipArt(THREE,view.tier,metrics);
   metrics.art=performance.now()-start;
   // Upstairs reloads may still be decoding the real storm painting. Its
@@ -92,7 +95,7 @@ export async function loadShip(THREE,view,request) {
     landmarks=createLandmarks(THREE,request.group);
     preview=createShipPreview(THREE,view,request.saved,{art,landmarks,buffers});
     controls=createShipActions(THREE,preview.scene,preview.camera,view.canvas,{
-      storm:landmarks.storm, saved:view.shipControls,
+      storm:landmarks.storm, skipped:view.skippedPieces, saved:view.shipControls,
       studyLamp:view.shipStudy ? request.group.userData.celestial.lamp>0 : undefined,
       cancel:()=>view.clearMotion(),home:()=>{view.shipCue?.('home');view.leaveShip();},cue:name=>view.shipCue?.(name),
       changed:()=>view.shipChanged?.()
@@ -104,6 +107,10 @@ export async function loadShip(THREE,view,request) {
     await view.renderer.compileAsync(preview.scene,preview.camera);
     if(!live()) { release(); return null; }
     metrics.compile=performance.now()-built-metrics.build;
+    if(view.tier==='full' && buffers) {
+      view.shipDeckTemplate=buffers;
+      if(view.check) metrics.templateBytes=buffers.flatMap(b=>Object.values(b)).reduce((n,v)=>n+(v?.byteLength??0),0);
+    }
     let travel=0;
     const landing={...preview.pose};
     // Keep the actual standing point separate from inspection, optics and
@@ -132,6 +139,7 @@ export async function loadShip(THREE,view,request) {
         if(travel>.84) { travel=0; view.shipCue?.('step'); }
       },
       draw(frame){
+        if(frame.tier!=='full') void art.reduce();
         const display=controls.update(this.pose,frame);
         const lens=frame.crossing==null ? {display,zoom:controls.state.zoom} : path.deck(frame.crossing,landing);
         return draw.call(this,{...frame,...lens,actions:controls.state,observe:controls.observe});

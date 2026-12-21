@@ -2,9 +2,12 @@
 // Only the foreground uses ship metres. Neither camera replaces the saved walker.
 import {shipEyeToCabin, shipYawToCabin} from '../../../shared/lakeside-ship.js';
 import {canClimb,climbShip,restoreShipPose,shipEye} from '../../../shared/ship-walk.js';
+import {OPENINGS,roomAt} from '../../../shared/ship-plan.js';
 import {createDecks,hullHalfWidth} from './decks.js';
 import {locationName,navigation} from './navigation.js';
 import {toThree} from '../geometry.js';
+import {boxInView} from '../../../shared/sight.js';
+import {shipDrawRanges} from './draw-ranges.js';
 import {createShipStudy} from './study.js';
 
 // Piece ranges name vertices, even on indexed meshes. Keep the original vertex
@@ -81,10 +84,96 @@ function aim(camera, source, eye, yaw, pitch, zoom) {
   camera.updateMatrixWorld();
 }
 
+// From inside the bottle every sight line to other cottage rooms must
+// pass through the single door into the nook. Extend its four edges from
+// the mapped eye. The Sky Room itself is never clipped by these planes.
+export function doorwayPlanes(interior,[a,d,h]) {
+  const doors=interior.openings.filter(o=>o.rooms.includes('sky-room'));
+  if(doors.length!==1 || doors[0].line!=='a') return null;
+  const {at,span:[left,right]}=doors[0], distance=at-a;
+  if(distance<=interior.wall) return null;
+  const bottom=interior.floorRise, top=bottom+interior.doorHead;
+  return [
+    [d-left,distance,0,a*left-at*d],
+    [right-d,-distance,0,at*d-a*right],
+    [h-bottom,0,distance,a*bottom-at*h],
+    [top-h,0,-distance,at*h-a*top]
+  ];
+}
+
+// Lamp brackets are independent of the furniture sets. Their vertices
+// already use the interior frame. Never hide a fitting in the Sky Room.
+function lampBrackets(scene) {
+  const brackets=[];
+  scene.traverse(mesh=>{
+    if(mesh.name!=='ironwork' || !mesh.parent.name.startsWith('lamp-') || mesh.parent.name==='lamp-sky-room') return;
+    mesh.geometry.computeBoundingBox();
+    const {min,max}=mesh.geometry.boundingBox;
+    brackets.push({mesh,box:{a:[min.x,max.x],d:[-max.z,-min.z],z:[min.y,max.y]}});
+  });
+  return (portal,draw)=>{
+    if(!portal) return draw();
+    const hidden=[];
+    try {
+      for(const {mesh,box} of brackets) if(mesh.visible && !boxInView(box,portal)) {
+        hidden.push(mesh);
+        mesh.visible=false;
+      }
+      return draw();
+    } finally { for(const mesh of hidden) mesh.visible=true; }
+  };
+}
+
+// The carried camera looks up through a tilted roof pane. Bound the steepest
+// slope from any point on the pane to each static landscape mesh. Use each
+// triangle's nearest bounding-box edge and highest vertex, so even a large
+// triangle extending between distant vertices stays on the safe side.
+function skyline(mesh,roof,radius) {
+  const {index,attributes:{position:p}}=mesh.geometry;
+  const [x,d,z]=roof.anchor, low=z-Math.abs(roof.up[2])*roof.half[1];
+  let slope=0;
+  for(let i=0;i<(index?.count??p.count);i+=3) {
+    const a=index?index.getX(i):i,b=index?index.getX(i+1):i+1,c=index?index.getX(i+2):i+2;
+    const rise=Math.max(p.getY(a),p.getY(b),p.getY(c))-low;
+    if(rise<=0) continue;
+    const u=p.getX(a)-x,v=p.getX(b)-x,w=p.getX(c)-x;
+    const l=p.getZ(a)+d,m=p.getZ(b)+d,n=p.getZ(c)+d;
+    const dx=Math.max(0,Math.min(u,v,w),-Math.max(u,v,w));
+    const dy=Math.max(0,Math.min(l,m,n),-Math.max(l,m,n));
+    const run=Math.sqrt(dx*dx+dy*dy)-radius;
+    if(run<=0) return Infinity;
+    slope=Math.max(slope,rise/run);
+  }
+  return slope;
+}
+
+export function belowSkylight(THREE,view) {
+  const roof=view.openings?.find(o=>o.id==='sky-room' && o.kind==='roof');
+  const parts=view.yard?.parts;
+  if(!roof || !parts) return (_,draw)=>draw();
+  const radius=Math.hypot(...roof.half), [x,y,z]=roof.centre;
+  const low=z-Math.abs(roof.up[2])*roof.half[1];
+  const identity=new THREE.Matrix4();
+  const terrain=[parts.terrain,parts.hills?.getObjectByName('ridges')].filter(Boolean)
+    .map(mesh=>({mesh,slope:skyline(mesh,roof,radius)}));
+  return ([a,d,h],draw)=>{
+    const slope=(low-h)/(Math.hypot(a-x,d-y)+radius);
+    const hidden=[];
+    for(const item of terrain) {
+      const {mesh}=item;
+      if(!mesh.visible || slope<=item.slope || !mesh.matrixWorld.equals(identity)) continue;
+      mesh.visible=false;
+      hidden.push(mesh);
+    }
+    try { return draw(); } finally { for(const mesh of hidden) mesh.visible=true; }
+  };
+}
+
 export function createShipPreview(THREE, view, saved = null, {art,landmarks,buffers}={}) {
   const {renderer, inside} = view;
   const group = inside.scene.children.find(o => o.userData.pieces?.has('sky-ship-bottle'));
   const mask = withoutBottle(THREE, group);
+  const skylight = belowSkylight(THREE,view), brackets=lampBrackets(inside.scene);
   const camera = new THREE.PerspectiveCamera(75,1,.04,120);
   const mapped = new THREE.PerspectiveCamera(75,1,.012,view.camera.far);
   const size = new THREE.Vector2(), viewport = new THREE.Vector4(), scissor = new THREE.Vector4();
@@ -94,6 +183,7 @@ export function createShipPreview(THREE, view, saved = null, {art,landmarks,buff
   try { study = createShipStudy(THREE,hullHalfWidth,{art}); }
   catch (error) { decks.dispose(); mask.dispose(); throw error; }
   scene.add(study.scene,decks.scene);
+  const ranges=shipDrawRanges(THREE,scene);
   const nav = navigation(THREE,scene,camera,view.canvas);
   const live = [...view.live];
   const start = restoreShipPose(saved);
@@ -130,15 +220,28 @@ export function createShipPreview(THREE, view, saved = null, {art,landmarks,buff
       renderer.getViewport(viewport); renderer.getScissor(scissor);
       const {stencil,depth} = renderer.state.buffers;
       const withRooms = !inside.overlay.children.length;
+      const allVisible=view.check && !!view.shipAllVisible;
       const room = output => mask.draw(() => landmarks.draw(() => {
-        const ids = view.drawIndoors({camera:mapped,mappedEye:cabin,target:output});
+        const portal=allVisible?null:doorwayPlanes(view.interior,cabin);
+        const draw=()=>brackets(portal,()=>view.drawIndoors({camera:mapped,mappedEye:cabin,target:output,portal}));
+        const ids = allVisible?draw():skylight(cabin,draw);
         if (view.shipFailure === 'room') throw new Error('Injected mapped room failure');
         return ids;
       }));
       try {
+        const start=frame.timing && performance.now();
+        decks.update({...frame,pose:shown,camera,allVisible});
+        // Only the enclosed hold can omit the backdrop. Keep it around
+        // the well's glass, open stairs and the living deck's window reveals.
+        const enclosed=shown.surface==='hold' && !OPENINGS.some(o=>
+          o.kind==='well' && o.from===roomAt(shown.surface,shown.position));
+        study.scene.visible=!enclosed || decks.visible.includes('sky');
+        if(study.scene.visible) study.update(frame);
+        ranges(camera,allVisible);
+        if(frame.timing) frame.timing.update=performance.now()-start;
         renderer.autoClear = true;
         if (frame.tier !== 'full') { glass?.dispose(); glass = null; }
-        if (frame.tier === 'full' && !direct) {
+        if (study.scene.visible && frame.tier === 'full' && !direct) {
           try {
             if (view.shipFailure === 'optics') throw new Error('Injected optics failure');
             renderer.getDrawingBufferSize(size);
@@ -153,8 +256,8 @@ export function createShipPreview(THREE, view, saved = null, {art,landmarks,buff
             }
           } catch (error) { dropGlass(error); }
         }
-        let ids = room(glass?.target ?? target);
-        if (glass) {
+        let ids = study.scene.visible ? room(glass?.target ?? target) : [];
+        if (study.scene.visible && glass) {
           try {
             renderer.setRenderTarget(target);
             renderer.render(glass.quad,camera);
@@ -163,12 +266,8 @@ export function createShipPreview(THREE, view, saved = null, {art,landmarks,buff
           } catch (error) { dropGlass(error); ids = room(target); }
         }
         stencil.setTest(false); depth.setMask(true);
-        renderer.autoClear = false;
-        renderer.clearDepth();
-        const start=frame.timing && performance.now();
-        study.update(frame);
-        decks.update({...frame,pose:shown,camera,allVisible:view.check && !!view.shipAllVisible});
-        if(frame.timing) frame.timing.update=performance.now()-start;
+        renderer.autoClear = !study.scene.visible;
+        if(study.scene.visible) renderer.clearDepth();
         renderer.render(scene,camera);
         view.checkLight(decks);
         view.checkLight(study);

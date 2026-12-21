@@ -1,0 +1,368 @@
+// --profile uses fresh browser contexts for cold loads, repeated visits in
+// one tab for warm loads and the real app frame loop for each timed walk.
+import assert from 'node:assert/strict';
+import {cpus} from 'node:os';
+import {writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {DESTINATIONS} from '../shared/ship-plan.js';
+import {validShipPose} from '../shared/ship-walk.js';
+import {median} from '../public/space/tier.js';
+import {open} from './ship-visit-browser.mjs';
+
+const desktop={width:1440,height:810};
+const stations=[
+  ...DESTINATIONS,
+  {...DESTINATIONS[1],name:'Live skylight',yaw:3.25,pitch:.44},
+  {surface:'living',name:'Berth doorway',position:[24.5,-1.35],yaw:3.10,pitch:-.28}
+];
+const resources=()=>performance.getEntriesByType('resource').filter(e=>e.name.includes('/lakeside-ship-v1/'))
+  .map(e=>({file:e.name.split('/').at(-1),start:e.startTime,request:e.responseStart-e.requestStart,
+    transfer:e.responseEnd-e.responseStart,encoded:e.encodedBodySize,network:e.transferSize}));
+
+// Install once in the measurement tab. No timing hooks ship to visitors.
+function instrument(){
+  const s=window.__space, r=s.renderer, gl=r.getContext(), draw=r.render, cue=s.shipCue;
+  const pending=new Set();
+  for(const kind of ['Timeout','Interval']){
+    const set=window['set'+kind],clear=window['clear'+kind];
+    window['set'+kind]=function(callback,delay,...args){
+      if(!(new Error()).stack.includes('/space/ship/')) return set(callback,delay,...args);
+      const id=set(function(...a){
+        if(kind==='Timeout') pending.delete(id);
+        return callback.apply(this,a);
+      },delay,...args);
+      pending.add(id);
+      return id;
+    };
+    window['clear'+kind]=id=>{pending.delete(id);clear(id);};
+  }
+  const p=s.profile={pending,cues:[]};
+  s.shipCue=name=>{p.cues.push(name);cue(name);};
+  r.render=function(scene,eye){
+    if(p.passes){
+      const {calls,triangles}=r.info.render;
+      const pass=scene===s.shipPreview.scene?'ship':scene===s.inside.scene?'room':scene===s.inside.overlay?'trim':
+        scene===s.scene?'skylight':scene.isMesh?'optics':'other';
+      p.inspect?.(scene,pass);
+      draw.call(r,scene,eye);
+      p.passes.push({pass,calls:r.info.render.calls-calls,triangles:r.info.render.triangles-triangles});
+      return;
+    }
+    if(s.shipStage!=='preparing' || scene!==s.openingShip.preview?.scene) return draw.call(r,scene,eye);
+    // Poll for completion without blocking the main thread with readPixels.
+    // This is an upper bound including queued work, at animation-frame resolution.
+    const start=performance.now();
+    draw.call(r,scene,eye);
+    const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+    const submitted=performance.now();
+    p.submit=submitted-start;
+    gl.flush();
+    requestAnimationFrame(function check(){
+      const status=gl.clientWaitSync(fence,0,0);
+      if(status===gl.TIMEOUT_EXPIRED) return requestAnimationFrame(check);
+      gl.deleteSync(fence);
+      p.complete=status===gl.WAIT_FAILED ? null : performance.now()-submitted;
+    });
+  };
+  performance.setResourceTimingBufferSize(2000);
+}
+
+async function board(ctx,page,cdp){
+  const row=await page.evaluate(async()=>{
+    const s=window.__space,p=s.profile;
+    p.cues=[];p.complete=null;
+    const times=[performance.now()];
+    let loadingFrames=0,last=s.lastStep;
+    const loading=s.previewShip();
+    while(s.shipStage==='preparing'){
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      times.push(performance.now());
+      if(last!==s.lastStep){last=s.lastStep;loadingFrames++;}
+    }
+    await loading;
+    if(!s.shipPreview || s.captureKind!=='ship') throw Error('Failed to land');
+    const {started,...metrics}=s.shipMetrics;
+    return {...metrics,started,firstInput:performance.now()-started,submit:p.submit,complete:p.complete,
+      construction:(metrics.worker??0)+metrics.build+metrics.update,
+      loadingFrames,maxLoadingGap:Math.max(...times.slice(1).map((t,i)=>t-times[i]))};
+  });
+  row.sheets=(await page.evaluate(resources)).filter(e=>e.start>=row.started);
+  for(const e of row.sheets) e.start-=row.started;
+  delete row.started;
+  await page.evaluate(()=>{
+    const s=window.__space,v=s.shipPreview;
+    s.profile.targets=0;
+    if(v.target){
+      s.profile.targets++;
+      v.target.addEventListener('dispose',()=>s.profile.targets--);
+    }
+    v.pose={surface:'living',position:[4.36,1.7],yaw:-.14,pitch:-.57};
+  });
+  await ctx.waitRender(page);
+  await page.locator('[data-ship-action=log]').click();
+  await page.waitForFunction(()=>window.__space.shipPreview.controls.state.mode==='inspection');
+  await page.evaluate(()=>window.__space.leaveShip());
+  await page.waitForFunction(()=>window.__space.canPreviewShip);
+  await ctx.waitRender(page);
+  row.after=await page.evaluate(()=>{
+    const s=window.__space,{info}=s.renderer,p=s.profile,host=document.querySelector('#ship-actions');
+    if(s.renderer.getRenderTarget() || p.targets || host.onclick || host.childElementCount || p.pending.size)
+      throw Error('Retained ship resources');
+    return {...info.memory,programs:info.programs.length,targets:p.targets,timers:p.pending.size,cues:p.cues};
+  });
+  await cdp.send('HeapProfiler.collectGarbage');
+  row.after.listeners=(await cdp.send('Memory.getDOMCounters')).jsEventListeners;
+  return row;
+}
+
+// Snapshot every renderer pass with automatic resets disabled. Inventory only ship
+// attributes (including the alternate cabin indices), excluding shared arrays.
+function inventory(poses){
+  const s=window.__space,v=s.shipPreview,r=s.renderer,gl=r.getContext();
+  const ext=gl.getExtension('WEBGL_debug_renderer_info');
+  const arrays=new Set(),maps=new Set(),shared=new Set();
+  const attributes=g=>[...Object.values(g.attributes),g.index].filter(Boolean).map(a=>a.array);
+  s.inside.scene.traverse(o=>{if(o.geometry) for(const a of attributes(o.geometry)) shared.add(a);});
+  function scan(root){
+    root.traverse(o=>{
+      if(!o.geometry) return;
+      for(const a of attributes(o.geometry)) if(!shared.has(a)) arrays.add(a);
+      if(root===s.inside.scene) return;
+      const m=o.material;
+      if(m.map) maps.add(m.map);
+      for(const u of Object.values(m.uniforms??{})) if(u.value?.isTexture) maps.add(u.value);
+    });
+  }
+  scan(v.scene);
+  const {info}=r,reset=info.autoReset,draw=s.render;
+  const hardware={gpu:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),dpr:devicePixelRatio,
+    buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],tier:s.tier};
+  const remaining=[...poses],frames=[];
+  return new Promise((resolve,reject)=>{
+    info.autoReset=false;
+    s.profile.inspect=(scene,pass)=>{
+      if(scene===s.inside.scene && !frames.length) scan(scene);
+      if(pass==='optics') for(const a of attributes(scene.geometry)) arrays.add(a);
+    };
+    function restore(){s.profile.passes=null;s.profile.inspect=null;info.autoReset=reset;s.render=draw;}
+    s.render=function(...args){
+      try{
+        const pose=remaining.shift();
+        v.pose=pose;
+        s.profile.passes=[];
+        info.reset();
+        const result=draw.apply(s,args);
+        const {calls,triangles}=info.render;
+        frames.push({name:pose.name,calls,triangles,live:s.live,sky:v.study.scene.visible,passes:s.profile.passes});
+        if(!remaining.length){
+          restore();
+          const textures=[...maps].map(t=>{
+            const {width,height,src}=t.image;
+            let w=width,h=height,bytes=w*h*4;
+            while(t.generateMipmaps && (w>1 || h>1)){
+              w=Math.max(1,w>>1);h=Math.max(1,h>>1);bytes+=4*w*h;
+            }
+            return {name:src?.split('/').at(-1)??'procedural',width,height,bytes};
+          });
+          const {width,height}=v.target??{width:0,height:0};
+          resolve({hardware,frames,textures,templateBytes:s.shipDeckTemplate?s.shipMetrics.templateBytes:0,
+            textureBytes:textures.reduce((n,t)=>n+t.bytes,0),
+            geometryBytes:[...arrays].reduce((n,a)=>n+a.byteLength,0),target:{width,height,bytes:width*height*8}});
+        }
+        return result;
+      }catch(e){restore();reject(e);throw e;}
+    };
+  });
+}
+
+// Inject walking inputs rather than advancing the clock or drawing extra
+// frames. Strafe along the rail and tilt from the deck up to the live roof.
+async function walk(ms){
+  const s=window.__space,v=s.shipPreview,r=s.renderer,step=v.step,render=s.render;
+  const ticks=[];
+  v.pose={surface:'weather',position:[18,-3.1],yaw:3.25,pitch:.44};
+  for(let i=0;i<91;i++) ticks.push(await new Promise(resolve=>requestAnimationFrame(resolve)));
+  const hz=90000/(ticks.at(-1)-ticks[0]);
+  const reset=r.info.autoReset;
+  let start,last,sign=1,total=0,roofFrames=0,worstCalls,worstTriangles,tier=s.tier;
+  const gaps=[],drops=[];
+  try{
+    r.info.autoReset=false;
+    v.step=function(input,dt){
+      const {position:[x],yaw,pitch}=v.pose;
+      if(x<13.5) sign=1;
+      if(x>22.5) sign=-1;
+      const t=(s.lastStep-(start??s.lastStep))/1000;
+      const dx=.42*Math.min(dt,.1),aim=yaw+dx;
+      step.call(v,{look:[dx,.14+.68*Math.cos(t*.63)-pitch],
+        forward:sign*Math.sin(aim),strafe:sign*Math.cos(aim)},dt);
+      total+=Math.abs(v.pose.position[0]-x);
+    };
+    await new Promise((resolve,reject)=>{
+      s.render=function(...args){
+        try{
+          s.profile.passes=[];
+          r.info.reset();
+          const result=render.apply(s,args);
+          if(!s.shipPreview) throw Error('Lost the ship mid-walk');
+          if(s.lastStep===last) return result;
+          start??=s.lastStep;
+          const elapsed=s.lastStep-start;
+          if(last!=null) gaps.push(s.lastStep-last);
+          last=s.lastStep;
+          if(s.tier!==tier) drops.push({elapsed,tier:tier=s.tier});
+          if(s.live.length) roofFrames++;
+          const {calls,triangles}=r.info.render;
+          const frame={elapsed,calls,triangles,pose:v.pose,live:s.live,sky:v.study.scene.visible,passes:s.profile.passes};
+          if(!worstCalls || calls>worstCalls.calls) worstCalls=frame;
+          if(!worstTriangles || triangles>worstTriangles.triangles) worstTriangles=frame;
+          if(elapsed>=ms) resolve();
+          return result;
+        }catch(e){reject(e);throw e;}
+      };
+    });
+  }finally{s.profile.passes=null;v.step=step;s.render=render;r.info.autoReset=reset;}
+  return {hz,duration:last-start,rendered:gaps.length+1,metres:total,roofFrames,drops,worstCalls,worstTriangles,gaps};
+}
+
+// Exercise the ordinary end-of-frame tier change after the fixed full walk.
+// Only the meter samples are synthetic. The subsequent loads, map swaps
+// and disposal must happen in the running application.
+async function downgrade(page){
+  await page.evaluate(async()=>{
+    const {createTierMeter}=await import('/space/tier.js');
+    const s=window.__space,v=s.shipPreview;
+    if(!s.shipDeckTemplate || !v.target || s.tier!=='full') throw Error('Not on full before downgrade');
+    const original=new Set();
+    v.scene.traverse(o=>{
+      const map=o.material?.map;
+      if(map?.image?.src?.endsWith('.webp')) original.add(map);
+    });
+    if(original.size!==3) throw Error('Missing full maps');
+    s.profile.disposed=0;
+    for(const map of original) map.addEventListener('dispose',()=>s.profile.disposed++);
+    const meter=s.meter=createTierMeter(),tick=meter.frame;
+    meter.frame=t=>{
+      meter.frame=tick;
+      for(let u=t-5000;u<=t && meter.tier==='full';u+=100) tick(u,{indoors:true});
+      return meter.tier;
+    };
+  });
+  await page.waitForFunction(()=>{
+    const s=window.__space,small=new Set();
+    s.shipPreview.scene.traverse(o=>{
+      const src=o.material?.map?.image?.src;
+      if(src?.endsWith('-small.webp')) small.add(src);
+    });
+    return s.tier==='light' && small.size===3;
+  });
+  const {hardware,textures,textureBytes,target,templateBytes}=await page.evaluate(inventory,[stations[1]]);
+  const disposed=await page.evaluate(()=>window.__space.profile.disposed);
+  assert.equal(disposed,3);
+  assert.equal(hardware.tier,'light');
+  assert.equal(templateBytes,0);
+  assert.equal(target.bytes,0);
+  assert.ok(textureBytes<=32*2**20);
+  return {tier:hardware.tier,disposed,textures,textureBytes,target,templateBytes};
+}
+
+export async function checkProfile(ctx){
+  const smoke=process.argv.includes('--smoke');
+  const report={browser:ctx.browser.version(),cpu:cpus()[0].model,viewport:desktop,poses:stations,art:{},
+    cold:[],warm:[],routes:[],misses:[]};
+  const save=()=>writeFile(join(ctx.directory,smoke?'smoke.json':'profile.json'),
+    JSON.stringify(report,(_,v)=>typeof v==='number'?+v.toFixed(3):v,2)+'\n');
+  const check=(ok,label)=>{if(!ok) report.misses.push(label);};
+  for(const p of stations) assert.ok(validShipPose(p),p.name);
+  const count=smoke?1:5;
+  for(let i=0;i<count+(smoke?2:3);i++){
+    const tier=i<count?'full':['light','plain','adaptive'][i-count];
+    const {page,errors}=await open(ctx,tier==='adaptive'?null:tier,desktop);
+    try{
+      await page.evaluate(instrument);
+      if(i<count){
+        const cdp=await page.context().newCDPSession(page);
+        const cold=await board(ctx,page,cdp);
+        console.log('Cold',i+1,cold.ready,cold.after);
+        report.cold.push(cold);
+        await save();
+        if(i<count-1) continue;
+        for(let j=0;j<(smoke?1:10);j++){
+          const warm=await board(ctx,page,cdp);
+          console.log('Return',j+1,warm.ready,warm.after);
+          report.warm.push(warm);
+          await save();
+        }
+        await cdp.detach();
+      }
+      await page.evaluate(async()=>{
+        const s=window.__space;
+        await s.previewShip();
+        if(!s.shipPreview) throw Error('No controllable ship for route');
+      });
+      await ctx.waitRender(page);
+      const route=await page.evaluate(inventory,stations);
+      const {gaps,...stats}=await page.evaluate(walk,smoke?2000:30000);
+      const ordered=gaps.toSorted((a,b)=>a-b);
+      Object.assign(route,stats,{ms:median(gaps),fps:1000/median(gaps),p95:ordered[Math.ceil(.95*gaps.length)-1],
+        max:ordered.at(-1),stalls:gaps.filter(d=>d>100)});
+      const files=await page.evaluate(resources);
+      for(const f of files) report.art[f.file]=Math.max(report.art[f.file]??0,f.encoded);
+      const sheets=route.textures.filter(t=>t.name.endsWith('.webp'));
+      route.encoded=sheets.reduce((n,t)=>n+report.art[t.name],0);
+      route.requested=tier;
+      report.routes.push(route);
+      console.log(tier,route.fps,'fps',route.p95,'p95',route.max,'max',route.textureBytes,'texture bytes');
+      if(tier!=='adaptive') assert.equal(route.hardware.tier,tier);
+      assert.equal(sheets.length,3);
+      assert.ok(sheets.every(t=>report.art[t.name]>0));
+      assert.ok(route.encoded>0 && route.encoded<=2e6);
+      assert.ok(route.textureBytes<=(route.hardware.tier==='full'?80:32)*2**20);
+      const {width,height}=route.target,[w,h]=route.hardware.buffer;
+      assert.ok(width<=w && height<=h && width*height<=2e6);
+      assert.equal(width>0,route.hardware.tier==='full');
+      for(const f of [...route.frames,route.worstCalls,route.worstTriangles]){
+        assert.equal(f.passes.filter(p=>p.pass==='room').length,Number(f.sky));
+        assert.equal(f.passes.filter(p=>p.pass==='ship').length,1);
+        for(const key of ['calls','triangles']) assert.equal(f[key],f.passes.reduce((n,p)=>n+p[key],0));
+      }
+      assert.ok(route.roofFrames && route.frames.find(f=>f.name==='Live skylight').live.includes('sky-room'));
+      check(route.fps>=24,tier+' median below 24 fps');
+      check(route.p95<=50,tier+' p95 over 50 ms');
+      check(!route.stalls.length,tier+' stalls over 100 ms');
+      if(tier==='full'){
+        for(const f of [...route.frames,{name:'Rail walk',calls:stats.worstCalls.calls,triangles:stats.worstTriangles.triangles}]){
+          check(f.calls<=120,f.name+' over 120 calls');
+          check(f.triangles<=250000,f.name+' over 250k triangles');
+        }
+        report.downgrade=await downgrade(page);
+      }
+    }finally{
+      await page.close();
+      await save();
+      assert.deepEqual(errors,[]);
+    }
+  }
+  report.artBytes=Object.values(report.art).reduce((n,b)=>n+b,0);
+  assert.ok(report.artBytes<=6e6);
+  const metrics=['import','decode','worker','prepared','build','compile','update','construction',
+    'firstDraw','submit','complete','ready','arrival','firstInput','maxLoadingGap'];
+  for(const kind of ['cold','warm']){
+    const samples=report[kind].slice(0,5);
+    const results=report[kind+'Median']=Object.fromEntries(metrics.map(k=>[k,median(samples.map(row=>row[k]))]));
+    check(results.construction<=100,kind+' construction + update over 100 ms');
+    check(results.build<=8,kind+' main thread build over 8 ms');
+    if(kind==='warm') check(results.ready<=500,'warm readiness over 500 ms');
+  }
+  for(const row of report.warm) {
+    assert.equal(row.worker,0,'expected the deck template to survive a return');
+    assert.ok(row.templateBytes>0 && row.templateBytes===report.cold.at(-1).templateBytes);
+  }
+  for(const row of report.warm.slice(2)) assert.deepEqual(row.after,report.warm.at(-1).after);
+  for(const row of [...report.cold,...report.warm]){
+    assert.deepEqual(row.after.cues,['rope','page']);
+    assert.ok(row.complete!==null);
+  }
+  await save();
+  console.log('Planning targets missed',report.misses);
+}

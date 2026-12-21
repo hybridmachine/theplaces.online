@@ -99,6 +99,19 @@ test('inspection, seated, operating and aiming preserve the exact walking pose a
   }
 });
 
+test('a missing Sky Room fitting takes its spyglass sight with it, preserving free aim and other sights',()=>{
+  for(const [piece,missing,available] of [['telescope','eye','globe'],['sky-floor-globe','globe','eye']]){
+    const c=create(DESTINATIONS[3],{skipped:[piece],storm:false});
+    assert.ok(c.activate('aim'));
+    assert.equal(c.activate(missing),false);
+    assert.equal(c.activate('wave'),false);
+    assert.equal(c.state.sight,'free');
+    assert.ok(c.activate(available));
+    assert.equal(c.state.sight,available);
+    c.dispose();
+  }
+});
+
 test('the action picker checks the nearest drawn surface before a named object',()=>{
   const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(70,1,.04,120);
   const canvas={getBoundingClientRect:()=>({left:0,top:0,width:100,height:100})};

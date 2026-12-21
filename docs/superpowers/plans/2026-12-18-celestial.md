@@ -246,9 +246,9 @@ If constrained, first cull unseen cells and batch static trim. Then reduce hidde
 | Existing place, space, sound and capture tests | Yard, cabin, Oak, telescope and painting paths with and without saved ship state. Restore a valid standing pose after a reload, new tab, disabled storage and forget/undo. |
 | Ship browser suite | Keyboard and 390 × 844 touch round trips. Full, light and plain, 1000 × 600 fixed comparison and large desktop. Day, dusk, rain, night, paused, muted and reduced motion. Walk both stair loops. Reproduce paired signal, trim, tea and sounding shots. Test actual phone hardware separately where available. |
 
-- [ ] Use `waitRender` or equivalent advancement of the rendered step before sampling. Freeze study and motion inputs for paired visual comparisons. Record exact browser poses, drawn IDs, live panes, shader state, local controls, selected tier and any skips. Repeat selected shots twice, including a changed focus, and record differences. Include a 360° turn on each level, approach in motion and an off-axis check one pace either side of each critical vignette.
-- [ ] Inject delayed and failed module, room target, atlas, shader, optional prop, sound and context loss. Exercise cancellation, double entry, resize, background tab, stale callbacks and lost focus during the transition. Remove failed optional props from picks, collisions and descriptions. A required shell failure restores the Sky Room. A lost 3D context follows the existing painting fallback. Check `?ship=0`, `?oak=0`, `?interior=0`, `?space=0`, `?check&bare=1` and partial furnishing fixtures. Keep a PNG at the rail, stern, lookout and well.
-- [ ] Register every new JS/MJS file, including tests and tools, in `package.json`’s explicit syntax list as it lands. Keep the ship suite independently runnable and append integration checks without changing existing check numbers. Record failures and retests. Do not replace previous evidence with a lucky run.
+- [x] Use `waitRender` or equivalent advancement of the rendered step before sampling. Freeze study and motion inputs for paired visual comparisons. Record exact browser poses, drawn IDs, live panes, shader state, local controls, selected tier and any skips. Repeat selected shots twice, including a changed focus, and record differences. Include a 360° turn on each level, approach in motion and an off-axis check one pace either side of each critical vignette.
+- [x] Inject delayed and failed module, room target, atlas, shader, optional prop, sound and context loss. Exercise cancellation, double entry, resize, background tab, stale callbacks and lost focus during the transition. Remove failed optional props from picks, collisions and descriptions. A required shell failure restores the Sky Room. A lost 3D context follows the existing painting fallback. Check `?ship=0`, `?oak=0`, `?interior=0`, `?space=0`, `?check&bare=1` and partial furnishing fixtures. Keep a PNG at the rail, stern, lookout and well.
+- [x] Register every new JS/MJS file, including tests and tools, in `package.json`’s explicit syntax list as it lands. Keep the ship suite independently runnable and append integration checks without changing existing check numbers. Record failures and retests. Do not replace previous evidence with a lucky run.
 
 Run from the implementation checkout. In one terminal start a disposable world and stop it after validation.
 
@@ -279,6 +279,12 @@ git status -sb
 ```
 
 - [ ] Select the comparison sheets, the mobile round trip, key failure frames and matching JSON. Add specific image exceptions to `.gitignore`. Document the result, equipment, budget misses and remaining visual differences in `docs/ship-validation/README.md`. Update README behavior and honest limits, CLAUDE architecture and commands, DESIGN progress and ARTWORK provenance. Append **As built** with actual numbers to the design at implementation close-out. Leave the preview opt-in until the everyday walk meets the review criteria. Run default-on and opt-out checks again after the switch. Before merge, require Checks/Node 24 and Checks/Node 26, then squash.
+
+### As built · Phase 6 review, 20 December 2026
+
+[Comparison sheets, routes and measurements](../../ship-validation/phase-6/README.md) · [Qualification design](../specs/2026-12-20-celestial-qualification-design.md)
+
+The review covered all 21 illustrations, 13 destinations, 19 recovery scenarios and four layouts. All 321 visibility comparisons matched. Fourteen illustrations met the visual threshold. Keep boarding opt-in until the seven remaining views and performance misses in [#106](https://github.com/hybridmachine/theplaces.online/issues/106) are resolved. The default-on review and night crossing are still pending.
 
 ## 7. Optional night crossing
 

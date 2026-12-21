@@ -22,13 +22,13 @@ const poses={
   'seat':mark('living',1.64,0,-1.57,-.15)
 };
 
-async function open(ctx,tier,viewport=desktop,reduced=false) {
+export async function open(ctx,tier,viewport=desktop,reduced=false) {
   const page=await ctx.browser.newPage({viewport,deviceScaleFactor:1,isMobile:viewport===phone,hasTouch:viewport===phone,reducedMotion:reduced?'reduce':'no-preference'});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{ if(m.type()==='error') errors.push(m.text()); });
   await page.addInitScript(p=>{if(!sessionStorage.seeded) {sessionStorage.seeded='1';localStorage.setItem('a-view:place:lakeside-cottage',JSON.stringify({version:2,...p}));}},ctx.shipBaselinePose);
-  await page.goto(ctx.base+'/?check&ship=1&tier='+tier);
+  await page.goto(ctx.base+'/?check&ship=1'+(tier?'&tier='+tier:''));
   await page.waitForFunction(()=>window.__space?.canPreviewShip && window.__space.explorerAtlas && !window.__space.inside.pending.length,null,{timeout:60000}).catch(async error=>{
     console.log(errors,await page.evaluate(()=>[window.__space?.state,window.__space?.bottleCheck?.hit,window.__space?.inside?.pending]));
     throw error;

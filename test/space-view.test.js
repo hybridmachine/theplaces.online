@@ -1260,3 +1260,14 @@ test('a late tree atlas cannot attach to a failed, replaced or disposed Old Oak'
     assert.equal(view.oakTreeArt, undefined);
   }
 });
+
+test('a tier drop releases the full ship template even after returning to the cabin',async t=>{
+  const {view,frame,meter}=await rig();
+  t.after(()=>view.inside.dispose());
+  view.shipDeckTemplate=[new Uint8Array(1)];
+  frame();
+  assert.ok(view.shipDeckTemplate);
+  meter.frame=()=>meter.tier='light';
+  frame();
+  assert.equal(view.shipDeckTemplate,null);
+});

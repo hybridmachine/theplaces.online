@@ -33,7 +33,8 @@ export async function checkViews({browser,base,directory,shipBaselinePose,waitRe
   for(const [id,surface,s,p,yaw,pitch] of [
     ['serving','living',23.75,2.72,-Math.PI/2,-.25],['mess-hatch','living',22.6,3.2,Math.PI/2,-.25],
     ['mess-grating','weather',20.35,1.95,Math.PI/2,-1.13],['cargo-grating','living',17.5,-2.9,Math.PI/2,-1.1],
-    ['net','weather',42,0,Math.PI/2,.08],['ladder','weather',16.87,0,Math.PI/2,1.04]
+    ['net','weather',42,0,Math.PI/2,.08],['ladder','weather',16.87,0,Math.PI/2,1.04],
+    ['shutters-above','weather',.95,1.9,-Math.PI/2,-.801563]
   ]) poses.push({id,surface,position:[s,p],yaw,pitch,save:true});
   for(const id of ['02','08','09','12']) for(let i=0;i<12;i++) {
     const p=DESTINATIONS.find(x=>x.id===id);
