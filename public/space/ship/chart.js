@@ -37,8 +37,11 @@ export const CHART={
 function pen(face,point) {
   function line(c,width,z,path) {
     let previous;
+    const closed=path[0][0]===path.at(-1)[0] && path[0][1]===path.at(-1)[1];
     for(let i=0;i<path.length;i++) {
-      const [x,y]=path[i], [u,v]=path[Math.max(0,i-1)], [w,t]=path[Math.min(i+1,path.length-1)];
+      const [x,y]=path[i];
+      const [u,v]=path[i-1]??(closed?path.at(-2):path[i]);
+      const [w,t]=path[i+1]??(closed?path[1]:path[i]);
       const k=width*.5/Math.hypot(w-u,t-v), dx=(t-v)*k, dy=(u-w)*k;
       const next=[point(x+dx,y+dy,z),point(x-dx,y-dy,z)];
       if(previous) face(c,previous[0],previous[1],next[1],next[0]);
@@ -130,8 +133,11 @@ function chart({use,box,rod,face}) {
           [[0,2],[0,1]],[[0,1],[0,0]],[[0,1],[1,1]]];
         for(const [x,y,value] of depths) {
           const mask=[0,0,91,79,102,109,125,7,127][value];
-          strokes.forEach((path,j)=>{
-            if(mask & 1<<j) line(navy,5,21,path.map(([u,v])=>[x+18*(u-.5),y+18*(v-1)]));
+          // Leave a paper bridge at each junction of the stencil.
+          strokes.forEach(([[a,b],[u,v]],j)=>{
+            if(!(mask & 1<<j)) return;
+            const at=t=>[x+18*(a-.5)+t*(u-a),y+18*(b-1)+t*(v-b)];
+            line(navy,5,21,[at(3),at(15)]);
           });
         }
       } else {

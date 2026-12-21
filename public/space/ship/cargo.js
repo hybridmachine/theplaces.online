@@ -312,7 +312,8 @@ function casks({use,rod,face}) {
       for(let j=0;j<outline.length;j++) {
         const l=outline[j],r=outline[(j+1)%outline.length];
         face(honey,point(.314,.027,b),point(...l,b),point(...r,b));
-        face(walnut,point(...l,a),point(...r,a),point(...r,b),point(...l,b));
+        // The deck closes the flat foot of the chock.
+        if(l[1] || r[1]) face(walnut,point(...l,a),point(...r,a),point(...r,b),point(...l,b));
       }
       // A dark crescent for the closed eye, carved in the end grain.
       for(const d of [-1,1]) {

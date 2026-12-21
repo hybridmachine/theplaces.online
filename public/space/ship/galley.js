@@ -28,10 +28,6 @@ function turn(face,c,x,y,z,profile,n=16) {
   }
 }
 
-function arc(rod,c,r,n,at) {
-  for(let j=0;j<n;j++) rod(c,at(j/n),at((j+1)/n),r,6,r,false);
-}
-
 function range({use,box,rod,face}) {
   const {s0:a,s1:b,p0:p,p1:q,h}=stove;
   use('09','paint',null,'detail');
@@ -83,7 +79,7 @@ function range({use,box,rod,face}) {
   }
 }
 
-function utensils({use,face,box,rod,panel}) {
+function utensils({use,face,box,rod,panel,curve}) {
   use('09','metal',null,'detail');
   // Copper skillets hang by their handles beneath the oak rail.
   box(wood,23.115,23.93,4.044,4.128,-.489,-.399);
@@ -122,7 +118,7 @@ function utensils({use,face,box,rod,panel}) {
     face(i%12<6?peel:linen,curl(u,0),curl(v,0),curl(v,1),curl(u,1));
   }
   for(const side of [-1,1]) face(mint,[24.058,3.221,hearth+.13],[24.085,3.219+side*.019,hearth+.151],
-    [24.144,3.235,hearth+.165],[24.093,3.226,hearth+.148]);
+    [24.144,3.235,hearth+.165]);
   // A chart scrap held by two nails on the opposite side of the range.
   box(wood,25.421,26.036,3.986,4.12,-1.53,-.617);
   use('09','papers',null,'detail');
@@ -137,10 +133,10 @@ function utensils({use,face,box,rod,panel}) {
     const u=.004*j,v=-1.184+.043*j,d=j%2?-1:1;
     face(mint,sprig(u,v),sprig(u+d*.013,v+.045),sprig(u+d*.082,v+.063),sprig(u+d*.047,v+.008));
   }
-  arc(rod,peel,.012,24,t=>[25.84+.066*Math.cos(14*t),3.946+.018*Math.sin(14*t),-1.18+t*.285]);
+  curve(peel,.012,24,t=>[25.84+.066*Math.cos(14*t),3.946+.018*Math.sin(14*t),-1.18+t*.285],6);
 }
 
-function service({use,rod,face}) {
+function service({use,rod,face,curve}) {
   use('09','paint',null,'galleyTray');
   const x=trayS,y=port,z=hearth+.033;
   // Shallow tray. Only the vertical edges run down to the bearing plane.
@@ -150,14 +146,14 @@ function service({use,rod,face}) {
   for(let i=0;i<4;i++){
     const j=(i+1)%4;
     face(wood,at(i,hearth),at(j,hearth),at(j,z),at(i,z));
-    rod(brass,at(i,z),at(j,z),.008,6,.008,false);
   }
+  curve(brass,.008,4,t=>at((t*4)%4,z),6);
   for(const sign of [-1,1]){
     const p=y+sign*.183;
     turn(face,navy,x,p,z,[[.039,0],[.046,.008],[.052,.087]],12);
     turn(face,cream,x,p,z,[[.052,.087],[.054,.094],[.046,.094],[.047,.088]],12);
     turn(face,navy,x,p,z,[[.047,.088],[.043,.012],[0,.012]],12);
-    arc(rod,navy,.009,7,t=>[x+.044+.037*Math.sin(Math.PI*t),p,z+.053+.027*Math.cos(Math.PI*t)]);
+    curve(navy,.009,7,t=>[x+.044+.037*Math.sin(Math.PI*t),p,z+.053+.027*Math.cos(Math.PI*t)],6);
   }
   // The broad mouth leaves the colour change visible at a standing eye.
   turn(face,cream,x,y,z,[[.073,0],[.1,.037]],32);
@@ -185,12 +181,12 @@ function service({use,rod,face}) {
   rod(cream,[x-.09,y,z+.075],[x-.149,y,z+.116],.038,10,.022,false);
   rod(cream,[x-.149,y,z+.116],[x-.183,y,z+.174],.022,10,.018,false);
   rod(navy,[x-.183,y,z+.174],[x-.186,y,z+.18],.019,10,.016);
-  arc(rod,cream,.016,10,t=>[x+.093+.07*Math.sin(Math.PI*t),y,z+.103+.062*Math.cos(Math.PI*t)]);
+  curve(cream,.016,10,t=>[x+.093+.07*Math.sin(Math.PI*t),y,z+.103+.062*Math.cos(Math.PI*t)],6);
   use('09','paint',null,'galleyTea');
   turn(face,peel,x,y,hearth,[[.077,0],[.047,0],[.022,0],[0,0]],24);
 }
 
-function kettle({use,face,rod}) {
+function kettle({use,face,rod,curve}) {
   const x=kettleS,y=port,z=kettleH;
   use('09','metal',null,'galleyKettle');
   turn(face,iron,x,y,z,[[0,-.154],[.123,-.154],[.152,-.121],[.161,-.032],[.151,.047],[.107,.086],
@@ -200,8 +196,8 @@ function kettle({use,face,rod}) {
   rod(wood,[x,y,z+.141],[x,y,z+.18],.021,8,.036);
   for(const sign of [-1,1])
     rod(brass,[x,y+sign*.14,z+.016],[x,y+sign*.184,z+.016],.028,10,.022);
-  arc(rod,iron,.013,14,t=>[x,y+.17*Math.cos(t*Math.PI),z+.016+.293*Math.sin(t*Math.PI)]);
-  arc(rod,wood,.022,5,t=>[x,y+.17*Math.cos((.33+.34*t)*Math.PI),z+.016+.293*Math.sin((.33+.34*t)*Math.PI)]);
+  curve(iron,.013,14,t=>[x,y+.17*Math.cos(t*Math.PI),z+.016+.293*Math.sin(t*Math.PI)],6);
+  curve(wood,.022,5,t=>[x,y+.17*Math.cos((.33+.34*t)*Math.PI),z+.016+.293*Math.sin((.33+.34*t)*Math.PI)],6);
   rod(iron,[x-.114,y,z-.07],[x-.207,y,z+.015],.061,12,.039,false);
   rod(iron,[x-.207,y,z+.015],[x+lipS,y,z+lipH],.039,12,.024,false);
   rod(brass,[x+lipS+.006,y,z+lipH-.014],[x+lipS,y,z+lipH],.027,12,.03,false);

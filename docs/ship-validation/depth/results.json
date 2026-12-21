@@ -1,0 +1,83 @@
+{
+  "baseline": "1246829",
+  "scans": [
+    {
+      "name": "resting",
+      "eyes": 2407,
+      "original": {
+        "triangles": 255230,
+        "exposedPairs": 637,
+        "spindle": 13
+      },
+      "beforeChartFix": {
+        "exposedPairs": 0
+      },
+      "repaired": {
+        "triangles": 255470,
+        "exposedPairs": 0
+      }
+    },
+    {
+      "name": "open",
+      "eyes": 2407,
+      "original": {
+        "triangles": 264412,
+        "exposedPairs": 653,
+        "spindle": 13
+      },
+      "beforeChartFix": {
+        "exposedPairs": 2
+      },
+      "repaired": {
+        "triangles": 264652,
+        "exposedPairs": 0
+      }
+    },
+    {
+      "name": "moving",
+      "eyes": 2407,
+      "original": {
+        "triangles": 262090,
+        "exposedPairs": 699,
+        "spindle": 13
+      },
+      "beforeChartFix": {
+        "exposedPairs": 48
+      },
+      "repaired": {
+        "triangles": 262330,
+        "exposedPairs": 0
+      }
+    }
+  ],
+  "helmRays": 144,
+  "browser": "159.0.8154.110",
+  "gpu": "Metal",
+  "sweeps": {
+    "helm": 33,
+    "grazing": 33,
+    "workshop": 33
+  },
+  "keyboardCircuits": 2,
+  "touchTaps": [
+    30,
+    30
+  ],
+  "weather": {
+    "desktop": 31,
+    "touch": 30
+  },
+  "living": {
+    "desktop": 65,
+    "touch": 64
+  },
+  "route": {
+    "pairs": 88,
+    "changed": 0
+  },
+  "storyboard": {
+    "views": 279,
+    "pairs": 233,
+    "changed": 0
+  }
+}

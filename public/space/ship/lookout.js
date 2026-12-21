@@ -7,7 +7,7 @@ const gold=[.96,.59,.14], brass=[.66,.33,.055], ink=[.033,.018,.01];
 const leather=[.235,.06,.022], yellow=[.83,.39,.035], lining=[.49,.154,.017];
 const tau=2*Math.PI;
 
-export function mainTop({use,box,rod,face}) {
+export function mainTop({use,box,rod,face,curve}) {
   const {h,polygon}=DECKS.lookout;
   use('shell');
   const half=.056;
@@ -50,7 +50,7 @@ export function mainTop({use,box,rod,face}) {
     sleeve(gold,a-.01,a+.01,r);
   for(const s of [15.268,15.824]) {
     const strap=t=>[s,y+.091*Math.cos(t),z-.092*Math.sin(t)];
-    for(let j=0;j<10;j++) rod(leather,strap(j*tau/20),strap((j+1)*tau/20),.016,7,.016,false);
+    curve(leather,.016,10,t=>strap(t*Math.PI),7);
     for(const side of [-1,1]) {
       const a=strap(side>0?0:Math.PI);
       rod(leather,a,[s,-1.25+side*.034,h+.986],.016);
@@ -74,17 +74,18 @@ export function mainTop({use,box,rod,face}) {
   }
 
   // The globe, telescope eye and two waves are incised on brass plates.
-  const stroke=(s,x,z,u,v)=>rod(ink,[s+x,-1.183,h+1.003+z],[s+u,-1.183,h+1.003+v],.003,5,.003,false);
   for(const [i,s] of [15.29,15.52,15.75].entries()) {
     box(gold,s-.074,s+.074,-1.201,-1.186,h+.97,h+1.036);
     if(i===2) {
-      for(const k of [-.01,.01]) for(let j=0;j<16;j++)
-        stroke(s,-.048+j*.006,k+.007*Math.sin(j*.785),-.042+j*.006,k+.007*Math.sin((j+1)*.785));
+      for(const k of [-.01,.01])
+        curve(ink,.003,16,t=>[s-.048+.096*t,-1.183,h+1.003+k+.007*Math.sin(2*tau*t)]);
     } else {
-      const pt=t=>[(i ? .041 : .023)*Math.cos(t),.022*Math.sin(t)];
-      for(let j=0;j<16;j++) stroke(s,...pt(j*tau/16),...pt((j+1)*tau/16));
+      curve(ink,.003,16,t=>[s+(i ? .041 : .023)*Math.cos(t*tau),-1.183,h+1.003+.022*Math.sin(t*tau)]);
       if(i) rod(ink,[s,-1.186,h+1.003],[s,-1.18,h+1.003],.011,8);
-      else {stroke(s,-.023,0,.023,0);stroke(s,-.009,-.021,.009,.021);}
+      else {
+        rod(ink,[s-.022,-1.183,h+1.003],[s+.022,-1.183,h+1.003],.0025,6,.0025,false);
+        rod(ink,[s-.008,-1.183,h+.983],[s+.008,-1.183,h+1.023],.0025,6,.0025,false);
+      }
     }
   }
 }

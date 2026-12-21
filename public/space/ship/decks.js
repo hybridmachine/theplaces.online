@@ -100,7 +100,32 @@ function batches() {
   function panel(name,c,points,coords=[[0,0],[1,0],[1,1],[0,1]]) {
     face(c,...points,coords.map(([u,v])=>shipCell(name,u,v)));
   }
-  return {use,face,panel,box,rod,sets};
+  // One ring per bend. Separate straight rods leave overlapping facets
+  // on the inside of a curve, especially on handles and fine brass work.
+  function curve(c,r,n,point,sides=5) {
+    const path=Array.from({length:n+1},(_,i)=>point(i/n));
+    const loop=V.len(V.sub(path[n],path[0]))<1e-7;
+    let first,previous,u;
+    for(let i=0;i<=n;i++) {
+      const a=path[i-1]??(loop?path[n-1]:path[0]), b=path[i+1]??(loop?path[1]:path[n]);
+      const tangent=V.norm(V.sub(b,a));
+      // Carry the cross-section along the tangent as in geometry.tube.
+      const carried=u && V.add(u,tangent,-V.dot(tangent,u));
+      u=carried && V.len(carried)>1e-6 ? V.norm(carried) : basis(tangent)[0];
+      const v=V.cross(tangent,u);
+      const ring=i===n && loop ? first : Array.from({length:sides},(_,j)=>{
+        const t=tau*j/sides;
+        return V.add(V.add(path[i],u,r*Math.cos(t)),v,r*Math.sin(t));
+      });
+      if(!i) first=ring;
+      else for(let j=0;j<sides;j++) {
+        const k=(j+1)%sides;
+        face(c,previous[j],previous[k],ring[k],ring[j]);
+      }
+      previous=ring;
+    }
+  }
+  return {use,face,panel,box,rod,curve,sets};
 }
 
 // No renderer, image or DOM dependencies. Identical worker and synchronous

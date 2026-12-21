@@ -34,19 +34,11 @@ export function setHardware(meshes,{shutters,lamp=0,glass=false,helm=0}) {
   }
 }
 
-function tools({face,rod,box}) {
+function tools({face,rod,box,curve}) {
   function turned(colour,s,p,h,profile,steps=12) {
     for(let i=1;i<profile.length;i++){
       const [u,r]=profile[i-1],[v,t]=profile[i];
       rod(colour,[s,p,h+u],[s,p,h+v],r,steps,t);
-    }
-  }
-  function curve(colour,r,n,fn,sides=5) {
-    let a=fn(0);
-    for(let i=1;i<=n;i++){
-      const b=fn(i/n);
-      rod(colour,a,b,r,sides,r,false);
-      a=b;
     }
   }
   function star(colour,point,r) {
@@ -347,7 +339,9 @@ function steer(mesh,id,helm) {
 function helm({use,face,rod,box,panel},{turned}) {
   use('01','paint',null,'helm');
   turned(rose,3.451,0,.36,[[0,.094],[.074,.092],[.128,.069],[.48,.059],[.525,.078]]);
-  box(ink,3.477,3.54,-.091,.091,.885,1.09);
+  // The bearing sits on the turned post. The spindle projects past its
+  // shoulder, leaving a single uninterrupted brass end on the forward side.
+  box(ink,3.477,3.519,-.091,.091,.885,hub);
   rod(brass,[3.466,0,hub],[3.54,0,hub],.127,16);
   for(const sign of [-1,1]) {
     const x=sign===1?3.406:3.202;
@@ -483,7 +477,7 @@ function steering({use,face,rod,box}) {
   box(rose,3.123,3.218,-1.7,1.7,-3.564,-3.49);
   for(let i=-6;i<=6;i++) {
     const p=i*.208+.042;
-    rod(brass,[3.184,p,-4.237],[3.184,p,-3.564],.012);
+    rod(brass,[3.184,p,-4.237],[3.184,p,-3.564],.012,7,.012,false);
   }
   for(let i=-5;i<=5;i++) {
     const p=i*.257;
@@ -594,7 +588,7 @@ function cabin({use,panel,box,face,rod},{curve,turned,lamp,star,ledge}) {
       curve(brass,.013,6,t=>knee(t,-.079));
     }
     rod(rose,[s,-w,-.21],[s,w,-.21],.083,8);
-    rod(brass,[s,-w,-.292],[s,w,-.292],.015);
+    rod(brass,[s,-w+.081,-.292],[s,w-.081,-.292],.015);
   }
   // A caged hanging lamp above standing height, with a narrow drop chain.
   rod(brass,[2.15,0,-.11],[2.15,0,-.157],.017);
@@ -607,7 +601,7 @@ function cabin({use,panel,box,face,rod},{curve,turned,lamp,star,ledge}) {
   turned(brass,2.15,0,-.178,[[0,.135],[.053,.061],[.078,.046]]);
   use('05','paint',null,'bench');
   for(let i=0;i<3;i++){
-    const p=i===0?-1.146:i===1?.996:1.32,colour=i===1?navy:linen;
+    const p=i===0?-1.146:i===1?.872:1.32,colour=i===1?navy:linen;
     const corner=(u,v)=>[.348+.17*(1-v)+.12*Math.sin(v*Math.PI)*Math.sin(u*Math.PI),
       p+.41*(u-.5)+v*(i===0?.071:-.071),-1.948+.403*v+.015*Math.sin(u*Math.PI*3)];
     for(let j=0;j<6;j++)for(let k=0;k<6;k++){

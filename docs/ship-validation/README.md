@@ -1,5 +1,7 @@
 # The Celestial · Scale and glass
 
+[Helm repair and whole-ship depth check](depth/README.md) · [Before](depth/before.jpg) · [After](depth/after.jpg)
+
 **Phase 6 · [Moored release review](phase-6/README.md)** · [21 storyboard comparisons](phase-6/frames/README.md) · [Entry and rendering](phase-6/performance/README.md) · [Failure recovery](phase-6/recovery/README.md)
 
 Boarding stays opt-in. Fourteen of 21 illustrations met the visual threshold. On Apple M1, the 1440 × 810 full walk measured 30.03 fps with a 34.3 ms p95 frame interval. Cold construction and first update took 228.1 ms against the 100 ms target. The remaining work is tracked in [#106](https://github.com/hybridmachine/theplaces.online/issues/106).

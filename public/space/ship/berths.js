@@ -85,7 +85,7 @@ function patchwork({face,rod},tier,side) {
   }
 }
 
-function constellation({face,rod,use,box}) {
+function constellation({face,rod,use,box,curve}) {
   // Follow the curved surface between the punched rays with gold thread.
   for(let k=1;k<marks.length;k++) {
     const [i,j]=marks[k-1],[x,y]=marks[k];
@@ -107,9 +107,8 @@ function constellation({face,rod,use,box}) {
     if(i===0) face(gold,a,b,c);
     else if(i===21) face(gold,a,b,d);
     else face(i%3?gold:cream,a,b,c,d);
-    rod(hemp,a,b,.002,4,.002,false);
-    rod(hemp,d,c,.002,4,.002,false);
   }
+  for(const inner of [false,true]) curve(hemp,.002,22,t=>moon(22*t,inner),4);
   // The blue pocket seam wanders round the holes, away from the light.
   for(const v of [-.73,.82]) for(let i=0;i<40;i++) {
     const point=t=>{

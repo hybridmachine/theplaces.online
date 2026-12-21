@@ -7,16 +7,7 @@ const orange=[1.64,.314,.014], pith=[1.51,.91,.28], cream=[1.19,.981,.705];
 const brass=[1.02,.48,.09], blue=[.023,.19,.372], ink=[.028,.046,.09], red=[.71,.074,.024];
 const oil=[.87,.39,.045], shade=[.356,.132,.023], seam=[1.31,.73,.149];
 
-function loop(rod,color,path,n,r) {
-  let here=path(0);
-  for(let i=1;i<=n;i++) {
-    const next=path(i/n);
-    rod(color,here,next,r,5,r,false);
-    here=next;
-  }
-}
-
-export function watchFittings({use,box,rod,face}) {
+export function watchFittings({use,box,rod,face,curve}) {
   // A sparse shaft of illuminated dust below the open cargo grating.
   use('12','paint',null,'watch-dust');
   for(let i=0;i<45;i++){
@@ -85,16 +76,16 @@ export function watchFittings({use,box,rod,face}) {
 
   use('07','paint',null,'watch-halo');
   const sun=(a,r)=>[16.199,-3.694+r*cos(a),-1.067+r*1.47*sin(a)];
-  loop(rod,brass,t=>sun(t*tau,.052),24,.004);
+  curve(brass,.004,24,t=>sun(t*tau,.052));
   for(let i=0;i<11;i++) rod(orange,sun(i*tau/11,.056),sun(i*tau/11,.074),.0035,4);
 
   // The returned saucer balances on the rim of the near blue cup.
   use('09','paint',null,'watch-tray');
   const dish=(a,r,h)=>[23.55+r*cos(a),3.267+r*sin(a),-1.443+h];
   rod(cream,dish(0,0,0),dish(0,0,.014),.052,18,.075);
-  loop(rod,brass,t=>dish(t*tau,.072,.014),20,.003);
+  curve(brass,.003,20,t=>dish(t*tau,.072,.014));
   const sweet=t=>dish(t*8,.046-.03*t,.026+.012*t);
-  loop(rod,orange,sweet,28,.011);
+  curve(orange,.011,28,sweet);
   for(let i=0;i<10;i++) {
     const [s,p,h]=sweet(i/10);
     rod(cream,[s,p,h+.008],[s,p,h+.014],.004,4);
