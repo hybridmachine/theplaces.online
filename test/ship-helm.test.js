@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
-import {createDecks} from '../public/space/ship/decks.js';
+import {createDecks,hullHalfWidth} from '../public/space/ship/decks.js';
+import {createShipStudy} from '../public/space/ship/study.js';
+import {DESTINATIONS,LONGBOAT,halfWidth} from '../shared/ship-plan.js';
+import {shipEye} from '../shared/ship-walk.js';
 import {toThree} from '../public/space/geometry.js';
 
 const point=p=>new THREE.Vector3(...toThree(p));
@@ -23,6 +26,59 @@ function mechanism(t){
     }
   };
 }
+
+test('the helm sees the longboat past the mizzen and the port rail carries pins and bound hanks',t=>{
+  const decks=createDecks(THREE),study=createShipStudy(THREE,hullHalfWidth);
+  t.after(()=>{decks.dispose();study.dispose();});
+  const parts=[...decks.scene.children,...study.scene.children];
+  const fittings=decks.scene.getObjectByName('ship/02/paint/');
+  function sight(pose){
+    const camera=new THREE.PerspectiveCamera(75,390/844,.04,120);
+    camera.position.copy(point(shipEye(pose)));
+    camera.rotation.set(pose.pitch,-pose.yaw,0,'YXZ');
+    camera.updateMatrixWorld();
+    decks.update({pose,camera});
+    study.update();
+    decks.scene.updateMatrixWorld();
+    return target=>{
+      const ray=new THREE.Raycaster(camera.position,point(target).sub(camera.position).normalize());
+      const [hit,next]=ray.intersectObjects(parts.filter(m=>m.visible));
+      assert.equal(hit.object.name,fittings.name,'blocked '+target);
+      assert.ok(!next || next.distance-hit.distance>1e-5,'depth tie '+target);
+      const {x,y}=hit.point.clone().project(camera);
+      assert.ok(Math.max(Math.abs(x),Math.abs(y))<1,'outside portrait frame '+target);
+      return hit.point;
+    };
+  }
+  const helm=sight(DESTINATIONS[0]);
+  for(const ds of [-1,1.3]){
+    const hit=helm([LONGBOAT.s+ds,LONGBOAT.p+.33,.8]);
+    assert.ok(Math.abs(hit.x-LONGBOAT.s)<1.825 && Math.abs(-hit.z-LONGBOAT.p)<.78);
+  }
+  // The former flat-topped chocks showed through the boat floor.
+  for(const ds of [-.965,.965]) for(const dx of [-.063,.063]) {
+    const from=point([LONGBOAT.s+ds+dx,LONGBOAT.p+.071,.6]);
+    const ray=new THREE.Raycaster(from,new THREE.Vector3(0,-1,0));
+    const [floor,chock]=ray.intersectObject(fittings);
+    near(floor.point.y,.23);
+    assert.ok(floor.point.y-chock.point.y>.05);
+  }
+  const port=sight({surface:'weather',position:[16,3.1],yaw:-.86,pitch:.16});
+  for(const s of [13.05,13.45,13.85,14.25]){
+    const p=halfWidth('weather',s);
+    assert.ok(port([s,p+.21,1.434]).y>1.4);
+    if(s===13.05 || s===13.85){
+      const loop=port([s+.101,p+.03,1.11]);
+      assert.ok(-loop.z-p<.055,'hank falls inboard of cap');
+    }
+  }
+  const pos=fittings.geometry.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const s=pos.getX(i),p=-pos.getZ(i);
+    if(p>0) assert.ok(p>=halfWidth('weather',s),'pin rail intrudes on walking edge');
+    else assert.ok(p<=-2.06,'boat narrows starboard passage');
+  }
+});
 
 test('the steering wire pays out the arc wound on the barrel and the pin stays in the tiller slot',t=>{
   const {steer,part}=mechanism(t);

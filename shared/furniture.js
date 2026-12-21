@@ -62,7 +62,7 @@ export const KINDS = Object.freeze({
   'chart-table': solid([1.56, .54], .78),
   'map-chest': solid([1.14, .48], .88),
   'map-rack': solid([.40, .40], 1.05),
-  'floor-globe': solid([.56, .56], 1.12),
+  'floor-globe': solid([.56, .56], 1.38, {equator: 1.1}),
   'observation-stool': solid([.36, .36], .54),
   'explorer-trunk': solid([.96, .50], .54),
   rug: walkOver(.02),

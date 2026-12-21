@@ -7,6 +7,7 @@ import {buildScene} from './scene/index.js';
 import {buildInterior} from './interior/index.js';
 import {createPassage} from './passage.js';
 import {LAKESIDE_SPACE} from '../../shared/lakeside-space.js';
+import {sternLamp} from '../../shared/lakeside-ship.js';
 import {LAKESIDE_DRESSING, cabinFrame} from '../../shared/lakeside-dressing.js';
 import {TELESCOPE, LAKESIDE_INTERIOR, SLICE_4C, SLICE_4D, SLICE_4E, SLICE_4F} from '../../shared/lakeside-interior.js';
 import {onStair, roomAt, stairFoot, stairTop} from '../../shared/interior.js';
@@ -1051,7 +1052,7 @@ export class SpaceView {
           try { saved=JSON.parse(sessionStorage.getItem('a-view:celestial:controls')); }
           catch { /* Private storage is optional. */ }
         }
-        model.setLamp(Number(saved?.version===1 && saved.lamp===true));
+        model.setLamp(Number(sternLamp(saved)));
       }
       model.thread(this.motion && this.openingShip ? motionSeconds : 0);
     }

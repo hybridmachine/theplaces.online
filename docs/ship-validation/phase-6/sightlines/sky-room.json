@@ -1,0 +1,142 @@
+{
+  "browser": "Chrome 159.0.8154.110, ANGLE Metal, Apple M1",
+  "viewport": [
+    1440,
+    810
+  ],
+  "firstThreeMs": [
+    41.5,
+    39.7,
+    36
+  ],
+  "budgetMs": 35,
+  "order": "ABBA x 3",
+  "A": "8a68da5",
+  "B": "sightlines",
+  "samples": [
+    {
+      "pass": "A",
+      "rooms": [
+        "sky-room"
+      ],
+      "vertices": 12359,
+      "meshes": 8,
+      "ms": 50.1,
+      "skipped": []
+    },
+    {
+      "pass": "B",
+      "rooms": [
+        "sky-room"
+      ],
+      "vertices": 12565,
+      "meshes": 8,
+      "ms": 38.2,
+      "skipped": []
+    },
+    {
+      "pass": "B",
+      "rooms": [
+        "sky-room"
+      ],
+      "vertices": 12565,
+      "meshes": 8,
+      "ms": 38.8,
+      "skipped": []
+    },
+    {
+      "pass": "A",
+      "rooms": [
+        "sky-room"
+      ],
+      "vertices": 12359,
+      "meshes": 8,
+      "ms": 36.9,
+      "skipped": []
+    },
+    {
+      "pass": "A",
+      "rooms": [
+        "sky-room"
+      ],
+      "vertices": 12359,
+      "meshes": 8,
+      "ms": 36.9,
+      "skipped": []
+    },
+    {
+      "pass": "B",
+      "rooms": [
+        "sky-room"
+      ],
+      "vertices": 12565,
+      "meshes": 8,
+      "ms": 36.2,
+      "skipped": []
+    },
+    {
+      "pass": "B",
+      "rooms": [
+        "sky-room"
+      ],
+      "vertices": 12565,
+      "meshes": 8,
+      "ms": 41.3,
+      "skipped": []
+    },
+    {
+      "pass": "A",
+      "rooms": [
+        "sky-room"
+      ],
+      "vertices": 12359,
+      "meshes": 8,
+      "ms": 38.8,
+      "skipped": []
+    },
+    {
+      "pass": "A",
+      "rooms": [
+        "sky-room"
+      ],
+      "vertices": 12359,
+      "meshes": 8,
+      "ms": 40.3,
+      "skipped": []
+    },
+    {
+      "pass": "B",
+      "rooms": [
+        "sky-room"
+      ],
+      "vertices": 12565,
+      "meshes": 8,
+      "ms": 37.5,
+      "skipped": []
+    },
+    {
+      "pass": "B",
+      "rooms": [
+        "sky-room"
+      ],
+      "vertices": 12565,
+      "meshes": 8,
+      "ms": 38.7,
+      "skipped": []
+    },
+    {
+      "pass": "A",
+      "rooms": [
+        "sky-room"
+      ],
+      "vertices": 12359,
+      "meshes": 8,
+      "ms": 36.5,
+      "skipped": []
+    }
+  ],
+  "medianMs": {
+    "A": 37.85,
+    "B": 38.45
+  }
+}

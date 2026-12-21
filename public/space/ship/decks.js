@@ -133,7 +133,7 @@ function batches() {
 export function deckBuffers() {
   const kit=batches();
   for(const level of Object.keys(DECKS)) floorAndCeiling(kit,level);
-  hull(kit); stairs(kit); guards(kit); fittings(kit);
+  hull(kit); stairs(kit); guards(kit); fittings(kit); portPins(kit);
   fitOut(kit);
   forecastle(kit);
   chartRoom(kit);
@@ -757,7 +757,47 @@ function frameOpening({use,box},o) {
   trim(honey,lo-jambWidth-.001,hi+jambWidth+.001,head,head+.061,.035);
 }
 
-function fittings({use,box,rod,face}) {
+// Spare running rigging under the port shrouds. The rack follows the
+// straight section of cap between stations 9 and 14.4. Hang the hanks
+// in the recess inboard of the cap, outside the visitor's walking edge.
+function portPins({use,rod,curve}) {
+  use('02');
+  const at=(s,p,h)=>[s,halfWidth('weather',s)+p,h];
+  rod(walnut,at(12.1,.21,1.2),at(14.39,.21,1.2),.075,8);
+  for(const s of [12.15,13.47,14.34]) {
+    rod(blue,at(s,.13,1),at(s,.21,1.2),.048,8);
+    rod(brass,at(s,.13,1.04),at(s,.16,1.09),.065,8);
+  }
+  for(let i=0;i<6;i++) {
+    const x=12.25+.4*i;
+    const pin=z=>at(x,.21,z);
+    rod(oak,pin(1.091),pin(1.364),.031,8,.042);
+    rod(brass,pin(1.364),pin(1.394),.054,8);
+    rod(honey,pin(1.394),pin(1.472),.057,8,.071);
+    rod(oak,pin(1.472),pin(1.509),.071,8,.033);
+    if(i%2) continue;
+    // Bleached outer turns over darker hemp. Ease the loops around
+    // the neck below the head, then let their lower bights spread.
+    const dye=i===2?blue:walnut;
+    for(let j=0;j<3;j++) {
+      const hemp=[[.66,.32,.094],[1.12,.77,.43],[.89,.54,.232]][j];
+      const r=.06+.041*j, bottom=.61-.036*i-.044*j;
+      const loop=[[0,.21+r,1.34],[.71*r,.21+.71*r,1.34],[r,.21,1.34],
+        [r,.086,1.324],[r,.045,1.28],[r,.03,1.20],[r,.024,.98],
+        [r+.012,.041,.85],[r+.022,.065,bottom+.19],[r+.021,.055,bottom+.11],
+        [.87*(r+.02),.043,bottom+.045],[.51*(r+.02),.033,bottom+.012],[0,.027,bottom]];
+      curve(hemp,.019,24,t=>{
+        const [dx,p,h]=loop[Math.round(24*Math.min(t,1-t))];
+        const lean=Math.max(0,1.11-h)*.027*(i-2);
+        return at(x+lean+(t<.5?dx:-dx),p,h);
+      });
+    }
+    // Two turns of tarred twine keep each bundle together over the cap.
+    curve(dye,.009,28,t=>at(x+.163*Math.cos(2*tau*t),.03+.021*Math.sin(2*tau*t),1.16+.042*t),4);
+  }
+}
+
+function fittings({use,box,rod,face,curve}) {
   for (const o of OBSTACLES) {
     const {kind,h,height}=o,k=h+height;
     if(kind==='mast') {
@@ -782,41 +822,53 @@ function fittings({use,box,rod,face}) {
       continue;
     }
     if(['windlass','anchor','wheel','steering','writing-desk','window-seat','bunk','chart-table',
-      'field-case','mess-table','mess-seat','stove','hammock','reel','workbench','sea-chest','barrels'].includes(o.id)) continue;
+      'field-case','mess-table','mess-seat','stove','hammock','reel','workbench','sea-chest'].includes(o.id) || kind==='cask') continue;
     use(o.room);
-    furniture({box,rod,face},o);
+    furniture({box,rod,face,curve},o);
   }
   for(const o of framed) frameOpening({use,box},o);
 }
 
 // First pass at the silhouettes inside the conservative movement envelopes.
 // All joinery and props of a cell share a single draw and the same lifetime.
-function furniture({box,face,rod},o) {
+function furniture({box,face,rod,curve},o) {
   const {kind,s0:a,s1:b,p0:p,p1:q,h,height}=o,k=h+height,x=midpoint(a,b),y=midpoint(p,q);
   if (kind==='boat') {
     // The boat sits in two chocks. Planking bands share edges, including
     // the pale boot stripe just below the rubbing strake.
-    for(const s of [a+.86,b-.86]) {
-      box(walnut,s-.105,s+.105,p+.24,q-.24,h,h+.28);
-      for(const side of [-1,1]) rod(brass,[s,y+side*.42,h+.24],[s,y+side*.54,h+.48],.028);
-    }
     const rim=(i,v)=>{
       const t=tau*i/32,r=.71+.29*v;
-      return [x+(b-x-.04)*Math.cos(t)*r,y+(q-y-.04)*Math.sin(t)*r,
-        mix(h+.23,k-.13,v)+.079*Math.cos(2*t)];
+      return [x+(b-x-.045)*Math.cos(t)*r,y+(q-y-.045)*Math.sin(t)*r,
+        mix(h+.23,k-.13+.079*Math.cos(2*t),v)];
     };
     for(let i=0;i<32;i++) {
       face(walnut,[x,y,h+.23],rim(i,0),rim(i+1,0));
       for(const [lo,hi,c] of [[0,.32,teal],[.32,.61,blue],[.61,.69,sail],[.69,1,blue]])
         face(c,rim(i,lo),rim(i+1,lo),rim(i+1,hi),rim(i,hi));
-      rod(honey,rim(i,1),rim(i+1,1),.042,8,.042,false);
       if(i%2===0) rod(oak,rim(i,.03),rim(i,.99),.024,6);
+    }
+    curve(honey,.042,32,t=>rim(t*32,1),8);
+    for(const s of [a+.86,b-.86]) {
+      // The round bolster meets the flat keel along a line. A flat
+      // beam against the keel leaves two faces on the boat floor.
+      box(walnut,s-.105,s+.105,p+.14,q-.14,h,h+.17);
+      rod(oak,[s,y-.35,h+.20],[s,y+.35,h+.20],.03,8);
+      for(const side of [-1,1]) {
+        const [u,v,z]=rim((s>x?4:12)*side,.34);
+        rod(oak,[s,y+side*.581,h+.146],[u,v+side*.061,z],.048,8);
+        rod(brass,[s-.115,y+side*.56,h+.11],[s+.115,y+side*.56,h+.11],.043,8);
+      }
     }
     const seat=k-.22;
     for(const s of [x-1,x,x+1]) {
-      const half=s===x?.732:.554;
+      const half=s===x?.697:.494;
       box(honey,s-.13,s+.13,y-half,y+half,seat-.07,seat);
-      for(const side of [-1,1]) rod(brass,[s,y+side*(half-.095),seat],[s,y+side*(half-.095),seat+.006],.014);
+      for(const side of [-1,1]) {
+        const bolt=y+side*(half-.095);
+        const [u,v,z]=rim((s===x?8:s>x?4:12)*side,.67);
+        rod(oak,[u,v-side*.035,z],[s,bolt,seat-.046],.036,8);
+        rod(brass,[s,bolt,seat],[s,bolt,seat+.006],.014);
+      }
     }
     // A folded white triangle drapes over the thwart. Nearby, a stitched
     // leather palm with a brass thimble and a spool of waxed thread.

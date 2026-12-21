@@ -223,3 +223,7 @@ All 321 paired visibility checks and 19 recovery scenarios passed. The full-deta
 ## As built · Surface repairs, 20 December 2026
 
 The [depth review](../../ship-validation/depth/README.md) covers the steering spindle, stern corners, curved fittings and chart strokes. The bearing sits 21 mm behind the spindle end. The sampled inspection found no exposed depth ties in three configurations using 2,407 valid eye positions. All 321 visibility comparisons matched. Boarding remains opt-in.
+
+## As built · Seven revised views, 20 December 2026
+
+The [seven comparison sheets](../../ship-validation/phase-6/sightlines/README.md) bring the moored visual review to 21 of 21. The first approach is lit. The climb faces the quilt, the doorway frames the floor globe and the centre crate lifts the model. All 329 visibility pairs matched. The full M1 walk recorded 30.03 fps, a 34 ms p95 and peaks of 113 calls and 237,666 triangles. Construction and first update took 277.9 ms cold and 93.7 ms warm at the median. Keep the preview opt-in.

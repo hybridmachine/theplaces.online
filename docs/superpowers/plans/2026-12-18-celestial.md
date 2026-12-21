@@ -286,6 +286,10 @@ git status -sb
 
 The review covered all 21 illustrations, 13 destinations, 19 recovery scenarios and four layouts. All 321 visibility comparisons matched. Fourteen illustrations met the visual threshold. Keep boarding opt-in until the seven remaining views and performance misses in [#106](https://github.com/hybridmachine/theplaces.online/issues/106) are resolved. The default-on review and night crossing are still pending.
 
+### As built · Phase 6 visual follow-up, 20 December 2026
+
+[Seven revised views](../../ship-validation/phase-6/sightlines/README.md) complete the visual review. The repeat covered 289 views, 329 matched visibility pairs, both stair circuits, 19 recovery cases and four 30-second walks. Cold construction and main-thread assembly still miss their targets. Keep the loading and release tasks open.
+
 ## 7. Optional night crossing
 
 - [ ] Keep this chapter behind a separate switch until reviewed. With the chapter disabled, the tracing, log, second sounding and ordinary signal still work. With it enabled, use the displayed night condition to make a repeatable invitation available. After a pair of answering flashes reveal a second compass heading. Only **Sail the night crossing** starts it. Declining, missing a cue or turning away costs nothing.

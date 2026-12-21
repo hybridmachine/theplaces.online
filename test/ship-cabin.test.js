@@ -58,7 +58,7 @@ test('the five padded bays, mahogany lining and log slip have distinct exposed s
   }
   for(const glass of [false,true]) {
     set({glass});
-    for(const x of [4.556,4.614,4.708]) {
+    for(const x of [3.556,3.614,3.708]) {
       const slip=front([x,2.75,-.85],[x,2.75,-1.6]);
       assert.equal(slip.object.name,'ship/05/paint/detail');
     }

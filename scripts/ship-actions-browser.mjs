@@ -11,7 +11,7 @@ import {touchWalk,stair,point} from './ship-touch-browser.mjs';
 const weather=(s,p)=>point('weather',s,p);
 const living=(s,p)=>point('living',s,p);
 const route=[weather(18,-1.4),weather(12.3,-1.4),...stair('A').slice(0,5),
-  living(10.89,-1.4),living(6.46,-1.4),living(4.36,-1.4),living(4.36,1.58)];
+  living(10.89,-1.4),living(6.46,-1.4),living(3.36,-1.4),living(3.36,1.58)];
 
 async function visit({browser,base,directory,shipBaselinePose,waitRender},touch) {
   const viewport=touch?{width:390,height:844}:{width:1000,height:600};
@@ -46,11 +46,12 @@ async function visit({browser,base,directory,shipBaselinePose,waitRender},touch)
     await waitRender(page);
     assert.equal(await page.locator('#sound-button').getAttribute('aria-pressed'),'false');
     await record('approach');
-    assert.equal(shots.approach.model,0);
+    assert.equal(shots.approach.model,1);
     await action('#ship-button');
     await page.waitForFunction(()=>!!window.__space?.shipPreview);
     await waitRender(page);
     await record('aboard');
+    assert.equal(shots.aboard.actions.signal,'steady');
     console.log(input,'at knot');
     const phone=touch?await touchWalk(page,directory,waitRender):null;
     async function follow(points) {

@@ -1,6 +1,7 @@
 // Local receiver lighting in ship metres. No shadow map, extra pass, scene
 // lights or dependency on the cottage lamp array. The window pattern moves
 // across timber in local space so it cannot slide as the eye turns.
+import {LONGBOAT} from '../../../shared/ship-plan.js';
 const declarations=`
 varying vec3 shipP;
 uniform float sunlight, lantern, weatherTime, yardAngle, treatment, mirrorLamp;
@@ -38,7 +39,7 @@ if(treatment<.5){
   if(h>-.01 && h<.4){
     float ground=1.-smoothstep(.001,.38,h);
     vec2 st=P.xy;
-    ao-=.44*ground*max(max(foot(st-vec2(3.28,0.),vec2(.34,.65)),foot(st-vec2(13.82,0.),vec2(1.83,.77))),
+    ao-=.44*ground*max(max(foot(st-vec2(3.28,0.),vec2(.34,.65)),foot(st-vec2(${LONGBOAT.s},${LONGBOAT.p}),vec2(1.83,.77))),
            max(foot(st-vec2(18.6,0.),vec2(.59)),foot(st-vec2(7.8,0.),vec2(.48))));
     ao*=1.-.54*sail*sunlight;
     float trail=1.-smoothstep(.25,1.2,abs(p-1.43));
@@ -47,7 +48,7 @@ if(treatment<.5){
   if(h<-.02 && h> -2.49){
     float ground=1.-smoothstep(-2.45,-2.21,h);
     if(s<6.08){
-      ao-=.51*ground*max(max(foot(P.xy-vec2(4.32,2.655),vec2(.84,.39)),foot(P.xy-vec2(3.54,-2.54),vec2(1.18,.45))),
+      ao-=.51*ground*max(max(foot(P.xy-vec2(3.32,2.655),vec2(.84,.39)),foot(P.xy-vec2(3.54,-2.54),vec2(1.18,.45))),
              foot(P.xy-vec2(.515,0.),vec2(.35,1.83)));
       float mask=bars(pane,.425,spread.x)*bars(up,.48,spread.y)*step(.0,pane)*step(pane,4.999)*step(0.,up)*step(up,1.);
       float amount=panes[int(clamp(floor(pane),0.,4.))];
@@ -55,7 +56,7 @@ if(treatment<.5){
       bounce+=vec3(1.28,1.18,.85)*mask*spill*sunlight*amount;
       bounce+=vec3(.09,.16,.23)*spill*sunlight*amount;
       vec3 d=P-vec3(.45,1.87,-1.26);
-      vec3 e=P-vec3(3.72,2.76,-1.2);
+      vec3 e=P-vec3(2.68,2.806,-1.2);
       bounce+=vec3(1.,.41,.092)*(lantern*2.1/(1.+7.*dot(d,d))+1.4/(1.+8.*dot(e,e)));
     } else if (max(abs(g.x-5.),abs(g.y-5.))<5.){
       float coverage=bars(g.x,.36,spread.z)*bars(g.y,.36,spread.w);

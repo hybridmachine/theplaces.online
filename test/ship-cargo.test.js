@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {OBSTACLES} from '../shared/ship-plan.js';
+import {shipEye,shipRoute} from '../shared/ship-walk.js';
 import {toThree} from '../public/space/geometry.js';
+import {createShipActions} from '../public/space/ship/actions.js';
 import {createDecks} from '../public/space/ship/decks.js';
 import {cargoView,cargoPortrait,crateViews} from '../public/space/ship/cargo.js';
 
@@ -70,8 +72,18 @@ test('each lid pivots inside its crate bay, clear of the aisle and suspended lan
   const chest=OBSTACLES.find(o=>o.id==='sea-chest');
   for(let j=0;j<=24;j++) {
     show([j/24,(24-j)/24,j/24]);
+    const glass=part('glass');
+    assert.equal(glass.position.y,part('model').position.y);
+    // Measure clearance along the rotating lid normal, including its battens.
+    const lid=part('lid-2'), local=lid.matrixWorld.clone().invert().multiply(glass.matrixWorld);
+    const vertices=glass.geometry.attributes.position, v=new THREE.Vector3();
+    for(let k=0;k<vertices.count;k++) {
+      v.fromBufferAttribute(vertices,k);
+      if(j===24) assert.ok(v.y+glass.position.y> -4.018,'whole bottle above the rim');
+      assert.ok(v.applyMatrix4(local).y< -4.036,'the glass clears the lid throughout the lift');
+    }
     let edge=chest.s0;
-    for(const [i,[s]] of crateViews.entries()) {
+    for(const [i,[s]] of [...crateViews.entries()].sort((a,b)=>a[1][0]-b[1][0])) {
       const lid=part('lid-'+i),hinge=point([s,2.688,-4.018]);
       assert.ok(lid.localToWorld(hinge.clone()).distanceTo(hinge)<1e-5);
       if(lid.rotation.x===0) {
@@ -86,6 +98,31 @@ test('each lid pivots inside its crate bay, clear of the aisle and suspended lan
       edge=max.x;
     }
   }
+});
+
+test('the walking eye sees the raised ship between two ranks of stores',t=>{
+  const {part,show,aim}=cargo(t);
+  show([0,0,1],2);
+  const eye=shipEye({surface:'hold',position:[15.46,.77]});
+  for(const [target,brightness] of [[[15.369,2.395,-3.921],8],[[15.465,2.408,-3.875],2]]) {
+    const [glass,ship]=aim(eye,target);
+    assert.equal(glass.object,part('glass'));
+    assert.equal(ship.object,part('model'));
+    assert.ok(ship.object.geometry.attributes.color.getX(ship.face.a)>brightness,'stern light and sail');
+  }
+  for(const [s,p] of [[13.11,3.112],[17.47,2.902]]) {
+    const [bung]=aim(eye,[s,p,-3.775]);
+    assert.ok(near(-bung.point.z,p));
+  }
+  for(const knee of [[13.5,3.81,-2.858],[18,3.88,-2.958]]) {
+    const [rib]=aim(eye,knee);
+    assert.equal(rib.object.userData.shipRoom,'12');
+    assert.ok(-rib.point.z>3.6 && -rib.point.z<4);
+  }
+  const stand=(s,p)=>({surface:'hold',position:[s,p],yaw:0,pitch:0});
+  const gap=stand(14.2,3.74);
+  assert.ok(shipRoute(stand(15.5,3.74),gap));
+  assert.ok(shipRoute(gap,stand(14.2,1.5)));
 });
 
 test('each lower cask shows its bung and the two fish chocks clear of the aisle',t=>{
@@ -106,7 +143,7 @@ test('each lower cask shows its bung and the two fish chocks clear of the aisle'
 
 test('any combination uncovers the corresponding instrument and one finite ship with a lit stern',t=>{
   const {part,decks,show,aim}=cargo(t);
-  const targets=[[14.893,2.582,-4.078],[15.55,2.402,-4.137],[16.053,2.395,-4.157]];
+  const targets=[[14.893,2.582,-4.078],[16.234,2.402,-4.137],[15.369,2.395,-4.157]];
   const glass=part('glass'),model=part('model');
   assert.equal(decks.scene.children.filter(m=>m.userData.shipPart==='cargo-model').length,1);
   assert.ok(model.geometry.index.count/3<1000);
@@ -119,7 +156,8 @@ test('any combination uncovers the corresponding instrument and one finite ship 
       assert.equal(model.visible,!!crates[2]);
       assert.equal(glass.visible,model.visible);
       for(const [i,eye] of crateViews.entries()) {
-        const [first,second]=aim(eye,targets[i]);
+        const [s,p,h]=targets[i];
+        const [first,second]=aim(eye,[s,p,h+(i===2?model.position.y:0)]);
         if(!crates[i]) assert.equal(first.object,part('lid-'+i));
         else if(i===2) {
           assert.equal(first.object,glass);
@@ -131,6 +169,31 @@ test('any combination uncovers the corresponding instrument and one finite ship 
           assert.ok(i?color.getZ(first.face.a)>.4:color.getX(first.face.a)>1);
         }
       }
+    }
+  }
+});
+
+test('portrait inspection keeps the raised bottle and cork inside the phone frame',t=>{
+  const {part,show}=cargo(t);
+  const pose={surface:'hold',position:[15.46,1.22],yaw:0,pitch:-.4};
+  const camera=new THREE.PerspectiveCamera(75,390/844,.04,120);
+  const c=createShipActions(null,null,camera,null);
+  t.after(()=>c.dispose());
+  c.sync(pose,true);
+  assert.ok(c.activate('cargo'));
+  assert.ok(c.activate('crate-3'));
+  for(let i=0;i<15;i++) c.step(pose,{},.1);
+  assert.equal(c.state.view,'crate2');
+  const view=c.update(pose);
+  camera.position.set(...toThree(shipEye(view,view.eyeHeight)));
+  camera.rotation.set(view.pitch,-view.yaw,0,'YXZ');
+  camera.updateMatrixWorld();
+  show(c.state.crates);
+  for(const mesh of [part('model'),part('glass')]) {
+    const vertices=mesh.geometry.attributes.position;
+    for(let i=0;i<vertices.count;i++){
+      const v=new THREE.Vector3().fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld).project(camera);
+      assert.ok(Math.abs(v.x)<.94 && Math.abs(v.y)<.9 && v.z<1);
     }
   }
 });

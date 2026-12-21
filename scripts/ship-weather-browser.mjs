@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {validShipPose} from '../shared/ship-walk.js';
+import {LONGBOAT} from '../shared/ship-plan.js';
 import {windClock} from '../shared/foliage.js';
 
 async function visit({browser,base,directory,shipBaselinePose,waitRender},phone) {
@@ -80,7 +81,7 @@ async function visit({browser,base,directory,shipBaselinePose,waitRender},phone)
     await shot('tiller');
     await at(1.66,0,-Math.PI/2,-.2);
     await press('wake');await shot('stern');await press('back');
-    await at(13.84,-1.35,0,-1.02);
+    await at(LONGBOAT.s,LONGBOAT.p+1.35,Math.PI,-.68);
     await shot('longboat');
     for(const [id,mark,value] of [['ease',1,.28],['middle',2,.62],['draw',3,.72]]){
       await at(20.27,-3.35,Math.PI,-.35);

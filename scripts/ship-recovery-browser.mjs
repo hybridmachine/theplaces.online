@@ -313,7 +313,7 @@ export async function checkRecovery({base,browser,directory,shipBaselinePose:ped
     await page.locator('#sound-button').click();
     assert.match(await page.locator('#toast').textContent(),/Audio is unavailable/);
     assert.equal(await page.locator('#sound-button').getAttribute('aria-pressed'),'false');
-    await stand(page,mark('living',4.36,1.7,-.14,-.57),waitRender);
+    await stand(page,mark('living',3.36,1.7,-.14,-.57),waitRender);
     await page.locator(action('log')).press('Enter');
     await waitRender(page);
     assert.match(await text(page),/The Little Moon/);

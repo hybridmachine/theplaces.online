@@ -1,14 +1,18 @@
 # The Celestial · moored release review
 
-[Phase 6](https://github.com/hybridmachine/theplaces.online/issues/71) · [Storyboard](frames/README.md) · [Performance](performance/README.md) · [Recovery](recovery/README.md)
+[Phase 6](https://github.com/hybridmachine/theplaces.online/issues/71) · [First review](frames/README.md) · [Seven revised views](sightlines/README.md) · [Performance](performance/README.md) · [Recovery](recovery/README.md)
 
 **Keep boarding opt-in.** Open the cottage with `?ship=1`, walk upstairs and face the glass. Use **Step aboard** at the pedestal. A saved place may take you straight back to the ship. **Return to Sky Room** leaves from any deck.
 
 ## What still needs work
 
-Fourteen of 21 views met the visual threshold. The [comparison sheets](frames/README.md) put the illustration next to the desktop and phone views and score five criteria. The first approach needs a readable lit stern. At the helm the mast hides the longboat. The port rail needs pins and coils, the lookout needs a clearer view of the quilt and the great cabin needs the globe above the sill. Stagger the bunks and open a longer view past the crates. See [the release checklist](https://github.com/hybridmachine/theplaces.online/issues/106) before changing the default. Sailing belongs to a later chapter.
+The [first comparison](frames/README.md) qualified 14 of 21 views. The [seven revised views](sightlines/README.md) now meet the visual criteria. Boarding still exceeds the construction and main-thread targets. Track the remaining loading and opt-out checks in [#106](https://github.com/hybridmachine/theplaces.online/issues/106). Sailing belongs to a later chapter.
 
-[![A comparison of the illustrated and rendered stern views](frames/09.jpg)](frames/09.jpg)
+[![The taller globe and the open log from the cabin door](sightlines/09.jpg)](sightlines/09.jpg)
+
+## Original qualification run
+
+The figures below describe the first review. See [the follow-up](sightlines/README.md) for current costs, walking routes and visibility checks.
 
 ## Draw only what the eye can reach
 

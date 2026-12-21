@@ -2,7 +2,7 @@
 // excludes the bottle, and the well has no camera or reflected deck.
 // Deliberately ignore room culling and occluders. Even a partial overlap
 // with a doorway, grating or a second viewing frustum defers the change.
-import {roomAt} from '../../../shared/ship-plan.js';
+import {LONGBOAT,roomAt} from '../../../shared/ship-plan.js';
 import {TUNE} from '../../../shared/ship-living.js';
 
 // Union of before and after, in [fore, port, up] metres. Include both ends
@@ -10,7 +10,7 @@ import {TUNE} from '../../../shared/ship-living.js';
 export const arrangements={
   peel:[['09'],23.05,23.42,3.68,4.12,-1.22,-.35],
   soundings:[['06'],11.64,12.57,3.28,3.95,-1.56,-.77],
-  secured:[['02'],13.54,14.14,-.65,.23,.3,1.4],
+  secured:[['02'],LONGBOAT.s-.3,LONGBOAT.s+.3,LONGBOAT.p-.65,LONGBOAT.p+.23,.3,1.4],
   rain:[['lobby-b'],26.21,26.5,-3.5,-2.21,-2.45,-.28],
   halo:[['07'],16.12,16.32,-3.8,-3.46,-1.24,-.9],
   tray:[['08','09'],22.68,23.78,3.09,3.79,-1.61,-1.24],
@@ -82,7 +82,7 @@ export function createWatch(THREE,cue) {
     // An unsecured block knocks occasionally while the visitor is beside
     // the longboat. Stop the instant the sheath goes down.
     if(audible && targets.secured && !next.watch.secured && room==='02' &&
-      Math.hypot(pose.position[0]-13.8,pose.position[1])<3) {
+      Math.hypot(pose.position[0]-LONGBOAT.s,pose.position[1]-LONGBOAT.p)<3) {
       knock+=delta;
       if(knock>=6.5) {cue?.('knock0');knock=0;}
     } else knock=0;

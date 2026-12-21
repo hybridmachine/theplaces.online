@@ -5,6 +5,34 @@ import {toThree} from '../public/space/geometry.js';
 import {createDecks} from '../public/space/ship/decks.js';
 import {restView,starPositions} from '../public/space/ship/berths.js';
 import {shipAction,shipActions,mooredControls} from '../shared/ship-actions.js';
+import {shipEye} from '../shared/ship-walk.js';
+
+test('the door sees the same seven lit holes above the empty berth',t=>{
+  const decks=createDecks(THREE);
+  t.after(()=>decks.dispose());
+  const point=p=>new THREE.Vector3(...toThree(p));
+  const at=(from,to,parts=decks.scene.children)=>new THREE.Raycaster(point(from),point(to).sub(point(from)).normalize())
+    .intersectObjects(parts)[0];
+  for(const position of [[24.5,-1.35],[25.61,-2.4]]) {
+    const eye=shipEye({surface:'living',position});
+    for(const star of starPositions) {
+      const hit=at(eye,star);
+      assert.equal(hit.object.userData.shipPart,'berth-lamp',star.join());
+      assert.ok(hit.distance>point(eye).distanceTo(point(star))+.06);
+    }
+  }
+  // Sample from between the two cloths, clear of the lamp and trunks.
+  const parts=decks.scene.children.filter(o=>o.userData.shipRoom==='10');
+  const [s,,h]=restView;
+  const troughs=[1,-1].map(dir=>{
+    const hits=Array.from({length:33},(_,i)=>{
+      const p=-3.84+i*.02;
+      return at([s,p,h],[s,p,h+dir],parts)?.point;
+    }).filter(v=>v && v.y> -2);
+    return hits.sort((a,b)=>a.y-b.y)[0];
+  });
+  assert.ok(troughs[0].z-troughs[1].z>.2);
+});
 
 test('the lying eye clears both tiers and sees the lamp only through the seven cut stars',t=>{
   const decks=createDecks(THREE);

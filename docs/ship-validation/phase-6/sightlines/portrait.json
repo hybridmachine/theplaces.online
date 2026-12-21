@@ -1,0 +1,68 @@
+{
+  "tier": "plain",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "reduced": true,
+  "frames": [
+    {
+      "file": "phone-crate-ship.jpg",
+      "seconds": 6400,
+      "pose": {
+        "surface": "hold",
+        "position": [
+          15.46,
+          1.22
+        ],
+        "yaw": 0,
+        "pitch": -0.4
+      },
+      "eye": [
+        15.55,
+        -3.42,
+        -1.72
+      ],
+      "zoom": 1,
+      "mappedZoom": 1,
+      "study": "live",
+      "mode": "cargo",
+      "status": "A tiny Celestial. One stern window is lit.",
+      "brew": "orange",
+      "pour": 0,
+      "tray": 0,
+      "cup": false,
+      "filled": false,
+      "still": true,
+      "watch": {
+        "peel": false,
+        "soundings": false,
+        "rain": false,
+        "halo": false,
+        "secured": false
+      },
+      "returned": false,
+      "depth": 0,
+      "cast": 0,
+      "modelHelm": 0,
+      "helm": 0,
+      "cover": 0,
+      "star": 0,
+      "stencil": 2,
+      "crates": [
+        0,
+        0,
+        1
+      ],
+      "yaw": 0,
+      "pitch": 0,
+      "sheet": "coast",
+      "angle": 30,
+      "specimen": "gilt",
+      "trim": 0.62,
+      "calls": 13,
+      "triangles": 7246
+    }
+  ],
+  "errors": []
+}

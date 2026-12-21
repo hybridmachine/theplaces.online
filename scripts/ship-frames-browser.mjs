@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {stepIndoors} from '../shared/walker.js';
 import {LAKESIDE_INTERIOR} from '../shared/lakeside-interior.js';
 import {stepShip,validShipPose} from '../shared/ship-walk.js';
-import {DESTINATIONS} from '../shared/ship-plan.js';
+import {ACTIONS,DESTINATIONS} from '../shared/ship-plan.js';
 import {stormAim} from '../public/space/ship/landmarks.js';
 
 const doorway={place:'cabin',floor:1,position:[7.6,9.5],yaw:1.5*Math.PI,pitch:-.05};
@@ -34,7 +34,8 @@ const reverse={
 const id=n=>String(n).padStart(2,'0');
 const passes={full:[1000,600],phone:[390,844],plain:[1000,600],light:[1440,810]};
 const pairs=[
-  ['First crossing · shade closed','03','Return crossing · shade open','lit-knot'],
+  ['First crossing · amber lights','03','Return crossing · shade closed','dark-knot'],
+  ['Lookout · original heading','telescope','Climb arrival · reefed topsail','arrival'],
   ['Unopened crates','16','Ship crate · same eye','open'],
   ['First stop','glass','Second sounding','18'],
   ['Before the flash','before-reply','Long answer','20'],
@@ -191,6 +192,7 @@ async function visit(ctx,pass,images,report) {
     await ctx.waitRender(page);
     await page.evaluate(()=>{window.__space.step=()=>{};});
     await shot('03',home,'dusk',{crossing:true});
+    assert.equal(frames.at(-1).model,1);
     for(const [key,pose] of Object.entries(poses)){
       const n=Number(key),study=n>=19?'dusk':'day';
       await page.evaluate(study=>{const s=window.__space;s.fixedStudy=study;s.fixedFrame();},study);
@@ -206,9 +208,13 @@ async function visit(ctx,pass,images,report) {
         await act(station(5),'lantern','pair',25,'back');
       }
       const controls=await shot(id(n),pose,study,{compare:full && [18,20].includes(n),reference:full && [4,9,14,18,20].includes(n)});
+      if(n===8){
+        await shot('arrival',ACTIONS.find(a=>a.id==='descend'),study,{probe:true});
+        await shot('telescope',{...pose,yaw:3.83,pitch:-.18},study,{probe:true});
+      }
       if(n===16){
         await act(station(12),'cargo','stencil-3','crate-3',15,'back');
-        const cargo=await shot('open',pose,study,{probe:true});
+        const cargo=await shot('open',pose,study);
         assert.equal(cargo.crates[2],1);
       }
       if(n===18){assert.ok(controls.depth>23);await act(pose,'back');}
@@ -253,6 +259,13 @@ async function visit(ctx,pass,images,report) {
       await page.evaluate(()=>window.__space.finishShip());
       await shot('dark',home,'night',{compare:true,probe:true});
       assert.equal(frames.at(-1).model,0);
+      await page.evaluate(()=>window.__space.previewShip());
+      // Reboard in the same study. Switching studies deliberately
+      // restores the live watch, including its independent shade.
+      await shot('dark-knot',home,'night',{crossing:true,probe:true});
+      assert.equal(frames.at(-1).model,0);
+      await shot('restored-knot',home,'dusk',{crossing:true,probe:true});
+      assert.equal(frames.at(-1).model,1);
     }
     assert.deepEqual(errors,[]);
     console.log(pass,frames.length,'moored views');
@@ -265,10 +278,12 @@ async function sheets(ctx,images){
   const page=await ctx.browser.newPage();
   try {
     for(const n of [1,2,3,...Object.keys(poses).map(Number),24]){
-      const key=id(n);
+      // Show the model after lifting the lid. The pair retains the
+      // unopened frame at exactly the same walking eye.
+      const key=id(n), subject=n===16?'open':key;
       const plate=await readFile(new URL('../docs/storyboards/celestial/plate-'+Math.ceil(n/4)+'.jpg',import.meta.url));
-      const sources=['data:image/jpeg;base64,'+plate.toString('base64'),images['full-'+key],images['phone-'+key],
-        images['full-'+key+'-left'],images['full-'+key+'-right'],images['full-'+key+'-reverse'],images['plain-'+key]];
+      const sources=['data:image/jpeg;base64,'+plate.toString('base64'),images['full-'+subject],images['phone-'+subject],
+        images['full-'+key+'-left'],images['full-'+key+'-right'],images['full-'+key+'-reverse'],images['plain-'+subject]];
       const sheet=await page.evaluate(async ({key,sources})=>{
         const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
         canvas.width=1500;canvas.height=780;

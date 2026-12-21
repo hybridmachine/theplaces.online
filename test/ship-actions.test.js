@@ -118,7 +118,7 @@ test('the action picker checks the nearest drawn surface before a named object',
   const c=createShipActions(THREE,scene,camera,canvas);
   c.sync(log,true);
   camera.position.set(...toThree(shipEye(log)));
-  const point=new THREE.Vector3(...toThree([4.31,2.64,-1.51]));
+  const point=new THREE.Vector3(...toThree([3.31,2.64,-1.51]));
   camera.lookAt(point); camera.updateMatrixWorld();
   const book=new THREE.Mesh(new THREE.BoxGeometry(.75,.1,.58));
   book.position.copy(point);
@@ -187,8 +187,20 @@ test('private controls accept only known bounded settings and a watch bell never
   assert.equal(homes,1);
 });
 
+test('first approach is lit, and lowering the shade survives reboarding',()=>{
+  const c=create(seat);
+  assert.equal(c.state.signal,'steady');
+  assert.equal(c.mooredLamp,1);
+  c.activate('lantern');c.activate('closed');
+  assert.equal(c.mooredLamp,0);
+  const next=create(knot,{saved:c.liveSettings});
+  assert.equal(next.state.signal,'closed');
+  assert.equal(next.liveLamp,0);
+  c.dispose();next.dispose();
+});
+
 test('reboarding a study borrows only the study lamp, and unavailable paintings report text replies',()=>{
-  const c=create(seat,{studyLamp:true,storm:false});
+  const c=create(seat,{saved:{version:1,lamp:false},studyLamp:true,storm:false});
   c.update(seat,{study:'dusk'});
   assert.equal(c.liveLamp,0);
   assert.equal(c.mooredLamp,1);

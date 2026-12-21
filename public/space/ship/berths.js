@@ -10,19 +10,21 @@ const tau=2*Math.PI, cos=Math.cos, sin=Math.sin;
 const walnut=[.19,.064,.023], oak=[.48,.179,.045], coal=[.026,.022,.016], cream=[1.25,.989,.63];
 const sail=[.822,.603,.351], hemp=[.529,.333,.153], red=[.655,.119,.039], gold=[1.27,.61,.087];
 const brass=[.561,.239,.034], navy=[.021,.068,.167], denim=[.049,.166,.381], chalk=[1.35,1.306,1.103];
-const upper={p:-3.55,h:-.924,sag:.291,span:.88,half:.271,lip:.115,hook:-.315};
-const lower={p:-3.477,h:-1.89,sag:.378,span:.942,half:.268,lip:.152,hook:-1.147};
+// Haul the unused berth up against the hull by its inboard edge. The
+// punched lining then faces both the open doorway and the sleeping eye.
+const upper={p:-3.61,h:-.755,sag:.216,span:.88,half:.22,lip:.06,tilt:.205,hook:-.194};
+const lower={p:-3.43,h:-1.918,sag:.378,span:.942,half:.215,lip:.152,tilt:0,hook:-1.147};
 
 function cloth(tier,u,v) {
   const rise=tier.sag*(Math.cosh(u*1.68)-1)/(Math.cosh(1.68)-1);
   const width=tier.half*(1-.39*u*u);
   const tuck=.013*(.27+u*u)*sin(v*22+u);
-  return [centre+tier.span*u,tier.p+width*v,tier.h+rise+tier.lip*v*v+tuck];
+  return [centre+tier.span*u,tier.p+width*v,tier.h+rise+tier.lip*v*v+tier.tilt*v+tuck];
 }
 const cols=24,rows=12;
 const fabric=(tier,i,j)=>cloth(tier,2*i/cols-1,2*j/rows-1);
-const marks=[[9,7],[10,5],[11,6],[12,4],[13,5],[14,4],[14,7]];
-const skyCloth=[.061,.137,.298];
+const marks=[[8,7],[9,5],[11,6],[12,4],[13,5],[15,4],[15,7]];
+const skyCloth=[.025,.07,.165];
 export const starPositions=marks.map(([i,j])=>fabric(upper,i+.5,j+.5));
 
 // Trace a star within the cell. Four triangle fans meet along the diagonal
@@ -30,7 +32,7 @@ export const starPositions=marks.map(([i,j])=>fabric(upper,i+.5,j+.5));
 function perforation(face,i,j) {
   const at=(u,v)=>fabric(upper,i+.5+u,j+.5+v);
   const ray=k=>{
-    const r=k%2?.151:k%4?.331:.455;
+    const r=k%2?.216:k%4?.34:.475;
     return at(r*cos(k*tau/16),r*sin(k*tau/16));
   };
   for(let n=0;n<4;n++) {
@@ -85,7 +87,7 @@ function patchwork({face,rod},tier,side) {
   }
 }
 
-function constellation({face,rod,use,box,curve}) {
+function constellation({face,rod,use,curve}) {
   // Follow the curved surface between the punched rays with gold thread.
   for(let k=1;k<marks.length;k++) {
     const [i,j]=marks[k-1],[x,y]=marks[k];
@@ -118,29 +120,30 @@ function constellation({face,rod,use,box,curve}) {
     const u=i*.028-.56;
     rod(denim,point(u),point(u+.018),.0027,4,.0027,false);
   }
-  // A shielded lamp behind the punched area gives a cool sky by day.
-  // Its diffuser stays clear of the cloth even at the outermost stars.
-  const hood=upper.h+.132;
-  // Four sides protect the glass inside the dark canvas pocket.
-  box(navy,centre-.293,centre+.293,upper.p-.137,upper.p+.137,hood,hood+.014);
-  for(const side of [-1,1]) {
-    const x=centre+.286*side, y=upper.p+.13*side;
-    box(navy,x-.007,x+.007,upper.p-.137,upper.p+.137,upper.h+.084,hood);
-    box(navy,centre-.279,centre+.279,y-.007,y+.007,upper.h+.084,hood);
-    rod(hemp,[x,upper.p,upper.h+.095],[x,upper.p,upper.h+.026],.006,6);
+  // Fit the hood parallel to the hauled canvas. Its outboard edge covers
+  // the grazing rays from the door, the inboard edge those from the bed.
+  const corner=(x,p,h)=>[centre+x,upper.p+p,upper.h+p*upper.tilt/upper.half+h];
+  const rim=h=>[corner(-.425,-.217,h),corner(.425,-.217,h),
+    corner(.425,.118,h),corner(-.425,.118,h)];
+  const glass=rim(.126), back=rim(.153);
+  face(navy,...back);
+  for(let i=0;i<4;i++) {
+    const j=(i+1)%4;
+    face(navy,glass[i],glass[j],back[j],back[i]);
+    rod(hemp,glass[i],cloth(upper,(glass[i][0]-centre)/upper.span,i<2?-.87:.54),.006,6);
   }
   use('10','paint',null,'berth-lamp');
-  box(chalk,centre-.279,centre+.279,upper.p-.123,upper.p+.123,hood-.011,hood);
+  face(chalk,...glass);
 }
 
 function trunks({box,rod,face}) {
   const floor=berth.h;
   for(const side of [-1,1]) {
     const s=centre+side*1.173;
-    box(walnut,s-.026,s+.026,across-.101,across+.101,floor,-.1);
+    box(walnut,s-.026,s+.026,upper.p-.045,lower.p+.045,floor,-.1);
     for(const tier of [upper,lower]) {
       const h=tier.hook;
-      box(brass,s-.027,s+.027,across-.104,across+.104,h-.037,h+.037);
+      box(brass,s-.027,s+.027,upper.p-.049,lower.p+.049,h-.037,h+.037);
     }
   }
   for(let i=0;i<3;i++) {

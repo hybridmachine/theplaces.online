@@ -17,7 +17,7 @@ const poses={
   '19':signal,'20':{...painting,...stormAim(painting)},
   'rail-reverse':mark('weather',18,-3.1,1.22,-.34),
   'helm-reverse':mark('weather',4.24,-.32,-1.47,-.46),
-  'desk':mark('living',4.36,1.7,-.14,-.57),
+  'desk':mark('living',3.36,1.7,-.14,-.57),
   'cabin-reverse':mark('living',1.64,0,1.52,-.24),
   'seat':mark('living',1.64,0,-1.57,-.15)
 };
@@ -87,8 +87,11 @@ export async function checkReview(ctx) {
       const home=ctx.shipBaselinePose;
       await shot('01','final',fixture);
       await shot('02','final',home);
+      assert.equal(frames.at(-1).model,1,'the first approach is lit');
       await page.evaluate(()=>window.__space.previewShip());
       await ctx.waitRender(page);
+      await shot('03','final',main,'dusk');
+      assert.equal(frames.at(-1).model,1,'the first crossing is lit');
 
       // No drift between passes or between the short flashes and long answer.
       await page.evaluate(()=>{window.__space.step=()=>{};});
@@ -125,8 +128,6 @@ export async function checkReview(ctx) {
         c.activate('lantern'); c.activate('steady'); c.step(s.shipPreview.pose,{},.1);
         s.frame(s.reviewLight);
       },light);
-      await lightModel('dusk');
-      await shot('03','final',main,'dusk');
       await lightModel('night');
       await page.evaluate(()=>{
         window.__space.finishShip();

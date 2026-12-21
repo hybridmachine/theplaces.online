@@ -11,6 +11,9 @@ const deep = v => {
 
 // Spun horizontal bottle profile [radius, x] at unit 0.30 m base scale; multiplied by BOTTLE_SCALE (2 -> 0.60 m / 60 cm glass length).
 export const BOTTLE_SCALE = 2;
+// Both scales start with a steady stern light. Only the visitor's explicit
+// choice to lower the shade changes that, including on a return to the room.
+export const sternLamp = saved => saved?.version !== 1 || saved.lamp !== false;
 export const BOTTLE_PROFILE = Object.freeze([
   Object.freeze([.000, -.144]),
   Object.freeze([.036, -.148]),
@@ -47,12 +50,12 @@ export const SHIP_STATIONS = deep([
   [.018, .0048, .0778], [.024, .0008, .0786],
 ]);
 
-// Courses gathered to h=2.91 m, main topsail yard raised above the lookout. From fore to mizzen, with [height, half span, drop] per yard.
+// Courses gathered to h=2.91 m, main topsail reefed clear of the lookout. From fore to mizzen, with [height, half span, drop] per yard.
 export const SHIP_MASTS = deep([
   {x0: -.012, xTop: -.016, z0: .073, zTop: .130, r0: .0023, r1: .0010, topZ: .097,
     yards: [[.088, .021, .0075], [.105, .017, .013], [.120, .0125, .010]]},
   {x0: -.050, xTop: -.055, z0: .073, zTop: .136, r0: .0025, r1: .0011, topZ: .100,
-    yards: [[.089, .023, .0085], [.110, .019, .014], [.124, .0135, .0105]]},
+    yards: [[.089, .023, .0085], [.112, .019, .0043], [.124, .0135, .0105]]},
   {x0: -.086, xTop: -.091, z0: .075, zTop: .126, r0: .0020, r1: .0009, topZ: .096,
     yards: [[.097, .016, .0125], [.113, .0115, .0095]]},
 ]);
@@ -68,7 +71,7 @@ export function squareSail(cx, yz, hw, drop, u, v, sb, cb) {
 export const SHIP_RECIPE = deep({
   axis: .088, water: .057, cork: .118, corkRadius: .0138, deckInset: .0022, deckFraction: .88, brace: .62,
   bowsprit: [[.012, 0, .075], [.038, 0, .0815], [.062, 0, .0875]],
-  transom: [[-.1135, -.1115], [-.0075, .0075], [.0725, .0765]],
+  transom: [[-.1155, -.0985], [-.015, .015], [.062, .0795]],
 });
 
 // Ship metres [s,p,h] from the stern at midship deck height, positive towards bow, port and up.
