@@ -121,11 +121,11 @@ export function updateLivingPanel(s,select,control,pressed) {
   if(s.mode==='tea') {
     for(const brew of ['mint','orange']) {
       pressed(brew,s.brew===brew);
-      control(brew).disabled=!!s.pour || s.pouring;
+      control(brew).disabled=s.returned || !!s.pour || s.pouring;
     }
-    control('pour').disabled=!!s.pour || s.pouring;
+    control('pour').disabled=s.returned || !!s.pour || s.pouring;
     control('serve').disabled=s.pour!==1 || s.serving || s.tray===1;
-    control('refill').disabled=s.serving || (!s.pour && !s.pouring);
+    control('refill').disabled=s.serving || (!s.pour && !s.pouring && !s.returned);
   }
   if(s.mode==='rest') {
     control('still').hidden=s.restReduced;

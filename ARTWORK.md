@@ -217,6 +217,9 @@ The [rig](public/space/ship/rigging.js) reuses the linen sheet, tints the repair
 
 [Frames 09–14](docs/ship-validation/phase-4/README.md) use the existing ship atlas and procedural geometry. The chart follows six vertices along the Sky Room quilt. The lens shows enlarged reliefs of rope, painted gilt and a drop of water. The large-print chart, specimen drawings and music strip are inline SVG in `public/space/ship/living-panel.js`. The night stars are openings cut into the curved canvas with a light behind them. This pass adds no downloaded art or runtime textures.
 
+### The lower hold and unseen watch
+
+[Frames 15–20](docs/ship-validation/phase-5/README.md) use hand-built ship geometry, the existing boards and a small local texture made in `cargo.js`. The lantern casts one of three cutout shapes on a folded cloth. A single miniature uses the original hull stations and gathered sail shapes. Its transparent bottle has no interior scene of its own. The sealed sounding well uses coloured profiles, real depth testing, wire, knots and two schools of luminous jellyfish. A local light pattern reaches the surrounding floorboards. The watch fittings are geometry, and all taps, footfalls and wooden notes are synthesized locally.
 
 ## Sky-room telescope
 

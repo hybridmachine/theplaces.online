@@ -9,6 +9,10 @@ import {shipLighting} from './lighting.js';
 import {shipCell} from '../../../shared/lakeside-ship-art.js';
 import {fitOut, setHardware} from './joinery.js';
 import {forecastle, netWalk, setBowHardware} from './forecastle.js';
+import {watchFittings,updateWatchFittings} from './watch-fittings.js';
+import {workshopRoom,updateWorkshop} from './workshop.js';
+import {cargoRoom,updateCargo,cargoMasks} from './cargo.js';
+import {soundingRoom,updateSounding} from './sounding.js';
 import {chartRoom,updateChart} from './chart.js';
 import {messRoom,updateMess} from './mess.js';
 import {galleyRoom,updateGalley} from './galley.js';
@@ -16,9 +20,9 @@ import {berthRoom,updateBerths} from './berths.js';
 import {specimenRoom,updateSpecimens} from './specimens.js';
 
 const tau = 2*Math.PI;
-const oak=[.39,.16,.058], honey=[.59,.31,.118], walnut=[.145,.048,.023], ebony=[.036,.021,.018];
+const oak=[.39,.16,.058], honey=[.59,.31,.118], walnut=[.145,.048,.023];
 const brass=[.91,.49,.093], copper=[.63,.184,.045], blue=[.018,.066,.133], teal=[.034,.185,.19];
-const iron=[.075,.093,.098], sail=[.84,.69,.45], paper=[.9,.8,.56], glow=[2.8,1.7,.43], glass=[.032,.49,.62];
+const iron=[.075,.093,.098], sail=[.84,.69,.45], paper=[.9,.8,.56];
 const tint = (c,k) => c.map(v=>v*k);
 const midpoint = (a,b) => (a+b)*.5;
 const ordered = xs => [...new Set(xs)].sort((a,b)=>a-b);
@@ -44,7 +48,7 @@ function batches() {
   let batch;
   // Furniture on one surface shares a draw per finish. Keep only moving
   // hardware independent so a shutter can turn about its own hinge.
-  const movable=/^(shade|wick|weight|shutter|wheel|rope|pointer|tiller|bow|chart-|specimen-|mess-|galley|berth-)/;
+  const movable=/^(shade|wick|weight|shutter|wheel|rope|pointer|tiller|bow|chart-|specimen-|mess-|galley|berth-|workshop-|cargo-|sounding-|watch-)/;
   function use(room,finish='paint',surface=null,part='') {
     if(part && !movable.test(part)) part='detail';
     const key=[room,finish,surface].join('/')+part;
@@ -66,12 +70,13 @@ function batches() {
       const lantern = outside ? .13 : .46+.76*pool*pool;
       const foot = low ? -4.9 : -2.45;
       const join = outside ? 1 : .65+.35*clamp((h-foot)/.45,0,1);
-      batch.light.push(day*shade*join,lantern*shade*join,c===glow ? 2 : 0,0);
+      batch.light.push(day*shade*join,lantern*shade*join,0,0);
       batch.position.push(s,h,-q);
       batch.normal.push(n[0],n[2],-n[1]);
       if(uv) batch.uv.push(...uv[batch.uv.length/2-first]);
       else batch.uv.push((wall && x>y?q:s)/4.8,(wall?h:q)/1.5);
-      batch.color.push(...(metal && z>.8?tint(c,1.2):c));
+      const rgb=Array.isArray(c[0])?c[batch.color.length/3-first]:c;
+      batch.color.push(...(metal && z>.8?tint(rgb,1.2):rgb));
     }
     batch.index.push(first,first+1,first+2);
     if (e) batch.index.push(first,first+2,first+3);
@@ -103,7 +108,7 @@ function batches() {
 export function deckBuffers() {
   const kit=batches();
   for(const level of Object.keys(DECKS)) floorAndCeiling(kit,level);
-  hull(kit); stairs(kit); guards(kit); sounding(kit); fittings(kit);
+  hull(kit); stairs(kit); guards(kit); fittings(kit);
   fitOut(kit);
   forecastle(kit);
   chartRoom(kit);
@@ -111,6 +116,8 @@ export function deckBuffers() {
   messRoom(kit);
   galleyRoom(kit);
   berthRoom(kit);
+  watchFittings(kit);
+  workshopRoom(kit); cargoRoom(kit); soundingRoom(kit);
   const result=[];
   for(const b of kit.sets.values()) {
     if(!b.index.length) continue;
@@ -493,23 +500,6 @@ function guards(kit) {
   for (let z=.22;z<height;z+=.32) rod(honey,rung(z,-.34),rung(z,.34),.027);
 }
 
-// The circle is a real opening cut into the planking. Four square-to-circle
-// fans leave a wide, dry path around the flush sealed lens.
-function sounding({use,face,rod}) {
-  const h=DECKS.hold.h;
-  const at=(i,r,z=h)=>[35+r*Math.cos(tau*i/48),r*Math.sin(tau*i/48),z];
-  const outer=i=>at(i,.68/Math.max(Math.abs(Math.sin(tau*i/48)),Math.abs(Math.cos(tau*i/48))));
-  use('shell','boards','hold');
-  for(let i=0;i<48;i++) face(honey,at(i,.67),outer(i),outer(i+1),at(i+1,.67));
-  use('shell');
-  for(let i=0;i<48;i++){
-    face(brass,at(i,.57),at(i,.67),at(i+1,.67),at(i+1,.57));
-    face(iron,at(i,.57),at(i+1,.57),at(i+1,.52,h-.21),at(i,.52,h-.21));
-    face(i%3===0?tint(glass,.86):glass,[35,0,h-.22],at(i,.52,h-.21),at(i+1,.52,h-.21));
-    if(i%3===0) rod(iron,at(i,.62),at(i,.62,h+.012),.018,5);
-  }
-}
-
 // Project the outer corners of each aperture. Keep the whole screen when
 // straddling the eye plane: a false positive costs a batch, a false negative
 // would make the next room disappear at the moment the visitor enters it.
@@ -566,7 +556,10 @@ function visibleCells(pose,matrix) {
 
 export function createDecks(THREE,{art,buffers}={}) {
   const scene=new THREE.Group(), light=createInteriorLight(THREE,{rooms:1}), map=art?.surfaces??boards(THREE);
-  const materials={paint:light.material({side:THREE.DoubleSide,sheen:.12,gloss:45}),
+  const masks=cargoMasks(THREE);
+  const materials={stencil:light.material({map:masks,side:THREE.DoubleSide}),
+    bottle:light.material({side:THREE.FrontSide,transparent:true,opacity:.16,depthWrite:false,sheen:.78,gloss:72,fresnelAlpha:.56}),
+    paint:light.material({side:THREE.DoubleSide,sheen:.12,gloss:45}),
     boards:light.material({map,side:THREE.DoubleSide}),
     fittings:light.material({map:art?.fittings??null,side:THREE.DoubleSide,sheen:.09}),
     papers:light.material({map:art?.papers??null,side:THREE.DoubleSide}),
@@ -582,6 +575,7 @@ export function createDecks(THREE,{art,buffers}={}) {
     m.name='ship/'+b.key;
     m.userData.shipRoom=b.room;
     m.userData.shipPart=b.part;
+    if(b.part==='watch-dust') m.userData.shipIgnore=true;
     if(b.surface) m.userData.shipSurface=b.surface;
     scene.add(m);
   }
@@ -590,7 +584,8 @@ export function createDecks(THREE,{art,buffers}={}) {
   setBowHardware(moving);
   // Bind each mechanism to its own moving parts once during assembly.
   const stations=[['chart-',updateChart],['specimen-',updateSpecimens],['mess-',updateMess],
-    ['galley',updateGalley],['berth-',updateBerths]].map(([prefix,update])=>{
+    ['galley',updateGalley],['berth-',updateBerths],['workshop-',updateWorkshop],
+    ['cargo-',updateCargo],['sounding-',updateSounding],['watch-',updateWatchFittings]].map(([prefix,update])=>{
     const parts=moving.filter(m=>m.userData.shipPart.startsWith(prefix));
     update(parts,{});
     return frame=>update(parts,frame);
@@ -614,7 +609,7 @@ export function createDecks(THREE,{art,buffers}={}) {
         const {shipRoom,shipPart}=mesh.userData;
         // One tray straddles the serving hatch. A view through either
         // doorway must keep both the tray and its contents in the scene.
-        const sharedTray=(shipPart==='galleyTray'||shipPart==='galleyTea') && visible.includes('08');
+        const sharedTray=(shipPart==='galleyTray'||shipPart==='galleyTea'||shipPart==='watch-tray') && visible.includes('08');
         mesh.visible=!mesh.userData.hidden && (sharedTray||shipRoom==='shell'||visible.includes(shipRoom)) &&
           (!(variant==='bare'||variant==='lit')||!shipPart);
       }
@@ -624,6 +619,12 @@ export function createDecks(THREE,{art,buffers}={}) {
       flat=true;
       const flats=new Map();
       for(const mesh of scene.children) {
+        if(mesh.material===materials.bottle) {
+          if(!flats.has(materials.bottle)) flats.set(materials.bottle,new THREE.MeshBasicMaterial({
+            vertexColors:true,transparent:true,opacity:.16,depthWrite:false}));
+          mesh.material=flats.get(materials.bottle);
+          continue;
+        }
         const texture=mesh.material.map;
         if(!flats.has(texture)) flats.set(texture,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,map:texture}));
         mesh.material=flats.get(texture);
@@ -633,7 +634,7 @@ export function createDecks(THREE,{art,buffers}={}) {
     dispose(){
       if(flat) for(const material of new Set(scene.children.map(m=>m.material))) material.dispose();
       for(const mesh of scene.children) mesh.geometry.dispose();
-      scene.clear(); light.dispose(); if(!art?.surfaces) map.dispose();
+      scene.clear(); light.dispose(); masks.dispose(); if(!art?.surfaces) map.dispose();
     }
   };
 }
@@ -718,7 +719,7 @@ function fittings({use,box,rod,face}) {
       continue;
     }
     if(['windlass','anchor','wheel','steering','writing-desk','window-seat','bunk','chart-table',
-      'field-case','mess-table','mess-seat','stove','hammock'].includes(o.id)) continue;
+      'field-case','mess-table','mess-seat','stove','hammock','reel','workbench','sea-chest','barrels'].includes(o.id)) continue;
     use(o.room);
     furniture({box,rod,face},o);
   }
@@ -729,11 +730,6 @@ function fittings({use,box,rod,face}) {
 // All joinery and props of a cell share a single draw and the same lifetime.
 function furniture({box,face,rod},o) {
   const {kind,s0:a,s1:b,p0:p,p1:q,h,height}=o,k=h+height,x=midpoint(a,b),y=midpoint(p,q);
-  function lamp(s,v,z) {
-    rod(iron,[s,v,z],[s,v,z+.03],.118);
-    rod(glow,[s,v,z+.03],[s,v,z+.21],.082,8,.098);
-    rod(brass,[s,v,z+.21],[s,v,z+.29],.118,8,.039);
-  }
   if (kind==='boat') {
     // The boat sits in two chocks. Planking bands share edges, including
     // the pale boot stripe just below the rubbing strake.
@@ -774,44 +770,9 @@ function furniture({box,face,rod},o) {
     rod(sail,spool(.014),spool(.121),.041,10);
     rod(oak,spool(.121),spool(.138),.056,10);
     rod(sail,spool(.044),loop(4),.005);
-  } else if(kind==='reel') {
-    const z=k-.33;
-    for(const v of [p+.069,q-.069]) {
-      box(blue,a+.076,b-.076,v-.06,v+.06,h,z);
-      rod(brass,[x,v-.068,z],[x,v+.068,z],.31,12);
-    }
-    rod(walnut,[x,p+.1,z],[x,q-.1,z],.196,12);
-    for(let v=p+.19;v<q-.14;v+=.08) rod(sail,[x,v-.034,z],[x,v+.034,z],.207,12);
-  } else if(o.id==='workbench') {
-    for(const s of [a+.09,b-.09]) for(const v of [p+.09,q-.09])
-      rod(walnut,[s,v,h],[s,v,k-.11],.052,7,.083);
-    box(oak,a,b,p,q,k-.17,k-.07);
-    box(honey,a+.009,b-.009,p+.009,q-.009,k-.07,k);
-    for(let i=0;i<8;i++) rod(ebony,[a+.14+i*.21,q-.122,k],[a+.14+i*.21,q-.122,k+.005],.019);
-    rod(iron,[a+.32,y,k+.042],[x,y+.28,k+.042],.041);
-    lamp(b-.2,p+.22,k);
-  } else if(kind==='cask'){
-    for(const s of [a+.627,b-.627]){
-      rod(oak,[s,y,h],[s,y,h+.58],.47,14,.578);
-      rod(oak,[s,y,h+.58],[s,y,k],.578,14,.47);
-      for(const z of [h+.15,k-.17]) rod(iron,[s,y,z],[s,y,z+.071],.524,14);
-      rod(iron,[s,y,h+.55],[s,y,h+.63],.583,14);
-    }
   } else {
     box(oak,a,b,p,q,h,k);
     for(const s of [a+.14,b-.14]) box(iron,s-.032,s+.032,p-.01,q+.01,h,k+.015);
     for(const v of [p+.077,q-.077]) box(walnut,a-.012,b+.012,v-.05,v+.05,h,k+.019);
-    if(kind==='crate') {
-      for (let i=0;i<6;i++){
-        const v=mix(a+.2,b-.2,i/6),w=mix(a+.2,b-.2,(i+1)/6);
-        box(i%2?walnut:oak,v,w-.008,p-.021,p,h+.1,k-.1);
-      }
-      for (const z of [h+.084,k-.084]) box(honey,a,b,p-.06,p,z-.08,z+.08);
-      for (const s of [a+.088,b-.088]) box(honey,s-.088,s+.088,p-.061,p,h+.16,k-.16);
-      rod(honey,[a+.153,p-.066,h+.16],[b-.153,p-.066,k-.16],.074,4);
-      box(iron,x-.087,x+.087,p-.125,p-.018,k-.27,k+.03);
-      rod(brass,[x,p-.145,k-.19],[x,p-.123,k-.19],.042);
-      lamp(x,y,k+.01);
-    }
   }
 }

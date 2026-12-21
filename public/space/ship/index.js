@@ -124,6 +124,8 @@ export async function loadShip(THREE,view,request) {
       pick(x,y){ return controls.tap(this.pose,x,y) || this.nav.tap(this.pose,x,y); },
       step(input,dt){
         const [x,y]=this.pose.position;
+        // Do not finish a pour or play a string of notes on tab resume.
+        if(dt>.6) dt=0;
         if(controls.step(this.pose,input,dt)) return;
         step.call(this,input,dt);
         travel+=Math.hypot(x-this.pose.position[0],y-this.pose.position[1]);
@@ -132,7 +134,7 @@ export async function loadShip(THREE,view,request) {
       draw(frame){
         const display=controls.update(this.pose,frame);
         const lens=frame.crossing==null ? {display,zoom:controls.state.zoom} : path.deck(frame.crossing,landing);
-        return draw.call(this,{...frame,...lens,actions:controls.state});
+        return draw.call(this,{...frame,...lens,actions:controls.state,observe:controls.observe});
       },
       warm(frame) {
         const renderer=view.renderer, previous=renderer.getRenderTarget();

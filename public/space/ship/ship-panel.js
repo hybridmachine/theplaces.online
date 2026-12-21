@@ -1,3 +1,5 @@
+import {cargoNames} from '../../../shared/ship-hold.js';
+import {stopDepth,maxDepth} from '../../../shared/ship-sounding.js';
 import {TRIM_MARKS} from '../../../shared/ship-actions.js';
 import {livingPanel,updateLivingPanel} from './living-panel.js';
 // The captain's entries, marginal hand and pen drawings are authored here.
@@ -16,7 +18,7 @@ export const logEntries=[
   },
   {
     title:'Second sounding', ribbon:'Lead', folio:'26',
-    entry:'The lead struck glass at seven fathoms. Its reflection paid out another nine. Marked the deeper water in blue.',
+    entry:'On the last passage the lead struck glass at seven fathoms. Its reflection paid out another nine. Marked the deeper water in blue.',
     note:'I hauled it in myself. The last knot was wet.',
     drawing:'A knotted sounding line and its reflection continue below the keel.',
     ink:`<path d="M20 44Q58 48 82 44T144 44T217 44T255 43M29 51q9-4 26-1t33 2m61-1l29 2m15-3q11-4 33 0"/>
@@ -90,6 +92,7 @@ function chart() {
 }
 
 const labels={
+  workshop:'Turn the model wheel',cargo:'Slide the lantern hood',sounding:'Lower the lead',
   trace:'Lay a tracing',lens:'Inspect specimens',mess:'Take the empty place',tea:'Brew watch tea',rest:'Rest in the hammock',
   helm:'Take the helm',wake:'Sit at the stern',port:'Port',starboard:'Starboard',center:'Center rudder',
   trim:'Trim the mainsail',windlass:'Work the windlass',lower:'Pay out',haul:'Haul home',
@@ -117,6 +120,12 @@ function content(mode,choices,aloft,storm) {
   if(mode==='inspection') return book();
   let controls=livingPanel(mode,button);
   if(mode==='walking') controls=aloft?button('aim','Raise the spyglass'):row(choices);
+  if(mode==='workshop') controls=button('model-1','Port')+button('model-2','Centre')+button('model-3','Starboard')+
+    button('cover','Lift board')+button('star','Open star box')+button('back');
+  if(mode==='cargo') controls=cargoNames.map((name,i)=>button('stencil-'+(i+1),name)).join('')+
+    cargoNames.map((name,i)=>button('crate-'+(i+1),'Open '+name.toLowerCase())).join('')+button('back');
+  if(mode==='sounding') controls=button('cast','Lower')+button('brake','Hold')+button('heave','Haul')+
+    button('notch-1','Previous mark')+button('notch-2','Next mark')+button('disc','Look through glass')+button('back');
   if(mode==='helm') controls=row(['port','center','starboard'])+button('view','Watch wake')+button('back','Release');
   if(mode==='wake') controls=button('back','Stand up');
   if(mode==='trim') controls=['Ease','Make fast','Draw in'].map((v,i)=>button('mark-'+(i+1),v)).join('')+
@@ -161,10 +170,11 @@ export function shipPanel(activate,storm) {
     if(!storm && !aloft) choices=choices.filter(c=>c!=='aim');
     const key=state.mode+aloft+(state.mode==='walking'?choices.join(''):'');
     const next=[key,state.view,state.mark,state.chain,state.sight,state.page,state.glass,state.zoom,state.signal,state.status,
+      state.modelMark,state.coverOpen,state.starOpen,state.stencil,...state.lids,state.cast,state.depth===0,state.depth===maxDepth,
       state.chart,state.chartAngle,state.chartLift,state.chartDetail,state.specimen,state.specimenBack,state.specimenZoom,
       state.specimenLamp,state.flat,state.leafOpen,state.leaf===1,state.drawerOpen,state.drawer===1,state.drawer===0,
-      state.cup,state.serving,state.brew,state.pouring,state.pour>0,state.still,state.restReduced,...state.targets].join('/');
-    host.hidden=state.mode==='walking' && !choices.length && !state.status;
+      state.cup,state.returned,state.heard,state.serving,state.brew,state.pouring,state.pour>0,state.still,state.restReduced,...state.targets].join('/');
+    host.hidden=state.mode==='walking' && !choices.length && !state.status && !state.heard;
     if(signature===next) return;
     signature=next;
     if(layout!==key) {
@@ -193,8 +203,27 @@ export function shipPanel(activate,storm) {
         target?.focus({preventScroll:true});
       }
     }
-    select('[role=status]').textContent=state.status;
+    select('[role=status]').textContent=state.status || (mode==='walking'?state.heard:'');
     updateLivingPanel(state,select,control,pressed);
+    if(mode==='workshop') {
+      for(let i=1;i<=3;i++) pressed('model-'+i,state.modelMark===i-2);
+      control('cover').textContent=state.coverOpen?'Replace board':'Lift board';
+      control('star').textContent=state.starOpen?'Close star box':'Open star box';
+    }
+    if(mode==='cargo') cargoNames.forEach((name,i)=>{
+      pressed('stencil-'+(i+1),!state.view && state.stencil===i);
+      const lid=control('crate-'+(i+1));
+      lid.textContent=(state.lids[i]?'Close ':'Open ')+name.toLowerCase();
+      lid.setAttribute('aria-expanded',String(state.lids[i]));
+    });
+    if(mode==='sounding') {
+      control('cast').textContent=state.depth>=stopDepth?'Go deeper':'Lower';
+      control('disc').textContent=state.view?'Reel view':'Look through glass';
+      control('brake').disabled=!state.cast;
+      control('cast').disabled=control('notch-2').disabled=state.depth===maxDepth;
+      control('heave').disabled=control('notch-1').disabled=!state.depth;
+      pressed('cast',state.cast===1);pressed('heave',state.cast===-1);
+    }
     if(mode==='helm') control('view').textContent=state.view?'Wheel':'Watch wake';
     if(mode==='trim') {
       control('view').textContent=state.view?'Pin rail':'Look up';

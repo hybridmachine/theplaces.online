@@ -1,6 +1,11 @@
 import {CONTROL_KEY,shipActions,mooredControls,shipAction} from '../../../shared/ship-actions.js';
 import {deckHeight,roomAt} from '../../../shared/ship-plan.js';
 import {TUNE,noteIndex} from '../../../shared/ship-living.js';
+import {createWatch} from './watch.js';
+import {workshopTarget,workshopView,starView} from './workshop.js';
+import {cargoTarget,cargoView,cargoPortrait,crateViews} from './cargo.js';
+import {soundingTarget,soundingView,depthView} from './sounding.js';
+import {stopDepth} from '../../../shared/ship-sounding.js';
 import {CHART} from './chart.js';
 import {specimenTarget,specimenView,specimenClose} from './specimens.js';
 import {messTarget,messView,musicView} from './mess.js';
@@ -13,7 +18,8 @@ import {sightAngle} from './landmarks.js';
 import {shipPanel,logEntries} from './ship-panel.js';
 
 const lantern=[1.22,1.06,-1.15],seat=[.8,.44,-1.2];
-const cues={trace:'page',sheet:'page',lift:'page',sample:'glass',mirror:'lantern',card:'page',
+const cues={model:'rope',cover:'shutter',star:'shutter',stencil:'lantern',crate:'shutter',
+  cast:'rope',heave:'rope',notch:'rope',brake:'lantern',trace:'page',sheet:'page',lift:'page',sample:'glass',mirror:'lantern',card:'page',
   leaf:'shutter',cup:'glass',drawer:'shutter',serve:'glass',rest:'seat',still:'rope',mess:'seat',
   wake:'seat',port:'rope',starboard:'rope',center:'rope',mark:'rope',lower:'rope',haul:'rope',
   bell:'bell',seat:'seat',glass:'glass',log:'page',page:'page',shutter:'shutter',
@@ -30,6 +36,9 @@ const targets=[
   {id:'windlass',surface:'weather',at:[34.65,.61,.98],half:[.4,.66,.47],reach:2.15},
   {id:'aim',surface:'lookout',at:[15.52,-1.14,9.54],half:[.50,.19,.21],reach:3.5},
   {id:'bell',surface:'weather',at:[35.3,1.45,1.55],half:[.28,.28,.4],reach:1.9},
+  {id:'workshop',...workshopTarget},
+  {id:'cargo',...cargoTarget},
+  {id:'sounding',...soundingTarget},
   {id:'trace',surface:'living',at:CHART.centre,half:[.59,.78,.35],reach:2.1},
   {id:'lens',...specimenTarget},
   {id:'mess',...messTarget},
@@ -42,6 +51,9 @@ const targets=[
 // [station, port, height, yaw, pitch]. These close views never move
 // the walker, even when looking down over the protected rail.
 const views={
+  workshop:workshopView,star:starView,cargo:cargoView,
+  crate0:crateViews[0],crate1:crateViews[1],crate2:crateViews[2],
+  sounding:soundingView,depth:depthView,
   trace:[12.89,CHART.centre[1],-.69,-Math.PI/2,-1.2],
   lens:specimenView,magnified:specimenClose,
   mess:messView,music:musicView,tea:teaView,serving:serveView,rest:restView,
@@ -55,6 +67,8 @@ const views={
 // On a portrait screen stand farther back so the whole wheel and drum
 // remain visible above the controls.
 const portraitViews={
+  sounding:[36.27,-.85,-2.9,-.877,-.681],
+  workshop:[5.99,-.61,-2.91,Math.PI,-.41],star:[6.8,-1.674,-3.21,Math.PI,-.68],cargo:cargoPortrait,
   trace:[13.18,CHART.centre[1],-.36,-Math.PI/2,-1.08],
   magnified:specimenView,
   mess:[messView[0]+.17,.12,-.94,0,-.63],
@@ -66,7 +80,7 @@ const portraitViews={
 function reachable(pose,t) {
   if(pose.surface!==t.surface) return false;
   const [s,p]=pose.position;
-  if(t.surface==='living' && roomAt(t.surface,pose.position)!==roomAt(t.surface,t.at)) return false;
+  if((t.surface==='living'||t.surface==='hold') && roomAt(t.surface,pose.position)!==roomAt(t.surface,t.at)) return false;
   return Math.hypot(s-t.at[0],p-t.at[1])<=t.reach;
 }
 function nearby(pose) {
@@ -96,6 +110,7 @@ export function createShipActions(THREE,scene,camera,canvas,{cancel,home,cue,cha
   let state=shipActions(saved??readControls()), active=false, standing, paused=false, reduced=false;
   let live=null, study=null, aimFrom=null;
   const panel=shipPanel(activate,storm);
+  const watch=THREE && camera ? createWatch(THREE,cue):null;
 
   function apply(event) {
     const before=state;
@@ -103,6 +118,7 @@ export function createShipActions(THREE,scene,camera,canvas,{cancel,home,cue,cha
     if(state===before) return false;
     if(!storm && state.reply) state={...state,status:"One long light answers. The painting is unavailable."};
     if(!paused) {
+      if(before.depth<stopDepth && state.depth>=stopDepth) cue?.('lead');
       if(cues[event.type]) cue?.(cues[event.type]);
       const note=noteIndex(state);
       if(note>=0 && note!==noteIndex(before)) cue?.('chime'+TUNE[note]);
@@ -150,7 +166,7 @@ export function createShipActions(THREE,scene,camera,canvas,{cancel,home,cue,cha
       const sway=mode==='rest' && !state.still && !reduced ? .013*Math.sin(motionSeconds*1.2):0;
       const limit=mode==='rest'?Math.PI/2:WALK.pitchLimit;
       return {...pose,position:[s,p+sway],eyeHeight:h-deckHeight(pose.surface,s),yaw:yaw+state.yaw,
-        pitch:Math.max(-1.47,Math.min(limit,pitch+state.pitch))};
+        pitch:Math.max(mode==='sounding'?-Math.PI/2:-1.47,Math.min(limit,pitch+state.pitch))};
     }
     const eye=mode==='operating'?lantern:mode==='seated'?seat:shipEye(pose);
     const base=aiming ? (state.sight==='free'?pose:sightAngle(eye,state.sight)) :
@@ -171,7 +187,11 @@ export function createShipActions(THREE,scene,camera,canvas,{cancel,home,cue,cha
         const page=logEntries[state.page];
         return [page.title,page.entry,page.note,state.status].join(' ');
       }
-      return fieldNote(state) || state.status;
+      return fieldNote(state) || state.status || state.heard;
+    },
+    observe(pose,frame) {
+      if(watch && active) state=watch(state,pose,camera,frame);
+      return state;
     },
     activate,
     back(){return state.mode!=='walking' && activate('back');},

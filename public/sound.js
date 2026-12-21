@@ -8,6 +8,9 @@ import {rustleLevel,distantReply} from './ambient-score.js';
 // The home pull strikes twice. The higher watch bell gets a quieter neck echo.
 const homeStrike=[[0,.84,639,636,.104],[0,.39,1542,1537,.064],[0,.14,2182,2181,.038]];
 const shipNotes={
+  lead:[[0,.41,1190,1162,.078],[0,.24,2844,2822,.034],[.04,.13,250,132,.071]],
+  spoon:[[0,.33,1989,1971,.031],[.04,.19,2740,2723,.012]],
+  footfall:[[0,.17,134,66,.067],[.03,.08,218,135,.027]],
   step:[[0,.095,148,68,.14],[.052,.063,282,190,.036]],
   rope:[[0,.13,344,176,.11],[.23,.12,318,167,.09]],
   shutter:[[0,.22,230,337,.055],[.18,.069,192,105,.11]],
@@ -23,6 +26,7 @@ const shipNotes={
 // watch sends the pitch as it reaches each hole, with no audio look-ahead.
 for(let semitone=0;semitone<=12;semitone++){
   const hz=523.25*2**(semitone/12);
+  shipNotes['knock'+semitone]=[[0,.115,hz/2,hz*.47,.034],[0,.067,hz*1.5,hz*1.47,.013]];
   shipNotes['chime'+semitone]=[[0,.62,hz,hz*.999,.076],[0,.19,hz*2.01,hz*2,.024]];
 }
 
@@ -145,7 +149,7 @@ export class Ambience {
     if(time-last<(name==='step'?.19:.08)||this.shipNodes.size+shipNotes[name].length>16)return;
     this.lastShipCue.set(name,time);
     const bright=this.ship==='weather'||this.ship==='lookout';
-    const wood=['rope','step','page','seat','shutter'].includes(name);
+    const wood=name.startsWith('knock')||['footfall','rope','step','page','seat','shutter'].includes(name);
     for(const [delay,duration,frequency,endFrequency,peak] of shipNotes[name]){
       this.voice(this.shipNodes,{time:time+delay,duration,frequency,endFrequency,peak,position:0,
         type:wood?'triangle':'sine',cutoff:wood?(bright?1400:750):3300});

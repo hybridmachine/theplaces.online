@@ -207,3 +207,9 @@ The wheel and tiller now share the rudder setting with the stern current. Three 
 [Living deck design](2026-12-20-celestial-living-deck-design.md) · [Frames 09–14 and controls](../../ship-validation/phase-4/README.md)
 
 All six living spaces now share the moored visit. The chart traces the quilt, the mirror lights three specimens, the music strip plays six notes and one tray carries tea into the mess. Seven star openings warm at night. The full and plain runs recorded 129 views. All 87 visibility pairs matched. The mess reached 169 calls and the forward berth view reached 590,944 triangles across passes. Keep the preview opt-in through the performance review.
+
+## As built · Phase 5, 20 December 2026
+
+[Lower hold and unseen watch](2026-12-20-celestial-unseen-watch-design.md) · [Frames 15–20 and controls](../../ship-validation/phase-5/README.md)
+
+A working steering model, three stencilled cargo crates and the sounding line complete the hold. The real lead stops at 6.74 m and the reflection reaches 23.20 m. Morning, wind, rain, dusk and tea service leave visible traces only after the affected objects have passed out of sight. The two browser routes recorded 82 views. All 87 culling pairs matched. Workshop views reached 142 calls and 301,956 triangles. Keep the moored preview opt-in during Phase 6.
