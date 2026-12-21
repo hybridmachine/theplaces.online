@@ -213,3 +213,9 @@ All six living spaces now share the moored visit. The chart traces the quilt, th
 [Lower hold and unseen watch](2026-12-20-celestial-unseen-watch-design.md) · [Frames 15–20 and controls](../../ship-validation/phase-5/README.md)
 
 A working steering model, three stencilled cargo crates and the sounding line complete the hold. The real lead stops at 6.74 m and the reflection reaches 23.20 m. Morning, wind, rain, dusk and tea service leave visible traces only after the affected objects have passed out of sight. The two browser routes recorded 82 views. All 87 culling pairs matched. Workshop views reached 142 calls and 301,956 triangles. Keep the moored preview opt-in during Phase 6.
+
+## As built · Phase 6 review, 20 December 2026
+
+[Qualification design](2026-12-20-celestial-qualification-design.md) · [Evidence and remaining work](../../ship-validation/phase-6/README.md)
+
+All 321 paired visibility checks and 19 recovery scenarios passed. The full-detail walk at 1440 × 810 on Apple M1 measured 30.03 fps at the median and 34.3 ms at the 95th percentile, peaking at 114 calls and 236,371 triangles. Ten returns held steady. Warm entry reached readiness in 319.6 ms. Cold construction and first update took 228.1 ms against 100 ms planned. Fourteen of 21 compositions qualified. The seven remaining views and the loading work keep boarding opt-in.

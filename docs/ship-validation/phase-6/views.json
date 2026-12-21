@@ -1,0 +1,3442 @@
+{
+  "browser": "159.0.8154.110",
+  "viewport": {
+    "width": 1000,
+    "height": 600
+  },
+  "motion": 1234,
+  "study": "day",
+  "frames": [
+    {
+      "pose": {
+        "id": "01",
+        "name": "Quarterdeck",
+        "surface": "weather",
+        "position": [
+          2.16,
+          0
+        ],
+        "yaw": 1.5707963267948966,
+        "pitch": -0.3,
+        "save": true
+      },
+      "all": {
+        "calls": 110,
+        "triangles": 302207
+      },
+      "culled": {
+        "calls": 67,
+        "triangles": 215432
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "01",
+        "02",
+        "lobby-a",
+        "lobby-b",
+        "03",
+        "04",
+        "08",
+        "sky",
+        "corridor-b",
+        "09",
+        "corridor-a",
+        "06",
+        "12"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "02",
+        "name": "Main deck",
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 3.6,
+        "pitch": -0.2,
+        "save": true
+      },
+      "all": {
+        "calls": 141,
+        "triangles": 265008
+      },
+      "culled": {
+        "calls": 75,
+        "triangles": 109662
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "01",
+        "03",
+        "04",
+        "sky"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "03",
+        "name": "Forecastle",
+        "surface": "weather",
+        "position": [
+          33.4,
+          0.2
+        ],
+        "yaw": 1.5707963267948966,
+        "pitch": -0.34,
+        "save": true
+      },
+      "all": {
+        "calls": 37,
+        "triangles": 201034
+      },
+      "culled": {
+        "calls": 36,
+        "triangles": 108718
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "03",
+        "02",
+        "01",
+        "04",
+        "sky"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "04",
+        "name": "Mainmast lookout",
+        "surface": "lookout",
+        "position": [
+          15.72,
+          0
+        ],
+        "yaw": 3.83,
+        "pitch": -0.18,
+        "save": true
+      },
+      "all": {
+        "calls": 136,
+        "triangles": 276055
+      },
+      "culled": {
+        "calls": 75,
+        "triangles": 104812
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "04",
+        "02",
+        "01",
+        "03",
+        "sky"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "05",
+        "name": "Great cabin",
+        "surface": "living",
+        "position": [
+          1.64,
+          0
+        ],
+        "yaw": -1.5707963267948966,
+        "pitch": -0.1,
+        "save": true
+      },
+      "all": {
+        "calls": 65,
+        "triangles": 226329
+      },
+      "culled": {
+        "calls": 58,
+        "triangles": 88276
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "05",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "06",
+        "name": "Chart room",
+        "surface": "living",
+        "position": [
+          14,
+          3
+        ],
+        "yaw": -1.5707963267948966,
+        "pitch": -0.45,
+        "save": true
+      },
+      "all": {
+        "calls": 86,
+        "triangles": 252291
+      },
+      "culled": {
+        "calls": 75,
+        "triangles": 138800
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "06",
+        "sky",
+        "corridor-a",
+        "lobby-a",
+        "02",
+        "05",
+        "01",
+        "03",
+        "04",
+        "11"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "07",
+        "name": "Naturalist’s study",
+        "surface": "living",
+        "position": [
+          14.4,
+          -3.14
+        ],
+        "yaw": 1.5707963267948966,
+        "pitch": -0.34,
+        "save": true
+      },
+      "all": {
+        "calls": 80,
+        "triangles": 257300
+      },
+      "culled": {
+        "calls": 65,
+        "triangles": 171305
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "07",
+        "sky",
+        "corridor-a",
+        "08",
+        "02",
+        "corridor-b",
+        "09",
+        "lobby-b",
+        "12",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "08",
+        "name": "Mess",
+        "surface": "living",
+        "position": [
+          21.28,
+          0.4
+        ],
+        "yaw": 0,
+        "pitch": -0.42,
+        "save": true
+      },
+      "all": {
+        "calls": 46,
+        "triangles": 220557
+      },
+      "culled": {
+        "calls": 41,
+        "triangles": 85445
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "08",
+        "corridor-b",
+        "09",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "09",
+        "name": "Galley",
+        "surface": "living",
+        "position": [
+          25.1,
+          3.25
+        ],
+        "yaw": -1.5707963267948966,
+        "pitch": -0.23,
+        "save": true
+      },
+      "all": {
+        "calls": 125,
+        "triangles": 287472
+      },
+      "culled": {
+        "calls": 98,
+        "triangles": 200313
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "09",
+        "sky",
+        "08",
+        "corridor-b",
+        "02",
+        "12",
+        "corridor-a",
+        "lobby-a",
+        "07",
+        "05",
+        "01",
+        "03",
+        "04",
+        "11",
+        "06"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "10",
+        "name": "Crew berths",
+        "surface": "living",
+        "position": [
+          24.6,
+          -2.57
+        ],
+        "yaw": 3.141592653589793,
+        "pitch": -0.24,
+        "save": true
+      },
+      "all": {
+        "calls": 151,
+        "triangles": 594420
+      },
+      "culled": {
+        "calls": 82,
+        "triangles": 153892
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "10",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [
+        "sky-room"
+      ],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "11",
+        "name": "Carpenter’s workshop",
+        "surface": "hold",
+        "position": [
+          6.3,
+          -1.3
+        ],
+        "yaw": 3.141592653589793,
+        "pitch": -0.4,
+        "save": true
+      },
+      "all": {
+        "calls": 143,
+        "triangles": 285725
+      },
+      "culled": {
+        "calls": 13,
+        "triangles": 11944
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "11"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "12",
+        "name": "Stores and cargo",
+        "surface": "hold",
+        "position": [
+          15.46,
+          1.22
+        ],
+        "yaw": 0,
+        "pitch": -0.4,
+        "save": true
+      },
+      "all": {
+        "calls": 38,
+        "triangles": 210256
+      },
+      "culled": {
+        "calls": 13,
+        "triangles": 10966
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "12"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "13",
+        "name": "Sounding well",
+        "surface": "hold",
+        "position": [
+          33.95,
+          0
+        ],
+        "yaw": 1.5707963267948966,
+        "pitch": -0.94,
+        "save": true
+      },
+      "all": {
+        "calls": 44,
+        "triangles": 210236
+      },
+      "culled": {
+        "calls": 42,
+        "triangles": 78210
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "13"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "A-upper-0.02",
+        "surface": "A-upper",
+        "position": [
+          7.4552000000000005,
+          1.61
+        ],
+        "yaw": 1.0907963267948966,
+        "pitch": -0.62,
+        "save": false
+      },
+      "all": {
+        "calls": 87,
+        "triangles": 262921
+      },
+      "culled": {
+        "calls": 75,
+        "triangles": 188111
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "lobby-a",
+        "11",
+        "corridor-a",
+        "08",
+        "06",
+        "07",
+        "12",
+        "lobby-b",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "corridor-b",
+        "09",
+        "10",
+        "13"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "A-upper-0.25",
+        "surface": "A-upper",
+        "position": [
+          8.09,
+          1.61
+        ],
+        "yaw": 1.3207963267948966,
+        "pitch": -0.62,
+        "save": false
+      },
+      "all": {
+        "calls": 92,
+        "triangles": 266389
+      },
+      "culled": {
+        "calls": 77,
+        "triangles": 197216
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "lobby-a",
+        "11",
+        "corridor-a",
+        "08",
+        "06",
+        "07",
+        "sky",
+        "12",
+        "lobby-b",
+        "01",
+        "03",
+        "04",
+        "corridor-b",
+        "09",
+        "10",
+        "13"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "A-upper-0.5",
+        "surface": "A-upper",
+        "position": [
+          8.780000000000001,
+          1.61
+        ],
+        "yaw": 1.5707963267948966,
+        "pitch": -0.62,
+        "save": true
+      },
+      "all": {
+        "calls": 95,
+        "triangles": 272857
+      },
+      "culled": {
+        "calls": 80,
+        "triangles": 186943
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "lobby-a",
+        "11",
+        "corridor-a",
+        "08",
+        "06",
+        "07",
+        "sky",
+        "12",
+        "corridor-b",
+        "09",
+        "10",
+        "lobby-b",
+        "01",
+        "03",
+        "04",
+        "13"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "A-upper-0.75",
+        "surface": "A-upper",
+        "position": [
+          9.47,
+          1.61
+        ],
+        "yaw": 1.8207963267948966,
+        "pitch": -0.62,
+        "save": false
+      },
+      "all": {
+        "calls": 94,
+        "triangles": 271737
+      },
+      "culled": {
+        "calls": 78,
+        "triangles": 172799
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "lobby-a",
+        "corridor-a",
+        "08",
+        "06",
+        "07",
+        "sky",
+        "12",
+        "corridor-b",
+        "09",
+        "lobby-b",
+        "10",
+        "13",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "A-upper-0.98",
+        "surface": "A-upper",
+        "position": [
+          10.104800000000001,
+          1.61
+        ],
+        "yaw": 2.0507963267948965,
+        "pitch": -0.62,
+        "save": false
+      },
+      "all": {
+        "calls": 113,
+        "triangles": 290161
+      },
+      "culled": {
+        "calls": 88,
+        "triangles": 174901
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "lobby-a",
+        "corridor-a",
+        "08",
+        "06",
+        "07",
+        "sky",
+        "12",
+        "corridor-b",
+        "09",
+        "lobby-b",
+        "10",
+        "13",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "A-lower-0.02",
+        "surface": "A-lower",
+        "position": [
+          10.104800000000001,
+          2.825
+        ],
+        "yaw": -2.0507963267948965,
+        "pitch": -0.62,
+        "save": false
+      },
+      "all": {
+        "calls": 112,
+        "triangles": 267861
+      },
+      "culled": {
+        "calls": 71,
+        "triangles": 122718
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "lobby-a",
+        "11",
+        "12",
+        "05",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "A-lower-0.25",
+        "surface": "A-lower",
+        "position": [
+          9.47,
+          2.825
+        ],
+        "yaw": -1.8207963267948966,
+        "pitch": -0.62,
+        "save": false
+      },
+      "all": {
+        "calls": 91,
+        "triangles": 249241
+      },
+      "culled": {
+        "calls": 69,
+        "triangles": 118712
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "lobby-a",
+        "11",
+        "05",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "A-lower-0.5",
+        "surface": "A-lower",
+        "position": [
+          8.780000000000001,
+          2.825
+        ],
+        "yaw": -1.5707963267948966,
+        "pitch": -0.62,
+        "save": true
+      },
+      "all": {
+        "calls": 64,
+        "triangles": 234640
+      },
+      "culled": {
+        "calls": 58,
+        "triangles": 96024
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "lobby-a",
+        "11",
+        "05"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "A-lower-0.75",
+        "surface": "A-lower",
+        "position": [
+          8.09,
+          2.825
+        ],
+        "yaw": -1.3207963267948966,
+        "pitch": -0.62,
+        "save": false
+      },
+      "all": {
+        "calls": 59,
+        "triangles": 233578
+      },
+      "culled": {
+        "calls": 51,
+        "triangles": 87464
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "lobby-a",
+        "11"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "A-lower-0.98",
+        "surface": "A-lower",
+        "position": [
+          7.4552000000000005,
+          2.825
+        ],
+        "yaw": -1.0907963267948966,
+        "pitch": -0.62,
+        "save": false
+      },
+      "all": {
+        "calls": 54,
+        "triangles": 227256
+      },
+      "culled": {
+        "calls": 47,
+        "triangles": 82854
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "lobby-a",
+        "11"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "B-upper-0.02",
+        "surface": "B-upper",
+        "position": [
+          30.3448,
+          1.61
+        ],
+        "yaw": -2.0507963267948965,
+        "pitch": -0.62,
+        "save": false
+      },
+      "all": {
+        "calls": 165,
+        "triangles": 330524
+      },
+      "culled": {
+        "calls": 120,
+        "triangles": 229661
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "lobby-b",
+        "12",
+        "corridor-b",
+        "08",
+        "09",
+        "10",
+        "corridor-a",
+        "11",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "06",
+        "07",
+        "05"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "B-upper-0.25",
+        "surface": "B-upper",
+        "position": [
+          29.71,
+          1.61
+        ],
+        "yaw": -1.8207963267948966,
+        "pitch": -0.62,
+        "save": false
+      },
+      "all": {
+        "calls": 144,
+        "triangles": 312646
+      },
+      "culled": {
+        "calls": 112,
+        "triangles": 221933
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "lobby-b",
+        "12",
+        "corridor-b",
+        "08",
+        "09",
+        "10",
+        "sky",
+        "corridor-a",
+        "11",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "06",
+        "07",
+        "05"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "B-upper-0.5",
+        "surface": "B-upper",
+        "position": [
+          29.02,
+          1.61
+        ],
+        "yaw": -1.5707963267948966,
+        "pitch": -0.62,
+        "save": true
+      },
+      "all": {
+        "calls": 125,
+        "triangles": 300270
+      },
+      "culled": {
+        "calls": 106,
+        "triangles": 194834
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "lobby-b",
+        "12",
+        "corridor-b",
+        "08",
+        "09",
+        "10",
+        "sky",
+        "corridor-a",
+        "06",
+        "07",
+        "11",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "05"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "B-upper-0.75",
+        "surface": "B-upper",
+        "position": [
+          28.33,
+          1.61
+        ],
+        "yaw": -1.3207963267948966,
+        "pitch": -0.62,
+        "save": false
+      },
+      "all": {
+        "calls": 120,
+        "triangles": 295682
+      },
+      "culled": {
+        "calls": 100,
+        "triangles": 174840
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "lobby-b",
+        "12",
+        "corridor-b",
+        "08",
+        "09",
+        "10",
+        "corridor-a",
+        "lobby-a",
+        "06",
+        "07",
+        "11",
+        "05",
+        "sky",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "B-upper-0.98",
+        "surface": "B-upper",
+        "position": [
+          27.6952,
+          1.61
+        ],
+        "yaw": -1.0907963267948966,
+        "pitch": -0.62,
+        "save": false
+      },
+      "all": {
+        "calls": 108,
+        "triangles": 276906
+      },
+      "culled": {
+        "calls": 93,
+        "triangles": 161221
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "lobby-b",
+        "12",
+        "corridor-b",
+        "08",
+        "09",
+        "corridor-a",
+        "lobby-a",
+        "06",
+        "07",
+        "11",
+        "05",
+        "sky",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "B-lower-0.02",
+        "surface": "B-lower",
+        "position": [
+          27.6952,
+          2.825
+        ],
+        "yaw": 1.0907963267948966,
+        "pitch": -0.62,
+        "save": false
+      },
+      "all": {
+        "calls": 44,
+        "triangles": 206938
+      },
+      "culled": {
+        "calls": 43,
+        "triangles": 93978
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "lobby-b",
+        "12",
+        "13"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "B-lower-0.25",
+        "surface": "B-lower",
+        "position": [
+          28.33,
+          2.825
+        ],
+        "yaw": 1.3207963267948966,
+        "pitch": -0.62,
+        "save": false
+      },
+      "all": {
+        "calls": 44,
+        "triangles": 206938
+      },
+      "culled": {
+        "calls": 43,
+        "triangles": 94106
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "lobby-b",
+        "12",
+        "13"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "B-lower-0.5",
+        "surface": "B-lower",
+        "position": [
+          29.02,
+          2.825
+        ],
+        "yaw": 1.5707963267948966,
+        "pitch": -0.62,
+        "save": true
+      },
+      "all": {
+        "calls": 47,
+        "triangles": 213406
+      },
+      "culled": {
+        "calls": 46,
+        "triangles": 99870
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "lobby-b",
+        "12",
+        "13"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "B-lower-0.75",
+        "surface": "B-lower",
+        "position": [
+          29.71,
+          2.825
+        ],
+        "yaw": 1.8207963267948966,
+        "pitch": -0.62,
+        "save": false
+      },
+      "all": {
+        "calls": 50,
+        "triangles": 215706
+      },
+      "culled": {
+        "calls": 48,
+        "triangles": 101342
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "lobby-b",
+        "12",
+        "13"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "B-lower-0.98",
+        "surface": "B-lower",
+        "position": [
+          30.3448,
+          2.825
+        ],
+        "yaw": 2.0507963267948965,
+        "pitch": -0.62,
+        "save": false
+      },
+      "all": {
+        "calls": 69,
+        "triangles": 234296
+      },
+      "culled": {
+        "calls": 56,
+        "triangles": 111186
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "lobby-b",
+        "12",
+        "13"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "serving",
+        "surface": "living",
+        "position": [
+          23.75,
+          2.72
+        ],
+        "yaw": -1.5707963267948966,
+        "pitch": -0.25,
+        "save": true
+      },
+      "all": {
+        "calls": 122,
+        "triangles": 285651
+      },
+      "culled": {
+        "calls": 89,
+        "triangles": 170823
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "09",
+        "08",
+        "02",
+        "12",
+        "corridor-a",
+        "corridor-b",
+        "lobby-a",
+        "06",
+        "07",
+        "05",
+        "sky",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "mess-hatch",
+        "surface": "living",
+        "position": [
+          22.6,
+          3.2
+        ],
+        "yaw": 1.5707963267948966,
+        "pitch": -0.25,
+        "save": true
+      },
+      "all": {
+        "calls": 59,
+        "triangles": 233845
+      },
+      "culled": {
+        "calls": 48,
+        "triangles": 141305
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "08",
+        "09",
+        "sky",
+        "corridor-b",
+        "lobby-b",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "mess-grating",
+        "surface": "weather",
+        "position": [
+          20.35,
+          1.95
+        ],
+        "yaw": 1.5707963267948966,
+        "pitch": -1.13,
+        "save": true
+      },
+      "all": {
+        "calls": 61,
+        "triangles": 246224
+      },
+      "culled": {
+        "calls": 53,
+        "triangles": 105689
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "01",
+        "03",
+        "04",
+        "08",
+        "sky",
+        "corridor-b",
+        "09",
+        "lobby-b"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "cargo-grating",
+        "surface": "living",
+        "position": [
+          17.5,
+          -2.9
+        ],
+        "yaw": 1.5707963267948966,
+        "pitch": -1.1,
+        "save": true
+      },
+      "all": {
+        "calls": 42,
+        "triangles": 220225
+      },
+      "culled": {
+        "calls": 40,
+        "triangles": 90397
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "08",
+        "12"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "net",
+        "surface": "weather",
+        "position": [
+          42,
+          0
+        ],
+        "yaw": 1.5707963267948966,
+        "pitch": 0.08,
+        "save": true
+      },
+      "all": {
+        "calls": 28,
+        "triangles": 195092
+      },
+      "culled": {
+        "calls": 28,
+        "triangles": 87916
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "03",
+        "02",
+        "01",
+        "04",
+        "sky"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "ladder",
+        "surface": "weather",
+        "position": [
+          16.87,
+          0
+        ],
+        "yaw": 1.5707963267948966,
+        "pitch": 1.04,
+        "save": true
+      },
+      "all": {
+        "calls": 48,
+        "triangles": 512902
+      },
+      "culled": {
+        "calls": 46,
+        "triangles": 127054
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "01",
+        "03",
+        "04",
+        "sky"
+      ],
+      "live": [
+        "sky-room"
+      ],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "shutters-above",
+        "surface": "weather",
+        "position": [
+          0.95,
+          1.9
+        ],
+        "yaw": -1.5707963267948966,
+        "pitch": -0.801563,
+        "save": true
+      },
+      "all": {
+        "calls": 61,
+        "triangles": 225907
+      },
+      "culled": {
+        "calls": 54,
+        "triangles": 83308
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "01",
+        "02",
+        "03",
+        "04",
+        "sky"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "02-turn-0",
+        "name": "Main deck",
+        "surface": "weather",
+        "position": [
+          18.17,
+          -3.1
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      },
+      "all": {
+        "calls": 60,
+        "triangles": 232086
+      },
+      "culled": {
+        "calls": 39,
+        "triangles": 104260
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "01",
+        "03",
+        "04",
+        "08",
+        "sky",
+        "corridor-b",
+        "09"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "02-turn-1",
+        "name": "Main deck",
+        "surface": "weather",
+        "position": [
+          18.149189035521363,
+          -3.1
+        ],
+        "yaw": 0.5235987755982988,
+        "pitch": -0.2
+      },
+      "all": {
+        "calls": 69,
+        "triangles": 251499
+      },
+      "culled": {
+        "calls": 47,
+        "triangles": 131599
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "lobby-b",
+        "01",
+        "03",
+        "04",
+        "08",
+        "sky",
+        "corridor-b",
+        "09",
+        "12"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "02-turn-2",
+        "name": "Main deck",
+        "surface": "weather",
+        "position": [
+          18.091851391997583,
+          -3.1
+        ],
+        "yaw": 1.0471975511965976,
+        "pitch": -0.2
+      },
+      "all": {
+        "calls": 68,
+        "triangles": 245183
+      },
+      "culled": {
+        "calls": 47,
+        "triangles": 159765
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "lobby-b",
+        "01",
+        "03",
+        "04",
+        "08",
+        "sky",
+        "corridor-b",
+        "09"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "02-turn-3",
+        "name": "Main deck",
+        "surface": "weather",
+        "position": [
+          18.01202532428351,
+          -3.1
+        ],
+        "yaw": 1.5707963267948966,
+        "pitch": -0.2
+      },
+      "all": {
+        "calls": 70,
+        "triangles": 248103
+      },
+      "culled": {
+        "calls": 49,
+        "triangles": 157247
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "lobby-b",
+        "01",
+        "03",
+        "04",
+        "08",
+        "sky",
+        "corridor-b",
+        "09"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "02-turn-4",
+        "name": "Main deck",
+        "surface": "weather",
+        "position": [
+          17.929255037786987,
+          -3.1
+        ],
+        "yaw": 2.0943951023931953,
+        "pitch": -0.2
+      },
+      "all": {
+        "calls": 80,
+        "triangles": 253876
+      },
+      "culled": {
+        "calls": 60,
+        "triangles": 154404
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "lobby-b",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "corridor-b"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "02-turn-5",
+        "name": "Main deck",
+        "surface": "weather",
+        "position": [
+          17.86380558535702,
+          -3.1
+        ],
+        "yaw": 2.6179938779914944,
+        "pitch": -0.2
+      },
+      "all": {
+        "calls": 133,
+        "triangles": 581996
+      },
+      "culled": {
+        "calls": 76,
+        "triangles": 161834
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "01",
+        "03",
+        "04",
+        "sky"
+      ],
+      "live": [
+        "sky-room"
+      ],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "02-turn-6",
+        "name": "Main deck",
+        "surface": "weather",
+        "position": [
+          17.831701275577924,
+          -3.1
+        ],
+        "yaw": 3.141592653589793,
+        "pitch": -0.2
+      },
+      "all": {
+        "calls": 151,
+        "triangles": 585934
+      },
+      "culled": {
+        "calls": 83,
+        "triangles": 153978
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "01",
+        "03",
+        "04",
+        "sky"
+      ],
+      "live": [
+        "sky-room"
+      ],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "02-turn-7",
+        "name": "Main deck",
+        "surface": "weather",
+        "position": [
+          17.840802363160563,
+          -3.1
+        ],
+        "yaw": 3.665191429188092,
+        "pitch": -0.2
+      },
+      "all": {
+        "calls": 138,
+        "triangles": 265094
+      },
+      "culled": {
+        "calls": 72,
+        "triangles": 110024
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "01",
+        "03",
+        "04",
+        "sky"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "02-turn-8",
+        "name": "Main deck",
+        "surface": "weather",
+        "position": [
+          17.888880584453187,
+          -3.1
+        ],
+        "yaw": 4.1887902047863905,
+        "pitch": -0.2
+      },
+      "all": {
+        "calls": 128,
+        "triangles": 287346
+      },
+      "culled": {
+        "calls": 75,
+        "triangles": 118568
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "01",
+        "03",
+        "04",
+        "sky"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "02-turn-9",
+        "name": "Main deck",
+        "surface": "weather",
+        "position": [
+          17.964164714096768,
+          -3.1
+        ],
+        "yaw": 4.71238898038469,
+        "pitch": -0.2
+      },
+      "all": {
+        "calls": 96,
+        "triangles": 268846
+      },
+      "culled": {
+        "calls": 72,
+        "triangles": 140096
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "05"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "02-turn-10",
+        "name": "Main deck",
+        "surface": "weather",
+        "position": [
+          18.048222571528747,
+          -3.1
+        ],
+        "yaw": 5.235987755982989,
+        "pitch": -0.2
+      },
+      "all": {
+        "calls": 93,
+        "triangles": 267324
+      },
+      "culled": {
+        "calls": 64,
+        "triangles": 141006
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "05"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "02-turn-11",
+        "name": "Main deck",
+        "surface": "weather",
+        "position": [
+          18.120473861629513,
+          -3.1
+        ],
+        "yaw": 5.759586531581287,
+        "pitch": -0.2
+      },
+      "all": {
+        "calls": 69,
+        "triangles": 257515
+      },
+      "culled": {
+        "calls": 44,
+        "triangles": 119888
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "02",
+        "lobby-a",
+        "01",
+        "03",
+        "04",
+        "sky",
+        "05",
+        "corridor-a"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "08-turn-0",
+        "name": "Mess",
+        "surface": "living",
+        "position": [
+          21.450000000000003,
+          0.4
+        ],
+        "yaw": 0,
+        "pitch": -0.42
+      },
+      "all": {
+        "calls": 45,
+        "triangles": 220555
+      },
+      "culled": {
+        "calls": 42,
+        "triangles": 85319
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "08",
+        "corridor-b",
+        "09",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "08-turn-1",
+        "name": "Mess",
+        "surface": "living",
+        "position": [
+          21.429189035521365,
+          0.4
+        ],
+        "yaw": 0.5235987755982988,
+        "pitch": -0.42
+      },
+      "all": {
+        "calls": 54,
+        "triangles": 227397
+      },
+      "culled": {
+        "calls": 50,
+        "triangles": 98283
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "08",
+        "corridor-b",
+        "09",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04",
+        "lobby-b",
+        "12",
+        "13"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "08-turn-2",
+        "name": "Mess",
+        "surface": "living",
+        "position": [
+          21.371851391997584,
+          0.4
+        ],
+        "yaw": 1.0471975511965976,
+        "pitch": -0.42
+      },
+      "all": {
+        "calls": 66,
+        "triangles": 235945
+      },
+      "culled": {
+        "calls": 53,
+        "triangles": 135021
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "08",
+        "corridor-b",
+        "09",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04",
+        "lobby-b",
+        "12"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "08-turn-3",
+        "name": "Mess",
+        "surface": "living",
+        "position": [
+          21.29202532428351,
+          0.4
+        ],
+        "yaw": 1.5707963267948966,
+        "pitch": -0.42
+      },
+      "all": {
+        "calls": 65,
+        "triangles": 246890
+      },
+      "culled": {
+        "calls": 52,
+        "triangles": 144172
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "08",
+        "corridor-b",
+        "09",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04",
+        "lobby-b",
+        "10",
+        "12"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "08-turn-4",
+        "name": "Mess",
+        "surface": "living",
+        "position": [
+          21.20925503778699,
+          0.4
+        ],
+        "yaw": 2.0943951023931953,
+        "pitch": -0.42
+      },
+      "all": {
+        "calls": 83,
+        "triangles": 260022
+      },
+      "culled": {
+        "calls": 62,
+        "triangles": 154778
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "08",
+        "corridor-b",
+        "lobby-b",
+        "09",
+        "10",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04",
+        "12"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "08-turn-5",
+        "name": "Mess",
+        "surface": "living",
+        "position": [
+          21.143805585357022,
+          0.4
+        ],
+        "yaw": 2.6179938779914944,
+        "pitch": -0.42
+      },
+      "all": {
+        "calls": 125,
+        "triangles": 281287
+      },
+      "culled": {
+        "calls": 68,
+        "triangles": 123089
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "08",
+        "12",
+        "corridor-b",
+        "lobby-b",
+        "10",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "08-turn-6",
+        "name": "Mess",
+        "surface": "living",
+        "position": [
+          21.111701275577925,
+          0.4
+        ],
+        "yaw": 3.141592653589793,
+        "pitch": -0.42
+      },
+      "all": {
+        "calls": 142,
+        "triangles": 289181
+      },
+      "culled": {
+        "calls": 71,
+        "triangles": 114159
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "08",
+        "12",
+        "corridor-b",
+        "10",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "08-turn-7",
+        "name": "Mess",
+        "surface": "living",
+        "position": [
+          21.120802363160564,
+          0.4
+        ],
+        "yaw": 3.665191429188092,
+        "pitch": -0.42
+      },
+      "all": {
+        "calls": 160,
+        "triangles": 311087
+      },
+      "culled": {
+        "calls": 77,
+        "triangles": 119911
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "08",
+        "12",
+        "corridor-a",
+        "lobby-a",
+        "07"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "08-turn-8",
+        "name": "Mess",
+        "surface": "living",
+        "position": [
+          21.168880584453188,
+          0.4
+        ],
+        "yaw": 4.1887902047863905,
+        "pitch": -0.42
+      },
+      "all": {
+        "calls": 149,
+        "triangles": 307287
+      },
+      "culled": {
+        "calls": 98,
+        "triangles": 167972
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "08",
+        "12",
+        "corridor-a",
+        "lobby-a",
+        "06",
+        "07",
+        "02",
+        "11",
+        "05",
+        "sky",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "08-turn-9",
+        "name": "Mess",
+        "surface": "living",
+        "position": [
+          21.24416471409677,
+          0.4
+        ],
+        "yaw": 4.71238898038469,
+        "pitch": -0.42
+      },
+      "all": {
+        "calls": 112,
+        "triangles": 279713
+      },
+      "culled": {
+        "calls": 81,
+        "triangles": 158542
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "08",
+        "12",
+        "corridor-a",
+        "lobby-a",
+        "06",
+        "07",
+        "02",
+        "11",
+        "05",
+        "sky",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "08-turn-10",
+        "name": "Mess",
+        "surface": "living",
+        "position": [
+          21.328222571528748,
+          0.4
+        ],
+        "yaw": 5.235987755982989,
+        "pitch": -0.42
+      },
+      "all": {
+        "calls": 100,
+        "triangles": 273858
+      },
+      "culled": {
+        "calls": 77,
+        "triangles": 152822
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "08",
+        "corridor-a",
+        "lobby-a",
+        "06",
+        "07",
+        "02",
+        "11",
+        "05",
+        "sky",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "08-turn-11",
+        "name": "Mess",
+        "surface": "living",
+        "position": [
+          21.400473861629514,
+          0.4
+        ],
+        "yaw": 5.759586531581287,
+        "pitch": -0.42
+      },
+      "all": {
+        "calls": 58,
+        "triangles": 251354
+      },
+      "culled": {
+        "calls": 44,
+        "triangles": 107176
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "08",
+        "corridor-a",
+        "lobby-a",
+        "06",
+        "11"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "09-turn-0",
+        "name": "Galley",
+        "surface": "living",
+        "position": [
+          25.270000000000003,
+          3.25
+        ],
+        "yaw": 0,
+        "pitch": -0.23
+      },
+      "all": {
+        "calls": 30,
+        "triangles": 193016
+      },
+      "culled": {
+        "calls": 29,
+        "triangles": 66854
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "09",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "09-turn-1",
+        "name": "Galley",
+        "surface": "living",
+        "position": [
+          25.249189035521365,
+          3.25
+        ],
+        "yaw": 0.5235987755982988,
+        "pitch": -0.23
+      },
+      "all": {
+        "calls": 33,
+        "triangles": 196864
+      },
+      "culled": {
+        "calls": 32,
+        "triangles": 75128
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "09",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "09-turn-2",
+        "name": "Galley",
+        "surface": "living",
+        "position": [
+          25.191851391997584,
+          3.25
+        ],
+        "yaw": 1.0471975511965976,
+        "pitch": -0.23
+      },
+      "all": {
+        "calls": 51,
+        "triangles": 213512
+      },
+      "culled": {
+        "calls": 40,
+        "triangles": 120100
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "09",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "09-turn-3",
+        "name": "Galley",
+        "surface": "living",
+        "position": [
+          25.11202532428351,
+          3.25
+        ],
+        "yaw": 1.5707963267948966,
+        "pitch": -0.23
+      },
+      "all": {
+        "calls": 53,
+        "triangles": 216432
+      },
+      "culled": {
+        "calls": 42,
+        "triangles": 131468
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "09",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "09-turn-4",
+        "name": "Galley",
+        "surface": "living",
+        "position": [
+          25.02925503778699,
+          3.25
+        ],
+        "yaw": 2.0943951023931953,
+        "pitch": -0.23
+      },
+      "all": {
+        "calls": 80,
+        "triangles": 244986
+      },
+      "culled": {
+        "calls": 56,
+        "triangles": 144422
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "09",
+        "corridor-b",
+        "lobby-b",
+        "02",
+        "01",
+        "03",
+        "04",
+        "sky"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "09-turn-5",
+        "name": "Galley",
+        "surface": "living",
+        "position": [
+          24.963805585357022,
+          3.25
+        ],
+        "yaw": 2.6179938779914944,
+        "pitch": -0.23
+      },
+      "all": {
+        "calls": 150,
+        "triangles": 597160
+      },
+      "culled": {
+        "calls": 79,
+        "triangles": 183078
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "09",
+        "corridor-b",
+        "08",
+        "lobby-b",
+        "10",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [
+        "sky-room"
+      ],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "09-turn-6",
+        "name": "Galley",
+        "surface": "living",
+        "position": [
+          24.931701275577925,
+          3.25
+        ],
+        "yaw": 3.141592653589793,
+        "pitch": -0.23
+      },
+      "all": {
+        "calls": 165,
+        "triangles": 617091
+      },
+      "culled": {
+        "calls": 90,
+        "triangles": 188723
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "09",
+        "corridor-b",
+        "08",
+        "lobby-b",
+        "10",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04",
+        "12"
+      ],
+      "live": [
+        "sky-room"
+      ],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "09-turn-7",
+        "name": "Galley",
+        "surface": "living",
+        "position": [
+          24.940802363160564,
+          3.25
+        ],
+        "yaw": 3.665191429188092,
+        "pitch": -0.23
+      },
+      "all": {
+        "calls": 185,
+        "triangles": 335015
+      },
+      "culled": {
+        "calls": 100,
+        "triangles": 172742
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "09",
+        "08",
+        "corridor-b",
+        "lobby-b",
+        "10",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04",
+        "12",
+        "corridor-a",
+        "lobby-a",
+        "07",
+        "05"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "09-turn-8",
+        "name": "Galley",
+        "surface": "living",
+        "position": [
+          24.988880584453188,
+          3.25
+        ],
+        "yaw": 4.1887902047863905,
+        "pitch": -0.23
+      },
+      "all": {
+        "calls": 164,
+        "triangles": 323012
+      },
+      "culled": {
+        "calls": 106,
+        "triangles": 213297
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "09",
+        "sky",
+        "08",
+        "corridor-b",
+        "10",
+        "02",
+        "12",
+        "corridor-a",
+        "lobby-a",
+        "06",
+        "07",
+        "05",
+        "01",
+        "03",
+        "04",
+        "11"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "09-turn-9",
+        "name": "Galley",
+        "surface": "living",
+        "position": [
+          25.06416471409677,
+          3.25
+        ],
+        "yaw": 4.71238898038469,
+        "pitch": -0.23
+      },
+      "all": {
+        "calls": 125,
+        "triangles": 287472
+      },
+      "culled": {
+        "calls": 98,
+        "triangles": 200121
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "09",
+        "sky",
+        "08",
+        "corridor-b",
+        "02",
+        "12",
+        "corridor-a",
+        "lobby-a",
+        "07",
+        "05",
+        "01",
+        "03",
+        "04",
+        "11",
+        "06"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "09-turn-10",
+        "name": "Galley",
+        "surface": "living",
+        "position": [
+          25.14822257152875,
+          3.25
+        ],
+        "yaw": 5.235987755982989,
+        "pitch": -0.23
+      },
+      "all": {
+        "calls": 104,
+        "triangles": 280193
+      },
+      "culled": {
+        "calls": 81,
+        "triangles": 166538
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "09",
+        "sky",
+        "08",
+        "02",
+        "corridor-a",
+        "lobby-a",
+        "06",
+        "05",
+        "01",
+        "03",
+        "04",
+        "11"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "09-turn-11",
+        "name": "Galley",
+        "surface": "living",
+        "position": [
+          25.220473861629515,
+          3.25
+        ],
+        "yaw": 5.759586531581287,
+        "pitch": -0.23
+      },
+      "all": {
+        "calls": 37,
+        "triangles": 219231
+      },
+      "culled": {
+        "calls": 34,
+        "triangles": 83163
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "09",
+        "sky",
+        "08",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "12-turn-0",
+        "name": "Stores and cargo",
+        "surface": "hold",
+        "position": [
+          15.63,
+          1.22
+        ],
+        "yaw": 0,
+        "pitch": -0.4
+      },
+      "all": {
+        "calls": 38,
+        "triangles": 210256
+      },
+      "culled": {
+        "calls": 13,
+        "triangles": 11030
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "12"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "12-turn-1",
+        "name": "Stores and cargo",
+        "surface": "hold",
+        "position": [
+          15.609189035521364,
+          1.22
+        ],
+        "yaw": 0.5235987755982988,
+        "pitch": -0.4
+      },
+      "all": {
+        "calls": 42,
+        "triangles": 222400
+      },
+      "culled": {
+        "calls": 14,
+        "triangles": 14970
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "12"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "12-turn-2",
+        "name": "Stores and cargo",
+        "surface": "hold",
+        "position": [
+          15.551851391997584,
+          1.22
+        ],
+        "yaw": 1.0471975511965976,
+        "pitch": -0.4
+      },
+      "all": {
+        "calls": 65,
+        "triangles": 241272
+      },
+      "culled": {
+        "calls": 26,
+        "triangles": 40110
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "12",
+        "lobby-b",
+        "13",
+        "corridor-b",
+        "09"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "12-turn-3",
+        "name": "Stores and cargo",
+        "surface": "hold",
+        "position": [
+          15.47202532428351,
+          1.22
+        ],
+        "yaw": 1.5707963267948966,
+        "pitch": -0.4
+      },
+      "all": {
+        "calls": 70,
+        "triangles": 253611
+      },
+      "culled": {
+        "calls": 27,
+        "triangles": 45825
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "12",
+        "lobby-b",
+        "08",
+        "13",
+        "corridor-b",
+        "09"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "12-turn-4",
+        "name": "Stores and cargo",
+        "surface": "hold",
+        "position": [
+          15.389255037786986,
+          1.22
+        ],
+        "yaw": 2.0943951023931953,
+        "pitch": -0.4
+      },
+      "all": {
+        "calls": 92,
+        "triangles": 275239
+      },
+      "culled": {
+        "calls": 29,
+        "triangles": 47673
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "12",
+        "lobby-b",
+        "08",
+        "13",
+        "corridor-b",
+        "09",
+        "10"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "12-turn-5",
+        "name": "Stores and cargo",
+        "surface": "hold",
+        "position": [
+          15.323805585357022,
+          1.22
+        ],
+        "yaw": 2.6179938779914944,
+        "pitch": -0.4
+      },
+      "all": {
+        "calls": 123,
+        "triangles": 275965
+      },
+      "culled": {
+        "calls": 9,
+        "triangles": 16501
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "12",
+        "08",
+        "13",
+        "corridor-a"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "12-turn-6",
+        "name": "Stores and cargo",
+        "surface": "hold",
+        "position": [
+          15.291701275577925,
+          1.22
+        ],
+        "yaw": 3.141592653589793,
+        "pitch": -0.4
+      },
+      "all": {
+        "calls": 139,
+        "triangles": 278875
+      },
+      "culled": {
+        "calls": 8,
+        "triangles": 8781
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "12",
+        "08",
+        "11"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "12-turn-7",
+        "name": "Stores and cargo",
+        "surface": "hold",
+        "position": [
+          15.300802363160566,
+          1.22
+        ],
+        "yaw": 3.665191429188092,
+        "pitch": -0.4
+      },
+      "all": {
+        "calls": 155,
+        "triangles": 306353
+      },
+      "culled": {
+        "calls": 15,
+        "triangles": 18892
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "12",
+        "11"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "12-turn-8",
+        "name": "Stores and cargo",
+        "surface": "hold",
+        "position": [
+          15.348880584453187,
+          1.22
+        ],
+        "yaw": 4.1887902047863905,
+        "pitch": -0.4
+      },
+      "all": {
+        "calls": 123,
+        "triangles": 287605
+      },
+      "culled": {
+        "calls": 73,
+        "triangles": 124542
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "12",
+        "11",
+        "lobby-a",
+        "05",
+        "corridor-a",
+        "sky",
+        "02",
+        "01",
+        "03",
+        "04"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "12-turn-9",
+        "name": "Stores and cargo",
+        "surface": "hold",
+        "position": [
+          15.424164714096769,
+          1.22
+        ],
+        "yaw": 4.71238898038469,
+        "pitch": -0.4
+      },
+      "all": {
+        "calls": 90,
+        "triangles": 261721
+      },
+      "culled": {
+        "calls": 22,
+        "triangles": 23450
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "12",
+        "11",
+        "lobby-a"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "12-turn-10",
+        "name": "Stores and cargo",
+        "surface": "hold",
+        "position": [
+          15.50822257152875,
+          1.22
+        ],
+        "yaw": 5.235987755982989,
+        "pitch": -0.4
+      },
+      "all": {
+        "calls": 76,
+        "triangles": 252056
+      },
+      "culled": {
+        "calls": 19,
+        "triangles": 19650
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "12",
+        "11",
+        "lobby-a"
+      ],
+      "live": [],
+      "lit": true
+    },
+    {
+      "pose": {
+        "id": "12-turn-11",
+        "name": "Stores and cargo",
+        "surface": "hold",
+        "position": [
+          15.580473861629516,
+          1.22
+        ],
+        "yaw": 5.759586531581287,
+        "pitch": -0.4
+      },
+      "all": {
+        "calls": 46,
+        "triangles": 237911
+      },
+      "culled": {
+        "calls": 15,
+        "triangles": 15126
+      },
+      "changed": 0,
+      "peak": 0,
+      "visible": [
+        "12",
+        "11",
+        "lobby-a"
+      ],
+      "live": [],
+      "lit": true
+    }
+  ],
+  "sweep": [
+    {
+      "angle": 0.28,
+      "weather": 2.668,
+      "lookout": 7.0699999999999985,
+      "lookoutGap": 1.5044186781210989,
+      "shell": 5.190026089785797
+    },
+    {
+      "angle": 0.29000000000000004,
+      "weather": 2.668,
+      "lookout": 7.0699999999999985,
+      "lookoutGap": 1.4917024352079022,
+      "shell": 5.1938817839995695
+    },
+    {
+      "angle": 0.30000000000000004,
+      "weather": 2.668,
+      "lookout": 7.0699999999999985,
+      "lookoutGap": 1.478954072415296,
+      "shell": 5.197858364203397
+    },
+    {
+      "angle": 0.31,
+      "weather": 2.668,
+      "lookout": 7.0699999999999985,
+      "lookoutGap": 1.4661740550657694,
+      "shell": 5.201954364727023
+    },
+    {
+      "angle": 0.32,
+      "weather": 2.668,
+      "lookout": 7.0699999999999985,
+      "lookoutGap": 1.4533628590824186,
+      "shell": 5.206168274335645
+    },
+    {
+      "angle": 0.33,
+      "weather": 2.668,
+      "lookout": 7.0699999999999985,
+      "lookoutGap": 1.4405209714343237,
+      "shell": 5.2104985366479495
+    },
+    {
+      "angle": 0.34,
+      "weather": 2.668,
+      "lookout": 7.0699999999999985,
+      "lookoutGap": 1.4276488906071023,
+      "shell": 5.21494355056877
+    },
+    {
+      "angle": 0.35000000000000003,
+      "weather": 2.668,
+      "lookout": 7.0699999999999985,
+      "lookoutGap": 1.4147471271005616,
+      "shell": 5.219501670736469
+    },
+    {
+      "angle": 0.36,
+      "weather": 2.668,
+      "lookout": 7.0699999999999985,
+      "lookoutGap": 1.4017862054569665,
+      "shell": 5.224171207985122
+    },
+    {
+      "angle": 0.37,
+      "weather": 2.668,
+      "lookout": 7.0699999999999985,
+      "lookoutGap": 1.3885887270331707,
+      "shell": 5.228950429821526
+    },
+    {
+      "angle": 0.38,
+      "weather": 2.668,
+      "lookout": 7.0699999999999985,
+      "lookoutGap": 1.3753686519026527,
+      "shell": 5.233837560917174
+    },
+    {
+      "angle": 0.39,
+      "weather": 2.668,
+      "lookout": 7.0699999999999985,
+      "lookoutGap": 1.3621267086248838,
+      "shell": 5.238830783615213
+    },
+    {
+      "angle": 0.4,
+      "weather": 2.668,
+      "lookout": 7.0699999999999985,
+      "lookoutGap": 1.3488636469762991,
+      "shell": 5.243928238452489
+    },
+    {
+      "angle": 0.41000000000000003,
+      "weather": 2.668,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.335580238967682,
+      "shell": 5.249128024696733
+    },
+    {
+      "angle": 0.42000000000000004,
+      "weather": 2.668,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.322277279922277,
+      "shell": 5.254428200898958
+    },
+    {
+      "angle": 0.43000000000000005,
+      "weather": 2.668,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.3089555896188276,
+      "shell": 5.259826785461125
+    },
+    {
+      "angle": 0.44,
+      "weather": 2.668,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.2956160135038937,
+      "shell": 5.265321757219163
+    },
+    {
+      "angle": 0.44999999999999996,
+      "weather": 2.668,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.282259423978259,
+      "shell": 5.270911056041373
+    },
+    {
+      "angle": 0.45999999999999996,
+      "weather": 2.668,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.268886721762459,
+      "shell": 5.27659258344229
+    },
+    {
+      "angle": 0.47,
+      "weather": 2.668,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.2554988373469984,
+      "shell": 5.282364203212052
+    },
+    {
+      "angle": 0.48,
+      "weather": 2.668,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.2420967325330643,
+      "shell": 5.288223742061313
+    },
+    {
+      "angle": 0.49,
+      "weather": 2.668,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.22868140207014,
+      "shell": 5.294168990281789
+    },
+    {
+      "angle": 0.5,
+      "weather": 2.668,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.2152538753973599,
+      "shell": 5.300197702422392
+    },
+    {
+      "angle": 0.51,
+      "weather": 2.668,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.2018152184958977,
+      "shell": 5.306307597981077
+    },
+    {
+      "angle": 0.52,
+      "weather": 2.668,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.1883665358603483,
+      "shell": 5.31249636211239
+    },
+    {
+      "angle": 0.53,
+      "weather": 2.668,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.1749089725976007,
+      "shell": 5.318761646350709
+    },
+    {
+      "angle": 0.54,
+      "weather": 2.667999999999996,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.161443716662369,
+      "shell": 5.325101069349279
+    },
+    {
+      "angle": 0.55,
+      "weather": 2.667999999999996,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.1479720012392645,
+      "shell": 5.331512217634949
+    },
+    {
+      "angle": 0.56,
+      "weather": 2.6305,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.1344951072820135,
+      "shell": 5.337992646378715
+    },
+    {
+      "angle": 0.5700000000000001,
+      "weather": 2.592999999999996,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.1210143662212835,
+      "shell": 5.344539880181977
+    },
+    {
+      "angle": 0.5800000000000001,
+      "weather": 2.592999999999996,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.1075311628534734,
+      "shell": 5.351151413878568
+    },
+    {
+      "angle": 0.5900000000000001,
+      "weather": 2.5555000000000003,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.0940469384235953,
+      "shell": 5.357824713352481
+    },
+    {
+      "angle": 0.6,
+      "weather": 2.5555000000000003,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.0805631939167233,
+      "shell": 5.3645572163713195
+    },
+    {
+      "angle": 0.61,
+      "weather": 2.517999999999996,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.0670814935731427,
+      "shell": 5.371346333435365
+    },
+    {
+      "angle": 0.6199999999999999,
+      "weather": 2.517999999999996,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.053603468643892,
+      "shell": 5.378189448642282
+    },
+    {
+      "angle": 0.63,
+      "weather": 2.517999999999996,
+      "lookout": 2.869999999999999,
+      "lookoutGap": 1.0401308214042764,
+      "shell": 5.385083920567356
+    },
+    {
+      "angle": 0.6399999999999999,
+      "weather": 2.517999999999996,
+      "lookout": 2.8279999999999994,
+      "lookoutGap": 1.026665329444565,
+      "shell": 5.392027083159221
+    },
+    {
+      "angle": 0.6499999999999999,
+      "weather": 2.517999999999996,
+      "lookout": 2.8279999999999994,
+      "lookoutGap": 1.013208850258186,
+      "shell": 5.399016246650988
+    },
+    {
+      "angle": 0.6599999999999999,
+      "weather": 2.517999999999996,
+      "lookout": 2.8279999999999994,
+      "lookoutGap": 0.9997633261494401,
+      "shell": 5.406048698486662
+    },
+    {
+      "angle": 0.6699999999999999,
+      "weather": 2.517999999999996,
+      "lookout": 2.8279999999999994,
+      "lookoutGap": 0.9863307894842046,
+      "shell": 5.413121704262806
+    },
+    {
+      "angle": 0.6799999999999999,
+      "weather": 2.517999999999996,
+      "lookout": 2.8279999999999994,
+      "lookoutGap": 0.972913368308751,
+      "shell": 5.420232508685259
+    },
+    {
+      "angle": 0.69,
+      "weather": 2.517999999999996,
+      "lookout": 2.8279999999999994,
+      "lookoutGap": 0.9595132923635189,
+      "shell": 5.427378336540833
+    },
+    {
+      "angle": 0.7,
+      "weather": 2.517999999999996,
+      "lookout": 2.8279999999999994,
+      "lookoutGap": 0.9461328995204884,
+      "shell": 5.434556393683844
+    },
+    {
+      "angle": 0.71,
+      "weather": 2.517999999999996,
+      "lookout": 2.8279999999999994,
+      "lookoutGap": 0.9327746426746312,
+      "shell": 5.441763868037277
+    },
+    {
+      "angle": 0.72,
+      "weather": 2.517999999999996,
+      "lookout": 2.7579999999999973,
+      "lookoutGap": 0.9194410971216992,
+      "shell": 5.448997930608484
+    }
+  ],
+  "errors": []
+}

@@ -233,3 +233,5 @@ On the [living deck](docs/ship-validation/phase-4/README.md), a fold in the quil
 In the [lower hold](docs/ship-validation/phase-5/README.md), the carpenter has made a copy of the wheel that turns its own rudder. His bottle stand is empty. A much smaller Celestial waits in the cargo, with one light in her stern. At the keel, the lead taps the glass and stops. Its reflection follows the line down another nine fathoms.
 
 The watch leaves traces. Fresh measurements dry by the chronometer and a dripping coat appears on landing B in wet weather. A curl of sugared peel comes back on the tea tray. Each arrangement waits for a moment when the visitor can see none of it. Nothing changes the shared world or moves the visitor.
+
+The [moored review](docs/ship-validation/phase-6/README.md) compares the walking view with 21 storyboard illustrations. Fourteen met the visual threshold. Keep the preview opt-in until the first approach, helm, port rigging, lookout, great cabin, berths and stores have been revised and reviewed. The night crossing remains separate.

@@ -1,0 +1,145 @@
+[
+  {
+    "browser": "159.0.8154.110",
+    "viewport": {
+      "width": 1000,
+      "height": 600
+    },
+    "change": "Initial background exclusion",
+    "pairs": 87,
+    "differences": [
+      {
+        "pose": {
+          "id": "B-lower-0.75",
+          "surface": "B-lower",
+          "position": [
+            29.71,
+            2.825
+          ],
+          "yaw": 1.8207963267948966,
+          "pitch": -0.62,
+          "save": false
+        },
+        "changed": 1,
+        "peak": 33
+      }
+    ],
+    "maxCalls": 137,
+    "maxTriangles": 573959
+  },
+  {
+    "browser": "159.0.8154.110",
+    "viewport": {
+      "width": 1000,
+      "height": 600
+    },
+    "change": "Keep stair backdrop, cull by doorway and projected bounds",
+    "pairs": 87,
+    "differences": [],
+    "maxCalls": 123,
+    "maxTriangles": 301117
+  },
+  {
+    "browser": "159.0.8154.110",
+    "viewport": {
+      "width": 1000,
+      "height": 600
+    },
+    "change": "Compact triangle runs",
+    "pairs": 87,
+    "differences": [
+      {
+        "pose": {
+          "id": "01",
+          "name": "Quarterdeck",
+          "surface": "weather",
+          "position": [
+            2.16,
+            0
+          ],
+          "yaw": 1.5707963267948966,
+          "pitch": -0.3,
+          "save": true
+        },
+        "changed": 29,
+        "peak": 89
+      },
+      {
+        "pose": {
+          "id": "02-turn-1",
+          "name": "Main deck",
+          "surface": "weather",
+          "position": [
+            18.149189035521363,
+            -3.1
+          ],
+          "yaw": 0.5235987755982988,
+          "pitch": -0.2
+        },
+        "changed": 210,
+        "peak": 107
+      }
+    ],
+    "maxCalls": 123,
+    "maxTriangles": 229601
+  },
+  {
+    "browser": "159.0.8154.110",
+    "viewport": {
+      "width": 1000,
+      "height": 600
+    },
+    "change": "Keep hardware ranges separate",
+    "pairs": 87,
+    "differences": [],
+    "maxCalls": 123,
+    "maxTriangles": 229601
+  },
+  {
+    "browser": "159.0.8154.110",
+    "viewport": {
+      "width": 1000,
+      "height": 600
+    },
+    "change": "Both walking circuits",
+    "pairs": 87,
+    "differences": [],
+    "maxCalls": 123,
+    "maxTriangles": 229601
+  },
+  {
+    "browser": "159.0.8154.110",
+    "change": "Check side steps, reverse angles, turns and controls",
+    "pairs": 233,
+    "differences": [
+      {
+        "name": "turn-living-17",
+        "pose": {
+          "surface": "living",
+          "position": [
+            5.5,
+            0
+          ],
+          "yaw": 2.879793265790644,
+          "pitch": -0.11
+        },
+        "changed": 1,
+        "peak": 53
+      },
+      {
+        "name": "17-left",
+        "pose": {
+          "surface": "hold",
+          "position": [
+            35.82564581993706,
+            -1.2136829590703373
+          ],
+          "yaw": 5.243185307179586,
+          "pitch": -0.71
+        },
+        "changed": 1,
+        "peak": 33
+      }
+    ]
+  }
+]

@@ -106,10 +106,13 @@ function readControls() {
   } catch { /* A blocked tab starts a fresh watch. */ }
 }
 
-export function createShipActions(THREE,scene,camera,canvas,{cancel,home,cue,changed,saved,studyLamp,storm=true}={}) {
+export function createShipActions(THREE,scene,camera,canvas,{cancel,home,cue,changed,saved,studyLamp,storm=true,skipped=[]}={}) {
   let state=shipActions(saved??readControls()), active=false, standing, paused=false, reduced=false;
   let live=null, study=null, aimFrom=null;
-  const panel=shipPanel(activate,storm);
+  // A failed Sky Room recipe has no landmark to centre or announce.
+  const sights=['globe','eye','wave'].filter(id=>id==='wave'?storm:
+    !skipped.includes(id==='eye'?'telescope':'sky-floor-globe'));
+  const panel=shipPanel(activate,sights);
   const watch=THREE && camera ? createWatch(THREE,cue):null;
 
   function apply(event) {
@@ -137,8 +140,8 @@ export function createShipActions(THREE,scene,camera,canvas,{cancel,home,cue,cha
   function activate(name,angle) {
     if(!active || !standing) return false;
     const aloft=standing.surface==='lookout';
-    if(!storm && (name==='wave' || (name==='aim' && !aloft))) return false;
-    if(!aloft && ['eye','globe','wave'].includes(name)) return false;
+    if(!storm && name==='aim' && !aloft) return false;
+    if(['eye','globe','wave'].includes(name) && (!aloft || !sights.includes(name))) return false;
     if(state.mode==='walking' && !nearby(standing).includes(name)) return false;
     if(name==='home') {
       if(state.mode!=='walking') return false;

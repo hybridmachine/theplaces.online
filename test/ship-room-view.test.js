@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
-import {withoutBottle} from '../public/space/ship/room-view.js';
+import {shipDrawRanges} from '../public/space/ship/draw-ranges.js';
+import {belowSkylight,doorwayPlanes,withoutBottle} from '../public/space/ship/room-view.js';
 import {createLandmarks,SIGHTS,sightAngle} from '../public/space/ship/landmarks.js';
 import {toThree} from '../public/space/geometry.js';
 import {buildInterior} from '../public/space/interior/index.js';
@@ -113,4 +114,70 @@ test('actual Sky Room keeps pedestal, bell jar and ordinary ray hits after a fai
   mask.dispose();
   assert.deepEqual(hits(),before);
   inside.dispose();
+});
+
+test('the bottle eye preserves every ray through the nook doorway and falls open for an unknown exit',()=>{
+  const eye=shipEyeToCabin([17,0,1.6]);
+  const planes=doorwayPlanes(interior,eye);
+  const door=interior.openings.find(o=>o.rooms.includes('sky-room'));
+  const inside=([a,d,z])=>planes.every(([x,y,h,k])=>x*a+y*d+h*z+k>=-1e-8);
+  for(const d of door.span) for(const z of [interior.floorRise,interior.floorRise+interior.doorHead]){
+    const corner=[door.at,d,z];
+    assert.ok(inside(corner));
+    assert.ok(inside(corner.map((v,i)=>2*v-eye[i])));
+    assert.ok(!inside([door.at,d,z+.01*(z===interior.floorRise?-1:1)]));
+  }
+  assert.equal(doorwayPlanes({...interior,openings:[...interior.openings,door]},eye),null);
+  assert.equal(doorwayPlanes(interior,[door.at,9,4]),null);
+});
+
+test('the skylight excludes only ground below every ray and restores it even on a thrown draw',t=>{
+  const roof={id:'sky-room',kind:'roof',centre:[0,0,5],anchor:[0,0,5],up:[0,1,0],half:[1,1]};
+  const terrain=new THREE.Mesh(new THREE.BoxGeometry(2,1,2).translate(50,7,0));
+  // A single high triangle may span the whole pane, even with all corners far away.
+  const ridge=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',
+    new THREE.Float32BufferAttribute([-50,8,0,50,8,-50,50,8,50],3)));
+  ridge.name='ridges';
+  t.after(()=>{for(const m of [terrain,ridge]) {m.geometry.dispose(); m.material.dispose();}});
+  const draw=belowSkylight(THREE,{openings:[roof],yard:{parts:{terrain,hills:ridge}}});
+  assert.throws(()=>draw([0,0,3],()=>{
+    assert.equal(terrain.visible,false);
+    assert.equal(ridge.visible,true);
+    throw Error('window failure');
+  }),/window failure/);
+  assert.equal(terrain.visible,true);
+  draw([0,0,5.1],()=>assert.equal(terrain.visible,true));
+  terrain.visible=false;
+  draw([0,0,3],()=>{});
+  assert.equal(terrain.visible,false);
+});
+
+test('ship batches retain index order, follow changing positions and leave the chain payout alone',t=>{
+  const group=new THREE.Group(),camera=new THREE.PerspectiveCamera(70,1,.1,40);
+  const mesh=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',
+    new THREE.Float32BufferAttribute([0,0,-2,1,0,-2,0,1,-2, 0,0,2,1,0,2,0,1,2],3)));
+  const faces=n=>Array.from({length:n*3},(_,i)=>i%3);
+  const first=faces(512),last=faces(500).map(n=>n+3);
+  mesh.geometry.setIndex([...first,...last]);
+  const chain=new THREE.Mesh(mesh.geometry.clone(),mesh.material);
+  chain.userData.shipPart='bowChain';
+  chain.geometry.setDrawRange(0,90);
+  group.add(mesh,chain);
+  t.after(()=>{chain.geometry.dispose();mesh.geometry.dispose();mesh.material.dispose();});
+  const update=shipDrawRanges(THREE,group);
+  const visible=()=>Array.from(mesh.geometry.index.array.slice(0,mesh.geometry.drawRange.count));
+  update(camera,false);
+  assert.deepEqual(visible(),first);
+  camera.rotation.y=Math.PI;
+  camera.updateMatrixWorld();
+  update(camera,false);
+  assert.deepEqual(visible(),last);
+  const p=mesh.geometry.attributes.position;
+  for(let i=3;i<6;i++)p.setZ(i,-3);
+  p.needsUpdate=true;
+  update(camera,false);
+  assert.equal(mesh.geometry.drawRange.count,0);
+  update(camera,true);
+  assert.deepEqual(visible(),[...first,...last]);
+  assert.deepEqual(chain.geometry.drawRange,{start:0,count:90});
 });

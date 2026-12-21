@@ -507,14 +507,17 @@ const full=[-1,-1,1,1];
 function aperture(o,m) {
   if(o.kind==='passage') return full;
   const pad=o.kind==='window'?.35:.1;
-  let l=Infinity,b=l,r=-l,t=r,behind=0;
+  let l=Infinity,b=l,r=-l,t=r,behind=0,outside=15;
   for(const s of [o.s0-pad,o.s1+pad]) for(const p of [o.p0-pad,o.p1+pad]) for(const h of [o.h-pad,o.h+o.height+pad]){
     const w=m[3]*s+m[7]*h-m[11]*p+m[15];
+    const x=m[0]*s+m[4]*h-m[8]*p+m[12], y=m[1]*s+m[5]*h-m[9]*p+m[13];
+    // Even when a doorway straddles the eye it can lie wholly outside
+    // one side plane. Test in clip space before dividing by w.
+    outside&=(x < -w ? 1:0)|(x > w ? 2:0)|(y < -w ? 4:0)|(y > w ? 8:0);
     if(w<=0){ behind++; continue; }
-    const x=(m[0]*s+m[4]*h-m[8]*p+m[12])/w, y=(m[1]*s+m[5]*h-m[9]*p+m[13])/w;
-    l=Math.min(l,x); r=Math.max(r,x); b=Math.min(b,y); t=Math.max(t,y);
+    l=Math.min(l,x/w); r=Math.max(r,x/w); b=Math.min(b,y/w); t=Math.max(t,y/w);
   }
-  return behind===8?null:behind?full:[l,b,r,t];
+  return outside || behind===8?null:behind?full:[l,b,r,t];
 }
 
 const edges=new Map();
@@ -527,7 +530,7 @@ for(const o of OPENINGS.filter(o=>o.kind!=='well')) for (const [from,to] of [[o.
 edges.get('02').push({to:'sky'});
 edges.get('sky').push({to:'02'});
 
-function visibleCells(pose,matrix) {
+function visibleCells(pose,matrix,eye) {
   const spans=new Map(), pending=[];
   function add(id,rect) {
     const old=spans.get(id);
@@ -545,13 +548,40 @@ function visibleCells(pose,matrix) {
   while(pending.length){
     const id=pending.pop(), [l,b,r,t]=spans.get(id);
     for(const {to,o} of edges.get(id)??[]) {
+      // A straight ray cannot enter an aperture from the same side it
+      // started on. Leave a margin for recessed glass and deck thickness.
+      if(o?.kind==='window' && id==='sky') {
+        if(o.id==='stern' ? eye.x>.35 : (-eye.z-o.p0)*Math.sign(o.p0)<-.35) continue;
+      }
+      if((o?.kind==='stair'||o?.kind==='grating') &&
+         (id===o.from ? eye.y<o.h-.2 : eye.y>o.h+.2)) continue;
       const box=o?aperture(o,matrix):full;
       if(!box) continue;
       const rect=[Math.max(l,box[0]),Math.max(b,box[1]),Math.min(r,box[2]),Math.min(t,box[3])];
       if(rect[0]<rect[2] && rect[1]<rect[3]) add(to,rect);
     }
   }
-  return [...spans.keys()];
+  return spans;
+}
+
+// Test the fitted object's bounds against the projected opening as well
+// as the camera. A handle beyond the jamb may be inside the full frustum.
+function throughOpening(mesh,span,vp,clip) {
+  if(!span) return false;
+  const [l,b,r,t]=span;
+  mesh.updateMatrix();
+  const m=clip.multiplyMatrices(vp,mesh.matrix).elements;
+  if(!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+  const {min,max}=mesh.geometry.boundingBox;
+  let outside=15;
+  for(let i=0;i<8;i++) {
+    const x=i&1?min.x:max.x,y=i&2?min.y:max.y,z=i&4?min.z:max.z;
+    const w=m[3]*x+m[7]*y+m[11]*z+m[15];
+    const u=m[0]*x+m[4]*y+m[8]*z+m[12],v=m[1]*x+m[5]*y+m[9]*z+m[13];
+    outside&=(u<l*w?1:0)|(u>r*w?2:0)|(v<b*w?4:0)|(v>t*w?8:0);
+    if(!outside) return true;
+  }
+  return false;
 }
 
 export function createDecks(THREE,{art,buffers}={}) {
@@ -567,9 +597,12 @@ export function createDecks(THREE,{art,buffers}={}) {
   const receivers=shipLighting();
   for(const m of Object.values(materials)) receivers.shade(m);
   for(const b of buffers??deckBuffers()) {
+    // Treat the worker's template as immutable. Only moving hardware
+    // changes vertex attributes. Draw ranges own their working indices.
+    const moving=b.part && b.part!=='detail';
     const g=new THREE.BufferGeometry().setIndex(new THREE.BufferAttribute(b.index,1));
     for(const [name,n] of [['position',3],['normal',3],['color',3],['uv',2],['light',4]])
-      g.setAttribute(name,new THREE.BufferAttribute(b[name],n));
+      g.setAttribute(name,new THREE.BufferAttribute(moving && buffers?b[name].slice():b[name],n));
     g.setAttribute('spill',new THREE.BufferAttribute(new Float32Array(b.position.length/3*2),2));
     const m=new THREE.Mesh(g,materials[b.finish]);
     m.name='ship/'+b.key;
@@ -591,7 +624,7 @@ export function createDecks(THREE,{art,buffers}={}) {
     return frame=>update(parts,frame);
   });
   for(const m of moving) if(m.userData.hidden) m.visible=false;
-  const vp=new THREE.Matrix4();
+  const vp=new THREE.Matrix4(),clip=new THREE.Matrix4();
   let flat=false,visible=[...edges.keys()];
   return {
     scene,get visible(){return visible;},get lit(){return !flat;},
@@ -603,14 +636,19 @@ export function createDecks(THREE,{art,buffers}={}) {
       setBowHardware(moving,frame);
       for(const update of stations) update(frame);
       light.set({day:[day,day*.94,day*.86],fill:[.075+.088*day,.092+.11*day,.19+.14*day],lamps:[1-.55*day],fire:1});
-      visible=allVisible||!pose||!camera?[...edges.keys()]:
-        visibleCells(pose,vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements);
+      const spans=allVisible||!pose||!camera?null:
+        visibleCells(pose,vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements,camera.position);
+      visible=[...(spans??edges).keys()];
       for(const mesh of scene.children) {
         const {shipRoom,shipPart}=mesh.userData;
         // One tray straddles the serving hatch. A view through either
         // doorway must keep both the tray and its contents in the scene.
         const sharedTray=(shipPart==='galleyTray'||shipPart==='galleyTea'||shipPart==='watch-tray') && visible.includes('08');
-        mesh.visible=!mesh.userData.hidden && (sharedTray||shipRoom==='shell'||visible.includes(shipRoom)) &&
+        // Lifted shutters project beyond the stern. The view down from
+        // the quarterdeck reaches their outer faces without entering 05.
+        const outside=shipPart.startsWith('shutter') && spans && throughOpening(mesh,spans.get('sky'),vp,clip);
+        mesh.visible=!mesh.userData.hidden && (sharedTray||outside||shipRoom==='shell'||!spans||
+          throughOpening(mesh,spans.get(shipRoom),vp,clip)) &&
           (!(variant==='bare'||variant==='lit')||!shipPart);
       }
     },

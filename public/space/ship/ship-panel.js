@@ -116,7 +116,7 @@ function book() {
   </article>`;
 }
 
-function content(mode,choices,aloft,storm) {
+function content(mode,choices,aloft,sights) {
   if(mode==='inspection') return book();
   let controls=livingPanel(mode,button);
   if(mode==='walking') controls=aloft?button('aim','Raise the spyglass'):row(choices);
@@ -135,12 +135,13 @@ function content(mode,choices,aloft,storm) {
     controls=`<div class="ship-shutters" role="group" aria-label="Window shutters">${['I','II','III','IV','V'].map((v,i)=>button('shutter-'+(i+1),v)).join('')}</div>`+row(['lantern','aim','back']);
   }
   if(mode==='operating') controls=row(['closed','steady','pair','seat','aim','back']);
-  if(mode==='aiming') controls=(aloft?row(storm?['globe','eye','wave']:['globe','eye']):'')+
+  if(mode==='aiming') controls=(aloft?row(sights):'')+
     [1,2,3].map(n=>button('zoom-'+n,n+'×')).join('')+button('aim',aloft?'Free aim':'Centre')+button('back');
   return `<div class="ship-tools"><div role="status"></div><div class="ship-buttons">${controls}</div></div>`;
 }
 
-export function shipPanel(activate,storm) {
+export function shipPanel(activate,sights) {
+  const storm=sights.includes('wave');
   const host=globalThis.document?.querySelector('#ship-actions');
   if(!host) return {show(){},dispose(){}};
   if(!document.querySelector('link[data-ship-css]')) {
@@ -183,7 +184,7 @@ export function shipPanel(activate,storm) {
       layout=key;mode=state.mode;page=-1;
       host.dataset.mode=mode;
       host.onclick=click;
-      host.innerHTML=content(mode,choices,aloft,storm);
+      host.innerHTML=content(mode,choices,aloft,sights);
       const angle=select('.ship-rotation input');
       if(angle) {
         angle.oninput=()=>{signature='';activate('rotate',angle.valueAsNumber);};

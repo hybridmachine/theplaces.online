@@ -479,8 +479,11 @@ export class SpaceView {
       ? roomAt(this.interior, this.state.floor, this.state.position)?.id ?? null : null;
     this.inside.showFrom(from, from ? this.viewPlanes() : null);
   }
-  drawIndoors({flat = false, camera = this.camera, mappedEye = null, target = null} = {}) {
-    if (mappedEye) this.inside.showFrom('sky-room', this.viewPlanes(camera));
+  drawIndoors({flat = false, camera = this.camera, mappedEye = null, target = null, portal = null} = {}) {
+    if (mappedEye) {
+      const planes = this.viewPlanes(camera);
+      this.inside.showFrom('sky-room', planes && portal ? planes.concat(portal) : planes);
+    }
     else this.updateSight();
     let ids = [];
     if (flat) this.inside.setLive([]); else ids = this.openWindows(camera, mappedEye);
@@ -1076,7 +1079,7 @@ export class SpaceView {
       const t = performance.now(), tier = this.meter.tier;
       this.budget.frame(t, {indoors:indoors || tree, live: ids.length});
       const next = this.meter.frame(t, {indoors:indoors || tree, hold: (indoors || tree) && ids.length > 1});
-      if (next !== tier) { this.setPass(TIER_PASS[next]); this.releasePass(); }
+      if (next !== tier) { this.shipDeckTemplate = null; this.setPass(TIER_PASS[next]); this.releasePass(); }
     }
     return conditions;
   }
@@ -1106,6 +1109,7 @@ export class SpaceView {
   releaseScene(renderer) {
     removeEventListener('resize', this.resize);
     for (const part of ['oakWindows', 'oakInside', 'oakTreeArt', 'oakWood', 'views', 'life', 'inside', 'yard', 'loadedWallArt', 'explorerAtlas', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass']) { this[part]?.dispose?.(); this[part] = null; }
+    this.shipDeckTemplate = null;
     this.wallArtRequest = null; this.pictureCache = null;
     this.interiorArtLoading = null; this.explorerAtlasLoading = null; this.viewDraw = null; this.checkedLightPrograms = null; this.lightChecked = false;
     renderer?.dispose(); this.renderer = null;

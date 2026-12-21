@@ -19,8 +19,31 @@ export async function loadShipArt(THREE,tier='full',metrics={}) {
       sheets[slot]=map;
     } catch { /* The model, pick bounds and legible log remain available. */ }
   }));
-  return {...sheets,dispose(){
-    for(const map of Object.values(sheets)) map.dispose();
-    for(const key of Object.keys(sheets)) delete sheets[key];
-  }};
+  let full=tier==='full';
+  return {
+    ...sheets,
+    // A visitor can change tier during loading or after boarding. Replace
+    // each upload in place so the flat and lit materials keep sharing it.
+    reduce() {
+      if(!full) return;
+      full=false;
+      return Promise.all(Object.entries(sheets).map(async ([slot,map])=>{
+        let small;
+        try {
+          small=await loader.loadAsync(shipArtPath(slot,'light'));
+          await small.image.decode?.();
+          if(sheets[slot]!==map) return;
+          map.dispose();
+          map.image=small.image;
+          map.needsUpdate=true;
+        } catch { /* Keep the working image if its smaller export fails. */ }
+        finally { small?.dispose(); }
+      }));
+    },
+    dispose(){
+      full=false;
+      for(const map of Object.values(sheets)) map.dispose();
+      for(const key of Object.keys(sheets)) delete sheets[key];
+    }
+  };
 }

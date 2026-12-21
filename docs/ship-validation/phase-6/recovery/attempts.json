@@ -1,0 +1,68 @@
+[
+  {
+    "run": 1,
+    "browser": "159.0.8154.110",
+    "passed": [
+      "late module, second entry and hidden tab",
+      "failed module",
+      "room failure, retry and target failure",
+      "glass shader",
+      "missing paper and painting, unavailable audio",
+      "missing telescope"
+    ],
+    "failures": [
+      {
+        "name": "storage denied, reduced motion and context loss",
+        "flags": "ship=1",
+        "tier": "plain",
+        "reduced": true,
+        "errors": [],
+        "expected": [],
+        "ok": false,
+        "failure": "page.waitForFunction: Timeout 15000ms exceeded."
+      }
+    ]
+  },
+  {
+    "run": 2,
+    "browser": "159.0.8154.110",
+    "passed": [],
+    "failures": [
+      {
+        "name": "storage denied, reduced motion and context loss",
+        "flags": "ship=1",
+        "tier": "plain",
+        "reduced": true,
+        "errors": [],
+        "expected": [],
+        "ok": false,
+        "failure": "The input was expected to not match the regular expression /Aboard the Celestial/. Input:\n\n'Aboard the Celestial. Great cabin. Drag or use arrows to look around. Walk with WASD or tap a clear deck plank or stair tread. Choose a nearby action, or climb by the mainmast. Back or Escape leaves a close view. Return to Sky Room takes you to the pedestal.'\n"
+      }
+    ]
+  },
+  {
+    "run": 3,
+    "browser": "159.0.8154.110",
+    "passed": [
+      "storage denied, reduced motion and context loss",
+      "forget, undo and reopen in another tab",
+      "saved visit with ship=0",
+      "saved visit with ship=1&oak=0",
+      "saved visit with ship=1&interior=0",
+      "saved visit with ship=1&space=0",
+      "saved visit with ship=1&bare=1",
+      "saved visit with ship=1&furnish=first",
+      "saved visit with ship=1&furnish=4b",
+      "saved visit with ship=1&furnish=4c",
+      "saved visit with ship=1&furnish=4d",
+      "saved visit with ship=1&furnish=4e",
+      "late module, second entry and hidden tab",
+      "failed module",
+      "room failure, retry and target failure",
+      "glass shader",
+      "missing paper and painting, unavailable audio",
+      "missing telescope"
+    ],
+    "failures": []
+  }
+]

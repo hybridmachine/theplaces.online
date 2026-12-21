@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
-import {createDecks, hullHalfWidth} from '../public/space/ship/decks.js';
+import {createDecks, deckBuffers, hullHalfWidth} from '../public/space/ship/decks.js';
 import {toThree} from '../public/space/geometry.js';
 import {deckHeight, FLIGHTS, GUARD, OPENINGS, STEPS, DESTINATIONS, ACTIONS} from '../shared/ship-plan.js';
 import {shipEye} from '../shared/ship-walk.js';
@@ -249,4 +249,42 @@ test('ship room batches retain vertex lighting, flat fallback and release geomet
   decks.dispose();
   assert.equal(disposed.size,materials.size+flat.size+1+count);
   assert.equal(objects.length,0);
+});
+
+test('two visits can share a deck template without carrying over any hardware changes',t=>{
+  const buffers=deckBuffers();
+  const first=createDecks(THREE,{buffers}),second=createDecks(THREE,{buffers});
+  t.after(()=>{ first.dispose(); second.dispose(); });
+  const part=(decks,id)=>decks.scene.children.find(m=>m.userData.shipPart===id);
+  const chain=part(second,'bowChain');
+  const initial=chain.geometry.drawRange.count;
+  const fish=part(second,'bowFish').geometry.attributes.position;
+  const rest=fish.array.slice();
+  first.update({motionSeconds:3,actions:{anchor:1,crates:[1,1,1],stencil:2}});
+  assert.notEqual(part(first,'bowChain').geometry.drawRange.count,initial);
+  assert.equal(chain.geometry.drawRange.count,initial);
+  assert.notDeepEqual(part(first,'bowFish').geometry.attributes.position.array,rest);
+  assert.deepEqual(fish.array,rest);
+  for(const b of buffers) {
+    const mesh=first.scene.getObjectByName('ship/'+b.key);
+    const other=second.scene.getObjectByName('ship/'+b.key);
+    if(b.part && b.part!=='detail') {
+      for(const name of ['position','color','uv']) {
+        assert.notEqual(mesh.geometry.attributes[name].array,b[name],b.key);
+        assert.notEqual(mesh.geometry.attributes[name].array,other.geometry.attributes[name].array,b.key);
+      }
+    } else assert.equal(mesh.geometry.attributes.position.array,b.position);
+  }
+});
+
+test('a raised shutter remains pickable over the stern even when the cabin is hidden',t=>{
+  const decks=build(t),pose={surface:'weather',position:[.95,1.9],yaw:-Math.PI/2,pitch:-.801563};
+  const camera=aim(decks,pose);
+  decks.scene.updateMatrixWorld();
+  const ray=new THREE.Raycaster();
+  ray.setFromCamera({x:0,y:0},camera);
+  const hit=ray.intersectObjects(decks.scene.children.filter(m=>m.visible),false)[0];
+  assert.equal(hit.object.userData.shipPart,'shutter4');
+  aim(decks,pose,true);
+  assert.equal(ray.intersectObjects(decks.scene.children.filter(m=>m.visible),false)[0].object,hit.object);
 });

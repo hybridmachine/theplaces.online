@@ -5,6 +5,9 @@
   padding:92px 12px var(--footer-room,105px);color:#fff2d5;
   --ink:#30281f;--gilt:#dfbb78;--ocean:#153942;
 }
+/* The ordinary toast sits over the station buttons on a short desktop.
+   Keep sound and storage errors clear of the actions they accompany. */
+.aboard #toast{top:clamp(64px,18dvh,130px);bottom:auto}
 #ship-actions button{
   color:inherit;background:#112b2def;border:1px solid #d3bc866b;border-radius:24px;
   padding:0 16px;min-height:44px;min-width:44px;font-size:13px;pointer-events:auto;

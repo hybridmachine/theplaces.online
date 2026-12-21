@@ -101,3 +101,34 @@ test('shutters operate independently, and the signal, lamp and glass follow thei
   assert.equal(sightline(seat),undefined);
   assert.equal(sightline(signal),'shutter4');
 });
+
+test('a tier drop replaces each full texture once and cannot revive a disposed visit',async()=>{
+  let smallRequests=0;
+  class TextureLoader {
+    async loadAsync(src) {
+      if(src.includes('-small')){
+        smallRequests++;
+        if(src.includes('papers')) throw Error('missing small sheet');
+      }
+      return new THREE.Texture({src});
+    }
+  }
+  const art=await loadShipArt({...THREE,TextureLoader});
+  const wood=art.surfaces;
+  let releases=0;
+  wood.addEventListener('dispose',()=>releases++);
+  await Promise.all([art.reduce(),art.reduce()]);
+  assert.equal(smallRequests,3);
+  assert.equal(releases,1);
+  assert.equal(wood,art.surfaces);
+  assert.equal(wood.image.src,shipArtPath('surfaces','light'));
+  assert.equal(wood.wrapS,THREE.RepeatWrapping);
+  assert.equal(art.papers.image.src,shipArtPath('papers','full'));
+  art.dispose();
+  assert.equal(releases,2);
+  const second=await loadShipArt({...THREE,TextureLoader});
+  const pending=second.reduce();
+  second.dispose();
+  await pending;
+  assert.equal(second.surfaces.image.src,shipArtPath('surfaces','full'));
+});

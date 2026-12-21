@@ -221,6 +221,10 @@ The [rig](public/space/ship/rigging.js) reuses the linen sheet, tints the repair
 
 [Frames 15–20](docs/ship-validation/phase-5/README.md) use hand-built ship geometry, the existing boards and a small local texture made in `cargo.js`. The lantern casts one of three cutout shapes on a folded cloth. A single miniature uses the original hull stations and gathered sail shapes. Its transparent bottle has no interior scene of its own. The sealed sounding well uses coloured profiles, real depth testing, wire, knots and two schools of luminous jellyfish. A local light pattern reaches the surrounding floorboards. The watch fittings are geometry, and all taps, footfalls and wooden notes are synthesized locally.
 
+### Moored review
+
+The [comparison sheets](docs/ship-validation/phase-6/frames/README.md) place quadrants of the existing storyboard plates beside browser renders from the same standing marks on full and plain. The phone column uses an emulated touch viewport. The sheets are review material only. The visit uses the existing ship, cottage and sky assets.
+
 ## Sky-room telescope
 
 Jupiter, Saturn, Uranus and Neptune use one still from NASA’s Goddard Space Flight Center,
