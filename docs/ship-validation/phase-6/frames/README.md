@@ -1,5 +1,7 @@
 # The Celestial · moored storyboard review
 
+**Initial review.** See [the seven revisions and current scores](../sightlines/README.md) for the follow-up.
+
 Open a frame number to compare the original illustration, the full desktop render and an emulated phone. Below each are two side steps, a reverse view and the desktop plain tier. The camera uses the walking field of view. The knot in 03 uses the actual crossing path, and 18 uses the sounding glass. Step out of those views before moving sideways. The phone shows the whole 390 × 844 canvas. Interface controls are omitted to make the picture easy to compare.
 
 [Original plates](../../../storyboards/celestial.html) · [Acceptance sheet](../../../superpowers/plans/2026-12-18-celestial.md#storyboard-acceptance-sheet) · [Frame data](frames.json) · [Eight action pairs](pairs.jpg)

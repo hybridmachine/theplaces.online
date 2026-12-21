@@ -2518,22 +2518,26 @@ export const RECIPES = {
     const zc = SHIP_RECIPE.axis; // horizontal bottle centerline height above pedestal top
     const walnut = pal.walnut(0, .05, 1.05);
     const darkOak = pal.darkOak(1, .05, .86);
-    const sparWood = pal.colour([.56, .39, .22], 2, .05);
-    const teak = pal.colour([.54, .38, .22], 3, .05);
-    const hullDark = pal.colour([.025, .078, .16], 4, .018);
-    const hullStripe = pal.colour([.86, .70, .42], 5, .03);
-    const copperHull = pal.colour([.54, .20, .13], 6, .04);
-    const corkCol = pal.colour([.64, .48, .30], 7, .06);
+    // The model is smaller than one brush stroke. Sample each pigment
+    // once on the deck, retaining the room's light at every vertex.
+    const sample=at(-.045,0,.073);
+    const paint=(rgb,key,depth)=>pal.colour(rgb,key,depth)(sample);
+    const sparWood = paint([.56, .39, .22], 2, .05);
+    const teak = paint([.54, .38, .22], 3, .05);
+    const hullDark = paint([.025, .078, .16], 4, .018);
+    const hullStripe = paint([1.32, .61, .13], 5, .03);
+    const copperHull = paint([.54, .20, .13], 6, .04);
+    const corkCol = paint([.64, .48, .30], 7, .06);
     const brass = pal.surface('brass', 8, .04, 1.08);
     const brassDark = pal.surface('brass', 9, .04, .78);
-    const waxCol = pal.colour([.56, .10, .10], 10, .03);
-    const seaDeep = pal.colour([.03, .14, .22], 11, .03);
-    const seaMid = pal.colour([.06, .24, .34], 12, .03);
-    const seaFoam = pal.colour([.76, .83, .86], 13, .02);
-    const sailLight = pal.colour([.94, .90, .80], 14, .02);
-    const sailShade = pal.colour([.76, .71, .61], 15, .02);
-    const rigging = pal.colour([.17, .14, .11], 16, .03);
-    const pennant = pal.colour([.74, .15, .13], 17, .03);
+    const waxCol = paint([.56, .10, .10], 10, .03);
+    const seaDeep = paint([.03, .14, .22], 11, .03);
+    const seaMid = paint([.06, .24, .34], 12, .03);
+    const seaFoam = paint([.76, .83, .86], 13, .02);
+    const sailLight = paint([.94, .90, .80], 14, .02);
+    const sailShade = paint([.76, .71, .61], 15, .02);
+    const rigging = paint([.17, .14, .11], 16, .03);
+    const pennant = paint([.97, .055, .042], 17, .03);
     const glassBody = pal.colour([.82, .93, .90], 18, .012);
     const glassThick = pal.colour([.68, .85, .81], 19, .012);
 
@@ -2602,7 +2606,7 @@ export const RECIPES = {
         return z > zSeaBase + .0002 ? seaMid : seaDeep;
       };
       const topPts = [], topUvs = [], topCols = [], topTris = [];
-      const botPts = [], botUvs = [], botCols = [], botTris = [];
+      const botPts = [], botUvs = [], botTris = [];
       const colCount = ny + 1;
       for (let ix = 0; ix <= nx; ix++) {
         const x = xStart + (xEnd - xStart) * (ix / nx);
@@ -2618,25 +2622,27 @@ export const RECIPES = {
           topPts.push([x, y, zTop]);
           topUvs.push([x / STONE_TILE, y / STONE_TILE]);
           topCols.push(seaColor(x, y, zTop));
-          botPts.push([x, y, zBot]);
-          botUvs.push([x / STONE_TILE, y / STONE_TILE]);
-          botCols.push(seaDeep);
+          // Only the shoulder and heel change the radius under the sea.
+          if (ix<=1 || ix>=nx-1) {
+            botPts.push([x, y, zBot]);
+            botUvs.push([x / STONE_TILE, y / STONE_TILE]);
+          }
         }
       }
       for (let ix = 0; ix < nx; ix++) {
         for (let iy = 0; iy < ny; iy++) {
           const a = ix * colCount + iy, b = a + 1, c = a + colCount + 1, d = a + colCount;
           topTris.push([a, b, c], [a, c, d]);
-          botTris.push([a, c, b], [a, d, c]);
+          if (ix < 3) botTris.push([a, c, b], [a, d, c]);
         }
       }
       poly(topPts, topTris, topCols, {nHint: [0, 0, 1], uvs: topUvs});
-      poly(botPts, botTris, botCols, {nHint: [0, 0, -1], uvs: botUvs});
+      poly(botPts, botTris, seaDeep, {nHint: [0, 0, -1], uvs: botUvs});
       // close aft (-x) and forward (+x) curved ocean end caps
       for (const [ix, nHint] of [[0, [-1, 0, 0]], [nx, [1, 0, 0]]]) {
         const capPts = [], capUvs = [], capTris = [];
         for (let iy = 0; iy <= ny; iy++) {
-          const tp = topPts[ix * colCount + iy], bp = botPts[ix * colCount + iy];
+          const tp = topPts[ix * colCount + iy], bp = botPts[(ix ? 3 : 0) * colCount + iy];
           capPts.push(bp, tp);
           capUvs.push([bp[1] / STONE_TILE, bp[2] / STONE_TILE], [tp[1] / STONE_TILE, tp[2] / STONE_TILE]);
         }
@@ -2659,9 +2665,9 @@ export const RECIPES = {
     // interpolates away the navy band under the knot in the macro view.
     const stations=SHIP_STATIONS, zKeel=.056;
     put(out,'china',kit.soup(at,({poly})=>{
-      const rows=[[0,.62],[.32,.88],[.56,1],[.78,.96],[1,.92]];
+      const rows=[[0,.62],[.32,.88],[.46,1],[.94,.93],[1,.92]];
       for(const side of [-1,1]) {
-        for(const [j,paint] of [copperHull,hullDark,hullStripe,hullDark].entries()) {
+        for(const [j,paint] of [copperHull,hullStripe,hullDark,hullStripe].entries()) {
           const pts=[],tris=[];
           for(const [x,beam,sheer] of stations) {
             for(const [height,width] of [rows[j],rows[j+1]]) {
@@ -2798,8 +2804,7 @@ export const RECIPES = {
 
     // 5. Gilded brass ship accents, cradle studs, and braided neck collar band (metal)
     put(out, 'brass', kit.soup(at, ({poly, tube}) => {
-      // Gilded stern gallery trim & bow figurehead scroll
-      soupBox(poly, ...SHIP_RECIPE.transom, brass, {skip: ['right'], tile: .20});
+      // Bow figurehead scroll
       tube([[.021, 0, .074], [.027, 0, .0775]], [.0018, .0011], brass, {sides: 5, capStart: false, capEnd: true});
       // Tiny cathead anchors on port & starboard bow
       for (const side of [-1, 1]) {
@@ -2838,44 +2843,81 @@ export const RECIPES = {
     part('thread','cloth',({tube})=>{
       tube([[kx,ky-.001,kz],[kx+.002,ky-.003,kz-.002],[kx+.001,ky-.004,kz-.006],[kx+.004,ky-.005,kz-.009]],.00072,pennant,{sides:5});
     });
-    part('stern','china',({poly})=>{
-      const shade=pal.colour([.055,.10,.14],20,.02);
-      // Five dark stern panes and a corner light visible broadside.
-      for(let i=-2;i<=2;i++){
-        const y=i*.0032;
-        poly([[-.1137,y-.0013,.068],[-.1137,y+.0013,.068],[-.1137,y+.0013,.072],[-.1137,y-.0013,.072]],[[0,1,2],[0,2,3]],shade,{nHint:[-1,0,0]});
+    // A projecting gallery wraps around both quarters. Fit each arch to
+    // the next, returning the frame into the opening to meet the glass.
+    const gilt=pal.colour([1.65,.81,.19],21,.05), lapis=pal.colour([.022,.072,.14],22,.025);
+    const quad=[[0,1,2],[0,2,3]], lights=[];
+    put(out,'brass',kit.soup(at,({poly,tube})=>{
+      const star=(at,nHint)=>{
+        const rays=[at(0,0,.0008)],tris=[];
+        for(let i=0;i<16;i++){
+          const a=i*Math.PI/8,r=i%2?.32:i%4?.66:1;
+          rays.push(at(r*Math.cos(a),r*Math.sin(a),0));
+          tris.push([0,i+1,(i+1)%16+1]);
+        }
+        poly(rays,tris,gilt,{nHint});
+      };
+      const [[stern,end],[,width]]=SHIP_RECIPE.transom;
+      function gallery(at,start,stop,count,nHint) {
+        const step=(stop-start)/count;
+        const bar=(z0,z1,paint,d0=0,d1=0)=>{
+          const row=(z,d)=>[at(start-d,z,d),at(nHint[0]?stop+d:stop,z,d)];
+          poly([...row(z0,d0),...row(z1,d1).reverse()],quad,paint,{nHint});
+        };
+        bar(.062,.063,gilt,-.002,-.0016);
+        bar(.063,.067,lapis,-.0016,0);
+        bar(.067,.0682,gilt,0,.00065);
+        bar(.0682,.0692,brassDark,.00065,0);
+        bar(.077,.078,gilt,0,.0009);
+        bar(.078,.0795,brass,.0009,0);
+        for(let j=0;j<count;j++){
+          const c=start+(j+.5)*step, h=step*.5;
+          const w=h-.00094;
+          const pane=[at(c-w,.0701,-.00055),at(c+w,.0701,-.00055),
+            at(c+w,.075,-.00055),at(c+w*.57,.0763,-.00055),
+            at(c-w*.57,.0763,-.00055),at(c-w,.075,-.00055)];
+          const frame=[at(c-h,.0692),at(c+h,.0692),at(c+h,.075),
+            at(c+h,.077),at(c-h,.077),at(c-h,.075)];
+          const tris=[];
+          for(let i=0;i<6;i++){
+            const k=(i+1)%6;
+            tris.push([i,k,k+6],[i,k+6,i+6]);
+          }
+          poly([...frame,...pane],tris,[...frame.map(()=>gilt),...pane.map(()=>brassDark)],{nHint});
+          lights.push({pane,nHint});
+        }
+        // Emboss the star into the sloping apron, matching the taper of
+        // the two gold bands so its points seat flush against the blue.
+        star((x,y,d)=>at((start+stop)/2+x*.0028,.065+y*.00195,(y*.00195-.002)*.4+d),nHint);
       }
-      for(const side of [-1,1]) {
-        const y=side*.0119;
-        poly([[-.111,y,.068],[-.106,y,.068],[-.106,y,.0725],[-.111,y,.0725]],[[0,1,2],[0,2,3]],shade,{nHint:[0,side,0]});
-      }
-    });
-    put(out,'brass',kit.soup(at,({poly})=>{
-      // Gilded cap following the sheer and two framed quarter lights. The
-      // lamp lives behind its mullions so even the macro view holds together.
-      const quad=[[0,1,2],[0,2,3]];
-      for(const side of [-1,1]) {
+      gallery((y,z,d=0)=>[stern-d,y,z],-width,width,5,[-1,0,0]);
+      for(const side of [-1,1]){
         const nHint=[0,side,0];
-        const rim=(i,d)=>{
-          const [x,r,h]=stations[i];
-          return [x,side*(r*.946+.0003),h+d];
-        };
-        for(let i=0;i<stations.length-1;i++)
-          poly([rim(i,0),rim(i+1,0),rim(i+1,-.00075),rim(i,-.00075)],quad,brass,{nHint});
-        const y=side*.01232;
-        const bar=(a,b,h,k)=>poly([[a,y,h],[b,y,h],[b,y,k],[a,y,k]],quad,brass,{nHint});
-        for(const x of [-.11145,-.10868,-.106]) bar(x,x+.00045,.0679,.07258);
-        for(const z of [.0674,.07258]) bar(-.112,-.105,z,z+.0005);
-        bar(-.111,-.106,.0702,.07054);
+        gallery((x,z,d=0)=>[x,side*(width+d),z],stern,end,3,nHint);
+        // Close the forward cheeks back into the hull.
+        const cheek=[[.062,-.002],[.067,0],[.0682,.00065],[.0692,0],[.077,0],[.078,.0009],[.0795,0]];
+        const pts=cheek.flatMap(([z,d])=>[[end,side*.011,z],[end,side*(width+d),z]]);
+        const tris=cheek.slice(1).flatMap((_,j)=>[[2*j,2*j+1,2*j+3],[2*j,2*j+3,2*j+2]]);
+        poly(pts,tris,brass,{nHint:[1,0,0]});
+        // A turned rail carries the red knot above the painted bulwark.
+        const rail=stations.slice(1,7).map(([x,r,h])=>[x,side*r*SHIP_RECIPE.deckFraction,h-SHIP_RECIPE.deckInset+.98/unit]);
+        tube(rail,.00075,gilt,{sides:5,capStart:true});
+        for(const [x,y,z] of rail)
+          tube([[x,y,z-.98/unit],[x,y,z]],.00066,brass,{sides:4,capEnd:false});
       }
-      for(let i=0;i<16;i++) {
-        const ray=k=>{
-          const a=k*Math.PI/8,r=k%2?.0013:k%4?.0027:.0038;
-          return [kx+.016+r*Math.cos(a),-.0174,.067+r*Math.sin(a)];
-        };
-        poly([[kx+.016,-.0175,.067],ray(i),ray(i+1)],[[0,1,2]],brass,{nHint:[0,-1,0]});
-      }
+      poly([[stern,-width,.0795],[end,-width,.0795],[end,width,.0795],[stern,width,.0795]],quad,lapis,{nHint:[0,0,1]});
+      // Fit a second compass star to the navy belt by the knot.
+      star((x,y,d)=>{
+        const u=kx+.013+x*.0035,z=.06795+y*.00355,t=(u-x1)/(stations[5][0]-x1);
+        const beam=b1+(stations[5][1]-b1)*t,sheer=stations[4][2]+(stations[5][2]-stations[4][2])*t;
+        return [u,-beam*(1-.07*((z-zKeel)/(sheer-zKeel)-.46)/.48)-d,z];
+      },[0,-1,0]);
     }));
+    part('stern','china',({poly})=>{
+      const amber=[6,.94,.059], honey=[12,2.95,.29], shade=[3.6,.61,.022];
+      for(const {pane,nHint} of lights)
+        poly(pane,[[0,1,2],[0,2,5],[5,2,3],[5,3,4]],[amber,amber,honey,shade,shade,honey],{nHint});
+    });
     // 6. Spun 60 cm translucent blown-glass bottle shell (base x = -0.150..+0.150 scaled by BOTTLE_SCALE, routed to `furniture-glass`)
     const segs = 22, profile = BOTTLE_PROFILE;
     const spans = profile.slice(1).map(([r, x], k) => {
@@ -3015,12 +3057,12 @@ export const RECIPES = {
   },
   // Classic free-standing mahogany library floor globe: four splayed legs, X-stretcher with brass compass finial, walnut horizon ring, full brass meridian ring tilted 23.5°, and 40 cm antique parchment-and-cerulean Earth sphere.
   'floor-globe'(kit, e, pal) {
-    const h = KINDS[e.kind].height, at = kit.placed(e), out = {};
+    const at = kit.placed(e), out = {};
     const walnut = pal.walnut(0, .05, 1.05);
     const mahog = pal.darkOak(1, .05, .92);
     const brass = pal.surface('brass', 2, .04, 1.08);
     const brassDark = pal.surface('brass', 3, .04, .78);
-    const R = .205, Rm = .224, Rh = .262, cz = .84, zHoriz = cz;
+    const R = .205, Rm = .224, Rh = .262, cz = KINDS[e.kind].equator, zHoriz = cz;
     const tilt = 23.5 * Math.PI / 180, ct = Math.cos(tilt), st = Math.sin(tilt);
     const rotTilt = ([x, y, z]) => [x * ct + z * st, y, cz - x * st + z * ct];
 
@@ -3107,7 +3149,6 @@ export const RECIPES = {
       }
       poly(pts, tris, cols, {uvs});
     }, {tile: STONE_TILE}));
-    void h;
     return out;
   },
   // Compact turned walnut three-legged stargazer's observation stool with brass foot-ring stretcher.
@@ -4153,7 +4194,7 @@ function miniature(group,ranges) {
   }
   const paint=writer(ranges.stern,'color'), move=writer(ranges.thread,'position');
   const {knot}=ranges.knot;
-  let lamp=0, seconds=0;
+  let lamp=1, seconds=0;
   return {
     knot,ranges,get lamp(){return lamp;},
     setLamp(value) {
@@ -4161,9 +4202,8 @@ function miniature(group,ranges) {
       if(lamp===value) return;
       lamp=value;
       paint((a,i,r,j)=>{
-        // The two quarter lights and the port pane catch the signal directly.
-        const k=lamp*(j>=48?1:.16);
-        a.setXYZ(i,r[j]+18*k,r[j+1]+5.4*k,r[j+2]+.78*k);
+        const shade=1-lamp;
+        a.setXYZ(i,r[j]*lamp+.055*shade,r[j+1]*lamp+.10*shade,r[j+2]*lamp+.14*shade);
       });
     },
     thread(time) {

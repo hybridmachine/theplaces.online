@@ -234,4 +234,4 @@ In the [lower hold](docs/ship-validation/phase-5/README.md), the carpenter has m
 
 The watch leaves traces. Fresh measurements dry by the chronometer and a dripping coat appears on landing B in wet weather. A curl of sugared peel comes back on the tea tray. Each arrangement waits for a moment when the visitor can see none of it. Nothing changes the shared world or moves the visitor.
 
-The [moored review](docs/ship-validation/phase-6/README.md) compares the walking view with 21 storyboard illustrations. Fourteen met the visual threshold. Keep the preview opt-in until the first approach, helm, port rigging, lookout, great cabin, berths and stores have been revised and reviewed. The night crossing remains separate.
+The [moored review](docs/ship-validation/phase-6/README.md) compares the walking view with 21 storyboard illustrations. The [seven revised views](docs/ship-validation/phase-6/sightlines/README.md) complete the visual review. The climb ends facing the quilt and the cabin windows frame the same globe seen from the stairs. Keep boarding opt-in while work on loading continues. The night crossing remains separate.

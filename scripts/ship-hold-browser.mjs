@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {stationVisit} from './ship-living-browser.mjs';
+import {LONGBOAT} from '../shared/ship-plan.js';
 import {stopDepth,maxDepth} from '../shared/ship-sounding.js';
 
 async function hold({page,phone,at,stand,press,settled,shot,light,read}) {
@@ -102,7 +103,7 @@ async function hold({page,phone,at,stand,press,settled,shot,light,read}) {
   assert.ok(morning.peel && morning.soundings && morning.secured);
   await at(23.83,2.52,-.34,-.1);await shot('peel');
   await at(13.7,3.4,-1.43,-.31);await shot('slips');
-  await at(13.77,-1.6,0,-.66,'weather');await shot('secured');
+  await at(LONGBOAT.s,LONGBOAT.p+1.6,Math.PI,-.52,'weather');await shot('secured');
   await at(28.08,-2.9,-Math.PI/2,-.28);await light('rain');await advance(4410);
   assert.equal((await read()).watch.rain,false);await shot('dry');
   await away();await advance(4413);assert.ok((await read()).watch.rain);

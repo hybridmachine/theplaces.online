@@ -44,7 +44,7 @@ const targets=[
   {id:'mess',...messTarget},
   {id:'tea',...teaTarget},
   {id:'rest',...restTarget},
-  {id:'log',surface:'living',at:[4.31,2.64,-1.51],half:[.52,.38,.15],reach:2.1},
+  {id:'log',surface:'living',at:[3.31,2.64,-1.51],half:[.52,.38,.15],reach:2.1},
   {id:'lantern',surface:'living',at:[.45,1.87,-1.26],half:[.26,.27,.41],reach:2.5},
   {id:'seat',surface:'living',at:[.47,0,-1.9],half:[.44,1.84,.34],reach:2.15}
 ];
@@ -69,6 +69,8 @@ const views={
 const portraitViews={
   sounding:[36.27,-.85,-2.9,-.877,-.681],
   workshop:[5.99,-.61,-2.91,Math.PI,-.41],star:[6.8,-1.674,-3.21,Math.PI,-.68],cargo:cargoPortrait,
+  // Leave room for both ends of the bottle after the cradle rises.
+  crate2:[crateViews[2][0],1.72,-3.42,0,-.81],
   trace:[13.18,CHART.centre[1],-.36,-Math.PI/2,-1.08],
   magnified:specimenView,
   mess:[messView[0]+.17,.12,-.94,0,-.63],
@@ -159,7 +161,7 @@ export function createShipActions(THREE,scene,camera,canvas,{cancel,home,cue,cha
   function display(pose,{motionSeconds=0}) {
     const aiming=state.mode==='aiming', mode=aiming?aimFrom:state.mode;
     if(mode==='walking' && !aiming) return pose;
-    if(mode==='inspection') return {...pose,position:[4.31,2.05],yaw:0,pitch:-.86};
+    if(mode==='inspection') return {...pose,position:[3.31,2.05],yaw:0,pitch:-.86};
     if(Object.hasOwn(views,mode)) {
       let key=state.view || mode;
       if(mode==='lens' && state.specimenZoom) key='magnified';

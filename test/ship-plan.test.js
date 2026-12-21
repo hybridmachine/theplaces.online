@@ -84,8 +84,8 @@ test('Miniature bounds, detailed buckets and spar ends agree with the deck camer
       }
     }
   }
-  assert.deepEqual(counts,{'furniture-wood':[638,1905],'furniture-porcelain':[544,2190],
-    'furniture-cloth':[396,1542],'furniture-metal':[299,801],'furniture-glass':[391,2046]});
+  assert.deepEqual(counts,{'furniture-wood':[638,1905],'furniture-porcelain':[474,1704],
+    'furniture-cloth':[396,1542],'furniture-metal':[575,1965],'furniture-glass':[391,2046]});
   const landmarks = shipLandmarks(inside);
   const expected = {telescope:[-127.1,-130.1,-134], daybed:[-62.7,-65.3,-68.9],
     'sky-storm-painting':[154.2,155.9,157.9], 'sky-floor-globe':[-177.2,-177.4,-177.6], 'sky-west-instruments':[96,101.6,109.1]};

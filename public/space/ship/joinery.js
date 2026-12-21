@@ -17,7 +17,7 @@ export function setHardware(meshes,{shutters,lamp=0,glass=false,helm=0}) {
       m.rotation.z=angle;
       m.position.set(-.048,-.395,0);
     } else if(id==='weight') {
-      m.position.set(glass?4.105:4.48,glass?-1.472:-1.465,-2.58);
+      m.position.set(glass?3.105:3.48,glass?-1.472:-1.465,-2.58);
       m.rotation.y=glass?Math.PI:0;
     } else if(id==='wick' && lamp!==m.userData.intensity) {
       m.userData.intensity=lamp;
@@ -185,7 +185,7 @@ function bench({use,box,rod,face,panel},{curve,star}) {
 // sixteen in a scrawled red correction. Ink and paper share one surface.
 function soundingSlip(face,top) {
   const hinge=.028+.021*Math.sin(.2185*7);
-  const at=(u,v)=>top(4.5285+u*.001,2.719+v*.001-u*.000145,hinge+.00007*u);
+  const at=(u,v)=>top(3.5285+u*.001,2.719+v*.001-u*.000145,hinge+.00007*u);
   // In millimetres along the tally. The second hand runs uphill.
   const rows=[
     [0,13,[]],
@@ -205,60 +205,60 @@ function soundingSlip(face,top) {
     }
     face(ivory,at(x,lo),at(211,lo),at(211,hi),at(y,hi));
   }
-  face(linen,at(211,0),[4.77,2.712,-1.423],at(211,99));
+  face(linen,at(211,0),[3.77,2.712,-1.423],at(211,99));
 }
 
 function desk({use,face,rod,box,panel},{turned,ledge,lamp,star}) {
   use('05','paint',null,'desk');
-  for(const x of [3.583,5.057])for(const y of [2.375,2.938]){
+  for(const x of [2.583,4.057])for(const y of [2.375,2.938]){
     turned(rose,x,y,-2.45,[[0,.082],[.096,.065],[.144,.086],[.24,.054],[.61,.085],[.682,.091]],8);
     for(const z of [-2.329,-1.844]) rod(brass,[x,y,z],[x,y,z+.03],.087);
   }
-  box(rose,3.538,5.108,2.288,3,-1.914,-1.666);
+  box(rose,2.538,4.108,2.288,3,-1.914,-1.666);
   for(let i=0;i<3;i++) {
-    const x=3.81+i*.515;
+    const x=2.81+i*.515;
     box(oak,x-.245,x+.245,2.263,2.29,-1.898,-1.691);
     box(rose,x-.217,x+.217,2.258,2.269,-1.881,-1.708);
     rod(gold,[x,2.219,-1.791],[x,2.258,-1.791],.034,9,.02);
   }
-  ledge(rose,3.485,5.16,2.246,3.05,-1.58,.09);
-  box(gold,3.509,5.14,2.239,2.25,-1.623,-1.612);
-  box(teal,3.825,4.88,2.265,2.995,-1.59,-1.572);
+  ledge(rose,2.485,4.16,2.246,3.05,-1.58,.09);
+  box(gold,2.509,4.14,2.239,2.25,-1.623,-1.612);
+  box(teal,2.825,3.88,2.265,2.995,-1.59,-1.572);
   const top=(x,y,lift=0)=>[x,y,-1.554+(y-2.31)*.102+lift];
-  const leaf=(x,y,z)=>top(x,y,z+.021*Math.sin(Math.abs(x-4.31)*7));
+  const leaf=(x,y,z)=>top(x,y,z+.021*Math.sin(Math.abs(x-3.31)*7));
   use('05','papers',null,'pages');
   for(const side of [-1,1]) for(let i=0;i<8;i++){
-    const u=i/8,v=u+.125,a=4.31+side*u*.437,b=4.31+side*v*.437;
+    const u=i/8,v=u+.125,a=3.31+side*u*.437,b=3.31+side*v*.437;
     const left=side===1?u:1-u,right=side===1?v:1-v;
     panel(side===1?'log':'map',ivory,[leaf(a,2.31,.028),leaf(b,2.31,.028),leaf(b,2.931,.028),leaf(a,2.931,.028)],
       [[left,0],[right,0],[right,1],[left,1]]);
   }
   use('05','paint',null,'desk');
   soundingSlip(face,top);
-  box(rose,3.84,4.779,2.287,2.965,-1.572,-1.554);
+  box(rose,2.84,3.779,2.287,2.965,-1.572,-1.554);
   for(const y of [2.31,2.931])for(const side of [-1,1])for(let i=0;i<8;i++){
-    const a=4.31+side*i*.054625,b=a+side*.054625;
+    const a=3.31+side*i*.054625,b=a+side*.054625;
     face(linen,[a,y,-1.556],[b,y,-1.556],leaf(b,y,.028),leaf(a,y,.028));
   }
-  for(const x of [3.873,4.747])face(linen,[x,2.31,-1.556],[x,2.931,-1.556],leaf(x,2.931,.028),leaf(x,2.31,.028));
+  for(const x of [2.873,3.747])face(linen,[x,2.31,-1.556],[x,2.931,-1.556],leaf(x,2.931,.028),leaf(x,2.31,.028));
   // Fold the three ribbons over the desk lip, clear of the drawer fronts.
   for(const [j,c] of [scarlet,teal,gold].entries()){
-    const x=4.17+j*.076;
+    const x=3.17+j*.076;
     const end=-1.746+j*.022;
     face(c,top(x,2.31,.03),top(x+.036,2.31,.03),[x+.036,2.219,-1.559],[x,2.219,-1.559]);
     const tail=(v,h)=>[x+.036*v+.29*(h+1.559),2.219+.066*(h+1.559),h];
     face(c,tail(0,-1.559),tail(1,-1.559),tail(1,end+.02),tail(0,end+.02));
     for(const side of [0,1]) face(c,tail(side,end+.02),tail(.5,end+.02),tail(side,end));
   }
-  lamp(3.68,2.806,-1.577,false);
-  turned(navy,4.947,2.832,-1.576,[[0,.078],[.091,.085],[.118,.049],[.158,.041]],8);
-  rod(linen,[4.947,2.83,-1.421],[5.102,2.997,-1.113],.014);
+  lamp(2.68,2.806,-1.577,false);
+  turned(navy,3.947,2.832,-1.576,[[0,.078],[.091,.085],[.118,.049],[.158,.041]],8);
+  rod(linen,[3.947,2.83,-1.421],[4.102,2.997,-1.113],.014);
   for(let j=0;j<13;j++){
     const y=2.917+j*.007;
-    rod(ivory,[5.028+j*.005,y,-1.26+j*.011],[5.05+j*.005,y-.031,-1.22+j*.011],.009);
+    rod(ivory,[4.028+j*.005,y,-1.26+j*.011],[4.05+j*.005,y-.031,-1.22+j*.011],.009);
   }
-  for(const x of [4.784,4.818])rod(gold,[x,2.43,-1.572],[x+.076,2.697,-1.572],.01);
-  star(brass,(s,h)=>[4.947+s,2.737,-1.512+h],.044);
+  for(const x of [3.784,3.818])rod(gold,[x,2.43,-1.572],[x+.076,2.697,-1.572],.01);
+  star(brass,(s,h)=>[3.947+s,2.737,-1.512+h],.044);
   use('05','metal',null,'weight');
   const r=[.084,.071,.091,.077,.058,.086,.105,.076];
   const at=(i,z)=>[r[i%8]*Math.cos(tau*i/8),r[i%8]*Math.sin(tau*i/8),z];
@@ -281,7 +281,9 @@ function berth({use,box,face,rod,panel},{turned,curve,ledge}) {
     rod(brass,[x+.356,-2.219,-2.294],[x+.356,-2.17,-2.294],.03,8,.019,false);
     rod(gold,[x+.356,-2.17,-2.294],[x+.356,-2.15,-2.294],.036,8);
   }
-  box(ivory,2.483,2.914,-2.88,-2.238,-1.739,-1.59);
+  // Unbleached canvas holds its folds in the bright stern light.
+  const canvas=[.58,.42,.27], shade=[.43,.294,.175];
+  box(canvas,2.483,2.914,-2.88,-2.238,-1.739,-1.59);
   box(teal,3.04,4.571,-2.916,-2.133,-1.751,-1.682);
   for(let i=0;i<3;i++)box(gold,3.124+i*.041,3.143+i*.041,-2.92,-2.124,-1.69,-1.677);
   rod(brass,[2.349,-2.131,-.443],[4.723,-2.131,-.443],.026);
@@ -294,7 +296,7 @@ function berth({use,box,face,rod,panel},{turned,curve,ledge}) {
     };
     for(let j=0;j<24;j++)for(let k=0;k<12;k++){
       const a=j/24,b=(j+1)/24,p=k/12,q=(k+1)/12;
-      const colour=k===10||j===21?scarlet:k===11||j===23?brass:j%6<3?ivory:linen;
+      const colour=k===10||j===21?scarlet:k===11||j===23?brass:j%6<3?canvas:shade;
       face(colour,fold(a,p),fold(b,p),fold(b,q),fold(a,q));
     }
     curve(gold,.009,12,t=>fold(1,t));
@@ -627,7 +629,7 @@ function cabin({use,panel,box,face,rod},{curve,turned,lamp,star,ledge}) {
     const [s,p,h]=throwAt(i/22,1);
     rod(linen,[s,p,h],[s+.008,p+.004,h-.046],.006,4);
   }
-  // A short shelf of repair ledgers and fresh sprigs above the desk.
+  // A short shelf of repair ledgers and fresh sprigs forward of the desk.
   use('05','paint',null,'desk');
   ledge(rose,4.935,5.728,3.332,3.946,-1.129,.078);
   for(const s of [5.011,5.648]){

@@ -146,12 +146,16 @@ for (const [i,m] of SHIP_MASTS.entries()) {
 }
 obstacle('weather','wheel','helm',3.0,3.55,-.72,.72,1.35);
 obstacle('weather','stern-seat','bench',.48,1.05,-1.08,1.08,.52);
-obstacle('weather','longboat','boat',12,15.65,-.78,.78,.91);
+// Stow outboard of the 1.20 m starboard passage and aft of the knot walk.
+// The chocks, contact shadow and unseen crew all follow the middle thwart.
+export const LONGBOAT = freeze({s:11.125,p:-2.87,height:1.07});
+obstacle('weather','longboat','boat',LONGBOAT.s-1.825,LONGBOAT.s+1.825,
+  LONGBOAT.p-.78,LONGBOAT.p+.78,LONGBOAT.height);
 obstacle('weather','windlass','windlass',34.25,35.05,-.05,1.27,1.02);
 obstacle('weather','anchor','anchor',34.25,35.05,1.27,1.88,.63,{travel:'anchor'});
 
 obstacle('living','window-seat','bench',.18,.85,-1.82,1.82,.52);
-obstacle('living','writing-desk','desk',3.48,5.16,2.26,3.05,.87,{travel:'drawer'});
+obstacle('living','writing-desk','desk',2.48,4.16,2.26,3.05,.87,{travel:'drawer'});
 obstacle('living','bunk','berth',2.34,4.74,-2.98,-2.1,1.12);
 obstacle('living','chart-table','table',12,13.14,2.32,3.85,.93,{travel:'drawer'});
 obstacle('living','field-case','drawers',15.35,16.65,-3.97,-2.6,1.14,{travel:'drawer'});
@@ -164,6 +168,9 @@ obstacle('living','bow-locker','locker',32.61,33.35,-2.25,2.25,1.95,{travel:'dra
 obstacle('hold','steering','locker',2.1,3.22,-1.8,1.8,1.42);
 obstacle('hold','workbench','desk',5.25,7.1,-3.1,-2,.92,{travel:'drawer'});
 obstacle('hold','sea-chest','crate',14.5,16.6,2,3.4,1.24,{travel:'drawer'});
+// Leave an exit at the aft end for the narrow lane behind the screen.
+obstacle('hold','aft-kegs','cask',12.32,13.90,3,3.95,1.43);
+obstacle('hold','fore-kegs','cask',16.68,18.26,2.79,3.74,1.43);
 obstacle('hold','barrels','cask',20.6,23.1,-3.5,-2.1,1.25);
 obstacle('hold','reel','reel',33.4,34.15,1.26,1.86,1.36);
 // The inboard .35 m of a drawer envelope is reserved even when closed.
@@ -195,7 +202,8 @@ export const DESTINATIONS = freeze([
   pose('01','Quarterdeck','weather',2.16,0,Math.PI/2,-.3),
   pose('02','Main deck','weather',18,-3.1,3.6,-.2),
   pose('03','Forecastle','weather',33.4,.2,Math.PI/2,-.34),
-  pose('04','Mainmast lookout','lookout',15.72,0,3.83,-.18),
+  // Face the actual quilt on the starboard side, under the reefed topsail.
+  pose('04','Mainmast lookout','lookout',15.72,0,2.74,-.29),
   pose('05','Great cabin','living',1.64,0,-Math.PI/2,-.1),
   pose('06','Chart room','living',14,3,-Math.PI/2,-.45),
   pose('07','Naturalist’s study','living',14.4,-3.14,Math.PI/2,-.34),
@@ -210,13 +218,13 @@ export const ACTIONS = freeze([
   {...DESTINATIONS[1],id:'knot',name:'Home pull'},
   pose('climb','Climb to lookout','weather',16.9,0,Math.PI/2,.72),
   // Clear all three sights past the mizzen at every trim mark.
-  pose('descend','Descend','lookout',15.82,-.75,-2.32,-.31),
+  pose('descend','Descend','lookout',15.82,-.75,2.74,-.31),
   pose('wake','Stern bench','weather',1.66,0,-Math.PI/2,-.22),
   pose('trim','Pin rail','weather',20.7,-3.35,Math.PI),
   pose('bell','Watch bell','weather',35.78,1.15,0,-.1),
   pose('net','Bowsprit stop','weather',42.2,0,Math.PI/2,.1),
-  pose('signal','Window lamp','living',2.55,2.13,0,.1),
-  pose('log','Logbook','living',4.36,1.58,0,-.44),
+  pose('signal','Window lamp','living',1.64,1.87,-Math.PI/2,-.33),
+  pose('log','Logbook','living',3.36,1.58,0,-.44),
   pose('serve','Serving hatch','living',23.71,2.62,-Math.PI/2,-.17),
   pose('leaf','Spare place','living',21.45,3.62,Math.PI,-.29),
   pose('tiller','Steering linkage','hold',3.94,0,-Math.PI/2,-.2),

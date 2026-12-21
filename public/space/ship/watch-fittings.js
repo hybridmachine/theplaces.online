@@ -1,7 +1,6 @@
 // Staged still lifes. Each group fits one conservative watch volume,
 // independent of lighting, materials or room visibility.
-import {OBSTACLES} from '../../../shared/ship-plan.js';
-const boat=OBSTACLES.find(o=>o.id==='longboat');
+import {LONGBOAT} from '../../../shared/ship-plan.js';
 const tau=2*Math.PI, sin=Math.sin, cos=Math.cos;
 const orange=[1.64,.314,.014], pith=[1.51,.91,.28], cream=[1.19,.981,.705];
 const brass=[1.02,.48,.09], blue=[.023,.19,.372], ink=[.028,.046,.09], red=[.71,.074,.024];
@@ -45,11 +44,11 @@ export function watchFittings({use,box,rod,face,curve}) {
   // The sheath and its brass keeper pin the existing sailmaker's patch
   // to the longboat thwart. Keep the whole length inside the boat.
   use('02','paint',null,'watch-secured');
-  const z=boat.h+boat.height-.22;
-  rod(shade,[13.693,-.411,z+.042],[13.877,-.183,z+.042],.042,8,.058);
-  rod(brass,[13.877,-.183,z+.042],[13.894,-.162,z+.042],.06,8);
-  rod(ink,[13.894,-.162,z+.042],[13.966,-.073,z+.042],.028,8,.033);
-  rod(brass,[13.966,-.073,z+.042],[13.98,-.056,z+.042],.034,8,.027);
+  const patch=(s,p)=>[LONGBOAT.s+s,LONGBOAT.p+p,LONGBOAT.height-.22+.042];
+  rod(shade,patch(-.132,-.411),patch(.052,-.183),.042,8,.058);
+  rod(brass,patch(.052,-.183),patch(.069,-.162),.06,8);
+  rod(ink,patch(.069,-.162),patch(.141,-.073),.028,8,.033);
+  rod(brass,patch(.141,-.073),patch(.155,-.056),.034,8,.027);
 
   // A folded oilskin against the starboard bulkhead at landing B.
   // The whole hem and pan fit within the wall's 25 cm walking margin.

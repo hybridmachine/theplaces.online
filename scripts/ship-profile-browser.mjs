@@ -96,7 +96,7 @@ async function board(ctx,page,cdp){
       s.profile.targets++;
       v.target.addEventListener('dispose',()=>s.profile.targets--);
     }
-    v.pose={surface:'living',position:[4.36,1.7],yaw:-.14,pitch:-.57};
+    v.pose={surface:'living',position:[3.36,1.7],yaw:-.14,pitch:-.57};
   });
   await ctx.waitRender(page);
   await page.locator('[data-ship-action=log]').click();

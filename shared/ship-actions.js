@@ -2,6 +2,7 @@
 // time, and only mooredControls() is allowed to leave the active visit.
 import {holdModes,holdAction,holdState,advanceHold,holdDescription} from './ship-hold.js';
 import {TRIM} from './ship-rig.js';
+import {sternLamp} from './lakeside-ship.js';
 import {livingState,livingAction,livingModes,livingDescription,advanceLiving} from './ship-living.js';
 
 export const TRIM_MARKS=[TRIM.min,TRIM.centre,TRIM.max];
@@ -11,7 +12,7 @@ const within=(n,lo,hi,fallback)=>Number.isFinite(n) && n>=lo && n<=hi ? n : fall
 
 export function shipActions(saved) {
   const controls=saved?.version===1 ? saved : {};
-  const lamp=controls.lamp===true;
+  const lamp=sternLamp(controls);
   const helm=within(controls.helm,-1,1,0), trim=within(controls.trim,TRIM.min,TRIM.max,TRIM.centre);
   return {
     mode:'walking', zoom:1, yaw:0, pitch:0, page:0, glass:false,

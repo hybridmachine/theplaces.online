@@ -305,7 +305,7 @@ test('the sky room explorer observatory kinds have the right standings, sizes, h
     ['chart-table', [1.56, .54], .78],
     ['map-chest', [1.14, .48], .88],
     ['map-rack', [.40, .40], 1.05],
-    ['floor-globe', [.56, .56], 1.12],
+    ['floor-globe', [.56, .56], 1.38],
     ['observation-stool', [.36, .36], .54],
     ['explorer-trunk', [.96, .50], .54],
   ]) {

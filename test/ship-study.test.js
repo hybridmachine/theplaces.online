@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {toThree} from '../public/space/geometry.js';
-import {BOTTLE_PROFILE, SHIP_DIMS, recipeToShip} from '../shared/lakeside-ship.js';
+import {cabinEyeToShip, BOTTLE_PROFILE, SHIP_DIMS, recipeToShip} from '../shared/lakeside-ship.js';
 import {createDecks,hullHalfWidth} from '../public/space/ship/decks.js';
 import {sweepRig} from '../scripts/ship-rig-check.mjs';
 import {createShipStudy} from '../public/space/ship/study.js';
@@ -111,6 +111,39 @@ test('all three lookout marks clear the built rig on arrival, with real mast occ
     study.update({actions:{trim},motionSeconds:1234});
     study.scene.updateMatrixWorld();
     for(const name of ['globe','eye','wave']) assert.equal(ray(eye,name)?.object.name,undefined,name+' '+trim);
-    assert.equal(ray([16.35,0,eye[2]],'globe')?.object.name,'ship-wood');
+    assert.equal(ray([16.35,.4,eye[2]],'globe')?.object.name,'ship-wood');
   }
+});
+
+test('the reef clears the quilt from the ladder and platform, and the sill frames the real globe',async t=>{
+  const {SIGHTS}=await import('../public/space/ship/landmarks.js');
+  const {ACTIONS,DESTINATIONS}=await import('../shared/ship-plan.js');
+  const {shipEye}=await import('../shared/ship-walk.js');
+  const {LAKESIDE_INTERIOR:room}=await import('../shared/lakeside-interior.js');
+  const study=createShipStudy(THREE,hullHalfWidth), decks=createDecks(THREE);
+  t.after(()=>{study.dispose();decks.dispose();});
+  const [a,d]=room.furniture.find(e=>e.id==='daybed').at;
+  const hem=cabinEyeToShip([a+.65,d-.15,room.floorRise+.47]);
+  const visible=(pose,target)=>{
+    const at=shipEye(pose), delta=target.map((v,i)=>v-at[i]);
+    const camera=new THREE.PerspectiveCamera(75,390/844,.04,500);
+    camera.position.set(...toThree(at));
+    camera.rotation.set(pose.pitch,-pose.yaw,0,'YXZ');
+    camera.updateMatrixWorld();
+    const p=new THREE.Vector3(...toThree(target)).project(camera);
+    assert.ok(Math.max(Math.abs(p.x),Math.abs(p.y))<1,'outside the phone crop');
+    return ![decks.scene,study.scene].some(scene=>hits(scene,at,delta).some(h=>!h.object.material.transparent));
+  };
+  decks.update({actions:{shutters:[1,1,1,1,1]}});
+  decks.scene.updateMatrixWorld();
+  for(const trim of [.28,.62,.72]){
+    study.update({actions:{trim},motionSeconds:1234});
+    study.scene.updateMatrixWorld();
+    for(const pose of [DESTINATIONS[3],ACTIONS.find(a=>a.id==='descend')]) assert.ok(visible(pose,hem));
+  }
+  const doorway={surface:'living',position:[5.5,0],yaw:-Math.PI/2,pitch:-.11};
+  assert.ok(visible(doorway,SIGHTS.globe));
+  decks.update({actions:{shutters:[0,0,0,0,0]}});
+  decks.scene.updateMatrixWorld();
+  assert.ok(!visible(doorway,SIGHTS.globe));
 });

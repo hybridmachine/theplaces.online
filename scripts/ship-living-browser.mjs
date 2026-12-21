@@ -110,7 +110,7 @@ async function living({page,phone,at,stand,press,settled,shot,entrance,light,tri
   await press('back');await at(15.82,-.75,2.876,-.279,'lookout');
   await press('aim');await press('eye');await press('zoom-3');await shot('eye');await press('back');
   await entrance('09',[5.5,0,-Math.PI/2,-.11],[1.26,-1.88,1.01,-.09]);
-  await at(4.36,1.58,0,-.44);await shot('desk');
+  await at(3.36,1.58,0,-.44);await shot('desk');
   await press('log');
   for(let i=1;i<=3;i++){await press('page-'+i);await shot('log-'+i);}
   await press('glass');await shot('island');await press('back');

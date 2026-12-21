@@ -223,7 +223,7 @@ The [rig](public/space/ship/rigging.js) reuses the linen sheet, tints the repair
 
 ### Moored review
 
-The [comparison sheets](docs/ship-validation/phase-6/frames/README.md) place quadrants of the existing storyboard plates beside browser renders from the same standing marks on full and plain. The phone column uses an emulated touch viewport. The sheets are review material only. The visit uses the existing ship, cottage and sky assets.
+The [comparison sheets](docs/ship-validation/phase-6/frames/README.md) place quadrants of the existing storyboard plates beside browser renders from the same standing marks on full and plain. The phone column uses an emulated touch viewport. The [seven revised views](docs/ship-validation/phase-6/sightlines/README.md) add modeled quarter galleries with recessed panes, pin racks with bound rope, a shorter topsail at both scales, quilt stitching, tilted canvas with a shielded lamp and a rising brass cradle. The globe, meridian and equator use a taller stand in the Sky Room. The cabin sees it through the real shutters. The sheets are review material only. The visit uses the existing ship, cottage and sky assets.
 
 ## Sky-room telescope
 

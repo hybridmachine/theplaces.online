@@ -9,6 +9,7 @@ import {createKit} from '../interior/furniture-kit.js';
 import {mergeGeometries} from '../geometry.js';
 
 const piece=id=>I.furniture.find(e=>e.id===id);
+const equator=KINDS['floor-globe'].equator;
 const storm=piece('sky-storm-painting');
 const [u0,v0,u1,v1]=EXPLORER_UV.storm;
 // The two bright panes on the painted quarterdeck are centred on pixel
@@ -21,7 +22,7 @@ export const STORM_REPLY=Object.freeze(cabinEyeToShip(target));
 // Fixed sights use the actual room pieces in ship coordinates. Panning
 // and zoom are applied identically to the foreground and mapped eyes.
 export const SIGHTS={
-  globe:cabinEyeToShip([...piece('sky-floor-globe').at,I.floorRise+.84]),
+  globe:cabinEyeToShip([...piece('sky-floor-globe').at,I.floorRise+equator]),
   eye:cabinEyeToShip([...piece('telescope').at,I.floorRise+TELESCOPE.pivot]),
   wave:STORM_REPLY
 };
@@ -91,8 +92,8 @@ function stitch({tube},base,range,id) {
   if(bed) {
     for(let i=1;i<12;i++) {
       const a=Math.max(0,i/2-3),b=Math.min(3,i/2);
-      line(a,b,b,a,.0019,[.34,.24,.155]);
-      line(3-a,b,3-b,a,.0019,[.34,.24,.155]);
+      line(a,b,b,a,.0032,indigo);
+      line(3-a,b,3-b,a,.0032,indigo);
     }
   } else if(throwEdge) {
     for(let k=0;k<=W*4;k++) {
@@ -178,14 +179,14 @@ function enrich(THREE,group,mesh) {
   }
   decorate('sky-floor-globe',({tube})=>{
     for(let i=0;i<72;i++) {
-      const a=i*Math.PI/36, point=r=>[r*Math.cos(a),r*Math.sin(a),.86];
+      const a=i*Math.PI/36, point=r=>[r*Math.cos(a),r*Math.sin(a),equator+.02];
       tube([point(i%6 ? .246 : .232),point(.256)],i%6 ? .0012 : .0019,gilt,{sides:4});
     }
     for(const tilt of [-.41,0,.41]) {
       const ct=Math.cos(.41),st=Math.sin(.41),z=.206*Math.sin(tilt);
       tube(ring(48,a=>{
         const x=.206*Math.cos(tilt)*Math.cos(a);
-        return [x*ct+z*st,.206*Math.cos(tilt)*Math.sin(a),.84-x*st+z*ct];
+        return [x*ct+z*st,.206*Math.cos(tilt)*Math.sin(a),equator-x*st+z*ct];
       }),.0012,bronze,{sides:4,capEnd:false});
     }
   });

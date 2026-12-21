@@ -1,11 +1,12 @@
 // The cargo lantern casts a local mask on one folded cloth. Each destination
 // plate uses the very same die. There is no offscreen view into the crate.
-import {OBSTACLES} from '../../../shared/ship-plan.js';
+import {OBSTACLES,halfWidth} from '../../../shared/ship-plan.js';
 import {BOTTLE_PROFILE,SHIP_MASTS,SHIP_STATIONS,SHIP_RECIPE,mastX,squareSail} from '../../../shared/lakeside-ship.js';
 
 const chest=OBSTACLES.find(o=>o.id==='sea-chest'), barrels=OBSTACLES.find(o=>o.id==='barrels');
 const floor=chest.h, mid=(chest.s0+chest.s1)/2, rim=floor+.882;
-const centres=[mid-.684,mid,mid+.684], front=2.115, hinge=2.688, bed=rim-.26;
+// Keep the ship under its projected silhouette, even on a narrow screen.
+const centres=[mid-.684,mid+.684,mid], front=2.115, hinge=2.688, bed=rim-.26;
 const lamp=[mid-.798,2.333,-3.102], screen=[mid,3.305,-3.077];
 export const cargoTarget={surface:'hold',at:[mid,2.365,-3.785],half:[1.06,1.04,1.08],reach:2.2};
 export const cargoView=[mid-.08,.655,-3.215,.022,-.349];
@@ -153,6 +154,7 @@ function crate({use,rod,box,face},s,index) {
 
   use('12','boards',null,'cargo-lid-'+index);
   box(oak,s-.314,s+.314,front-.007,hinge,rim,rim+.047);
+  if(index===2) box(navy,s-.227,s+.227,inset+.012,hinge-.052,rim-.009,rim);
   for(const side of [-1,1]) {
     const x=s+side*.243;
     box(ink,x-.023,x+.023,front-.014,hinge-.005,rim+.047,rim+.068);
@@ -234,7 +236,7 @@ function nested({use,rod,box,face}) {
       if(index===2 && !j) continue;
       for(let k=0;k<4;k++) for(let l=0;l<2;l++) {
         const a=k*.5-1,b=l*.5;
-        face(linen,sail(a,b),sail(a+.5,b),sail(a+.5,b+.5),sail(a,b+.5));
+        face([3.1,2.63,1.79],sail(a,b),sail(a+.5,b),sail(a+.5,b+.5),sail(a,b+.5));
       }
     }
   }
@@ -248,10 +250,26 @@ function nested({use,rod,box,face}) {
       at([.07,b*.44,water]),at([-.125,b*.44,water]));
   }
   rod(honey,at([cork,0,axis]),at([.165,0,axis]),1.48*corkRadius,12,.023);
-  use('12','paint',null,'detail');
-  for(const u of [-.121,.045]) {
-    box(bronze,x+u-.021,x+u+.021,y-.079,y+.079,bed,bed+.061);
+  // The two brass slides lift the cradle out of its sockets as the lid
+  // opens. They ride in the existing model batch along with the ship.
+  const supports=[-.121,.045];
+  for(const u of supports) {
+    box(brass,x+u-.013,x+u+.013,y-.039,y+.039,bed-.26,bed+.016);
+    // A pair of tangent bevels seat the round bottle at 45 degrees.
+    const height=.135-1.48*.056*Math.SQRT2;
+    for(const side of [-1,1]) {
+      const section=(d,p,h)=>[x+u+d*.021,y+side*p,bed+h];
+      const root=d=>section(d,0,.016), edge=d=>section(d,.079,.016);
+      const low=d=>section(d,0,height), high=d=>section(d,.079,height+.079);
+      face(bronze,low(-1),low(1),high(1),high(-1));
+      face(bronze,high(-1),high(1),edge(1),edge(-1));
+      face(bronze,edge(-1),edge(1),root(1),root(-1));
+      for(const d of [-1,1]) face(bronze,root(d),low(d),high(d),edge(d));
+    }
   }
+  use('12','paint',null,'detail');
+  for(const u of supports)
+    box(ink,x+u-.024,x+u+.024,y-.054,y+.054,bed,bed+.015);
   for(let i=0;i<38;i++){
     const s=x+sin(i*7.01)*.223,p=y+(i%2?.183:-.12)+.04*sin(i*5);
     rod(i%3?honey:straw,[s-.031,p,bed+.006],[s+.029,p+.015*sin(i),bed+.025+.031*cos(i)**2],.004,4);
@@ -265,6 +283,83 @@ function nested({use,rod,box,face}) {
     const a=point(i-1,j),b=point(i-1,j+1),c=point(i,j+1),d=point(i,j);
     if(i===1) face(pale,a,c,d);
     else face(pale,a,b,c,d);
+  }
+}
+
+function fishChocks(face,s,a,b,size=1) {
+  const direction=Math.sign(b-a);
+  for(const side of [-1,1]) {
+    // Sleeping fish, flat bellies down and noses turned into the cask.
+    const point=(x,h,p)=>[s+side*x*size,p,floor+h*size];
+    const outline=[[.114,0],[.155,.062],[.221,.09],[.289,.083],[.326,.061],[.389,.14],[.375,0]];
+    for(let j=0;j<outline.length;j++) {
+      const l=outline[j],r=outline[(j+1)%outline.length];
+      face(honey,point(.314,.027,b),point(...l,b),point(...r,b));
+      // The deck closes the flat foot of the chock.
+      if(l[1] || r[1]) face(walnut,point(...l,a),point(...r,a),point(...r,b),point(...l,b));
+    }
+    // A dark crescent for the closed eye, carved in the end grain.
+    for(const d of [-1,1]) {
+      const a=.194+.022*d;
+      const curve=[point(.194,.034,b+direction*.009),point(a,.05,b+direction*.006),
+        point(a,.056,b+direction*.006),point(.194,.047,b+direction*.009)];
+      face(tar,...curve);
+      for(let i=0;i<3;i++) {
+        const [l,r]=curve.slice(i,i+2);
+        face(tar,l,r,[r[0],b,r[2]],[l[0],b,l[2]]);
+      }
+    }
+  }
+}
+
+// A pair of short stacks either side of the lantern. The deep knees
+// follow the hull frames, turning back under the overhead beams.
+function stores({use,face,rod}) {
+  use('12','boards',null,'detail');
+  for(const s of [13.5,18]) {
+    const p=halfWidth('hold',s);
+    // The grating interrupts the transverse beam at 18, so that knee
+    // bears directly on the deck above.
+    const profile=[[0,0],[1.69,.06],[1.94,.14],[2.09,.31],[s===18?2.35:2.21,.67]];
+    const at=(side,j,back=0)=>{
+      const [h,d]=profile[j];
+      return [s+side*.096,p+(back?.062*h+.009:-d-.112),floor+h];
+    };
+    for(let j=1;j<profile.length;j++) {
+      face(walnut,at(-1,j-1),at(1,j-1),at(1,j),at(-1,j));
+      for(const side of [-1,1])
+        face(oak,at(side,j-1),at(side,j),at(side,j,1),at(side,j-1,1));
+    }
+    face(walnut,at(-1,4),at(1,4),at(1,4,1),at(-1,4,1));
+  }
+  use('12','paint',null,'detail');
+  for(const bay of OBSTACLES.filter(o=>o.id.endsWith('-kegs'))) {
+    const x=(bay.s0+bay.s1)/2;
+    for(const side of [-1,0,1]) {
+      const s=x+side*.363, p=bay.p0+(side?.079:.13);
+      const h=floor+.363*(side?1:1+Math.sqrt(3));
+      if(side) fishChocks(face,s,p+.403,p-.058,.88);
+      const end=(j,y,r)=>[s+r*cos(j*tau/12),p+y,h+r*sin(j*tau/12)];
+      // Bands replace the staves at the two ends and around the belly.
+      const profile=[[0,.292],[.046,.319],[.36,.363],[.43,.363],[.744,.319],[.79,.292]];
+      for(let i=0;i<12;i++) {
+        const wood=i%3?oak:honey;
+        for(let j=1;j<profile.length;j++){
+          const a=profile[j-1],b=profile[j];
+          face(j%2?ink:wood,end(i,...a),end(i+1,...a),end(i+1,...b),end(i,...b));
+        }
+        face(walnut,end(i,0,.292),end(i+1,0,.292),end(i+1,.023,.252),end(i,.023,.252));
+        face(walnut,end(i,.79,.292),end(i+1,.79,.292),[s,p+.79,h]);
+        if(i<6) {
+          const stave=j=>end(j,.023,.252);
+          if(!i)face(wood,stave(0),stave(1),stave(-1));
+          else if(i===5)face(wood,stave(5),stave(6),stave(-5));
+          else face(wood,stave(i),stave(i+1),stave(-i-1),stave(-i));
+        }
+      }
+      rod(ink,[s,p+.023,h+.129],[s,p-.009,h+.129],.049,7);
+      rod(bronze,[s,p-.009,h+.129],[s,p-.018,h+.129],.038,7,.031);
+    }
   }
 }
 
@@ -304,29 +399,7 @@ function casks({use,rod,face}) {
     rod(ink,[s,-2.31,z+.13],[s,-2.25,z+.13],.054,9);
     rod(bronze,[s,-2.25,z+.13],[s,-2.223,z+.13],.042,9,.036);
     if(rise) continue;
-    for(const side of [-1,1]) {
-      // Sleeping fish, flat bellies down and noses turned into the cask.
-      const point=(x,h,p)=>[s+side*x,p,floor+h];
-      const outline=[[.114,0],[.155,.062],[.221,.09],[.289,.083],[.326,.061],[.389,.14],[.375,0]];
-      const a=-2.864,b=-2.152;
-      for(let j=0;j<outline.length;j++) {
-        const l=outline[j],r=outline[(j+1)%outline.length];
-        face(honey,point(.314,.027,b),point(...l,b),point(...r,b));
-        // The deck closes the flat foot of the chock.
-        if(l[1] || r[1]) face(walnut,point(...l,a),point(...r,a),point(...r,b),point(...l,b));
-      }
-      // A dark crescent for the closed eye, carved in the end grain.
-      for(const d of [-1,1]) {
-        const a=.194+.022*d;
-        const curve=[point(.194,.034,b+.009),point(a,.05,b+.006),
-          point(a,.056,b+.006),point(.194,.047,b+.009)];
-        face(tar,...curve);
-        for(let i=0;i<3;i++) {
-          const [l,r]=curve.slice(i,i+2);
-          face(tar,l,r,[r[0],b,r[2]],[l[0],b,l[2]]);
-        }
-      }
-    }
+    fishChocks(face,s,-2.864,-2.152);
   }
 }
 
@@ -336,6 +409,7 @@ export function cargoRoom(kit) {
   instruments(kit);
   nested(kit);
   casks(kit);
+  stores(kit);
 }
 
 export function updateCargo(meshes,{actions={}}={}) {
@@ -357,6 +431,11 @@ export function updateCargo(meshes,{actions={}}={}) {
       uv.needsUpdate=true;
       data.stencil=stencil;
     } else if(id==='cargo-hood') mesh.position.y=(stencil-1)*.059;
-    else if(id==='cargo-model' || id==='cargo-glass') data.hidden=!crates[2];
+    else if(id==='cargo-model' || id==='cargo-glass') {
+      data.hidden=!crates[2];
+      // Let the pivoting lid clear the whole diameter before lifting.
+      const t=Math.max(0,2*(crates[2]??0)-1);
+      mesh.position.y=.236*t*t*(3-2*t);
+    }
   }
 }

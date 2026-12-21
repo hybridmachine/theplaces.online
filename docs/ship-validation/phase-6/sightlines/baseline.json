@@ -1,0 +1,2830 @@
+{
+  "browser": "159.0.8154.110",
+  "args": [
+    "--enable-gpu",
+    "--use-gl=angle",
+    "--use-angle=metal"
+  ],
+  "viewport": {
+    "width": 1440,
+    "height": 810
+  },
+  "stepMs": 100,
+  "timing": "Median of the last five of six 20-frame drawIndoors batches, flushed with readPixels before and after.",
+  "normal": {
+    "query": "/?check&tier=full",
+    "enabled": false,
+    "available": false,
+    "aboard": false,
+    "place": "cabin",
+    "shipRequests": [
+      "/shared/lakeside-ship.js"
+    ]
+  },
+  "outside": {
+    "query": "/?check&tier=full&ship=1&interior=0",
+    "enabled": false,
+    "available": false,
+    "aboard": false,
+    "place": "yard",
+    "shipRequests": [
+      "/shared/lakeside-ship.js"
+    ]
+  },
+  "off": {
+    "query": "/?check&tier=full&ship=0",
+    "setup": {
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+      "state": {
+        "place": "cabin",
+        "floor": 1,
+        "position": [
+          7.6,
+          9.5
+        ],
+        "yaw": 4.71238898038469,
+        "pitch": -0.05
+      },
+      "enabled": false,
+      "pending": [],
+      "queue": [
+        "living",
+        "hall",
+        "landing",
+        "nook",
+        "bedroom-2",
+        "bedroom-3",
+        "sky-room",
+        "bath-upper",
+        "linen",
+        "box-room",
+        "kitchen",
+        "dining",
+        "study",
+        "passage",
+        "master",
+        "bath-ground",
+        "laundry",
+        "pantry"
+      ],
+      "furniture": {
+        "vertices": 91522,
+        "meshes": 106,
+        "sets": [
+          {
+            "rooms": [
+              "living",
+              "hall"
+            ],
+            "vertices": 12469,
+            "meshes": 9,
+            "ms": 92.09999990463257
+          },
+          {
+            "rooms": [
+              "landing"
+            ],
+            "vertices": 2803,
+            "meshes": 5,
+            "ms": 18.200000047683716
+          },
+          {
+            "rooms": [
+              "nook"
+            ],
+            "vertices": 9087,
+            "meshes": 6,
+            "ms": 32.799999952316284
+          },
+          {
+            "rooms": [
+              "bedroom-2"
+            ],
+            "vertices": 3045,
+            "meshes": 8,
+            "ms": 19.399999856948853
+          },
+          {
+            "rooms": [
+              "bedroom-3"
+            ],
+            "vertices": 2714,
+            "meshes": 8,
+            "ms": 13.800000190734863
+          },
+          {
+            "rooms": [
+              "sky-room"
+            ],
+            "vertices": 12565,
+            "meshes": 8,
+            "ms": 75.79999995231628
+          },
+          {
+            "rooms": [
+              "bath-upper"
+            ],
+            "vertices": 3067,
+            "meshes": 6,
+            "ms": 18.299999952316284
+          },
+          {
+            "rooms": [
+              "linen"
+            ],
+            "vertices": 5041,
+            "meshes": 4,
+            "ms": 28.5
+          },
+          {
+            "rooms": [
+              "box-room"
+            ],
+            "vertices": 2529,
+            "meshes": 3,
+            "ms": 11.699999809265137
+          },
+          {
+            "rooms": [
+              "kitchen"
+            ],
+            "vertices": 5585,
+            "meshes": 6,
+            "ms": 37
+          },
+          {
+            "rooms": [
+              "dining"
+            ],
+            "vertices": 5128,
+            "meshes": 6,
+            "ms": 20.5
+          },
+          {
+            "rooms": [
+              "study"
+            ],
+            "vertices": 12957,
+            "meshes": 8,
+            "ms": 38.200000047683716
+          },
+          {
+            "rooms": [
+              "passage"
+            ],
+            "vertices": 1342,
+            "meshes": 5,
+            "ms": 4.599999904632568
+          },
+          {
+            "rooms": [
+              "master"
+            ],
+            "vertices": 4260,
+            "meshes": 8,
+            "ms": 13.300000190734863
+          },
+          {
+            "rooms": [
+              "bath-ground"
+            ],
+            "vertices": 2858,
+            "meshes": 5,
+            "ms": 8.5
+          },
+          {
+            "rooms": [
+              "laundry"
+            ],
+            "vertices": 2051,
+            "meshes": 5,
+            "ms": 7.200000047683716
+          },
+          {
+            "rooms": [
+              "pantry"
+            ],
+            "vertices": 4021,
+            "meshes": 6,
+            "ms": 13.399999856948853
+          }
+        ]
+      },
+      "sky": {
+        "rooms": [
+          "sky-room"
+        ],
+        "vertices": 12565,
+        "meshes": 8,
+        "ms": 75.79999995231628
+      }
+    },
+    "shots": {
+      "01-doorway-day": {
+        "file": "01-doorway-day-ship0.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "day",
+          "calendar": {
+            "total": 11719800000,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 15.5,
+            "season": "Spring",
+            "elevation": 0.6732885699565981,
+            "light": 1,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Afternoon"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            7.6,
+            9.5
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.05
+        },
+        "eye": [
+          7.6,
+          4.6,
+          -9.5
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "865e83d366136b01ac01b4ef0259974e74e6616c2d11375b3fd94aadfe439761",
+        "canvasSha256": "865e83d366136b01ac01b4ef0259974e74e6616c2d11375b3fd94aadfe439761"
+      },
+      "01-approach-day": {
+        "file": "01-approach-day-ship0.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "day",
+          "calendar": {
+            "total": 11719800000,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 15.5,
+            "season": "Spring",
+            "elevation": 0.6732885699565981,
+            "light": 1,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Afternoon"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            5.499999999999991,
+            9.5
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.05
+        },
+        "eye": [
+          5.499999999999991,
+          4.6,
+          -9.5
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "4f7ec060c2f9ff13a19b11b3d48ef66af9da06b299ee19a0da3d4b29e16bdbe1",
+        "canvasSha256": "4f7ec060c2f9ff13a19b11b3d48ef66af9da06b299ee19a0da3d4b29e16bdbe1"
+      },
+      "02-walk-day": {
+        "file": "02-walk-day-ship0.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "day",
+          "calendar": {
+            "total": 11719800000,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 15.5,
+            "season": "Spring",
+            "elevation": 0.6732885699565981,
+            "light": 1,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Afternoon"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            1.9999999999999896,
+            10.340000000000003
+          ],
+          "yaw": 5.07238898038469,
+          "pitch": -0.45000000000000007
+        },
+        "eye": [
+          1.9999999999999896,
+          4.6,
+          -10.340000000000003
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "f5ca8974886256d3ba31941b8353a8e32ea221f3a177b5006fef66f7ef7e04a0",
+        "canvasSha256": "f5ca8974886256d3ba31941b8353a8e32ea221f3a177b5006fef66f7ef7e04a0"
+      },
+      "01-room-day": {
+        "file": "01-room-day-ship0.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "day",
+          "calendar": {
+            "total": 11719800000,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 15.5,
+            "season": "Spring",
+            "elevation": 0.6732885699565981,
+            "light": 1,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Afternoon"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            5.4,
+            8.3
+          ],
+          "yaw": 5.497787143782138,
+          "pitch": -0.2756427992162652
+        },
+        "eye": [
+          5.4,
+          4.6,
+          -8.3
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "c9bb41ffdfdfdaf90be26367a900e6f85f6261b8267aa186007a43063101df33",
+        "canvasSha256": "c9bb41ffdfdfdaf90be26367a900e6f85f6261b8267aa186007a43063101df33"
+      },
+      "02-broadside-day": {
+        "file": "02-broadside-day-ship0.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "day",
+          "calendar": {
+            "total": 11719800000,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 15.5,
+            "season": "Spring",
+            "elevation": 0.6732885699565981,
+            "light": 1,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Afternoon"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            1.93,
+            10.32
+          ],
+          "yaw": 5.033185307179586,
+          "pitch": -0.43
+        },
+        "eye": [
+          1.93,
+          4.6,
+          -10.32
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "43aae6cb38992ce43cf99bf19d66306f28efba3d11e4269a14de5edf2fa2afc6",
+        "canvasSha256": "43aae6cb38992ce43cf99bf19d66306f28efba3d11e4269a14de5edf2fa2afc6"
+      },
+      "02-oblique-day": {
+        "file": "02-oblique-day-ship0.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "day",
+          "calendar": {
+            "total": 11719800000,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 15.5,
+            "season": "Spring",
+            "elevation": 0.6732885699565981,
+            "light": 1,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Afternoon"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            1.7534194770586498,
+            9.78856861316087
+          ],
+          "yaw": 5.633185307179587,
+          "pitch": -0.35
+        },
+        "eye": [
+          1.7534194770586498,
+          4.6,
+          -9.78856861316087
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "bcb0d5c41e11815d1a8a03d9ffe8f02b0692c0207f21f074cd464889cb365a19",
+        "canvasSha256": "bcb0d5c41e11815d1a8a03d9ffe8f02b0692c0207f21f074cd464889cb365a19"
+      },
+      "telescope-day": {
+        "file": "telescope-day-ship0.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "day",
+          "calendar": {
+            "total": 11719800000,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 15.5,
+            "season": "Spring",
+            "elevation": 0.6732885699565981,
+            "light": 1,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Afternoon"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            3.5,
+            8.2
+          ],
+          "yaw": 5.233185307179586,
+          "pitch": -0.23
+        },
+        "eye": [
+          3.5,
+          4.6,
+          -8.2
+        ],
+        "fov": 67.67274797076357,
+        "scope": {
+          "aim": [
+            0.49757051163962673,
+            -0.6049996969364725,
+            0.6216099682706644
+          ],
+          "fov": 14.56916650958292,
+          "diameter": 666,
+          "shaded": false
+        },
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "c030f58d71d9eec4ec309fc30ec1be59e096af54f3463a904ba2a0e83b4a7d30",
+        "canvasSha256": "2e9ef6663c45aacdeb42b0a1ed2f4b40104b4f38abb3cc59c40a20b22d638723"
+      },
+      "01-doorway-dusk": {
+        "file": "01-doorway-dusk-ship0.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "dusk",
+          "calendar": {
+            "total": 11734947837.218058,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 19.707732560571458,
+            "season": "Spring",
+            "elevation": -0.022165446678669338,
+            "light": 0.26336649481088636,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Dusk"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            7.6,
+            9.5
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.05
+        },
+        "eye": [
+          7.6,
+          4.6,
+          -9.5
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "bd502dc5a7a9a046d44487d9b4cc1bbc54d9a164b076aebe1616e879acd9d94f",
+        "canvasSha256": "bd502dc5a7a9a046d44487d9b4cc1bbc54d9a164b076aebe1616e879acd9d94f"
+      },
+      "01-approach-dusk": {
+        "file": "01-approach-dusk-ship0.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "dusk",
+          "calendar": {
+            "total": 11734947837.218058,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 19.707732560571458,
+            "season": "Spring",
+            "elevation": -0.022165446678669338,
+            "light": 0.26336649481088636,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Dusk"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            5.499999999999991,
+            9.5
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.05
+        },
+        "eye": [
+          5.499999999999991,
+          4.6,
+          -9.5
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "e0325268b4a73bf7780be9079aec7461c4eb0b369d904174621e437ae7e4ff9f",
+        "canvasSha256": "e0325268b4a73bf7780be9079aec7461c4eb0b369d904174621e437ae7e4ff9f"
+      },
+      "02-walk-dusk": {
+        "file": "02-walk-dusk-ship0.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "dusk",
+          "calendar": {
+            "total": 11734947837.218058,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 19.707732560571458,
+            "season": "Spring",
+            "elevation": -0.022165446678669338,
+            "light": 0.26336649481088636,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Dusk"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            1.9999999999999896,
+            10.340000000000003
+          ],
+          "yaw": 5.07238898038469,
+          "pitch": -0.45000000000000007
+        },
+        "eye": [
+          1.9999999999999896,
+          4.6,
+          -10.340000000000003
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "5d1def909065616470364fcc75e78ac1e2a291256b98e81dedb2a8ea236d1b9b",
+        "canvasSha256": "5d1def909065616470364fcc75e78ac1e2a291256b98e81dedb2a8ea236d1b9b"
+      },
+      "01-room-dusk": {
+        "file": "01-room-dusk-ship0.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "dusk",
+          "calendar": {
+            "total": 11734947837.218058,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 19.707732560571458,
+            "season": "Spring",
+            "elevation": -0.022165446678669338,
+            "light": 0.26336649481088636,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Dusk"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            5.4,
+            8.3
+          ],
+          "yaw": 5.497787143782138,
+          "pitch": -0.2756427992162652
+        },
+        "eye": [
+          5.4,
+          4.6,
+          -8.3
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "7df4565eb92fce6b11e9ba13ba5feecc2f710fb43644026149814bf60f876558",
+        "canvasSha256": "7df4565eb92fce6b11e9ba13ba5feecc2f710fb43644026149814bf60f876558"
+      },
+      "02-broadside-dusk": {
+        "file": "02-broadside-dusk-ship0.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "dusk",
+          "calendar": {
+            "total": 11734947837.218058,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 19.707732560571458,
+            "season": "Spring",
+            "elevation": -0.022165446678669338,
+            "light": 0.26336649481088636,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Dusk"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            1.93,
+            10.32
+          ],
+          "yaw": 5.033185307179586,
+          "pitch": -0.43
+        },
+        "eye": [
+          1.93,
+          4.6,
+          -10.32
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "c36fda9e50de177c74edab5874b5eb6a7662021ae28328d36a035439fc8460fb",
+        "canvasSha256": "c36fda9e50de177c74edab5874b5eb6a7662021ae28328d36a035439fc8460fb"
+      },
+      "02-oblique-dusk": {
+        "file": "02-oblique-dusk-ship0.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "dusk",
+          "calendar": {
+            "total": 11734947837.218058,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 19.707732560571458,
+            "season": "Spring",
+            "elevation": -0.022165446678669338,
+            "light": 0.26336649481088636,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Dusk"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            1.7534194770586498,
+            9.78856861316087
+          ],
+          "yaw": 5.633185307179587,
+          "pitch": -0.35
+        },
+        "eye": [
+          1.7534194770586498,
+          4.6,
+          -9.78856861316087
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "4a8c4693f39e18f41f591d109c121f680688ed370c54e8f2a47ce6e8db602c56",
+        "canvasSha256": "4a8c4693f39e18f41f591d109c121f680688ed370c54e8f2a47ce6e8db602c56"
+      },
+      "telescope-dusk": {
+        "file": "telescope-dusk-ship0.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "dusk",
+          "calendar": {
+            "total": 11734947837.218058,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 19.707732560571458,
+            "season": "Spring",
+            "elevation": -0.022165446678669338,
+            "light": 0.26336649481088636,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Dusk"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            3.5,
+            8.2
+          ],
+          "yaw": 5.233185307179586,
+          "pitch": -0.23
+        },
+        "eye": [
+          3.5,
+          4.6,
+          -8.2
+        ],
+        "fov": 67.67274797076357,
+        "scope": {
+          "aim": [
+            0.49757051163962673,
+            -0.6049996969364725,
+            0.6216099682706644
+          ],
+          "fov": 14.56916650958292,
+          "diameter": 666,
+          "shaded": false
+        },
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "3748f0039fa1359471e8578021351c46793c651c50e0e3e28ad898b9e15f733c",
+        "canvasSha256": "c9350e86d077f943a95d1c38c7181f6bd198caf3355cf59b95570ee32a7106b9"
+      },
+      "u1-day": {
+        "file": "u1-day-ship0.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "day",
+          "calendar": {
+            "total": 11719800000,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 15.5,
+            "season": "Spring",
+            "elevation": 0.6732885699565981,
+            "light": 1,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Afternoon"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            5.8,
+            9.5
+          ],
+          "yaw": 5.122516320926181,
+          "pitch": -0.11905216750520371
+        },
+        "eye": [
+          5.8,
+          4.6,
+          -9.5
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "c37a206a2c6ec0c7b456edf99c26935674a71dc314c41ef1c795aa6bea019ea6",
+        "canvasSha256": "c37a206a2c6ec0c7b456edf99c26935674a71dc314c41ef1c795aa6bea019ea6"
+      },
+      "u1-night": {
+        "file": "u1-night-ship0.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "night",
+          "calendar": {
+            "total": 11665800000.000937,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 0.5000000002601155,
+            "season": "Spring",
+            "elevation": -0.37786892220602736,
+            "light": 0,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Night"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            5.8,
+            9.5
+          ],
+          "yaw": 5.122516320926181,
+          "pitch": -0.11905216750520371
+        },
+        "eye": [
+          5.8,
+          4.6,
+          -9.5
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "b10e878ec931d1154bdddb4cdc06d183606f6f6e0dd12f328d9841be7d9a2426",
+        "canvasSha256": "b10e878ec931d1154bdddb4cdc06d183606f6f6e0dd12f328d9841be7d9a2426"
+      }
+    },
+    "walks": {
+      "day": [
+        {
+          "key": "KeyW",
+          "steps": 15,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              5.499999999999991,
+              9.5
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyW",
+          "steps": 12,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              3.8199999999999856,
+              9.5
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyA",
+          "steps": 10,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              3.8199999999999856,
+              8.099999999999994
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyW",
+          "steps": 18,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.299999999999989,
+              8.099999999999994
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyD",
+          "steps": 12,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.299999999999989,
+              9.780000000000001
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyS",
+          "steps": 5,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.9999999999999896,
+              9.780000000000001
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyD",
+          "steps": 4,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.9999999999999896,
+              10.340000000000003
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "ArrowRight",
+          "steps": 3,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.9999999999999896,
+              10.340000000000003
+            ],
+            "yaw": 5.07238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "ArrowDown",
+          "steps": 5,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.9999999999999896,
+              10.340000000000003
+            ],
+            "yaw": 5.07238898038469,
+            "pitch": -0.45000000000000007
+          }
+        }
+      ],
+      "dusk": [
+        {
+          "key": "KeyW",
+          "steps": 15,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              5.499999999999991,
+              9.5
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyW",
+          "steps": 12,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              3.8199999999999856,
+              9.5
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyA",
+          "steps": 10,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              3.8199999999999856,
+              8.099999999999994
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyW",
+          "steps": 18,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.299999999999989,
+              8.099999999999994
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyD",
+          "steps": 12,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.299999999999989,
+              9.780000000000001
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyS",
+          "steps": 5,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.9999999999999896,
+              9.780000000000001
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyD",
+          "steps": 4,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.9999999999999896,
+              10.340000000000003
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "ArrowRight",
+          "steps": 3,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.9999999999999896,
+              10.340000000000003
+            ],
+            "yaw": 5.07238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "ArrowDown",
+          "steps": 5,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.9999999999999896,
+              10.340000000000003
+            ],
+            "yaw": 5.07238898038469,
+            "pitch": -0.45000000000000007
+          }
+        }
+      ]
+    },
+    "glints": {
+      "day": [
+        {
+          "key": "KeyA",
+          "steps": 4,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.7534194770586498,
+              9.78856861316087
+            ],
+            "yaw": 5.033185307179586,
+            "pitch": -0.43
+          }
+        },
+        {
+          "key": "ArrowRight",
+          "steps": 5,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.7534194770586498,
+              9.78856861316087
+            ],
+            "yaw": 5.633185307179587,
+            "pitch": -0.43
+          }
+        },
+        {
+          "key": "ArrowUp",
+          "steps": 1,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.7534194770586498,
+              9.78856861316087
+            ],
+            "yaw": 5.633185307179587,
+            "pitch": -0.35
+          }
+        }
+      ],
+      "dusk": [
+        {
+          "key": "KeyA",
+          "steps": 4,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.7534194770586498,
+              9.78856861316087
+            ],
+            "yaw": 5.033185307179586,
+            "pitch": -0.43
+          }
+        },
+        {
+          "key": "ArrowRight",
+          "steps": 5,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.7534194770586498,
+              9.78856861316087
+            ],
+            "yaw": 5.633185307179587,
+            "pitch": -0.43
+          }
+        },
+        {
+          "key": "ArrowUp",
+          "steps": 1,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.7534194770586498,
+              9.78856861316087
+            ],
+            "yaw": 5.633185307179587,
+            "pitch": -0.35
+          }
+        }
+      ]
+    },
+    "costs": {
+      "day": {
+        "calls": 41,
+        "triangles": 372704,
+        "geometries": 74,
+        "textures": 26,
+        "programs": 36,
+        "growth": {
+          "geometries": 0,
+          "textures": 0,
+          "programs": 0
+        },
+        "views": [
+          "sky-room"
+        ],
+        "batches": [
+          1.9149999976158143,
+          1.3600000023841858,
+          1.3950000047683715,
+          1.5149999976158142,
+          1.4950000047683716,
+          1.4949999928474427
+        ],
+        "medianMs": 1.4949999928474427,
+        "lampFixture": null
+      },
+      "night": {
+        "calls": 43,
+        "triangles": 378464,
+        "geometries": 74,
+        "textures": 26,
+        "programs": 36,
+        "growth": {
+          "geometries": 0,
+          "textures": 0,
+          "programs": 0
+        },
+        "views": [
+          "sky-room"
+        ],
+        "batches": [
+          1.484999990463257,
+          1.7699999928474426,
+          1.7100000023841857,
+          1.575,
+          1.45,
+          1.4099999904632567
+        ],
+        "medianMs": 1.575,
+        "lampFixture": {
+          "lamps": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "hearth": {
+            "fire": 0,
+            "embers": 0
+          }
+        }
+      }
+    },
+    "shipRequests": [
+      "/shared/lakeside-ship.js"
+    ]
+  },
+  "on": {
+    "query": "/?check&tier=full&ship=1",
+    "setup": {
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+      "state": {
+        "place": "cabin",
+        "floor": 1,
+        "position": [
+          7.6,
+          9.5
+        ],
+        "yaw": 4.71238898038469,
+        "pitch": -0.05
+      },
+      "enabled": true,
+      "pending": [],
+      "queue": [
+        "living",
+        "hall",
+        "landing",
+        "nook",
+        "bedroom-2",
+        "bedroom-3",
+        "sky-room",
+        "bath-upper",
+        "linen",
+        "box-room",
+        "kitchen",
+        "dining",
+        "study",
+        "passage",
+        "master",
+        "bath-ground",
+        "laundry",
+        "pantry"
+      ],
+      "furniture": {
+        "vertices": 91522,
+        "meshes": 106,
+        "sets": [
+          {
+            "rooms": [
+              "living",
+              "hall"
+            ],
+            "vertices": 12469,
+            "meshes": 9,
+            "ms": 59.799999952316284
+          },
+          {
+            "rooms": [
+              "landing"
+            ],
+            "vertices": 2803,
+            "meshes": 5,
+            "ms": 10.899999856948853
+          },
+          {
+            "rooms": [
+              "nook"
+            ],
+            "vertices": 9087,
+            "meshes": 6,
+            "ms": 22.40000009536743
+          },
+          {
+            "rooms": [
+              "bedroom-2"
+            ],
+            "vertices": 3045,
+            "meshes": 8,
+            "ms": 9.899999856948853
+          },
+          {
+            "rooms": [
+              "bedroom-3"
+            ],
+            "vertices": 2714,
+            "meshes": 8,
+            "ms": 9.599999904632568
+          },
+          {
+            "rooms": [
+              "sky-room"
+            ],
+            "vertices": 12565,
+            "meshes": 8,
+            "ms": 42.19999980926514
+          },
+          {
+            "rooms": [
+              "bath-upper"
+            ],
+            "vertices": 3067,
+            "meshes": 6,
+            "ms": 9.900000095367432
+          },
+          {
+            "rooms": [
+              "linen"
+            ],
+            "vertices": 5041,
+            "meshes": 4,
+            "ms": 15.5
+          },
+          {
+            "rooms": [
+              "box-room"
+            ],
+            "vertices": 2529,
+            "meshes": 3,
+            "ms": 8
+          },
+          {
+            "rooms": [
+              "kitchen"
+            ],
+            "vertices": 5585,
+            "meshes": 6,
+            "ms": 22.100000143051147
+          },
+          {
+            "rooms": [
+              "dining"
+            ],
+            "vertices": 5128,
+            "meshes": 6,
+            "ms": 19.300000190734863
+          },
+          {
+            "rooms": [
+              "study"
+            ],
+            "vertices": 12957,
+            "meshes": 8,
+            "ms": 31.700000047683716
+          },
+          {
+            "rooms": [
+              "passage"
+            ],
+            "vertices": 1342,
+            "meshes": 5,
+            "ms": 4.200000047683716
+          },
+          {
+            "rooms": [
+              "master"
+            ],
+            "vertices": 4260,
+            "meshes": 8,
+            "ms": 13.600000143051147
+          },
+          {
+            "rooms": [
+              "bath-ground"
+            ],
+            "vertices": 2858,
+            "meshes": 5,
+            "ms": 7.799999952316284
+          },
+          {
+            "rooms": [
+              "laundry"
+            ],
+            "vertices": 2051,
+            "meshes": 5,
+            "ms": 6.900000095367432
+          },
+          {
+            "rooms": [
+              "pantry"
+            ],
+            "vertices": 4021,
+            "meshes": 6,
+            "ms": 13.100000143051147
+          }
+        ]
+      },
+      "sky": {
+        "rooms": [
+          "sky-room"
+        ],
+        "vertices": 12565,
+        "meshes": 8,
+        "ms": 42.19999980926514
+      }
+    },
+    "shots": {
+      "01-doorway-day": {
+        "file": "01-doorway-day-ship1.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "day",
+          "calendar": {
+            "total": 11719800000,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 15.5,
+            "season": "Spring",
+            "elevation": 0.6732885699565981,
+            "light": 1,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Afternoon"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            7.6,
+            9.5
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.05
+        },
+        "eye": [
+          7.6,
+          4.6,
+          -9.5
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "865e83d366136b01ac01b4ef0259974e74e6616c2d11375b3fd94aadfe439761",
+        "canvasSha256": "865e83d366136b01ac01b4ef0259974e74e6616c2d11375b3fd94aadfe439761"
+      },
+      "01-approach-day": {
+        "file": "01-approach-day-ship1.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "day",
+          "calendar": {
+            "total": 11719800000,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 15.5,
+            "season": "Spring",
+            "elevation": 0.6732885699565981,
+            "light": 1,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Afternoon"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            5.499999999999991,
+            9.5
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.05
+        },
+        "eye": [
+          5.499999999999991,
+          4.6,
+          -9.5
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "4f7ec060c2f9ff13a19b11b3d48ef66af9da06b299ee19a0da3d4b29e16bdbe1",
+        "canvasSha256": "4f7ec060c2f9ff13a19b11b3d48ef66af9da06b299ee19a0da3d4b29e16bdbe1"
+      },
+      "02-walk-day": {
+        "file": "02-walk-day-ship1.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "day",
+          "calendar": {
+            "total": 11719800000,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 15.5,
+            "season": "Spring",
+            "elevation": 0.6732885699565981,
+            "light": 1,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Afternoon"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            1.9999999999999896,
+            10.340000000000003
+          ],
+          "yaw": 5.07238898038469,
+          "pitch": -0.45000000000000007
+        },
+        "eye": [
+          1.9999999999999896,
+          4.6,
+          -10.340000000000003
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": true,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "f5ca8974886256d3ba31941b8353a8e32ea221f3a177b5006fef66f7ef7e04a0",
+        "canvasSha256": "f5ca8974886256d3ba31941b8353a8e32ea221f3a177b5006fef66f7ef7e04a0"
+      },
+      "01-room-day": {
+        "file": "01-room-day-ship1.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "day",
+          "calendar": {
+            "total": 11719800000,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 15.5,
+            "season": "Spring",
+            "elevation": 0.6732885699565981,
+            "light": 1,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Afternoon"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            5.4,
+            8.3
+          ],
+          "yaw": 5.497787143782138,
+          "pitch": -0.2756427992162652
+        },
+        "eye": [
+          5.4,
+          4.6,
+          -8.3
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "c9bb41ffdfdfdaf90be26367a900e6f85f6261b8267aa186007a43063101df33",
+        "canvasSha256": "c9bb41ffdfdfdaf90be26367a900e6f85f6261b8267aa186007a43063101df33"
+      },
+      "02-broadside-day": {
+        "file": "02-broadside-day-ship1.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "day",
+          "calendar": {
+            "total": 11719800000,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 15.5,
+            "season": "Spring",
+            "elevation": 0.6732885699565981,
+            "light": 1,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Afternoon"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            1.93,
+            10.32
+          ],
+          "yaw": 5.033185307179586,
+          "pitch": -0.43
+        },
+        "eye": [
+          1.93,
+          4.6,
+          -10.32
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": true,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "43aae6cb38992ce43cf99bf19d66306f28efba3d11e4269a14de5edf2fa2afc6",
+        "canvasSha256": "43aae6cb38992ce43cf99bf19d66306f28efba3d11e4269a14de5edf2fa2afc6"
+      },
+      "02-oblique-day": {
+        "file": "02-oblique-day-ship1.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "day",
+          "calendar": {
+            "total": 11719800000,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 15.5,
+            "season": "Spring",
+            "elevation": 0.6732885699565981,
+            "light": 1,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Afternoon"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            1.7534194770586498,
+            9.78856861316087
+          ],
+          "yaw": 5.633185307179587,
+          "pitch": -0.35
+        },
+        "eye": [
+          1.7534194770586498,
+          4.6,
+          -9.78856861316087
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": true,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "bcb0d5c41e11815d1a8a03d9ffe8f02b0692c0207f21f074cd464889cb365a19",
+        "canvasSha256": "bcb0d5c41e11815d1a8a03d9ffe8f02b0692c0207f21f074cd464889cb365a19"
+      },
+      "telescope-day": {
+        "file": "telescope-day-ship1.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "day",
+          "calendar": {
+            "total": 11719800000,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 15.5,
+            "season": "Spring",
+            "elevation": 0.6732885699565981,
+            "light": 1,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Afternoon"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            3.5,
+            8.2
+          ],
+          "yaw": 5.233185307179586,
+          "pitch": -0.23
+        },
+        "eye": [
+          3.5,
+          4.6,
+          -8.2
+        ],
+        "fov": 67.67274797076357,
+        "scope": {
+          "aim": [
+            0.49757051163962673,
+            -0.6049996969364725,
+            0.6216099682706644
+          ],
+          "fov": 14.56916650958292,
+          "diameter": 666,
+          "shaded": false
+        },
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "210b12553de013e271312f4c156d67c0c1ed304f758d165d4d76367af1ca57de",
+        "canvasSha256": "2e9ef6663c45aacdeb42b0a1ed2f4b40104b4f38abb3cc59c40a20b22d638723"
+      },
+      "01-doorway-dusk": {
+        "file": "01-doorway-dusk-ship1.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "dusk",
+          "calendar": {
+            "total": 11734947837.218058,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 19.707732560571458,
+            "season": "Spring",
+            "elevation": -0.022165446678669338,
+            "light": 0.26336649481088636,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Dusk"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            7.6,
+            9.5
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.05
+        },
+        "eye": [
+          7.6,
+          4.6,
+          -9.5
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "bd502dc5a7a9a046d44487d9b4cc1bbc54d9a164b076aebe1616e879acd9d94f",
+        "canvasSha256": "bd502dc5a7a9a046d44487d9b4cc1bbc54d9a164b076aebe1616e879acd9d94f"
+      },
+      "01-approach-dusk": {
+        "file": "01-approach-dusk-ship1.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "dusk",
+          "calendar": {
+            "total": 11734947837.218058,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 19.707732560571458,
+            "season": "Spring",
+            "elevation": -0.022165446678669338,
+            "light": 0.26336649481088636,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Dusk"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            5.499999999999991,
+            9.5
+          ],
+          "yaw": 4.71238898038469,
+          "pitch": -0.05
+        },
+        "eye": [
+          5.499999999999991,
+          4.6,
+          -9.5
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "e0325268b4a73bf7780be9079aec7461c4eb0b369d904174621e437ae7e4ff9f",
+        "canvasSha256": "e0325268b4a73bf7780be9079aec7461c4eb0b369d904174621e437ae7e4ff9f"
+      },
+      "02-walk-dusk": {
+        "file": "02-walk-dusk-ship1.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "dusk",
+          "calendar": {
+            "total": 11734947837.218058,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 19.707732560571458,
+            "season": "Spring",
+            "elevation": -0.022165446678669338,
+            "light": 0.26336649481088636,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Dusk"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            1.9999999999999896,
+            10.340000000000003
+          ],
+          "yaw": 5.07238898038469,
+          "pitch": -0.45000000000000007
+        },
+        "eye": [
+          1.9999999999999896,
+          4.6,
+          -10.340000000000003
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": true,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "5d1def909065616470364fcc75e78ac1e2a291256b98e81dedb2a8ea236d1b9b",
+        "canvasSha256": "5d1def909065616470364fcc75e78ac1e2a291256b98e81dedb2a8ea236d1b9b"
+      },
+      "01-room-dusk": {
+        "file": "01-room-dusk-ship1.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "dusk",
+          "calendar": {
+            "total": 11734947837.218058,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 19.707732560571458,
+            "season": "Spring",
+            "elevation": -0.022165446678669338,
+            "light": 0.26336649481088636,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Dusk"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            5.4,
+            8.3
+          ],
+          "yaw": 5.497787143782138,
+          "pitch": -0.2756427992162652
+        },
+        "eye": [
+          5.4,
+          4.6,
+          -8.3
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "7df4565eb92fce6b11e9ba13ba5feecc2f710fb43644026149814bf60f876558",
+        "canvasSha256": "7df4565eb92fce6b11e9ba13ba5feecc2f710fb43644026149814bf60f876558"
+      },
+      "02-broadside-dusk": {
+        "file": "02-broadside-dusk-ship1.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "dusk",
+          "calendar": {
+            "total": 11734947837.218058,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 19.707732560571458,
+            "season": "Spring",
+            "elevation": -0.022165446678669338,
+            "light": 0.26336649481088636,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Dusk"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            1.93,
+            10.32
+          ],
+          "yaw": 5.033185307179586,
+          "pitch": -0.43
+        },
+        "eye": [
+          1.93,
+          4.6,
+          -10.32
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": true,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "c36fda9e50de177c74edab5874b5eb6a7662021ae28328d36a035439fc8460fb",
+        "canvasSha256": "c36fda9e50de177c74edab5874b5eb6a7662021ae28328d36a035439fc8460fb"
+      },
+      "02-oblique-dusk": {
+        "file": "02-oblique-dusk-ship1.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "dusk",
+          "calendar": {
+            "total": 11734947837.218058,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 19.707732560571458,
+            "season": "Spring",
+            "elevation": -0.022165446678669338,
+            "light": 0.26336649481088636,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Dusk"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            1.7534194770586498,
+            9.78856861316087
+          ],
+          "yaw": 5.633185307179587,
+          "pitch": -0.35
+        },
+        "eye": [
+          1.7534194770586498,
+          4.6,
+          -9.78856861316087
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": true,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "4a8c4693f39e18f41f591d109c121f680688ed370c54e8f2a47ce6e8db602c56",
+        "canvasSha256": "4a8c4693f39e18f41f591d109c121f680688ed370c54e8f2a47ce6e8db602c56"
+      },
+      "telescope-dusk": {
+        "file": "telescope-dusk-ship1.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "dusk",
+          "calendar": {
+            "total": 11734947837.218058,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 19.707732560571458,
+            "season": "Spring",
+            "elevation": -0.022165446678669338,
+            "light": 0.26336649481088636,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Dusk"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            3.5,
+            8.2
+          ],
+          "yaw": 5.233185307179586,
+          "pitch": -0.23
+        },
+        "eye": [
+          3.5,
+          4.6,
+          -8.2
+        ],
+        "fov": 67.67274797076357,
+        "scope": {
+          "aim": [
+            0.49757051163962673,
+            -0.6049996969364725,
+            0.6216099682706644
+          ],
+          "fov": 14.56916650958292,
+          "diameter": 666,
+          "shaded": false
+        },
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "81e175bab9579f14f77d8fd80871ba37930034c2b58d9259366b0dfdaa103b79",
+        "canvasSha256": "c9350e86d077f943a95d1c38c7181f6bd198caf3355cf59b95570ee32a7106b9"
+      },
+      "u1-day": {
+        "file": "u1-day-ship1.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "day",
+          "calendar": {
+            "total": 11719800000,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 15.5,
+            "season": "Spring",
+            "elevation": 0.6732885699565981,
+            "light": 1,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Afternoon"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            5.8,
+            9.5
+          ],
+          "yaw": 5.122516320926181,
+          "pitch": -0.11905216750520371
+        },
+        "eye": [
+          5.8,
+          4.6,
+          -9.5
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "c37a206a2c6ec0c7b456edf99c26935674a71dc314c41ef1c795aa6bea019ea6",
+        "canvasSha256": "c37a206a2c6ec0c7b456edf99c26935674a71dc314c41ef1c795aa6bea019ea6"
+      },
+      "u1-night": {
+        "file": "u1-night-ship1.jpg",
+        "time": {
+          "epoch": 1797731671332,
+          "now": 1797732905332,
+          "study": "night",
+          "calendar": {
+            "total": 11665800000.000937,
+            "day": 135,
+            "dayOfYear": 135,
+            "year": 1,
+            "hour": 0.5000000002601155,
+            "season": "Spring",
+            "elevation": -0.37786892220602736,
+            "light": 0,
+            "sunrise": 4.442267439612819,
+            "sunset": 19.55773256038718,
+            "period": "Night"
+          },
+          "motion": true,
+          "motionSeconds": 1234
+        },
+        "state": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            5.8,
+            9.5
+          ],
+          "yaw": 5.122516320926181,
+          "pitch": -0.11905216750520371
+        },
+        "eye": [
+          5.8,
+          4.6,
+          -9.5
+        ],
+        "fov": 67.67274797076357,
+        "scope": null,
+        "previewAvailable": false,
+        "buffer": [
+          1440,
+          810
+        ],
+        "sha256": "b10e878ec931d1154bdddb4cdc06d183606f6f6e0dd12f328d9841be7d9a2426",
+        "canvasSha256": "b10e878ec931d1154bdddb4cdc06d183606f6f6e0dd12f328d9841be7d9a2426"
+      }
+    },
+    "walks": {
+      "day": [
+        {
+          "key": "KeyW",
+          "steps": 15,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              5.499999999999991,
+              9.5
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyW",
+          "steps": 12,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              3.8199999999999856,
+              9.5
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyA",
+          "steps": 10,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              3.8199999999999856,
+              8.099999999999994
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyW",
+          "steps": 18,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.299999999999989,
+              8.099999999999994
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyD",
+          "steps": 12,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.299999999999989,
+              9.780000000000001
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyS",
+          "steps": 5,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.9999999999999896,
+              9.780000000000001
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyD",
+          "steps": 4,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.9999999999999896,
+              10.340000000000003
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "ArrowRight",
+          "steps": 3,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.9999999999999896,
+              10.340000000000003
+            ],
+            "yaw": 5.07238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "ArrowDown",
+          "steps": 5,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.9999999999999896,
+              10.340000000000003
+            ],
+            "yaw": 5.07238898038469,
+            "pitch": -0.45000000000000007
+          }
+        }
+      ],
+      "dusk": [
+        {
+          "key": "KeyW",
+          "steps": 15,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              5.499999999999991,
+              9.5
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyW",
+          "steps": 12,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              3.8199999999999856,
+              9.5
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyA",
+          "steps": 10,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              3.8199999999999856,
+              8.099999999999994
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyW",
+          "steps": 18,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.299999999999989,
+              8.099999999999994
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyD",
+          "steps": 12,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.299999999999989,
+              9.780000000000001
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyS",
+          "steps": 5,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.9999999999999896,
+              9.780000000000001
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "KeyD",
+          "steps": 4,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.9999999999999896,
+              10.340000000000003
+            ],
+            "yaw": 4.71238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "ArrowRight",
+          "steps": 3,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.9999999999999896,
+              10.340000000000003
+            ],
+            "yaw": 5.07238898038469,
+            "pitch": -0.05
+          }
+        },
+        {
+          "key": "ArrowDown",
+          "steps": 5,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.9999999999999896,
+              10.340000000000003
+            ],
+            "yaw": 5.07238898038469,
+            "pitch": -0.45000000000000007
+          }
+        }
+      ]
+    },
+    "glints": {
+      "day": [
+        {
+          "key": "KeyA",
+          "steps": 4,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.7534194770586498,
+              9.78856861316087
+            ],
+            "yaw": 5.033185307179586,
+            "pitch": -0.43
+          }
+        },
+        {
+          "key": "ArrowRight",
+          "steps": 5,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.7534194770586498,
+              9.78856861316087
+            ],
+            "yaw": 5.633185307179587,
+            "pitch": -0.43
+          }
+        },
+        {
+          "key": "ArrowUp",
+          "steps": 1,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.7534194770586498,
+              9.78856861316087
+            ],
+            "yaw": 5.633185307179587,
+            "pitch": -0.35
+          }
+        }
+      ],
+      "dusk": [
+        {
+          "key": "KeyA",
+          "steps": 4,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.7534194770586498,
+              9.78856861316087
+            ],
+            "yaw": 5.033185307179586,
+            "pitch": -0.43
+          }
+        },
+        {
+          "key": "ArrowRight",
+          "steps": 5,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.7534194770586498,
+              9.78856861316087
+            ],
+            "yaw": 5.633185307179587,
+            "pitch": -0.43
+          }
+        },
+        {
+          "key": "ArrowUp",
+          "steps": 1,
+          "state": {
+            "place": "cabin",
+            "floor": 1,
+            "position": [
+              1.7534194770586498,
+              9.78856861316087
+            ],
+            "yaw": 5.633185307179587,
+            "pitch": -0.35
+          }
+        }
+      ]
+    },
+    "costs": {
+      "day": {
+        "calls": 41,
+        "triangles": 372704,
+        "geometries": 74,
+        "textures": 26,
+        "programs": 36,
+        "growth": {
+          "geometries": 0,
+          "textures": 0,
+          "programs": 0
+        },
+        "views": [
+          "sky-room"
+        ],
+        "batches": [
+          1.6100000023841858,
+          1.8850000023841857,
+          1.6949999928474426,
+          1.7600000023841857,
+          1.640000009536743,
+          1.85
+        ],
+        "medianMs": 1.7600000023841857,
+        "lampFixture": null
+      },
+      "night": {
+        "calls": 43,
+        "triangles": 378464,
+        "geometries": 74,
+        "textures": 26,
+        "programs": 36,
+        "growth": {
+          "geometries": 0,
+          "textures": 0,
+          "programs": 0
+        },
+        "views": [
+          "sky-room"
+        ],
+        "batches": [
+          1.4800000071525574,
+          1.5950000047683717,
+          1.8649999976158143,
+          1.4699999928474425,
+          1.4150000095367432,
+          1.6049999952316285
+        ],
+        "medianMs": 1.5950000047683717,
+        "lampFixture": {
+          "lamps": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "hearth": {
+            "fire": 0,
+            "embers": 0
+          }
+        }
+      }
+    },
+    "shipRequests": [
+      "/shared/lakeside-ship.js"
+    ]
+  },
+  "matched": [
+    "01-doorway-day",
+    "01-approach-day",
+    "02-walk-day",
+    "01-room-day",
+    "02-broadside-day",
+    "02-oblique-day",
+    "telescope-day",
+    "01-doorway-dusk",
+    "01-approach-dusk",
+    "02-walk-dusk",
+    "01-room-dusk",
+    "02-broadside-dusk",
+    "02-oblique-dusk",
+    "telescope-dusk",
+    "u1-day",
+    "u1-night"
+  ]
+}
