@@ -1,5 +1,6 @@
 // A private watch. No clock or persistence here: the host supplies elapsed
 // time, and only mooredControls() is allowed to leave the active visit.
+import {holdModes,holdAction,holdState,advanceHold,holdDescription} from './ship-hold.js';
 import {TRIM} from './ship-rig.js';
 import {livingState,livingAction,livingModes,livingDescription,advanceLiving} from './ship-living.js';
 
@@ -15,7 +16,7 @@ export function shipActions(saved) {
   return {
     mode:'walking', zoom:1, yaw:0, pitch:0, page:0, glass:false,
     helm, rudder:helm, trim, mark:trim, anchor:0, chain:0, view:'', sight:'wave',
-    ...livingState(controls.chart),
+    ...livingState(controls.chart),...holdState(),
     shutters:[1,1,1,1,1], targets:[1,1,1,1,1],
     lamp:Number(lamp), signal:lamp?'steady':'closed', elapsed:0, reply:0, answered:false,
     bell:0, status:''
@@ -28,6 +29,7 @@ export function mooredControls({rudder,mark,chart,signal}) {
 
 function describe(s) {
   if(livingModes.includes(s.mode)) return livingDescription(s);
+  if(holdModes.includes(s.mode)) return holdDescription(s);
   if(s.mode==='inspection') return s.glass?'The blue glass fits the missing island.':'A piece of blue glass holds the log open.';
   if(s.bell>0) return 'One bell sounds on the forecastle.';
   if(s.reply) return 'A long light answers in the storm painting.';
@@ -82,11 +84,13 @@ function advance(s,dt,reduced) {
 }
 
 function change(s,event,reduced) {
+  if(event.type!=='tick' && event.type!=='look' && (holdModes.includes(s.mode)||holdModes.includes(event.type)))
+    return holdAction(s,event,reduced);
   const walk=s.mode==='walking', reading=s.mode==='inspection';
   switch(event.type) {
     case 'tick': {
       const dt=within(event.dt,0,Infinity,0);
-      return advanceLiving(advance(s,dt,reduced),dt,reduced);
+      return advanceHold(advanceLiving(advance(s,dt,reduced),dt,reduced),dt,reduced);
     }
     case 'back': return livingModes.includes(s.mode)?livingAction(s,event,reduced):
       walk?s:{...s,mode:'walking',zoom:1,yaw:0,pitch:0};
@@ -137,7 +141,7 @@ function change(s,event,reduced) {
 
 export function shipAction(state,event,{reduced=false}={}) {
   let next=change(state,event,reduced);
-  if(reduced && next!==state && event.type!=='tick') next=advanceLiving(next,0,true);
+  if(reduced && next!==state && event.type!=='tick') next=advanceHold(advanceLiving(next,0,true),0,true);
   if(reduced && (next.helm!==next.rudder || next.trim!==next.mark || next.anchor!==next.chain))
     next={...next,helm:next.rudder,trim:next.mark,anchor:next.chain};
   if(reduced && next.shutters!==next.targets) next={...next,shutters:next.targets};

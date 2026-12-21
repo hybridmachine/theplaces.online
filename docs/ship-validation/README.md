@@ -4,6 +4,8 @@
 
 Continue to the [weather deck](phase-3/README.md) and the [living deck](phase-4/README.md) for the furnished rooms and working stations.
 
+The [lower hold and unseen watch](phase-5/README.md) cover frames 15–20, including the two depths and the crew’s response to tea service.
+
 [Phase 0](https://github.com/hybridmachine/theplaces.online/issues/65) · [Plan](../superpowers/plans/2026-12-18-celestial.md) · [Storyboard](../storyboards/celestial.html) · [Cabin measurements](baseline.json) · [Deck measurements](study.json)
 
 **Decision.** Keep the live Sky Room and two independent cameras. The plain view preserves the telescope, chart, glass edge and scale change. The full view adds a small bend toward the edges. The red rope slides across the cabin as you move, while the chart and brass telescope stay fixed in the room. The water surface stops at the curved wall. Looking forward, the cork blocks the end of the neck.

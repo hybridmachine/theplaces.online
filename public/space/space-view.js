@@ -1056,7 +1056,7 @@ export class SpaceView {
     let previewIds;
     if (this.aboard) {
       try {
-        previewIds=this.drawShip({tier:this.tier, calendar:c, weather:w, motionSeconds, study,
+        previewIds=this.drawShip({tier:this.tier, calendar:c, weather:w, motionSeconds, realSeconds, study, stale:!!this.shipStale,
           paused:!!this.shipPaused, motion:this.motion, reducedMotion:!this.motion,
           variant:this.check ? this.shipVariant ?? 'final':'final'});
       } catch(error) { this.finishShip(error); }

@@ -229,3 +229,7 @@ The [first playable visit](docs/ship-validation/phase-2/README.md) is opt-in. Bo
 On the [weather deck](docs/ship-validation/phase-3/README.md), follow a single gesture across the ship. A spoke turns the rudder and curves the stern current. Easing a line moves a yard and a patch of daylight on the mess table. A white chain link marks the limit of the windlass. The main top gives the visitor three fixed bearings and the freedom to look past them.
 
 On the [living deck](docs/ship-validation/phase-4/README.md), a fold in the quilt upstairs becomes a ridge on a chart. The mirror brings out a fleck of blue on the naturalist’s gold. In the mess there are seven places and a worn circle in the folding leaf. Take down the blue cup before pushing the tea through the hatch. The last view is from a hammock, looking up through seven holes stitched into the canvas above.
+
+In the [lower hold](docs/ship-validation/phase-5/README.md), the carpenter has made a copy of the wheel that turns its own rudder. His bottle stand is empty. A much smaller Celestial waits in the cargo, with one light in her stern. At the keel, the lead taps the glass and stops. Its reflection follows the line down another nine fathoms.
+
+The watch leaves traces. Fresh measurements dry by the chronometer and a dripping coat appears on landing B in wet weather. A curl of sugared peel comes back on the tea tray. Each arrangement waits for a moment when the visitor can see none of it. Nothing changes the shared world or moves the visitor.

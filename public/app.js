@@ -264,6 +264,7 @@ function frame(timestamp){
   lastRender=timestamp-(timestamp-lastRender)%(1000/30);
   let rendered=null;
   if(snapshot){
+    painter.shipStale=client.isExpired();
     painter.shipPaused=pausedAt!==null || isDialogOpen();
     const displayedNow=now(),shown=pausedSnapshot??snapshot,result=painter.render(shown,displayedNow,study);
     rendered=result;

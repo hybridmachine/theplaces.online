@@ -232,6 +232,7 @@ async function main() {
   const browser = await chromium.launch({headless:true,args,executablePath:process.env.BROWSER_EXECUTABLE});
   try {
     const context = {browser,base,directory,shipBaselinePose,waitRender};
+    if(process.argv.includes('--hold')) return await (await import('./ship-hold-browser.mjs')).checkHold(context);
     if(process.argv.includes('--living-deck')) return await (await import('./ship-living-browser.mjs')).checkLivingDeck(context);
     if(process.argv.includes('--weather-deck')) return await (await import('./ship-weather-browser.mjs')).checkWeatherDeck(context);
     if(process.argv.includes('--review')) return await (await import('./ship-visit-browser.mjs')).checkReview(context);

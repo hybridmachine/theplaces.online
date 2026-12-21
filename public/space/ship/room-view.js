@@ -121,6 +121,9 @@ export function createShipPreview(THREE, view, saved = null, {art,landmarks,buff
       const eye = shipEye(shown,shown.eyeHeight ?? view.space.eyeHeight), cabin = shipEyeToCabin(eye);
       aim(camera,view.camera,eye,yaw,pitch,zoom);
       aim(mapped,view.camera,cabin,shipYawToCabin(yaw),pitch,zoom);
+      // Test privacy with this render's actual eye, after projection and
+      // before submitting any deck geometry. The cabin pass omits the ship.
+      if(frame.observe) frame.actions=frame.observe(shown,frame);
       landmarks.update(frame.actions,frame.motionSeconds,frame.motion);
       const target = renderer.getRenderTarget(), clipping = renderer.clippingPlanes;
       const {autoClear} = renderer, scissorTest = renderer.getScissorTest();

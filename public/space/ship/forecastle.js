@@ -1,6 +1,7 @@
 // The windlass and outboard hawse are joined by the enclosed chain trunk.
 // Work in ship metres until the last step, when the moving meshes are posed.
 import {OBSTACLES,travelAt,halfWidth} from '../../../shared/ship-plan.js';
+import {well} from '../../../shared/ship-sounding.js';
 import {smoothstep} from '../scene/noise.js';
 
 const anchor=OBSTACLES.find(o=>o.id==='anchor'), winch=OBSTACLES.find(o=>o.id==='windlass');
@@ -141,6 +142,8 @@ function groundTackle({use,rod,face}) {
   use('shell');
   for(let i=0;i<24;i++) for(let j=0;j<11;j++){
     const s=23+i;
+    // The sealed well has its own deep water inside the keel.
+    if(s<well.s1 && s+1>well.s0 && j<well.p1) continue;
     const v=.71+.07*Math.sin(i*.6+j*.8)+.10*Math.cos(i*.71-j*.36);
     face([.022,.69*v,1.23*v],[s,j,-6.18],[s+1,j,-6.18],[s+1,j+1,-6.18],[s,j+1,-6.18]);
   }

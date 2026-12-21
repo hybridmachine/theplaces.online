@@ -89,6 +89,25 @@ if(treatment<.5){
       }
     }
   }
+  if(h< -2.48 && h>=-4.91){
+    float footfall=1.-smoothstep(-4.9,-4.59,h);
+    vec2 xy=P.xy;
+    ao-=footfall*.48*max(max(foot(xy-vec2(6.17,-2.55),vec2(.92,.55)),foot(xy-vec2(15.55,2.7),vec2(1.04,.69))),
+      max(foot(xy-vec2(21.85,-2.8),vec2(1.25,.65)),foot(xy-vec2(33.775,1.56),vec2(.38,.3))));
+    vec3 lightPoint=P-vec3(14.75,2.33,-3.1);
+    bounce+=vec3(1.,.52,.13)*1.47/(1.+2.42*dot(lightPoint,lightPoint));
+    vec3 bench=P-vec3(6.03,-2.65,-3.3);
+    bounce+=vec3(1.,.66,.24)*1.03/(1.+1.82*dot(bench,bench));
+    vec3 lens=P-vec3(35.,0.,-4.9);
+    float radius=length(lens);
+    float ring=smoothstep(.56,.71,radius)*(1.-smoothstep(.71,1.66,radius));
+    float ripple=.83+.17*sin(11.*radius+3.*p+weatherTime);
+    bounce+=vec3(.045,.78,1.59)*ring*ripple;
+    diffuseColor.rgb+=vec3(.001,.065,.115)*ring*ripple;
+    vec2 hatch=P.xy+vec2(.15,.06)*(h+2.45);
+    float well=foot(hatch-vec2(18.8,-2.825),vec2(.78,.61));
+    bounce+=vec3(.88,.76,.58)*well*sunlight;
+  }
   if(treatment>2.5){
     // Slight unevenness on handled surfaces. The caustic band ends at the
     // lower hull, well below the compartment lining.

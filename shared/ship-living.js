@@ -11,6 +11,7 @@ export function livingState(chart) {
     chart:SHEETS.includes(chart)?chart:'coast',chartAngle:30,chartLift:false,chartDetail:false,
     specimen:'gilt',specimenLamp:false,specimenZoom:false,specimenBack:false,flat:false,
     leaf:0,leafOpen:false,cup:false,drawer:0,drawerOpen:false,music:-1,
+    watch:{peel:false,soundings:false,rain:false,halo:false,secured:false},returned:false,heard:'',
     brew:'orange',pour:0,pouring:false,tray:0,serving:false,filled:false,
     still:true,restReduced:false
   };
@@ -36,6 +37,7 @@ export function livingDescription(s) {
     return s.leafOpen?'A ring in the wood marks the eighth place.':'Seven settings and a blue cup on its hook.';
   }
   if(s.mode==='tea') {
+    if(s.returned) return 'The tray is back. Someone left a sugared peel on the saucer.';
     if(s.tray===1) return s.filled?'Served. The eighth cup is full.':'Served through the hatch for seven.';
     if(s.serving) return 'Sliding the tray through the hatch…';
     if(s.pouring) return 'The water takes on colour…';
@@ -100,7 +102,8 @@ export function livingAction(s,{type,index,angle},reduced) {
     if(type==='wind' && s.drawer===1 && s.drawerOpen && s.music<0) return {...s,music:0};
   }
   if(s.mode==='tea' && !s.serving) {
-    if(type==='refill' && (s.tray===1||s.pour>0)) return {...s,pouring:false,pour:0,tray:0,filled:false,yaw:0,pitch:0};
+    if(type==='refill' && (s.returned||s.tray===1||s.pour>0)) return {...s,returned:false,pouring:false,pour:0,tray:0,filled:false,yaw:0,pitch:0};
+    if(s.returned) return s;
     if((type==='mint'||type==='orange') && !s.pouring && !s.pour) return {...s,brew:type};
     if(type==='pour' && !s.pouring && !s.pour) return {...s,pouring:true};
     if(type==='serve' && s.pour===1 && !s.tray) return {...s,serving:true,yaw:0,pitch:0};
