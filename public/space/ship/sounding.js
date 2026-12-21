@@ -179,8 +179,7 @@ function line(kit) {
   };
   for(const offset of [0,.032,-.032]) {
     const r=offset ? .0025 : .008,c=offset?tint(aqua,.45):cream;
-    rod(c,[centre+.55,p+offset,floor-neck+.049],turn(0,offset),r,7,r,false);
-    for(let j=0;j<7;j++) rod(c,turn(j,offset),turn(j+1,offset),r,7,r,false);
+    kit.curve(c,r,8,t=>t===0?[centre+.55,p+offset,floor-neck+.049]:turn(t*8-1,offset),7);
   }
   for(const x of [centre+.499,s+.054])
     rod(brass,[x-.009,p,floor-neck+.049],[x+.009,p,floor-neck+.049],.035,12);

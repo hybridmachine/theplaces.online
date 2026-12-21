@@ -46,6 +46,24 @@ test('the steering wire pays out the arc wound on the barrel and the pin stays i
   }
 });
 
+test('the brass spindle end stands clear of the bearing from both sides of the helm',t=>{
+  const {steer,ray}=mechanism(t);
+  for(const helm of [-1,0,1]) {
+    steer(helm);
+    for(const side of [-1,1]) for(const x of [3.74,4.48]) {
+      const eye=[x,side*1.42,1.96];
+      // The lower half of the disc used to share its plane with the block.
+      // Stay off the triangle fan's spokes when measuring a second hit.
+      for(const p of [-.067,-.013,.041,.078]) for(const h of [.998,1.045,1.078]) {
+        const target=[3.54,p,h];
+        const [cap,behind]=ray(eye,target);
+        near(cap.point.distanceTo(point(target)),0);
+        assert.ok(behind.distance-cap.distance>.001,'competing face at '+target);
+      }
+    }
+  }
+});
+
 test('the pointer, fixed compass and red sliding block are visible at center and both stops',t=>{
   const {steer,part,ray}=mechanism(t);
   const eye=[2.16,0,1.96];

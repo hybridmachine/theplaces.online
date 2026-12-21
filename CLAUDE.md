@@ -43,6 +43,7 @@ SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.mjs --hold   
 SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.mjs --frames   # 01–20 and 24, four layouts
 SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.mjs --recovery # faults and opt-outs
 SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.mjs --profile  # timed walks, run in isolation
+node scripts/check-ship-depth.mjs  # offline, exposed coplanar faces on the built ship
 node scripts/ship-sections.mjs  # regenerate measured sections and route results
 node scripts/check-telescope-browser.mjs  # telescope subset on 4190, INTERIOR_VALIDATION_DIR
 SKY_PREVIEW_URL=http://127.0.0.1:4190 KEEP_3D=1 node scripts/check-keep-view-browser.mjs  # Playwright + Sharp, KEEP_VALIDATION_DIR

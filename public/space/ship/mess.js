@@ -34,10 +34,12 @@ function turned({face},x,y,z,profile,n=12) {
 
 function mug(kit,x,y,spare=false) {
   const body=spare?blue:pewter, trim=spare?gold:rim;
-  turned(kit,x,y,top,[[0,0],[.052,0,body],[.058,.012,body],[.064,.124,body],
+  // A recessed foot leaves just the outer lip in contact with the table,
+  // with a finished underside when the blue cup hangs from its hook.
+  turned(kit,x,y,top,[[0,.004],[.044,.004,body],[.052,0,body],[.058,.012,body],[.064,.124,body],
     [.066,.136,trim],[.056,.136,trim],[.05,.012,body],[0,.012,body]]);
   const at=i=>[x+.057+.065*Math.sin(Math.PI*i/8),y,top+.07+.043*Math.cos(Math.PI*i/8)];
-  for(let i=0;i<8;i++) kit.rod(body,at(i),at(i+1),.009,5,.009,false);
+  kit.curve(body,.009,8,t=>at(t*8));
 }
 
 function settings(kit) {
@@ -66,7 +68,7 @@ function settings(kit) {
     [.082,.135,brass],[.05,.19,brass],[.048,.231,brass],[.063,.245,gold],
     [.056,.245,gold],[.043,.216,walnut],[0,.196,dark]],16);
   const handle=i=>[jug+.055+.069*Math.sin(i*Math.PI/9),midPort,top+.147+.072*Math.cos(i*Math.PI/9)];
-  for(let i=0;i<9;i++) rod(gold,handle(i),handle(i+1),.011,6,.011,false);
+  kit.curve(gold,.011,9,t=>handle(t*9),6);
   // Blue enamel outside, white inside. The cup moves between its hook
   // and the dark ring in the leaf without duplicating the handle.
   use('08','paint',null,'mess-cup');
@@ -210,11 +212,19 @@ function musicBox({use,box,rod,face}) {
   use('08','paint',null,'mess-roll');
   for(const [i,note] of TUNE.entries()) {
     const x=roll+step*(i-(TUNE.length-1)/2);
+    // Centre each punched octagon in a narrow band. Spanning the full
+    // strip from an off-centre hole folds triangles back across the paper.
+    const offset=.009*(note-4);
+    const edge=(side,z)=>[x+step*.5*side,boxP+.02,boxZ+z];
+    for(const sign of [-1,1]) {
+      const z=offset+sign*.014, end=sign*.068;
+      face(ivory,edge(-sign,z),edge(sign,z),edge(sign,end),edge(-sign,end));
+    }
     const point=(j,hole)=>{
       const u=Math.cos(j*tau/8),v=Math.sin(j*tau/8);
-      if(hole) return [x+.009*u,boxP+.02,boxZ+.009*(note-4)+.009*v];
+      if(hole) return [x+.009*u,boxP+.02,boxZ+offset+.009*v];
       const norm=Math.max(Math.abs(u),Math.abs(v));
-      return [x+step*.5*u/norm,boxP+.02,boxZ+.068*v/norm];
+      return [x+step*.5*u/norm,boxP+.02,boxZ+offset+.014*v/norm];
     };
     for(let j=0;j<8;j++) face(ivory,point(j,false),point(j+1,false),point(j+1,true),point(j,true));
   }

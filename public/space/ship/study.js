@@ -66,13 +66,19 @@ function railAndMast(THREE,face,rod) {
   // follows the walking surface rather than cutting through the deck.
   const stations = [...new Set([0,5.4,5.85,32,32.45,38.5,...edges.map(e=>e[0]).filter(x=>x<38.5)])].sort((a,b)=>a-b);
   const level = s=>deckHeight('weather',s);
+  // The taffrail and side caps terminate inside a common turned post.
+  const stern=edge(0), inset=.098;
   for (const side of [-1,1]) {
+    const post=(z,r)=>[0,side*stern,level(0)+z,r];
+    rod([post(.34,.128),post(.86,.113),post(.92,.148),post(1.075,.148)],navy,'paint',12);
+    rod([post(1.075,.148),post(1.107,.118),post(1.126,0)],gold,'brass',12);
     for (let i=1;i<stations.length;i++) {
       const a=stations[i-1], b=stations[i], h=level((a+b)/2);
       face((u,v)=>{const s=a+u*(b-a);return [s,side*edge(s),h-.12+.54*v];},
         navy,'paint',{outward:[0,-side,0]});
     }
     const rim=(z,r,color,finish)=>rod(stations.flatMap(x=>{
+      if(x===0 && z===.98) x=inset;
       const lo=level(x-.001),hi=level(x+.001);
       const top=t=>[t,side*edge(t),level(t)+z,r];
       return lo!==hi ? [top(x-.16),top(x+.16)] : [top(x)];
@@ -85,9 +91,8 @@ function railAndMast(THREE,face,rod) {
       star(s+1,side);
     }
   }
-  const stern=edge(0);
   face((u,v)=>[0,stern*(2*u-1),level(0)+.42*v],navy,'paint',{outward:[1,0,0]});
-  rod([[0,-stern,level(0)+.98,.093],[0,stern,level(0)+.98,.093]],teak);
+  rod([[0,-stern+inset,level(0)+.98,.093],[0,stern-inset,level(0)+.98,.093]],teak);
   for (const m of SHIP_MASTS) if (m!==mast) {
     const [s,r]=recipeToShip([m.x0,m.r0,m.z0]), [x,q,z]=recipeToShip([m.xTop,m.r1,m.zTop]);
     rod([[s,0,-.06,r],[x,0,z,q]],teak,'wood',18);

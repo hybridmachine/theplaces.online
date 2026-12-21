@@ -219,3 +219,7 @@ A working steering model, three stencilled cargo crates and the sounding line co
 [Qualification design](2026-12-20-celestial-qualification-design.md) · [Evidence and remaining work](../../ship-validation/phase-6/README.md)
 
 All 321 paired visibility checks and 19 recovery scenarios passed. The full-detail walk at 1440 × 810 on Apple M1 measured 30.03 fps at the median and 34.3 ms at the 95th percentile, peaking at 114 calls and 236,371 triangles. Ten returns held steady. Warm entry reached readiness in 319.6 ms. Cold construction and first update took 228.1 ms against 100 ms planned. Fourteen of 21 compositions qualified. The seven remaining views and the loading work keep boarding opt-in.
+
+## As built · Surface repairs, 20 December 2026
+
+The [depth review](../../ship-validation/depth/README.md) covers the steering spindle, stern corners, curved fittings and chart strokes. The bearing sits 21 mm behind the spindle end. The sampled inspection found no exposed depth ties in three configurations using 2,407 valid eye positions. All 321 visibility comparisons matched. Boarding remains opt-in.

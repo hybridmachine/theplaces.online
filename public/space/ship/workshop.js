@@ -41,7 +41,7 @@ function wheelModel({use,box,rod,face}) {
   // The narrow cover hinges at the back, between the fairleads.
   for(const x of [5.706,6.093]) {
     box(walnut,x-.024,x+.024,coverP-.019,coverP+.019,modelBase,coverH);
-    rod(gold,[x-.032,coverP,coverH],[x+.032,coverP,coverH],.014,9);
+    rod(gold,[x-.038,coverP,coverH],[x+.038,coverP,coverH],.014,9);
     box(walnut,x-.023,x+.023,port+.165,port+.205,modelBase,coverH);
   }
   use('11','boards',null,'workshop-cover');
@@ -226,8 +226,8 @@ function fittings({use,box,face,rod}) {
     const x=a+j*(b-a)/15;
     box(j%3?teal:blue,x,x+(b-a)/15-.004,-3.164,-3.112,top-.045,-2.698);
   }
-  box(oak,a,b,-3.16,-2.934,-2.836,-2.79);
-  box(walnut,a,b,-3.152,-3.069,top+.009,top+.09);
+  box(oak,a+.024,b-.024,-3.16,-2.934,-2.836,-2.79);
+  box(walnut,a+.024,b-.024,-3.152,-3.069,top+.009,top+.09);
   use('11','paint',null,'detail');
   // A carved blank hangs beside the keeper. Its lower pair of rays
   // still carry the flat brown of the stock.
