@@ -197,3 +197,45 @@ export function straighten(state) {
 
 // Degrees a loose piece rests crooked, -TILT to TILT. Only for show.
 export const tiltOf = index => mulberry32(index)() * 2 * TILT - TILT;
+
+// What a browser keeps of one puzzle: {version: 1, cut, id, rev, order, pieces: [x, y, turn, group][], view, done}.
+const viewOf = v => v && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.scale) && v.scale > 0 ? { x: v.x, y: v.y, scale: v.scale } : null;
+
+export function pack(id, state, { rev, view, done }) {
+  return { version: 1, cut: CUT, id, rev, order: [...state.order], pieces: state.pieces.map(p => [p.x, p.y, p.turn, p.group]), view: viewOf(view), done: done ?? null };
+}
+
+// Whether the rules above could have left the pieces like this: groups connected, exact and on the table.
+function possible(pieces) {
+  const kept = pieces.slice(), seen = new Set();
+  // In index order, the first piece met from each group must be the one it is named for.
+  for (let first = 0; first < COUNT; first++) {
+    if (seen.has(first)) continue;
+    if (pieces[first].group !== first) return false;
+    const { x, y, turn: turns } = pieces[first], members = [first];
+    seen.add(first);
+    for (const i of members) for (const n of neighbours(i)) {
+      if (seen.has(n) || pieces[n].group !== first) continue;
+      const [dx, dy] = fit(first, n, turns), p = pieces[n];
+      if (p.turn !== turns || p.x - x !== dx || p.y - y !== dy) return false;
+      seen.add(n); members.push(n);
+    }
+    if (members.length !== groupOf({ pieces }, first).length) return false;
+    keep(kept, members);
+    if (members.some(i => kept[i].x !== pieces[i].x || kept[i].y !== pieces[i].y)) return false;
+  }
+  return true;
+}
+
+// The saved puzzle, or null if any part of it is not to be trusted. A bad view alone is only dropped.
+export function unpack(value, id) {
+  if (!value || value.version !== 1 || value.cut !== CUT || value.id !== id) return null;
+  const { rev, order, pieces, view, done } = value;
+  const whole = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
+  if (!Number.isSafeInteger(rev) || rev < 1 || (done !== null && !(Number.isFinite(done) && done > 0))) return null;
+  if (!Array.isArray(order) || order.length !== COUNT || !order.every(i => whole(i, COUNT - 1)) || new Set(order).size !== COUNT) return null;
+  const max = [TABLE[0], TABLE[1], 3, COUNT - 1];
+  if (!Array.isArray(pieces) || pieces.length !== COUNT || !pieces.every(p => Array.isArray(p) && p.length === 4 && max.every((m, i) => whole(p[i], m)))) return null;
+  const state = { order: [...order], pieces: pieces.map(([x, y, turn, group]) => ({ x, y, turn, group })) };
+  return possible(state.pieces) ? { state, rev, view: viewOf(view), done } : null;
+}

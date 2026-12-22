@@ -1,0 +1,214 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { CUT, COUNT, PIECE, TABLE, tipOut, move, turn, putDown, pack, unpack } from '../shared/jigsaw.js';
+import { JigsawMemory, JIGSAW_KEY } from '../public/space/jigsaw/memory.js';
+
+const store = (initial = {}) => { const m = new Map(Object.entries(initial)); let writes = 0;
+  return {getItem: k => m.get(k) ?? null, setItem: (k, v) => { writes++; m.set(k, v); }, removeItem: k => m.delete(k), get writes() { return writes; }, all: m}; };
+const ids = ['first', 'second', 'third'], key = id => `${JIGSAW_KEY}:${id}`;
+const memory = storage => new JigsawMemory({storage, ids});
+const fresh = () => ({state: tipOut(7), view: null, done: null});
+
+// Brings piece `index` to its exact place beside `anchor` (both level with the table) and puts it down.
+function join(state, anchor, index) {
+  while (state.pieces[index].turn !== state.pieces[anchor].turn) state = turn(state, index, 1);
+  const a = state.pieces[anchor], p = state.pieces[index];
+  state = move(state, index, a.x + (index % 20 - anchor % 20) * PIECE[0] - p.x,
+    a.y + (Math.floor(index / 20) - Math.floor(anchor / 20)) * PIECE[1] - p.y);
+  return putDown(state, index).state;
+}
+function played() {
+  let state = tipOut(7);
+  while (state.pieces[0].turn) state = turn(state, 0, 1);
+  state = move(state, 0, 40000 - state.pieces[0].x, 20000 - state.pieces[0].y);
+  for (const [anchor, index] of [[0, 1], [1, 2], [0, 20], [20, 21]]) state = join(state, anchor, index);
+  assert.ok([1, 2, 20, 21].every(i => state.pieces[i].group === 0), 'the fixture really joined');
+  return state;
+}
+
+test('a half-made puzzle comes back exactly', () => {
+  const storage = store(), state = turn(played(), 0, 1), view = {x: 60000.5, y: 33000, scale: 1.75}, done = null;
+  assert.equal(memory(storage).save('first', {state, view, done}), 'saved');
+  assert.deepEqual(memory(storage).load('first'), {state, rev: 1, view, done});
+  assert.ok(storage.getItem(key('first')).length < 8192);
+  const record = JSON.parse(storage.getItem(key('first')));
+  assert.deepEqual([record.version, record.cut, record.id, record.rev], [1, CUT, 'first', 1]);
+});
+
+test('a record shares nothing with the live state', () => {
+  const state = played(), view = {x: 1, y: 2, scale: 3}, record = pack('first', state, {rev: 1, view, done: 5});
+  const back = unpack(record, 'first');
+  record.order.reverse(); record.pieces[0][0] = 0; record.view.x = 9;
+  assert.deepEqual(back.state, state);
+  assert.deepEqual(back.view, view);
+  assert.equal(view.x, 1);
+  assert.notEqual(state.order[0], record.order[0]);
+  assert.notEqual(state.pieces[0].x, 0);
+});
+
+test('a damaged record is refused', () => {
+  const good = () => pack('first', played(), {rev: 2, view: null, done: null});
+  assert.ok(unpack(good(), 'first'));
+  const loose = 199, damage = {
+    '199 pieces': r => r.pieces.pop(),
+    '199 in order': r => r.order.pop(),
+    'a repeated order entry': r => r.order[0] = r.order[1],
+    'an order entry out of range': r => r.order[r.order.indexOf(5)] = COUNT,
+    'a turn of 4': r => r.pieces[loose][2] = 4,
+    'a negative turn': r => r.pieces[loose][2] = -1,
+    'a non-integer': r => r.pieces[loose][0] += .5,
+    'a short piece': r => r.pieces[loose].pop(),
+    'a missing piece': r => r.pieces[loose] = null,
+    'a centre off the table': r => r.pieces[loose][0] = -1,
+    'a centre past the near edge': r => r.pieces[loose][1] = TABLE[1] + 1,
+    'a wrong id': r => r.id = 'second',
+    'a wrong cut': r => r.cut = CUT + 1,
+    'a wrong version': r => r.version = 2,
+    'no revision': r => delete r.rev,
+    'a fractional revision': r => r.rev = 1.5,
+    'a group naming the wrong smallest index': r => { for (const i of [0, 1, 2, 20, 21]) r.pieces[i][3] = 1; },
+    'a group that is no piece': r => r.pieces[loose][3] = COUNT,
+    'a group whose pieces do not adjoin': r => {
+      // Piece 4 sits exactly where it belongs, but nothing connects it to the others.
+      r.pieces[4] = [r.pieces[0][0] + 4 * PIECE[0], r.pieces[0][1], 0, 0];
+    },
+    'a group offset wrong by 1': r => r.pieces[21][0] += 1,
+    'a group with mixed turns': r => r.pieces[21][2] = 1,
+    'a joined cell off the table': r => { const dy = 1687 - r.pieces[0][1]; for (const i of [0, 1, 2, 20, 21]) r.pieces[i][1] += dy; },
+    'a zero done': r => r.done = 0,
+    'a done that is text': r => r.done = '5',
+  };
+  for (const [name, spoil] of Object.entries(damage)) {
+    const record = good();
+    spoil(record);
+    assert.equal(unpack(record, 'first'), null, name);
+  }
+  for (const value of [null, undefined, 7, 'text', [], {}]) assert.equal(unpack(value, 'first'), null);
+});
+
+test('a bad view does not cost the pieces', () => {
+  const record = pack('first', played(), {rev: 1, view: {x: 1, y: 2, scale: 3}, done: null});
+  for (const view of [{x: 1, y: 2, scale: 0}, {x: 1, y: null, scale: 1}, {x: 1, y: 2}, 'near', 4, undefined]) {
+    const back = unpack({...record, view}, 'first');
+    assert.equal(back.view, null, JSON.stringify(view));
+    assert.deepEqual(back.state, played());
+  }
+});
+
+test('an unreadable record is set aside', () => {
+  const storage = store({[key('first')]: '{broken'});
+  assert.equal(memory(storage).load('first'), null);
+  assert.equal(storage.getItem(`${key('first')}:unreadable`), '{broken');
+  assert.equal(storage.getItem(key('first')), null);
+  // Later ones never replace it, whether met by load or by save.
+  storage.setItem(key('first'), '{"version":9}');
+  assert.equal(memory(storage).load('first'), null);
+  storage.setItem(key('first'), 'third');
+  assert.equal(memory(storage).save('first', fresh()), 'saved');
+  assert.deepEqual(['', '-2', '-3'].map(n => storage.getItem(`${key('first')}:unreadable${n}`)), ['{broken', '{"version":9}', 'third']);
+  assert.equal(memory(storage).load('first').rev, 1);
+});
+
+test('a record that cannot be set aside is left where it is', () => {
+  for (const use of [m => m.load('first'), m => m.save('first', fresh())]) {
+    const storage = store({[key('first')]: '{broken'});
+    storage.setItem = () => { throw new Error('quota'); };
+    const m = memory(storage);
+    use(m);
+    assert.equal(m.available, false);
+    assert.equal(m.save('first', fresh()), 'unavailable');
+    assert.equal(storage.getItem(key('first')), '{broken');
+  }
+});
+
+test('a newer tab wins', () => {
+  const storage = store(), seed = memory(storage);
+  for (let i = 0; i < 3; i++) assert.equal(seed.save('first', fresh()), 'saved');
+  const a = memory(storage), b = memory(storage);
+  assert.equal(a.load('first').rev, 3);
+  assert.equal(b.load('first').rev, 3);
+  const state = played();
+  assert.equal(a.save('first', {state, view: null, done: null}), 'saved');
+  const text = storage.getItem(key('first')), writes = storage.writes;
+  assert.equal(b.save('first', fresh()), 'newer');
+  assert.equal(b.save('first', fresh()), 'newer', 'refusing does not count as having seen it');
+  assert.equal(b.finished().length, 0);
+  assert.equal(b.save('first', fresh()), 'newer', 'nor does looking at the wall');
+  assert.equal(storage.getItem(key('first')), text);
+  assert.equal(storage.writes, writes);
+  const adopted = b.load('first');
+  assert.deepEqual([adopted.rev, adopted.state], [4, state]);
+  assert.equal(b.save('first', adopted), 'saved');
+  assert.equal(b.load('first').rev, 5);
+  // A tab that has never looked must not overwrite either.
+  assert.equal(memory(storage).save('first', fresh()), 'newer');
+});
+
+test('a revision never goes backwards', () => {
+  const storage = store(), m = memory(storage);
+  for (let i = 0; i < 3; i++) m.save('first', fresh());
+  storage.setItem(key('first'), JSON.stringify(pack('first', tipOut(1), {rev: 1, view: null, done: null})));
+  assert.equal(m.save('first', fresh()), 'saved');
+  assert.equal(m.load('first').rev, 4);
+  storage.removeItem(key('first'));
+  assert.equal(m.save('first', fresh()), 'saved');
+  assert.equal(m.load('first').rev, 5);
+});
+
+test('finished puzzles stay on the wall', () => {
+  const storage = store(), m = memory(storage);
+  m.save('third', {...fresh(), done: 2000});
+  m.save('first', {...fresh(), done: 1000});
+  m.save('second', fresh());
+  assert.deepEqual(m.finished(), ['first', 'third']);
+  const {done} = m.load('first');
+  assert.equal(m.save('first', {state: tipOut(99), view: null, done}), 'saved');
+  assert.deepEqual(memory(storage).finished(), ['first', 'third']);
+});
+
+test('the open box is remembered', () => {
+  const storage = store(), m = memory(storage);
+  assert.equal(m.open, null);
+  m.open = 'second';
+  assert.deepEqual(JSON.parse(storage.getItem(JIGSAW_KEY)), {version: 1, open: 'second'});
+  assert.equal(memory(storage).open, 'second');
+  m.open = null;
+  assert.equal(memory(storage).open, null);
+  for (const text of ['{broken', 'null', '{"version":2,"open":"first"}', '{"version":1,"open":"elsewhere"}']) {
+    storage.setItem(JIGSAW_KEY, text);
+    assert.equal(memory(storage).open, null, text);
+  }
+});
+
+test('storage that fails partway is survived', () => {
+  const storage = store(), set = storage.setItem;
+  let calls = 0, sets = 0;
+  for (const name of ['getItem', 'removeItem']) { const real = storage[name]; storage[name] = (...args) => { calls++; return real(...args); }; }
+  storage.setItem = (...args) => { calls++; if (++sets === 3) throw new Error('quota'); set(...args); };
+  const m = memory(storage);
+  assert.equal(m.save('first', fresh()), 'saved');
+  assert.equal(m.save('first', fresh()), 'saved');
+  assert.equal(m.available, true);
+  assert.equal(m.save('first', fresh()), 'unavailable');
+  assert.equal(m.available, false);
+  const after = calls;
+  assert.equal(m.save('first', fresh()), 'unavailable');
+  assert.equal(m.load('first'), null);
+  assert.deepEqual(m.finished(), []);
+  assert.equal(m.open, null);
+  m.open = 'first';
+  assert.equal(calls, after);
+  assert.equal(memory(storage).load('first').rev, 2, 'what was saved is still there');
+});
+
+test('missing or refusing storage never throws', () => {
+  const deny = () => { throw new Error('denied'); };
+  for (const storage of [undefined, {getItem: deny, setItem: deny, removeItem: deny}]) {
+    assert.equal(memory(storage).open, null);
+    const m = memory(storage);
+    assert.doesNotThrow(() => { m.open = 'first'; });
+    assert.equal(m.available, false);
+    assert.equal(m.load('first'), null);
+    assert.equal(m.save('first', fresh()), 'unavailable');
+  }
+});

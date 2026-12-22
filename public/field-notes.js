@@ -178,7 +178,9 @@ export class FieldNotes {
     refocus?.focus({preventScroll:true});
   }
   render() {
-    const storageMessage=this.feedback||(this.memory.available?this.inYard?'This browser remembers your visit and where you stopped.':'This browser remembers your visit for your next field notes.':'Visits cannot be remembered on this browser. These notes are available for this visit.');
+    let storageMessage=this.feedback||(this.memory.available?this.inYard?'This browser remembers your visit and where you stopped.':'This browser remembers your visit for your next field notes.':'Visits cannot be remembered on this browser. These notes are available for this visit.');
+    // Forgetting visits leaves jigsaws alone: they can be hours of work, and each box has its own Start again.
+    if(this.memory.available)storageMessage+=' Puzzles are kept separately.';
     const status=this.$('#visit-storage');
     if(status.textContent!==storageMessage)status.textContent=storageMessage;
     const button=this.$('#forget-visits'),label=this.undo?'Undo':'Forget visit memory';
