@@ -1,0 +1,3296 @@
+{
+  "browser": "159.0.8154.113",
+  "cpu": "Apple M1",
+  "viewport": {
+    "width": 1440,
+    "height": 810
+  },
+  "poses": [
+    {
+      "id": "01",
+      "name": "Quarterdeck",
+      "surface": "weather",
+      "position": [
+        2.16,
+        0
+      ],
+      "yaw": 1.571,
+      "pitch": -0.3
+    },
+    {
+      "id": "02",
+      "name": "Main deck",
+      "surface": "weather",
+      "position": [
+        18,
+        -3.1
+      ],
+      "yaw": 3.6,
+      "pitch": -0.2
+    },
+    {
+      "id": "03",
+      "name": "Forecastle",
+      "surface": "weather",
+      "position": [
+        33.4,
+        0.2
+      ],
+      "yaw": 1.571,
+      "pitch": -0.34
+    },
+    {
+      "id": "04",
+      "name": "Mainmast lookout",
+      "surface": "lookout",
+      "position": [
+        15.72,
+        0
+      ],
+      "yaw": 2.74,
+      "pitch": -0.29
+    },
+    {
+      "id": "05",
+      "name": "Great cabin",
+      "surface": "living",
+      "position": [
+        1.64,
+        0
+      ],
+      "yaw": -1.571,
+      "pitch": -0.1
+    },
+    {
+      "id": "06",
+      "name": "Chart room",
+      "surface": "living",
+      "position": [
+        14,
+        3
+      ],
+      "yaw": -1.571,
+      "pitch": -0.45
+    },
+    {
+      "id": "07",
+      "name": "Naturalist’s study",
+      "surface": "living",
+      "position": [
+        14.4,
+        -3.14
+      ],
+      "yaw": 1.571,
+      "pitch": -0.34
+    },
+    {
+      "id": "08",
+      "name": "Mess",
+      "surface": "living",
+      "position": [
+        21.28,
+        0.4
+      ],
+      "yaw": 0,
+      "pitch": -0.42
+    },
+    {
+      "id": "09",
+      "name": "Galley",
+      "surface": "living",
+      "position": [
+        25.1,
+        3.25
+      ],
+      "yaw": -1.571,
+      "pitch": -0.23
+    },
+    {
+      "id": "10",
+      "name": "Crew berths",
+      "surface": "living",
+      "position": [
+        24.6,
+        -2.57
+      ],
+      "yaw": 3.142,
+      "pitch": -0.24
+    },
+    {
+      "id": "11",
+      "name": "Carpenter’s workshop",
+      "surface": "hold",
+      "position": [
+        6.3,
+        -1.3
+      ],
+      "yaw": 3.142,
+      "pitch": -0.4
+    },
+    {
+      "id": "12",
+      "name": "Stores and cargo",
+      "surface": "hold",
+      "position": [
+        15.46,
+        1.22
+      ],
+      "yaw": 0,
+      "pitch": -0.4
+    },
+    {
+      "id": "13",
+      "name": "Sounding well",
+      "surface": "hold",
+      "position": [
+        33.95,
+        0
+      ],
+      "yaw": 1.571,
+      "pitch": -0.94
+    },
+    {
+      "id": "02",
+      "name": "Live skylight",
+      "surface": "weather",
+      "position": [
+        18,
+        -3.1
+      ],
+      "yaw": 3.25,
+      "pitch": 0.44
+    },
+    {
+      "surface": "living",
+      "name": "Berth doorway",
+      "position": [
+        24.5,
+        -1.35
+      ],
+      "yaw": 3.1,
+      "pitch": -0.28
+    }
+  ],
+  "art": {
+    "fittings.webp": 389392,
+    "surfaces.webp": 115412,
+    "papers.webp": 419334,
+    "surfaces-small.webp": 47598,
+    "papers-small.webp": 164786,
+    "fittings-small.webp": 144598
+  },
+  "cold": [
+    {
+      "import": 19.6,
+      "decode": 58.6,
+      "art": 64,
+      "worker": 46.2,
+      "archives": [
+        {
+          "request": 4.9,
+          "transfer": 18.1,
+          "network": 3829682,
+          "bytes": 3829382,
+          "fetch": 34.1,
+          "inflate": 33.4,
+          "decode": 34.6
+        },
+        {
+          "request": 1.5,
+          "transfer": 2.5,
+          "network": 962592,
+          "bytes": 962292,
+          "fetch": 8.2,
+          "inflate": 8.4,
+          "decode": 11.6
+        }
+      ],
+      "prepared": 82.1,
+      "slices": 6,
+      "maxSlice": 5,
+      "build": 26.8,
+      "offscreenCompile": 63,
+      "displayCompile": 26.4,
+      "pipeline": 237.7,
+      "templateBytes": 28738632,
+      "update": 15.4,
+      "firstDraw": 50.9,
+      "ready": 429.7,
+      "arrival": 1416.5,
+      "firstInput": 1417.9,
+      "submit": 12.2,
+      "complete": 16.9,
+      "uploads": {
+        "texture": {
+          "calls": 36,
+          "ms": 87.7,
+          "max": 34.5
+        },
+        "buffer": {
+          "calls": 429,
+          "ms": 3.2,
+          "max": 0.1
+        }
+      },
+      "upload": 90.9,
+      "construction": 88.4,
+      "loadingFrames": 12,
+      "maxLoadingGap": 69.2,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "start": 20.6,
+          "request": 1,
+          "transfer": 0.4,
+          "encoded": 115412,
+          "network": 115712
+        },
+        {
+          "file": "papers.webp",
+          "start": 20.6,
+          "request": 1.3,
+          "transfer": 1.4,
+          "encoded": 419334,
+          "network": 419634
+        },
+        {
+          "file": "fittings.webp",
+          "start": 20.6,
+          "request": 1.7,
+          "transfer": 1.2,
+          "encoded": 389392,
+          "network": 389692
+        }
+      ],
+      "after": {
+        "geometries": 63,
+        "textures": 15,
+        "programs": 29,
+        "targets": 0,
+        "timers": 0,
+        "cues": [
+          "rope",
+          "page"
+        ],
+        "listeners": 156
+      }
+    },
+    {
+      "import": 14,
+      "decode": 51.7,
+      "art": 57.6,
+      "worker": 40.4,
+      "archives": [
+        {
+          "request": 5.5,
+          "transfer": 16.5,
+          "network": 3829682,
+          "bytes": 3829382,
+          "fetch": 30.6,
+          "inflate": 30.5,
+          "decode": 31.7
+        },
+        {
+          "request": 1.8,
+          "transfer": 2.9,
+          "network": 962592,
+          "bytes": 962292,
+          "fetch": 8.2,
+          "inflate": 6.1,
+          "decode": 8.7
+        }
+      ],
+      "prepared": 76.4,
+      "slices": 7,
+      "maxSlice": 4.9,
+      "build": 28.6,
+      "offscreenCompile": 49.5,
+      "displayCompile": 28,
+      "pipeline": 240.9,
+      "templateBytes": 28738632,
+      "update": 15.2,
+      "firstDraw": 41.7,
+      "ready": 423,
+      "arrival": 1418.9,
+      "firstInput": 1420.1,
+      "submit": 7.9,
+      "complete": 3.2,
+      "uploads": {
+        "texture": {
+          "calls": 36,
+          "ms": 95,
+          "max": 32.9
+        },
+        "buffer": {
+          "calls": 430,
+          "ms": 3.5,
+          "max": 0.2
+        }
+      },
+      "upload": 98.5,
+      "construction": 84.2,
+      "loadingFrames": 11,
+      "maxLoadingGap": 76.3,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "start": 14.8,
+          "request": 0.6,
+          "transfer": 0.8,
+          "encoded": 115412,
+          "network": 115712
+        },
+        {
+          "file": "fittings.webp",
+          "start": 14.9,
+          "request": 0.7,
+          "transfer": 1.2,
+          "encoded": 389392,
+          "network": 389692
+        },
+        {
+          "file": "papers.webp",
+          "start": 14.9,
+          "request": 0.7,
+          "transfer": 1.3,
+          "encoded": 419334,
+          "network": 419634
+        }
+      ],
+      "after": {
+        "geometries": 63,
+        "textures": 15,
+        "programs": 29,
+        "targets": 0,
+        "timers": 0,
+        "cues": [
+          "rope",
+          "page"
+        ],
+        "listeners": 156
+      }
+    },
+    {
+      "import": 16.3,
+      "decode": 54.2,
+      "art": 59.6,
+      "worker": 39.4,
+      "archives": [
+        {
+          "request": 4,
+          "transfer": 16.5,
+          "network": 3829682,
+          "bytes": 3829382,
+          "fetch": 30.5,
+          "inflate": 29.5,
+          "decode": 30.7
+        },
+        {
+          "request": 1.2,
+          "transfer": 2.4,
+          "network": 962592,
+          "bytes": 962292,
+          "fetch": 8.5,
+          "inflate": 6,
+          "decode": 8.7
+        }
+      ],
+      "prepared": 73,
+      "slices": 6,
+      "maxSlice": 5.6,
+      "build": 27.5,
+      "offscreenCompile": 48.3,
+      "displayCompile": 27.1,
+      "pipeline": 218.3,
+      "templateBytes": 28738632,
+      "update": 16.6,
+      "firstDraw": 45.5,
+      "ready": 391.3,
+      "arrival": 1385.3,
+      "firstInput": 1386.5,
+      "submit": 8.1,
+      "complete": 3.4,
+      "uploads": {
+        "texture": {
+          "calls": 36,
+          "ms": 82.1,
+          "max": 33.2
+        },
+        "buffer": {
+          "calls": 427,
+          "ms": 2.4,
+          "max": 0.2
+        }
+      },
+      "upload": 84.5,
+      "construction": 83.5,
+      "loadingFrames": 10,
+      "maxLoadingGap": 70.1,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "start": 17.1,
+          "request": 1.8,
+          "transfer": 0.3,
+          "encoded": 115412,
+          "network": 115712
+        },
+        {
+          "file": "fittings.webp",
+          "start": 17.2,
+          "request": 0.6,
+          "transfer": 1,
+          "encoded": 389392,
+          "network": 389692
+        },
+        {
+          "file": "papers.webp",
+          "start": 17.2,
+          "request": 0.6,
+          "transfer": 1.1,
+          "encoded": 419334,
+          "network": 419634
+        }
+      ],
+      "after": {
+        "geometries": 63,
+        "textures": 15,
+        "programs": 29,
+        "targets": 0,
+        "timers": 0,
+        "cues": [
+          "rope",
+          "page"
+        ],
+        "listeners": 156
+      }
+    },
+    {
+      "import": 17.1,
+      "decode": 52.5,
+      "art": 58.7,
+      "worker": 45.6,
+      "archives": [
+        {
+          "request": 3.3,
+          "transfer": 20.4,
+          "network": 3829682,
+          "bytes": 3829382,
+          "fetch": 31.8,
+          "inflate": 32.1,
+          "decode": 33.3
+        },
+        {
+          "request": 0.7,
+          "transfer": 0.9,
+          "network": 962592,
+          "bytes": 962292,
+          "fetch": 4.7,
+          "inflate": 8.9,
+          "decode": 12.3
+        }
+      ],
+      "prepared": 79,
+      "slices": 8,
+      "maxSlice": 5.6,
+      "build": 34.4,
+      "offscreenCompile": 60.2,
+      "displayCompile": 26.6,
+      "pipeline": 256.8,
+      "templateBytes": 28738632,
+      "update": 13.4,
+      "firstDraw": 41.2,
+      "ready": 458.7,
+      "arrival": 1455.5,
+      "firstInput": 1456.9,
+      "submit": 8.7,
+      "complete": 3.5,
+      "uploads": {
+        "texture": {
+          "calls": 36,
+          "ms": 94.4,
+          "max": 34.8
+        },
+        "buffer": {
+          "calls": 431,
+          "ms": 3,
+          "max": 0.2
+        }
+      },
+      "upload": 97.4,
+      "construction": 93.4,
+      "loadingFrames": 12,
+      "maxLoadingGap": 85.7,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "start": 18,
+          "request": 1.6,
+          "transfer": 0.6,
+          "encoded": 115412,
+          "network": 115712
+        },
+        {
+          "file": "fittings.webp",
+          "start": 18,
+          "request": 2.2,
+          "transfer": 0.9,
+          "encoded": 389392,
+          "network": 389692
+        },
+        {
+          "file": "papers.webp",
+          "start": 18,
+          "request": 1.9,
+          "transfer": 0.8,
+          "encoded": 419334,
+          "network": 419634
+        }
+      ],
+      "after": {
+        "geometries": 63,
+        "textures": 15,
+        "programs": 29,
+        "targets": 0,
+        "timers": 0,
+        "cues": [
+          "rope",
+          "page"
+        ],
+        "listeners": 156
+      }
+    },
+    {
+      "import": 17.9,
+      "decode": 51.3,
+      "art": 57.2,
+      "worker": 42.2,
+      "archives": [
+        {
+          "request": 2.7,
+          "transfer": 16.9,
+          "network": 3829682,
+          "bytes": 3829382,
+          "fetch": 30,
+          "inflate": 31.6,
+          "decode": 32.9
+        },
+        {
+          "request": 0.9,
+          "transfer": 1,
+          "network": 962592,
+          "bytes": 962292,
+          "fetch": 7.5,
+          "inflate": 6.8,
+          "decode": 9.3
+        }
+      ],
+      "prepared": 75.4,
+      "slices": 7,
+      "maxSlice": 5.3,
+      "build": 31.5,
+      "offscreenCompile": 51.5,
+      "displayCompile": 26.5,
+      "pipeline": 218.2,
+      "templateBytes": 28738632,
+      "update": 11.9,
+      "firstDraw": 42.3,
+      "ready": 394.3,
+      "arrival": 1389.5,
+      "firstInput": 1391,
+      "submit": 8.1,
+      "complete": 3.7,
+      "uploads": {
+        "texture": {
+          "calls": 36,
+          "ms": 86,
+          "max": 32.1
+        },
+        "buffer": {
+          "calls": 427,
+          "ms": 2.8,
+          "max": 0.2
+        }
+      },
+      "upload": 88.8,
+      "construction": 85.6,
+      "loadingFrames": 10,
+      "maxLoadingGap": 73.6,
+      "sheets": [
+        {
+          "file": "fittings.webp",
+          "start": 18.7,
+          "request": 0.7,
+          "transfer": 0.9,
+          "encoded": 389392,
+          "network": 389692
+        },
+        {
+          "file": "surfaces.webp",
+          "start": 18.7,
+          "request": 0.9,
+          "transfer": 0.4,
+          "encoded": 115412,
+          "network": 115712
+        },
+        {
+          "file": "papers.webp",
+          "start": 18.7,
+          "request": 1.7,
+          "transfer": 0.6,
+          "encoded": 419334,
+          "network": 419634
+        }
+      ],
+      "after": {
+        "geometries": 63,
+        "textures": 15,
+        "programs": 29,
+        "targets": 0,
+        "timers": 0,
+        "cues": [
+          "rope",
+          "page"
+        ],
+        "listeners": 156
+      }
+    }
+  ],
+  "warm": [
+    {
+      "import": 0.4,
+      "decode": 42.7,
+      "art": 44.7,
+      "worker": 0,
+      "prepared": 44.7,
+      "slices": 7,
+      "maxSlice": 5.1,
+      "build": 27.4,
+      "offscreenCompile": 44.1,
+      "displayCompile": 25.8,
+      "pipeline": 71,
+      "templateBytes": 28738632,
+      "update": 7.9,
+      "firstDraw": 23,
+      "ready": 198.1,
+      "arrival": 1179.3,
+      "firstInput": 1179.8,
+      "submit": 8.3,
+      "complete": 10.7,
+      "uploads": {
+        "texture": {
+          "calls": 12,
+          "ms": 31.8,
+          "max": 13.8
+        },
+        "buffer": {
+          "calls": 131,
+          "ms": 0.6,
+          "max": 0.1
+        }
+      },
+      "upload": 32.4,
+      "construction": 35.3,
+      "loadingFrames": 6,
+      "maxLoadingGap": 71.4,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "start": 0.6,
+          "request": 0.1,
+          "transfer": 0.3,
+          "encoded": 115412,
+          "network": 0
+        },
+        {
+          "file": "fittings.webp",
+          "start": 0.7,
+          "request": 0,
+          "transfer": 0.5,
+          "encoded": 389392,
+          "network": 0
+        },
+        {
+          "file": "papers.webp",
+          "start": 0.7,
+          "request": 0,
+          "transfer": 0.1,
+          "encoded": 419334,
+          "network": 0
+        }
+      ],
+      "after": {
+        "geometries": 63,
+        "textures": 15,
+        "programs": 29,
+        "targets": 0,
+        "timers": 0,
+        "cues": [
+          "rope",
+          "page"
+        ],
+        "listeners": 156
+      }
+    },
+    {
+      "import": 0.5,
+      "decode": 44.1,
+      "art": 46.1,
+      "worker": 0,
+      "prepared": 46.1,
+      "slices": 7,
+      "maxSlice": 4.8,
+      "build": 26,
+      "offscreenCompile": 47,
+      "displayCompile": 25.7,
+      "pipeline": 73.9,
+      "templateBytes": 28738632,
+      "update": 8,
+      "firstDraw": 21.5,
+      "ready": 198.4,
+      "arrival": 1181,
+      "firstInput": 1181.4,
+      "submit": 6.9,
+      "complete": 12.5,
+      "uploads": {
+        "texture": {
+          "calls": 12,
+          "ms": 34.1,
+          "max": 15.6
+        },
+        "buffer": {
+          "calls": 131,
+          "ms": 0.8,
+          "max": 0.1
+        }
+      },
+      "upload": 34.9,
+      "construction": 34,
+      "loadingFrames": 6,
+      "maxLoadingGap": 74.2,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "start": 0.7,
+          "request": 0,
+          "transfer": 0.3,
+          "encoded": 115412,
+          "network": 0
+        },
+        {
+          "file": "fittings.webp",
+          "start": 0.8,
+          "request": 0.1,
+          "transfer": 0.4,
+          "encoded": 389392,
+          "network": 0
+        },
+        {
+          "file": "papers.webp",
+          "start": 0.8,
+          "request": 0,
+          "transfer": 0.2,
+          "encoded": 419334,
+          "network": 0
+        }
+      ],
+      "after": {
+        "geometries": 63,
+        "textures": 15,
+        "programs": 29,
+        "targets": 0,
+        "timers": 0,
+        "cues": [
+          "rope",
+          "page"
+        ],
+        "listeners": 156
+      }
+    },
+    {
+      "import": 0.5,
+      "decode": 43.7,
+      "art": 45.3,
+      "worker": 0,
+      "prepared": 45.3,
+      "slices": 6,
+      "maxSlice": 6,
+      "build": 22.9,
+      "offscreenCompile": 42.6,
+      "displayCompile": 27.8,
+      "pipeline": 74.9,
+      "templateBytes": 28738632,
+      "update": 8.1,
+      "firstDraw": 22.5,
+      "ready": 199,
+      "arrival": 1180.4,
+      "firstInput": 1180.8,
+      "submit": 7.6,
+      "complete": 11.2,
+      "uploads": {
+        "texture": {
+          "calls": 12,
+          "ms": 34.3,
+          "max": 15
+        },
+        "buffer": {
+          "calls": 131,
+          "ms": 1.2,
+          "max": 0.1
+        }
+      },
+      "upload": 35.5,
+      "construction": 31,
+      "loadingFrames": 6,
+      "maxLoadingGap": 63.5,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "start": 0.7,
+          "request": 0.1,
+          "transfer": 0.4,
+          "encoded": 115412,
+          "network": 0
+        },
+        {
+          "file": "fittings.webp",
+          "start": 0.8,
+          "request": 0,
+          "transfer": 0.5,
+          "encoded": 389392,
+          "network": 0
+        },
+        {
+          "file": "papers.webp",
+          "start": 0.8,
+          "request": 0,
+          "transfer": 0.1,
+          "encoded": 419334,
+          "network": 0
+        }
+      ],
+      "after": {
+        "geometries": 63,
+        "textures": 15,
+        "programs": 29,
+        "targets": 0,
+        "timers": 0,
+        "cues": [
+          "rope",
+          "page"
+        ],
+        "listeners": 156
+      }
+    },
+    {
+      "import": 0.4,
+      "decode": 44.3,
+      "art": 46.2,
+      "worker": 0,
+      "prepared": 46.2,
+      "slices": 6,
+      "maxSlice": 4.6,
+      "build": 22.8,
+      "offscreenCompile": 44.5,
+      "displayCompile": 27.2,
+      "pipeline": 73.1,
+      "templateBytes": 28738632,
+      "update": 7.2,
+      "firstDraw": 21.4,
+      "ready": 165.3,
+      "arrival": 1148.3,
+      "firstInput": 1148.7,
+      "submit": 7.9,
+      "complete": 12.5,
+      "uploads": {
+        "texture": {
+          "calls": 12,
+          "ms": 31.4,
+          "max": 13.9
+        },
+        "buffer": {
+          "calls": 129,
+          "ms": 1.1,
+          "max": 0.1
+        }
+      },
+      "upload": 32.5,
+      "construction": 30,
+      "loadingFrames": 5,
+      "maxLoadingGap": 69.5,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "start": 0.5,
+          "request": 0.1,
+          "transfer": 0.2,
+          "encoded": 115412,
+          "network": 0
+        },
+        {
+          "file": "fittings.webp",
+          "start": 0.6,
+          "request": 0,
+          "transfer": 0.3,
+          "encoded": 389392,
+          "network": 0
+        },
+        {
+          "file": "papers.webp",
+          "start": 0.6,
+          "request": 0,
+          "transfer": 0.1,
+          "encoded": 419334,
+          "network": 0
+        }
+      ],
+      "after": {
+        "geometries": 63,
+        "textures": 15,
+        "programs": 29,
+        "targets": 0,
+        "timers": 0,
+        "cues": [
+          "rope",
+          "page"
+        ],
+        "listeners": 156
+      }
+    },
+    {
+      "import": 0.3,
+      "decode": 44,
+      "art": 45.6,
+      "worker": 0,
+      "prepared": 45.6,
+      "slices": 6,
+      "maxSlice": 5.6,
+      "build": 22.4,
+      "offscreenCompile": 51.8,
+      "displayCompile": 25.5,
+      "pipeline": 78.5,
+      "templateBytes": 28738632,
+      "update": 7.9,
+      "firstDraw": 22.2,
+      "ready": 201.9,
+      "arrival": 1183.7,
+      "firstInput": 1184,
+      "submit": 7.5,
+      "complete": 9.6,
+      "uploads": {
+        "texture": {
+          "calls": 12,
+          "ms": 38.9,
+          "max": 17.5
+        },
+        "buffer": {
+          "calls": 131,
+          "ms": 1.5,
+          "max": 0.2
+        }
+      },
+      "upload": 40.4,
+      "construction": 30.3,
+      "loadingFrames": 6,
+      "maxLoadingGap": 65.7,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "start": 0.5,
+          "request": 0,
+          "transfer": 0.2,
+          "encoded": 115412,
+          "network": 0
+        },
+        {
+          "file": "fittings.webp",
+          "start": 0.6,
+          "request": 0,
+          "transfer": 0.4,
+          "encoded": 389392,
+          "network": 0
+        },
+        {
+          "file": "papers.webp",
+          "start": 0.6,
+          "request": 0,
+          "transfer": 0.1,
+          "encoded": 419334,
+          "network": 0
+        }
+      ],
+      "after": {
+        "geometries": 63,
+        "textures": 15,
+        "programs": 29,
+        "targets": 0,
+        "timers": 0,
+        "cues": [
+          "rope",
+          "page"
+        ],
+        "listeners": 156
+      }
+    },
+    {
+      "import": 0.4,
+      "decode": 44,
+      "art": 45.7,
+      "worker": 0,
+      "prepared": 45.7,
+      "slices": 5,
+      "maxSlice": 5.6,
+      "build": 20.3,
+      "offscreenCompile": 43.1,
+      "displayCompile": 26.7,
+      "pipeline": 75.8,
+      "templateBytes": 28738632,
+      "update": 7.9,
+      "firstDraw": 20.6,
+      "ready": 165,
+      "arrival": 1148.7,
+      "firstInput": 1149.1,
+      "submit": 6.3,
+      "complete": 14.1,
+      "uploads": {
+        "texture": {
+          "calls": 12,
+          "ms": 35,
+          "max": 17.8
+        },
+        "buffer": {
+          "calls": 129,
+          "ms": 0.7,
+          "max": 0.1
+        }
+      },
+      "upload": 35.7,
+      "construction": 28.2,
+      "loadingFrames": 5,
+      "maxLoadingGap": 58.3,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "start": 0.6,
+          "request": 0,
+          "transfer": 0.3,
+          "encoded": 115412,
+          "network": 0
+        },
+        {
+          "file": "fittings.webp",
+          "start": 0.7,
+          "request": 0,
+          "transfer": 0.4,
+          "encoded": 389392,
+          "network": 0
+        },
+        {
+          "file": "papers.webp",
+          "start": 0.7,
+          "request": 0.1,
+          "transfer": 0.1,
+          "encoded": 419334,
+          "network": 0
+        }
+      ],
+      "after": {
+        "geometries": 63,
+        "textures": 15,
+        "programs": 29,
+        "targets": 0,
+        "timers": 0,
+        "cues": [
+          "rope",
+          "page"
+        ],
+        "listeners": 156
+      }
+    },
+    {
+      "import": 0.6,
+      "decode": 47.8,
+      "art": 50,
+      "worker": 0,
+      "prepared": 50.1,
+      "slices": 6,
+      "maxSlice": 4.4,
+      "build": 22.7,
+      "offscreenCompile": 42.1,
+      "displayCompile": 25.4,
+      "pipeline": 72,
+      "templateBytes": 28738632,
+      "update": 8.1,
+      "firstDraw": 23.1,
+      "ready": 201.5,
+      "arrival": 1182.7,
+      "firstInput": 1183,
+      "submit": 7.5,
+      "complete": 9.7,
+      "uploads": {
+        "texture": {
+          "calls": 12,
+          "ms": 33.8,
+          "max": 13.7
+        },
+        "buffer": {
+          "calls": 131,
+          "ms": 0.8,
+          "max": 0.1
+        }
+      },
+      "upload": 34.6,
+      "construction": 30.8,
+      "loadingFrames": 6,
+      "maxLoadingGap": 66.3,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "start": 0.8,
+          "request": 0,
+          "transfer": 0.4,
+          "encoded": 115412,
+          "network": 0
+        },
+        {
+          "file": "fittings.webp",
+          "start": 0.8,
+          "request": 0.1,
+          "transfer": 0.6,
+          "encoded": 389392,
+          "network": 0
+        },
+        {
+          "file": "papers.webp",
+          "start": 0.8,
+          "request": 0,
+          "transfer": 0.1,
+          "encoded": 419334,
+          "network": 0
+        }
+      ],
+      "after": {
+        "geometries": 63,
+        "textures": 15,
+        "programs": 29,
+        "targets": 0,
+        "timers": 0,
+        "cues": [
+          "rope",
+          "page"
+        ],
+        "listeners": 156
+      }
+    },
+    {
+      "import": 0.4,
+      "decode": 45.4,
+      "art": 47.2,
+      "worker": 0,
+      "prepared": 47.2,
+      "slices": 5,
+      "maxSlice": 5.8,
+      "build": 20.7,
+      "offscreenCompile": 44,
+      "displayCompile": 28.5,
+      "pipeline": 77.5,
+      "templateBytes": 28738632,
+      "update": 7.7,
+      "firstDraw": 23.6,
+      "ready": 203.2,
+      "arrival": 1183.9,
+      "firstInput": 1184.3,
+      "submit": 8.7,
+      "complete": 10.5,
+      "uploads": {
+        "texture": {
+          "calls": 12,
+          "ms": 35.8,
+          "max": 18.2
+        },
+        "buffer": {
+          "calls": 131,
+          "ms": 1,
+          "max": 0.1
+        }
+      },
+      "upload": 36.8,
+      "construction": 28.4,
+      "loadingFrames": 6,
+      "maxLoadingGap": 59.5,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "start": 0.6,
+          "request": 0.2,
+          "transfer": 0.3,
+          "encoded": 115412,
+          "network": 0
+        },
+        {
+          "file": "fittings.webp",
+          "start": 0.6,
+          "request": 0.1,
+          "transfer": 0.3,
+          "encoded": 389392,
+          "network": 0
+        },
+        {
+          "file": "papers.webp",
+          "start": 0.6,
+          "request": 0,
+          "transfer": 0.2,
+          "encoded": 419334,
+          "network": 0
+        }
+      ],
+      "after": {
+        "geometries": 63,
+        "textures": 15,
+        "programs": 29,
+        "targets": 0,
+        "timers": 0,
+        "cues": [
+          "rope",
+          "page"
+        ],
+        "listeners": 156
+      }
+    },
+    {
+      "import": 0.3,
+      "decode": 45.5,
+      "art": 47.1,
+      "worker": 0,
+      "prepared": 47.2,
+      "slices": 5,
+      "maxSlice": 5.9,
+      "build": 20.5,
+      "offscreenCompile": 48.5,
+      "displayCompile": 27.4,
+      "pipeline": 81.1,
+      "templateBytes": 28738632,
+      "update": 6.7,
+      "firstDraw": 20,
+      "ready": 199.7,
+      "arrival": 1183.7,
+      "firstInput": 1184,
+      "submit": 6.8,
+      "complete": 13.8,
+      "uploads": {
+        "texture": {
+          "calls": 12,
+          "ms": 40.2,
+          "max": 21
+        },
+        "buffer": {
+          "calls": 131,
+          "ms": 0.9,
+          "max": 0.1
+        }
+      },
+      "upload": 41.1,
+      "construction": 27.2,
+      "loadingFrames": 6,
+      "maxLoadingGap": 60.3,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "start": 0.5,
+          "request": 0.2,
+          "transfer": 0.2,
+          "encoded": 115412,
+          "network": 0
+        },
+        {
+          "file": "fittings.webp",
+          "start": 0.5,
+          "request": 0.1,
+          "transfer": 0.3,
+          "encoded": 389392,
+          "network": 0
+        },
+        {
+          "file": "papers.webp",
+          "start": 0.5,
+          "request": 0,
+          "transfer": 0.2,
+          "encoded": 419334,
+          "network": 0
+        }
+      ],
+      "after": {
+        "geometries": 63,
+        "textures": 15,
+        "programs": 29,
+        "targets": 0,
+        "timers": 0,
+        "cues": [
+          "rope",
+          "page"
+        ],
+        "listeners": 156
+      }
+    },
+    {
+      "import": 0.4,
+      "decode": 44.3,
+      "art": 45.8,
+      "worker": 0,
+      "prepared": 45.8,
+      "slices": 5,
+      "maxSlice": 5.8,
+      "build": 20.7,
+      "offscreenCompile": 41.5,
+      "displayCompile": 27.4,
+      "pipeline": 73.5,
+      "templateBytes": 28738632,
+      "update": 7.4,
+      "firstDraw": 21,
+      "ready": 166.2,
+      "arrival": 1148.6,
+      "firstInput": 1149,
+      "submit": 6.6,
+      "complete": 13.4,
+      "uploads": {
+        "texture": {
+          "calls": 12,
+          "ms": 33.2,
+          "max": 16.4
+        },
+        "buffer": {
+          "calls": 129,
+          "ms": 0.8,
+          "max": 0.1
+        }
+      },
+      "upload": 34,
+      "construction": 28.1,
+      "loadingFrames": 5,
+      "maxLoadingGap": 57.9,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "start": 0.6,
+          "request": 0.1,
+          "transfer": 0.3,
+          "encoded": 115412,
+          "network": 0
+        },
+        {
+          "file": "fittings.webp",
+          "start": 0.6,
+          "request": 0,
+          "transfer": 0.3,
+          "encoded": 389392,
+          "network": 0
+        },
+        {
+          "file": "papers.webp",
+          "start": 0.6,
+          "request": 0,
+          "transfer": 0.2,
+          "encoded": 419334,
+          "network": 0
+        }
+      ],
+      "after": {
+        "geometries": 63,
+        "textures": 15,
+        "programs": 29,
+        "targets": 0,
+        "timers": 0,
+        "cues": [
+          "rope",
+          "page"
+        ],
+        "listeners": 156
+      }
+    }
+  ],
+  "routes": [
+    {
+      "hardware": {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+        "dpr": 1,
+        "buffer": [
+          1440,
+          810
+        ],
+        "tier": "full"
+      },
+      "frames": [
+        {
+          "name": "Quarterdeck",
+          "calls": 68,
+          "triangles": 224446,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 18,
+              "triangles": 57978
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 49,
+              "triangles": 166466
+            }
+          ]
+        },
+        {
+          "name": "Main deck",
+          "calls": 86,
+          "triangles": 116022,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 71,
+              "triangles": 83100
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 14,
+              "triangles": 32920
+            }
+          ]
+        },
+        {
+          "name": "Forecastle",
+          "calls": 37,
+          "triangles": 114094,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 18,
+              "triangles": 57978
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 18,
+              "triangles": 56114
+            }
+          ]
+        },
+        {
+          "name": "Mainmast lookout",
+          "calls": 67,
+          "triangles": 118334,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 50,
+              "triangles": 81490
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 16,
+              "triangles": 36842
+            }
+          ]
+        },
+        {
+          "name": "Great cabin",
+          "calls": 70,
+          "triangles": 94804,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 48,
+              "triangles": 71066
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 21,
+              "triangles": 23736
+            }
+          ]
+        },
+        {
+          "name": "Chart room",
+          "calls": 87,
+          "triangles": 144830,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 48,
+              "triangles": 71066
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 38,
+              "triangles": 73762
+            }
+          ]
+        },
+        {
+          "name": "Naturalist’s study",
+          "calls": 66,
+          "triangles": 175959,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 18,
+              "triangles": 57978
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 47,
+              "triangles": 117979
+            }
+          ]
+        },
+        {
+          "name": "Mess",
+          "calls": 42,
+          "triangles": 90781,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 15,
+              "triangles": 54826
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 26,
+              "triangles": 35953
+            }
+          ]
+        },
+        {
+          "name": "Galley",
+          "calls": 109,
+          "triangles": 212518,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 48,
+              "triangles": 71066
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 60,
+              "triangles": 141450
+            }
+          ]
+        },
+        {
+          "name": "Crew berths",
+          "calls": 67,
+          "triangles": 105210,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 52,
+              "triangles": 81566
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 14,
+              "triangles": 23642
+            }
+          ]
+        },
+        {
+          "name": "Carpenter’s workshop",
+          "calls": 13,
+          "triangles": 11826,
+          "live": [],
+          "sky": false,
+          "passes": [
+            {
+              "pass": "ship",
+              "calls": 13,
+              "triangles": 11826
+            }
+          ]
+        },
+        {
+          "name": "Stores and cargo",
+          "calls": 13,
+          "triangles": 12670,
+          "live": [],
+          "sky": false,
+          "passes": [
+            {
+              "pass": "ship",
+              "calls": 13,
+              "triangles": 12670
+            }
+          ]
+        },
+        {
+          "name": "Sounding well",
+          "calls": 43,
+          "triangles": 83778,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 21,
+              "triangles": 61834
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 21,
+              "triangles": 21942
+            }
+          ]
+        },
+        {
+          "name": "Live skylight",
+          "calls": 101,
+          "triangles": 161344,
+          "live": [
+            "sky-room"
+          ],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 49,
+              "triangles": 81454
+            },
+            {
+              "pass": "skylight",
+              "calls": 37,
+              "triangles": 64376
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 14,
+              "triangles": 15512
+            }
+          ]
+        },
+        {
+          "name": "Berth doorway",
+          "calls": 66,
+          "triangles": 111800,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 51,
+              "triangles": 81564
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 14,
+              "triangles": 30234
+            }
+          ]
+        }
+      ],
+      "textures": [
+        {
+          "name": "surfaces.webp",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 22369620
+        },
+        {
+          "name": "fittings.webp",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 22369620
+        },
+        {
+          "name": "papers.webp",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 22369620
+        },
+        {
+          "name": "procedural",
+          "width": 768,
+          "height": 128,
+          "bytes": 524296
+        }
+      ],
+      "templateBytes": 28738632,
+      "textureBytes": 67633156,
+      "geometryBytes": 33867844,
+      "target": {
+        "width": 1440,
+        "height": 810,
+        "bytes": 9331200
+      },
+      "hz": 60,
+      "duration": 30032,
+      "rendered": 902,
+      "metres": 42.092,
+      "roofFrames": 328,
+      "drops": [],
+      "worstCalls": {
+        "elapsed": 17199.2,
+        "calls": 144,
+        "triangles": 239655,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            21.033,
+            -3.1
+          ],
+          "yaw": 4.205,
+          "pitch": 0.032
+        },
+        "live": [
+          "sky-room"
+        ],
+        "sky": true,
+        "passes": [
+          {
+            "pass": "room",
+            "calls": 54,
+            "triangles": 73962
+          },
+          {
+            "pass": "skylight",
+            "calls": 54,
+            "triangles": 83389
+          },
+          {
+            "pass": "optics",
+            "calls": 1,
+            "triangles": 2
+          },
+          {
+            "pass": "ship",
+            "calls": 35,
+            "triangles": 82302
+          }
+        ]
+      },
+      "worstTriangles": {
+        "elapsed": 2533.1,
+        "calls": 140,
+        "triangles": 246532,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            21.593,
+            -3.1
+          ],
+          "yaw": 4.328,
+          "pitch": 0.123
+        },
+        "live": [
+          "sky-room"
+        ],
+        "sky": true,
+        "passes": [
+          {
+            "pass": "room",
+            "calls": 50,
+            "triangles": 73272
+          },
+          {
+            "pass": "skylight",
+            "calls": 54,
+            "triangles": 83389
+          },
+          {
+            "pass": "optics",
+            "calls": 1,
+            "triangles": 2
+          },
+          {
+            "pass": "ship",
+            "calls": 35,
+            "triangles": 89869
+          }
+        ]
+      },
+      "ms": 33.3,
+      "fps": 30.03,
+      "p95": 34.7,
+      "max": 35.3,
+      "stalls": [],
+      "encoded": 924138,
+      "requested": "full"
+    },
+    {
+      "hardware": {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+        "dpr": 1,
+        "buffer": [
+          1440,
+          810
+        ],
+        "tier": "light"
+      },
+      "frames": [
+        {
+          "name": "Quarterdeck",
+          "calls": 67,
+          "triangles": 224444,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 18,
+              "triangles": 57978
+            },
+            {
+              "pass": "ship",
+              "calls": 49,
+              "triangles": 166466
+            }
+          ]
+        },
+        {
+          "name": "Main deck",
+          "calls": 85,
+          "triangles": 116020,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 71,
+              "triangles": 83100
+            },
+            {
+              "pass": "ship",
+              "calls": 14,
+              "triangles": 32920
+            }
+          ]
+        },
+        {
+          "name": "Forecastle",
+          "calls": 36,
+          "triangles": 114092,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 18,
+              "triangles": 57978
+            },
+            {
+              "pass": "ship",
+              "calls": 18,
+              "triangles": 56114
+            }
+          ]
+        },
+        {
+          "name": "Mainmast lookout",
+          "calls": 66,
+          "triangles": 118332,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 50,
+              "triangles": 81490
+            },
+            {
+              "pass": "ship",
+              "calls": 16,
+              "triangles": 36842
+            }
+          ]
+        },
+        {
+          "name": "Great cabin",
+          "calls": 69,
+          "triangles": 94802,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 48,
+              "triangles": 71066
+            },
+            {
+              "pass": "ship",
+              "calls": 21,
+              "triangles": 23736
+            }
+          ]
+        },
+        {
+          "name": "Chart room",
+          "calls": 86,
+          "triangles": 144828,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 48,
+              "triangles": 71066
+            },
+            {
+              "pass": "ship",
+              "calls": 38,
+              "triangles": 73762
+            }
+          ]
+        },
+        {
+          "name": "Naturalist’s study",
+          "calls": 65,
+          "triangles": 175957,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 18,
+              "triangles": 57978
+            },
+            {
+              "pass": "ship",
+              "calls": 47,
+              "triangles": 117979
+            }
+          ]
+        },
+        {
+          "name": "Mess",
+          "calls": 41,
+          "triangles": 90779,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 15,
+              "triangles": 54826
+            },
+            {
+              "pass": "ship",
+              "calls": 26,
+              "triangles": 35953
+            }
+          ]
+        },
+        {
+          "name": "Galley",
+          "calls": 108,
+          "triangles": 212516,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 48,
+              "triangles": 71066
+            },
+            {
+              "pass": "ship",
+              "calls": 60,
+              "triangles": 141450
+            }
+          ]
+        },
+        {
+          "name": "Crew berths",
+          "calls": 66,
+          "triangles": 105208,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 52,
+              "triangles": 81566
+            },
+            {
+              "pass": "ship",
+              "calls": 14,
+              "triangles": 23642
+            }
+          ]
+        },
+        {
+          "name": "Carpenter’s workshop",
+          "calls": 13,
+          "triangles": 11826,
+          "live": [],
+          "sky": false,
+          "passes": [
+            {
+              "pass": "ship",
+              "calls": 13,
+              "triangles": 11826
+            }
+          ]
+        },
+        {
+          "name": "Stores and cargo",
+          "calls": 13,
+          "triangles": 12670,
+          "live": [],
+          "sky": false,
+          "passes": [
+            {
+              "pass": "ship",
+              "calls": 13,
+              "triangles": 12670
+            }
+          ]
+        },
+        {
+          "name": "Sounding well",
+          "calls": 42,
+          "triangles": 83712,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 21,
+              "triangles": 61834
+            },
+            {
+              "pass": "ship",
+              "calls": 21,
+              "triangles": 21878
+            }
+          ]
+        },
+        {
+          "name": "Live skylight",
+          "calls": 99,
+          "triangles": 161340,
+          "live": [
+            "sky-room"
+          ],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 49,
+              "triangles": 81454
+            },
+            {
+              "pass": "skylight",
+              "calls": 36,
+              "triangles": 64374
+            },
+            {
+              "pass": "ship",
+              "calls": 14,
+              "triangles": 15512
+            }
+          ]
+        },
+        {
+          "name": "Berth doorway",
+          "calls": 65,
+          "triangles": 111798,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 51,
+              "triangles": 81564
+            },
+            {
+              "pass": "ship",
+              "calls": 14,
+              "triangles": 30234
+            }
+          ]
+        }
+      ],
+      "textures": [
+        {
+          "name": "surfaces-small.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 5592404
+        },
+        {
+          "name": "fittings-small.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 5592404
+        },
+        {
+          "name": "papers-small.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 5592404
+        },
+        {
+          "name": "procedural",
+          "width": 768,
+          "height": 128,
+          "bytes": 524296
+        }
+      ],
+      "templateBytes": 0,
+      "textureBytes": 17301508,
+      "geometryBytes": 33867704,
+      "target": {
+        "width": 0,
+        "height": 0,
+        "bytes": 0
+      },
+      "hz": 60,
+      "duration": 30032.1,
+      "rendered": 902,
+      "metres": 42.092,
+      "roofFrames": 328,
+      "drops": [],
+      "worstCalls": {
+        "elapsed": 17199.1,
+        "calls": 143,
+        "triangles": 239653,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            21.035,
+            -3.1
+          ],
+          "yaw": 4.205,
+          "pitch": 0.032
+        },
+        "live": [
+          "sky-room"
+        ],
+        "sky": true,
+        "passes": [
+          {
+            "pass": "room",
+            "calls": 54,
+            "triangles": 73962
+          },
+          {
+            "pass": "skylight",
+            "calls": 54,
+            "triangles": 83389
+          },
+          {
+            "pass": "ship",
+            "calls": 35,
+            "triangles": 82302
+          }
+        ]
+      },
+      "worstTriangles": {
+        "elapsed": 2533.1,
+        "calls": 139,
+        "triangles": 246466,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            21.593,
+            -3.1
+          ],
+          "yaw": 4.328,
+          "pitch": 0.123
+        },
+        "live": [
+          "sky-room"
+        ],
+        "sky": true,
+        "passes": [
+          {
+            "pass": "room",
+            "calls": 50,
+            "triangles": 73272
+          },
+          {
+            "pass": "skylight",
+            "calls": 54,
+            "triangles": 83389
+          },
+          {
+            "pass": "ship",
+            "calls": 35,
+            "triangles": 89805
+          }
+        ]
+      },
+      "ms": 33.3,
+      "fps": 30.03,
+      "p95": 33.5,
+      "max": 35.1,
+      "stalls": [],
+      "encoded": 356982,
+      "requested": "light"
+    },
+    {
+      "hardware": {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+        "dpr": 1,
+        "buffer": [
+          1440,
+          810
+        ],
+        "tier": "plain"
+      },
+      "frames": [
+        {
+          "name": "Quarterdeck",
+          "calls": 67,
+          "triangles": 224444,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 18,
+              "triangles": 57978
+            },
+            {
+              "pass": "ship",
+              "calls": 49,
+              "triangles": 166466
+            }
+          ]
+        },
+        {
+          "name": "Main deck",
+          "calls": 85,
+          "triangles": 116020,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 71,
+              "triangles": 83100
+            },
+            {
+              "pass": "ship",
+              "calls": 14,
+              "triangles": 32920
+            }
+          ]
+        },
+        {
+          "name": "Forecastle",
+          "calls": 36,
+          "triangles": 114092,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 18,
+              "triangles": 57978
+            },
+            {
+              "pass": "ship",
+              "calls": 18,
+              "triangles": 56114
+            }
+          ]
+        },
+        {
+          "name": "Mainmast lookout",
+          "calls": 66,
+          "triangles": 118268,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 50,
+              "triangles": 81490
+            },
+            {
+              "pass": "ship",
+              "calls": 16,
+              "triangles": 36778
+            }
+          ]
+        },
+        {
+          "name": "Great cabin",
+          "calls": 69,
+          "triangles": 94802,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 48,
+              "triangles": 71066
+            },
+            {
+              "pass": "ship",
+              "calls": 21,
+              "triangles": 23736
+            }
+          ]
+        },
+        {
+          "name": "Chart room",
+          "calls": 86,
+          "triangles": 144828,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 48,
+              "triangles": 71066
+            },
+            {
+              "pass": "ship",
+              "calls": 38,
+              "triangles": 73762
+            }
+          ]
+        },
+        {
+          "name": "Naturalist’s study",
+          "calls": 65,
+          "triangles": 175957,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 18,
+              "triangles": 57978
+            },
+            {
+              "pass": "ship",
+              "calls": 47,
+              "triangles": 117979
+            }
+          ]
+        },
+        {
+          "name": "Mess",
+          "calls": 41,
+          "triangles": 90779,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 15,
+              "triangles": 54826
+            },
+            {
+              "pass": "ship",
+              "calls": 26,
+              "triangles": 35953
+            }
+          ]
+        },
+        {
+          "name": "Galley",
+          "calls": 108,
+          "triangles": 212516,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 48,
+              "triangles": 71066
+            },
+            {
+              "pass": "ship",
+              "calls": 60,
+              "triangles": 141450
+            }
+          ]
+        },
+        {
+          "name": "Crew berths",
+          "calls": 66,
+          "triangles": 105208,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 52,
+              "triangles": 81566
+            },
+            {
+              "pass": "ship",
+              "calls": 14,
+              "triangles": 23642
+            }
+          ]
+        },
+        {
+          "name": "Carpenter’s workshop",
+          "calls": 13,
+          "triangles": 11826,
+          "live": [],
+          "sky": false,
+          "passes": [
+            {
+              "pass": "ship",
+              "calls": 13,
+              "triangles": 11826
+            }
+          ]
+        },
+        {
+          "name": "Stores and cargo",
+          "calls": 13,
+          "triangles": 12670,
+          "live": [],
+          "sky": false,
+          "passes": [
+            {
+              "pass": "ship",
+              "calls": 13,
+              "triangles": 12670
+            }
+          ]
+        },
+        {
+          "name": "Sounding well",
+          "calls": 42,
+          "triangles": 83776,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 21,
+              "triangles": 61834
+            },
+            {
+              "pass": "ship",
+              "calls": 21,
+              "triangles": 21942
+            }
+          ]
+        },
+        {
+          "name": "Live skylight",
+          "calls": 99,
+          "triangles": 161340,
+          "live": [
+            "sky-room"
+          ],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 49,
+              "triangles": 81454
+            },
+            {
+              "pass": "skylight",
+              "calls": 36,
+              "triangles": 64374
+            },
+            {
+              "pass": "ship",
+              "calls": 14,
+              "triangles": 15512
+            }
+          ]
+        },
+        {
+          "name": "Berth doorway",
+          "calls": 65,
+          "triangles": 111798,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 51,
+              "triangles": 81564
+            },
+            {
+              "pass": "ship",
+              "calls": 14,
+              "triangles": 30234
+            }
+          ]
+        }
+      ],
+      "textures": [
+        {
+          "name": "surfaces-small.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 5592404
+        },
+        {
+          "name": "fittings-small.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 5592404
+        },
+        {
+          "name": "papers-small.webp",
+          "width": 1024,
+          "height": 1024,
+          "bytes": 5592404
+        },
+        {
+          "name": "procedural",
+          "width": 768,
+          "height": 128,
+          "bytes": 524296
+        }
+      ],
+      "templateBytes": 0,
+      "textureBytes": 17301508,
+      "geometryBytes": 33867704,
+      "target": {
+        "width": 0,
+        "height": 0,
+        "bytes": 0
+      },
+      "hz": 60.004,
+      "duration": 30030.7,
+      "rendered": 902,
+      "metres": 42.09,
+      "roofFrames": 328,
+      "drops": [],
+      "worstCalls": {
+        "elapsed": 17197.2,
+        "calls": 143,
+        "triangles": 239589,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            21.036,
+            -3.1
+          ],
+          "yaw": 4.204,
+          "pitch": 0.031
+        },
+        "live": [
+          "sky-room"
+        ],
+        "sky": true,
+        "passes": [
+          {
+            "pass": "room",
+            "calls": 54,
+            "triangles": 73962
+          },
+          {
+            "pass": "skylight",
+            "calls": 54,
+            "triangles": 83389
+          },
+          {
+            "pass": "ship",
+            "calls": 35,
+            "triangles": 82238
+          }
+        ]
+      },
+      "worstTriangles": {
+        "elapsed": 2533,
+        "calls": 139,
+        "triangles": 246466,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            21.593,
+            -3.1
+          ],
+          "yaw": 4.328,
+          "pitch": 0.123
+        },
+        "live": [
+          "sky-room"
+        ],
+        "sky": true,
+        "passes": [
+          {
+            "pass": "room",
+            "calls": 50,
+            "triangles": 73272
+          },
+          {
+            "pass": "skylight",
+            "calls": 54,
+            "triangles": 83389
+          },
+          {
+            "pass": "ship",
+            "calls": 35,
+            "triangles": 89805
+          }
+        ]
+      },
+      "ms": 33.3,
+      "fps": 30.03,
+      "p95": 33.5,
+      "max": 35.2,
+      "stalls": [],
+      "encoded": 356982,
+      "requested": "plain"
+    },
+    {
+      "hardware": {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+        "dpr": 1,
+        "buffer": [
+          1440,
+          810
+        ],
+        "tier": "full"
+      },
+      "frames": [
+        {
+          "name": "Quarterdeck",
+          "calls": 68,
+          "triangles": 224446,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 18,
+              "triangles": 57978
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 49,
+              "triangles": 166466
+            }
+          ]
+        },
+        {
+          "name": "Main deck",
+          "calls": 86,
+          "triangles": 116022,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 71,
+              "triangles": 83100
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 14,
+              "triangles": 32920
+            }
+          ]
+        },
+        {
+          "name": "Forecastle",
+          "calls": 37,
+          "triangles": 114094,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 18,
+              "triangles": 57978
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 18,
+              "triangles": 56114
+            }
+          ]
+        },
+        {
+          "name": "Mainmast lookout",
+          "calls": 67,
+          "triangles": 118334,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 50,
+              "triangles": 81490
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 16,
+              "triangles": 36842
+            }
+          ]
+        },
+        {
+          "name": "Great cabin",
+          "calls": 70,
+          "triangles": 94804,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 48,
+              "triangles": 71066
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 21,
+              "triangles": 23736
+            }
+          ]
+        },
+        {
+          "name": "Chart room",
+          "calls": 87,
+          "triangles": 144830,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 48,
+              "triangles": 71066
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 38,
+              "triangles": 73762
+            }
+          ]
+        },
+        {
+          "name": "Naturalist’s study",
+          "calls": 66,
+          "triangles": 175959,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 18,
+              "triangles": 57978
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 47,
+              "triangles": 117979
+            }
+          ]
+        },
+        {
+          "name": "Mess",
+          "calls": 42,
+          "triangles": 90781,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 15,
+              "triangles": 54826
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 26,
+              "triangles": 35953
+            }
+          ]
+        },
+        {
+          "name": "Galley",
+          "calls": 109,
+          "triangles": 212518,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 48,
+              "triangles": 71066
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 60,
+              "triangles": 141450
+            }
+          ]
+        },
+        {
+          "name": "Crew berths",
+          "calls": 67,
+          "triangles": 105210,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 52,
+              "triangles": 81566
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 14,
+              "triangles": 23642
+            }
+          ]
+        },
+        {
+          "name": "Carpenter’s workshop",
+          "calls": 13,
+          "triangles": 11826,
+          "live": [],
+          "sky": false,
+          "passes": [
+            {
+              "pass": "ship",
+              "calls": 13,
+              "triangles": 11826
+            }
+          ]
+        },
+        {
+          "name": "Stores and cargo",
+          "calls": 13,
+          "triangles": 12670,
+          "live": [],
+          "sky": false,
+          "passes": [
+            {
+              "pass": "ship",
+              "calls": 13,
+              "triangles": 12670
+            }
+          ]
+        },
+        {
+          "name": "Sounding well",
+          "calls": 43,
+          "triangles": 83778,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 21,
+              "triangles": 61834
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 21,
+              "triangles": 21942
+            }
+          ]
+        },
+        {
+          "name": "Live skylight",
+          "calls": 101,
+          "triangles": 161342,
+          "live": [
+            "sky-room"
+          ],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 49,
+              "triangles": 81454
+            },
+            {
+              "pass": "skylight",
+              "calls": 37,
+              "triangles": 64374
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 14,
+              "triangles": 15512
+            }
+          ]
+        },
+        {
+          "name": "Berth doorway",
+          "calls": 66,
+          "triangles": 111800,
+          "live": [],
+          "sky": true,
+          "passes": [
+            {
+              "pass": "room",
+              "calls": 51,
+              "triangles": 81564
+            },
+            {
+              "pass": "optics",
+              "calls": 1,
+              "triangles": 2
+            },
+            {
+              "pass": "ship",
+              "calls": 14,
+              "triangles": 30234
+            }
+          ]
+        }
+      ],
+      "textures": [
+        {
+          "name": "surfaces.webp",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 22369620
+        },
+        {
+          "name": "fittings.webp",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 22369620
+        },
+        {
+          "name": "papers.webp",
+          "width": 2048,
+          "height": 2048,
+          "bytes": 22369620
+        },
+        {
+          "name": "procedural",
+          "width": 768,
+          "height": 128,
+          "bytes": 524296
+        }
+      ],
+      "templateBytes": 28738632,
+      "textureBytes": 67633156,
+      "geometryBytes": 33867844,
+      "target": {
+        "width": 1440,
+        "height": 810,
+        "bytes": 9331200
+      },
+      "hz": 60.004,
+      "duration": 30014.8,
+      "rendered": 901,
+      "metres": 42.067,
+      "roofFrames": 327,
+      "drops": [],
+      "worstCalls": {
+        "elapsed": 17214.7,
+        "calls": 145,
+        "triangles": 239911,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            20.961,
+            -3.1
+          ],
+          "yaw": 4.211,
+          "pitch": 0.038
+        },
+        "live": [
+          "sky-room"
+        ],
+        "sky": true,
+        "passes": [
+          {
+            "pass": "room",
+            "calls": 54,
+            "triangles": 73962
+          },
+          {
+            "pass": "skylight",
+            "calls": 55,
+            "triangles": 83389
+          },
+          {
+            "pass": "optics",
+            "calls": 1,
+            "triangles": 2
+          },
+          {
+            "pass": "ship",
+            "calls": 35,
+            "triangles": 82558
+          }
+        ]
+      },
+      "worstTriangles": {
+        "elapsed": 2533.1,
+        "calls": 141,
+        "triangles": 246468,
+        "pose": {
+          "surface": "weather",
+          "position": [
+            21.593,
+            -3.1
+          ],
+          "yaw": 4.328,
+          "pitch": 0.123
+        },
+        "live": [
+          "sky-room"
+        ],
+        "sky": true,
+        "passes": [
+          {
+            "pass": "room",
+            "calls": 50,
+            "triangles": 73272
+          },
+          {
+            "pass": "skylight",
+            "calls": 55,
+            "triangles": 83389
+          },
+          {
+            "pass": "optics",
+            "calls": 1,
+            "triangles": 2
+          },
+          {
+            "pass": "ship",
+            "calls": 35,
+            "triangles": 89805
+          }
+        ]
+      },
+      "ms": 33.3,
+      "fps": 30.03,
+      "p95": 34.6,
+      "max": 50,
+      "stalls": [],
+      "encoded": 924138,
+      "requested": "adaptive"
+    }
+  ],
+  "misses": [
+    "Rail walk over 120 calls"
+  ],
+  "downgrade": {
+    "tier": "light",
+    "disposed": 3,
+    "textures": [
+      {
+        "name": "surfaces-small.webp",
+        "width": 1024,
+        "height": 1024,
+        "bytes": 5592404
+      },
+      {
+        "name": "fittings-small.webp",
+        "width": 1024,
+        "height": 1024,
+        "bytes": 5592404
+      },
+      {
+        "name": "papers-small.webp",
+        "width": 1024,
+        "height": 1024,
+        "bytes": 5592404
+      },
+      {
+        "name": "procedural",
+        "width": 768,
+        "height": 128,
+        "bytes": 524296
+      }
+    ],
+    "textureBytes": 17301508,
+    "target": {
+      "width": 0,
+      "height": 0,
+      "bytes": 0
+    },
+    "templateBytes": 0
+  },
+  "artBytes": 1281120,
+  "coldMedian": {
+    "import": 17.1,
+    "decode": 52.5,
+    "worker": 42.2,
+    "prepared": 76.4,
+    "build": 28.6,
+    "slices": 7,
+    "maxSlice": 5.3,
+    "update": 15.2,
+    "construction": 85.6,
+    "pipeline": 237.7,
+    "offscreenCompile": 51.5,
+    "displayCompile": 26.6,
+    "upload": 90.9,
+    "firstDraw": 42.3,
+    "submit": 8.1,
+    "complete": 3.5,
+    "ready": 423,
+    "arrival": 1416.5,
+    "firstInput": 1417.9,
+    "maxLoadingGap": 73.6
+  },
+  "warmMedian": {
+    "import": 0.4,
+    "decode": 44,
+    "worker": 0,
+    "prepared": 45.6,
+    "build": 22.9,
+    "slices": 6,
+    "maxSlice": 5.1,
+    "update": 7.9,
+    "construction": 31,
+    "pipeline": 73.9,
+    "offscreenCompile": 44.5,
+    "displayCompile": 25.8,
+    "upload": 34.9,
+    "firstDraw": 22.2,
+    "submit": 7.6,
+    "complete": 11.2,
+    "ready": 198.4,
+    "arrival": 1180.4,
+    "firstInput": 1180.8,
+    "maxLoadingGap": 69.5
+  }
+}

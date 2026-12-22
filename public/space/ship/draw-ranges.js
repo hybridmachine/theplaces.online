@@ -10,17 +10,24 @@ function batch(THREE,mesh) {
   index.setUsage(THREE.DynamicDrawUsage);
   const boxes=Array.from({length:Math.ceil(source.length/run)},()=>new THREE.Box3());
   const shown=new Uint8Array(boxes.length).fill(1);
-  const point=new THREE.Vector3();
+  // All ship positions are packed xyz floats. Scan them directly, avoiding
+  // three method calls and a Vector3 copy for every indexed corner.
   let version=-1;
   return (frustum,all)=>{
-    const moved=position.version!==version;
+    const moved=position.version!==version, xyz=position.array;
     let changed=false;
     for(let i=0;i<boxes.length;i++) {
       const box=boxes[i];
       if(moved) {
-        box.makeEmpty();
         const end=Math.min((i+1)*run,source.length);
-        for(let j=i*run;j<end;j++) box.expandByPoint(point.fromBufferAttribute(position,source[j]));
+        let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;
+        for(let j=i*run;j<end;j++) {
+          const k=source[j]*3,x=xyz[k],y=xyz[k+1],z=xyz[k+2];
+          x0=Math.min(x0,x); y0=Math.min(y0,y); z0=Math.min(z0,z);
+          x1=Math.max(x1,x); y1=Math.max(y1,y); z1=Math.max(z1,z);
+        }
+        box.min.set(x0,y0,z0);
+        box.max.set(x1,y1,z1);
       }
       const visible=Number(all || frustum.intersectsBox(box));
       if(shown[i]!==visible) { shown[i]=visible; changed=true; }

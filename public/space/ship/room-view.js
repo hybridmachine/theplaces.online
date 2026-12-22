@@ -3,12 +3,13 @@
 import {shipEyeToCabin, shipYawToCabin} from '../../../shared/lakeside-ship.js';
 import {canClimb,climbShip,restoreShipPose,shipEye} from '../../../shared/ship-walk.js';
 import {OPENINGS,roomAt} from '../../../shared/ship-plan.js';
-import {createDecks,hullHalfWidth} from './decks.js';
+import {buildDecks,hullHalfWidth} from './decks.js';
 import {locationName,navigation} from './navigation.js';
 import {toThree} from '../geometry.js';
+import {carry,carryDirection} from '../../../shared/window-views.js';
 import {boxInView} from '../../../shared/sight.js';
 import {shipDrawRanges} from './draw-ranges.js';
-import {createShipStudy} from './study.js';
+import {buildShipStudy} from './study.js';
 
 // Piece ranges name vertices, even on indexed meshes. Keep the original vertex
 // attributes, normals, atlas UVs and bounding volumes. Own just the new index.
@@ -101,21 +102,26 @@ export function doorwayPlanes(interior,[a,d,h]) {
   ];
 }
 
-// Lamp brackets are independent of the furniture sets. Their vertices
-// already use the interior frame. Never hide a fitting in the Sky Room.
-function lampBrackets(scene) {
-  const brackets=[];
-  scene.traverse(mesh=>{
+// These fittings live outside the furniture batches. The overlay moves
+// between scenes, so remember the object rather than its current parent.
+function roomFittings(THREE,inside) {
+  const fittings=[];
+  function add(mesh,{min,max}) {
+    fittings.push({mesh,box:{a:[min.x,max.x],d:[-max.z,-min.z],z:[min.y,max.y]}});
+  }
+  inside.scene.traverse(mesh=>{
+    if(mesh.name==='fireplace') add(mesh,new THREE.Box3().setFromObject(mesh));
     if(mesh.name!=='ironwork' || !mesh.parent.name.startsWith('lamp-') || mesh.parent.name==='lamp-sky-room') return;
     mesh.geometry.computeBoundingBox();
-    const {min,max}=mesh.geometry.boundingBox;
-    brackets.push({mesh,box:{a:[min.x,max.x],d:[-max.z,-min.z],z:[min.y,max.y]}});
+    add(mesh,mesh.geometry.boundingBox);
   });
+  const fire=inside.scene.getObjectByName('fire-light')??inside.overlay.getObjectByName('fire-light');
+  if(fire?.userData.fireSphere) add(fire,fire.userData.fireSphere.getBoundingBox(new THREE.Box3()));
   return (portal,draw)=>{
     if(!portal) return draw();
     const hidden=[];
     try {
-      for(const {mesh,box} of brackets) if(mesh.visible && !boxInView(box,portal)) {
+      for(const {mesh,box} of fittings) if(mesh.visible && !boxInView(box,portal)) {
         hidden.push(mesh);
         mesh.visible=false;
       }
@@ -128,16 +134,18 @@ function lampBrackets(scene) {
 // slope from any point on the pane to each static landscape mesh. Use each
 // triangle's nearest bounding-box edge and highest vertex, so even a large
 // triangle extending between distant vertices stays on the safe side.
-function skyline(mesh,roof,radius) {
+function* skyline(mesh,roof,radius) {
   const {index,attributes:{position:p}}=mesh.geometry;
   const [x,d,z]=roof.anchor, low=z-Math.abs(roof.up[2])*roof.half[1];
+  const xyz=p.array,idx=index?.array;
   let slope=0;
-  for(let i=0;i<(index?.count??p.count);i+=3) {
-    const a=index?index.getX(i):i,b=index?index.getX(i+1):i+1,c=index?index.getX(i+2):i+2;
-    const rise=Math.max(p.getY(a),p.getY(b),p.getY(c))-low;
+  for(let i=0;i<(idx?.length??p.count);i+=3) {
+    if(i && i%24576===0) yield;
+    const a=(idx?idx[i]:i)*3,b=(idx?idx[i+1]:i+1)*3,c=(idx?idx[i+2]:i+2)*3;
+    const rise=Math.max(xyz[a+1],xyz[b+1],xyz[c+1])-low;
     if(rise<=0) continue;
-    const u=p.getX(a)-x,v=p.getX(b)-x,w=p.getX(c)-x;
-    const l=p.getZ(a)+d,m=p.getZ(b)+d,n=p.getZ(c)+d;
+    const u=xyz[a]-x,v=xyz[b]-x,w=xyz[c]-x;
+    const l=xyz[a+2]+d,m=xyz[b+2]+d,n=xyz[c+2]+d;
     const dx=Math.max(0,Math.min(u,v,w),-Math.max(u,v,w));
     const dy=Math.max(0,Math.min(l,m,n),-Math.max(l,m,n));
     const run=Math.sqrt(dx*dx+dy*dy)-radius;
@@ -148,14 +156,56 @@ function skyline(mesh,roof,radius) {
 }
 
 export function belowSkylight(THREE,view) {
+  const steps=buildSkylight(THREE,view);
+  let result;
+  do result=steps.next(); while(!result.done);
+  return result.value;
+}
+
+// Smoke cards turn to face the carried eye. Bound each whole card by
+// its sphere, so a wisp touching even one edge of the skylight survives.
+function smokeThroughRoof(THREE,roof,smoke) {
+  if(!smoke) return ()=>{};
+  const centre=new THREE.Vector3(...toThree(roof.anchor));
+  const axis=(v,i)=>new THREE.Vector3(...toThree(carryDirection(roof,v))).multiplyScalar(roof.half[i]);
+  const across=axis(roof.across,0),up=axis(roof.up,1);
+  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>
+    centre.clone().addScaledVector(across,u).addScaledVector(up,v));
+  const planes=corners.map(()=>new THREE.Plane()),sphere=new THREE.Sphere(),eye=new THREE.Vector3();
+  return (cabin,hidden)=>{
+    eye.set(...toThree(carry(roof,cabin)));
+    for(let i=0;i<4;i++) {
+      const plane=planes[i].setFromCoplanarPoints(eye,corners[i],corners[(i+1)%4]);
+      if(plane.distanceToPoint(centre)<0) plane.negate();
+    }
+    smoke.updateWorldMatrix(true,true);
+    for(const puff of smoke.children) if(puff.visible) {
+      if(!puff.geometry.boundingSphere) puff.geometry.computeBoundingSphere();
+      sphere.copy(puff.geometry.boundingSphere).applyMatrix4(puff.matrixWorld);
+      if(planes.some(p=>p.distanceToPoint(sphere.center)<-sphere.radius)) {
+        hidden.push(puff);
+        puff.visible=false;
+      }
+    }
+  };
+}
+
+function* buildSkylight(THREE,view) {
   const roof=view.openings?.find(o=>o.id==='sky-room' && o.kind==='roof');
   const parts=view.yard?.parts;
   if(!roof || !parts) return (_,draw)=>draw();
   const radius=Math.hypot(...roof.half), [x,y,z]=roof.centre;
   const low=z-Math.abs(roof.up[2])*roof.half[1];
   const identity=new THREE.Matrix4();
-  const terrain=[parts.terrain,parts.hills?.getObjectByName('ridges')].filter(Boolean)
-    .map(mesh=>({mesh,slope:skyline(mesh,roof,radius)}));
+  const terrain=[];
+  for(const mesh of [parts.terrain,parts.hills?.getObjectByName('ridges')]) {
+    if(mesh) terrain.push({mesh,slope:yield* skyline(mesh,roof,radius)});
+  }
+  const smoke=smokeThroughRoof(THREE,roof,view.scene?.getObjectByName('hearth-smoke'));
+  // A ray ascending through the lowest point of the glass cannot
+  // return to a static object entirely below that point.
+  const below=[parts.lights,parts.wheelbarrow].filter(mesh=>mesh &&
+    new THREE.Box3().setFromObject(mesh).max.y<roof.anchor[2]-Math.abs(roof.up[2])*roof.half[1]);
   return ([a,d,h],draw)=>{
     const slope=(low-h)/(Math.hypot(a-x,d-y)+radius);
     const hidden=[];
@@ -165,32 +215,60 @@ export function belowSkylight(THREE,view) {
       mesh.visible=false;
       hidden.push(mesh);
     }
-    try { return draw(); } finally { for(const mesh of hidden) mesh.visible=true; }
+    try {
+      if(h<low) for(const mesh of below) if(mesh.visible) { hidden.push(mesh); mesh.visible=false; }
+      smoke([a,d,h],hidden);
+      return draw();
+    } finally { for(const mesh of hidden) mesh.visible=true; }
   };
 }
 
-export function createShipPreview(THREE, view, saved = null, {art,landmarks,buffers}={}) {
+export function* buildShipPreview(THREE, view, saved = null, {art,landmarks,buffers,studyBuffers}={}) {
   const {renderer, inside} = view;
   const group = inside.scene.children.find(o => o.userData.pieces?.has('sky-ship-bottle'));
   const mask = withoutBottle(THREE, group);
-  const skylight = belowSkylight(THREE,view), brackets=lampBrackets(inside.scene);
+  let decks,study,skylight,brackets,ranges;
+  const scene=new THREE.Scene();
+  let complete=false;
+  try {
+    yield;
+    skylight=yield* buildSkylight(THREE,view);
+    yield;
+    brackets=roomFittings(THREE,inside);
+    yield;
+    // Restore the cabin indices before every yield, even on cancellation.
+    const details=landmarks.prepare();
+    while(!mask.draw(()=>details.next()).done) yield;
+    decks=yield* buildDecks(THREE,{art,buffers});
+    yield;
+    study=yield* buildShipStudy(THREE,hullHalfWidth,{art,buffers:studyBuffers});
+    scene.add(study.scene,decks.scene);
+    yield;
+    ranges=shipDrawRanges(THREE,scene);
+    complete=true;
+  } finally {
+    if(!complete) { decks?.dispose(); study?.dispose(); mask.dispose(); }
+  }
   const camera = new THREE.PerspectiveCamera(75,1,.04,120);
   const mapped = new THREE.PerspectiveCamera(75,1,.012,view.camera.far);
   const size = new THREE.Vector2(), viewport = new THREE.Vector4(), scissor = new THREE.Vector4();
-  const scene = new THREE.Scene();
-  const decks = createDecks(THREE,{art,buffers});
-  let study;
-  try { study = createShipStudy(THREE,hullHalfWidth,{art}); }
-  catch (error) { decks.dispose(); mask.dispose(); throw error; }
-  scene.add(study.scene,decks.scene);
-  const ranges=shipDrawRanges(THREE,scene);
   const nav = navigation(THREE,scene,camera,view.canvas);
   const live = [...view.live];
   const start = restoreShipPose(saved);
   if (!saved && view.camera.aspect < 1) start.yaw = 3.83;
   let glass = null, direct = false, ladderOrigin = null;
+  // Entering the bottle can reveal rooms that have never been visible
+  // from the cottage camera. Find their maps without changing a live frame.
+  const maps=new Set(Object.values(art).filter(map=>map?.isTexture));
+  const cabin=shipEyeToCabin(shipEye(start));
+  aim(mapped,view.camera,cabin,shipYawToCabin(start.yaw),start.pitch,1);
+  const planes=view.viewPlanes(mapped),portal=doorwayPlanes(view.interior,cabin);
+  try {
+    inside.showFrom('sky-room',planes && portal ? planes.concat(portal) : planes);
+    inside.scene.traverseVisible(o=>{ if(o.material?.map) maps.add(o.material.map); });
+  } finally { view.updateSight(); }
   const preview = {
-    camera, mapped, study, decks, scene, nav, pose:start,
+    maps,camera, mapped, study, decks, scene, nav, pose:start,
     get target() { return glass?.target ?? null; },
     get name() { return locationName(this.pose); },
     get climbLabel() { return canClimb(this.pose) ? this.pose.surface==='lookout' ? 'Descend' : 'Climb to lookout' : ''; },

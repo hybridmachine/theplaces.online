@@ -168,6 +168,7 @@ export function buildFireplace(THREE, {interior: I, art, interiorArt = null, lig
   }
   // A sphere about the mouth that holds the flames and the glow (three's frame), passed to `fn` while either shows.
   const fireSphere = new THREE.Sphere(new THREE.Vector3(...toThree([reach, fp.d, mouth.z0 + fp.mouth.height / 2])), Math.hypot(fp.mouth.width / 2, fp.mouth.height / 2, .5) + .1);
+  overlay.userData.fireSphere = fireSphere;
   const eachShown = fn => { if (flames.visible || glow.visible) fn(fireSphere); };
   return {object: group, overlay, setFire, fallBack, eachShown, dispose() {
     group.traverse(o => o.geometry?.dispose()); overlay.traverse(o => o.geometry?.dispose()); flameMaterial.dispose(); embers.material.dispose(); glow.material.dispose(); if (ownsStone) stoneMaterial.dispose();

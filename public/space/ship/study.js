@@ -2,7 +2,8 @@
 // [station, port, height], in metres. The Sky Room is drawn independently.
 import {BOTTLE_PROFILE, SHIP_DIMS, SHIP_MASTS, SHIP_RECIPE, SHIP_STATIONS, recipeToShip} from '../../../shared/lakeside-ship.js';
 import {shipCell} from '../../../shared/lakeside-ship-art.js';
-import {sea} from './ocean.js';
+import {buildSea} from './ocean.js';
+import {studyMeshes} from './study-archive.js';
 import {rigging} from './rigging.js';
 import {deckHeight} from '../../../shared/ship-plan.js';
 import {sheet, tube, mergeGeometries} from '../geometry.js';
@@ -46,7 +47,7 @@ export function boards(THREE) {
   return map;
 }
 
-function railAndMast(THREE,face,rod) {
+function* railAndMast(THREE,face,rod) {
   // Eight raised rays and a brass boss on the inside of the blue bulwark.
   function star(s,side) {
     for (let i=0;i<16;i++) {
@@ -89,6 +90,7 @@ function railAndMast(THREE,face,rod) {
       rod([[s,p,h-.03,.099],[s,p,h+.96,.071],[s,p,h+1.04,.01]],navy,'paint');
       rod([[s,p,h+.81,.093],[s,p,h+.88,.093]],gold,'brass');
       star(s+1,side);
+      yield;
     }
   }
   face((u,v)=>[0,stern*(2*u-1),level(0)+.42*v],navy,'paint',{outward:[1,0,0]});
@@ -173,6 +175,7 @@ function railAndMast(THREE,face,rod) {
   }
   // One continuous red line with a double turn, crossing tails and a brass
   // pull. Wind the strands around a carried frame at a constant pitch.
+  yield;
   const knot=17.8, rail=-edge(knot);
   const turns=path(32,t=>[-.21+.42*t,.147*Math.cos(2*TAU*t),.147*Math.sin(2*TAU*t)]);
   const curve=new THREE.CatmullRomCurve3([
@@ -195,7 +198,7 @@ function railAndMast(THREE,face,rod) {
   rod(path(24,t=>[x+.105*Math.cos(t*TAU),p,z-.165+.105*Math.sin(t*TAU),.027]),gold,'brass');
 }
 
-function bottle(THREE,put,face,rod) {
+function* bottle(THREE,put,face,rod) {
   // Join each pair of profile rings individually so the inward normals
   // follow the returning punt. Keep the rolled lip behind the cork.
   for(let i=1;i<profile.length;i++) {
@@ -217,6 +220,7 @@ function bottle(THREE,put,face,rod) {
     }
     pane.setAttribute('color',rgba);
     put(pane,null,'glass');
+    yield;
   }
   // A few thin interrupted streaks describe the curve of the glass even at
   // the lowest tier. Keep the middle transparent for the real room.
@@ -245,15 +249,7 @@ function bottle(THREE,put,face,rod) {
   },'paint',{ns:120,nt:39,outward:[-1,0,0]});
 }
 
-export function createShipStudy(THREE,hullHalfWidth,{art}={}) {
-  const scene=new THREE.Scene(), light=createInteriorLight(THREE,{rooms:1}), map=art?.surfaces??boards(THREE);
-  const finishes={
-    linen:{side:THREE.DoubleSide,map:art?.fittings??null}, wood:{map,sheen:.13}, paint:{sheen:.11},
-    brass:{sheen:.8,gloss:44,metallic:.68},
-    glass:{sheen:.65,gloss:94,fresnelAlpha:.52,transparent:true,depthWrite:false,opacity:.36},
-    glint:{transparent:true,depthWrite:false,opacity:.61},
-    water:{transparent:true,sheen:.73,gloss:38}
-  };
+function* makeParts(THREE,hullHalfWidth) {
   const parts=new Map();
   function put(g,tint,finish='wood') {
     if(!parts.has(finish)) parts.set(finish,[]);
@@ -283,20 +279,61 @@ export function createShipStudy(THREE,hullHalfWidth,{art}={}) {
     put(g,tint,finish);
     return g;
   };
-  railAndMast(THREE,face,rod);
-  bottle(THREE,put,face,rod);
-  const waves=sea(THREE,hullHalfWidth);
+  yield* railAndMast(THREE,face,rod);
+  yield* bottle(THREE,put,face,rod);
+  yield;
+  const waves=yield* buildSea(THREE,hullHalfWidth);
   put(waves.geometry,null,'water');
+  const rig=yield* rigging(face,rod);
+  return {parts,rig,waves};
+}
 
-  const rig=rigging(face,rod);
+// Immutable attributes can point straight into the worker's template.
+// Copy only those edited by a visitor's trim or by the water simulation.
+// The draw-range selector already owns its own mutable index buffer.
+function* readParts(THREE,hullHalfWidth,buffers) {
+  const parts=new Map();
+  let waves;
+  for(const {finish,index,position,normal,color,uv,bounds} of studyMeshes(buffers)) {
+    const water=finish==='water', moves=water || ['paint','wood','linen'].includes(finish);
+    const g=new THREE.BufferGeometry().setIndex(new THREE.BufferAttribute(index,1));
+    if(bounds[3]>0) g.boundingSphere=new THREE.Sphere(new THREE.Vector3().fromArray(bounds),bounds[3]);
+    g.setAttribute('position',new THREE.BufferAttribute(moves?position.slice():position,3));
+    g.setAttribute('normal',new THREE.BufferAttribute(water || finish==='linen'?normal.slice():normal,3));
+    g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+    if(water) waves=yield* buildSea(THREE,hullHalfWidth,g);
+    else g.setAttribute('color',new THREE.BufferAttribute(color,finish==='glass'?4:3));
+    parts.set(finish,[g]);
+    yield;
+  }
+  const rig=yield* rigging();
+  return {parts,rig,waves};
+}
 
+export function createShipStudy(...args) {
+  const build=buildShipStudy(...args);
+  let result;
+  do result=build.next(); while(!result.done);
+  return result.value;
+}
+
+export function* buildShipStudy(THREE,hullHalfWidth,{art,buffers}={}) {
+  const {parts,waves,rig}=yield* (buffers?readParts(THREE,hullHalfWidth,buffers):makeParts(THREE,hullHalfWidth));
+  const scene=new THREE.Scene(), light=createInteriorLight(THREE,{rooms:1}), map=art?.surfaces??boards(THREE);
+  const finishes={
+    linen:{side:THREE.DoubleSide,map:art?.fittings??null}, wood:{map,sheen:.13}, paint:{sheen:.11},
+    brass:{sheen:.8,gloss:44,metallic:.68},
+    glass:{sheen:.65,gloss:94,fresnelAlpha:.52,transparent:true,depthWrite:false,opacity:.36},
+    glint:{transparent:true,depthWrite:false,opacity:.61},
+    water:{transparent:true,sheen:.73,gloss:38}
+  };
   function weight(g) {
     const {position,normal,light}=g.attributes;
-    const weights=light.array;
+    const weights=light.array,n=normal.array;
     for(let i=0;i<position.count;i++) {
-      const facing=.3*normal.getX(i)+.78*normal.getY(i)+.55*normal.getZ(i);
+      const facing=.3*n[3*i]+.78*n[3*i+1]+.55*n[3*i+2];
       weights[4*i]=.32+.72*Math.max(0,facing);
-      weights[4*i+1]=.14+.22*Math.max(0,normal.getY(i));
+      weights[4*i+1]=.14+.22*Math.max(0,n[3*i+1]);
     }
     light.needsUpdate=true;
   }
@@ -308,16 +345,32 @@ export function createShipStudy(THREE,hullHalfWidth,{art}={}) {
     g.setAttribute('spill',new THREE.BufferAttribute(new Float32Array(2*position.count),2));
     return g;
   }
-  for(const [finish,list] of parts) {
-    const geometry=list.length===1 ? list[0] : mergeGeometries(THREE,list);
-    if(list.length>1) for(const part of list) part.dispose();
-    const mesh=new THREE.Mesh(lit(geometry),light.material(finishes[finish]));
-    rig.bind(finish,geometry);
-    if(finish==='linen') linen=geometry;
-    mesh.name='ship-'+finish;
-    scene.add(mesh);
+  let flat=false,complete=false;
+  function dispose() {
+    for(const mesh of scene.children) {
+      mesh.geometry.dispose();
+      if(flat) mesh.material.dispose();
+    }
+    scene.clear();
+    light.dispose();
+    if(!art?.surfaces) map.dispose();
   }
-  let flat=false;
+  try {
+    for(const [finish,list] of parts) {
+      const geometry=list.length===1 ? list[0] : mergeGeometries(THREE,list);
+      if(list.length>1) for(const part of list) part.dispose();
+      const mesh=new THREE.Mesh(lit(geometry),light.material(finishes[finish]));
+      mesh.name='ship-'+finish;
+      scene.add(mesh);
+      yield;
+      rig.bind(finish,geometry);
+      if(finish==='linen') linen=geometry;
+      yield;
+    }
+    complete=true;
+  } finally {
+    if(!complete) dispose();
+  }
   return {scene,get lit(){return !flat;},
     update(frame={}) {
       const {calendar={},weather={},variant='final'}=frame;
@@ -340,14 +393,6 @@ export function createShipStudy(THREE,hullHalfWidth,{art}={}) {
       }
       light.dispose();
     },
-    dispose() {
-      for(const mesh of scene.children) {
-        mesh.geometry.dispose();
-        if(flat) mesh.material.dispose();
-      }
-      scene.clear();
-      light.dispose();
-      if(!art?.surfaces) map.dispose();
-    }
+    dispose
   };
 }

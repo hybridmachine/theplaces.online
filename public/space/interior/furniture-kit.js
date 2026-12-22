@@ -298,10 +298,10 @@ export function createKit(THREE, {face, lit}) {
   // more to allocate and merge than to light.
   const soup = (at, build, {tile = TILE * .5} = {}) => {
     const position = [], normal = [], uv = [], color = [], index = [];
-    const evalCol = (col, p) => typeof col === 'function' ? col(p) : col;
     const pushVert = (p, n, u, v, col) => {
-      const k = position.length / 3;
-      position.push(...toThree(p)); normal.push(...toThree(n)); uv.push(u, v); color.push(...evalCol(col, p));
+      const k = position.length / 3, c = typeof col === 'function' ? col(p) : col;
+      position.push(p[0], p[2], -p[1]); normal.push(n[0], n[2], -n[1]);
+      uv.push(u, v); color.push(c[0], c[1], c[2]);
       return k;
     };
     const tri = (a, b, c, col, nHint = null) => {
@@ -318,27 +318,34 @@ export function createKit(THREE, {face, lit}) {
     };
     // Shared-vertex polygon (pts in local coords, optional uvs [[u,v],...], tris [[i,j,k],...], col per-vertex or single, optional nHint).
     const poly = (pts, tris, col, {nHint = null, uvs = null} = {}) => {
-      const world = pts.map(p => at(...p));
+      const world = pts.map(p => at(p[0], p[1], p[2]));
       const acc = world.map(() => [0, 0, 0]);
       const hint = nHint ? direction(at, nHint) : null;
-      const valid = [];
-      for (const [a, b, c] of tris) {
+      const base = position.length / 3, start = index.length;
+      // Accumulate each area-weighted normal in place. The Sky Room alone has
+      // thousands of little facets, all feeding the same few index buffers.
+      for (const tri of tris) {
+        const a = tri[0], b = tri[1], c = tri[2];
         const cr = V.cross(V.sub(world[b], world[a]), V.sub(world[c], world[a]));
         if (V.len(cr) < 1e-12) continue;
         const flip = hint && V.dot(cr, hint) < 0;
         const fn = flip ? V.scale(cr, -1) : cr;
-        for (const k of [a, b, c]) acc[k] = V.add(acc[k], fn);
-        valid.push(flip ? [a, c, b] : [a, b, c]);
+        for (let i = 0; i < 3; i++) {
+          const n = acc[tri[i]];
+          n[0] += fn[0]; n[1] += fn[1]; n[2] += fn[2];
+        }
+        index.push(base + a, base + (flip ? c : b), base + (flip ? b : c));
       }
-      if (!valid.length) return;
-      const base = position.length / 3;
+      if (index.length === start) return;
+      const perPoint = Array.isArray(col) && typeof col[0] !== 'number';
       for (let i = 0; i < world.length; i++) {
-        const n = V.len(acc[i]) > 1e-12 ? V.norm(acc[i]) : (hint ? V.norm(hint) : [0, 0, 1]);
-        const [u, v] = uvs ? uvs[i] : [pts[i][0] / tile, pts[i][2] / tile];
-        const c = Array.isArray(col) && typeof col[0] !== 'number' ? col[i] : col;
-        pushVert(world[i], n, u, v, c);
+        let n = acc[i];
+        const len = V.len(n);
+        if (len > 1e-12) { n[0] /= len; n[1] /= len; n[2] /= len; }
+        else n = hint ? V.norm(hint) : [0, 0, 1];
+        const u = uvs ? uvs[i][0] : pts[i][0] / tile, v = uvs ? uvs[i][1] : pts[i][2] / tile;
+        pushVert(world[i], n, u, v, perPoint ? col[i] : col);
       }
-      for (const [a, b, c] of valid) index.push(base + a, base + b, base + c);
     };
     // Smooth tubular stem swept along local 3D polyline `pts` with constant or per-point `radii`.
     const tube = (pts, radii, col, {sides = 4, capStart = false, capEnd = true} = {}) => {

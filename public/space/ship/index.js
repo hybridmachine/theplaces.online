@@ -3,7 +3,9 @@
 import {cabinEyeToShip} from '../../../shared/lakeside-ship.js';
 import {validShipPose,restoreShipPose,shipEye} from '../../../shared/ship-walk.js';
 import {toThree} from '../geometry.js';
-import {createShipPreview} from './room-view.js';
+import {buildShipPreview} from './room-view.js';
+import {loadDecks} from './deck-archive.js';
+import {loadStudy} from './study-archive.js';
 import {loadShipArt} from './art.js';
 import {createShipActions} from './actions.js';
 import {createLandmarks} from './landmarks.js';
@@ -43,27 +45,99 @@ function passage(THREE,view,request) {
   };
 }
 
-// Keep the cottage interactive while building the deck batches. A browser
-// that disallows module workers builds the same geometry on the main thread.
+// Yield to input and rendering between short bursts. A suspended builder
+// owns only the unfinished visit, never a change to the live cabin.
+const pause=()=>globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0));
+
+export async function assemble(steps,live,metrics) {
+  metrics.build=metrics.maxSlice=metrics.slices=0;
+  while(live()) {
+    const start=performance.now();
+    let result,elapsed;
+    do {
+      result=steps.next();
+      elapsed=performance.now()-start;
+    } while(!result.done && elapsed<4);
+    metrics.slices++;
+    metrics.build+=elapsed;
+    metrics.maxSlice=Math.max(metrics.maxSlice,elapsed);
+    if(result.done) return result.value;
+    await pause();
+  }
+  steps.return();
+  return null;
+}
+
 function prepareDecks(request) {
   return new Promise(resolve=>{
     let worker;
-    function finish(buffers) {
+    function finish(data) {
       worker?.terminate();
       request.cancelDecks=null;
-      resolve(buffers);
+      resolve(data);
     }
     try {
       worker=new Worker(new URL('./deck-worker.js',import.meta.url),{type:'module'});
       request.cancelDecks=()=>finish();
       worker.onerror=e=>{e.preventDefault(); finish();};
       worker.onmessageerror=()=>finish();
-      worker.onmessage=({data})=>{
-        request.metrics.worker=data.ms;
-        finish(data.buffers);
-      };
+      worker.onmessage=({data})=>finish(data);
     } catch { finish(); }
   });
+}
+
+// Three uses different programs for linear targets and the display.
+// Restore the live target synchronously before waiting for compilation.
+async function prepareRenderer(THREE,view,preview,live,metrics) {
+  const renderer=view.renderer;
+  const compiling=performance.now();
+  const target=new THREE.WebGLRenderTarget(64,64,{stencilBuffer:true});
+  const previous=renderer.getRenderTarget();
+  let compiled;
+  try {
+    renderer.setRenderTarget(target);
+    renderer.compile(view.inside.scene,preview.mapped);
+    compiled=renderer.compileAsync(preview.scene,preview.camera).then(()=>{
+      metrics.offscreenCompile=performance.now()-compiling;
+    });
+  } finally {
+    renderer.setRenderTarget(previous);
+    target.dispose();
+  }
+  try {
+    for(const map of preview.maps) {
+      if(!live()) break;
+      if(renderer.properties.has(map)) continue;
+      // Some large cabin sheets are first seen from the bottle. Use
+      // their cached WebP for parallel decoding. Restore the original
+      // image before yielding so the cabin still owns recovery.
+      const image=map.image;
+      let bitmap;
+      if(image?.decode && image.width>=1024 && globalThis.createImageBitmap) {
+        try {
+          const response=await fetch(image.src,{cache:'force-cache',mode:'same-origin'});
+          if(response.ok) bitmap=await createImageBitmap(await response.blob(),{imageOrientation:map.flipY?'flipY':'none',premultiplyAlpha:'none'});
+        } catch { /* The original image remains usable. */ }
+      }
+      const upload=performance.now();
+      try {
+        if(!live()) break;
+        if(bitmap) map.image=bitmap;
+        renderer.initTexture(map);
+      } finally {
+        map.image=image;
+        bitmap?.close();
+      }
+      if(performance.now()-upload>8) await new Promise(requestAnimationFrame);
+      else await pause();
+    }
+  } finally { await compiled; }
+  if(!live()) return;
+  const display=performance.now();
+  await renderer.compileAsync(preview.scene,preview.camera);
+  metrics.displayCompile=performance.now()-display;
+  if(!live()) return;
+  metrics.pipeline=performance.now()-compiling;
 }
 
 export async function loadShip(THREE,view,request) {
@@ -74,42 +148,59 @@ export async function loadShip(THREE,view,request) {
   // Reuse only immutable CPU data. The view clears it on downgrade or disposal.
   const template=view.tier==='full' && view.shipDeckTemplate;
   const decks=template || prepareDecks(request);
-  if(template) metrics.worker=0;
   const art=await loadShipArt(THREE,view.tier,metrics);
   metrics.art=performance.now()-start;
-  // Upstairs reloads may still be decoding the real storm painting. Its
-  // loader resolves to null on failure, leaving the text signal available.
-  const [buffers]=await Promise.all([decks,view.explorerAtlasLoading]);
+  // Upstairs reloads may still be decoding the real storm painting.
+  let [data]=await Promise.all([decks,view.explorerAtlasLoading]);
+  if(!data && live()) {
+    // Browsers that disallow module workers can still read the same
+    // archives. Missing archives fall back to the original recipes.
+    const [deck,study]=await Promise.all([loadDecks(),loadStudy()]);
+    data={...deck,study};
+  }
+  const {buffers,study}=data??{};
+  // Both archives inflate concurrently. Count their union once, including
+  // native decompression, and keep each individual time in the report.
+  const overlap=data?.begin!=null && study?.begin!=null ?
+    Math.max(0,Math.min(data.end,study.end)-Math.max(data.begin,study.begin)):0;
+  metrics.worker=template?0:(data?.ms??0)+(study?.ms??0)-overlap;
+  if(!template) metrics.archives=[data,study].map(item=>({
+    ...item?.timing,bytes:item?.bytes??0,fetch:item?.fetchMs??0,inflate:item?.inflateMs??0,decode:item?.ms??0
+  }));
   metrics.prepared=performance.now()-start;
   if(!live()) { art.dispose(); return null; }
   let preview,controls,landmarks;
   const release=()=>{
     controls?.dispose(); preview?.dispose(); landmarks?.dispose(); art.dispose();
   };
-  try {
-    // Yield after decoding to let a cancellation or a pending layout run.
-    await new Promise(resolve=>requestAnimationFrame(resolve));
-    if(!live()) { art.dispose(); return null; }
-    const built=performance.now();
+  function* build() {
     const path=passage(THREE,view,request);
     landmarks=createLandmarks(THREE,request.group);
-    preview=createShipPreview(THREE,view,request.saved,{art,landmarks,buffers});
+    preview=yield* buildShipPreview(THREE,view,request.saved,{art,landmarks,buffers,studyBuffers:study?.buffers});
+    yield;
     controls=createShipActions(THREE,preview.scene,preview.camera,view.canvas,{
       storm:landmarks.storm, skipped:view.skippedPieces, saved:view.shipControls,
       studyLamp:view.shipStudy ? request.group.userData.celestial.lamp>0 : undefined,
       cancel:()=>view.clearMotion(),home:()=>{view.shipCue?.('home');view.leaveShip();},cue:name=>view.shipCue?.(name),
       changed:()=>view.shipChanged?.()
     });
-    metrics.build=performance.now()-built;
+    return path;
+  }
+  try {
+    await pause();
+    const path=await assemble(build(),live,metrics);
+    if(!path || !live()) { release(); return null; }
     const {step,draw,dispose}=preview;
-    // Compile while the cabin still owns the screen. This can poll
-    // KHR_parallel_shader_compile without blocking the Cancel action.
-    await view.renderer.compileAsync(preview.scene,preview.camera);
+    await pause();
     if(!live()) { release(); return null; }
-    metrics.compile=performance.now()-built-metrics.build;
+    await prepareRenderer(THREE,view,preview,live,metrics);
+    if(!live()) { release(); return null; }
     if(view.tier==='full' && buffers) {
-      view.shipDeckTemplate=buffers;
-      if(view.check) metrics.templateBytes=buffers.flatMap(b=>Object.values(b)).reduce((n,v)=>n+(v?.byteLength??0),0);
+      view.shipDeckTemplate={buffers,study};
+      if(view.check) {
+        const storage=new Set(buffers.flatMap(b=>Object.values(b)).filter(ArrayBuffer.isView).map(a=>a.buffer));
+        metrics.templateBytes=[...storage].reduce((n,v)=>n+v.byteLength,study?.buffers.byteLength??0);
+      }
     }
     let travel=0;
     const landing={...preview.pose};

@@ -4,7 +4,7 @@
 
 **Phase 6 · [Moored release review](phase-6/README.md)** · [Seven updated views](phase-6/sightlines/README.md) · [Initial storyboard review](phase-6/frames/README.md) · [Entry and rendering](phase-6/performance/README.md) · [Failure recovery](phase-6/recovery/README.md)
 
-Boarding stays opt-in. All seven revised compositions met the visual criteria, bringing the moored review to 21 of 21. On Apple M1, the 1440 × 810 full walk measured 30.03 fps with a 34 ms p95 frame interval. Cold construction and first update took 277.9 ms against the 100 ms target. See the [walk and loading measurements](phase-6/sightlines/profile.json) and [#106](https://github.com/hybridmachine/theplaces.online/issues/106) for the remaining work.
+Boarding stays opt-in. All seven revised compositions met the visual criteria, bringing the moored review to 21 of 21. On Apple M1, the 1440 × 810 full walk measured 30.03 fps with a 33.6 ms p95 frame interval. Cold construction and first update fell from 277.9 to 89.4 ms against the 100 ms target. See the [walk and loading measurements](phase-6/loading/README.md) and [#106](https://github.com/hybridmachine/theplaces.online/issues/106) for the remaining work.
 
 **Phase 0 archive.** For the current preview, see [The first visit](phase-2/README.md). The captures and costs below describe the earlier scale study.
 

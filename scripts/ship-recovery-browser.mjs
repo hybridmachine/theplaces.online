@@ -262,6 +262,35 @@ export async function checkRecovery({base,browser,directory,shipBaselinePose:ped
     assert.equal(await page.evaluate(()=>document.activeElement.id),'ship-button');
   },{inject:page=>page.route('**/ship/index.js',async route=>{await gate;await route.continue();})});
 
+  await visit('cancel an upload and board without a worker',async(page,row)=>{
+    await home(page);
+    row.cancel=await page.evaluate(async()=>{
+      const s=window.__space,r=s.renderer,init=r.initTexture;
+      window.Worker=class { constructor(){throw Error('Module workers unavailable');} };
+      let cancelled=false;
+      r.initTexture=function(map){
+        init.call(r,map);
+        r.initTexture=init;
+        queueMicrotask(()=>{cancelled=true;s.leaveShip();});
+      };
+      await s.previewShip();
+      return {cancelled,aboard:s.aboard,target:!!r.getRenderTarget(),template:!!s.shipDeckTemplate};
+    });
+    assert.deepEqual(row.cancel,{cancelled:true,aboard:false,target:false,template:false});
+    await board(page);
+    row.archives=await page.evaluate(()=>window.__space.shipMetrics.archives);
+    assert.ok(row.archives.every(a=>a.bytes>0));
+    await back(page);
+  },{reduced:true});
+
+  await visit('procedural boarding without archive support',async(page,row)=>{
+    await page.evaluate(()=>{window.Worker=undefined;window.DecompressionStream=undefined;});
+    await board(page);
+    row.archives=await page.evaluate(()=>window.__space.shipMetrics.archives);
+    assert.ok(row.archives.every(a=>!a.bytes));
+    await back(page);
+  },{reduced:true});
+
   await visit('failed module',async page=>{
     await page.locator('#ship-button').click();
     await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('Celestial is unavailable'));

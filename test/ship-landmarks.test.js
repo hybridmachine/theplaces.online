@@ -80,6 +80,11 @@ test('the Storm Gallery reply lands on the painted window from the bench and lan
   const mask=withoutBottle(THREE,group), landmarks=createLandmarks(THREE,group);
   t.after(()=>{landmarks.dispose(); mask.dispose();});
   const original=atlas.material, plain=metal.geometry, meshes=group.children.length;
+  const details=landmarks.prepare();
+  while(!mask.draw(()=>details.next()).done) {
+    assert.equal(metal.geometry,plain);
+    assert.equal(cloth.geometry,bedding);
+  }
   const draw=render=>mask.draw(()=>landmarks.draw(render));
   assert.equal(landmarks.storm,false);
   draw(()=>assert.equal(atlas.material,original));

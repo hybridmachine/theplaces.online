@@ -130,19 +130,30 @@ function batches() {
 
 // No renderer, image or DOM dependencies. Identical worker and synchronous
 // paths produce transferable, tightly packed buffers in a stable draw order.
+function finish(steps) {
+  for(;;) {
+    const step=steps.next();
+    if(step.done) return step.value;
+  }
+}
+
 export function deckBuffers() {
+  return finish(buildBuffers());
+}
+
+// On browsers without a module worker or a usable cache, pause between
+// recipes and while packing the larger rooms.
+function* buildBuffers() {
   const kit=batches();
-  for(const level of Object.keys(DECKS)) floorAndCeiling(kit,level);
-  hull(kit); stairs(kit); guards(kit); fittings(kit); portPins(kit);
-  fitOut(kit);
-  forecastle(kit);
-  chartRoom(kit);
-  specimenRoom(kit);
-  messRoom(kit);
-  galleyRoom(kit);
-  berthRoom(kit);
-  watchFittings(kit);
-  workshopRoom(kit); cargoRoom(kit); soundingRoom(kit);
+  for(const level of Object.keys(DECKS)) {
+    floorAndCeiling(kit,level);
+    yield;
+  }
+  for(const build of [hull,stairs,guards,fittings,portPins,fitOut,forecastle,chartRoom,
+    specimenRoom,messRoom,galleyRoom,berthRoom,watchFittings,workshopRoom,cargoRoom,soundingRoom]) {
+    build(kit);
+    yield;
+  }
   const result=[];
   for(const b of kit.sets.values()) {
     if(!b.index.length) continue;
@@ -150,6 +161,7 @@ export function deckBuffers() {
     b.index=new Index(b.index);
     for(const name of ['position','normal','color','uv','light']) b[name]=new Float32Array(b[name]);
     result.push(b);
+    if(result.length%8===0) yield;
   }
   return result;
 }
@@ -609,9 +621,29 @@ function throughOpening(mesh,span,vp,clip) {
   return false;
 }
 
-export function createDecks(THREE,{art,buffers}={}) {
+export function createDecks(THREE,options) {
+  return finish(buildDecks(THREE,options));
+}
+
+export function* buildDecks(THREE,{art,buffers}={}) {
+  const batches=buffers??(yield* buildBuffers());
   const scene=new THREE.Group(), light=createInteriorLight(THREE,{rooms:1}), map=art?.surfaces??boards(THREE);
-  const masks=cargoMasks(THREE);
+  const masks=cargoMasks(THREE,batches.find(b=>b.mask)?.mask);
+  function dispose() {
+    for(const mesh of scene.children) mesh.geometry.dispose();
+    scene.clear(); light.dispose(); masks.dispose(); if(!art?.surfaces) map.dispose();
+  }
+  let decks;
+  try {
+    yield;
+    decks=yield* installDecks(THREE,{scene,light,map,masks,art,batches,reuse:!!buffers,dispose});
+    return decks;
+  } finally {
+    if(!decks) dispose();
+  }
+}
+
+function* installDecks(THREE,{scene,light,map,masks,art,batches,reuse,dispose}) {
   const materials={stencil:light.material({map:masks,side:THREE.DoubleSide}),
     bottle:light.material({side:THREE.FrontSide,transparent:true,opacity:.16,depthWrite:false,sheen:.78,gloss:72,fresnelAlpha:.56}),
     paint:light.material({side:THREE.DoubleSide,sheen:.12,gloss:45}),
@@ -621,14 +653,19 @@ export function createDecks(THREE,{art,buffers}={}) {
     metal:light.material({side:THREE.DoubleSide,sheen:.68,gloss:35,metallic:.72})};
   const receivers=shipLighting();
   for(const m of Object.values(materials)) receivers.shade(m);
-  for(const b of buffers??deckBuffers()) {
+  for(const b of batches) {
     // Treat the worker's template as immutable. Only moving hardware
     // changes vertex attributes. Draw ranges own their working indices.
     const moving=b.part && b.part!=='detail';
     const g=new THREE.BufferGeometry().setIndex(new THREE.BufferAttribute(b.index,1));
     for(const [name,n] of [['position',3],['normal',3],['color',3],['uv',2],['light',4]])
-      g.setAttribute(name,new THREE.BufferAttribute(moving && buffers?b[name].slice():b[name],n));
+      g.setAttribute(name,new THREE.BufferAttribute(moving && reuse?b[name].slice():b[name],n));
     g.setAttribute('spill',new THREE.BufferAttribute(new Float32Array(b.position.length/3*2),2));
+    if(b.bounds && !moving) {
+      const min=new THREE.Vector3().fromArray(b.bounds),max=new THREE.Vector3().fromArray(b.bounds,3);
+      g.boundingBox=new THREE.Box3(min,max);
+      g.boundingSphere=new THREE.Sphere(g.boundingBox.getCenter(new THREE.Vector3()),b.bounds[6]);
+    }
     const m=new THREE.Mesh(g,materials[b.finish]);
     m.name='ship/'+b.key;
     m.userData.shipRoom=b.room;
@@ -636,6 +673,7 @@ export function createDecks(THREE,{art,buffers}={}) {
     if(b.part==='watch-dust') m.userData.shipIgnore=true;
     if(b.surface) m.userData.shipSurface=b.surface;
     scene.add(m);
+    if(scene.children.length%32===0) yield;
   }
   const moving=scene.children.filter(m=>m.userData.shipPart && m.userData.shipPart!=='detail');
   setHardware(moving,{});
@@ -696,8 +734,7 @@ export function createDecks(THREE,{art,buffers}={}) {
     },
     dispose(){
       if(flat) for(const material of new Set(scene.children.map(m=>m.material))) material.dispose();
-      for(const mesh of scene.children) mesh.geometry.dispose();
-      scene.clear(); light.dispose(); masks.dispose(); if(!art?.surfaces) map.dispose();
+      dispose();
     }
   };
 }

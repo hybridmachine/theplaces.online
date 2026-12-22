@@ -195,6 +195,12 @@ The [foreground study](public/space/ship/study.js) builds its own deck grain, se
 
 The [deck builder](public/space/ship/decks.js) reuses the board texture on the stair treads and cabin joinery. Blue rails, brass nosings, copper waterline trim and a turquoise sounding glass distinguish the routes. The miniature and full-size sails share the gathered cut. The [Phase 1 views](docs/ship-validation/phase-1/README.md) are in-engine captures of this procedural geometry.
 
+### Geometry for boarding
+
+The [deck archive](public/assets/lakeside-ship-v1/decks.bin) and [study archive](public/assets/lakeside-ship-v1/study.bin) are lossless gzip exports of the repository's own geometry. They include the cargo stencil, culling bounds, rest poses and original vertex attributes. The water, rigging and moving fittings still animate locally. The exports add 3,829,382 and 962,292 encoded bytes respectively. Texture art and its manifest are unchanged.
+
+Run `node scripts/prepare-ship-decks.mjs` or `node scripts/prepare-ship-study.mjs` after changing the matching recipes. Update `DECK_INTEGRITY` or `STUDY_INTEGRITY` from the printed hash, then run `node --test test/ship-decks.test.js test/ship-study.test.js`. These exports are committed. Starting the app needs no generation step.
+
 ### First visit · ship surfaces and painted detail
 
 The [offline painter](scripts/prepare-ship-assets.mjs) draws all three opaque WebP sheets from seed `18050817`. The A View contributors authored these procedural drawings under MIT. The script uses the development Playwright installation and the canvas serif font for the compass letters. Run `node scripts/prepare-ship-assets.mjs` to export both sizes. The [manifest](public/assets/lakeside-ship-v1/export.json) records the source, cell order, dimensions, exact bytes and SHA-256 for each export. Re-exporting with a different font or browser codec can change the hashes.
