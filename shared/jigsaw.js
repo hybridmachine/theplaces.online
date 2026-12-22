@@ -137,17 +137,21 @@ function nearest(pieces, held) {
 // joined counts the neighbouring groups merged.
 export function settle(state, index) {
   const pieces = state.pieces.slice(), held = new Set(groupOf(state, index));
-  let joined = 0;
-  for (let found; (found = nearest(pieces, held)); joined++) {
-    const others = groupOf({ pieces }, found.index);
-    if (joined) shift(pieces, others, -found.dx, -found.dy);
-    else shift(pieces, [...held], found.dx, found.dy);
-    for (const i of others) held.add(i);
-  }
+  let joined = 0, before;
+  // The clamp can bring another neighbour within reach, so join and clamp again until a pass finds nothing.
+  do {
+    before = joined;
+    for (let found; (found = nearest(pieces, held)); joined++) {
+      const others = groupOf({ pieces }, found.index);
+      if (joined) shift(pieces, others, -found.dx, -found.dy);
+      else shift(pieces, [...held], found.dx, found.dy);
+      for (const i of others) held.add(i);
+    }
+    if (joined > before) keep(pieces, [...held]);
+  } while (joined > before);
   if (!joined) return { state, joined };
   const members = [...held], group = Math.min(...members);
   for (const i of members) pieces[i] = { ...pieces[i], group };
-  keep(pieces, members);
   return { state: { order: state.order, pieces }, joined };
 }
 

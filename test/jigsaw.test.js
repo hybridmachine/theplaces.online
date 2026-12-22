@@ -38,6 +38,11 @@ test('the cut is fixed for a seed', () => {
   assert.notEqual(hash(1042), hash(1041));
 });
 
+test('the piece shapes are fixed for a seed', () => {
+  const cut = cutEdges(1041), shapes = JSON.stringify(all.map(i => outline(cut, i)));
+  assert.equal(createHash('sha256').update(shapes).digest('hex'), 'd02d2a7af27ea8af08f50dd86a512ea24aaad4e4213e81e7603b47c03f433330');
+});
+
 test('the cut has one varied tab for every inner edge', () => {
   const { across, down } = cutEdges(1041);
   assert.deepEqual([across.length, across[0].length, down.length, down[0].length], [11, 20, 10, 21]);
@@ -148,6 +153,26 @@ test('one drop closes several gaps', () => {
   for (const i of [1, 20, 22, 41]) assert.deepEqual(offset(result.state, 21, i), homeOffset(21, i));
   // The held piece went to its nearest neighbour, and the rest came to meet them.
   assert.deepEqual(result.state.pieces[1], { ...state.pieces[1], group: 1 });
+});
+
+test('a neighbour of a piece joined in the same drop joins too', () => {
+  // Piece 2 belongs beside piece 1 and is no neighbour of piece 0.
+  const state = place(place(place(apart(), 0, 60000, 60000), 1, 60000 + W + 100, 60000), 2, 60000 + 2 * W - 200, 60000);
+  const result = settle(state, 0);
+  assert.equal(result.joined, 2);
+  assert.deepEqual(groupOf(result.state, 0), [0, 1, 2]);
+  for (const i of [1, 2]) assert.deepEqual(offset(result.state, 0, i), homeOffset(0, i));
+});
+
+test('a join that the edge of the table brings within reach is made at once', () => {
+  // Joining 0 and 1 slides them 1500 onto the table, exactly to where piece 2 is waiting.
+  const state = place(place(place(apart(), 0, 0, 60000), 1, W, 60000), 2, 2 * W + 1500, 60000);
+  const result = settle(state, 1);
+  assert.equal(result.joined, 2);
+  assert.deepEqual(groupOf(result.state, 1), [0, 1, 2]);
+  assertOnTable(result.state, [0, 1, 2]);
+  for (const i of [1, 2]) assert.deepEqual(offset(result.state, 0, i), homeOffset(0, i));
+  assert.equal(settle(result.state, 1).joined, 0);
 });
 
 test('a group moves and turns as one', () => {
