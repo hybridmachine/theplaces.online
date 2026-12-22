@@ -884,8 +884,8 @@ export class SpaceView {
       this.seat = new Seat({reducedMotion: !this.motion, ready: false});
       this.seat.start(this.standingPose, performance.now());
       const code = await loading;
-      if (request !== this.openingJigsaw) return;
-      // Painting the pieces can take a third of a second on a phone, so it waits for the camera to be still.
+      // Painting the pieces can take a third of a second on a phone, so it waits for the camera to be still. If they have left,
+      // or left and come back, nobody answers this or the next line stops it.
       if (this.seated?.phase !== 'resting') await new Promise(done => { request.settled = done; });
       if (request !== this.openingJigsaw) return;
       const table = this.jigsawTable ??= this.makeJigsaw(code);
@@ -919,18 +919,21 @@ export class SpaceView {
   unseat() {
     const was = !!this.sitting;
     this.openingJigsaw = this.seat = this.seated = null; this.jigsawWaiting = '';
-    try { this.jigsawTable?.close(); } catch (error) { console.warn('The puzzle table could not be put away.', error); }
+    this.putAway('close');
     if (!was) return;
     this.clearMotion();
     this.setFov(verticalFov(this.camera.aspect));
+  }
+  // Whatever goes wrong in it, the table does not stay over the page.
+  putAway(how) {
+    const table = this.jigsawTable;
+    try { table?.[how](); } catch (error) { console.warn('The puzzle table could not be put away.', error); table.root.hidden = true; }
   }
   jigsawFailure(error) {
     if (this.jigsawFailed) return;
     this.jigsawFailed = true;
     console.warn('The puzzle is unavailable.', error);
-    const table = this.jigsawTable;
-    this.jigsawTable = null;
-    try { table?.dispose(); } catch (failure) { console.warn('The puzzle table could not be put away.', failure); table.root.hidden = true; }
+    this.putAway('dispose'); this.jigsawTable = null;
     this.stand();
   }
   get standingPose() { return {eye: indoorEye(this.interior, this.state, this.space.eyeHeight), yaw: this.state.yaw, pitch: this.state.pitch, fov: verticalFov(this.camera.aspect)}; }
@@ -1241,7 +1244,7 @@ export class SpaceView {
     this.finishShip();
     this.stepBack();
     this.unseat();
-    this.jigsawTable?.dispose(); this.jigsawTable = null;
+    this.putAway('dispose'); this.jigsawTable = null;
     this.scope?.dispose(); this.scope = null;
     this.stopTapWalk(); removeEventListener('blur', this.blur); this.keys.dispose(); document.removeEventListener('visibilitychange', this.visibility); removeEventListener('keydown', this.keyCancel);
     this.media.removeEventListener('change', this.motionChanged);

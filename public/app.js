@@ -134,31 +134,44 @@ function syncScope() {
   }
 }
 const seatButton = $('#seat-button'), PRESSED_TWICE = 400;   // ms in which a second tap is taken for part of the first
-let wasSitting = null, seatPressed = -Infinity, puzzleFailed = false;
+const PRESSED_ON = 1500;                                     // ms after which Enter or Space is no longer part of a run on Step back
+let wasSitting = null, seatPressed = -Infinity, puzzleFailed = false, keyedUp = -Infinity, hurried = -Infinity;
+// Where the visitor got up, until they go anywhere. Meanwhile #seat-spot lies where Step back was and takes the presses still
+// aimed at it, however many or slow, and nothing of the page is under it. Null otherwise.
+let rose = null;
+const whereabouts = () => painter.state ? [painter.state.place, painter.state.floor, painter.state.position].join() : null;
+const adrift = element => !element || element === document.body || !element.getClientRects().length;
 function syncSeat() {
   const sitting = painter.sitting ?? null, arriving = sitting === 'arriving', visible = arriving || !!painter.canSit;
   if (sitting !== wasSitting || visible !== !seatButton.hidden) {
-    const rose = wasSitting && !sitting, lost = document.activeElement === seatButton && !visible;
+    const risen = wasSitting && !sitting, lost = document.activeElement === seatButton && !visible;
+    if (risen) rose = {at: whereabouts()};
     if (sitting && !wasSitting) { setWalkingHelp(false); $('#toast').classList.remove('show'); }
     wasSitting = sitting;
     seatButton.hidden = !visible;
     seatButton.textContent = arriving ? 'Step back' : 'Sit at the desk';
     $('#seat-line').hidden = !arriving;
     document.body.classList.toggle('puzzling', !!sitting);
-    // Unless they have already gone on to something else.
-    if (lost && !sitting || rose && [null, document.body].includes(document.activeElement)) (visible ? seatButton : helpButton).focus({preventScroll:true});
+    // Unless they have already gone on to something else. The painting has no walking help.
+    if (!sitting && (lost || risen && adrift(document.activeElement))) (visible ? seatButton : helpButton.hidden ? $('#about-button') : helpButton).focus({preventScroll:true});
     wake();
   }
+  if (rose && (sitting || painter.state && whereabouts() !== rose.at)) rose = null;
+  document.body.classList.toggle('risen', !!rose);
+  $('#seat-spot').hidden = !rose && sitting !== 'leaving';
   setText('#seat-line', painter.jigsawWaiting ?? '');
   if (!!painter.jigsawFailed !== puzzleFailed) { puzzleFailed = !!painter.jigsawFailed; if (puzzleFailed) toast('The puzzle is unavailable.'); }
 }
 seatButton.onclick = event => {
   if (event.timeStamp - seatPressed < PRESSED_TWICE) return;
+  // Pressed by key, when focus has only just come back to it.
+  if (!event.detail && !painter.sitting && event.timeStamp - keyedUp < PRESSED_ON) { keyedUp = event.timeStamp; return; }
   seatPressed = event.timeStamp; gesture = null;
   setKeepDisabled(true);
   if (painter.sitting) painter.stand(); else painter.sit();
   syncSeat();
 };
+$('#puzzle-table').addEventListener('click', syncSeat);   // after its own Step back, and not a frame later: the second click of a double click may come sooner
 function setKeepDisabled(disabled) {
   if (keepView.button.disabled === disabled) return;
   if (disabled && document.activeElement === keepView.button) {
@@ -176,6 +189,21 @@ scopeButton.onclick = () => {
   // Both the mask and its description follow the next rendered frame.
   if (painter.openingScope) syncScope();
 };
+// A touch presses whatever is under it when it is lifted. One that began at the desk presses only the button it began on,
+// never what has come there since, however late it is.
+let pressed = null;
+const buttonOf = event => event.target.closest?.('button, a') ?? null;
+document.addEventListener('pointerdown', event => { pressed = painter.sitting ? {on: buttonOf(event)} : null; }, true);
+document.addEventListener('click', event => {
+  if (event.detail && pressed && buttonOf(event) && buttonOf(event) !== pressed.on) { event.preventDefault(); event.stopImmediatePropagation(); }
+}, true);
+// A key held down while focus moves presses nothing where it lands, and never presses the seat's button again and again.
+let keyDownOn = null;
+document.addEventListener('keydown', event => {
+  if (!event.repeat) keyDownOn = event.target;
+  else if ((event.key === 'Enter' || event.key === ' ') && (event.target === seatButton || event.target !== keyDownOn)) event.preventDefault();
+}, true);
+document.addEventListener('keyup', event => { if (event.key === ' ' && event.target !== keyDownOn) event.preventDefault(); }, true);
 document.addEventListener('keydown', event => {
   if (painter.sitting && !isDialogOpen()) { seatKey(event); return; }
   if(event.key==='Enter' && !event.repeat && !isDialogOpen() && (event.target===document.body || world.contains(event.target)) && painter.canPreviewShip) {
@@ -193,11 +221,15 @@ document.addEventListener('keydown', event => {
   }
   if (event.key === 'Escape' && !walkingInstructions.hidden) setWalkingHelp(false);
 });
-// Escape puts down what is in the hand, then gets up. On the way to the table any other key hurries, unless it is pressing a button.
+// Escape puts down what is in the hand, then gets up. On the way any other key hurries, unless it is pressing a button or may still be
+// aimed at Step back.
 function seatKey(event) {
   const {key} = event, button = event.target?.closest?.('button');
-  if (key === 'Enter' && event.repeat && button === seatButton) event.preventDefault();
   if (event.repeat) return;
+  if (key === 'Enter' || key === ' ') {
+    if (painter.sitting === 'leaving' || button?.textContent === 'Step back') keyedUp = event.timeStamp;
+    if (painter.sitting === 'leaving') return;
+  }
   if (key === 'Escape') {
     event.preventDefault(); gesture = null;
     if (painter.sitting !== 'table' || !painter.jigsawTable?.back()) painter.stand();
@@ -343,7 +375,7 @@ world.addEventListener('pointerdown', event => {
   const dismissingHelp = !walkingInstructions.hidden;
   setWalkingHelp(false);
   painter.stopTapWalk?.();
-  gesture = {id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false, skipTap: dismissingHelp || painter.passage?.busy};
+  gesture = {id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false, sitting: painter.sitting, skipTap: dismissingHelp || painter.passage?.busy};
   world.setPointerCapture(event.pointerId);
 });
 world.addEventListener('pointermove', event => {
@@ -351,6 +383,7 @@ world.addEventListener('pointermove', event => {
   const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y;
   if (!gesture.dragging && Math.hypot(dx, dy) < (event.pointerType === 'mouse' ? 2 : 8)) return;
   gesture.dragging = true;
+  if (gesture.sitting && !painter.sitting) return;   // it began on the way up from the desk
   if (painter.lookBy) painter.lookBy(dx, dy);
   else painter.panBy(dx);
   gesture.x = event.clientX;
@@ -358,9 +391,13 @@ world.addEventListener('pointermove', event => {
 });
 world.addEventListener('pointerup', event => {
   if (gesture?.id !== event.pointerId) return;
-  const tapped = !gesture.skipTap && !gesture.dragging && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 8;
+  const tapped = !gesture.skipTap && !gesture.dragging && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 8, began = gesture.sitting;
   gesture = null;
-  if (painter.sitting) { if (tapped && event.timeStamp - seatPressed >= PRESSED_TWICE) painter.skipSeat(); return; }
+  if (began && !painter.sitting || event.timeStamp - hurried < PRESSED_TWICE) return;
+  if (painter.sitting) {
+    if (tapped && event.timeStamp - seatPressed >= PRESSED_TWICE) { painter.skipSeat(); hurried = event.timeStamp; }
+    return;
+  }
   if(tapped && painter.tapBottle?.(event.clientX,event.clientY)) { setKeepDisabled(true); syncShip(); return; }
   if(tapped && painter.openingShip) return;
   if (tapped && painter.shipPreview) {

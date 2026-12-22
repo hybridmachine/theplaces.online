@@ -1383,7 +1383,7 @@ test('getting up while the puzzle is still loading opens nothing, whatever arriv
 });
 test('getting up before even the chair has loaded', async t => {
   const {view, tick, settle} = await deskRig(t);
-  const sat = view.sit(); view.stand(); assert.equal(view.sitting, null); await sat; await settle(); await tick(2000); assert.equal(view.sitting, null); assert.equal(view.seat, null);
+  view.sit(); view.stand(); assert.equal(view.sitting, null); await settle(); await tick(2000); assert.equal(view.sitting, null); assert.equal(view.seat, null);
 });
 
 test('a skip goes straight to the table, and with reduced motion there is only a cross-fade', async t => {
@@ -1433,4 +1433,28 @@ test('at the table the description claims nothing of the room or the yard', () =
   assert.match(say({atTable: true}), /jigsaw table/); assert.doesNotMatch(say({atTable: true}), /window|nest|cabinet|Inside the cabin/);
   const said = [], describer = new SceneDescriber({describe: text => said.push(text), announce() {}}), snapshot = {world: {epoch: 0, nest: {stage: 'built'}}};
   describer.update(snapshot, 0, {}); assert.equal(describer.rendered(snapshot, 0, {}), false); assert.equal(describer.rendered(snapshot, 0, {atTable: true}), true); assert.equal(describer.rendered(snapshot, 0, {atTable: true}), false);
+});
+test('a load from an earlier visit to the desk does nothing to the one under way', async t => {
+  const pictures = [], slow = url => /cottage.webp/.test(url) ? new Promise(done => pictures.push(done)) : Promise.resolve();
+  const {view, root, tick, settle} = await deskRig(t, {kept: tipOut(9), picture: slow}), {loadJigsaw} = view, loads = [];
+  view.loadJigsaw = () => new Promise(done => loads.push(() => done(loadJigsaw())));
+  // The first visit's code lands while the second is in the chair, waiting for its own.
+  view.sit(); await tick(300); view.stand(); await tick(1000); view.sit(); await tick(1300); assert.equal(view.seated.phase, 'resting'); assert.equal(loads.length, 2);
+  loads[0](); await settle(); await tick(200); assert.equal(view.jigsawTable, null, 'laid out for a visit that is over'); assert.equal(pictures.length, 0);
+  loads[1](); await settle(); await tick(100); assert.equal(pictures.length, 1); assert.equal(view.sitting, 'arriving');
+  // And the second visit's picture while the third waits for its own.
+  view.stand(); await tick(1000); assert.equal(view.sitting, null); view.sit(); await settle(); await tick(100); loads[2](); await settle(); await tick(1300); assert.equal(pictures.length, 2);
+  pictures[0](); await settle(); await tick(ARRIVAL + 800); assert.equal(view.sitting, 'arriving', 'leaning over a table with nothing on it'); assert.equal(view.seat.ready, false); assert.equal(view.jigsawTable.state, null); assert.equal(root.inert, true);
+  pictures[1](); await settle(); await tick(ARRIVAL + 800); assert.equal(view.sitting, 'table'); assert.deepEqual(view.jigsawTable.state, tipOut(9)); assert.equal(view.jigsawFailed, false);
+});
+test('a table that cannot be closed or put away still gives way to the painting', async t => {
+  const warnings = quietWarnings(t), {view, root, sitDown} = await deskRig(t, {kept: tipOut(9)}); await sitDown();
+  const {jigsawTable: table} = view; let shown = null, released = 0;
+  table.close = () => { throw new Error('stuck'); }; table.dispose = () => { throw new Error('stuck fast'); };
+  view.onFailure = () => { shown = [root.hidden, view.sitting]; };
+  view.loseContext({preventDefault() {}}); assert.deepEqual(shown, [true, null]);
+  Object.assign(view, {finishShip() {}, scope: null, keys: {dispose() {}}, media: {removeEventListener() {}}, canvas: {removeEventListener() {}, style: {}}, releaseScene() { released++; }, visibility: null, keyCancel: null, blur: null});
+  const before = globalThis.removeEventListener; globalThis.removeEventListener = () => {}; document.removeEventListener ??= () => {};
+  try { view.dispose(); } finally { globalThis.removeEventListener = before; }
+  assert.equal(released, 1); assert.equal(view.jigsawTable, null); assert.equal(root.hidden, true); assert.ok(warnings.length >= 2);
 });
