@@ -8,7 +8,7 @@ import {WALK} from '../shared/walker.js';
 import {FLIGHTS, ACTIONS} from '../shared/ship-plan.js';
 
 const key = 'a-view:place:lakeside-cottage';
-const query = '/?check&ship=1&tier=full';
+const query = '/?check&tier=full';
 const viewport = {width:1000,height:600};
 const knot = ACTIONS.find(a=>a.id==='knot');
 const climb = ACTIONS.find(a=>a.id==='climb');

@@ -1,0 +1,102 @@
+{
+  "browser": "159.0.8154.113",
+  "passes": {
+    "full": {
+      "frames": 213,
+      "compared": 177,
+      "repeats": 24,
+      "changed": 0,
+      "errors": []
+    },
+    "phone": {
+      "frames": 26,
+      "compared": 22,
+      "repeats": 0,
+      "changed": 0,
+      "errors": []
+    },
+    "plain": {
+      "frames": 26,
+      "compared": 22,
+      "repeats": 0,
+      "changed": 0,
+      "errors": []
+    },
+    "light": {
+      "frames": 26,
+      "compared": 22,
+      "repeats": 0,
+      "changed": 0,
+      "errors": []
+    }
+  },
+  "rail": [
+    {
+      "name": "rail-live",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          21.033,
+          -3.1
+        ],
+        "yaw": 4.205,
+        "pitch": 0.032
+      },
+      "study": null,
+      "live": [
+        "sky-room"
+      ],
+      "visibility": {
+        "changed": 0,
+        "peak": 0
+      }
+    },
+    {
+      "name": "rail-night",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          21.033,
+          -3.1
+        ],
+        "yaw": 4.205,
+        "pitch": 0.032
+      },
+      "study": "night",
+      "live": [
+        "sky-room"
+      ],
+      "visibility": {
+        "changed": 0,
+        "peak": 0
+      }
+    }
+  ],
+  "identicalToSightlines": {
+    "03": "0e3cc8862f17bd8ab7c0b90ad00c40745ad0786fc3a0d52d78649eb9e0a38945",
+    "05": "62b5f883d6872760905292de4b2059fe192242130fc46bb990ac7a449447e788",
+    "06": "d35a7db798f25191fcf46a5d54dee04e3ff843f5d0b657d698a5e5f6d7473c88",
+    "08": "10d482db6d28a5a96eae098108253eb83a021958eb40f48d2312f0e34a21ce21",
+    "09": "396afc66ba85bc5b3db709dd2e815b6edc820b4feb14cc8c0f5de5d04164d590",
+    "14": "aa416040f8d2771332e4b90013faf40ba63988529012abc374e328d4c63bb2a9",
+    "16": "16890033fef49d59f5f2015fc9a9ff353de813b62c704b1db9f7eaea8abdc545"
+  },
+  "inactiveMatched": [
+    "01-doorway-day",
+    "01-approach-day",
+    "02-walk-day",
+    "01-room-day",
+    "02-broadside-day",
+    "02-oblique-day",
+    "telescope-day",
+    "01-doorway-dusk",
+    "01-approach-dusk",
+    "02-walk-dusk",
+    "01-room-dusk",
+    "02-broadside-dusk",
+    "02-oblique-dusk",
+    "telescope-dusk",
+    "u1-day",
+    "u1-night"
+  ]
+}

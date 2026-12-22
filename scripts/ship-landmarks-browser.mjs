@@ -17,7 +17,7 @@ export async function checkLandmarks({browser,base,directory}) {
   await page.addInitScript(p=>localStorage.setItem('a-view:place:lakeside-cottage',
     JSON.stringify({version:2,...p})),shipBaselinePose);
   try {
-    await page.goto(base+'/?check&ship=1&tier=full');
+    await page.goto(base+'/?check&tier=full');
     await page.waitForFunction(()=>window.__space?.canPreviewShip && window.__space.explorerAtlas && !window.__space.inside.pending.length);
     await page.evaluate(()=>{
       const s=window.__space, render=s.render.bind(s);

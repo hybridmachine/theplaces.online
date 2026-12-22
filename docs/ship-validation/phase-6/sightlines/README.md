@@ -2,7 +2,7 @@
 
 [Project](https://github.com/users/hybridmachine/projects/13) · [Release checklist](https://github.com/hybridmachine/theplaces.online/issues/106) · [First review](../frames/README.md) · [Action comparisons](pairs.jpg)
 
-**The seven revised views meet the visual criteria.** This brings the moored chapter to 21 of 21 in the storyboard review. Boarding stays opt-in while loading work continues. Scores are a visual assessment. The pixel comparisons below test rendering consistency.
+**The seven revised views meet the visual criteria.** This brings the moored chapter to 21 of 21 in the storyboard review. This review preceded [loading improvements](../loading/README.md) and [default boarding](../release/README.md). Scores are a visual assessment. The pixel comparisons below test rendering consistency.
 
 [![The five stern lights, floor globe, writing desk and berth from the cabin door](09.jpg)](09.jpg)
 

@@ -1,0 +1,114 @@
+{
+  "browser": "159.0.8154.113",
+  "visits": [
+    {
+      "mode": "yard",
+      "viewport": {
+        "width": 1440,
+        "height": 810
+      },
+      "steps": [
+        {
+          "name": "yard",
+          "url": "/",
+          "description": "Year 1, day 137, 18:41. Spring. Afternoon. Soft clouds. A completed nest rests in the oak. The cottage windows are dark. The bird rests on the branch in the oak.",
+          "detailRequests": 0
+        }
+      ],
+      "errors": []
+    },
+    {
+      "mode": "keyboard",
+      "viewport": {
+        "width": 1440,
+        "height": 810
+      },
+      "steps": [
+        {
+          "name": "pedestal",
+          "url": "/",
+          "description": "Inside the cabin, in the sky room. A daybed and cushions lie under the roof window, a small telescope beside them. A ship in a bottle stands on a display pedestal across the room. A storm-at-sea sailing ship painting, a world map, star charts, a ship's wheel, a framed butterfly specimen case, a floor globe, a chart table with a brass armillary sphere, a map chest with a specimen bell jar and an expedition trunk furnish the room. The lamp is out. Year 1, day 137, 18:42. Spring. Afternoon. Soft clouds. A completed nest rests in the oak. The cottage windows are dark. The bird rests on the branch in the oak.",
+          "detailRequests": 0
+        },
+        {
+          "name": "aboard",
+          "url": "/",
+          "description": "Aboard the Celestial. Main deck. Drag or use arrows to look around. Walk with WASD or tap a clear deck plank or stair tread. Choose a nearby action, or climb by the mainmast. Back or Escape leaves a close view. Return to Sky Room takes you to the pedestal.",
+          "detailRequests": 46
+        },
+        {
+          "name": "restored",
+          "url": "/",
+          "description": "Aboard the Celestial. Main deck. Drag or use arrows to look around. Walk with WASD or tap a clear deck plank or stair tread. Choose a nearby action, or climb by the mainmast. Back or Escape leaves a close view. Return to Sky Room takes you to the pedestal.",
+          "detailRequests": 92
+        },
+        {
+          "name": "opt-out",
+          "url": "/?ship=0",
+          "description": "Inside the cabin, in the sky room. A daybed and cushions lie under the roof window, a small telescope beside them. A ship in a bottle stands on a display pedestal across the room. A storm-at-sea sailing ship painting, a world map, star charts, a ship's wheel, a framed butterfly specimen case, a floor globe, a chart table with a brass armillary sphere, a map chest with a specimen bell jar and an expedition trunk furnish the room. The lamp is out. Year 1, day 137, 18:44. Spring. Afternoon. Soft clouds. A completed nest rests in the oak. The cottage windows are dark. The bird rests on the branch in the oak.",
+          "detailRequests": 0
+        }
+      ],
+      "errors": []
+    },
+    {
+      "mode": "phone",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "steps": [
+        {
+          "name": "pedestal",
+          "url": "/",
+          "description": "Inside the cabin, in the sky room. A daybed and cushions lie under the roof window, a small telescope beside them. A ship in a bottle stands on a display pedestal across the room. A storm-at-sea sailing ship painting, a world map, star charts, a ship's wheel, a framed butterfly specimen case, a floor globe, a chart table with a brass armillary sphere, a map chest with a specimen bell jar and an expedition trunk furnish the room. The lamp is out. Year 1, day 137, 18:45. Spring. Dusk. Soft clouds. A completed nest rests in the oak. The cottage windows are dark. The bird rests on the branch in the oak.",
+          "detailRequests": 0,
+          "shot": "phone-pedestal.jpg"
+        },
+        {
+          "name": "aboard",
+          "url": "/",
+          "description": "Aboard the Celestial. Main deck. Drag or use arrows to look around. Walk with WASD or tap a clear deck plank or stair tread. Choose a nearby action, or climb by the mainmast. Back or Escape leaves a close view. Return to Sky Room takes you to the pedestal.",
+          "detailRequests": 46,
+          "shot": "phone-aboard.jpg"
+        },
+        {
+          "name": "return",
+          "url": "/",
+          "description": "Inside the cabin, in the sky room. A daybed and cushions lie under the roof window, a small telescope beside them. A ship in a bottle stands on a display pedestal across the room. A storm-at-sea sailing ship painting, a world map, star charts, a ship's wheel, a framed butterfly specimen case, a floor globe, a chart table with a brass armillary sphere, a map chest with a specimen bell jar and an expedition trunk furnish the room. The lamp is out. Year 1, day 137, 18:46. Spring. Dusk. Soft clouds. A completed nest rests in the oak. The cottage windows are dark. The bird rests on the branch in the oak.",
+          "detailRequests": 46,
+          "shot": "phone-return.jpg"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "mode": "legacy",
+      "viewport": {
+        "width": 1440,
+        "height": 810
+      },
+      "steps": [
+        {
+          "name": "pedestal",
+          "url": "/?ship=1",
+          "description": "Inside the cabin, in the sky room. A daybed and cushions lie under the roof window, a small telescope beside them. A ship in a bottle stands on a display pedestal across the room. A storm-at-sea sailing ship painting, a world map, star charts, a ship's wheel, a framed butterfly specimen case, a floor globe, a chart table with a brass armillary sphere, a map chest with a specimen bell jar and an expedition trunk furnish the room. The lamp is out. Year 1, day 137, 18:47. Spring. Dusk. Soft clouds. A completed nest rests in the oak. The cottage windows are dark. The bird rests on the branch in the oak.",
+          "detailRequests": 0
+        },
+        {
+          "name": "aboard",
+          "url": "/?ship=1",
+          "description": "Aboard the Celestial. Main deck. Drag or use arrows to look around. Walk with WASD or tap a clear deck plank or stair tread. Choose a nearby action, or climb by the mainmast. Back or Escape leaves a close view. Return to Sky Room takes you to the pedestal.",
+          "detailRequests": 46
+        },
+        {
+          "name": "return",
+          "url": "/?ship=1",
+          "description": "Inside the cabin, in the sky room. A daybed and cushions lie under the roof window, a small telescope beside them. A ship in a bottle stands on a display pedestal across the room. A storm-at-sea sailing ship painting, a world map, star charts, a ship's wheel, a framed butterfly specimen case, a floor globe, a chart table with a brass armillary sphere, a map chest with a specimen bell jar and an expedition trunk furnish the room. The lamp is out. Year 1, day 137, 18:47. Spring. Dusk. Soft clouds. A completed nest rests in the oak. The cottage windows are dark. The bird rests on the branch in the oak.",
+          "detailRequests": 46
+        }
+      ],
+      "errors": []
+    }
+  ]
+}

@@ -14,7 +14,7 @@ async function inspect({browser, base, directory, shipBaselinePose, waitRender},
     if (m.type() === 'warning' && /ship|injected|sky room/i.test(m.text())) warnings.push(m.text());
   });
   await page.addInitScript(p => localStorage.setItem('a-view:place:lakeside-cottage', JSON.stringify({version:2,...p})), shipBaselinePose);
-  const query = '/?check&ship=1&tier='+tier;
+  const query = '/?check&tier='+tier;
   await page.goto(base+query);
   await page.waitForFunction(() => {
     const s = window.__space;

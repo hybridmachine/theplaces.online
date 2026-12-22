@@ -32,7 +32,7 @@ export async function checkTouch({browser,base,directory,shipBaselinePose,waitRe
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.addInitScript(p=>localStorage.setItem('a-view:place:lakeside-cottage',JSON.stringify({version:2,...p})),shipBaselinePose);
-  await page.goto(base+'/?check&ship=1&tier=plain');
+  await page.goto(base+'/?check&tier=plain');
   await page.waitForFunction(()=>window.__space?.canPreviewShip && window.__space.explorerAtlas && !window.__space.inside.pending.length);
   await page.locator('#ship-button').tap();
   await page.waitForFunction(()=>!!window.__space?.shipPreview);

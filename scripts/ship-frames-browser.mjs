@@ -168,7 +168,7 @@ async function visit(ctx,pass,images,report) {
   }
   try {
     await page.addInitScript(p=>localStorage.setItem('a-view:place:lakeside-cottage',JSON.stringify({version:2,...p})),home);
-    await page.goto(ctx.base+'/?check&ship=1&tier='+tier);
+    await page.goto(ctx.base+'/?check&tier='+tier);
     await page.waitForFunction(()=>window.__space?.canPreviewShip && window.__space.explorerAtlas && !window.__space.inside.pending.length);
     await page.evaluate(()=>{
       const s=window.__space,render=s.render.bind(s);

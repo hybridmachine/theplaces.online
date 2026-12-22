@@ -44,11 +44,11 @@ async function back(page){
 export async function checkRecovery({base,browser,directory,shipBaselinePose:pedestal,waitRender}) {
   const report={browser:browser.version(),viewport,checks:[],captures:[]};
   const save=()=>writeFile(join(directory,'recovery.json'),JSON.stringify(report,null,2)+'\n');
-  async function visit(name,run,{flags='ship=1',tier='full',reduced=false,record={version:2,...pedestal},inject}={}){
+  async function visit(name,run,{flags='',tier='full',reduced=false,record={version:2,...pedestal},inject}={}){
     const context=await browser.newContext({viewport,deviceScaleFactor:1,reducedMotion:reduced?'reduce':'no-preference'});
     const row={name,flags,tier,reduced,errors:[],expected:[],ok:false};
     const page=await context.newPage();
-    const url=base+'/?check&tier='+tier+'&'+flags;
+    const url=base+'/?check&tier='+tier+(flags?'&'+flags:'');
     report.checks.push(row);
     context.on('weberror',error=>row.errors.push(error.error().message));
     context.on('console',m=>{
@@ -184,9 +184,9 @@ export async function checkRecovery({base,browser,directory,shipBaselinePose:ped
   },{reduced:true});
 
   const saved={version:4,plan:SHIP_PLAN,place:'ship',home:pedestal,...poses.stern};
-  for(const [flags,place] of [['ship=0','cabin'],['ship=1&oak=0','ship'],['ship=1&interior=0','yard'],
-    ['ship=1&space=0','painting'],['ship=1&bare=1','yard'],
-    ...['first','4b','4c','4d','4e'].map(slice=>['ship=1&furnish='+slice,slice==='4e'?'ship':'yard'])]){
+  for(const [flags,place] of [['ship=0','cabin'],['ship=1&oak=0','ship'],['interior=0','yard'],
+    ['space=0','painting'],['bare=1','yard'],
+    ...['first','4b','4c','4d','4e'].map(slice=>['furnish='+slice,slice==='4e'?'ship':'yard'])]){
     await visit('saved visit with '+flags,async(page,row)=>{
       if(place==='painting'){
         await page.waitForFunction(()=>document.querySelector('#space').hidden && !document.querySelector('#painting').hidden);
@@ -195,13 +195,15 @@ export async function checkRecovery({base,browser,directory,shipBaselinePose:ped
         if(place==='ship') await aboard(page);
         row.state=await page.evaluate(()=>{
           const s=window.__space;
-          return {place:s.state.place,canBoard:s.canPreviewShip,aboard:s.aboard,oak:s.treehouse};
+          return {place:s.state.place,position:s.state.position,canBoard:s.canPreviewShip,aboard:s.aboard,oak:s.treehouse};
         });
         assert.equal(row.state.place,place);
         if(place==='ship'){
+          assert.deepEqual(row.state.position,saved.position);
           if(flags.includes('oak=0')) assert.ok(!row.state.oak);
           await back(page);
         } else {
+          if(place==='cabin') assert.deepEqual(row.state.position,saved.home.position);
           assert.ok(!row.state.canBoard && !row.state.aboard);
           assert.ok(await page.locator('#ship-button').isHidden());
         }
@@ -320,7 +322,7 @@ export async function checkRecovery({base,browser,directory,shipBaselinePose:ped
     assert.equal(await page.evaluate(()=>!!window.__space.shipPreview.target),false);
     await shot(page,'rail');
     await back(page);
-  },{flags:'ship=1&shipFail=room'});
+  },{flags:'shipFail=room'});
 
   await visit('glass shader',async(page,row)=>{
     await board(page);

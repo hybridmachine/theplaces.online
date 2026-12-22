@@ -101,7 +101,7 @@ export class SpaceView {
     this.keys = new WalkKeys(window, {blocked: () => [...document.querySelectorAll('dialog')].some(d => d.open)});
     let storage = null; try { storage = localStorage; } catch {}
     const flags = new URLSearchParams(location.search);
-    this.shipEnabled = !!interior && flags.get('ship') === '1';
+    this.shipEnabled = !!interior && flags.get('ship') !== '0';
     this.resumeShip = null;
     this.shipGlint=0;
     this.shipFailure = flags.has('check') ? flags.get('shipFail') : null;
@@ -480,7 +480,7 @@ export class SpaceView {
       ? roomAt(this.interior, this.state.floor, this.state.position)?.id ?? null : null;
     this.inside.showFrom(from, from ? this.viewPlanes() : null);
   }
-  drawIndoors({flat = false, camera = this.camera, mappedEye = null, target = null, portal = null} = {}) {
+  drawIndoors({flat = false, camera = this.camera, mappedEye = null, target = null, portal = null, skylight = null} = {}) {
     if (mappedEye) {
       const planes = this.viewPlanes(camera);
       this.inside.showFrom('sky-room', planes && portal ? planes.concat(portal) : planes);
@@ -504,7 +504,10 @@ export class SpaceView {
     // Indoors bypasses PainterlyPass completely so realistic wood grain, white porcelain, and woven fabrics render crisp and MSAA-clean.
     this.renderer.setRenderTarget(target);
     this.renderer.render(this.inside.scene, camera);
-    hook.draw(this.renderer);
+    // Only test outdoor meshes against the carried eye when the mapped
+    // roof pane will actually draw the yard.
+    if (hook.views && skylight) skylight(mappedEye, () => hook.draw(this.renderer));
+    else hook.draw(this.renderer);
     hook.over?.(this.renderer, camera);
     this.checkLight();
     return ids;

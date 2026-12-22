@@ -100,12 +100,12 @@ async function open({browser,base}, query, pose) {
     const path = new URL(request.url()).pathname;
     if (/\/(?:lakeside-)?ship[./-]/.test(path)) shipRequests.push(path);
   });
-  await page.addInitScript(p => localStorage.setItem('a-view:place:lakeside-cottage', JSON.stringify({version:2,...p})), pose);
+  if (pose) await page.addInitScript(p => localStorage.setItem('a-view:place:lakeside-cottage', JSON.stringify({version:2,...p})), pose);
   await page.goto(base+query);
-  await page.waitForFunction(() => {
+  await page.waitForFunction(seeded => {
     const s = window.__space;
-    return s?.shown && s.lastStep && s.sky.clouds.visible && (!s.interior || (s.explorerAtlas && !s.inside?.pending.length));
-  });
+    return s?.shown && s.lastStep && s.sky.clouds.visible && (!seeded || !s.interior || (s.explorerAtlas && !s.inside?.pending.length));
+  }, Boolean(pose));
   await waitRender(page);
   return {page, shipRequests, async close() {
     await page.close();
@@ -116,15 +116,15 @@ async function open({browser,base}, query, pose) {
   }};
 }
 
-async function inactive(context, flags) {
+async function inactive(context, {flags='', place='yard', enabled=false, pose}) {
   const query = '/?check&tier=full'+flags;
-  const {page,shipRequests,close} = await open(context,query,shipBaselinePose);
+  const {page,shipRequests,close} = await open(context,query,pose);
   const state = await page.evaluate(async () => {
     const s = window.__space;
     await s.previewShip();
     return {enabled:s.shipEnabled, available:s.canPreviewShip, aboard:s.aboard, place:s.captureKind};
   });
-  assert.deepEqual(state,{enabled:false, available:false, aboard:false, place:flags ? 'yard' : 'cabin'});
+  assert.deepEqual(state,{enabled, available:false, aboard:false, place});
   assert(await page.locator('#ship-button').isHidden());
   await close();
   return {query,...state,shipRequests};
@@ -133,7 +133,7 @@ async function inactive(context, flags) {
 async function baseline(context, ship) {
   const {directory} = context;
   const shots = {}, costs = {}, walks = {}, glints = {};
-  const query = '/?check&tier=full&ship='+ship;
+  const query = '/?check&tier=full'+(ship ? '' : '&ship=0');
   const {page,shipRequests,close} = await open(context,query,doorway);
   const setup = await page.evaluate(seconds => {
     const s = window.__space, render = s.render.bind(s);
@@ -193,6 +193,7 @@ async function baseline(context, ship) {
     assert(Math.hypot(x-1.25,y-10.55) < 1, 'walk must reach the pedestal');
     assert.equal(shots['01-doorway-'+name].previewAvailable,false);
     assert.equal(shots['02-walk-'+name].previewAvailable,Boolean(ship));
+    if (ship) assert(await page.getByRole('button',{name:'Step aboard'}).isVisible());
     console.log(name,'walked to',walks[name].at(-1).state.position);
     await stand(page,room); await shot('01-room');
     await stand(page,shipBaselinePose); await shot('02-broadside');
@@ -232,6 +233,7 @@ async function main() {
   const browser = await chromium.launch({headless:true,args,executablePath:process.env.BROWSER_EXECUTABLE});
   try {
     const context = {browser,base,directory,shipBaselinePose,waitRender};
+    if(process.argv.includes('--public')) return await (await import('./ship-public-browser.mjs')).checkPublic(context);
     if(process.argv.includes('--profile')) return await (await import('./ship-profile-browser.mjs')).checkProfile(context);
     if(process.argv.includes('--frames')) return await (await import('./ship-frames-browser.mjs')).checkFrames(context);
     if(process.argv.includes('--recovery')) return await (await import('./ship-recovery-browser.mjs')).checkRecovery(context);
@@ -248,12 +250,14 @@ async function main() {
     if (circuits || ['--keyboard-only','--touch-only','--views-only'].some(f=>process.argv.includes(f))) return;
     const only = process.argv.includes('--study-only');
     if (!only) {
-      const normal = await inactive(context,''), outside = await inactive(context,'&ship=1&interior=0');
+      const normal = await inactive(context,{enabled:true});
+      const disabled = await inactive(context,{flags:'&ship=0',place:'cabin',pose:shipBaselinePose});
+      const outside = await inactive(context,{flags:'&ship=1&interior=0',pose:shipBaselinePose});
       const off = await baseline(context,0), on = await baseline(context,1);
       const matched = Object.keys(off.shots).filter(k => off.shots[k].canvasSha256 === on.shots[k].canvasSha256);
       const report = {browser:browser.version(),args,viewport,stepMs:100,
         timing:'Median of the last five of six 20-frame drawIndoors batches, flushed with readPixels before and after.',
-        normal,outside,off,on,matched};
+        normal,disabled,outside,off,on,matched};
       await writeFile(join(directory,'baseline.json'), JSON.stringify(report,null,2)+'\n');
       console.log('Matching canvas captures',matched);
       for (const name of ['day','dusk']) {
