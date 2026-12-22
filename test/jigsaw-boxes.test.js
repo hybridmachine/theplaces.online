@@ -20,11 +20,11 @@ performance.now = () => clock() + ahead;
 function visit(options) {
   const it = page(options), {all, document, table} = it;
   const buttons = () => all(n => n.tag === 'button' && n.reachable).map(n => n.attributes['aria-label'] ?? n.textContent);
-  const press = async (label, after = 1000) => {
+  const press = async (label, after = 1000, held = 0) => {
     ahead += after;
     const button = all(n => n.tag === 'button' && n.reachable && (n.attributes['aria-label'] ?? n.textContent).startsWith(label))[0];
     assert.ok(button, `${label} is not among ${buttons().join(' / ')}`);
-    button.fire('pointerdown', 0, 0); button.focus(); button.click(); await settled();
+    button.fire('pointerdown', 0, 0, {at: performance.now()}); button.focus(); ahead += held; button.click(1); await settled();
   };
   const focus = () => document.activeElement?.attributes['aria-label'] ?? document.activeElement?.textContent;
   const question = () => all(n => n.tag === 'h3' && n.reachable).map(n => n.textContent)[0];
@@ -97,7 +97,7 @@ test('each lid offers what its box allows', async () => {
   await it.table.begin();
   assert.deepEqual(it.buttons(), ['First. Still in its box.', 'Second. Just as you left it.', 'Third. On the wall.', 'Step back']);
   for (const [box, answers, focus] of [['First', ['Open this box', 'Put it down'], 'Open this box'],
-    ['Second', ['Carry on with this one', 'Start again', 'Put it down'], 'Carry on with this one'], ['Third', ['Start again', 'Put it down'], 'Put it down']]) {
+    ['Second', ['Carry on with this one', 'Put it down', 'Start again'], 'Carry on with this one'], ['Third', ['Put it down', 'Start again'], 'Put it down']]) {
     await it.press(box);
     assert.deepEqual(it.buttons(), answers, 'and nothing behind the lid can be pressed');
     assert.equal(it.focus(), focus); assert.deepEqual(it.all(n => n.tag === 'h2' && n.reachable).map(n => n.textContent), [box]);
@@ -277,7 +277,7 @@ test('the wait ends on a failure or a change of mind, and never outlasts the pic
 test('pressing again does not put off the words, and a quick failure is not written over', async t => {
   t.mock.timers.enable({apis: ['setTimeout']});
   const {waiting, loadImage} = slow(), it = visit({loadImage}); await it.table.begin();
-  await it.press('First'); await it.press('Open this box', 0); assert.equal(waiting.length, 1, 'only a question makes someone pause');
+  await it.press('First'); await it.press('Open this box'); assert.equal(waiting.length, 1);
   waiting.pop().no(); await settled(); assert.equal(it.said(), SHUT); t.mock.timers.tick(1000); assert.equal(it.said(), SHUT);
   // A screen reader presses without a pointer or a key. What was said last time still goes.
   it.button('Open this box').click(); assert.equal(it.said(), '');
@@ -301,9 +301,43 @@ test('whoever calls begin is told of the same wait, and always of its end', asyn
 test('the second tap of a double tap on Start again does not answer the question', async () => {
   const it = visit({storage: store(saved('first', tipOut(9)))}); await it.table.begin(); const kept = it.storage.getItem(`${JIGSAW_KEY}:first`);
   await it.press('First'); await it.press('Start again');
-  for (const answer of ['Tip them back in', 'Leave them as they are']) { await it.press(answer, 200); assert.equal(it.question(), ASK); assert.equal(it.table.puzzle, null); }
+  for (const answer of ['Tip them back in', 'Leave them as they are']) { await it.press(answer, 100); assert.equal(it.question(), ASK); assert.equal(it.table.puzzle, null); }
   assert.equal(it.storage.getItem(`${JIGSAW_KEY}:first`), kept);
   await it.press('Tip them back in'); assert.equal(it.table.puzzle.id, 'first');
+});
+
+test('a press that began before the pause was over does not count, however late it ends', async () => {
+  const it = visit({storage: store({...saved('first', whole(), 7), ...saved('second', tipOut(9))})}); await it.table.begin();
+  const kept = () => ['first', 'second'].map(id => it.storage.getItem(`${JIGSAW_KEY}:${id}`)).join(), before = kept();
+  // A lid just picked up. A finished puzzle would be tipped out with no question.
+  await it.press('First'); await it.press('Start again', 250, 5000); assert.equal(it.table.boxes.raised, 'first'); assert.equal(kept(), before);
+  await it.press('Put it down', 0); assert.equal(it.table.boxes.raised, null, 'the pause is over by the next press');
+  // A question just asked.
+  await it.press('Second'); await it.press('Start again'); await it.press('Tip them back in', 430, 5000); assert.equal(it.question(), ASK); assert.equal(it.table.puzzle, null); assert.equal(kept(), before);
+  await it.press('Tip them back in', 0); assert.equal(it.table.puzzle.id, 'second');
+});
+
+test('keys and screen readers have no press to go by, so the pause is judged when they arrive', async () => {
+  const it = visit({storage: store({...saved('first', whole(), 7), ...saved('second', tipOut(9))})}); await it.table.begin();
+  // The pointer that picked up the box says nothing about these.
+  await it.press('First'); ahead += 300; it.button('Start again').click(); await settled(); assert.equal(it.table.puzzle, null);
+  ahead += 300; it.button('Put it down').click(); assert.equal(it.table.boxes.raised, null);
+  await it.press('Second'); await it.press('Start again'); ahead += 300; it.button('Tip them back in').click(); await settled(); assert.equal(it.question(), ASK);
+  ahead += 300; it.button('Tip them back in').click(); await settled(); assert.equal(it.table.puzzle.id, 'second');
+});
+
+test('a pointer press from before never blocks a later answer for long', async () => {
+  const it = visit(); await it.table.begin();
+  await it.press('First'); ahead += 600; it.button('Put it down').click(); assert.equal(it.table.boxes.raised, null, 'a key, though a pointer picked the box up');
+  // Some aids click as a pointer would, but with no press first. At worst the first such click is lost.
+  await it.press('First'); ahead += 600; it.button('Put it down').click(1); it.button('Put it down').click(1); assert.equal(it.table.boxes.raised, null);
+});
+
+test('Start again comes last, and so does leaving the pieces alone, which takes its place', async () => {
+  const it = visit({storage: store({...saved('first', whole(), 7), ...saved('second', tipOut(9))})}); await it.table.begin();
+  await it.press('First'); assert.deepEqual(it.buttons(), ['Put it down', 'Start again']); assert.equal(it.focus(), 'Put it down'); await it.press('Put it down');
+  await it.press('Second'); assert.deepEqual(it.buttons(), ['Carry on with this one', 'Put it down', 'Start again']);
+  await it.press('Start again'); assert.deepEqual(it.buttons(), ['Tip them back in', 'Leave them as they are']); assert.equal(it.focus(), 'Leave them as they are');
 });
 
 test('Enter held down presses one button, not whatever is given focus next', async () => {

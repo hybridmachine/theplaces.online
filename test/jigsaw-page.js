@@ -12,9 +12,9 @@ export class StubCanvas extends EventTarget {
   fire(type, x, y, rest = {}) {
     const event = Object.assign(new Event(type, {cancelable: true}), {clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: type === 'pointermove' ? -1 : 0,
       buttons: type === 'pointerup' ? 0 : 1, ctrlKey: false, deltaY: 0, deltaMode: 0, ...rest});
-    if (rest.at !== undefined) Object.defineProperty(event, 'timeStamp', {value: rest.at});
-    this.dispatchEvent(event);
-    for (let node = this.parentNode; node; node = node.parentNode) node.dispatchEvent(new Event(type));
+    const timed = e => rest.at === undefined ? e : Object.defineProperty(e, 'timeStamp', {value: rest.at});
+    this.dispatchEvent(timed(event));
+    for (let node = this.parentNode; node; node = node.parentNode) node.dispatchEvent(timed(new Event(type)));
     return event;
   }
 }
@@ -36,7 +36,8 @@ class StubElement extends StubCanvas {
   focus() { if (this.reachable) this.ownerDocument.activeElement = this; }
   getContext() { return this.context ??= context(); }
   get clientWidth() { return this.size?.width ?? 0; } get clientHeight() { return this.size?.height ?? 0; }
-  click() { this.dispatchEvent(new Event('click')); }
+  // A key or a screen reader presses with no detail. A pointer gives 1 or more.
+  click(detail = 0) { this.dispatchEvent(Object.assign(new Event('click'), {detail})); }
 }
 export const PUZZLES = [{id: 'first', title: 'First', seed: 1041}, {id: 'second', title: 'Second', seed: 2087}];
 export const picture = {width: 1672, height: 941};

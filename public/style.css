@@ -294,16 +294,18 @@ dialog.notes-panel{
   .puzzle-line:not(:has(+[hidden])){position:absolute;right:max(28px,env(safe-area-inset-right));bottom:calc(100% + 8px);margin:0}
   #puzzle-table .puzzle-tools button:not(.puzzle-icon){padding-inline:13px}
 }
-/* Upright screens stack the boxes. Low ones put the answers beside the lid, in a column wide enough for any line of words. */
+/* Upright screens stack the boxes. Low ones put the answers beside the lid, in a column wide enough for the quiet line, with the question
+   reaching a little past it on both sides. On both, the answers keep to the bottom, so that the last one, which is Start again, is
+   always in the same place and never over the box that was tapped. */
 @media(max-aspect-ratio:4/5){
   .puzzle-shelf{gap:24px;flex-direction:column;flex-wrap:nowrap;justify-content:safe center;align-items:center}
   .puzzle-box{--lid:clamp(150px,min(100cqw - 16px,((100cqh - (var(--boxes) - 1)*24px)/var(--boxes) - 30px)/.83),400px)}
   .puzzle-sheet{--lid:min(100vw - 44px,900px,(100dvh - 260px)/.74)}
 }
-@media(max-height:500px){
+@media(max-height:500px) and (min-aspect-ratio:4/5){
   .puzzle-box em{font-size:15px}
   .puzzle-sheet{flex-direction:row;--lid:min(58vw,100vw - 294px,(100dvh - 48px)/.74)}
-  .puzzle-side{flex:0 0 232px;min-width:0}
+  .puzzle-side{flex:0 0 232px;min-width:0;align-self:flex-end;margin-bottom:36px}
   .puzzle-side h3{font-size:17px}
   .puzzle-actions{flex-direction:column;align-items:stretch}
 }
@@ -313,6 +315,14 @@ dialog.notes-panel{
   .puzzle-line:not(:has(+[hidden])){right:16px}
   .puzzle-zoom{order:-1;flex:1 0 100%;justify-content:flex-end}
 }
-@media(max-width:600px) and (min-height:501px){.puzzle-actions .puzzle-first{flex:0 0 240px;margin-inline:40px}}
+/* Upright, or small and square: the answers stand in place of the buttons below. The first has a row to itself, and the two under a
+   question always share one. */
+@media(max-width:600px) and (min-height:501px),(max-aspect-ratio:4/5){
+  .puzzle-sheet .puzzle-lid{margin-block:auto}
+  #puzzle-table>.puzzle-tools[inert]{opacity:0}
+  .puzzle-actions .puzzle-first{flex:0 0 240px;margin-inline:calc(50% - 120px)}
+  .puzzle-side h3:not([hidden])~.puzzle-actions{flex-wrap:nowrap}
+}
+@media(max-width:374px){#puzzle-table .puzzle-actions button{padding-inline:12px}}
 /* Boxes stay big enough to read. On the smallest screens that means scrolling to the last. */
 @media(max-height:330px),(max-aspect-ratio:4/5) and (max-height:640px){.puzzle-shelf{overflow:hidden auto}}

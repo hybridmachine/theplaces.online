@@ -94,7 +94,7 @@ export class JigsawTable {
     this.turnButton = button('Turn', () => { if (this.#touched >= 0) this.#turn(this.#touched, 1); }, 'puzzle-turn');
     this.turnButton.hidden = true;
     this.boxes = new Boxes({
-      root: this.root, puzzles: this.puzzles, small: id => this.loadImage(pictureUrl(id, true)), reducedMotion: this.reducedMotion,
+      root: this.root, puzzles: this.puzzles, small: id => this.loadImage(pictureUrl(id, true)), signal: this.#listening.signal, reducedMotion: this.reducedMotion,
       on: {pickUp: id => this.pickUp(id), open: id => { this.open(id).catch(() => {}); }, again: id => this.startAgain(id), tip: id => { this.#restart(id).catch(() => {}); }, back: () => this.back()},
     });
     this.boxes.rest.addEventListener('click', () => this.lookAtLid());

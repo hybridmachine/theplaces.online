@@ -4,11 +4,13 @@ import {isComplete} from '../../../shared/jigsaw.js';
 // elements, the question and where focus goes; index.js decides what each answer does to the pieces.
 const SAID = {closed: 'Still in its box', started: 'Just as you left it', finished: 'On the wall'};
 const AGAIN = ['Start again', 'again'], DOWN = ['Put it down', 'back'];
+// Start again is always last. Leaving the pieces alone then takes its place, so that no second press there can tip them
+// out. The layouts in style.css rely on this order.
 const ANSWERS = {
-  closed: [['Open this box', 'open'], DOWN], started: [['Carry on with this one', 'open'], AGAIN, DOWN], finished: [AGAIN, DOWN],
+  closed: [['Open this box', 'open'], DOWN], started: [['Carry on with this one', 'open'], DOWN, AGAIN], finished: [DOWN, AGAIN],
   working: [DOWN, AGAIN], asking: [['Tip them back in', 'tip'], ['Leave them as they are', 'back']],
 };
-const BEAT = 500;   // ms before a question can be answered. The second tap of a double tap would land on an answer
+const BEAT = 500;   // ms before new answers can be pressed. The second tap of a double tap may land on one
 const FLIGHT = {duration: 300, easing: 'cubic-bezier(.2,.75,.3,1)'};
 
 // 'closed' if it has never been opened, 'finished' if it is whole now, and otherwise 'started', framed before or not.
@@ -20,9 +22,11 @@ export class Boxes {
   #small = new Map();      // id → its small picture, or the promise of one
   #waiting = new Map();    // id → the empty places its picture will go
   #resting = null;         // the id of the puzzle whose lid lies at the side
+  #began = null;           // when the pointer last went down, until that press is over
 
   // `on` is told pickUp(id), open(id), again(id), tip(id) and back(), which closes the question or the lid. small(id) resolves to a picture.
-  constructor({root, puzzles, small, on, reducedMotion = false}) {
+  // `signal` ends its listening to root.
+  constructor({root, puzzles, small, on, signal, reducedMotion = false}) {
     Object.assign(this, {root, puzzles, small, on, reducedMotion});
     this.shelf = this.#make('div', {className: 'puzzle-shelf', hidden: true}, {role: 'group', 'aria-labelledby': 'puzzle-shelf-title'});
     this.rest = this.#make('button', {type: 'button', className: 'puzzle-rest', hidden: true});
@@ -32,6 +36,7 @@ export class Boxes {
     this.line = this.#make('p', {className: 'puzzle-said'}, {role: 'status'});
     this.actions = this.#make('div', {className: 'puzzle-actions'}, {role: 'group'});
     this.side.append(this.question, this.line, this.actions);
+    root.addEventListener('pointerdown', event => { this.#began = event.timeStamp; }, {signal, capture: true, passive: true});
   }
   get shown() { return !this.shelf.hidden; }
   get raised() { return this.#raised?.id ?? null; }
@@ -148,9 +153,14 @@ export class Boxes {
   }
   // Focus goes to the first answer that would not undo anything, unless another is named.
   #offer(answers, focus = answers.find(([, does]) => does !== 'again' && does !== 'tip')[1]) {
-    const {id} = this.#raised, asked = this.asking ? performance.now() : -Infinity, buttons = answers.map(([textContent, does]) => {
+    const {id} = this.#raised, offered = performance.now(), buttons = answers.map(([textContent, does]) => {
       const button = this.#make('button', {type: 'button', textContent, className: does === 'open' ? 'puzzle-first' : ''});
-      button.addEventListener('click', () => { if (performance.now() - asked >= BEAT) this.on[does](id); });
+      // A press counts from when it began. A key or a screen reader has no press, only the click, whose detail is 0.
+      button.addEventListener('click', event => {
+        const at = event.detail && this.#began !== null ? this.#began : performance.now();
+        this.#began = null;
+        if (at - offered >= BEAT) this.on[does](id);
+      });
       return button;
     });
     this.actions.replaceChildren(...buttons);
