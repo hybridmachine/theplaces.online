@@ -28,7 +28,7 @@ export async function open(ctx,tier,viewport=desktop,reduced=false) {
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{ if(m.type()==='error') errors.push(m.text()); });
   await page.addInitScript(p=>{if(!sessionStorage.seeded) {sessionStorage.seeded='1';localStorage.setItem('a-view:place:lakeside-cottage',JSON.stringify({version:2,...p}));}},ctx.shipBaselinePose);
-  await page.goto(ctx.base+'/?check&ship=1'+(tier?'&tier='+tier:''));
+  await page.goto(ctx.base+'/?check'+(tier?'&tier='+tier:''));
   await page.waitForFunction(()=>window.__space?.canPreviewShip && window.__space.explorerAtlas && !window.__space.inside.pending.length,null,{timeout:60000}).catch(async error=>{
     console.log(errors,await page.evaluate(()=>[window.__space?.state,window.__space?.bottleCheck?.hit,window.__space?.inside?.pending]));
     throw error;
@@ -279,19 +279,23 @@ async function sweep(page) {
     const ticks=[];
     for(let i=0;i<61;i++) ticks.push(await raf());
     const intervals=[],start=performance.now();
-    let last=s.lastStep;
+    let last=s.lastStep,firstRoof=null;
     while(performance.now()-start<30000) {
       await raf();
       if(last===s.lastStep) continue;
+      // Include the first reveal after the downward-facing arrival. A
+      // restored cabin may never have drawn the outdoor materials.
+      if(!firstRoof && s.live.includes('sky-room')) firstRoof={frame:intervals.length,at:s.lastStep-start};
       intervals.push(s.lastStep-last);
       last=s.lastStep;
       const t=(last-start)/1000;
       s.shipPreview.pose={surface:'weather',position:[18+1.4*Math.sin(t),-3.1],yaw:3.6+t*.42,pitch:.19+.4*Math.sin(t*.52)};
     }
+    if(firstRoof) firstRoof.nextInterval=intervals[firstRoof.frame+1];
     intervals.sort((a,b)=>a-b);
     const q=p=>intervals[Math.floor(intervals.length*p)];
     return {hardware,hz:60000/(ticks.at(-1)-ticks[0]),duration:performance.now()-start,frames:intervals.length,
-      medianMs:q(.5),fps:1000/q(.5),p95:q(.95),max:intervals.at(-1),over100:intervals.filter(n=>n>100).length,endTier:s.tier};
+      firstRoof,medianMs:q(.5),fps:1000/q(.5),p95:q(.95),max:intervals.at(-1),over100:intervals.filter(n=>n>100).length,endTier:s.tier};
   });
 }
 
@@ -317,6 +321,7 @@ export async function checkTrips(ctx) {
         report.sweep=await sweep(page);
         await save();
         console.log(report.sweep);
+        assert.ok(report.sweep.firstRoof?.nextInterval>0,'sweep must reveal the live skylight');
         for(const row of report.reboard.slice(2)) assert.deepEqual(row.after,report.reboard.at(-1).after);
       }
       assert.deepEqual(errors,[]);

@@ -226,8 +226,12 @@ The [depth review](../../ship-validation/depth/README.md) covers the steering sp
 
 ## As built · Seven revised views, 20 December 2026
 
-The [seven comparison sheets](../../ship-validation/phase-6/sightlines/README.md) bring the moored visual review to 21 of 21. The first approach is lit. The climb faces the quilt, the doorway frames the floor globe and the centre crate lifts the model. All 329 visibility pairs matched. The full M1 walk recorded 30.03 fps, a 34 ms p95 and peaks of 113 calls and 237,666 triangles. Construction and first update took 277.9 ms cold and 93.7 ms warm at the median. Keep the preview opt-in.
+The [seven comparison sheets](../../ship-validation/phase-6/sightlines/README.md) bring the moored visual review to 21 of 21. The first approach is lit. The climb faces the quilt, the doorway frames the floor globe and the centre crate lifts the model. All 329 visibility pairs matched. The full M1 walk recorded 30.03 fps, a 34 ms p95 and peaks of 113 calls and 237,666 triangles. Construction and first update took 297.8 ms cold and 93.7 ms warm at the median. Keep the preview opt-in.
 
 ## As built · Phase 6 boarding, 21 December 2026
 
 The [boarding profile](../../ship-validation/phase-6/loading/README.md) measured 89.4 ms cold and 30.8 ms warm construction and first update. Median readiness reached 391.5 and 168.1 ms before the crossing. The longest assembly slice took 5.8 ms across 15 visits. The largest cold loading gap was 83.1 ms. A live rail view initially reached 144 calls with a burning hearth. After bounding the fireplace and outdoor objects against the two openings, the full walk peaked at 104 calls and 240,624 triangles. All 331 visibility comparisons and 21 recovery checks passed. Default enablement and its release checks remain open.
+
+## As built · Moored release, 21 December 2026
+
+The [release review](../../ship-validation/phase-6/release/README.md) covers all 21 moored frames, 13 destinations, 331 visibility comparisons and 21 recovery cases. Default boarding, saved reload, `?ship=0`, the previous `?ship=1` link and touch return passed. The full-detail repeat reached 30.03 fps at 1440 × 810 with a 33.9 ms p95 interval. Construction and first update measured 97.8 ms cold and 30.8 ms warm. The first skylight interval fell from 228 ms in the isolated sweep to 38.2 ms after bounding the yard draw. The busy-machine run missed cold construction at 151.8 ms. The cottage suite passed 224 of 226 checks, with isolated passes for both timing misses. All 1,222 tests with two workers passed. Physical phone and screen-reader use remain unverified. Sailing is separate.

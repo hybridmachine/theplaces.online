@@ -108,12 +108,13 @@ async function prepareRenderer(THREE,view,preview,live,metrics) {
     for(const map of preview.maps) {
       if(!live()) break;
       if(renderer.properties.has(map)) continue;
-      // Some large cabin sheets are first seen from the bottle. Use
+      // Some large cabin and yard sheets are first seen from the bottle. Use
       // their cached WebP for parallel decoding. Restore the original
       // image before yielding so the cabin still owns recovery.
       const image=map.image;
       let bitmap;
-      if(image?.decode && image.width>=1024 && globalThis.createImageBitmap) {
+      // Keep the premultiplied cloud atlas on its normal upload path.
+      if(!map.premultiplyAlpha && image?.decode && image.width>=1024 && globalThis.createImageBitmap) {
         try {
           const response=await fetch(image.src,{cache:'force-cache',mode:'same-origin'});
           if(response.ok) bitmap=await createImageBitmap(await response.blob(),{imageOrientation:map.flipY?'flipY':'none',premultiplyAlpha:'none'});

@@ -4,9 +4,11 @@
 
 **Phase 6 · [Moored release review](phase-6/README.md)** · [Seven updated views](phase-6/sightlines/README.md) · [Initial storyboard review](phase-6/frames/README.md) · [Entry and rendering](phase-6/performance/README.md) · [Failure recovery](phase-6/recovery/README.md)
 
-Boarding stays opt-in. All seven revised compositions met the visual criteria, bringing the moored review to 21 of 21. On Apple M1, the 1440 × 810 full walk measured 30.03 fps with a 33.6 ms p95 frame interval. Cold construction and first update fell from 277.9 to 89.4 ms against the 100 ms target. See the [walk and loading measurements](phase-6/loading/README.md) and [#106](https://github.com/hybridmachine/theplaces.online/issues/106) for the remaining work.
+**Boarding is available by default.** Approach the upstairs Sky Room pedestal and choose **Step aboard**. Use `?ship=0` to disable boarding. [Release qualification](phase-6/release/README.md) covers the ordinary URL, saved places, emulated touch, failures and walking costs. All 21 moored views meet the visual criteria. At phone width, pan for the outer deck, desk and casks. See the [earlier loading measurements](phase-6/loading/README.md) for the change in entry cost.
 
-**Phase 0 archive.** For the current preview, see [The first visit](phase-2/README.md). The captures and costs below describe the earlier scale study.
+On Apple M1, the full-detail repeat ran at 30.03 fps with 97.8 ms cold construction and first update. The [release measurements](phase-6/release/README.md#release-measurements) retain the earlier long frames and both cottage timing misses alongside their repeats.
+
+**Phase 0 archive.** For the original boarding route, see [The first visit](phase-2/README.md). The captures and costs below describe the earlier scale study.
 
 Continue to the [weather deck](phase-3/README.md) and the [living deck](phase-4/README.md) for the furnished rooms and working stations.
 

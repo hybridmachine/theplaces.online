@@ -2,7 +2,7 @@
 
 [Phase 6](../README.md) · [Release checklist](https://github.com/hybridmachine/theplaces.online/issues/106) · [Earlier measurements](../sightlines/profile.json) · [First run](first-profile.json) · [Final profile](profile.json)
 
-Boarding remains opt-in with `?ship=1`. The first visit on the review Mac took **391.5 ms to readiness** at the median, down from 697.2 ms. The crossing still takes about a second. The longest gap in any cold load fell from 423 to 83.1 ms.
+This run used `?ship=1` before the [default boarding release](../release/README.md). The first visit on the review Mac took **391.5 ms to readiness** at the median, down from 697.2 ms. The crossing still takes about a second. The longest gap in any cold load fell from 423 to 83.1 ms.
 
 ## Entry
 

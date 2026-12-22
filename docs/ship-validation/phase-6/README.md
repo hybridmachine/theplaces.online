@@ -2,17 +2,15 @@
 
 [Phase 6](https://github.com/hybridmachine/theplaces.online/issues/71) · [First review](frames/README.md) · [Seven revised views](sightlines/README.md) · [Performance](performance/README.md) · [Recovery](recovery/README.md)
 
-**Keep boarding opt-in.** Open the cottage with `?ship=1`, walk upstairs and face the glass. Use **Step aboard** at the pedestal. A saved place may take you straight back to the ship. **Return to Sky Room** leaves from any deck.
+**[Boarding is available by default](release/README.md).** Walk upstairs and face the glass. Use **Step aboard** at the pedestal. A saved place may take you straight back to the ship. **Return to Sky Room** leaves from any deck. Use `?ship=0` for a cottage visit without boarding.
 
-## What still needs work
-
-The [first comparison](frames/README.md) qualified 14 of 21 views. The [seven revised views](sightlines/README.md) now meet the visual criteria. The [boarding follow-up](loading/README.md) meets the construction, assembly and warm readiness targets on the review Mac. Track default enablement and the remaining release checks in [#106](https://github.com/hybridmachine/theplaces.online/issues/106). Sailing belongs to a later chapter.
+The [first comparison](frames/README.md) qualified 14 of 21 views. The [seven revised views](sightlines/README.md) complete the visual review. The [boarding follow-up](loading/README.md) covers the work on entry cost. Sailing belongs to a later chapter.
 
 [![The taller globe and the open log from the cabin door](sightlines/09.jpg)](sightlines/09.jpg)
 
 ## Original qualification run
 
-The figures below describe the first review. See [the boarding report](loading/README.md) for current costs, walking routes and visibility checks.
+The figures below describe the first review. See [release qualification](release/README.md) for current costs, walking routes and visibility checks.
 
 ## Draw only what the eye can reach
 
@@ -53,11 +51,11 @@ OUT="$(mktemp -d)"
 export SKY_PREVIEW_URL=http://127.0.0.1:4190
 export SPACE_VALIDATION_DIR="$OUT/space" INTERIOR_VALIDATION_DIR="$OUT/interior"
 export OAK_VALIDATION_DIR="$OUT/oak" KEEP_VALIDATION_DIR="$OUT/keep" SOUND_VALIDATION_DIR="$OUT/sound"
-for mode in study frames recovery circuits profile; do
+for mode in public study frames recovery circuits profile; do
   SHIP_VALIDATION_DIR="$OUT/$mode" node scripts/check-ship-browser.mjs "--$mode" || break
 done
 ABBA_PAIRS=4 node scripts/check-space-browser.mjs
-node scripts/check-telescope-browser.mjs
+INTERIOR_VALIDATION_DIR="$OUT/telescope" node scripts/check-telescope-browser.mjs
 KEEP_3D=1 node scripts/check-keep-view-browser.mjs
 node scripts/check-sound-browser.mjs
 ```

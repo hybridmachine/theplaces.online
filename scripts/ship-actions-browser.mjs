@@ -40,7 +40,7 @@ async function visit({browser,base,directory,shipBaselinePose,waitRender},touch)
   };
   try {
     await page.addInitScript(p=>localStorage.setItem('a-view:place:lakeside-cottage',JSON.stringify({version:2,...p})),shipBaselinePose);
-    await page.goto(base+'/?check&ship=1&tier='+tier);
+    await page.goto(base+'/?check&tier='+tier);
     await page.waitForFunction(()=>window.__space?.canPreviewShip && window.__space.explorerAtlas && !window.__space.inside.pending.length);
     await page.evaluate(()=>document.querySelector('[data-light="dusk"]').click());
     await waitRender(page);

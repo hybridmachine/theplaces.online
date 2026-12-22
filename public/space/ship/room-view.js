@@ -1,5 +1,6 @@
 // The cabin stays at its own scale, including the view through the skylight.
 // Only the foreground uses ship metres. Neither camera replaces the saved walker.
+import {SWAY} from '../../../shared/lakeside-life.js';
 import {shipEyeToCabin, shipYawToCabin} from '../../../shared/lakeside-ship.js';
 import {canClimb,climbShip,restoreShipPose,shipEye} from '../../../shared/ship-walk.js';
 import {OPENINGS,roomAt} from '../../../shared/ship-plan.js';
@@ -162,10 +163,32 @@ export function belowSkylight(THREE,view) {
   return result.value;
 }
 
-// Smoke cards turn to face the carried eye. Bound each whole card by
-// its sphere, so a wisp touching even one edge of the skylight survives.
-function smokeThroughRoof(THREE,roof,smoke) {
-  if(!smoke) return ()=>{};
+// The oak and far woods can straddle several sides of the cone as a
+// whole. Reject a mesh only when every triangle lies outside at least
+// one side. Leave the full wind reach on all sides of moving foliage.
+function outsideRoof(mesh,planes,reach) {
+  const {index,attributes:{position}}=mesh.geometry;
+  const xyz=position.array,indices=index?.array;
+  const end=indices?.length??position.count;
+  for(let i=0;i<end;i+=3) {
+    const a=3*(indices?indices[i]:i),b=3*(indices?indices[i+1]:i+1),c=3*(indices?indices[i+2]:i+2);
+    let outside=false;
+    for(const {normal:{x,y,z},constant} of planes) {
+      const limit=-constant-reach;
+      if(x*xyz[a]+y*xyz[a+1]+z*xyz[a+2]<limit &&
+         x*xyz[b]+y*xyz[b+1]+z*xyz[b+2]<limit &&
+         x*xyz[c]+y*xyz[c+1]+z*xyz[c+2]<limit) { outside=true; break; }
+    }
+    if(!outside) return false;
+  }
+  return true;
+}
+
+function throughRoof(THREE,roof,parts,smoke) {
+  const trees=[parts.oak,parts.woods,parts.treehouse].filter(Boolean);
+  if(!smoke && !trees.length) return ()=>{};
+  const reach=Math.max(SWAY.oak.reach,SWAY.woods.reach);
+  const identity=new THREE.Matrix4();
   const centre=new THREE.Vector3(...toThree(roof.anchor));
   const axis=(v,i)=>new THREE.Vector3(...toThree(carryDirection(roof,v))).multiplyScalar(roof.half[i]);
   const across=axis(roof.across,0),up=axis(roof.up,1);
@@ -178,6 +201,16 @@ function smokeThroughRoof(THREE,roof,smoke) {
       const plane=planes[i].setFromCoplanarPoints(eye,corners[i],corners[(i+1)%4]);
       if(plane.distanceToPoint(centre)<0) plane.negate();
     }
+    for(const group of trees) {
+      if(!group.visible) continue;
+      group.updateWorldMatrix(true,true);
+      for(const mesh of group.children) {
+        if(!mesh.visible || !mesh.isMesh || mesh.isInstancedMesh || !mesh.matrixWorld.equals(identity)) continue;
+        if(outsideRoof(mesh,planes,reach)) { hidden.push(mesh); mesh.visible=false; }
+      }
+    }
+    // Smoke cards turn to face the carried eye. Bound each whole card.
+    if(!smoke) return;
     smoke.updateWorldMatrix(true,true);
     for(const puff of smoke.children) if(puff.visible) {
       if(!puff.geometry.boundingSphere) puff.geometry.computeBoundingSphere();
@@ -201,11 +234,19 @@ function* buildSkylight(THREE,view) {
   for(const mesh of [parts.terrain,parts.hills?.getObjectByName('ridges')]) {
     if(mesh) terrain.push({mesh,slope:yield* skyline(mesh,roof,radius)});
   }
-  const smoke=smokeThroughRoof(THREE,roof,view.scene?.getObjectByName('hearth-smoke'));
+  const through=throughRoof(THREE,roof,parts,view.scene?.getObjectByName('hearth-smoke'));
   // A ray ascending through the lowest point of the glass cannot
   // return to a static object entirely below that point.
-  const below=[parts.lights,parts.wheelbarrow].filter(mesh=>mesh &&
-    new THREE.Box3().setFromObject(mesh).max.y<roof.anchor[2]-Math.abs(roof.up[2])*roof.half[1]);
+  const sill=roof.anchor[2]-Math.abs(roof.up[2])*roof.half[1];
+  const bounds=new THREE.Box3();
+  const below=[parts.lights,parts.wheelbarrow,parts.lake,parts.wall].filter(mesh=>mesh &&
+    bounds.setFromObject(mesh).max.y<sill);
+  // The card shader lifts tips by a fraction of their reach. Allow the
+  // entire reach above the highest instance, even in a full gust.
+  const reach=Math.max(SWAY.grass.reach,SWAY.reeds.reach,SWAY.flowers.reach);
+  if(parts.cover && bounds.setFromObject(parts.cover).max.y+reach<sill) below.push(parts.cover);
+  const shrubs=parts.cabin?.getObjectByName('shrubs');
+  if(shrubs && bounds.setFromObject(shrubs).max.y+SWAY.shrub.reach<sill) below.push(shrubs);
   return ([a,d,h],draw)=>{
     const slope=(low-h)/(Math.hypot(a-x,d-y)+radius);
     const hidden=[];
@@ -216,8 +257,16 @@ function* buildSkylight(THREE,view) {
       hidden.push(mesh);
     }
     try {
-      if(h<low) for(const mesh of below) if(mesh.visible) { hidden.push(mesh); mesh.visible=false; }
-      smoke([a,d,h],hidden);
+      if(h<low) {
+        for(const mesh of below) if(mesh.visible) { hidden.push(mesh); mesh.visible=false; }
+        // Crops replace their geometry when the displayed day changes.
+        const garden=parts.garden;
+        if(garden?.visible && bounds.setFromObject(garden).max.y+SWAY.crop.reach<sill) {
+          hidden.push(garden);
+          garden.visible=false;
+        }
+      }
+      through([a,d,h],hidden);
       return draw();
     } finally { for(const mesh of hidden) mesh.visible=true; }
   };
@@ -260,6 +309,8 @@ export function* buildShipPreview(THREE, view, saved = null, {art,landmarks,buff
   // Entering the bottle can reveal rooms that have never been visible
   // from the cottage camera. Find their maps without changing a live frame.
   const maps=new Set(Object.values(art).filter(map=>map?.isTexture));
+  // Restoring directly indoors can leave the yard textures uninitialised.
+  if(view.sky?.texture) maps.add(view.sky.texture);
   const cabin=shipEyeToCabin(shipEye(start));
   aim(mapped,view.camera,cabin,shipYawToCabin(start.yaw),start.pitch,1);
   const planes=view.viewPlanes(mapped),portal=doorwayPlanes(view.interior,cabin);
@@ -301,8 +352,8 @@ export function* buildShipPreview(THREE, view, saved = null, {art,landmarks,buff
       const allVisible=view.check && !!view.shipAllVisible;
       const room = output => mask.draw(() => landmarks.draw(() => {
         const portal=allVisible?null:doorwayPlanes(view.interior,cabin);
-        const draw=()=>brackets(portal,()=>view.drawIndoors({camera:mapped,mappedEye:cabin,target:output,portal}));
-        const ids = allVisible?draw():skylight(cabin,draw);
+        const ids=brackets(portal,()=>view.drawIndoors({camera:mapped,mappedEye:cabin,target:output,portal,
+          skylight:allVisible?null:skylight}));
         if (view.shipFailure === 'room') throw new Error('Injected mapped room failure');
         return ids;
       }));

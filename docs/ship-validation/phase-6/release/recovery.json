@@ -1,0 +1,533 @@
+{
+  "browser": "159.0.8154.113",
+  "viewport": {
+    "width": 1000,
+    "height": 600
+  },
+  "checks": [
+    {
+      "name": "deck shader and shell failure",
+      "flags": "",
+      "tier": "full",
+      "reduced": false,
+      "errors": [],
+      "expected": [],
+      "ok": true,
+      "shaders": {
+        "errors": 3,
+        "cabin": true,
+        "decks": false,
+        "rig": true
+      }
+    },
+    {
+      "name": "storage denied, reduced motion and context loss",
+      "flags": "",
+      "tier": "plain",
+      "reduced": true,
+      "errors": [],
+      "expected": [],
+      "ok": true,
+      "disposed": true
+    },
+    {
+      "name": "forget, undo and reopen in another tab",
+      "flags": "",
+      "tier": "full",
+      "reduced": true,
+      "errors": [],
+      "expected": [],
+      "ok": true,
+      "restored": {
+        "pose": {
+          "surface": "living",
+          "position": [
+            1.64,
+            0.85
+          ],
+          "yaw": 5.373185307179586,
+          "pitch": -0.33
+        },
+        "mode": "walking"
+      }
+    },
+    {
+      "name": "saved visit with ship=0",
+      "flags": "ship=0",
+      "tier": "full",
+      "reduced": true,
+      "errors": [],
+      "expected": [],
+      "ok": true,
+      "detail": [],
+      "state": {
+        "place": "cabin",
+        "position": [
+          1.93,
+          10.32
+        ],
+        "canBoard": false,
+        "aboard": false,
+        "oak": true
+      }
+    },
+    {
+      "name": "saved visit with ship=1&oak=0",
+      "flags": "ship=1&oak=0",
+      "tier": "full",
+      "reduced": true,
+      "errors": [],
+      "expected": [],
+      "ok": true,
+      "detail": [
+        "/space/ship/index.js",
+        "/space/ship/room-view.js",
+        "/space/ship/deck-archive.js",
+        "/space/ship/study-archive.js",
+        "/space/ship/art.js",
+        "/space/ship/actions.js",
+        "/space/ship/landmarks.js",
+        "/space/ship/decks.js",
+        "/space/ship/navigation.js",
+        "/space/ship/draw-ranges.js",
+        "/space/ship/study.js",
+        "/space/ship/watch.js",
+        "/space/ship/workshop.js",
+        "/space/ship/cargo.js",
+        "/space/ship/sounding.js",
+        "/space/ship/chart.js",
+        "/space/ship/specimens.js",
+        "/space/ship/mess.js",
+        "/space/ship/galley.js",
+        "/space/ship/berths.js",
+        "/space/ship/living-panel.js",
+        "/space/ship/ship-panel.js",
+        "/space/ship/lookout.js",
+        "/space/ship/lighting.js",
+        "/space/ship/joinery.js",
+        "/space/ship/forecastle.js",
+        "/space/ship/watch-fittings.js",
+        "/space/ship/ocean.js",
+        "/space/ship/rigging.js",
+        "/assets/lakeside-ship-v1/surfaces.webp",
+        "/assets/lakeside-ship-v1/fittings.webp",
+        "/assets/lakeside-ship-v1/papers.webp",
+        "/space/ship/deck-worker.js",
+        "/space/ship/deck-archive.js",
+        "/space/ship/study-archive.js",
+        "/assets/lakeside-ship-v1/decks.bin",
+        "/assets/lakeside-ship-v1/study.bin",
+        "/space/ship/actions.css"
+      ],
+      "state": {
+        "place": "ship",
+        "position": [
+          1.64,
+          0.85
+        ],
+        "canBoard": false,
+        "aboard": true,
+        "oak": false
+      }
+    },
+    {
+      "name": "saved visit with interior=0",
+      "flags": "interior=0",
+      "tier": "full",
+      "reduced": true,
+      "errors": [],
+      "expected": [],
+      "ok": true,
+      "detail": [],
+      "state": {
+        "place": "yard",
+        "position": [
+          0,
+          0
+        ],
+        "canBoard": false,
+        "aboard": false,
+        "oak": false
+      }
+    },
+    {
+      "name": "saved visit with space=0",
+      "flags": "space=0",
+      "tier": "full",
+      "reduced": true,
+      "errors": [],
+      "expected": [],
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "saved visit with bare=1",
+      "flags": "bare=1",
+      "tier": "full",
+      "reduced": true,
+      "errors": [],
+      "expected": [],
+      "ok": true,
+      "detail": [],
+      "state": {
+        "place": "yard",
+        "position": [
+          0,
+          0
+        ],
+        "canBoard": false,
+        "aboard": false,
+        "oak": true
+      }
+    },
+    {
+      "name": "saved visit with furnish=first",
+      "flags": "furnish=first",
+      "tier": "full",
+      "reduced": true,
+      "errors": [],
+      "expected": [],
+      "ok": true,
+      "detail": [],
+      "state": {
+        "place": "yard",
+        "position": [
+          0,
+          0
+        ],
+        "canBoard": false,
+        "aboard": false,
+        "oak": true
+      }
+    },
+    {
+      "name": "saved visit with furnish=4b",
+      "flags": "furnish=4b",
+      "tier": "full",
+      "reduced": true,
+      "errors": [],
+      "expected": [],
+      "ok": true,
+      "detail": [],
+      "state": {
+        "place": "yard",
+        "position": [
+          0,
+          0
+        ],
+        "canBoard": false,
+        "aboard": false,
+        "oak": true
+      }
+    },
+    {
+      "name": "saved visit with furnish=4c",
+      "flags": "furnish=4c",
+      "tier": "full",
+      "reduced": true,
+      "errors": [],
+      "expected": [],
+      "ok": true,
+      "detail": [],
+      "state": {
+        "place": "yard",
+        "position": [
+          0,
+          0
+        ],
+        "canBoard": false,
+        "aboard": false,
+        "oak": true
+      }
+    },
+    {
+      "name": "saved visit with furnish=4d",
+      "flags": "furnish=4d",
+      "tier": "full",
+      "reduced": true,
+      "errors": [],
+      "expected": [],
+      "ok": true,
+      "detail": [],
+      "state": {
+        "place": "yard",
+        "position": [
+          0,
+          0
+        ],
+        "canBoard": false,
+        "aboard": false,
+        "oak": true
+      }
+    },
+    {
+      "name": "saved visit with furnish=4e",
+      "flags": "furnish=4e",
+      "tier": "full",
+      "reduced": true,
+      "errors": [],
+      "expected": [],
+      "ok": true,
+      "detail": [
+        "/space/ship/index.js",
+        "/space/ship/room-view.js",
+        "/space/ship/deck-archive.js",
+        "/space/ship/study-archive.js",
+        "/space/ship/art.js",
+        "/space/ship/actions.js",
+        "/space/ship/landmarks.js",
+        "/space/ship/decks.js",
+        "/space/ship/navigation.js",
+        "/space/ship/draw-ranges.js",
+        "/space/ship/study.js",
+        "/space/ship/watch.js",
+        "/space/ship/workshop.js",
+        "/space/ship/cargo.js",
+        "/space/ship/sounding.js",
+        "/space/ship/chart.js",
+        "/space/ship/specimens.js",
+        "/space/ship/mess.js",
+        "/space/ship/galley.js",
+        "/space/ship/berths.js",
+        "/space/ship/living-panel.js",
+        "/space/ship/ship-panel.js",
+        "/space/ship/lookout.js",
+        "/space/ship/lighting.js",
+        "/space/ship/joinery.js",
+        "/space/ship/forecastle.js",
+        "/space/ship/watch-fittings.js",
+        "/space/ship/ocean.js",
+        "/space/ship/rigging.js",
+        "/space/ship/deck-worker.js",
+        "/assets/lakeside-ship-v1/surfaces.webp",
+        "/assets/lakeside-ship-v1/fittings.webp",
+        "/assets/lakeside-ship-v1/papers.webp",
+        "/space/ship/deck-archive.js",
+        "/space/ship/study-archive.js",
+        "/assets/lakeside-ship-v1/decks.bin",
+        "/assets/lakeside-ship-v1/study.bin",
+        "/space/ship/actions.css"
+      ],
+      "state": {
+        "place": "ship",
+        "position": [
+          1.64,
+          0.85
+        ],
+        "canBoard": false,
+        "aboard": true,
+        "oak": true
+      }
+    },
+    {
+      "name": "late module, second entry and hidden tab",
+      "flags": "",
+      "tier": "full",
+      "reduced": false,
+      "errors": [],
+      "expected": [],
+      "ok": true,
+      "after": {
+        "moving": false,
+        "aspect": 0.46208530805687204,
+        "styles": 1
+      }
+    },
+    {
+      "name": "cancel an upload and board without a worker",
+      "flags": "",
+      "tier": "full",
+      "reduced": true,
+      "errors": [],
+      "expected": [],
+      "ok": true,
+      "cancel": {
+        "cancelled": true,
+        "aboard": false,
+        "target": false,
+        "template": false
+      },
+      "archives": [
+        {
+          "request": 0.2999999523162842,
+          "transfer": 6.700000047683716,
+          "network": 0,
+          "bytes": 3829382,
+          "fetch": 29.40000009536743,
+          "inflate": 49,
+          "decode": 50.5
+        },
+        {
+          "request": 0.10000014305114746,
+          "transfer": 2.8999998569488525,
+          "network": 0,
+          "bytes": 962292,
+          "fetch": 8.199999809265137,
+          "inflate": 9,
+          "decode": 9.600000143051147
+        }
+      ]
+    },
+    {
+      "name": "procedural boarding without archive support",
+      "flags": "",
+      "tier": "full",
+      "reduced": true,
+      "errors": [],
+      "expected": [],
+      "ok": true,
+      "archives": [
+        {
+          "bytes": 0,
+          "fetch": 0,
+          "inflate": 0,
+          "decode": 0
+        },
+        {
+          "bytes": 0,
+          "fetch": 0,
+          "inflate": 0,
+          "decode": 0
+        }
+      ]
+    },
+    {
+      "name": "failed module",
+      "flags": "",
+      "tier": "full",
+      "reduced": false,
+      "errors": [],
+      "expected": [
+        "Failed to load resource: net::ERR_FAILED"
+      ],
+      "ok": true,
+      "failed": [
+        "/ship/index.js"
+      ]
+    },
+    {
+      "name": "room failure, retry and target failure",
+      "flags": "shipFail=room",
+      "tier": "full",
+      "reduced": false,
+      "errors": [],
+      "expected": [],
+      "ok": true
+    },
+    {
+      "name": "glass shader",
+      "flags": "",
+      "tier": "full",
+      "reduced": false,
+      "errors": [],
+      "expected": [
+        "THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false"
+      ],
+      "ok": true,
+      "direct": true
+    },
+    {
+      "name": "missing paper and painting, unavailable audio",
+      "flags": "",
+      "tier": "light",
+      "reduced": false,
+      "errors": [],
+      "expected": [
+        "Failed to load resource: net::ERR_FAILED",
+        "Failed to load resource: net::ERR_FAILED"
+      ],
+      "ok": true,
+      "failed": [
+        "explorer-atlas.webp",
+        "papers-small.webp"
+      ],
+      "blocked": [
+        "explorer-atlas.webp",
+        "papers-small.webp"
+      ],
+      "reply": "One long light answers. The painting is unavailable."
+    },
+    {
+      "name": "missing telescope",
+      "flags": "",
+      "tier": "full",
+      "reduced": false,
+      "errors": [],
+      "expected": [],
+      "ok": true,
+      "skipped": [
+        "telescope"
+      ]
+    }
+  ],
+  "captures": [
+    {
+      "file": "well.png",
+      "pose": {
+        "surface": "hold",
+        "position": [
+          36.18,
+          -0.61
+        ],
+        "yaw": -1.04,
+        "pitch": -0.71
+      },
+      "name": "Sounding well",
+      "tier": "plain",
+      "mode": "walking",
+      "lit": true,
+      "target": false
+    },
+    {
+      "file": "rail.png",
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -3.1
+        ],
+        "yaw": 3.6,
+        "pitch": -0.2
+      },
+      "name": "Main deck",
+      "tier": "full",
+      "mode": "walking",
+      "lit": true,
+      "target": false
+    },
+    {
+      "file": "stern.png",
+      "pose": {
+        "surface": "living",
+        "position": [
+          1.64,
+          0.85
+        ],
+        "yaw": -0.91,
+        "pitch": -0.33
+      },
+      "name": "Great cabin",
+      "tier": "light",
+      "mode": "operating",
+      "lit": true,
+      "target": false
+    },
+    {
+      "file": "lookout.png",
+      "pose": {
+        "surface": "lookout",
+        "position": [
+          15.25,
+          -0.98
+        ],
+        "yaw": 2.811,
+        "pitch": -0.348
+      },
+      "name": "Mainmast lookout",
+      "tier": "full",
+      "mode": "aiming",
+      "lit": true,
+      "target": true
+    }
+  ]
+}

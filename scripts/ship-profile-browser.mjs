@@ -206,7 +206,10 @@ async function walk(ms){
   const hz=90000/(ticks.at(-1)-ticks[0]);
   const reset=r.info.autoReset;
   let start,last,sign=1,total=0,roofFrames=0,worstCalls,worstTriangles,tier=s.tier;
-  const gaps=[],drops=[];
+  const gaps=[],drops=[],longFrames=[];
+  let previous;
+  // Keep the frames on either side of a missed budget. The interval between
+  // render calls includes browser scheduling and any work outside this hook.
   try{
     r.info.autoReset=false;
     v.step=function(input,dt){
@@ -224,17 +227,23 @@ async function walk(ms){
         try{
           s.profile.passes=[];
           r.info.reset();
+          const entered=performance.now();
           const result=render.apply(s,args);
+          const exited=performance.now();
           if(!s.shipPreview) throw Error('Lost the ship mid-walk');
           if(s.lastStep===last) return result;
           start??=s.lastStep;
           const elapsed=s.lastStep-start;
-          if(last!=null) gaps.push(s.lastStep-last);
+          const gap=s.lastStep-last;
+          if(last!=null) gaps.push(gap);
           last=s.lastStep;
           if(s.tier!==tier) drops.push({elapsed,tier:tier=s.tier});
           if(s.live.length) roofFrames++;
           const {calls,triangles}=r.info.render;
           const frame={elapsed,calls,triangles,pose:v.pose,live:s.live,sky:v.study.scene.visible,passes:s.profile.passes};
+          const current={frame,entered,exited,renderMs:exited-entered};
+          if(previous && gap>100) longFrames.push({gap,betweenCalls:entered-previous.exited,previous,current});
+          previous=current;
           if(!worstCalls || calls>worstCalls.calls) worstCalls=frame;
           if(!worstTriangles || triangles>worstTriangles.triangles) worstTriangles=frame;
           if(elapsed>=ms) resolve();
@@ -243,7 +252,7 @@ async function walk(ms){
       };
     });
   }finally{s.profile.passes=null;v.step=step;s.render=render;r.info.autoReset=reset;}
-  return {hz,duration:last-start,rendered:gaps.length+1,metres:total,roofFrames,drops,worstCalls,worstTriangles,gaps};
+  return {hz,duration:last-start,rendered:gaps.length+1,metres:total,roofFrames,drops,worstCalls,worstTriangles,gaps,longFrames};
 }
 
 // Exercise the ordinary end-of-frame tier change after the fixed full walk.
