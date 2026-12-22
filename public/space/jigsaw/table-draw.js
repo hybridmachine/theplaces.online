@@ -1,0 +1,251 @@
+import {COLS, ROWS, COUNT, PIECE, TABLE, outline, tiltOf} from '../../../shared/jigsaw.js';
+
+// Draws the jigsaw. Sizes here are millimetres unless they say px. Light falls from the window, at the top left of the
+// screen, so a piece's bevel is painted for the way it is turned rather than turning with it.
+const [W, H] = [PIECE[0] / 100, PIECE[1] / 100], PICTURE = W * COLS;
+const PAD = 9, SOFT = 18;                            // room around a cell for its tabs (8.3 at most), and for a shadow's blur
+const RISE = 3;                                      // px a lifted piece comes up
+const HALF = COLS / 2;
+const TILTS = Array.from({length: COUNT}, (_, i) => tiltOf(i) * Math.PI / 180);
+const QUARTER = Math.PI / 2;
+const SMOOTHING = 'medium';                          // enlarging by 'high' takes ten times as long, and a drag close up would stutter
+
+const sheet = (width, height) => Object.assign(document.createElement('canvas'), {width: Math.ceil(width), height: Math.ceil(height)});
+const groupSizes = ({pieces}) => { const sizes = new Uint8Array(COUNT); for (const p of pieces) sizes[p.group]++; return sizes; };
+const restAngle = (piece, index, sizes) => piece.turn * QUARTER + (sizes[piece.group] === 1 ? TILTS[index] : 0);
+
+// ——— Finding a piece ———
+
+// Each piece's outline as a polygon about its centre, in table units.
+export function outlines(cut) {
+  return Array.from({length: COUNT}, (_, index) => {
+    const points = outline(cut, index), shape = [points[0]];
+    for (let i = 1; i < points.length; i += 3) {
+      const [a, b, c, d] = [points[i - 1], points[i], points[i + 1], points[i + 2]];
+      for (let n = 1; n <= 6; n++) {
+        const t = n / 6, u = 1 - t;
+        shape.push([0, 1].map(k => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]));
+      }
+    }
+    return shape;
+  });
+}
+function inside(shape, x, y) {
+  let within = false;
+  for (let i = 0, j = shape.length - 1; i < shape.length; j = i++) {
+    const [ax, ay] = shape[i], [bx, by] = shape[j];
+    if (ay > y !== by > y && x < (bx - ax) * (y - ay) / (by - ay) + ax) within = !within;
+  }
+  return within;
+}
+// The topmost piece at this table point, as it is drawn, or -1.
+export function hitPiece(state, shapes, [x, y]) {
+  const sizes = groupSizes(state), reach = Math.hypot(...PIECE) / 2 + 900;
+  for (let n = COUNT - 1; n >= 0; n--) {
+    const index = state.order[n], p = state.pieces[index], dx = x - p.x, dy = y - p.y;
+    if (Math.abs(dx) > reach || Math.abs(dy) > reach) continue;
+    const angle = restAngle(p, index, sizes), cos = Math.cos(angle), sin = Math.sin(angle);
+    if (inside(shapes[index], dx * cos + dy * sin, dy * cos - dx * sin)) return index;
+  }
+  return -1;
+}
+
+// ——— Settling ———
+
+// How each piece that moved between two states gets there: about `pivot`, back by `angle` and [dx, dy], all easing to
+// nothing. A group swings as one, about the held piece, so its pieces never part on the way.
+export function glideBetween(before, after, index) {
+  const moves = new Map(), sizes = [groupSizes(before), groupSizes(after)], lead = new Map([[before.pieces[index].group, index]]);
+  for (let i = 0; i < COUNT; i++) {
+    const {group} = before.pieces[i];
+    if (!lead.has(group)) lead.set(group, i);
+    const at = lead.get(group), from = before.pieces[at], to = after.pieces[at];
+    const angle = restAngle(from, at, sizes[0]) - restAngle(to, at, sizes[1]), short = Math.atan2(Math.sin(angle), Math.cos(angle));
+    if (from.x !== to.x || from.y !== to.y || Math.abs(short) > 1e-9) moves.set(i, {pivot: [to.x, to.y], dx: from.x - to.x, dy: from.y - to.y, angle: short});
+  }
+  return moves;
+}
+
+// ——— The pieces, painted once ———
+
+// The pieces share two sheets, left and right halves of the picture, so that drawing them stays a few batches. One sheet
+// at 1.5 detail passes the size Chrome will keep on the GPU, and every frame then takes ten times as long. Two more hold
+// blurred shadows: one for lying on the table and one for being lifted. A piece is repainted only when it is turned or
+// gains a neighbour. detail over 1 keeps the cut edges crisp on a dense screen.
+export function makeSprites(image, cut, detail = 1) {
+  const px = image.width / PICTURE * detail, cell = [Math.ceil((W + 2 * PAD) * px), Math.ceil((H + 2 * PAD) * px)];
+  const body = [0, 1].map(() => sheet(cell[0] * HALF, cell[1] * ROWS));
+  // A decoded copy: an <img> may be dropped and decoded again in the middle of someone's drag.
+  const picture = sheet(image.width, image.height);
+  picture.getContext('2d').drawImage(image, 0, 0);
+  const sides = Array.from({length: COUNT}, (_, index) => sidesOf(cut, index, px)), painted = new Int16Array(COUNT).fill(-1);
+  const near = shadows(cut, 1.4, .85), far = shadows(cut, .7, 3);
+
+  function paint(index, turn, joined) {
+    const col = index % COLS, row = Math.floor(index / COLS), {whole, edges} = sides[index];
+    const g = body[+(col >= HALF)].getContext('2d'), x = col % HALF * cell[0], y = row * cell[1];
+    // Toward the light, in the piece's own frame.
+    let [lx, ly] = [-1, -1];
+    for (let n = 0; n < turn; n++) [lx, ly] = [ly, -lx];
+    g.save();
+    g.beginPath(); g.rect(x, y, ...cell); g.clip();
+    g.clearRect(x, y, ...cell);
+    g.translate(x + cell[0] / 2, y + cell[1] / 2);
+    g.lineCap = g.lineJoin = 'round';
+    const stroke = (path, width, colour, dx = 0, dy = 0) => { g.save(); g.translate(dx * px, dy * px); g.lineWidth = width * px; g.strokeStyle = colour; g.stroke(path); g.restore(); };
+    g.fillStyle = '#000'; g.fill(whole);
+    // Joined sides run a hair past the cut, or the table would glint through the seam.
+    edges.forEach((edge, side) => { if (joined >> side & 1) stroke(edge, .5, '#000'); });
+    g.globalCompositeOperation = 'source-in';
+    g.drawImage(picture, -(col + .5) * W * px, -(row + .5) * H * px, picture.width * detail, picture.height * detail);
+    g.globalCompositeOperation = 'source-atop';
+    edges.forEach((edge, side) => {
+      if (joined >> side & 1) { stroke(edge, .7, '#fff8e83d', -lx * .42, -ly * .42); stroke(edge, .5, '#1d140c80'); return; }
+      stroke(edge, 1.9, '#1c10061f', lx * .5, ly * .5); stroke(edge, .8, '#1c100666', lx * .22, ly * .22);
+      stroke(edge, 1.7, '#fff6e030', -lx * .6, -ly * .6); stroke(edge, .72, '#fffaee9c', -lx * .34, -ly * .34);
+    });
+    edges.forEach((edge, side) => { if (!(joined >> side & 1)) stroke(edge, .3, '#1d140c7a'); });
+    g.restore();
+  }
+
+  return {
+    body: {sheets: body, cell: [cell[0] / px, cell[1] / px]}, near, far,
+    // Repaints whichever pieces have changed how they look.
+    sync({pieces}) {
+      for (let i = 0; i < COUNT; i++) {
+        const {group, turn} = pieces[i], col = i % COLS, same = j => pieces[j]?.group === group;
+        const joined = same(i - COLS) | (col < COLS - 1 && same(i + 1)) << 1 | same(i + COLS) << 2 | (col > 0 && same(i - 1)) << 3;
+        if (painted[i] !== (painted[i] = joined << 2 | turn)) paint(i, turn, joined);
+      }
+    },
+  };
+}
+// The outline whole and as its far, right, near and left sides, about the piece's centre at `px` per mm.
+function sidesOf(cut, index, px) {
+  const points = outline(cut, index).map(p => p.map(v => v / 100 * px)), col = index % COLS, row = Math.floor(index / COLS);
+  const trace = (from, to) => {
+    const path = new Path2D;
+    path.moveTo(...points[from]);
+    for (let i = from + 1; i < to; i += 3) path.bezierCurveTo(...points[i], ...points[i + 1], ...points[i + 2]);
+    return path;
+  };
+  const whole = trace(0, points.length), edges = [];
+  whole.closePath();
+  let from = 0;
+  for (const inner of [row > 0, col < COLS - 1, row < ROWS - 1, col > 0]) edges.push(trace(from, (from += inner ? 9 : 3) + 1));
+  return {whole, edges};
+}
+// All 200 silhouettes blurred in one go. A drawn shadow does it, since Safari has no canvas filter.
+function shadows(cut, px, blur) {
+  const cell = [Math.ceil((W + 2 * SOFT) * px), Math.ceil((H + 2 * SOFT) * px)], flat = sheet(cell[0] * COLS, cell[1] * ROWS), soft = sheet(flat.width, flat.height);
+  let g = flat.getContext('2d');
+  for (let i = 0; i < COUNT; i++) {
+    g.save(); g.translate((i % COLS + .5) * cell[0], (Math.floor(i / COLS) + .5) * cell[1]); g.fill(sidesOf(cut, i, px).whole); g.restore();
+  }
+  g = soft.getContext('2d');
+  g.shadowColor = '#140a03'; g.shadowBlur = 2 * blur * px; g.shadowOffsetX = flat.width;
+  g.drawImage(flat, -flat.width, 0);
+  return {sheets: [soft], cell: [cell[0] / px, cell[1] / px]};
+}
+
+// Draws pieces bottom to top. `place` is [x, y, px per mm] of the table's corner, `area` the visible [width, height].
+// `only` picks out the held group, or everything but it.
+function drawGroups(ctx, {state, sprites, place, area, held, glide, only}) {
+  sprites.sync(state);
+  const [left, top, px] = place, {pieces, order} = state, sizes = groupSizes(state), up = held ? pieces[held.index].group : -1;
+  const reach = (Math.hypot(W, H) / 2 + 12) * px + RISE;
+  const blit = ({sheets, cell}, index, {x, y, angle}, dx, dy) => {
+    const across = COLS / sheets.length, col = index % COLS, from = sheets[Math.floor(col / across)];
+    const cw = from.width / across, ch = from.height / ROWS, w = cell[0] * px, h = cell[1] * px;
+    ctx.save(); ctx.translate(x + dx, y + dy); ctx.rotate(angle);
+    ctx.drawImage(from, col % across * cw, Math.floor(index / COLS) * ch, cw, ch, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  };
+  // Pieces of one group lie together in the order. All their shadows go down before any of them, so none falls on a neighbour.
+  let run = [];
+  const flush = () => {
+    for (const {index, at} of run) {
+      const {lift} = at;
+      if (lift < 1) { ctx.globalAlpha = .62 * (1 - lift); blit(sprites.near, index, at, .7 * px, 1.15 * px); }
+      if (lift > 0) { ctx.globalAlpha = .5 * lift; blit(sprites.far, index, at, 1.6 * px * lift, 3.4 * px * lift + RISE); }
+    }
+    ctx.globalAlpha = 1;
+    for (const {index, at} of run) blit(sprites.body, index, at, 0, -RISE * at.lift);
+    run = [];
+  };
+  let group = -1;
+  for (const index of order) {
+    const p = pieces[index];
+    if (only && (p.group === up) !== (only === 'held')) continue;
+    if (p.group !== group) { flush(); group = p.group; }
+    let {x, y} = p, angle = restAngle(p, index, sizes), lift = p.group === up ? held.lift : 0;
+    const move = glide?.moves.get(index);
+    if (move) {
+      const {left: k} = glide, turn = move.angle * k, cos = Math.cos(turn), sin = Math.sin(turn), rx = x - move.pivot[0], ry = y - move.pivot[1];
+      x = move.pivot[0] + rx * cos - ry * sin + move.dx * k; y = move.pivot[1] + rx * sin + ry * cos + move.dy * k; angle += turn;
+    }
+    if (glide?.landing?.has(index)) lift = Math.max(lift, glide.lift);
+    x = left + x / 100 * px; y = top + y / 100 * px;
+    if (x < -reach || y < -reach || x > area[0] + reach || y > area[1] + reach) continue;
+    run.push({index, at: {x, y, angle, lift}});
+  }
+  flush();
+}
+
+// ——— The table ———
+
+const WOOD = '#ab7b57';
+// The cabin's oak, stained to a warm brown. null leaves a plain table.
+export function makeWood(image) {
+  const stained = sheet(image.width, image.height), g = stained.getContext('2d');
+  g.drawImage(image, 0, 0);
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = '#5a331c8c'; g.fillRect(0, 0, stained.width, stained.height);
+  return stained;
+}
+function drawWood(ctx, wood, [left, top, px], {width, height}) {
+  ctx.fillStyle = WOOD; ctx.fillRect(0, 0, width, height);
+  if (!wood) return;
+  // Two layers of the same oak, whose sizes never line up again within the table, so that no knot is seen twice.
+  for (const [size, x, y, alpha] of [[610, -90, -40, 1], [-437, 210, 130, .36]]) {
+    const k = Math.abs(size) / wood.width * px, flip = Math.sign(size);
+    ctx.save();
+    ctx.globalAlpha = alpha; ctx.translate(left + x * px, top + y * px); ctx.scale(k * flip, k);
+    ctx.fillStyle = ctx.createPattern(wood, 'repeat');
+    const x0 = -(left + x * px) / k, y0 = -(top + y * px) / k, w = width / k, h = height / k;
+    ctx.fillRect(flip < 0 ? -x0 - w : x0, y0, w, h);
+    ctx.restore();
+  }
+}
+// Daylight from the window side, and a gentle shade past the edge of what can be reached.
+function drawWash(ctx, [left, top, px], {width, height}) {
+  const glow = ctx.createRadialGradient(width * .42, -height * .1, 0, width * .42, -height * .1, Math.hypot(width, height) * .95);
+  glow.addColorStop(0, '#ffe9bd50'); glow.addColorStop(.45, '#ffe9bd12'); glow.addColorStop(1, '#0f080458');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, width, height);
+  const right = left + TABLE[0] / 100 * px, near = top + TABLE[1] / 100 * px, deep = 90 * px + 40;
+  for (const [edge, across, sign] of [[left, true, -1], [right, true, 1], [top, false, -1], [near, false, 1]]) {
+    const size = across ? width : height, from = sign < 0 ? 0 : Math.max(0, edge), to = sign < 0 ? Math.min(size, edge) : size;
+    if (to <= from) continue;
+    const shade = across ? ctx.createLinearGradient(edge, 0, edge + sign * deep, 0) : ctx.createLinearGradient(0, edge, 0, edge + sign * deep);
+    shade.addColorStop(0, '#1a0d0500'); shade.addColorStop(1, '#1a0d055c');
+    ctx.fillStyle = shade;
+    if (across) ctx.fillRect(from, 0, to - from, height); else ctx.fillRect(0, from, width, to - from);
+  }
+}
+
+// The table in `view`. held is {index, lift 0–1} or null; glide {moves, left 1–0, landing, lift} eases pieces into place.
+// `only: 'still'` leaves out the held group and `only: 'held'` draws nothing else. light is Task 8's.
+export function drawTable(ctx, {state, sprites, view, screen, held = null, light = null, wood = null, glide = null, only}) {
+  const {width, height} = screen, place = [width / 2 - view.x / 100 * view.scale, height / 2 - view.y / 100 * view.scale, view.scale];
+  ctx.imageSmoothingQuality = SMOOTHING;
+  if (only !== 'held') {
+    drawWood(ctx, wood, place, screen); drawWash(ctx, place, screen);
+    drawGroups(ctx, {state, sprites, place, area: [width, height], held, glide, only: held ? 'still' : undefined});
+  }
+  if (held && only !== 'still') drawGroups(ctx, {state, sprites, place, area: [width, height], held, glide, only: 'held'});
+}
+
+// Only the pieces, on whatever is already there, with the table's whole width across `width`.
+export function drawPieces(ctx, {state, sprites, width, height}) {
+  ctx.imageSmoothingQuality = SMOOTHING;
+  drawGroups(ctx, {state, sprites, place: [0, 0, Math.min(width / TABLE[0], height / TABLE[1]) * 100], area: [width, height]});
+}

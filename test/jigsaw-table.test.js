@@ -1,0 +1,435 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { COUNT, PIECE, TABLE, cutEdges, groupOf, pack, tipOut, unpack } from '../shared/jigsaw.js';
+import { JigsawMemory, JIGSAW_KEY } from '../public/space/jigsaw/memory.js';
+import { NATURAL, PHONE_PIECE, fitScale, maxScale, firstView, clampView, zoomAt, panBy, toTable, toScreen, edgeScroll } from '../public/space/jigsaw/table-view.js';
+import { TableInput } from '../public/space/jigsaw/table-input.js';
+import { drawPieces, glideBetween, hitPiece, makeSprites, outlines } from '../public/space/jigsaw/table-draw.js';
+import { JigsawTable } from '../public/space/jigsaw/index.js';
+
+const LAPTOP = {width: 1440, height: 840}, PHONE = {width: 390, height: 844}, SIDEWAYS = {width: 844, height: 390}, WALL = {width: 3840, height: 2160};
+const near = (a, b, within = 1) => assert.ok(Math.abs(a[0] - b[0]) <= within && Math.abs(a[1] - b[1]) <= within, `${a} is not ${b}`);
+
+// ——— The view ———
+
+test('the first view fits the table, unless pieces would be tiny', () => {
+  assert.equal(firstView(LAPTOP).scale, fitScale(LAPTOP));
+  for (const screen of [PHONE, SIDEWAYS]) assert.equal(firstView(screen).scale * PIECE[0] / 100, PHONE_PIECE);
+  // Either side of the 28 px threshold.
+  assert.equal(firstView({width: 1121, height: 2000}).scale, 1121 / 1200);
+  assert.equal(firstView({width: 1119, height: 2000}).scale * PIECE[0] / 100, PHONE_PIECE);
+  for (const screen of [LAPTOP, PHONE]) near(toTable(firstView(screen), screen, [screen.width / 2, screen.height / 2]), [TABLE[0] / 2, TABLE[1] / 2]);
+});
+
+test('zoom keeps the point under the cursor, between the whole table and natural size', () => {
+  for (const screen of [LAPTOP, PHONE, SIDEWAYS, WALL]) for (const factor of [1.07, 1.4, .8]) {
+    const view = clampView({x: 50000, y: 30000, scale: (fitScale(screen) + maxScale(screen)) / 2}, screen), point = [screen.width * .4, screen.height * .55];
+    const next = zoomAt(view, screen, point, factor);
+    near(toTable(next, screen, point), toTable(view, screen, point));
+    near(toScreen(next, screen, toTable(next, screen, point)), point, 1e-6);
+  }
+  for (const screen of [LAPTOP, PHONE, SIDEWAYS, WALL]) {
+    const view = firstView(screen), point = [10, 10];
+    assert.equal(zoomAt(view, screen, point, 1000).scale, maxScale(screen));
+    assert.equal(zoomAt(view, screen, point, .001).scale, fitScale(screen));
+  }
+  assert.equal(maxScale(LAPTOP), NATURAL);
+  assert.equal(maxScale(WALL), fitScale(WALL), 'a big screen already shows more than natural size');
+});
+
+test('any table edge can reach the middle of the screen', () => {
+  for (const screen of [LAPTOP, PHONE, WALL]) for (const scale of [fitScale(screen), maxScale(screen)]) {
+    const view = {x: 60000, y: 33000, scale}, middle = [screen.width / 2, screen.height / 2];
+    near(toTable(panBy(view, screen, 1e6, 1e6), screen, middle), [0, 0]);
+    near(toTable(panBy(view, screen, -1e6, -1e6), screen, middle), TABLE);
+  }
+  const moved = panBy({x: 60000, y: 33000, scale: 2}, LAPTOP, 10, -20);
+  near([moved.x, moved.y], [59500, 34000]);
+});
+
+test('dragging to the edge of the screen scrolls, but only toward more table', () => {
+  const view = {x: 60000, y: 33000, scale: 2.5}, from = [700, 400];
+  assert.equal(edgeScroll(view, LAPTOP, [700, 500], from, .016), view);
+  assert.ok(edgeScroll(view, LAPTOP, [1435, 400], from, .016).x > view.x);
+  assert.ok(edgeScroll(view, LAPTOP, [5, 400], from, .016).x < view.x);
+  assert.ok(edgeScroll(view, LAPTOP, [700, 835], from, .016).y > view.y);
+  assert.equal(edgeScroll(view, LAPTOP, [30, 400], [10, 400], .016), view, 'a piece picked up at the edge and brought inward does not scroll');
+  const all = firstView(LAPTOP);
+  assert.equal(edgeScroll({...all, x: 0}, LAPTOP, [5, 400], from, .016).x, 0);
+  assert.equal(edgeScroll(all, LAPTOP, [700, 835], from, .016), all, 'the near edge is already in view');
+});
+
+// ——— Pointers ———
+
+class StubCanvas extends EventTarget {
+  style = {};
+  getBoundingClientRect() { return {left: 0, top: 0}; }
+  setPointerCapture() {}
+  fire(type, x, y, rest = {}) {
+    const event = Object.assign(new Event(type, {cancelable: true}), {clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: type === 'pointermove' ? -1 : 0,
+      buttons: type === 'pointerup' ? 0 : 1, ctrlKey: false, deltaY: 0, deltaMode: 0, ...rest});
+    if (rest.at !== undefined) Object.defineProperty(event, 'timeStamp', {value: rest.at});
+    this.dispatchEvent(event);
+    return event;
+  }
+}
+// Pieces 3 and 4 are joined and lie either side of x = 100. Piece 9 is loose, beyond x = 200. The rest is bare table.
+function input() {
+  const canvas = new StubCanvas(), calls = [];
+  const on = Object.fromEntries(['pick', 'dragTo', 'drop', 'turn', 'pan', 'zoom'].map(name => [name, (...args) => calls.push([name, ...args])]));
+  const it = new TableInput(canvas, {hit: ([x, y]) => y > 300 ? -1 : x > 200 ? 9 : x > 100 ? 4 : 3, together: (a, b) => a === b || a + b === 7, on});
+  const names = () => calls.map(c => c[0]);
+  return {canvas, calls, it, names, count: name => names().filter(n => n === name).length};
+}
+
+test('six pixels makes a drag', () => {
+  const a = input();
+  a.canvas.fire('pointerdown', 50, 50); a.canvas.fire('pointermove', 53, 54); a.canvas.fire('pointerup', 53, 54);
+  assert.deepEqual(a.names(), ['pick', 'drop']);
+  assert.equal(a.calls[0][1], 3);
+  const b = input();
+  b.canvas.fire('pointerdown', 50, 50); b.canvas.fire('pointermove', 56, 50);
+  assert.deepEqual(b.calls.at(-1), ['dragTo', 3, 6, 0]);
+  b.canvas.fire('pointermove', 52, 40);
+  assert.deepEqual(b.calls.at(-1), ['dragTo', 3, 2, -10], 'distances run from the press, and a drag stays a drag');
+  b.canvas.fire('pointerup', 52, 40);
+  assert.deepEqual(b.calls.at(-1), ['drop', 3]);
+  b.canvas.fire('pointermove', 90, 90, {buttons: 0});
+  assert.equal(b.count('dragTo'), 2);
+});
+
+test('a wobbling double-click turns once, on a loose piece and on a group', () => {
+  // On the group the second press lands across the seam, on the other piece.
+  for (const [x, index] of [[250, 9], [99, 4]]) {
+    const {canvas, calls, count} = input();
+    canvas.fire('pointerdown', x, 50, {at: 1000}); canvas.fire('pointermove', x + 3, 50, {at: 1040}); canvas.fire('pointerup', x + 3, 50, {at: 1080});
+    canvas.fire('pointerdown', x + 3, 50, {at: 1340}); canvas.fire('pointermove', x + 3, 53, {at: 1360}); canvas.fire('pointerup', x + 3, 53, {at: 1400});
+    assert.equal(count('turn'), 1); assert.equal(count('dragTo'), 0);
+    assert.deepEqual(calls.at(-1), ['turn', index, 1]);
+    canvas.fire('pointerdown', x + 3, 50, {at: 1500}); canvas.fire('pointerup', x + 3, 50, {at: 1550});
+    assert.equal(count('turn'), 1, 'a third press starts again');
+  }
+  const slow = input();
+  for (const at of [1000, 1351]) { slow.canvas.fire('pointerdown', 250, 50, {at}); slow.canvas.fire('pointerup', 250, 50, {at: at + 50}); }
+  assert.equal(slow.count('turn'), 0);
+  const two = input();
+  for (const [x, at] of [[190, 1000], [210, 1200]]) { two.canvas.fire('pointerdown', x, 50, {at}); two.canvas.fire('pointerup', x, 50, {at: at + 50}); }
+  assert.equal(two.count('turn'), 0, 'quick taps on two pieces choose each');
+  const drag = input();
+  drag.canvas.fire('pointerdown', 250, 50, {at: 1000}); drag.canvas.fire('pointerup', 250, 50, {at: 1050});
+  drag.canvas.fire('pointerdown', 250, 50, {at: 1200}); drag.canvas.fire('pointermove', 290, 50, {at: 1220}); drag.canvas.fire('pointerup', 290, 50, {at: 1300});
+  assert.equal(drag.count('turn'), 0, 'a click and then a drag is a drag');
+});
+
+test('a second finger puts the piece down and pinches', () => {
+  const {canvas, calls, names} = input(), finger = id => ({pointerId: id, pointerType: 'touch'});
+  canvas.fire('pointerdown', 250, 100, finger(1)); canvas.fire('pointermove', 270, 100, finger(1));
+  canvas.fire('pointerdown', 370, 100, finger(2));
+  assert.deepEqual(names(), ['pick', 'dragTo', 'drop']);
+  canvas.fire('pointermove', 470, 100, finger(2));
+  assert.deepEqual(calls.slice(3), [['pan', 50, 0], ['zoom', [370, 100], 2]]);
+  canvas.fire('pointerup', 470, 100, finger(2)); canvas.fire('pointermove', 280, 105, finger(1));
+  assert.deepEqual(calls.at(-1), ['pan', 10, 5], 'the finger left behind moves the view, not a piece');
+  assert.equal(names().filter(n => n === 'drop').length, 1);
+});
+
+test('a cancelled pointer drops the piece where it is', () => {
+  for (const end of [c => c.fire('pointercancel', 0, 0), c => c.fire('lostpointercapture', 0, 0, {buttons: 0})]) {
+    const {canvas, calls, count} = input();
+    canvas.fire('pointerdown', 250, 100); canvas.fire('pointermove', 280, 120); end(canvas);
+    assert.deepEqual(calls.at(-1), ['drop', 9]); assert.equal(count('dragTo'), 1);
+    canvas.fire('pointerdown', 250, 100); canvas.fire('pointerup', 250, 100);
+    assert.equal(count('turn'), 0);
+  }
+});
+
+test('the right button turns only what is being held', () => {
+  const {canvas, calls, count} = input();
+  canvas.fire('pointerdown', 250, 100, {button: 2, buttons: 2}); canvas.fire('pointerup', 250, 100, {button: 2});
+  assert.equal(calls.length, 0);
+  assert.ok(canvas.fire('contextmenu', 250, 100).defaultPrevented);
+  // Pressing another button while one is down arrives as a move.
+  canvas.fire('pointerdown', 250, 100); canvas.fire('pointermove', 250, 100, {button: 2, buttons: 3});
+  assert.deepEqual(calls.at(-1), ['turn', 9, 1]);
+  // Chrome drops its capture as the right button comes up. The piece stays in the hand, and capture is taken again.
+  let captures = 0; canvas.setPointerCapture = () => { captures++; };
+  canvas.fire('pointermove', 250, 100, {button: 2, buttons: 1}); canvas.fire('lostpointercapture', 250, 100);
+  assert.deepEqual([captures, count('drop')], [1, 0]);
+  canvas.fire('pointermove', 270, 100); assert.deepEqual(calls.at(-1), ['dragTo', 9, 20, 0]);
+  canvas.fire('pointermove', 250, 100, {button: 0, buttons: 2});
+  assert.deepEqual(calls.at(-1), ['drop', 9], 'the left button came up first');
+  canvas.fire('pointerup', 250, 100, {button: 2});
+  assert.equal(count('drop'), 1); assert.equal(count('turn'), 1);
+});
+
+test('bare table moves the view, and the wheel zooms at the pointer', () => {
+  const {canvas, calls} = input();
+  canvas.fire('pointerdown', 50, 400); canvas.fire('pointermove', 53, 396); canvas.fire('pointermove', 60, 396); canvas.fire('pointerup', 60, 396);
+  assert.deepEqual(calls, [['pan', 3, -4], ['pan', 7, 0]]);
+  const wheel = canvas.fire('wheel', 80, 90, {deltaY: -100});
+  assert.ok(wheel.defaultPrevented);
+  assert.equal(calls.at(-1)[0], 'zoom'); assert.deepEqual(calls.at(-1)[1], [80, 90]); assert.ok(calls.at(-1)[2] > 1);
+  canvas.fire('wheel', 80, 90, {deltaY: 100}); assert.ok(calls.at(-1)[2] < 1);
+});
+
+test('dispose puts down what is held and stops listening', () => {
+  const {canvas, calls, it} = input();
+  canvas.fire('pointerdown', 250, 100); it.dispose();
+  assert.deepEqual(calls.at(-1), ['drop', 9]);
+  const {length} = calls;
+  canvas.fire('pointerdown', 250, 100); assert.equal(calls.length, length);
+});
+
+// ——— Finding and moving pieces ———
+
+test('a press finds the topmost piece by its outline, not its box', () => {
+  const shapes = outlines(cutEdges(1041)), state = tipOut(3), [low, high] = [30, 31];
+  const place = (index, x, y, turn = 0) => { state.pieces[index] = {x, y, turn, group: index}; };
+  state.pieces.forEach((p, i) => place(i, 500, 500));
+  place(low, 60000, 30000); place(high, 61000, 30000);
+  state.order = [...state.order.filter(i => i !== low && i !== high), high, low];
+  assert.equal(hitPiece(state, shapes, [60500, 30000]), low);
+  state.order = [...state.order.filter(i => i !== low && i !== high), low, high];
+  assert.equal(hitPiece(state, shapes, [60500, 30000]), high);
+  assert.equal(hitPiece(state, shapes, [60000 - 4500, 30000 - 4500]), -1);
+  // Whatever way it is turned, the tab is where it is drawn.
+  const reach = shapes[low].reduce((a, p) => Math.hypot(...p) > Math.hypot(...a) ? p : a), tip = reach.map(v => v * .97);
+  for (let turn = 0; turn < 4; turn++) {
+    place(low, 60000, 30000, turn); place(high, 90000, 60000);
+    const angle = turn * Math.PI / 2, [x, y] = [tip[0] * Math.cos(angle) - tip[1] * Math.sin(angle), tip[0] * Math.sin(angle) + tip[1] * Math.cos(angle)];
+    let found = 0;
+    for (let a = -9; a <= 9; a++) { const t = a * Math.PI / 180; if (hitPiece(state, shapes, [60000 + x * Math.cos(t) - y * Math.sin(t), 30000 + x * Math.sin(t) + y * Math.cos(t)]) === low) found++; }
+    assert.ok(found > 0, `turn ${turn}`);
+  }
+});
+
+test('a piece glides from where it was drawn to where it now lies', () => {
+  const before = tipOut(3), after = {order: before.order, pieces: before.pieces.slice()}, index = 12, p = before.pieces[index];
+  after.pieces[index] = {...p, x: p.x + 300, y: p.y - 200, turn: (p.turn + 1) % 4};
+  const moves = glideBetween(before, after, index);
+  assert.deepEqual([...moves.keys()], [index]);
+  const {pivot, dx, dy, angle} = moves.get(index);
+  assert.deepEqual([pivot, dx, dy], [[p.x + 300, p.y - 200], -300, 200]);
+  assert.ok(Math.abs(angle + Math.PI / 2) < 1e-9, 'a quarter turn comes from the left, never the long way round');
+  assert.equal(glideBetween(before, before, index).size, 0);
+});
+
+// ——— The table ———
+
+const store = (initial = {}) => { const m = new Map(Object.entries(initial)); return {writes: 0, getItem: k => m.get(k) ?? null, setItem(k, v) { this.writes++; m.set(k, v); }, removeItem: k => m.delete(k)}; };
+const context = () => { let draws = 0; const values = {};
+  return new Proxy(values, {get: (t, k) => k === 'draws' ? draws : k in t ? t[k] : (...args) => { if (k === 'drawImage') draws++; return /^create/.test(k) ? {addColorStop() {}, setTransform() {}} : undefined; }}); };
+class StubElement extends StubCanvas {
+  children = []; hidden = false; attributes = {}; size = null;
+  constructor(tag, page) { super(); this.tag = tag; this.ownerDocument = page; }
+  append(...nodes) { this.children.push(...nodes); }
+  replaceChildren(...nodes) { this.children = nodes; }
+  setAttribute(name, value) { this.attributes[name] = value; }
+  getContext() { return this.context ??= context(); }
+  get clientWidth() { return this.size?.width ?? 0; } get clientHeight() { return this.size?.height ?? 0; }
+  click() { this.dispatchEvent(new Event('click')); }
+}
+const PUZZLES = [{id: 'first', title: 'First', seed: 1041}, {id: 'second', title: 'Second', seed: 2087}];
+const picture = {width: 1672, height: 941};
+function page({storage = store(), loadImage = async () => picture, ...options} = {}) {
+  const document = Object.assign(new EventTarget(), {hidden: false, defaultView: Object.assign(new EventTarget(), {devicePixelRatio: 1})});
+  document.createElement = tag => new StubElement(tag, document);
+  crypto.getRandomValues = list => list.fill(5);   // the same tipping out every time
+  globalThis.document = document; globalThis.Path2D ??= class { moveTo() {} bezierCurveTo() {} closePath() {} addPath() {} };
+  const root = new StubElement('section', document); root.hidden = true; root.size = LAPTOP;
+  const cues = [], left = [], memory = new JigsawMemory({storage, ids: PUZZLES.map(p => p.id)});
+  const table = new JigsawTable({root, memory, puzzles: PUZZLES, loadImage, cue: name => cues.push(name), onLeave: () => left.push(true), onHang() {}, reducedMotion: true, ...options});
+  const find = test => { const walk = node => [node, ...node.children.flatMap(walk)]; return walk(root).find(test); };
+  const canvas = find(n => n.tag === 'canvas'), button = label => find(n => n.tag === 'button' && (n.textContent === label || n.attributes['aria-label'] === label));
+  const line = () => find(n => n.attributes.role === 'status').textContent;
+  const at = index => toScreen(table.view, root.size, [table.state.pieces[index].x, table.state.pieces[index].y]);
+  // A piece nothing else overlaps, well inside the screen.
+  const clear = () => table.state.pieces.findIndex((p, i) => p.x > 20000 && p.x < 100000 && p.y > 15000 && p.y < 50000 && !table.state.pieces.some((q, j) => j !== i && Math.hypot(q.x - p.x, q.y - p.y) < 4200));
+  const record = id => unpack(JSON.parse(storage.getItem(`${JIGSAW_KEY}:${id}`)), id);
+  return {document, root, storage, memory, table, cues, left, canvas, button, line, at, clear, record};
+}
+
+test('the pieces can be drawn alone, for the desk', () => {
+  page();
+  const ctx = context(); let filled = 0; ctx.fillRect = () => { filled++; };
+  drawPieces(ctx, {state: tipOut(3), sprites: makeSprites({width: 836, height: 470}, cutEdges(1041)), width: 2048, height: 1126});
+  assert.equal(ctx.draws, 2 * COUNT, 'a shadow and a face each'); assert.equal(filled, 0, 'and no table beneath them');
+});
+
+test('resizing mid-drag keeps the piece', async () => {
+  const {root, table, canvas, at, clear} = page();
+  await table.open('first'); table.render();
+  const index = clear(), start = at(index), before = table.state.pieces[index];
+  const press = [start[0] + 4, start[1] - 3], grab = toTable(table.view, LAPTOP, press).map((v, i) => v - [before.x, before.y][i]);
+  const held = pointer => near([table.state.pieces[index].x, table.state.pieces[index].y], toTable(table.view, root.size, pointer).map((v, i) => Math.min(Math.max(v - grab[i], 0), TABLE[i])));
+  canvas.fire('pointerdown', ...press); canvas.fire('pointermove', press[0] + 40, press[1] + 20); held([press[0] + 40, press[1] + 20]);
+  for (const size of [{width: 1200, height: 700}, {width: 900, height: 1300}]) {
+    root.size = size; table.resize(); table.render();
+    held([press[0] + 40, press[1] + 20]);
+  }
+  canvas.fire('pointermove', press[0] + 10, press[1] + 60); held([press[0] + 10, press[1] + 60]);
+  canvas.fire('pointerup', press[0] + 10, press[1] + 60); held([press[0] + 10, press[1] + 60]);
+});
+
+test('a press changes nothing, and a drop or a turn restacks and saves', async () => {
+  const {storage, table, canvas, at, clear, record, cues} = page();
+  await table.open('first');
+  const index = clear(), before = table.state, writes = storage.writes, [x, y] = at(index);
+  canvas.fire('pointerdown', x, y, {at: 0}); canvas.fire('pointerup', x, y, {at: 50});
+  assert.equal(table.state, before); assert.equal(storage.writes, writes);
+  canvas.fire('pointerdown', x, y, {at: 200}); canvas.fire('pointerup', x, y, {at: 250});
+  assert.equal(table.state.pieces[index].turn, (before.pieces[index].turn + 1) % 4);
+  assert.equal(table.state.order.at(-1), index);
+  assert.deepEqual(record('first').state, table.state);
+  canvas.fire('pointerdown', x, y, {at: 2000}); canvas.fire('pointermove', x + 30, y, {at: 2100});
+  assert.notDeepEqual(record('first').state, table.state, 'nothing is written while it is in the air');
+  canvas.fire('pointerup', x + 30, y, {at: 2200});
+  assert.deepEqual(record('first').state, table.state);
+  assert.ok(cues.includes('rest'));
+});
+
+test('a right-click while holding turns the piece in the hand, and it stays under the pointer', async () => {
+  const {table, canvas, at, clear} = page();
+  await table.open('first');
+  const index = clear(), {turn} = table.state.pieces[index], [x, y] = at(index);
+  canvas.fire('pointerdown', x, y); canvas.fire('pointermove', x + 50, y); canvas.fire('pointermove', x + 50, y, {button: 2, buttons: 3});
+  assert.equal(table.state.pieces[index].turn, (turn + 1) % 4);
+  canvas.fire('pointermove', x + 60, y + 10); near(at(index), [x + 60, y + 10], .1);
+  canvas.fire('pointerup', x + 60, y + 10);
+});
+
+// Two neighbours side by side with `gap` between them; the rest are out of the way at the far edge.
+function pair(gap) {
+  const state = tipOut(3);
+  state.pieces = state.pieces.map((p, i) => ({x: 2000 + i % 100 * 1100, y: i < 100 ? 3000 : 63000, turn: 0, group: i}));
+  state.pieces[50] = {x: 50000, y: 33000, turn: 0, group: 50}; state.pieces[51] = {x: 50000 + PIECE[0] + gap, y: 33000, turn: 0, group: 51};
+  return JSON.stringify(pack('first', state, {rev: 1, view: null, done: null}));
+}
+
+test('a piece that clicks home while still held goes on following without a jump', async () => {
+  const saved = pair(4000), {table, canvas, at, cues} = page({storage: store({[`${JIGSAW_KEY}:first`]: saved})});
+  await table.open('first');
+  for (let n = 0; n < 3; n++) { canvas.fire('pointerdown', ...at(51), {at: n * 1000}); canvas.fire('pointerup', ...at(51), {at: n * 1000 + 40}); canvas.fire('pointerdown', ...at(51), {at: n * 1000 + 200}); canvas.fire('pointerup', ...at(51), {at: n * 1000 + 240}); }
+  assert.equal(table.state.pieces[51].turn, 3);
+  const [x, y] = at(51), pull = -(4000 - 400) / 100 * table.view.scale;
+  canvas.fire('pointerdown', x, y, {at: 9000}); canvas.fire('pointermove', x + pull, y, {at: 9100}); canvas.fire('pointermove', x + pull, y, {button: 2, buttons: 3, at: 9200});
+  assert.deepEqual(groupOf(table.state, 50), [50, 51]); assert.ok(cues.includes('join'));
+  const home = at(51);
+  canvas.fire('pointermove', x + pull + 1, y, {at: 9300}); near(at(51), [home[0] + 1, home[1]], .1);
+  canvas.fire('pointerup', x + pull + 1, y, {at: 9400});
+});
+
+test('a piece in the air when the page hides is put down there', async () => {
+  for (const leave of [({document}) => { document.hidden = true; document.dispatchEvent(new Event('visibilitychange')); }, ({document}) => document.defaultView.dispatchEvent(new Event('pagehide')), ({table}) => table.close()]) {
+    const it = page(), {table, canvas, at, clear, record} = it;
+    await table.open('first');
+    const index = clear(), [x, y] = at(index);
+    canvas.fire('pointerdown', x, y); canvas.fire('pointermove', x + 25, y + 12);
+    const there = table.state.pieces[index]; leave(it);
+    assert.deepEqual(record('first').state.pieces[index], there); assert.equal(record('first').state.order.at(-1), index);
+  }
+});
+
+test('the view comes back too, and an untouched table is not written again', async () => {
+  const storage = store(), one = page({storage});
+  await one.table.open('first'); one.canvas.fire('wheel', 300, 300, {deltaY: -400}); one.table.close();
+  const {writes} = storage, two = page({storage});
+  await two.table.open('first');
+  assert.deepEqual(two.table.view, one.record('first').view); assert.ok(two.table.view.scale > fitScale(LAPTOP));
+  two.document.hidden = true; two.document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(storage.writes, writes + 1, 'only which box is open');
+});
+
+test('a newer table from another tab is taken up once nothing is held', async () => {
+  const storage = store(), {table, canvas, at, clear, record} = page({storage});
+  await table.open('first');
+  let index = clear(), [x, y] = at(index);
+  canvas.fire('pointerdown', x, y); canvas.fire('pointermove', x + 30, y); canvas.fire('pointerup', x + 30, y);
+  const other = tipOut(99), saved = record('first'), theirs = JSON.stringify(pack('first', other, {rev: saved.rev + 5, view: null, done: 77}));
+  storage.setItem(`${JIGSAW_KEY}:first`, theirs);
+  index = clear(); [x, y] = at(index);
+  canvas.fire('pointerdown', x, y); canvas.fire('pointermove', x + 30, y); canvas.fire('pointermove', x + 30, y, {button: 2, buttons: 3});
+  assert.notDeepEqual(table.state, other, 'still in the hand');
+  canvas.fire('pointerup', x + 30, y);
+  assert.deepEqual(table.state, other); assert.equal(storage.getItem(`${JIGSAW_KEY}:first`), theirs, 'and theirs was not written over');
+  index = clear(); [x, y] = at(index);
+  canvas.fire('pointerdown', x, y); canvas.fire('pointermove', x + 30, y); canvas.fire('pointerup', x + 30, y);
+  assert.deepEqual([record('first').rev, record('first').done], [saved.rev + 6, 77]);
+});
+
+test('a newer record that cannot be read leaves the pieces on screen', async () => {
+  const {table, memory, canvas, at, clear} = page();
+  await table.open('first');
+  memory.save = () => 'newer'; memory.load = () => null;
+  const index = clear(), [x, y] = at(index);
+  canvas.fire('pointerdown', x, y); canvas.fire('pointermove', x + 30, y);
+  const there = table.state.pieces[index]; canvas.fire('pointerup', x + 30, y);
+  assert.deepEqual(table.state.pieces[index], there);
+});
+
+test('a browser that keeps nothing is mentioned once, and the puzzle goes on', async () => {
+  const {table, canvas, at, clear, line} = page({storage: null}), nudge = () => { const index = clear(), [x, y] = at(index);
+    canvas.fire('pointerdown', x, y); canvas.fire('pointermove', x + 30, y); canvas.fire('pointerup', x + 30, y); };
+  await table.open('first'); nudge();
+  assert.equal(line(), "This browser isn't keeping your puzzle.");
+  table.say(''); const before = table.state; nudge();
+  assert.equal(line(), ''); assert.notEqual(table.state, before);
+  const kept = table.state; await table.open('second'); await table.open('first');
+  assert.deepEqual(table.state, kept, 'within the visit it is all still there');
+});
+
+test('a picture that will not load leaves the table as it was, and can be tried again', async () => {
+  let broken = true;
+  const {table, root, line, memory} = page({loadImage: async url => { if (broken && url.includes('second')) throw new Error('404'); return picture; }});
+  await table.open('first');
+  const {state, view} = table;
+  await assert.rejects(table.open('second'), /404/);
+  assert.equal(line(), "This box won't open just now.");
+  assert.equal(table.puzzle.id, 'first'); assert.equal(table.state, state); assert.deepEqual(table.view, view); assert.equal(memory.open, 'first'); assert.equal(root.hidden, false);
+  broken = false; assert.equal(await table.open('second'), true); assert.equal(table.puzzle.id, 'second'); assert.equal(memory.open, 'second');
+});
+
+test('only the last box asked for opens, and none after leaving', async () => {
+  const waiting = {}, {table, root} = page({loadImage: url => url.includes('lakeside-puzzles') ? new Promise((yes, no) => { waiting[/v1\/(\w+)/.exec(url)[1]] = {yes, no}; }) : Promise.reject(new Error('no wood'))});
+  const a = table.open('first'), b = table.open('second');
+  waiting.second.yes(picture); assert.equal(await b, true);
+  waiting.first.yes(picture); assert.equal(await a, false); assert.equal(table.puzzle.id, 'second');
+  const c = table.open('first'); const d = table.open('second'); waiting.first.no(new Error('late')); assert.equal(await c, false);
+  waiting.second.yes(picture); await d;
+  for (const leave of ['close', 'dispose']) {
+    const late = table.open('first'); table[leave](); waiting.first.yes(picture);
+    assert.equal(await late, false); assert.equal(table.state, null); assert.equal(table.puzzle, null); assert.equal(root.hidden, true);
+  }
+  assert.equal(root.children.length, 0);
+});
+
+test('idle frames draw nothing', async () => {
+  const {table, canvas, at, clear} = page({reducedMotion: false});
+  await table.open('first');
+  await new Promise(done => setTimeout(done, 5));   // the wood arrives
+  table.render();
+  const {draws} = canvas.context; assert.ok(draws >= COUNT);
+  for (let i = 0; i < 5; i++) table.render();
+  assert.equal(canvas.context.draws, draws);
+  const [x, y] = at(clear()); canvas.fire('pointermove', x, y, {buttons: 0}); table.render();
+  assert.equal(canvas.context.draws, draws, 'hovering draws nothing either');
+  canvas.fire('pointerdown', x, y); table.render(); assert.ok(canvas.context.draws > draws);
+});
+
+test('the buttons zoom, show the whole table, turn the piece last touched and leave', async () => {
+  const {table, canvas, button, at, clear, left} = page();
+  await table.open('first');
+  const {scale} = table.view;
+  button('Zoom in').click(); assert.ok(table.view.scale > scale);
+  button('Zoom in').click(); button('Zoom out').click(); button('Whole table').click();
+  assert.deepEqual(table.view, {x: TABLE[0] / 2, y: TABLE[1] / 2, scale: fitScale(LAPTOP)});
+  const index = clear(), {turn} = table.state.pieces[index];
+  assert.equal(button('Turn').hidden, true);
+  canvas.fire('pointerdown', ...at(index), {pointerType: 'touch'}); assert.equal(button('Turn').hidden, true, 'not under a moving finger');
+  canvas.fire('pointerup', ...at(index), {pointerType: 'touch'}); table.render(); assert.equal(button('Turn').hidden, false);
+  button('Turn').click(); assert.equal(table.state.pieces[index].turn, (turn + 1) % 4);
+  canvas.fire('pointerdown', ...at(index)); canvas.fire('pointerup', ...at(index)); table.render(); assert.equal(button('Turn').hidden, true, 'a mouse has its own ways');
+  canvas.fire('pointerdown', ...at(index), {pointerType: 'touch', at: 9000}); canvas.fire('pointerup', ...at(index), {pointerType: 'touch', at: 9040}); table.render(); assert.equal(button('Turn').hidden, false);
+  canvas.fire('pointerdown', 2, 2, {pointerType: 'touch'}); canvas.fire('pointerup', 2, 2, {pointerType: 'touch'}); table.render(); assert.equal(button('Turn').hidden, true, 'touching the table puts it away');
+  button('Step back').click(); assert.equal(left.length, 1);
+});

@@ -201,3 +201,26 @@ dialog.notes-panel{
 #tree-region{margin-top:14px}
 #tree-status{margin:15px 0 8px;border-top:1px solid #ab875d80;padding-top:12px;font-weight:600}
 #tree-credit{font-size:12px;color:#586250}
+
+/* The jigsaw table covers the room. JigsawTable fills it, and moves only the Turn button from script. */
+#puzzle-table{position:fixed;inset:0;z-index:2;overflow:hidden;background:#8d6244;color:#fff2d5;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#puzzle-table canvas{display:block;width:100%;height:100%;touch-action:none}
+.puzzle-tools{
+  position:absolute;inset:auto 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px;pointer-events:none;
+  padding:0 max(28px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left))
+}
+#puzzle-table button{
+  pointer-events:auto;min-height:44px;padding:0 17px;border:1px solid #cdb58988;border-radius:24px;
+  background:#17251fe6;color:#fff2d5;font-size:13px;letter-spacing:.25px;white-space:nowrap
+}
+@media(hover:hover){#puzzle-table button:hover{background:#384439}}
+#puzzle-table button:focus-visible{outline:2px solid #fff2d5;outline-offset:3px}
+#puzzle-table .puzzle-icon{width:44px;padding:0;font-size:20px;line-height:1}
+#puzzle-table .puzzle-turn{position:absolute;left:0;top:0;width:72px;padding:0}
+.puzzle-zoom{display:flex;gap:8px}
+.puzzle-line{margin:0 8px 0 auto;font:italic 16px/1.4 Georgia,serif;text-shadow:0 1px 4px #1a1008,0 0 10px #1a1008}
+@media(max-width:600px){
+  .puzzle-tools{padding-inline:16px;gap:10px 8px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  .puzzle-line{order:-1;flex:1 0 100%;margin:0;text-align:center}
+  .puzzle-zoom{margin-left:auto}
+}

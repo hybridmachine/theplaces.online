@@ -1,0 +1,43 @@
+import {PIECE, TABLE} from '../../../shared/jigsaw.js';
+
+// The window onto the table. A view is {x, y, scale}: the table point (1/100 mm) at the screen's centre, and CSS px per mm.
+// A screen is {width, height} in CSS px, and points on it are [x, y] from its top left. Nothing here changes its input.
+export const NATURAL = 1672 / 600, PHONE_PIECE = 44;   // one image px to one CSS px; a piece's width on a phone at first
+const TINY = 28, EDGE = 40, SPEED = 900;               // px: a piece too small to begin with, the scrolling edge, and per second
+const clamp = (v, low, high) => Math.min(Math.max(v, low), high);
+
+export const fitScale = screen => Math.min(screen.width / TABLE[0], screen.height / TABLE[1]) * 100;
+export const maxScale = screen => Math.max(NATURAL, fitScale(screen));
+export const wholeTable = screen => ({x: TABLE[0] / 2, y: TABLE[1] / 2, scale: fitScale(screen)});
+
+export function firstView(screen) {
+  const whole = wholeTable(screen), piece = PIECE[0] / 100;
+  return whole.scale * piece < TINY ? {...whole, scale: PHONE_PIECE / piece} : whole;
+}
+// The centre may go as far as the table's edge, so no piece is ever stuck beneath a button or the lid.
+export const clampView = ({x, y, scale}, screen) =>
+  ({x: clamp(x, 0, TABLE[0]), y: clamp(y, 0, TABLE[1]), scale: clamp(scale, fitScale(screen), maxScale(screen))});
+
+export const toTable = ({x, y, scale}, {width, height}, point) => [x + (point[0] - width / 2) / scale * 100, y + (point[1] - height / 2) / scale * 100];
+export const toScreen = ({x, y, scale}, {width, height}, point) => [(point[0] - x) * scale / 100 + width / 2, (point[1] - y) * scale / 100 + height / 2];
+
+export function zoomAt(view, screen, point, factor) {
+  const {scale} = clampView({...view, scale: view.scale * factor}, screen), [x, y] = toTable(view, screen, point);
+  return clampView({x: x - (point[0] - screen.width / 2) / scale * 100, y: y - (point[1] - screen.height / 2) / scale * 100, scale}, screen);
+}
+export const panBy = (view, screen, dx, dy) => clampView({...view, x: view.x - dx / view.scale * 100, y: view.y - dy / view.scale * 100}, screen);
+
+// A dragged piece near the screen's edge brings more table into view, faster the nearer it is. A side already in view
+// stays put, and so does one the pointer is coming away from. Returns the same view when there is nothing to do.
+export function edgeScroll(view, screen, pointer, press, seconds) {
+  const ends = [toScreen(view, screen, [0, 0]), toScreen(view, screen, TABLE)];
+  const [dx, dy] = [screen.width, screen.height].map((size, i) => {
+    const [from, to] = [ends[0][i], ends[1][i]], went = pointer[i] - press[i];
+    if (to - from <= size + 1) return 0;
+    const low = EDGE - pointer[i], high = pointer[i] - (size - EDGE), step = depth => clamp(depth / EDGE, .15, 1) * SPEED * seconds;
+    if (low > 0 && went < 0) return clamp(EDGE - from, 0, step(low));
+    if (high > 0 && went > 0) return -clamp(to - (size - EDGE), 0, step(high));
+    return 0;
+  });
+  return dx || dy ? panBy(view, screen, dx, dy) : view;
+}
