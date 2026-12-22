@@ -11,7 +11,8 @@ const WOOD_URL = '/assets/lakeside-interior-v1/wood.webp';
 const HINT = {mouse: 'Drag a piece. Double-click to turn it.', touch: 'Drag a piece. Double-tap to turn it.'};
 const RISING = 90, SETTLING = 130, TURNING = 190, MOVING_VIEW = 260, STEP = 1.45;   // ms, and one press of a zoom button
 const MEND_EVERY = 250, MENDS = 16;                                                  // ms between tries to repaint wiped canvases, and how many
-const UNKEPT = "This browser isn't keeping your puzzle.", SHUT = "This box won't open just now.";
+const UNKEPT = "This browser isn't keeping your puzzle.", SHUT = "This box won't open just now.", OPENING = 'Opening the box…';
+const PATIENCE = 400;                                                                // ms a picture may take before anything is said
 const LID_ROOM = {width: 600, height: 500};                                          // px: a screen this narrow or this low has the button alone
 const TURN_GAP = 10;                                                                 // px between a piece and its Turn button
 const ease = t => 1 - (1 - t) ** 3;
@@ -31,6 +32,8 @@ export function loadPicture(url) {
 export class JigsawTable {
   #open = null;            // {puzzle, state, done, view, image, sprites, shapes} while a puzzle is on the table; view is the one it was saved with
   #request = 0;            // which puzzle asked for is the latest
+  #wait = null;            // {timer, tell, told} while a full picture is on its way
+  #enter = null;           // {node, ours}: where Enter was last pressed down, and whether that was in here
   #seen = new Map();       // id → the revision its box was last described from
   #refused = false;        // "This box won't open" is still showing
   #view = null;            // null until the table has a size
@@ -63,7 +66,8 @@ export class JigsawTable {
     page.addEventListener('visibilitychange', () => { if (page.hidden) this.#keep(); else this.#returned(); }, {signal});
     page.defaultView.addEventListener('pagehide', () => this.#keep(), {signal});
     page.defaultView.addEventListener('resize', () => this.resize(), {signal});
-    for (const type of ['pointerdown', 'keydown', 'wheel']) root.addEventListener(type, () => this.#stir(), {signal, capture: true, passive: true});
+    for (const type of ['pointerdown', 'keydown', 'wheel']) root.addEventListener(type, event => { if (!event.repeat) this.#stir(); }, {signal, capture: true, passive: true});
+    page.addEventListener('keydown', event => this.#holdEnter(event), {signal, capture: true});
     if (typeof ResizeObserver === 'function') { this.observer = new ResizeObserver(() => this.resize()); this.observer.observe(root); }
   }
   get state() { return this.#open?.state ?? null; }
@@ -116,12 +120,34 @@ export class JigsawTable {
     if (this.line.textContent === SHUT) { if (this.boxes.shown) this.#invite(); else this.say(''); }
   }
 
+  // Most buttons here move focus to another one, perhaps outside. Enter still held down must not go on to press that.
+  // Only the zoom buttons, which keep focus, may be held.
+  #holdEnter(event) {
+    if (event.key !== 'Enter') return;
+    const node = event.target, inside = this.root.contains(node);
+    if (!event.repeat) this.#enter = {node, ours: inside};
+    else if ((inside || this.#enter?.ours) && !(node === this.#enter?.node && this.closer.contains(node))) event.preventDefault();
+  }
+  // Says so once a picture has taken a while. Asking for it again goes on with the same wait.
+  #waitFor(tell = text => this.boxes.say(text)) {
+    this.boxes.wait(true);
+    this.#wait ??= {tell, told: false, timer: setTimeout(() => { this.#wait.told = true; tell(OPENING); }, PATIENCE)};
+  }
+  #waited() {
+    this.boxes.wait(false);
+    if (!this.#wait) return;
+    const {tell, told, timer} = this.#wait;
+    clearTimeout(timer); this.#wait = null;
+    if (told) tell('');
+  }
+
   // ——— Opening and putting away ———
 
   // Arriving at the table: the puzzle that was left out, or else the boxes. False if the visitor left in the meantime.
-  async begin() {
+  // Nothing shows here until the picture comes. If that takes a while, `waiting` is given a line to show, and '' once it is over.
+  async begin({waiting = () => {}} = {}) {
     const id = this.memory.open, left = this.puzzles.some(p => p.id === id);
-    if (left) try { return await this.open(id); } catch { /* the boxes are still there, and this one stays the one left out */ }
+    if (left) try { return await this.#bring(id, {waiting}); } catch { /* the boxes are still there, and this one stays the one left out */ }
     this.showBoxes();
     if (left) this.#refuse();
     return true;
@@ -130,23 +156,25 @@ export class JigsawTable {
   // Rejects, leaving everything where it was, when the picture will not load.
   open(id) { return this.#bring(id); }
   // `fresh` tips the pieces out again, whatever was saved.
-  async #bring(id, fresh = false) {
+  async #bring(id, {fresh = false, waiting} = {}) {
     const request = ++this.#request, here = fresh && this.#open?.puzzle.id === id ? this.#open : null;
+    this.#stir();
     this.#loadWood();
     let image, sprites, puzzle;
     try {
       puzzle = this.puzzles.find(p => p.id === id);
       if (!puzzle) throw new Error(`There is no puzzle called ${id}`);
-      this.boxes.wait(true);
+      this.#waitFor(waiting);
       image = here?.image ?? await this.loadImage(pictureUrl(id));
       if (request !== this.#request) return false;
       sprites = here?.sprites ?? this.#sprites(image, puzzle);
     } catch (error) {
       if (request !== this.#request) return false;
-      this.boxes.wait(false);
+      this.#waited();
       this.#refuse();
       throw error;
     }
+    this.#waited();
     if (here) this.input.cancel(); else this.#keep();
     // The table in front of someone is the one they asked to tip back. If another tab is ahead of it, saving finds out.
     const record = here ?? this.memory.load(id);
@@ -173,7 +201,7 @@ export class JigsawTable {
   }
   // Puts away whatever is on the table, exactly as it is, and lays out the boxes.
   showBoxes() {
-    this.#request++;
+    this.#changeMind();
     this.boxes.lower();
     const last = this.puzzle?.id;
     if (last) { this.#keep(); this.memory.open = null; }
@@ -208,9 +236,9 @@ export class JigsawTable {
     if (this.boxes.raised !== id) { if (this.puzzle?.id === id) this.lookAtLid(); else this.pickUp(id); }
     if (this.boxes.raised === id) { this.#changeMind(); this.boxes.ask(); }
   }
-  #restart(id) { return this.#bring(id, true); }
-  // Whatever was asked of the lid in the hand is off, even if its picture then arrives.
-  #changeMind() { this.#request++; this.boxes.wait(false); }
+  #restart(id) { return this.#bring(id, {fresh: true}); }
+  // Whichever puzzle was asked for is off, even if its picture then arrives.
+  #changeMind() { this.#request++; this.#waited(); }
   // Closes the topmost thing: a question, a lid, or a held piece. False if there was nothing to close.
   back() {
     this.#stir();
@@ -235,7 +263,7 @@ export class JigsawTable {
   }
   // Lets go of everything large, since the visitor may now walk about for hours.
   close() {
-    this.#request++;
+    this.#changeMind();
     this.boxes.lower();
     this.#keep();
     this.#clear();

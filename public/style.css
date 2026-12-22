@@ -278,12 +278,11 @@ dialog.notes-panel{
 .puzzle-sheet .puzzle-name{--band:calc(var(--lid)*.115)}
 .puzzle-sheet .puzzle-name>:first-child{font-size:max(calc(var(--lid)*.044),17px)}
 .puzzle-sheet .puzzle-name small{font-size:max(calc(var(--lid)*.018),9px)}
-.puzzle-sheet[aria-busy=true]{cursor:progress}
+.puzzle-sheet.waiting{cursor:progress}
 .puzzle-side{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px}
-/* Room is kept for a line of words, so that no button moves as one comes or goes. */
-.puzzle-side h3,.puzzle-said{margin:0;min-height:26px;text-align:center}
+/* Room is always kept for a line of words, under a question too, so that no button moves as one comes or goes. */
+.puzzle-side h3,.puzzle-said{margin:0;min-height:26px;text-align:center;white-space:nowrap}
 .puzzle-side h3{font:400 19px/26px Georgia,serif}
-.puzzle-side h3:not([hidden])+.puzzle-said:empty{display:none}
 .puzzle-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 #puzzle-table .puzzle-actions .puzzle-first{background:#f3f0e6;color:#293930;border-color:#f3f0e6}
 @media(hover:hover){#puzzle-table .puzzle-actions .puzzle-first:hover{background:#fffaf0}}
@@ -295,7 +294,7 @@ dialog.notes-panel{
   .puzzle-line:not(:has(+[hidden])){position:absolute;right:max(28px,env(safe-area-inset-right));bottom:calc(100% + 8px);margin:0}
   #puzzle-table .puzzle-tools button:not(.puzzle-icon){padding-inline:13px}
 }
-/* Upright screens stack the boxes. Low ones put the answers beside the lid. */
+/* Upright screens stack the boxes. Low ones put the answers beside the lid, in a column wide enough for any line of words. */
 @media(max-aspect-ratio:4/5){
   .puzzle-shelf{gap:24px;flex-direction:column;flex-wrap:nowrap;justify-content:safe center;align-items:center}
   .puzzle-box{--lid:clamp(150px,min(100cqw - 16px,((100cqh - (var(--boxes) - 1)*24px)/var(--boxes) - 30px)/.83),400px)}
@@ -303,7 +302,9 @@ dialog.notes-panel{
 }
 @media(max-height:500px){
   .puzzle-box em{font-size:15px}
-  .puzzle-sheet{flex-direction:row;--lid:min(58vw,(100dvh - 48px)/.74)}
+  .puzzle-sheet{flex-direction:row;--lid:min(58vw,100vw - 294px,(100dvh - 48px)/.74)}
+  .puzzle-side{flex:0 0 232px;min-width:0}
+  .puzzle-side h3{font-size:17px}
   .puzzle-actions{flex-direction:column;align-items:stretch}
 }
 @media(max-width:600px){
@@ -311,7 +312,7 @@ dialog.notes-panel{
   #puzzle-table .puzzle-tools button:not(.puzzle-icon){padding-inline:10px}
   .puzzle-line:not(:has(+[hidden])){right:16px}
   .puzzle-zoom{order:-1;flex:1 0 100%;justify-content:flex-end}
-  .puzzle-actions .puzzle-first{flex:0 0 240px;margin-inline:40px}
 }
+@media(max-width:600px) and (min-height:501px){.puzzle-actions .puzzle-first{flex:0 0 240px;margin-inline:40px}}
 /* Boxes stay big enough to read. On the smallest screens that means scrolling to the last. */
 @media(max-height:330px),(max-aspect-ratio:4/5) and (max-height:640px){.puzzle-shelf{overflow:hidden auto}}

@@ -12,13 +12,16 @@ const THREE = [{id: 'first', title: 'First', seed: 1041}, {id: 'second', title: 
 const whole = () => ({order: tipOut(1).order, pieces: Array.from({length: 200}, (_, i) => ({x: 31500 + i % COLS * PIECE[0], y: 17800 + Math.floor(i / COLS) * PIECE[1], turn: 0, group: 0}))});
 const saved = (id, state, done = null, rev = 1) => ({[`${JIGSAW_KEY}:${id}`]: JSON.stringify(pack(id, state, {rev, view: null, done}))});
 const leftOut = id => ({[JIGSAW_KEY]: JSON.stringify({version: 1, open: id})});
-const settled = () => new Promise(done => setTimeout(done, 2));
+const settled = async () => { for (let i = 0; i < 3; i++) await new Promise(done => setImmediate(done)); };
 
-// The page, with what someone could see and press at the moment.
+// The page, with what someone could see and press at the moment. They take a second over each press, unless told otherwise.
+const clock = performance.now.bind(performance); let ahead = 0;
+performance.now = () => clock() + ahead;
 function visit(options) {
   const it = page(options), {all, document, table} = it;
   const buttons = () => all(n => n.tag === 'button' && n.reachable).map(n => n.attributes['aria-label'] ?? n.textContent);
-  const press = async label => {
+  const press = async (label, after = 1000) => {
+    ahead += after;
     const button = all(n => n.tag === 'button' && n.reachable && (n.attributes['aria-label'] ?? n.textContent).startsWith(label))[0];
     assert.ok(button, `${label} is not among ${buttons().join(' / ')}`);
     button.fire('pointerdown', 0, 0); button.focus(); button.click(); await settled();
@@ -28,7 +31,17 @@ function visit(options) {
   const said = () => all(n => n.attributes.role === 'status' && n.reachable).map(n => n.textContent).filter(Boolean).join();
   const pictures = () => all(n => n.tag === 'img').length;
   const nudge = (dx = 30, dy = 12) => { const index = it.clear(), [x, y] = it.at(index); it.canvas.fire('pointerdown', x, y); it.canvas.fire('pointermove', x + dx, y + dy); it.canvas.fire('pointerup', x + dx, y + dy); };
-  return {...it, table, buttons, press, focus, question, said, pictures, nudge};
+  // Enter as a browser gives it: the key goes to whatever has focus, and unless that is stopped it presses the button.
+  const enter = (repeat = false) => {
+    if (!repeat) ahead += 1000;
+    const target = document.activeElement, event = Object.assign(new Event('keydown', {cancelable: true}), {key: 'Enter', repeat});
+    Object.defineProperty(event, 'target', {value: target});
+    document.dispatchEvent(event);
+    for (let node = target; node; node = node.parentNode) node.dispatchEvent(event);
+    if (!event.defaultPrevented && target.tag === 'button') target.click();
+    return event.defaultPrevented;
+  };
+  return {...it, table, buttons, press, focus, question, said, pictures, nudge, enter};
 }
 
 test('a box is closed, started or finished', () => {
@@ -221,8 +234,94 @@ test('changing your mind while the picture is on its way tips nothing back', asy
     for (const answer of answers) if (answer) await it.press(answer); else it.table.back();
     const showing = it.buttons(); arrive(picture); await settled();
     assert.equal(it.table.state, null); assert.deepEqual(it.record('first').state, state); assert.deepEqual(it.buttons(), showing, 'and the lid is still up');
-    assert.equal(it.table.boxes.sheet.attributes['aria-busy'], 'false');
+    assert.doesNotMatch(it.table.boxes.sheet.className, /waiting/);
   }
+});
+
+// ——— Waiting, and keys held down ———
+
+const OPENING = 'Opening the box…';
+// Full pictures wait to be let through; everything else is there at once.
+function slow() {
+  const waiting = [], full = [pictureUrl('first'), pictureUrl('second')];
+  return {waiting, loadImage: url => full.includes(url) ? new Promise((yes, no) => { waiting.push({yes: () => yes(picture), no: () => no(new Error('404'))}); }) : Promise.resolve(picture)};
+}
+
+test('a picture that takes a while is mentioned beside the lid, however it was asked for', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  for (const [states, answers] of [[{}, ['Open this box']], [saved('first', tipOut(9)), ['Carry on with this one']], [saved('first', tipOut(9)), ['Start again', 'Tip them back in']], [saved('first', whole(), 7), ['Start again']]]) {
+    const {waiting, loadImage} = slow(), it = visit({loadImage, storage: store(states)});
+    await it.table.begin(); await it.press('First'); for (const answer of answers) await it.press(answer);
+    t.mock.timers.tick(399); assert.equal(it.said(), '', 'nothing for a picture that is soon there');
+    t.mock.timers.tick(1); assert.equal(it.said(), OPENING);
+    // An impatient second press does not make it start waiting afresh.
+    await it.press(answers.at(-1)); assert.equal(it.said(), OPENING);
+    waiting.forEach(w => w.yes()); await settled();
+    assert.equal(it.table.puzzle.id, 'first'); assert.match(it.said(), /^Drag a piece/); it.table.lookAtLid(); assert.equal(it.said(), '');
+  }
+});
+
+test('the wait ends on a failure or a change of mind, and never outlasts the picture', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const {waiting, loadImage} = slow(), it = visit({loadImage, storage: store(saved('first', tipOut(9)))});
+  await it.table.begin(); await it.press('First'); await it.press('Carry on'); t.mock.timers.tick(400); waiting.pop().no(); await settled(); assert.equal(it.said(), SHUT);
+  await it.press('Carry on'); assert.equal(it.said(), ''); waiting.pop().no(); await settled(); assert.equal(it.said(), SHUT); t.mock.timers.tick(1000); assert.equal(it.said(), SHUT, 'not written over later'); it.enter(true); assert.equal(it.said(), SHUT, 'nor cleared by the key that was held');
+  await it.press('Start again'); await it.press('Tip them back in'); t.mock.timers.tick(400); assert.equal(it.said(), OPENING);
+  await it.press('Leave them as they are'); assert.equal(it.said(), ''); t.mock.timers.tick(1000); assert.equal(it.said(), '');
+  await it.press('Carry on'); t.mock.timers.tick(400); await it.press('Start again'); assert.equal(it.said(), ''); it.table.back();
+  await it.press('Carry on'); await it.press('Put it down'); t.mock.timers.tick(1000); assert.equal(it.said(), 'Pick up a box to look at it.');
+  await it.press('Second'); assert.equal(it.said(), '');
+  await it.press('Open this box'); waiting.pop().yes(); await settled(); t.mock.timers.tick(1000); assert.match(it.said(), /^Drag a piece/);
+});
+
+test('pressing again does not put off the words, and a quick failure is not written over', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const {waiting, loadImage} = slow(), it = visit({loadImage}); await it.table.begin();
+  await it.press('First'); await it.press('Open this box', 0); assert.equal(waiting.length, 1, 'only a question makes someone pause');
+  waiting.pop().no(); await settled(); assert.equal(it.said(), SHUT); t.mock.timers.tick(1000); assert.equal(it.said(), SHUT);
+  // A screen reader presses without a pointer or a key. What was said last time still goes.
+  it.button('Open this box').click(); assert.equal(it.said(), '');
+  t.mock.timers.tick(300); await it.press('Open this box'); t.mock.timers.tick(100); assert.equal(it.said(), OPENING);
+  await it.press('Put it down'); await it.press('First'); await it.press('Open this box'); await it.press('Open this box');
+  waiting.forEach(w => w.yes()); await settled(); t.mock.timers.tick(1000); assert.match(it.said(), /^Drag a piece/);
+});
+
+test('whoever calls begin is told of the same wait, and always of its end', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  for (const [end, result] of [[({waiting}) => waiting[0].yes(), true], [({waiting}) => waiting[0].no(), true], [({waiting, it}) => { it.table.close(); assert.equal(it.told.length, 2, 'at once'); waiting[0].yes(); }, false]]) {
+    const {waiting, loadImage} = slow(), it = visit({loadImage, storage: store({...saved('first', tipOut(9)), ...leftOut('first')})}), told = it.told = [];
+    const begun = it.table.begin({waiting: text => told.push(text)}); await settled();
+    assert.equal(it.root.hidden, true); assert.deepEqual(told, []); t.mock.timers.tick(400); assert.deepEqual(told, [OPENING]);
+    end({waiting, it}); assert.equal(await begun, result); assert.deepEqual(told, [OPENING, '']);
+    t.mock.timers.tick(1000); assert.deepEqual(told, [OPENING, '']);
+  }
+  const quick = visit({storage: store(leftOut('first'))}), told = []; await quick.table.begin({waiting: text => told.push(text)}); t.mock.timers.tick(1000); assert.deepEqual(told, []);
+});
+
+test('the second tap of a double tap on Start again does not answer the question', async () => {
+  const it = visit({storage: store(saved('first', tipOut(9)))}); await it.table.begin(); const kept = it.storage.getItem(`${JIGSAW_KEY}:first`);
+  await it.press('First'); await it.press('Start again');
+  for (const answer of ['Tip them back in', 'Leave them as they are']) { await it.press(answer, 200); assert.equal(it.question(), ASK); assert.equal(it.table.puzzle, null); }
+  assert.equal(it.storage.getItem(`${JIGSAW_KEY}:first`), kept);
+  await it.press('Tip them back in'); assert.equal(it.table.puzzle.id, 'first');
+});
+
+test('Enter held down presses one button, not whatever is given focus next', async () => {
+  const it = visit({storage: store(saved('first', tipOut(9)))}); await it.table.begin();
+  const hold = async label => { it.all(n => n.tag === 'button' && n.reachable && (n.attributes['aria-label'] ?? n.textContent).startsWith(label))[0].focus(); it.enter(); await settled(); const after = it.buttons(); for (let i = 0; i < 5; i++) { it.enter(true); await settled(); } assert.deepEqual(it.buttons(), after, label); };
+  await hold('First'); assert.equal(it.table.boxes.raised, 'first');
+  await hold('Put it down'); assert.equal(it.table.boxes.raised, null);
+  await hold('First'); await hold('Start again'); assert.equal(it.question(), ASK);
+  await hold('Leave them as they are'); assert.equal(it.question(), undefined);
+  await hold('Carry on'); assert.equal(it.table.puzzle.id, 'first'); await hold('Look at the lid: '); await hold('Put it down'); assert.equal(it.table.boxes.raised, null);
+  await hold('Choose another box'); assert.equal(it.table.boxes.raised, null);
+  // A key held since before the table was there, and one held as it goes.
+  const sit = it.document.createElement('button'); let sat = 0; sit.tag = 'button'; sit.addEventListener('click', () => sat++);
+  sit.focus(); it.enter(); it.all(n => n.tag === 'button' && n.reachable)[0].focus(); assert.equal(it.enter(true), true); assert.equal(it.table.boxes.raised, null);
+  it.all(n => n.textContent === 'Step back')[0].focus(); it.enter(); assert.equal(it.left.length, 1); sit.focus(); it.enter(true); assert.equal(sat, 1);
+  // The rest of the page is left alone, and so are the zoom buttons, which may be held.
+  sit.focus(); it.enter(); assert.equal(it.enter(true), false);
+  await it.table.open('first'); const {scale} = it.table.view, closer = it.button('Zoom in'); closer.focus(); it.enter(); const once = it.table.view.scale; assert.ok(once > scale); it.enter(true); assert.ok(it.table.view.scale > once);
 });
 
 // ——— Pictures ———

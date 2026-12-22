@@ -8,6 +8,7 @@ const ANSWERS = {
   closed: [['Open this box', 'open'], DOWN], started: [['Carry on with this one', 'open'], AGAIN, DOWN], finished: [AGAIN, DOWN],
   working: [DOWN, AGAIN], asking: [['Tip them back in', 'tip'], ['Leave them as they are', 'back']],
 };
+const BEAT = 500;   // ms before a question can be answered. The second tap of a double tap would land on an answer
 const FLIGHT = {duration: 300, easing: 'cubic-bezier(.2,.75,.3,1)'};
 
 // 'closed' if it has never been opened, 'finished' if it is whole now, and otherwise 'started', framed before or not.
@@ -31,8 +32,6 @@ export class Boxes {
     this.line = this.#make('p', {className: 'puzzle-said'}, {role: 'status'});
     this.actions = this.#make('div', {className: 'puzzle-actions'}, {role: 'group'});
     this.side.append(this.question, this.line, this.actions);
-    // Picking up a box puts focus on an answer. Enter still held down must not go on to press it.
-    this.sheet.addEventListener('keydown', event => { if (event.repeat && event.key === 'Enter') event.preventDefault(); });
   }
   get shown() { return !this.shelf.hidden; }
   get raised() { return this.#raised?.id ?? null; }
@@ -142,16 +141,16 @@ export class Boxes {
     this.sheet.replaceChildren(lid, this.side);
     this.#fetch([puzzle.id]);
     if (thing) thing.style.visibility = 'hidden';
-    this.sheet.hidden = false; this.wait(false);
+    this.sheet.hidden = false;
     for (const node of this.root.children) node.inert = node !== this.sheet;
     this.#fly(lid, from);
     this.#offer(ANSWERS[state]);
   }
   // Focus goes to the first answer that would not undo anything, unless another is named.
   #offer(answers, focus = answers.find(([, does]) => does !== 'again' && does !== 'tip')[1]) {
-    const {id} = this.#raised, buttons = answers.map(([textContent, does]) => {
+    const {id} = this.#raised, asked = this.asking ? performance.now() : -Infinity, buttons = answers.map(([textContent, does]) => {
       const button = this.#make('button', {type: 'button', textContent, className: does === 'open' ? 'puzzle-first' : ''});
-      button.addEventListener('click', () => this.on[does](id));
+      button.addEventListener('click', () => { if (performance.now() - asked >= BEAT) this.on[does](id); });
       return button;
     });
     this.actions.replaceChildren(...buttons);
@@ -165,8 +164,9 @@ export class Boxes {
   }
   #unask() { this.question.hidden = true; this.actions.removeAttribute('aria-labelledby'); }
   say(text) { this.line.textContent = text; }
-  // While a picture is on its way. The answers still work, so the box can be put down instead.
-  wait(on) { this.sheet.setAttribute('aria-busy', String(on)); }
+  // While a picture is on its way. The answers still work, so the box can be put down instead. This is not aria-busy,
+  // which would keep the line beside the lid from being read out.
+  wait(on) { this.sheet.className = on ? 'puzzle-sheet waiting' : 'puzzle-sheet'; }
   // Closes the question, or else the lid.
   back() {
     if (!this.asking) { this.lower(); return; }

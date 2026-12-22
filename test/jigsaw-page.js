@@ -32,6 +32,7 @@ class StubElement extends StubCanvas {
   setAttribute(name, value) { this.attributes[name] = value; } removeAttribute(name) { delete this.attributes[name]; }
   // Whether someone could reach it: nothing above it is hidden or inert.
   get reachable() { return !this.hidden && !this.inert && this.style.visibility !== 'hidden' && (this.parentNode?.reachable ?? true); }
+  contains(node) { for (; node; node = node.parentNode) if (node === this) return true; return false; }
   focus() { if (this.reachable) this.ownerDocument.activeElement = this; }
   getContext() { return this.context ??= context(); }
   get clientWidth() { return this.size?.width ?? 0; } get clientHeight() { return this.size?.height ?? 0; }
