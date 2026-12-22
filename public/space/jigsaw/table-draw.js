@@ -110,6 +110,8 @@ export function makeSprites(image, cut, detail = 1) {
 
   return {
     body: {sheets: body, cell: [cell[0] / px, cell[1] / px]}, near, far,
+    // Everything here that a browser could wipe, each with a point that is never clear once sync() has run.
+    marks: [...body.map(b => [b, cell[0] / 2, cell[1] / 2]), [picture, 9, 9], ...[near, far].map(({sheets: [s]}) => [s, s.width / COLS / 2, s.height / ROWS / 2])],
     // Repaints whichever pieces have changed how they look.
     sync({pieces}) {
       for (let i = 0; i < COUNT; i++) {
@@ -119,6 +121,13 @@ export function makeSprites(image, cut, detail = 1) {
       }
     },
   };
+}
+// Whether these canvases still hold what was painted on them. One small read back, so not for every frame.
+export function intact(marks) {
+  const probe = sheet(marks.length, 1), g = probe.getContext('2d');
+  marks.forEach(([canvas, x, y], i) => g.drawImage(canvas, Math.floor(x), Math.floor(y), 1, 1, i, 0, 1, 1));
+  const {data} = g.getImageData(0, 0, marks.length, 1);
+  return marks.every((_, i) => data[i * 4 + 3] > 0);
 }
 // The outline whole and as its far, right, near and left sides, about the piece's centre at `px` per mm.
 function sidesOf(cut, index, px) {

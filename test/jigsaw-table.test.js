@@ -218,7 +218,9 @@ test('a piece glides from where it was drawn to where it now lies', () => {
 
 const store = (initial = {}) => { const m = new Map(Object.entries(initial)); return {writes: 0, getItem: k => m.get(k) ?? null, setItem(k, v) { this.writes++; m.set(k, v); }, removeItem: k => m.delete(k)}; };
 const context = () => { let draws = 0; const values = {};
-  return new Proxy(values, {get: (t, k) => k === 'draws' ? draws : k in t ? t[k] : (...args) => { if (k === 'drawImage') draws++; return /^create/.test(k) ? {addColorStop() {}, setTransform() {}} : undefined; }}); };
+  const from = [];   // what was drawn, so that reading pixels back finds which had been wiped
+  return new Proxy(values, {get: (t, k) => k === 'draws' ? draws : k in t ? t[k] : (...args) => { if (k === 'drawImage') { draws++; from.push(args[0]); }
+    if (k === 'getImageData') return {data: from.slice(-args[2]).flatMap(canvas => [0, 0, 0, canvas.wiped ? 0 : 255])}; if (k === 'isContextLost') return false; return /^create/.test(k) ? {addColorStop() {}, setTransform() {}} : undefined; }}); };
 class StubElement extends StubCanvas {
   children = []; hidden = false; attributes = {}; size = null;
   constructor(tag, page) { super(); this.tag = tag; this.ownerDocument = page; }
@@ -233,7 +235,8 @@ const PUZZLES = [{id: 'first', title: 'First', seed: 1041}, {id: 'second', title
 const picture = {width: 1672, height: 941};
 function page({storage = store(), loadImage = async () => picture, ...options} = {}) {
   const document = Object.assign(new EventTarget(), {hidden: false, defaultView: Object.assign(new EventTarget(), {devicePixelRatio: 1})});
-  document.createElement = tag => new StubElement(tag, document);
+  const made = [];   // every canvas, newest last
+  document.createElement = tag => { const node = new StubElement(tag, document); if (tag === 'canvas') made.push(node); return node; };
   crypto.getRandomValues = list => list.fill(5);   // the same tipping out every time
   globalThis.document = document; globalThis.Path2D ??= class { moveTo() {} bezierCurveTo() {} closePath() {} addPath() {} };
   const root = new StubElement('section', document); root.hidden = true; root.size = LAPTOP;
@@ -246,7 +249,7 @@ function page({storage = store(), loadImage = async () => picture, ...options} =
   // A piece nothing else overlaps, well inside the screen.
   const clear = () => table.state.pieces.findIndex((p, i) => p.x > 20000 && p.x < 100000 && p.y > 15000 && p.y < 50000 && !table.state.pieces.some((q, j) => j !== i && Math.hypot(q.x - p.x, q.y - p.y) < 4200));
   const record = id => unpack(JSON.parse(storage.getItem(`${JIGSAW_KEY}:${id}`)), id);
-  return {document, root, storage, memory, table, cues, left, canvas, button, line, at, clear, record};
+  return {made, document, root, storage, memory, table, cues, left, canvas, button, line, at, clear, record};
 }
 
 test('the pieces can be drawn alone, for the desk', () => {
@@ -370,9 +373,9 @@ test('a newer record that cannot be read leaves the pieces on screen', async () 
 test('a browser that keeps nothing is mentioned once, and the puzzle goes on', async () => {
   const {table, canvas, at, clear, line} = page({storage: null}), nudge = () => { const index = clear(), [x, y] = at(index);
     canvas.fire('pointerdown', x, y); canvas.fire('pointermove', x + 30, y); canvas.fire('pointerup', x + 30, y); };
-  await table.open('first'); nudge();
+  await table.open('first'); nudge(); table.render();
   assert.equal(line(), "This browser isn't keeping your puzzle.");
-  table.say(''); const before = table.state; nudge();
+  table.render(); table.say(''); const before = table.state; nudge();
   assert.equal(line(), ''); assert.notEqual(table.state, before);
   const kept = table.state; await table.open('second'); await table.open('first');
   assert.deepEqual(table.state, kept, 'within the visit it is all still there');
@@ -432,4 +435,88 @@ test('the buttons zoom, show the whole table, turn the piece last touched and le
   canvas.fire('pointerdown', ...at(index), {pointerType: 'touch', at: 9000}); canvas.fire('pointerup', ...at(index), {pointerType: 'touch', at: 9040}); table.render(); assert.equal(button('Turn').hidden, false);
   canvas.fire('pointerdown', 2, 2, {pointerType: 'touch'}); canvas.fire('pointerup', 2, 2, {pointerType: 'touch'}); table.render(); assert.equal(button('Turn').hidden, true, 'touching the table puts it away');
   button('Step back').click(); assert.equal(left.length, 1);
+});
+
+const UNKEPT = "This browser isn't keeping your puzzle.";
+test('the storage warning waits for a table that stays in view, and is given once', async () => {
+  const again = page({storage: null});
+  await again.table.open('first'); again.table.close(); await again.table.open('first');
+  assert.equal(again.line(), UNKEPT);
+  again.table.close(); await again.table.open('first'); again.table.render(); assert.notEqual(again.line(), UNKEPT);
+  const other = page({storage: null});
+  await other.table.open('first'); await other.table.open('second'); assert.equal(other.line(), UNKEPT);
+  await other.table.open('first'); other.table.render(); assert.notEqual(other.line(), UNKEPT);
+  // The first save of all is of a piece still in the hand as the table closes.
+  const held = page({storage: null});
+  await held.table.open('first'); const index = held.clear(), [x, y] = held.at(index);
+  held.canvas.fire('pointerdown', x, y); held.canvas.fire('pointermove', x + 30, y); held.table.close();
+  await held.table.open('first'); assert.equal(held.line(), UNKEPT);
+});
+
+// ——— When the graphics memory goes ———
+
+const lose = canvas => { canvas.fire('contextlost', 0, 0); canvas.fire('contextrestored', 0, 0); };
+test('a wiped canvas is painted again from the picture, whichever one it was', async () => {
+  // The visible one; then one that only this module ever sees, with nothing said by the visible one.
+  for (const which of [it => it.canvas, it => it.made.findLast(c => c !== it.canvas && c.context?.draws)]) {
+    const it = page(), {table, canvas, made} = it;
+    await table.open('first'); await new Promise(done => setTimeout(done, 5)); table.render();
+    const {state, view} = table, count = made.length, {draws} = canvas.context;
+    lose(which(it)); table.render();
+    assert.ok(made.length >= count + 5, 'new sheets, shadows and wood'); assert.ok(canvas.context.draws >= draws + COUNT);
+    assert.equal(table.state, state); assert.deepEqual(table.view, view);
+    const settled = [made.length, canvas.context.draws]; table.render(); assert.deepEqual([made.length, canvas.context.draws], settled, 'once');
+  }
+});
+
+test('losing the canvases mid-drag leaves the piece in the hand', async () => {
+  const {table, canvas, at, clear, made, root} = page();
+  await table.open('first'); const index = clear(), [x, y] = at(index);
+  canvas.fire('pointerdown', x, y); canvas.fire('pointermove', x + 30, y + 10); table.render();
+  const {length} = made; canvas.fire('contextlost', 0, 0); canvas.fire('pointermove', x + 40, y + 10); canvas.fire('contextrestored', 0, 0); table.render();
+  assert.ok(made.length > length); near(at(index), [x + 40, y + 10], .1); assert.equal(root.hidden, false);
+  canvas.fire('pointermove', x + 50, y + 20); near(at(index), [x + 50, y + 20], .1);
+  canvas.fire('pointerup', x + 50, y + 20); assert.equal(table.state.order.at(-1), index);
+});
+
+test('coming back to the page finds sheets that were wiped without a word', async () => {
+  const {table, canvas, document, made} = page(), away = hidden => { document.hidden = hidden; document.dispatchEvent(new Event('visibilitychange')); };
+  await table.open('first'); await new Promise(done => setTimeout(done, 5)); table.render();
+  let {length} = made; const {draws} = canvas.context;
+  away(true); away(false); table.render();
+  assert.ok(made.length <= length + 1, 'nothing rebuilt when all is well'); assert.ok(canvas.context.draws > draws, 'but drawn again');
+  ({length} = made); for (const sheet of made) if (sheet !== canvas) sheet.wiped = true;
+  away(true); away(false); table.render(); assert.ok(made.length >= length + 5);
+});
+
+test('if it cannot be painted again, the pieces are saved and the visitor is stood up', async t => {
+  let now = 1000; t.mock.method(performance, 'now', () => now);
+  const {table, canvas, document, at, clear, left, record} = page();
+  await table.open('first'); const index = clear(), [x, y] = at(index);
+  canvas.fire('pointerdown', x, y); canvas.fire('pointermove', x + 30, y); table.render();
+  const there = table.state.pieces[index]; document.createElement = () => { throw new Error('no memory'); };
+  lose(canvas);
+  table.render(); assert.equal(left.length, 0, 'it is given a little while');
+  for (let i = 0; i < 40; i++) { now += 250; table.render(); }
+  assert.equal(left.length, 1); assert.deepEqual(record('first').state.pieces[index], there);
+});
+
+test('wood arriving under a held piece is seen, and none arrives after leaving', async () => {
+  const grain = [], loadImage = async url => url.includes('wood') ? new Promise(done => grain.push(done)) : picture, {table, canvas, at, clear, made} = page({loadImage});
+  await table.open('first'); const index = clear(), [x, y] = at(index);
+  canvas.fire('pointerdown', x, y); table.render(); const still = made.at(-1), {draws} = still.context;
+  assert.ok(draws > COUNT);
+  grain[0](picture); await new Promise(done => setTimeout(done, 5)); table.render(); assert.ok(still.context.draws >= draws + COUNT, 'the resting table is drawn again on it');
+  canvas.fire('pointerup', x, y);
+  for (const leave of ['close', 'dispose']) {
+    table.close(); await table.open('first'); table[leave](); const {length} = made;
+    grain.at(-1)(picture); await new Promise(done => setTimeout(done, 5)); assert.equal(made.length, length);
+  }
+});
+
+test('nothing large is kept while the table is put away', async () => {
+  const {table, canvas} = page();
+  await table.open('first'); table.render(); assert.equal(canvas.width, LAPTOP.width);
+  table.close(); assert.deepEqual([canvas.width, canvas.height], [0, 0]);
+  await table.open('first'); table.render(); assert.equal(canvas.width, LAPTOP.width);
 });
