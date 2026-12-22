@@ -1,11 +1,15 @@
 import test from 'node:test';
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {STUDY_INTEGRITY,loadStudy} from '../public/space/ship/study-archive.js';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {toThree} from '../public/space/geometry.js';
 import {cabinEyeToShip, BOTTLE_PROFILE, SHIP_DIMS, recipeToShip} from '../shared/lakeside-ship.js';
 import {createDecks,hullHalfWidth} from '../public/space/ship/decks.js';
+import {shipDrawRanges} from '../public/space/ship/draw-ranges.js';
 import {sweepRig} from '../scripts/ship-rig-check.mjs';
-import {createShipStudy} from '../public/space/ship/study.js';
+import {buildShipStudy,createShipStudy} from '../public/space/ship/study.js';
 
 function hits(scene, eye, direction) {
   const ray=new THREE.Raycaster(new THREE.Vector3(...toThree(eye)),new THREE.Vector3(...toThree(direction)).normalize());
@@ -146,4 +150,52 @@ test('the reef clears the quilt from the ladder and platform, and the sill frame
   decks.update({actions:{shutters:[0,0,0,0,0]}});
   decks.scene.updateMatrixWorld();
   assert.ok(!visible(doorway,SIGHTS.globe));
+});
+
+test('the immutable study archive reproduces the recipes at rest and under sail',async t=>{
+  const bytes=await readFile(new URL('../public/assets/lakeside-ship-v1/study.bin',import.meta.url));
+  assert.equal(STUDY_INTEGRITY,'sha256-'+createHash('sha256').update(bytes).digest('base64'));
+  const fetch=t.mock.method(globalThis,'fetch',async()=>new Response(bytes));
+  const {buffers}=await loadStudy();
+  assert.equal(fetch.mock.calls[0].arguments[1].integrity,STUDY_INTEGRITY);
+  const before=buffers.slice(0);
+  const reference=createShipStudy(THREE,hullHalfWidth);
+  const ship=createShipStudy(THREE,hullHalfWidth,{buffers});
+  t.after(()=>{ship.dispose();reference.dispose();});
+  for(const frame of [null,{motionSeconds:13,actions:{trim:.67,anchor:.83,helm:-.4}}]) {
+    if(frame) { reference.update(frame); ship.update(frame); }
+    assert.equal(reference.scene.children.length,ship.scene.children.length);
+    for(const {name,geometry} of reference.scene.children) {
+      const next=ship.scene.getObjectByName(name).geometry;
+      assert.deepEqual(next.index.array,geometry.index.array,name);
+      for(const [key,attr] of Object.entries(geometry.attributes)) {
+        const a=attr.array,b=next.attributes[key].array;
+        assert.equal(a.length,b.length);
+        // Allow the last bits of trigonometric functions to vary by platform.
+        assert.ok(a.every((value,i)=>Math.abs(value-b[i])<1e-5),name+' '+key);
+      }
+    }
+  }
+  const ranges=shipDrawRanges(THREE,ship.scene);
+  ranges(new THREE.PerspectiveCamera(),false);
+  assert.deepEqual(buffers,before);
+  // A cancelled boarding disposes partial work and leaves the template
+  // available, including the indices that were culled on a previous visit.
+  let disposed=false,seen=false;
+  class Visit extends THREE.Scene {
+    add(mesh) {
+      seen=true;
+      mesh.material.addEventListener('dispose',()=>{disposed=true;});
+      return super.add(mesh);
+    }
+  }
+  const steps=buildShipStudy({...THREE,Scene:Visit},hullHalfWidth,{buffers});
+  while(!seen) assert.equal(steps.next().done,false);
+  steps.return();
+  assert.ok(disposed);
+  assert.deepEqual(buffers,before);
+  fetch.mock.mockImplementation(async()=>new Response(null,{status:404}));
+  assert.equal(await loadStudy(),null);
+  fetch.mock.mockImplementation(async()=>new Response(bytes.subarray(0,128)));
+  assert.equal(await loadStudy(),null);
 });

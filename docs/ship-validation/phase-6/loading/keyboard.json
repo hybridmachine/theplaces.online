@@ -1,0 +1,819 @@
+{
+  "browser": "159.0.8154.113",
+  "query": "/?check&ship=1&tier=full",
+  "viewport": {
+    "width": 1000,
+    "height": 600
+  },
+  "maxTickSeconds": 0.1,
+  "start": {
+    "surface": "weather",
+    "position": [
+      18,
+      -3.1
+    ],
+    "yaw": 3.6,
+    "pitch": -0.2
+  },
+  "turn": {
+    "code": "ArrowLeft",
+    "seconds": 3,
+    "frames": 30,
+    "crossings": [],
+    "pose": {
+      "surface": "weather",
+      "position": [
+        18,
+        -3.1
+      ],
+      "yaw": 6.283185307179586,
+      "pitch": -0.2
+    }
+  },
+  "downA": [
+    {
+      "code": "Shift+KeyW",
+      "seconds": 0.7083333333333335,
+      "frames": 8,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18,
+          -1.3999999999999981
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyA",
+      "seconds": 4.854166666666667,
+      "frames": 49,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          6.350000000000033,
+          -1.3999999999999981
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyW",
+      "seconds": 1.254166666666666,
+      "frames": 13,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          6.350000000000033,
+          1.6100000000000003
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyD",
+      "seconds": 1.0124999999999866,
+      "frames": 11,
+      "crossings": [
+        "A-upper"
+      ],
+      "pose": {
+        "surface": "A-upper",
+        "position": [
+          8.780000000000003,
+          1.6100000000000003
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyD",
+      "seconds": 0.8249999999999987,
+      "frames": 9,
+      "crossings": [
+        "living"
+      ],
+      "pose": {
+        "surface": "living",
+        "position": [
+          10.760000000000002,
+          1.6100000000000003
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyW",
+      "seconds": 0.50625,
+      "frames": 6,
+      "crossings": [],
+      "pose": {
+        "surface": "living",
+        "position": [
+          10.760000000000002,
+          2.8250000000000015
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyA",
+      "seconds": 0.8250000000000002,
+      "frames": 9,
+      "crossings": [
+        "A-lower"
+      ],
+      "pose": {
+        "surface": "A-lower",
+        "position": [
+          8.78,
+          2.8250000000000015
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyA",
+      "seconds": 1.0125,
+      "frames": 11,
+      "crossings": [
+        "hold"
+      ],
+      "pose": {
+        "surface": "hold",
+        "position": [
+          6.349999999999997,
+          2.8250000000000015
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyS",
+      "seconds": 1.7604166666666674,
+      "frames": 18,
+      "crossings": [],
+      "pose": {
+        "surface": "hold",
+        "position": [
+          6.349999999999997,
+          -1.4000000000000004
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyD",
+      "seconds": 10.4375,
+      "frames": 105,
+      "crossings": [],
+      "pose": {
+        "surface": "hold",
+        "position": [
+          31.39999999999973,
+          -1.4000000000000004
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyW",
+      "seconds": 1.760416666666667,
+      "frames": 18,
+      "crossings": [],
+      "pose": {
+        "surface": "hold",
+        "position": [
+          31.39999999999973,
+          2.8250000000000006
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyA",
+      "seconds": 0.9916666666665538,
+      "frames": 10,
+      "crossings": [
+        "B-lower"
+      ],
+      "pose": {
+        "surface": "B-lower",
+        "position": [
+          29.02000000000005,
+          2.8250000000000006
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyA",
+      "seconds": 0.8250000000000209,
+      "frames": 9,
+      "crossings": [
+        "living"
+      ],
+      "pose": {
+        "surface": "living",
+        "position": [
+          27.04000000000004,
+          2.8250000000000006
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyS",
+      "seconds": 0.5062500000000002,
+      "frames": 6,
+      "crossings": [],
+      "pose": {
+        "surface": "living",
+        "position": [
+          27.04000000000004,
+          1.609999999999999
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyD",
+      "seconds": 0.824999999999984,
+      "frames": 9,
+      "crossings": [
+        "B-upper"
+      ],
+      "pose": {
+        "surface": "B-upper",
+        "position": [
+          29.01999999999996,
+          1.609999999999999
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyD",
+      "seconds": 0.9916666666666826,
+      "frames": 10,
+      "crossings": [
+        "weather"
+      ],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          31.39999999999995,
+          1.609999999999999
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyS",
+      "seconds": 1.2541666666666662,
+      "frames": 13,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          31.39999999999995,
+          -1.4000000000000004
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyA",
+      "seconds": 5.583333333333313,
+      "frames": 56,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18.00000000000027,
+          -1.4000000000000004
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyS",
+      "seconds": 0.7083333333333333,
+      "frames": 8,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18.00000000000027,
+          -3.100000000000002
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    }
+  ],
+  "downB": [
+    {
+      "code": "Shift+KeyW",
+      "seconds": 0.7083333333333341,
+      "frames": 8,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          18.00000000000027,
+          -1.3999999999999981
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyD",
+      "seconds": 5.58333333333322,
+      "frames": 56,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          31.39999999999972,
+          -1.3999999999999981
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyW",
+      "seconds": 1.254166666666666,
+      "frames": 13,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          31.39999999999972,
+          1.6100000000000003
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyA",
+      "seconds": 0.9916666666665508,
+      "frames": 10,
+      "crossings": [
+        "B-upper"
+      ],
+      "pose": {
+        "surface": "B-upper",
+        "position": [
+          29.020000000000042,
+          1.6100000000000003
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyA",
+      "seconds": 0.8250000000000179,
+      "frames": 9,
+      "crossings": [
+        "living"
+      ],
+      "pose": {
+        "surface": "living",
+        "position": [
+          27.04000000000004,
+          1.6100000000000003
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyW",
+      "seconds": 0.50625,
+      "frames": 6,
+      "crossings": [],
+      "pose": {
+        "surface": "living",
+        "position": [
+          27.04000000000004,
+          2.8250000000000015
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyD",
+      "seconds": 0.824999999999984,
+      "frames": 9,
+      "crossings": [
+        "B-lower"
+      ],
+      "pose": {
+        "surface": "B-lower",
+        "position": [
+          29.01999999999996,
+          2.8250000000000015
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyD",
+      "seconds": 0.9916666666666826,
+      "frames": 10,
+      "crossings": [
+        "hold"
+      ],
+      "pose": {
+        "surface": "hold",
+        "position": [
+          31.39999999999995,
+          2.8250000000000015
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyS",
+      "seconds": 1.7604166666666674,
+      "frames": 18,
+      "crossings": [],
+      "pose": {
+        "surface": "hold",
+        "position": [
+          31.39999999999995,
+          -1.4000000000000004
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyA",
+      "seconds": 10.437499999999979,
+      "frames": 105,
+      "crossings": [],
+      "pose": {
+        "surface": "hold",
+        "position": [
+          6.3500000000002705,
+          -1.4000000000000004
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyW",
+      "seconds": 1.760416666666667,
+      "frames": 18,
+      "crossings": [],
+      "pose": {
+        "surface": "hold",
+        "position": [
+          6.3500000000002705,
+          2.8250000000000006
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyD",
+      "seconds": 1.0124999999998878,
+      "frames": 11,
+      "crossings": [
+        "A-lower"
+      ],
+      "pose": {
+        "surface": "A-lower",
+        "position": [
+          8.780000000000003,
+          2.8250000000000006
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyD",
+      "seconds": 0.8249999999999987,
+      "frames": 9,
+      "crossings": [
+        "living"
+      ],
+      "pose": {
+        "surface": "living",
+        "position": [
+          10.760000000000002,
+          2.8250000000000006
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyS",
+      "seconds": 0.5062500000000002,
+      "frames": 6,
+      "crossings": [],
+      "pose": {
+        "surface": "living",
+        "position": [
+          10.760000000000002,
+          1.609999999999999
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyA",
+      "seconds": 0.8250000000000002,
+      "frames": 9,
+      "crossings": [
+        "A-upper"
+      ],
+      "pose": {
+        "surface": "A-upper",
+        "position": [
+          8.78,
+          1.609999999999999
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyA",
+      "seconds": 1.0125,
+      "frames": 11,
+      "crossings": [
+        "weather"
+      ],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          6.349999999999997,
+          1.609999999999999
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyS",
+      "seconds": 1.2541666666666662,
+      "frames": 13,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          6.349999999999997,
+          -1.4000000000000004
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyD",
+      "seconds": 4.854166666666668,
+      "frames": 49,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          17.999999999999968,
+          -1.4000000000000004
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyS",
+      "seconds": 0.7083333333333333,
+      "frames": 8,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          17.999999999999968,
+          -3.100000000000002
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    }
+  ],
+  "approach": [
+    {
+      "code": "Shift+KeyW",
+      "seconds": 0.7083333333333341,
+      "frames": 8,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          17.999999999999968,
+          -1.3999999999999981
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyA",
+      "seconds": 4.854166666666654,
+      "frames": 49,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          6.350000000000033,
+          -1.3999999999999981
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyW",
+      "seconds": 1.254166666666666,
+      "frames": 13,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          6.350000000000033,
+          1.6100000000000003
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyD",
+      "seconds": 1.0124999999999866,
+      "frames": 11,
+      "crossings": [
+        "A-upper"
+      ],
+      "pose": {
+        "surface": "A-upper",
+        "position": [
+          8.780000000000003,
+          1.6100000000000003
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    }
+  ],
+  "reload": {
+    "before": {
+      "surface": "A-upper",
+      "position": [
+        8.780000000000003,
+        1.6100000000000003
+      ],
+      "yaw": 0,
+      "pitch": -0.2
+    },
+    "after": {
+      "surface": "A-upper",
+      "position": [
+        8.780000000000003,
+        1.6100000000000003
+      ],
+      "yaw": 0,
+      "pitch": -0.2
+    },
+    "cabinPosition": [
+      1.93,
+      10.32
+    ]
+  },
+  "toLadder": [
+    {
+      "code": "Shift+KeyA",
+      "seconds": 1.0125000000000015,
+      "frames": 11,
+      "crossings": [
+        "weather"
+      ],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          6.349999999999997,
+          1.6100000000000003
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyS",
+      "seconds": 1.2541666666666669,
+      "frames": 13,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          6.349999999999997,
+          -1.4000000000000004
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyD",
+      "seconds": 4.395833333333334,
+      "frames": 44,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          16.899999999999984,
+          -1.4000000000000004
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    },
+    {
+      "code": "Shift+KeyW",
+      "seconds": 0.5833333333333335,
+      "frames": 6,
+      "crossings": [],
+      "pose": {
+        "surface": "weather",
+        "position": [
+          16.899999999999984,
+          3.0531133177191805e-16
+        ],
+        "yaw": 0,
+        "pitch": -0.2
+      }
+    }
+  ],
+  "lookout": {
+    "surface": "lookout",
+    "position": [
+      15.82,
+      -0.75
+    ],
+    "yaw": 2.74,
+    "pitch": -0.31
+  },
+  "descended": {
+    "surface": "weather",
+    "position": [
+      16.899999999999984,
+      3.0531133177191805e-16
+    ],
+    "yaw": 0,
+    "pitch": -0.2
+  },
+  "returned": {
+    "place": "cabin",
+    "floor": 1,
+    "position": [
+      1.93,
+      10.32
+    ],
+    "yaw": 5.033185307179586,
+    "pitch": -0.43
+  }
+}

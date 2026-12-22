@@ -518,11 +518,23 @@ export class SpaceView {
     if (!list?.length) return;
     const checked = inside === this.oakInside ? this.oakPrograms ??= new WeakSet() : this.checkedLightPrograms ??= new WeakSet();
     for (const p of list) {
-      if (checked.has(p)) continue;
+      // compileAsync registers a program before Three fills diagnostics
+      // on its first draw. A cabin frame can run between the two.
+      const failed = p.diagnostics?.runnable === false;
+      if (checked.has(p) && !failed) continue;
       if (!String(p.cacheKey).includes('interior-light-')) continue;
       checked.add(p);
       this.lightChecked = true;
-      if (p.diagnostics?.runnable === false) {
+      if (failed) {
+        // The mapped cabin, decks and rig share one renderer. Apply a
+        // failure only to the materials that actually use this program.
+        if (this.aboard) {
+          let owned = false;
+          inside.scene.traverse(o => {
+            if (o.material && this.renderer.properties.get(o.material).programs?.get(p.cacheKey) === p) owned = true;
+          });
+          if (!owned) continue;
+        }
         inside.fallBack();
         console.warn(inside === this.oakInside ? 'The Old Oak rooms will stay evenly lit.'
           : "The cabin's light could not be set up; its rooms stay evenly lit.");

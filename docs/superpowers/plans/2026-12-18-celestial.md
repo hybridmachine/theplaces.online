@@ -290,6 +290,10 @@ The review covered all 21 illustrations, 13 destinations, 19 recovery scenarios 
 
 [Seven revised views](../../ship-validation/phase-6/sightlines/README.md) complete the visual review. The repeat covered 289 views, 329 matched visibility pairs, both stair circuits, 19 recovery cases and four 30-second walks. Cold construction and main-thread assembly still miss their targets. Keep the loading and release tasks open.
 
+### As built · Phase 6 boarding, 21 December 2026
+
+The [boarding profile](../../ship-validation/phase-6/loading/README.md) measured 89.4 ms cold and 30.8 ms warm construction and first update. Median readiness reached 391.5 and 168.1 ms before the crossing. The longest assembly slice took 5.8 ms across 15 visits. The largest cold loading gap was 83.1 ms. A live rail view initially reached 144 calls with a burning hearth. After bounding the fireplace and outdoor objects against the two openings, the full walk peaked at 104 calls and 240,624 triangles. All 331 visibility comparisons and 21 recovery checks passed. Default enablement and its release checks remain open.
+
 ## 7. Optional night crossing
 
 - [ ] Keep this chapter behind a separate switch until reviewed. With the chapter disabled, the tracing, log, second sounding and ordinary signal still work. With it enabled, use the displayed night condition to make a repeatable invitation available. After a pair of answering flashes reveal a second compass heading. Only **Sail the night crossing** starts it. Declining, missing a cue or turning away costs nothing.

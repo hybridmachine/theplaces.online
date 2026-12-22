@@ -504,6 +504,21 @@ const patch = (scene, id) => {
   return out;
 };
 
+test('furniture polygons skip collapsed faces and retain winding, normals and per-point tints', () => {
+  const kit = createKit(THREE, {lit: g => g});
+  const colours = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 1]];
+  const [g] = kit.soup(kit.placed({at: [0, 0]}), ({poly}) => {
+    const pts = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]];
+    poly(pts, [[0, 0, 0]], colours);
+    poly(pts, [[0, 1, 2], [0, 2, 2], [0, 3, 2]], colours, {nHint: [0, 0, 1]});
+    poly(pts, [[0, 1, 2]], [1, 0, 0], {nHint: [0, 0, -1]});
+  });
+  assert.deepEqual([...g.index.array], [0, 1, 2, 0, 2, 3, 4, 6, 5]);
+  assert.deepEqual([...g.attributes.color.array.slice(0, 12)], colours.flat());
+  for (let i = 0; i < 8; i++) assert.equal(g.attributes.normal.getY(i), i < 4 ? 1 : -1);
+  g.dispose();
+});
+
 test('a roll\'s far end cap takes the end colour as the near one does', () => {
   const kit = createKit(THREE, {face: () => { throw new Error('no face'); }, lit: g => g});
   const sides = 6, [g] = kit.roll(kit.placed({at: [0, 0], turn: 0, lift: 0, room: 'living'}), [0, 0, 0], [0, 0, 1.3], .05, () => [0, 0, 1], {sides, ends: () => [1, 0, 0]});

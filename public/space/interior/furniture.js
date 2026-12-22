@@ -3741,20 +3741,22 @@ function shelfSlotFrame(kit, e, kind) {
 }
 
 // Axis-aligned box built inside a `kit.soup` callback with guaranteed outward normals and per-face planar UVs.
+const BOX_TRIS = [[0, 1, 2], [0, 2, 3]];
+const BOX_FACES = [
+  ['under', [0, 2, 3, 1], [0, 0, -1], 0, 1],
+  ['top',   [4, 5, 7, 6], [0, 0,  1], 0, 1],
+  ['front', [0, 1, 5, 4], [0, -1, 0], 0, 2],
+  ['back',  [2, 6, 7, 3], [0,  1, 0], 0, 2],
+  ['left',  [0, 4, 6, 2], [-1, 0, 0], 1, 2],
+  ['right', [1, 3, 7, 5], [ 1, 0, 0], 1, 2],
+];
+
 function soupBox(poly, [x0, x1], [y0, y1], [z0, z1], col, {skip = [], tile = .35} = {}) {
   const c = Array.from({length: 8}, (_, k) => [k & 1 ? x1 : x0, k & 2 ? y1 : y0, k & 4 ? z1 : z0]);
-  const faces = [
-    ['under', [0, 2, 3, 1], [0, 0, -1], p => [p[0] / tile, p[1] / tile]],
-    ['top',   [4, 5, 7, 6], [0, 0,  1], p => [p[0] / tile, p[1] / tile]],
-    ['front', [0, 1, 5, 4], [0, -1, 0], p => [p[0] / tile, p[2] / tile]],
-    ['back',  [2, 6, 7, 3], [0,  1, 0], p => [p[0] / tile, p[2] / tile]],
-    ['left',  [0, 4, 6, 2], [-1, 0, 0], p => [p[1] / tile, p[2] / tile]],
-    ['right', [1, 3, 7, 5], [ 1, 0, 0], p => [p[1] / tile, p[2] / tile]],
-  ];
-  for (const [name, idx, nHint, uvOf] of faces) {
+  for (const [name, idx, nHint, u, v] of BOX_FACES) {
     if (skip.includes(name)) continue;
     const pts = idx.map(k => c[k]);
-    poly(pts, [[0, 1, 2], [0, 2, 3]], col, {nHint, uvs: pts.map(uvOf)});
+    poly(pts, BOX_TRIS, col, {nHint, uvs: pts.map(p => [p[u] / tile, p[v] / tile])});
   }
 }
 

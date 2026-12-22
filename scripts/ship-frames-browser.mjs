@@ -243,6 +243,9 @@ async function visit(ctx,pass,images,report) {
       await act(station(9),'tea','pour',25,'serve',25,'back');
       const tea=await shot('served',hatch,'dusk',{compare:true,probe:true});
       assert.ok(tea.filled);
+      const rail=spot('weather',21.033,-3.1,4.205,.032);
+      await shot('rail-live',rail,null,{probe:true});
+      await shot('rail-night',rail,'night',{probe:true});
     }
     await page.evaluate(()=>{const s=window.__space;s.fixedStudy='night';s.fixedFrame();});
     await act(station(5),'lantern','steady','back');

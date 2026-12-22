@@ -13,9 +13,10 @@ const desktop={width:1440,height:810};
 const stations=[
   ...DESTINATIONS,
   {...DESTINATIONS[1],name:'Live skylight',yaw:3.25,pitch:.44},
+  {surface:'weather',name:'Rail and skylight',position:[21.033,-3.1],yaw:4.205,pitch:.032},
   {surface:'living',name:'Berth doorway',position:[24.5,-1.35],yaw:3.10,pitch:-.28}
 ];
-const resources=()=>performance.getEntriesByType('resource').filter(e=>e.name.includes('/lakeside-ship-v1/'))
+const resources=()=>performance.getEntriesByType('resource').filter(e=>e.name.includes('/lakeside-ship-v1/') && e.name.endsWith('.webp'))
   .map(e=>({file:e.name.split('/').at(-1),start:e.startTime,request:e.responseStart-e.requestStart,
     transfer:e.responseEnd-e.responseStart,encoded:e.encodedBodySize,network:e.transferSize}));
 
@@ -37,6 +38,23 @@ function instrument(){
     window['clear'+kind]=id=>{pending.delete(id);clear(id);};
   }
   const p=s.profile={pending,cues:[]};
+  // Count actual GL calls, including uploads the room triggers before
+  // the foreground draw. Timings are CPU submission time, not GPU time.
+  for(const [group,names] of Object.entries({
+    texture:['texImage2D','texSubImage2D','texStorage2D','generateMipmap'],
+    buffer:['bufferData','bufferSubData']
+  })) for(const name of names){
+    const call=gl[name];
+    gl[name]=function(...args){
+      if(!p.uploads) return call.apply(this,args);
+      const start=performance.now(),result=call.apply(this,args),elapsed=performance.now()-start;
+      const stats=p.uploads[group];
+      stats.calls++;
+      stats.ms+=elapsed;
+      stats.max=Math.max(stats.max,elapsed);
+      return result;
+    };
+  }
   s.shipCue=name=>{p.cues.push(name);cue(name);};
   r.render=function(scene,eye){
     if(p.passes){
@@ -73,16 +91,19 @@ async function board(ctx,page,cdp){
     p.cues=[];p.complete=null;
     const times=[performance.now()];
     let loadingFrames=0,last=s.lastStep;
+    const uploads=p.uploads={texture:{calls:0,ms:0,max:0},buffer:{calls:0,ms:0,max:0}};
     const loading=s.previewShip();
     while(s.shipStage==='preparing'){
       await new Promise(resolve=>requestAnimationFrame(resolve));
       times.push(performance.now());
       if(last!==s.lastStep){last=s.lastStep;loadingFrames++;}
     }
+    p.uploads=null;
     await loading;
     if(!s.shipPreview || s.captureKind!=='ship') throw Error('Failed to land');
     const {started,...metrics}=s.shipMetrics;
     return {...metrics,started,firstInput:performance.now()-started,submit:p.submit,complete:p.complete,
+      uploads,upload:uploads.texture.ms+uploads.buffer.ms,
       construction:(metrics.worker??0)+metrics.build+metrics.update,
       loadingFrames,maxLoadingGap:Math.max(...times.slice(1).map((t,i)=>t-times[i]))};
   });
@@ -162,7 +183,7 @@ function inventory(poses){
             while(t.generateMipmaps && (w>1 || h>1)){
               w=Math.max(1,w>>1);h=Math.max(1,h>>1);bytes+=4*w*h;
             }
-            return {name:src?.split('/').at(-1)??'procedural',width,height,bytes};
+            return {name:(src||t.name)?.split('/').at(-1)||'procedural',width,height,bytes};
           });
           const {width,height}=v.target??{width:0,height:0};
           resolve({hardware,frames,textures,templateBytes:s.shipDeckTemplate?s.shipMetrics.templateBytes:0,
@@ -236,7 +257,7 @@ async function downgrade(page){
     const original=new Set();
     v.scene.traverse(o=>{
       const map=o.material?.map;
-      if(map?.image?.src?.endsWith('.webp')) original.add(map);
+      if((map?.image?.src||map?.name)?.endsWith('.webp')) original.add(map);
     });
     if(original.size!==3) throw Error('Missing full maps');
     s.profile.disposed=0;
@@ -251,7 +272,7 @@ async function downgrade(page){
   await page.waitForFunction(()=>{
     const s=window.__space,small=new Set();
     s.shipPreview.scene.traverse(o=>{
-      const src=o.material?.map?.image?.src;
+      const map=o.material?.map,src=map?.image?.src||map?.name;
       if(src?.endsWith('-small.webp')) small.add(src);
     });
     return s.tier==='light' && small.size===3;
@@ -345,14 +366,18 @@ export async function checkProfile(ctx){
   }
   report.artBytes=Object.values(report.art).reduce((n,b)=>n+b,0);
   assert.ok(report.artBytes<=6e6);
-  const metrics=['import','decode','worker','prepared','build','compile','update','construction',
+  const metrics=['import','decode','worker','prepared','build','slices','maxSlice','update','construction',
+    'pipeline','offscreenCompile','displayCompile','upload',
     'firstDraw','submit','complete','ready','arrival','firstInput','maxLoadingGap'];
   for(const kind of ['cold','warm']){
     const samples=report[kind].slice(0,5);
     const results=report[kind+'Median']=Object.fromEntries(metrics.map(k=>[k,median(samples.map(row=>row[k]))]));
     check(results.construction<=100,kind+' construction + update over 100 ms');
-    check(results.build<=8,kind+' main thread build over 8 ms');
+    check(results.maxSlice<=8,kind+' longest assembly slice over 8 ms');
     if(kind==='warm') check(results.ready<=500,'warm readiness over 500 ms');
+  }
+  for(const row of report.cold) {
+    assert.ok(row.archives.length===2 && row.archives.every(a=>a.bytes>0),'archive fallback on cold visit');
   }
   for(const row of report.warm) {
     assert.equal(row.worker,0,'expected the deck template to survive a return');
@@ -362,6 +387,8 @@ export async function checkProfile(ctx){
   for(const row of [...report.cold,...report.warm]){
     assert.deepEqual(row.after.cues,['rope','page']);
     assert.ok(row.complete!==null);
+    assert.ok(row.slices>1 && row.maxSlice<=row.build && row.loadingFrames>0);
+    assert.ok(row.uploads.buffer.calls && row.uploads.texture.calls);
   }
   await save();
   console.log('Planning targets missed',report.misses);

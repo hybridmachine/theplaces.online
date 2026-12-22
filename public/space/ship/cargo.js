@@ -39,7 +39,7 @@ function silhouette(index,x,y) {
     (x>.068 && x<.438 && y>-.131 && y<.48-1.246*(x-.068));
 }
 
-export function cargoMasks(THREE) {
+export function cargoMaskPixels() {
   const n=128, width=6*n, data=new Uint8Array(width*n*4);
   for(let j=0;j<n;j++) for(let i=0;i<width;i++) {
     const x=(i%(2*n)+.5-n)/(.45*n),y=(j+.5-.5*n)/(.45*n);
@@ -52,7 +52,11 @@ export function cargoMasks(THREE) {
     data[k+2]=34+glow*94+tooth;
     data[k+3]=255;
   }
-  const map=new THREE.DataTexture(data,width,n);
+  return data;
+}
+
+export function cargoMasks(THREE,data=cargoMaskPixels()) {
+  const map=new THREE.DataTexture(data,768,128);
   map.magFilter=THREE.LinearFilter;
   map.minFilter=THREE.LinearMipmapLinearFilter;
   map.generateMipmaps=true;

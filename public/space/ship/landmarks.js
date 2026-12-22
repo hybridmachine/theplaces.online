@@ -105,7 +105,7 @@ function stitch({tube},base,range,id) {
 
 // Merge extra turnings, horizon marks and stitched hems into the masked
 // batches. Each source mesh remains unchanged and supplies local light.
-function enrich(THREE,group,mesh) {
+function* enrich(THREE,group,mesh) {
   const base=mesh.geometry;
   const additions=[];
   const kit=createKit(THREE,{lit:g=>g});
@@ -135,7 +135,7 @@ function enrich(THREE,group,mesh) {
   const gilt=[1,.68,.24], bronze=[.32,.15,.053], dark=[.047,.055,.069];
   const ring=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i*2*Math.PI/n));
   if(mesh.name==='furniture-cloth')
-    for(const id of ['daybed','throw-daybed','cushion-daybed-1','cushion-daybed-2']) decorate(id);
+    for(const id of ['daybed','throw-daybed','cushion-daybed-1','cushion-daybed-2']) { decorate(id); yield; }
   decorate('telescope',({tube})=>{
     const q=kit.moved((x,y,z)=>[x,y,z],[0,0,TELESCOPE.pivot],{tilt:TELESCOPE.tilt});
     for(const [z,r] of [[-.151,.032],[-.128,.033],[-.035,.035],[.035,.037],[.183,.04],[.208,.046],[.32,.045],[.352,.045]]) {
@@ -156,6 +156,7 @@ function enrich(THREE,group,mesh) {
       tube([point(.033),point(.042)],[.022,.019],gilt,{sides:8});
     }
   });
+  yield;
   decorate('sky-west-instruments',({tube})=>{
     for(const [x,r] of [[-.14,.155],[.19,.118]]) {
       const rim=(u,a,d)=>[x+u*Math.cos(a),d,u*Math.sin(a)];
@@ -167,6 +168,7 @@ function enrich(THREE,group,mesh) {
       }
     }
   });
+  yield;
   for(const id of ['sky-chart-south-1','sky-chart-south-2','sky-chart-south-3',storm.id]) {
     const e=piece(id), depth=id===storm.id ? -.045 : -.031;
     const w=(e.along[1]-e.along[0])/2-.012,h=KINDS[e.kind].height/2-.012;
@@ -177,6 +179,7 @@ function enrich(THREE,group,mesh) {
       }
     });
   }
+  yield;
   decorate('sky-floor-globe',({tube})=>{
     for(let i=0;i<72;i++) {
       const a=i*Math.PI/36, point=r=>[r*Math.cos(a),r*Math.sin(a),equator+.02];
@@ -190,6 +193,7 @@ function enrich(THREE,group,mesh) {
       }),.0012,bronze,{sides:4,capEnd:false});
     }
   });
+  yield;
   if(!additions.length) return null;
   const detailed=mergeGeometries(THREE,[base,...additions]);
   for(const g of additions) g.dispose();
@@ -203,12 +207,25 @@ export function createLandmarks(THREE,group) {
   const miniature=group.userData.celestial;
   const uniform={value:new THREE.Vector2()};
   let art,source;
+  function* detail(b) {
+    b.detail?.dispose();
+    b.detail=yield* enrich(THREE,group,b.mesh);
+    b.base=b.mesh.geometry;
+  }
   return {
     get storm(){return !!(group.userData.pieces.has(storm.id)&&atlas?.material.map);},
     update(actions,seconds=0,motion=true) {
       miniature?.setLamp(actions?.lamp??0);
       const swell=motion && actions?.mode==='aiming' && actions.zoom>1;
       uniform.value.set(this.storm ? actions?.reply??0 : 0,swell ? .002*Math.sin(seconds*1.4) : 0);
+    },
+    // Advance one decoration per step inside the bottle mask. No replacement
+    // is left on a live piece while the loading task yields to the cabin.
+    *prepare() {
+      for(const b of batches) {
+        if(b.base!==b.mesh.geometry) yield* detail(b);
+        yield;
+      }
     },
     draw(render) {
       const canvas=atlas?.material;
@@ -218,9 +235,10 @@ export function createLandmarks(THREE,group) {
         source=canvas;
       }
       for(const b of batches) if(b.base!==b.mesh.geometry) {
-        b.detail?.dispose();
-        b.detail=enrich(THREE,group,b.mesh);
-        b.base=b.mesh.geometry;
+        // Direct draws outside boarding must also work, including after a
+        // fallback replaced a source geometry.
+        const steps=detail(b);
+        while(!steps.next().done) { /* finish synchronously */ }
       }
       try {
         if(this.storm && art) atlas.material=art;

@@ -6,13 +6,13 @@
 
 ## What still needs work
 
-The [first comparison](frames/README.md) qualified 14 of 21 views. The [seven revised views](sightlines/README.md) now meet the visual criteria. Boarding still exceeds the construction and main-thread targets. Track the remaining loading and opt-out checks in [#106](https://github.com/hybridmachine/theplaces.online/issues/106). Sailing belongs to a later chapter.
+The [first comparison](frames/README.md) qualified 14 of 21 views. The [seven revised views](sightlines/README.md) now meet the visual criteria. The [boarding follow-up](loading/README.md) meets the construction, assembly and warm readiness targets on the review Mac. Track default enablement and the remaining release checks in [#106](https://github.com/hybridmachine/theplaces.online/issues/106). Sailing belongs to a later chapter.
 
 [![The taller globe and the open log from the cabin door](sightlines/09.jpg)](sightlines/09.jpg)
 
 ## Original qualification run
 
-The figures below describe the first review. See [the follow-up](sightlines/README.md) for current costs, walking routes and visibility checks.
+The figures below describe the first review. See [the boarding report](loading/README.md) for current costs, walking routes and visibility checks.
 
 ## Draw only what the eye can reach
 

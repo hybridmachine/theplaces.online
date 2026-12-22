@@ -34,24 +34,30 @@ function pinRack(rod,{block,pin}) {
 
 // Register the moving pieces last in each material batch. Keep one index,
 // UV and colour buffer. The same positions feed ray picks and rendering.
-export function rigging(face,rod) {
+export function* rigging(face,rod) {
   const rest=shipRig(), groups=new Map();
-  for(const brace of rest.braces) pinRack(rod,brace);
-  function register(finish,g,write) {
+  if(rod) for(const brace of rest.braces) pinRack(rod,brace);
+  function register(finish,count,write,bind) {
     if(!groups.has(finish)) groups.set(finish,{count:0,pieces:[]});
     const group=groups.get(finish);
-    group.pieces.push({offset:group.count,write});
-    group.count+=g.attributes.position.count;
+    group.pieces.push({offset:group.count,write,bind});
+    group.count+=count;
   }
   // Cache local cross-sections. Move each ring with its point on the cloth,
   // rotating the cross-section with the yard to preserve the spar diameter.
   function strand(points,r,tint=rope,finish='paint',sides=5,turn=true) {
     const base=points(rest);
-    const g=rod(base.map(p=>[...p,r]),tint,finish,sides);
-    const delta=g.attributes.position.array.slice();
-    for(let i=0;i<base.length;i++) for(let k=0;k<=sides;k++) {
-      const j=3*(i*(sides+1)+k);
-      delta[j]-=base[i][0]; delta[j+1]-=base[i][2]; delta[j+2]+=base[i][1];
+    rod?.(base.map(p=>[...p,r]),tint,finish,sides);
+    const count=base.length*(sides+1);
+    let delta;
+    // Read the cross-section from the combined mesh. This is the same
+    // stored rest pose whether assembled locally or loaded from the archive.
+    function bind(position,start) {
+      delta=position.array.slice(start*3,(start+count)*3);
+      for(let i=0;i<base.length;i++) for(let k=0;k<=sides;k++) {
+        const j=3*(i*(sides+1)+k);
+        delta[j]-=base[i][0]; delta[j+1]-=base[i][2]; delta[j+2]+=base[i][1];
+      }
     }
     function write(position,start,rig,c,s) {
       const axis=points(rig);
@@ -60,11 +66,11 @@ export function rigging(face,rod) {
       for(const [x,y,z] of axis) for(let k=0;k<=sides;k++,j+=3)
         position.setXYZ(start++,x+c*delta[j]-s*delta[j+2],z+delta[j+1],-y+s*delta[j]+c*delta[j+2]);
     }
-    register(finish,g,write);
+    register(finish,count,write,bind);
   }
   function cloth(sample,ns,nt,tint,finish) {
-    const g=face(sample(rest),tint,finish,{ns,nt,outward:[1,-1,0]});
-    register(finish,g,(position,start,rig)=>{
+    const g=face?.(sample(rest),tint,finish,{ns,nt,outward:[1,-1,0]});
+    register(finish,(ns+1)*(nt+1),(position,start,rig)=>{
       const at=sample(rig);
       for(let j=0;j<=nt;j++) for(let i=0;i<=ns;i++) {
         const [x,y,z]=at(i/ns,j/nt);
@@ -81,6 +87,7 @@ export function rigging(face,rod) {
     for(let i=0;i<3;i++) strand(rig=>rig.braces[id].marks[i],.035,i===1?gold:rope,'paint',8,false);
   }
   for(const id of rest.sails.keys()) {
+    yield;
     const moving=id<8;
     const g=cloth(rig=>rig.sails[id],24,12,([s,p,h])=>{
       const tint=.90+.09*Math.cos(6.4*p+.6*s)+.035*Math.sin(37*h);
@@ -96,7 +103,7 @@ export function rigging(face,rod) {
     if(id===3) {
       // The patch replaces cloth in the mesh. Sew the border with short
       // lengths of dark cord, without layering a second sheet on top.
-      for(let v=3;v<=7;v++) for(let u=15;u<=18;u++) g.attributes.color.setXYZ(v*25+u,1.68,1.56,1.31);
+      if(g) for(let v=3;v<=7;v++) for(let u=15;u<=18;u++) g.attributes.color.setXYZ(v*25+u,1.68,1.56,1.31);
       for(const u of [15/24,18/24]) for(let j=0;j<8;j++)
         strand(rig=>path(1,t=>rig.sails[id](u,(3+(j+t*.55)/2)/12)),.022,rope,'paint',4);
     }
@@ -111,9 +118,12 @@ export function rigging(face,rod) {
       const {position}=g.attributes;
       group.position=position;
       group.start=position.count-group.count;
+      for(const piece of group.pieces) piece.bind?.(position,group.start+piece.offset);
       // Include the whole swing for culling and taps, including paused views.
-      g.computeBoundingSphere();
-      g.boundingSphere.radius+=5;
+      if(!g.boundingSphere) {
+        g.computeBoundingSphere();
+        g.boundingSphere.radius+=5;
+      }
     },
     update({motionSeconds=0,reducedMotion,actions={}}) {
       const t=reducedMotion?0:motionSeconds,angle=actions.trim??TRIM.centre;

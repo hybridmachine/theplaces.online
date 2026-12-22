@@ -181,3 +181,26 @@ test('ship batches retain index order, follow changing positions and leave the c
   assert.deepEqual(visible(),[...first,...last]);
   assert.deepEqual(chain.geometry.drawRange,{start:0,count:90});
 });
+
+test('the roof cone follows the carried eye and keeps smoke touching the glass in view',t=>{
+  const roof={id:'sky-room',kind:'roof',centre:[0,0,5],anchor:[10,0,7],up:[0,1,0],across:[1,0,0],half:[1,1],turn:Math.PI/2};
+  const scene=new THREE.Scene(),smoke=new THREE.Group();
+  smoke.name='hearth-smoke';
+  scene.add(smoke);
+  const g=new THREE.PlaneGeometry(2,2),m=new THREE.MeshBasicMaterial();
+  t.after(()=>{g.dispose();m.dispose();});
+  for(const x of [0,2.1,4]) {
+    const puff=new THREE.Mesh(g,m);
+    puff.position.set(10,9,-x);
+    puff.scale.setScalar(.15);
+    smoke.add(puff);
+  }
+  const draw=belowSkylight(THREE,{openings:[roof],scene,yard:{parts:{}}});
+  const shown=()=>smoke.children.map(p=>p.visible);
+  assert.throws(()=>draw([0,0,3],()=>{
+    assert.deepEqual(shown(),[true,true,false]);
+    throw Error('interrupted');
+  }),/interrupted/);
+  assert.deepEqual(shown(),[true,true,true]);
+  draw([-2,0,3],()=>assert.equal(smoke.children[2].visible,true));
+});
