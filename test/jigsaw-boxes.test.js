@@ -20,11 +20,11 @@ performance.now = () => clock() + ahead;
 function visit(options) {
   const it = page(options), {all, document, table} = it;
   const buttons = () => all(n => n.tag === 'button' && n.reachable).map(n => n.attributes['aria-label'] ?? n.textContent);
-  const press = async (label, after = 1000, held = 0) => {
+  const press = async (label, after = 1000, held = 0, beside = false) => {
     ahead += after;
     const button = all(n => n.tag === 'button' && n.reachable && (n.attributes['aria-label'] ?? n.textContent).startsWith(label))[0];
     assert.ok(button, `${label} is not among ${buttons().join(' / ')}`);
-    button.fire('pointerdown', 0, 0, {at: performance.now()}); button.focus(); ahead += held; button.click(1); await settled();
+    document.elementFromPoint = () => beside ? it.root : button; button.fire('pointerdown', 0, 0, {at: performance.now()}); button.focus(); ahead += held; button.click(1); await settled();
   };
   const focus = () => document.activeElement?.attributes['aria-label'] ?? document.activeElement?.textContent;
   const question = () => all(n => n.tag === 'h3' && n.reachable).map(n => n.textContent)[0];
@@ -424,4 +424,17 @@ test('switching puzzles frees the last one', async () => {
   const it = visit(); await it.table.open('first'); await settled(); it.table.render(); const sheets = it.made.filter(c => c !== it.canvas && c.context?.draws);
   await it.table.open('second'); assert.ok(sheets.filter(c => !c.width).length >= 5);
   it.table.showBoxes(); assert.equal(it.made.filter(c => c !== it.canvas && c.width * c.height > 100000).length, 1, 'only the wood is left');
+});
+
+// A browser gives a touch to whatever can be pressed within the finger's reach, up to 16 px away.
+test('a finger beside a box, Start again or Tip them back in does not press it', async () => {
+  const it = visit({storage: store(saved('first', tipOut(9)))}), kept = () => it.storage.getItem(`${JIGSAW_KEY}:first`), before = kept();
+  const nearly = label => it.press(label, 1000, 0, true);
+  await it.table.begin();
+  await nearly('First'); assert.equal(it.table.boxes.raised, null, 'the box stays on the table'); await it.press('First'); assert.equal(it.table.boxes.raised, 'first');
+  await nearly('Start again'); assert.equal(it.question(), undefined); await it.press('Start again'); assert.ok(it.question());
+  await nearly('Tip them back in'); assert.ok(it.question(), 'still asking'); assert.equal(kept(), before);
+  await nearly('Leave them as they are'); assert.equal(it.question(), undefined, 'the answers that undo nothing are as easy as ever'); await nearly('Put it down'); assert.equal(it.table.boxes.raised, null); assert.equal(kept(), before);
+  // A key has no place, and an earlier near miss is not held against it.
+  const button = it.all(n => n.tag === 'button' && n.reachable && n.attributes['aria-label']?.startsWith('First'))[0]; await nearly('First'); button.click(); assert.equal(it.table.boxes.raised, 'first');
 });

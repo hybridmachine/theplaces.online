@@ -139,7 +139,7 @@ let wasSitting = null, seatPressed = -Infinity, puzzleFailed = false, keyedUp = 
 // Where the visitor got up, until they go anywhere. Meanwhile #seat-spot lies where Step back was and takes the presses still
 // aimed at it, however many or slow, and nothing of the page is under it. Null otherwise.
 let rose = null;
-const whereabouts = () => painter.state ? [painter.state.place, painter.state.floor, painter.state.position].join() : null;
+const whereabouts = () => painter.state && [painter.state.place, painter.state.floor, painter.state.position].join();
 const adrift = element => !element || element === document.body || !element.getClientRects().length;
 function syncSeat() {
   const sitting = painter.sitting ?? null, arriving = sitting === 'arriving', visible = arriving || !!painter.canSit;
@@ -156,7 +156,7 @@ function syncSeat() {
     if (!sitting && (lost || risen && adrift(document.activeElement))) (visible ? seatButton : helpButton.hidden ? $('#about-button') : helpButton).focus({preventScroll:true});
     wake();
   }
-  if (rose && (sitting || painter.state && whereabouts() !== rose.at)) rose = null;
+  if (rose && (sitting || !painter.state || whereabouts() !== rose.at)) rose = null;   // the painting has nowhere to have got up
   document.body.classList.toggle('risen', !!rose);
   $('#seat-spot').hidden = !rose && sitting !== 'leaving';
   setText('#seat-line', painter.jigsawWaiting ?? '');
@@ -171,6 +171,7 @@ seatButton.onclick = event => {
   if (painter.sitting) painter.stand(); else painter.sit();
   syncSeat();
 };
+$('#seat-spot').addEventListener('click', () => {});   // a browser gives a touch to the nearest thing that listens for one, so without this to a button beside the spot
 $('#puzzle-table').addEventListener('click', syncSeat);   // after its own Step back, and not a frame later: the second click of a double click may come sooner
 function setKeepDisabled(disabled) {
   if (keepView.button.disabled === disabled) return;

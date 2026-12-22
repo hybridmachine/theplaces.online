@@ -42,7 +42,7 @@ class StubElement extends StubCanvas {
 export const PUZZLES = [{id: 'first', title: 'First', seed: 1041}, {id: 'second', title: 'Second', seed: 2087}];
 export const picture = {width: 1672, height: 941};
 export function page({storage = store(), loadImage = async () => picture, size = LAPTOP, ...options} = {}) {
-  const document = Object.assign(new EventTarget(), {hidden: false, defaultView: Object.assign(new EventTarget(), {devicePixelRatio: 1})});
+  const document = Object.assign(new EventTarget(), {hidden: false, elementFromPoint: () => null, defaultView: Object.assign(new EventTarget(), {devicePixelRatio: 1})});
   const made = [];   // every canvas, newest last
   document.createElement = tag => { const node = new StubElement(tag, document); if (tag === 'canvas') made.push(node); return node; };
   let seed = 5; crypto.getRandomValues = list => list.fill(seed++);   // the same tippings out every time

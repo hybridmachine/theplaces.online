@@ -23,7 +23,7 @@ export class Boxes {
   #waiting = new Map();    // id → the empty places its picture will go
   #resting = null;         // the id of the puzzle whose lid lies at the side
   #last = null;            // the box that was put away last, where focus starts
-  #began = null;           // when the pointer last went down, until that press is over
+  #began = null;           // {at, on} of the pointer last going down, until that press is over: when, and what was right under it
 
   // `on` is told pickUp(id), open(id), again(id), tip(id) and back(), which closes the question or the lid. small(id) resolves to a picture.
   // `signal` ends its listening to root.
@@ -37,7 +37,7 @@ export class Boxes {
     this.line = this.#make('p', {className: 'puzzle-said'}, {role: 'status'});
     this.actions = this.#make('div', {className: 'puzzle-actions'}, {role: 'group'});
     this.side.append(this.question, this.line, this.actions);
-    root.addEventListener('pointerdown', event => { this.#began = event.timeStamp; }, {signal, capture: true, passive: true});
+    root.addEventListener('pointerdown', event => { this.#began = {at: event.timeStamp, on: root.ownerDocument.elementFromPoint(event.clientX, event.clientY)}; }, {signal, capture: true, passive: true});
   }
   get shown() { return !this.shelf.hidden; }
   get raised() { return this.#raised?.id ?? null; }
@@ -48,6 +48,10 @@ export class Boxes {
     for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
     return node;
   }
+
+  // Takes the press that a click ends. A key or a screen reader has none, only the click, whose detail is 0. What was under
+  // the pointer may not be what is pressed: a browser gives a touch to the nearest button within the finger's reach.
+  #press(event) { const press = event.detail ? this.#began : null; this.#began = null; return press; }
 
   // ——— A lid and its picture ———
 
@@ -111,7 +115,7 @@ export class Boxes {
       const button = this.#make('button', {type: 'button'}), body = this.#make('span', {className: 'puzzle-body'}), said = this.#make('em');
       body.append(this.#make('span', {className: 'puzzle-tray'}), this.#lid(puzzle));
       button.append(body, said);
-      button.addEventListener('click', () => this.on.pickUp(puzzle.id));
+      button.addEventListener('click', event => { const press = this.#press(event); if (!press || button.contains(press.on)) this.on.pickUp(puzzle.id); });
       this.#boxes.set(puzzle.id, {button, said});
       this.shelf.append(button);
     }
@@ -157,11 +161,11 @@ export class Boxes {
   #offer(answers, focus = answers.find(([, does]) => does !== 'again' && does !== 'tip')[1]) {
     const {id} = this.#raised, offered = performance.now(), buttons = answers.map(([textContent, does]) => {
       const button = this.#make('button', {type: 'button', textContent, className: does === 'open' ? 'puzzle-first' : ''});
-      // A press counts from when it began. A key or a screen reader has no press, only the click, whose detail is 0.
+      // A press counts from when it began. Those that lead to tipping pieces out must land on the button, as must the box
+      // before them: then nowhere that presses one of the three can press the next.
       button.addEventListener('click', event => {
-        const at = event.detail && this.#began !== null ? this.#began : performance.now();
-        this.#began = null;
-        if (at - offered >= BEAT) this.on[does](id);
+        const press = this.#press(event);
+        if ((press?.at ?? performance.now()) - offered >= BEAT && (!press || does !== 'again' && does !== 'tip' || button.contains(press.on))) this.on[does](id);
       });
       return button;
     });

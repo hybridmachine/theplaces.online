@@ -331,6 +331,8 @@ dialog.notes-panel{
 @media(max-aspect-ratio:4/5){.puzzle-shelf{margin-top:calc(max(14px,env(safe-area-inset-top)) + 46px);padding-top:14px}}
 @media(max-height:500px) and (min-aspect-ratio:4/5){.puzzle-shelf{margin-top:calc(max(8px,env(safe-area-inset-top)) + 46px);padding-top:12px}}
 @media(max-height:330px) and (min-aspect-ratio:4/5){.puzzle-shelf{padding-bottom:28px}}   /* and clear of where Start again comes */
+/* So must a third box where it has a row to itself. */
+@media(max-height:500px) and (max-width:557px) and (min-aspect-ratio:4/5){.puzzle-shelf{overflow:hidden auto}.puzzle-box:nth-of-type(3){margin-right:auto}}
 
 /* At the study desk. Step back stands just where the table has its own, so that one turns into the other. Sound, pause and fullscreen
    go to the top, clear of the table's buttons and the lid's answers: on the left, or on the right where the lid keeps to the left. */
@@ -348,15 +350,22 @@ dialog.notes-panel{
 .puzzling .tools{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:auto;margin:0;gap:7px;flex-wrap:nowrap}
 .puzzling .tool{background:#17251fe6;border-color:#cdb58988}
 .puzzling .tool[data-tip]:hover:after{inset:54px auto auto 0;transform:none}
-/* The place of both Step backs, with a finger's width around it. */
-#seat-spot{position:fixed;z-index:1;left:0;bottom:0;width:calc(max(28px,env(safe-area-inset-left)) + 104px);height:calc(max(22px,env(safe-area-inset-bottom)) + 52px)}
-@media(max-width:700px){.risen .scene-footer{translate:0 -48px}}
-@media(max-width:700px) and (max-height:500px){.risen :is(.eyebrow,.scene-caption h1){display:none}}   /* they would reach the wordmark */
+/* The place of both Step backs and wherever else a finger can press them from, 16px around. The footer stands clear of it,
+   and settles back once the visitor moves. */
+#seat-spot{position:fixed;z-index:1;left:0;bottom:0;width:calc(max(28px,env(safe-area-inset-left)) + 112px);height:calc(max(22px,env(safe-area-inset-bottom)) + 64px)}
+@media(max-width:700px){
+  .risen .scene-footer{translate:0 -64px}
+  body:not(.puzzling,.risen) .scene-footer{transition:opacity 1.5s,transform 1.5s,translate .7s ease-in-out}
+}
+@media(max-width:700px) and (max-height:500px){   /* they would reach the wordmark */
+  .risen :is(.eyebrow,.scene-caption h1){opacity:0;visibility:hidden}
+  body:not(.puzzling,.risen) :is(.eyebrow,.scene-caption h1){transition:opacity .4s .5s}
+}
 @media(max-width:900px){.puzzling #seat-button{padding-inline:13px}}
 @media(max-width:600px){
   .puzzling .scene-footer{padding-inline:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
   .puzzling #seat-button{padding-inline:10px}
-  #seat-spot{width:calc(max(16px,env(safe-area-inset-left)) + 92px);height:calc(max(16px,env(safe-area-inset-bottom)) + 52px)}
+  #seat-spot{width:calc(max(16px,env(safe-area-inset-left)) + 102px);height:calc(max(16px,env(safe-area-inset-bottom)) + 64px)}
 }
 @media(max-height:500px) and (min-aspect-ratio:4/5){
   .puzzling .tools{top:max(8px,env(safe-area-inset-top));left:auto;right:max(16px,env(safe-area-inset-right))}
