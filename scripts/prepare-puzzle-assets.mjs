@@ -1,0 +1,130 @@
+// Offline jigsaw pictures: crops each source to the puzzle's shape and encodes a full and a small WebP in headless
+// Chromium, at the best quality that fits each size limit, then writes export.json.
+// node scripts/prepare-puzzle-assets.mjs [--only id] [--grid]
+// --grid also draws the puzzle's cut over its picture, to docs/puzzle-validation/<id>-grid.jpg.
+import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
+import {existsSync, realpathSync} from 'node:fs';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {PUZZLES, FULL, SMALL} from '../shared/lakeside-puzzles.js';
+import {COUNT, COLS, ROWS, PIECE, cutEdges, outline} from '../shared/jigsaw.js';
+
+const root = new URL('../', import.meta.url), at = path => new URL(path, root);
+const out = at('public/assets/lakeside-puzzles-v1/');
+const sourcePath = id => id === 'cottage' ? 'public/assets/lakeside-day.png' : `artwork/lakeside-puzzles-v1/${id}.png`;
+const SIZES = [{size: 'full', suffix: '', dimensions: FULL, limit: 700_000},
+  {size: 'small', suffix: '-small', dimensions: SMALL, limit: 160_000}];
+
+// Which puzzles to export. Without --only, every one that has a source; the others are reported.
+export function choose(args, has) {
+  const ids = PUZZLES.map(p => p.id), i = args.indexOf('--only');
+  if (i < 0) return {wanted: ids.filter(has), missing: ids.filter(id => !has(id))};
+  const id = args[i + 1];
+  if (!ids.includes(id)) throw new Error(`--only takes one of: ${ids.join(', ')}`);
+  if (!has(id)) throw new Error(`${id}: source ${sourcePath(id)} is missing`);
+  return {wanted: [id], missing: []};
+}
+
+export function pngSize(bytes) {
+  if (bytes.subarray(0, 8).toString('latin1') !== '\x89PNG\r\n\x1a\n') throw new Error('not a PNG');
+  return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+}
+
+// The central [x, y, width, height] of a source that has the full picture's aspect.
+export function cropFor(width, height) {
+  if (width < FULL[0] || height < FULL[1]) throw new Error(`${width}×${height} is smaller than ${FULL.join('×')}`);
+  if (Math.abs(width / height / (16 / 9) - 1) > .01) throw new Error(`${width}×${height} is more than 1% off 16:9`);
+  const aspect = FULL[0] / FULL[1], w = Math.min(width, height * aspect), h = Math.min(height, width / aspect);
+  return [(width - w) / 2, (height - h) / 2, w, h];
+}
+
+async function main(args) {
+  const {wanted, missing} = choose(args, id => existsSync(at(sourcePath(id))));
+  for (const id of missing) console.log(`${id}: not exported, ${sourcePath(id)} is missing`);
+  // Every source is judged before anything is written.
+  const sources = await Promise.all(wanted.map(async id => {
+    const bytes = await readFile(at(sourcePath(id)));
+    try { return {id, bytes, crop: cropFor(...pngSize(bytes))}; } catch (e) { throw new Error(`${id}: ${e.message}`); }
+  }));
+
+  const {chromium} = createRequire(import.meta.url)('playwright');
+  const browser = await chromium.launch(process.env.BROWSER_EXECUTABLE ? {executablePath: process.env.BROWSER_EXECUTABLE} : {});
+  const results = [];
+  try {
+    const page = await browser.newPage();
+    for (const {id, bytes, crop} of sources) {
+      const {seed} = PUZZLES.find(p => p.id === id), cut = cutEdges(seed);
+      // Outlines in full-picture pixels, each a start and then bezier triples.
+      const scale = [FULL[0] / (COLS * PIECE[0]), FULL[1] / (ROWS * PIECE[1])];
+      const grid = args.includes('--grid') ? Array.from({length: COUNT}, (_, i) => {
+        const centre = [(i % COLS + .5) * PIECE[0], (Math.floor(i / COLS) + .5) * PIECE[1]];
+        return outline(cut, i).map(point => point.map((v, k) => (v + centre[k]) * scale[k]));
+      }) : null;
+      const encoded = await page.evaluate(async ({data, crop, full, sizes, grid}) => {
+        const image = new Image(); image.src = 'data:image/png;base64,' + data; await image.decode();
+        const draw = (from, rect, [width, height]) => {
+          const canvas = Object.assign(document.createElement('canvas'), {width, height});
+          const g = canvas.getContext('2d');
+          g.imageSmoothingQuality = 'high';
+          g.drawImage(from, ...rect, 0, 0, width, height);
+          return canvas;
+        };
+        const encode = async (canvas, type, quality) =>
+          new Uint8Array(await (await new Promise(ok => canvas.toBlob(ok, type, quality))).arrayBuffer());
+        const whole = draw(image, crop, full);
+        const pictures = [];
+        for (const {dimensions, limit} of sizes) {
+          const canvas = dimensions[0] === full[0] ? whole : draw(whole, [0, 0, ...full], dimensions);
+          let percent = 99, bytes; // Chromium's WebP at 1 is lossless
+          while ((bytes = await encode(canvas, 'image/webp', percent / 100)).length > limit && percent > 50) percent--;
+          pictures.push({quality: percent / 100, bytes: [...bytes]});
+        }
+        if (!grid) return {pictures};
+        const g = whole.getContext('2d');
+        for (const [width, colour] of [[3, 'rgba(0,0,0,.55)'], [1, '#fff']]) {
+          g.lineWidth = width; g.strokeStyle = colour;
+          for (const [start, ...rest] of grid) {
+            g.beginPath(); g.moveTo(...start);
+            for (let i = 0; i < rest.length; i += 3) g.bezierCurveTo(...rest[i], ...rest[i + 1], ...rest[i + 2]);
+            g.stroke();
+          }
+        }
+        return {pictures, overlay: [...await encode(whole, 'image/jpeg', .9)]};
+      }, {data: bytes.toString('base64'), crop, full: FULL, sizes: SIZES, grid});
+      results.push({id, source: bytes, ...encoded});
+    }
+  } finally {
+    await browser.close();
+  }
+
+  const entries = results.flatMap(({id, source, pictures}) => SIZES.map(({size, suffix, dimensions: [width, height], limit}, k) => {
+    const bytes = Buffer.from(pictures[k].bytes), file = `${id}${suffix}.webp`;
+    if (bytes.subarray(8, 12).toString('latin1') !== 'WEBP') throw new Error(`${file}: the browser did not encode WebP`);
+    if (bytes.length > limit) throw new Error(`${file}: ${bytes.length} bytes is over ${limit}`);
+    return {bytes, entry: {id, size, file, width, height, quality: pictures[k].quality, bytes: bytes.length,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+      source: sourcePath(id), sourceSha256: createHash('sha256').update(source).digest('hex')}};
+  }));
+  await mkdir(out, {recursive: true});
+  const manifest = new URL('export.json', out);
+  const previous = existsSync(manifest) ? JSON.parse(await readFile(manifest, 'utf8')).files : [];
+  const kept = new Map(previous.filter(f => existsSync(new URL(f.file, out))).map(f => [f.file, f]));
+  for (const {bytes, entry} of entries) {
+    await writeFile(new URL(entry.file, out), bytes);
+    kept.set(entry.file, entry);
+    console.log(`${entry.file}: ${entry.width}×${entry.height}, quality ${entry.quality}, ${entry.bytes} bytes`);
+  }
+  const order = PUZZLES.flatMap(p => SIZES.map(s => `${p.id}${s.suffix}.webp`));
+  await writeFile(manifest, JSON.stringify({version: 1, files: order.filter(f => kept.has(f)).map(f => kept.get(f))}, null, 2) + '\n');
+  for (const {id, overlay} of results.filter(r => r.overlay)) {
+    const path = `docs/puzzle-validation/${id}-grid.jpg`;
+    await mkdir(at('docs/puzzle-validation/'), {recursive: true});
+    await writeFile(at(path), Buffer.from(overlay));
+    console.log(path);
+  }
+}
+
+// Run when called as a script; the tests import the rules above without a browser.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))
+  await main(process.argv.slice(2)).catch(e => { console.error(e.message); process.exit(1); });

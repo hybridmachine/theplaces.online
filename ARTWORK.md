@@ -301,3 +301,16 @@ The [lintel and sills](docs/space-validation/README.md#under-the-cottage-eaves) 
 ## Trees of the world
 
 The Old Oak displays sixteen public-domain tree plates and photographs. See the [per-image credits, rights statements, conservation references and offline export instructions](artwork/old-oak-trees-v1/README.md). The packed WebP is local to the treehouse.
+
+## Library jigsaws
+
+**The Lakeside Cottage** is the first scene's [day painting](#day-prompt), `public/assets/lakeside-day.png` (1672 × 941), unaltered apart from its WebP encoding. No new art was made for it. Exported on 21 December 2026 to `public/assets/lakeside-puzzles-v1/`:
+
+| File | Pixels | WebP quality | Bytes | Limit |
+| --- | --- | --- | --- | --- |
+| `cottage.webp` | 1672 × 941 | 0.94 | 676,010 | 700,000 |
+| `cottage-small.webp` | 836 × 470 | 0.89 | 158,012 | 160,000 |
+
+`node scripts/prepare-puzzle-assets.mjs` encodes every source it finds in headless Chromium, taking the best quality under each limit, and records dimensions, sizes and hashes in `export.json`. `BROWSER_EXECUTABLE` names an existing Chromium. A source must be at least 1672 × 941 and within 1% of 16:9; anything left over is cropped equally from both sides. `--only id` exports one puzzle, and `--grid` also draws that puzzle's real cut to `docs/puzzle-validation/<id>-grid.jpg` for review.
+
+**The Sealed Sea** and **Lanterns on the Lake** have no paintings yet. The owner will supply them as `artwork/lakeside-puzzles-v1/sealed-sea.png` and `lanterns.png`. Until they are approved and exported, their `ready` flag in `shared/lakeside-puzzles.js` stays `false`.

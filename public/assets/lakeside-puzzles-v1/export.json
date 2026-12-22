@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "id": "cottage",
+      "size": "full",
+      "file": "cottage.webp",
+      "width": 1672,
+      "height": 941,
+      "quality": 0.94,
+      "bytes": 676010,
+      "sha256": "b3099692f55ec3658fb3f402bbad61b4156cbdbc096b31cfef659aa8f0bbf511",
+      "source": "public/assets/lakeside-day.png",
+      "sourceSha256": "bca03a33f1392631e970a7758a5641a77a3314f7fcc3f7fe402088719df111c6"
+    },
+    {
+      "id": "cottage",
+      "size": "small",
+      "file": "cottage-small.webp",
+      "width": 836,
+      "height": 470,
+      "quality": 0.89,
+      "bytes": 158012,
+      "sha256": "ebd2d7e9b87485fa2944865337185278408cabd2a43c31fc86933244a30a3f97",
+      "source": "public/assets/lakeside-day.png",
+      "sourceSha256": "bca03a33f1392631e970a7758a5641a77a3314f7fcc3f7fe402088719df111c6"
+    }
+  ]
+}
