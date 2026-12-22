@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { COUNT, PIECE, TABLE, cutEdges, groupOf, pack, tipOut, unpack } from '../shared/jigsaw.js';
 import { JIGSAW_KEY } from '../public/space/jigsaw/memory.js';
-import { NATURAL, PHONE_PIECE, fitScale, maxScale, firstView, clampView, zoomAt, panBy, toTable, toScreen, edgeScroll } from '../public/space/jigsaw/table-view.js';
+import { NATURAL, PHONE_PIECE, fitScale, maxScale, firstView, wholeTable, clampView, zoomAt, panBy, toTable, toScreen, edgeScroll } from '../public/space/jigsaw/table-view.js';
 import { TableInput } from '../public/space/jigsaw/table-input.js';
 import { drawPieces, glideBetween, hitPiece, makeSprites, outlines } from '../public/space/jigsaw/table-draw.js';
 import { LAPTOP, StubCanvas, context, page, picture, store } from './jigsaw-page.js';
@@ -386,7 +386,7 @@ test('the buttons zoom, show the whole table, turn the piece last touched and le
   canvas.fire('pointerdown', ...at(index)); canvas.fire('pointerup', ...at(index)); table.render(); assert.equal(button('Turn').hidden, true, 'a mouse has its own ways');
   canvas.fire('pointerdown', ...at(index), {pointerType: 'touch', at: 9000}); canvas.fire('pointerup', ...at(index), {pointerType: 'touch', at: 9040}); table.render(); assert.equal(button('Turn').hidden, false);
   canvas.fire('pointerdown', 2, 2, {pointerType: 'touch'}); canvas.fire('pointerup', 2, 2, {pointerType: 'touch'}); table.render(); assert.equal(button('Turn').hidden, true, 'touching the table puts it away');
-  button('Step back').click(); assert.equal(left.length, 1);
+  button('Step back').click(); assert.deepEqual(left, [undefined], 'nothing is wrong');
 });
 
 const UNKEPT = "This browser isn't keeping your puzzle.";
@@ -450,7 +450,7 @@ test('if it cannot be painted again, the pieces are saved and the visitor is sto
   lose(canvas);
   table.render(); assert.equal(left.length, 0, 'it is given a little while');
   for (let i = 0; i < 40; i++) { now += 250; table.render(); }
-  assert.equal(left.length, 1); assert.deepEqual(record('first').state.pieces[index], there);
+  assert.equal(left.length, 1); assert.ok(left[0] instanceof Error, 'and says why'); assert.deepEqual(record('first').state.pieces[index], there);
 });
 
 test('wood arriving under a held piece is seen, and none arrives after leaving', async () => {
@@ -471,4 +471,26 @@ test('nothing large is kept while the table is put away', async () => {
   await table.open('first'); table.render(); assert.equal(canvas.width, LAPTOP.width);
   table.close(); assert.deepEqual([canvas.width, canvas.height], [0, 0]);
   await table.open('first'); table.render(); assert.equal(canvas.width, LAPTOP.width);
+});
+
+// ——— Coming from the desk in the room ———
+
+test('it comes nearer from the whole table and goes back to it, and the view that is kept never changes', async t => {
+  const view = {x: 40000, y: 20000, scale: 2}, state = tipOut(9);
+  const it = page({reducedMotion: false, size: PHONE, storage: store({[`${JIGSAW_KEY}:first`]: JSON.stringify(pack('first', state, {rev: 1, view, done: null})), [JIGSAW_KEY]: JSON.stringify({version: 1, open: 'first'})})}), {table, canvas} = it;
+  let clock = performance.now(); t.mock.method(performance, 'now', () => clock);
+  // Where the pieces at the bottom and the top of the pile are drawn.
+  const g = canvas.getContext('2d'), order = state.order, seen = () => { const at = []; g.translate = (x, y) => at.push([x, y]); clock += 1; table.render(); return at; };
+  const lies = (at, from) => { const screen = PHONE, [x, y] = toScreen(from, screen, [state.pieces[order[0]].x, state.pieces[order[0]].y]); assert.ok(at.some(p => Math.hypot(p[0] - x, p[1] - y) < 8), `the first piece is not at ${x},${y}`); };
+  await table.begin({whole: true});
+  assert.equal(table.arrived, false); lies(seen(), wholeTable(PHONE)); assert.deepEqual(table.view, view);
+  assert.ok(table.approach() > 0); assert.equal(table.approach(), 0, 'once is enough');
+  clock += 100; seen(); assert.equal(table.arrived, false); assert.deepEqual(table.view, view);
+  clock += 400; seen(); assert.equal(table.arrived, true);
+  const index = it.clear(), [x, y] = it.at(index);
+  canvas.fire('pointerdown', x, y); canvas.fire('pointermove', x + 30, y); const there = {...table.state.pieces[index]}, wait = table.withdraw();
+  assert.ok(wait > 0); assert.deepEqual([it.record('first').state.pieces[index].x, it.record('first').state.pieces[index].y], [there.x, there.y], 'put down and saved at once');
+  clock += wait; const back = seen(); lies(back, wholeTable(PHONE)); assert.equal(table.arrived, false); assert.deepEqual(it.record('first').view, view);
+  table.close(); await table.begin(); assert.equal(table.arrived, true, 'without the room it is simply there');
+  const still = page(); await still.table.begin({whole: true}); assert.equal(still.table.arrived, true); assert.equal(still.table.withdraw(), 0, 'reduced motion');
 });

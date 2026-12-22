@@ -1,0 +1,115 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {PHASES, Seat, leanPose, seatPose} from '../public/space/jigsaw/seat.js';
+import {toScreen, wholeTable} from '../public/space/jigsaw/table-view.js';
+import {TABLE} from '../shared/jigsaw.js';
+import {DESK_AREA} from '../shared/lakeside-puzzles.js';
+import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.js';
+import {validInterior} from '../shared/interior.js';
+import {KINDS, footprint} from '../shared/furniture.js';
+
+const WIDE = 16 / 9, ASPECTS = [WIDE, 4 / 3, 390 / 844], END = Object.values(PHASES).reduce((a, b) => a + b);
+const from = () => ({eye: [14.9, 1.3, 1.6], yaw: 5.9, pitch: -.12, fov: 67});
+const near = (actual, expected, message, tolerance = 1e-9) => assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: ${actual} is not ${expected}`);
+const samePose = (a, b, message, tolerance) => [...a.eye, a.yaw, a.pitch, a.fov].forEach((v, i) => near(v, [...b.eye, b.yaw, b.pitch, b.fov][i], message, tolerance));
+// Where a camera there sees a point, in px on the screen: yaw clockwise from +d as seen from above, pitch up, fov upright.
+function seen({eye, yaw, pitch, fov}, p, {width, height}) {
+  const [sy, cy, sp, cp] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)], r = p.map((v, i) => v - eye[i]);
+  const dot = q => q.reduce((sum, v, i) => sum + v * r[i], 0), k = height / 2 / Math.tan(fov * Math.PI / 360) / dot([sy * cp, cy * cp, sp]);
+  return [width / 2 + dot([cy, -sy, 0]) * k, height / 2 - dot([-sy * sp, -cy * sp, cp]) * k];
+}
+
+test('the desk is widened and cleared for a puzzle, and the room still passes its rules', () => {
+  assert.deepEqual(KINDS.desk.size, [1.8, .7]); assert.equal(KINDS.desk.height, DESK_AREA.top);
+  assert.equal(validInterior(I), true);
+  assert.deepEqual(I.furniture.filter(e => e.on === 'desk').map(e => e.id), ['desk-lamp'], 'only the lamp is left on it');
+  const desk = footprint(I.furniture.find(e => e.id === 'desk')), [[a, d], [w, h]] = [DESK_AREA.centre, DESK_AREA.size];
+  assert.ok(desk.a[0] <= a - w / 2 && desk.a[1] >= a + w / 2 && desk.d[0] <= d - h / 2 && desk.d[1] >= d + h / 2, 'the working area lies on the desk');
+});
+
+test('from the chair the visitor sees the desk below the window', () => {
+  const pose = seatPose(), screen = {width: 1440, height: 900}, win = I.windows.find(w => w.id === 'study'), [a, d] = DESK_AREA.centre;
+  const far = seen(pose, [a, d - .33, DESK_AREA.top], screen), pane = seen(pose, [win.a, 0, win.sill + win.height / 2], screen);
+  assert.ok(pane[1] > 0 && pane[1] < far[1] && far[1] < screen.height * .7, `window at ${pane[1]}, desk from ${far[1]}`);
+});
+
+test('leaning over, the desk lies exactly where the flat table will be drawn, at every shape of screen', () => {
+  for (const aspect of ASPECTS) {
+    const pose = leanPose(aspect), screen = {width: 900 * aspect, height: 900}, view = wholeTable(screen);
+    assert.ok(pose.eye[2] < 2.7, 'under the ceiling'); near(pose.eye[2], DESK_AREA.top + 1.5, 'always the same height');
+    for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      // The table's x runs toward smaller a, and its y toward larger d.
+      const corner = [DESK_AREA.centre[0] + (.5 - x) * DESK_AREA.size[0], DESK_AREA.centre[1] + (y - .5) * DESK_AREA.size[1], DESK_AREA.top];
+      const at = seen(pose, corner, screen), flat = toScreen(view, screen, [x * TABLE[0], y * TABLE[1]]);
+      assert.ok(at[0] >= -1e-6 && at[0] <= screen.width + 1e-6 && at[1] >= -1e-6 && at[1] <= screen.height + 1e-6, `${corner} is in view at ${aspect}`);
+      near(at[0], flat[0], `x of ${x},${y} at ${aspect}`, 1e-6); near(at[1], flat[1], `y of ${x},${y} at ${aspect}`, 1e-6);
+    }
+  }
+});
+
+test('sitting down goes from standing to the chair, a rest, the lean and the blend, without a jump', () => {
+  const seat = new Seat({}), seen = []; seat.start(from(), 1000);
+  let last = seat.frame(1000, WIDE);
+  samePose(last.pose, from(), 'begins where they stood');
+  for (let t = 1000; t <= 1000 + END; t += 10) {
+    const now = seat.frame(t, WIDE);
+    if (seen.at(-1) !== now.phase) seen.push(now.phase);
+    assert.ok(Math.hypot(...now.pose.eye.map((v, i) => v - last.pose.eye[i])) < .05 && Math.abs(now.pose.yaw - last.pose.yaw) < .1, `no jump at ${t}`);
+    assert.ok(now.blend >= last.blend); if (now.phase !== 'blending' && now.phase !== 'table') assert.equal(now.blend, 0);
+    if (now.phase === 'resting') samePose(now.pose, {...seatPose(), yaw: now.pose.yaw}, 'still, in the chair');
+    last = now;
+  }
+  assert.deepEqual(seen, ['sitting', 'resting', 'leaning', 'blending', 'table']);
+  assert.equal(last.blend, 1); samePose(last.pose, {...leanPose(WIDE), yaw: last.pose.yaw}, 'over the table');
+  near(Math.cos(last.pose.yaw), -1, 'facing the window'); assert.ok(Math.abs(last.pose.yaw - from().yaw) <= Math.PI, 'turned the shorter way');
+});
+
+test('a skip lands on the table at once, from any phase', () => {
+  for (const after of [0, 400, 1500, 2300, 2900]) {
+    const seat = new Seat({}); seat.start(from(), 0); seat.frame(after, WIDE); seat.skip(after);
+    const {phase, blend} = seat.frame(after, WIDE);
+    assert.equal(phase, 'table', String(after)); assert.equal(blend, 1);
+  }
+});
+
+test('until the table is ready the visitor waits in the chair, and time lost to that is not made up', () => {
+  const seat = new Seat({ready: false}); seat.start(from(), 0);
+  assert.equal(seat.frame(9000, WIDE).phase, 'resting'); samePose(seat.frame(9500, WIDE).pose, {...seatPose(), yaw: seat.frame(9500, WIDE).pose.yaw}, 'waiting');
+  seat.open(12000);
+  assert.equal(seat.frame(12010, WIDE).phase, 'leaning'); assert.equal(seat.frame(12010 + PHASES.leaning, WIDE).phase, 'blending');
+  const hurried = new Seat({ready: false}); hurried.start(from(), 0); hurried.skip(100);
+  assert.equal(hurried.frame(110, WIDE).phase, 'resting', 'as far as they can go'); hurried.open(500);
+  assert.equal(hurried.frame(500, WIDE).phase, 'table');
+});
+
+test('with reduced motion there is one short cross-fade and the camera never moves', () => {
+  const seat = new Seat({reducedMotion: true}); seat.start(from(), 0);
+  let reached = null;
+  for (let t = 0; t <= 1000 && reached === null; t += 10) { const now = seat.frame(t, WIDE); samePose(now.pose, from(), 'still'); assert.ok(['blending', 'table'].includes(now.phase)); if (now.phase === 'table') reached = t; }
+  assert.ok(reached > 0 && reached <= 350, `took ${reached} ms`);
+  seat.leave(2000); let gone = null;
+  for (let t = 2000; gone === null; t += 10) { const now = seat.frame(t, WIDE); samePose(now.pose, from(), 'still'); if (now.phase === 'standing') gone = t; }
+  assert.ok(gone - 2000 <= 350);
+  const waiting = new Seat({reducedMotion: true, ready: false}); waiting.start(from(), 0);
+  assert.equal(waiting.frame(5000, WIDE).blend, 0); waiting.open(5000); assert.equal(waiting.frame(5400, WIDE).phase, 'table');
+});
+
+test('leaving goes back the same way, from wherever they had got to, to the very pose they stood in', () => {
+  for (const after of [0, 300, 1400, 2200, 2900, END]) {
+    const seat = new Seat({}); seat.start(from(), 0);
+    let last = seat.frame(after, WIDE), t = after; const passed = [];
+    seat.leave(t); assert.equal(seat.leaving, true);
+    for (; last.phase !== 'standing'; t += 10) {
+      assert.ok(t <= after + END, 'they do get up');
+      const now = seat.frame(t, WIDE);
+      assert.ok(Math.hypot(...now.pose.eye.map((v, i) => v - last.pose.eye[i])) < .05, `no jump ${t - after} ms after leaving at ${after}`); assert.ok(now.blend <= last.blend + 1e-9);
+      if (passed.at(-1) !== now.phase) passed.push(now.phase);
+      last = now;
+    }
+    assert.deepEqual(last, {phase: 'standing', pose: from(), blend: 0}, 'exactly');
+    if (after === END) assert.deepEqual(passed, ['table', 'blending', 'leaning', 'sitting', 'standing'], 'without resting again');
+  }
+  const seat = new Seat({}); seat.start(from(), 0); seat.frame(END, WIDE); seat.leave(END, 300);
+  assert.equal(seat.frame(END + 290, WIDE).phase, 'table', 'the flat table can draw back first'); assert.equal(seat.frame(END + 350, WIDE).phase, 'blending');
+  seat.skip(END + 360); assert.equal(seat.frame(END + 360, WIDE).phase, 'standing', 'and this can be skipped too');
+});

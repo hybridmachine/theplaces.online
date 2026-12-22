@@ -133,6 +133,32 @@ function syncScope() {
     if (visible) scopeButton.focus({preventScroll:true});
   }
 }
+const seatButton = $('#seat-button'), PRESSED_TWICE = 400;   // ms in which a second tap is taken for part of the first
+let wasSitting = null, seatPressed = -Infinity, puzzleFailed = false;
+function syncSeat() {
+  const sitting = painter.sitting ?? null, arriving = sitting === 'arriving', visible = arriving || !!painter.canSit;
+  if (sitting !== wasSitting || visible !== !seatButton.hidden) {
+    const rose = wasSitting && !sitting, lost = document.activeElement === seatButton && !visible;
+    if (sitting && !wasSitting) { setWalkingHelp(false); $('#toast').classList.remove('show'); }
+    wasSitting = sitting;
+    seatButton.hidden = !visible;
+    seatButton.textContent = arriving ? 'Step back' : 'Sit at the desk';
+    $('#seat-line').hidden = !arriving;
+    document.body.classList.toggle('puzzling', !!sitting);
+    // Unless they have already gone on to something else.
+    if (lost && !sitting || rose && [null, document.body].includes(document.activeElement)) (visible ? seatButton : helpButton).focus({preventScroll:true});
+    wake();
+  }
+  setText('#seat-line', painter.jigsawWaiting ?? '');
+  if (!!painter.jigsawFailed !== puzzleFailed) { puzzleFailed = !!painter.jigsawFailed; if (puzzleFailed) toast('The puzzle is unavailable.'); }
+}
+seatButton.onclick = event => {
+  if (event.timeStamp - seatPressed < PRESSED_TWICE) return;
+  seatPressed = event.timeStamp; gesture = null;
+  setKeepDisabled(true);
+  if (painter.sitting) painter.stand(); else painter.sit();
+  syncSeat();
+};
 function setKeepDisabled(disabled) {
   if (keepView.button.disabled === disabled) return;
   if (disabled && document.activeElement === keepView.button) {
@@ -151,6 +177,7 @@ scopeButton.onclick = () => {
   if (painter.openingScope) syncScope();
 };
 document.addEventListener('keydown', event => {
+  if (painter.sitting && !isDialogOpen()) { seatKey(event); return; }
   if(event.key==='Enter' && !event.repeat && !isDialogOpen() && (event.target===document.body || world.contains(event.target)) && painter.canPreviewShip) {
     event.preventDefault(); shipButton.click(); return;
   }
@@ -166,12 +193,23 @@ document.addEventListener('keydown', event => {
   }
   if (event.key === 'Escape' && !walkingInstructions.hidden) setWalkingHelp(false);
 });
+// Escape puts down what is in the hand, then gets up. On the way to the table any other key hurries, unless it is pressing a button.
+function seatKey(event) {
+  const {key} = event, button = event.target?.closest?.('button');
+  if (key === 'Enter' && event.repeat && button === seatButton) event.preventDefault();
+  if (event.repeat) return;
+  if (key === 'Escape') {
+    event.preventDefault(); gesture = null;
+    if (painter.sitting !== 'table' || !painter.jigsawTable?.back()) painter.stand();
+  } else if (painter.sitting !== 'table' && !event.ctrlKey && !event.metaKey && !event.altKey && !['Tab','Shift','Control','Alt','Meta','CapsLock'].includes(key) &&
+      !(button && (key === 'Enter' || key === ' '))) painter.skipSeat();
+}
 function isDialogOpen(){return [...document.querySelectorAll('dialog')].some(d=>d.open);}
 function wake(){
   document.querySelectorAll('.chrome').forEach(e=>e.classList.remove('quiet'));
   clearTimeout(quietTimer);
   quietTimer=setTimeout(()=>{
-    if(!painter.openingScope && walkingInstructions.hidden && !isDialogOpen() && !study &&
+    if(!painter.openingScope && !painter.sitting && walkingInstructions.hidden && !isDialogOpen() && !study &&
        !pausedAt && connection==='live' && !document.querySelector('.chrome :focus-visible'))
       document.querySelectorAll('.chrome').forEach(e=>e.classList.add('quiet'));
   },12_000);
@@ -233,7 +271,7 @@ $('#return-live').onclick=()=>{study=null;document.querySelectorAll('[data-light
 
 const setText=(selector,text)=>{if($(selector).textContent!==text)$(selector).textContent=text;};
 const scene=new SceneDescriber({describe:text=>setText('#scene-description',text),announce:text=>setText('#scene-announcement',text)});
-const sceneOptions=()=>({ship:painter.shipPreview?.describe(),oak:painter.oakDescription,scope:painter.observing?(painter.scope.shaded?'shaded':'open'):null,study,paused:pausedAt!==null,disconnected:client.isExpired(),staticCottage:!painter.cottageActive,reducedMotion:!painter.motion,birdUnavailable:!painter.birdRenderer.valid,coincidenceActive:painter.coincidenceActive,room:painter.room??null,lit:painter.lit??null,furnished:!!painter.furnished,pictureTitles:painter.pictureTitles??[],skippedPieces:painter.skippedPieces??[]});
+const sceneOptions=()=>({ship:painter.shipPreview?.describe(),oak:painter.oakDescription,scope:painter.observing?(painter.scope.shaded?'shaded':'open'):null,atTable:painter.sitting==='table',study,paused:pausedAt!==null,disconnected:client.isExpired(),staticCottage:!painter.cottageActive,reducedMotion:!painter.motion,birdUnavailable:!painter.birdRenderer.valid,coincidenceActive:painter.coincidenceActive,room:painter.room??null,lit:painter.lit??null,furnished:!!painter.furnished,pictureTitles:painter.pictureTitles??[],skippedPieces:painter.skippedPieces??[]});
 function accept(data){
   // WorldClient has checked ordering and anchored the shared clock before this callback.
   snapshot=data;connection='live';
@@ -258,7 +296,9 @@ function updateLabels(){
   scene.update(shownSnapshot,now(),sceneOptions());
 }
 function frame(timestamp){
-  requestAnimationFrame(frame);if(document.hidden||timestamp-lastRender<1000/30)return;
+  requestAnimationFrame(frame);if(document.hidden)return;
+  painter.drawTable?.();   // at every refresh, so that a dragged piece keeps up with the hand
+  if(timestamp-lastRender<1000/30)return;
   // Retain the fractional interval so 60 Hz timestamp rounding cannot turn the
   // 30 fps cap into a recurring three-refresh (20 fps) schedule.
   lastRender=timestamp-(timestamp-lastRender)%(1000/30);
@@ -270,6 +310,7 @@ function frame(timestamp){
     rendered=result;
     syncScope();
     syncShip();
+    syncSeat();
     if (painter.shipError) { painter.shipError = false; toast('The Celestial is unavailable.'); }
     if (painter.shown && (painter.state.place !== helpPlace || painter.insideFailed !== helpInsideFailed || painter.oakFailed !== helpOakFailed || !!painter.oakTreeArt !== helpPrints || painter.canObserve !== helpScope)) {
       refreshWalkingHelp();
@@ -319,6 +360,7 @@ world.addEventListener('pointerup', event => {
   if (gesture?.id !== event.pointerId) return;
   const tapped = !gesture.skipTap && !gesture.dragging && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 8;
   gesture = null;
+  if (painter.sitting) { if (tapped && event.timeStamp - seatPressed >= PRESSED_TWICE) painter.skipSeat(); return; }
   if(tapped && painter.tapBottle?.(event.clientX,event.clientY)) { setKeepDisabled(true); syncShip(); return; }
   if(tapped && painter.openingShip) return;
   if (tapped && painter.shipPreview) {
@@ -372,7 +414,7 @@ function showSpace(on){
   if (on) refreshWalkingHelp(true);
   for (const id of ['#painting', '#life', '#fallback']) $(id).hidden = on;
 }
-function usePainting(){painter.dispose();showSpace(false);painter=new Painting($('#painting'),$('#life'));syncScope();syncShip();return painter.init();}
+function usePainting(){painter.dispose();showSpace(false);painter=new Painting($('#painting'),$('#life'));syncScope();syncShip();syncSeat();return painter.init();}
 async function startPainter(){
   if(painter instanceof Painting)return painter.init();
   const view=painter;

@@ -22,6 +22,7 @@ export class Boxes {
   #small = new Map();      // id → its small picture, or the promise of one
   #waiting = new Map();    // id → the empty places its picture will go
   #resting = null;         // the id of the puzzle whose lid lies at the side
+  #last = null;            // the box that was put away last, where focus starts
   #began = null;           // when the pointer last went down, until that press is over
 
   // `on` is told pickUp(id), open(id), again(id), tip(id) and back(), which closes the question or the lid. small(id) resolves to a picture.
@@ -98,10 +99,11 @@ export class Boxes {
     }
     this.shelf.hidden = false;
     this.#fetch(this.#boxes.keys());
-    const put = this.#boxes.get(last)?.button;
-    if (put) this.#fly(put, from);
-    (put ?? this.#boxes.values().next().value?.button)?.focus({preventScroll: true});
+    this.#last = this.#boxes.get(last)?.button;
+    if (this.#last) this.#fly(this.#last, from);
+    this.focus();
   }
+  focus() { (this.#last ?? this.#boxes.values().next().value?.button)?.focus({preventScroll: true}); }
   #lay() {
     this.shelf.style.setProperty('--boxes', this.puzzles.length);
     this.shelf.append(this.#make('h2', {id: 'puzzle-shelf-title', className: 'sr-only', textContent: 'Choose a box'}));

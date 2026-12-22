@@ -144,11 +144,11 @@ dialog.notes-panel{
 }
 
 /* The same native button keeps focus on both sides of the eyepiece. */
-:is(#scope-button,#ship-button,#ship-climb){
+:is(#scope-button,#seat-button,#ship-button,#ship-climb){
   border:1px solid #cdb58988;background:#17251fe6;color:#fff2d5;padding:0 16px;min-height:44px;
   border-radius:24px;letter-spacing:.25px;font-size:13px
 }
-:is(#scope-button,#ship-button,#ship-climb):hover{background:#384439}
+:is(#scope-button,#seat-button,#ship-button,#ship-climb):hover{background:#384439}
 #ship-glint{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 44% 41%,#fff7cd63 0%,#fafdebc9 55%,#b6f1edcc 100%),linear-gradient(118deg,transparent 36%,#fff 40%,transparent 42%,#fff9 45%,transparent 52%)}
 .aboard :is(#welcome,.conditions,.eyebrow,.scene-caption h1){display:none}
 .aboard .scene-footer.quiet{opacity:1}
@@ -326,3 +326,33 @@ dialog.notes-panel{
 @media(max-width:374px){#puzzle-table .puzzle-actions button{padding-inline:12px}}
 /* Boxes stay big enough to read. On the smallest screens that means scrolling to the last. */
 @media(max-height:330px),(max-aspect-ratio:4/5) and (max-height:640px){.puzzle-shelf{overflow:hidden auto}}
+/* Where the boxes could reach the top, they start below the page's sound, pause and fullscreen, even when they scroll. */
+@media(max-aspect-ratio:4/5){.puzzle-shelf{margin-top:calc(max(14px,env(safe-area-inset-top)) + 46px);padding-top:14px}}
+@media(max-height:500px) and (min-aspect-ratio:4/5){.puzzle-shelf{margin-top:calc(max(8px,env(safe-area-inset-top)) + 46px);padding-top:12px}}
+@media(max-height:330px) and (min-aspect-ratio:4/5){.puzzle-shelf{padding-bottom:28px}}   /* and clear of where Start again comes */
+
+/* At the study desk. Step back stands just where the table has its own, so that one turns into the other. Sound, pause and fullscreen
+   go to the top, clear of the table's buttons and the lid's answers: on the left, or on the right where the lid keeps to the left. */
+.puzzling :is(.topbar,.live-status,.eyebrow,.scene-caption h1,.conditions,#walk-help-button,#walking-instructions,#arrival-button,#follow-button,#keep-button,.tool-divider,#welcome){display:none}
+.edge-shade{transition:opacity .9s}
+.puzzling .edge-shade{opacity:0}
+.puzzling .scene-footer{
+  container-type:normal;display:block;
+  padding:0 max(28px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left))
+}
+.puzzling .scene-caption{max-width:none}
+.puzzling .caption-details{justify-content:flex-start;min-height:44px;gap:8px 18px}
+.puzzling #seat-button{padding:0 17px}
+#seat-line{font:italic 16px/1.4 Georgia,serif;text-shadow:0 1px 4px #1a1008,0 0 10px #1a1008}
+.puzzling .tools{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));width:auto;margin:0;gap:7px;flex-wrap:nowrap}
+.puzzling .tool{background:#17251fe6;border-color:#cdb58988}
+.puzzling .tool[data-tip]:hover:after{inset:54px auto auto 0;transform:none}
+@media(max-width:900px){.puzzling #seat-button{padding-inline:13px}}
+@media(max-width:600px){
+  .puzzling .scene-footer{padding-inline:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  .puzzling #seat-button{padding-inline:10px}
+}
+@media(max-height:500px) and (min-aspect-ratio:4/5){
+  .puzzling .tools{top:max(8px,env(safe-area-inset-top));left:auto;right:max(16px,env(safe-area-inset-right))}
+  .puzzling .tool[data-tip]:hover:after{left:auto;right:0}
+}

@@ -100,7 +100,6 @@ const FURNITURE = [
   standing('side-table-study', 'side-table', 'study', [16.1, .5]),
   hung('picture-study', 'picture-large', 'study', 'a', 18, [1.88, 2.52], 1.54),
   setOn('desk-lamp', 'table-lamp', 'study', 'desk'),
-  ...many(2, 'book-desk', 'book', 'study', 'desk'), setOn('cup-desk', 'cup', 'study', 'desk'),
   setOn('book-study-table', 'book', 'study', 'side-table-study'),
   setOn('study-ivy', 'potted-ivy', 'study', 'study-cabinet'),
   setOn('study-orchid-white', 'moth-orchid', 'study', 'study-cabinet'),

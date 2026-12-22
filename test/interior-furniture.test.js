@@ -15,6 +15,7 @@ import {LAKESIDE_SPACE} from '../shared/lakeside-space.js';
 import {LAKESIDE_DRESSING} from '../shared/lakeside-dressing.js';
 import {viewOpenings} from '../shared/window-views.js';
 import {stubArt} from './space-scene.test.js';
+import {DESK_AREA} from '../shared/lakeside-puzzles.js';
 
 const openings = viewOpenings(I, LAKESIDE_SPACE, LAKESIDE_DRESSING);
 const build = (interior = I) => buildInterior(THREE, {interior, art: stubArt(), openings});
@@ -1286,6 +1287,9 @@ test('the study builds as one queued set of at most five meshes with shades, ski
   const deskBox = inside.pieceBox('desk');
   assert.ok(deskBox, 'desk is drawn');
   assert.ok(Math.abs(deskBox.z[1] - KINDS.desk.height) <= .01, `desk top ${deskBox.z[1]} vs ${KINDS.desk.height}`);
+  // The lamp stands at the sitter's left end, clear of the working area and on the desk.
+  const lampBox = inside.pieceBox('desk-lamp'), desk = footprint(I.furniture.find(e => e.id === 'desk'));
+  assert.ok(lampBox.a[0] > DESK_AREA.centre[0] + DESK_AREA.size[0] / 2 && lampBox.a[1] <= desk.a[1] && lampBox.d[0] >= desk.d[0], `lamp at ${lampBox.a}`);
   // Every solid study piece stands inside its footprint and has a grounding patch.
   const studySolids = I.furniture.filter(e => e.room === 'study' && KINDS[e.kind].standing === 'solid');
   assert.ok(studySolids.length >= 6);

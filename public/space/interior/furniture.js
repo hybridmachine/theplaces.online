@@ -405,7 +405,7 @@ export const RECIPES = {
   },
   // A rounded glazed ceramic pot base on its table (or desk's window-side corner), a short stem and the shade.
   'table-lamp'(kit, e, pal, {plain, interior}) {
-    const offset = e.parent?.kind === 'desk' ? [-.52, .16, 0] : [-.04, .05, 0];
+    const offset = e.parent?.kind === 'desk' ? [-.76, .16, 0] : [-.04, .05, 0];
     const at = kit.moved(kit.placed(e), offset), h = KINDS[e.kind].height, pot = pal.blue(0, .04, .95);
     return {porcelain: kit.turned(at, [0, 0], [[0, 0], [.055, 0], [.055, 0], [.072, .03], [.078, .08], [.06, .14], [.026, .17], [.014, .19], [.014, .26], [0, .26]], pot, {segments: 10}),
       shades: shade(plain, at, [.14, .22], [.09, h - .02], pal.shade(1), middleOf(interior, e.room))};
@@ -875,8 +875,9 @@ export const RECIPES = {
   // plain back toward the window, tucked kneehole, and sculpted iron knobs.
   desk(kit, e, pal) {
     const [hx, hy] = halves(e), h = KINDS[e.kind].height, at = kit.placed(e), out = {};
-    const topWood = pal.surface('wood', 0, .07, .74), body = pal.surface('wood', 1, .06, .64);
-    const plinth = pal.surface('wood', 2, .05, .48), front = pal.surface('wood', 3, .06, .70), knob = pal.surface('iron', 4, .04);
+    // Stained like the flat jigsaw table (jigsaw/table-draw.js), which takes this one's place when someone leans over it.
+    const topWood = pal.surface('wood', 0, .07, .42), body = pal.surface('wood', 1, .06, .37);
+    const plinth = pal.surface('wood', 2, .05, .29), front = pal.surface('wood', 3, .06, .40), knob = pal.surface('iron', 4, .04);
     const pw = .40, kx = hx - .02 - pw, fy = -hy + .04, by = hy - .02;
     const knobAt = (x, z) => kit.roll(at, [x, fy - .014, z], [x, fy - .032, z], .011, knob, {sides: 6});
     put(out, 'wood', [

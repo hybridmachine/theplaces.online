@@ -32,7 +32,7 @@ export const KINDS = Object.freeze({
   'dining-table': solid([1.8, .9], .75),
   chair: solid([.45, .45], .9, {seat: .45}),
   sideboard: solid([1.6, .45], .85),
-  desk: solid([1.5, .7], .75),
+  desk: solid([1.8, .7], .75),
   wardrobe: solid([1.0, .6], 2.0),
   'double-bed': solid([1.6, 2.05], 1.1, {seat: .55}),
   chest: solid([1.2, .45], .5),

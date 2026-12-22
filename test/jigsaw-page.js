@@ -49,7 +49,7 @@ export function page({storage = store(), loadImage = async () => picture, size =
   globalThis.document = document; globalThis.Path2D ??= class { moveTo() {} bezierCurveTo() {} closePath() {} addPath() {} };
   const root = new StubElement('section', document); root.hidden = true; root.size = size;
   const cues = [], left = [], puzzles = options.puzzles ?? PUZZLES, memory = new JigsawMemory({storage, ids: puzzles.map(p => p.id)});
-  const table = new JigsawTable({root, memory, puzzles, loadImage, cue: name => cues.push(name), onLeave: () => left.push(true), onHang() {}, reducedMotion: true, ...options});
+  const table = new JigsawTable({root, memory, puzzles, loadImage, cue: name => cues.push(name), onLeave: why => left.push(why), onHang() {}, reducedMotion: true, ...options});
   const all = test => { const walk = node => [node, ...node.children.flatMap(walk)]; return walk(root).filter(test); }, find = test => all(test)[0];
   const canvas = find(n => n.tag === 'canvas'), button = label => find(n => n.tag === 'button' && (n.textContent === label || n.attributes['aria-label'] === label));
   const line = () => find(n => n.attributes.role === 'status').textContent;
