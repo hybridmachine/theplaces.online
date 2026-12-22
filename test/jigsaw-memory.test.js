@@ -111,13 +111,16 @@ test('an unreadable record is set aside', () => {
 
 test('a record that cannot be set aside is left where it is', () => {
   for (const use of [m => m.load('first'), m => m.save('first', fresh())]) {
-    const storage = store({[key('first')]: '{broken'});
+    const healthy = JSON.stringify(pack('second', played(), {rev: 1, view: null, done: null}));
+    const storage = store({[key('first')]: '{broken', [key('second')]: healthy});
     storage.setItem = () => { throw new Error('quota'); };
     const m = memory(storage);
     use(m);
     assert.equal(m.available, false);
+    assert.equal(memory(storage).load('first'), null);
     assert.equal(m.save('first', fresh()), 'unavailable');
     assert.equal(storage.getItem(key('first')), '{broken');
+    assert.deepEqual(m.load('second').state, played());
   }
 });
 
@@ -185,30 +188,94 @@ test('storage that fails partway is survived', () => {
   let calls = 0, sets = 0;
   for (const name of ['getItem', 'removeItem']) { const real = storage[name]; storage[name] = (...args) => { calls++; return real(...args); }; }
   storage.setItem = (...args) => { calls++; if (++sets === 3) throw new Error('quota'); set(...args); };
-  const m = memory(storage);
+  const m = memory(storage), last = {state: played(), view: null, done: null};
   assert.equal(m.save('first', fresh()), 'saved');
   assert.equal(m.save('first', fresh()), 'saved');
   assert.equal(m.available, true);
   assert.equal(m.save('first', fresh()), 'unavailable');
   assert.equal(m.available, false);
   const after = calls;
-  assert.equal(m.save('first', fresh()), 'unavailable');
-  assert.equal(m.load('first'), null);
-  assert.deepEqual(m.finished(), []);
-  assert.equal(m.open, null);
+  assert.equal(m.save('first', last), 'unavailable');
   m.open = 'first';
-  assert.equal(calls, after);
+  assert.equal(calls, after, 'no further writing, nor reading in order to write');
+  assert.equal(m.open, 'first');
+  assert.deepEqual(m.load('first').state, last.state);
   assert.equal(memory(storage).load('first').rev, 2, 'what was saved is still there');
+});
+
+test('another saved box still loads after a write fails', () => {
+  const storage = store(), seed = memory(storage), state = played();
+  seed.save('second', {state, view: null, done: 500});
+  seed.open = 'second';
+  storage.setItem = () => { throw new Error('quota'); };
+  const m = memory(storage);
+  assert.equal(m.save('first', fresh()), 'unavailable');
+  assert.equal(m.open, 'second');
+  assert.deepEqual(m.load('second'), {state, rev: 1, view: null, done: 500});
+  assert.deepEqual(m.finished(), ['second']);
+});
+
+test('a box put away comes back when nothing can be stored', () => {
+  const full = store();
+  full.setItem = () => { throw new Error('quota'); };
+  for (const storage of [null, full]) {
+    const m = memory(storage), state = played(), view = {x: 1, y: 2, scale: 3};
+    m.open = 'first';
+    assert.equal(m.save('first', {state, view, done: 700}), 'unavailable');
+    const wanted = structuredClone({state, rev: 1, view, done: 700});
+    state.order.reverse(); state.pieces[0].x = 0; view.x = 9;
+    m.open = 'second';
+    assert.equal(m.save('second', fresh()), 'unavailable');
+    assert.equal(m.open, 'second');
+    const back = m.load('first');
+    assert.deepEqual(back, wanted);
+    back.state.order.reverse(); back.state.pieces[0].x = 0; back.view.x = 9;
+    assert.deepEqual(m.load('first'), wanted);
+    assert.deepEqual(m.load('second').state, tipOut(7));
+    assert.equal(m.load('third'), null);
+    assert.deepEqual(m.finished(), ['first']);
+    m.open = null;
+    assert.equal(m.open, null);
+  }
+});
+
+test('finished() keeps a picture finished after storage failed', () => {
+  const storage = store(), m = memory(storage);
+  m.save('first', {...fresh(), done: 1000});
+  storage.setItem = () => { throw new Error('quota'); };
+  assert.equal(m.save('second', {...fresh(), done: 2000}), 'unavailable');
+  assert.deepEqual(m.finished(), ['first', 'second']);
+});
+
+test('a read that throws affects only that read', () => {
+  const storage = store(), seed = memory(storage), state = played();
+  for (const id of ids) seed.save(id, {state, view: null, done: 100});
+  const get = storage.getItem, text = get(key('first'));
+  let broken = true;
+  storage.getItem = k => { if (broken && k === key('first')) throw new Error('denied'); return get(k); };
+  const m = memory(storage), writes = storage.writes;
+  assert.equal(m.load('first'), null);
+  assert.deepEqual(m.load('second').state, state);
+  assert.deepEqual(m.finished(), ['second', 'third']);
+  assert.equal(m.save('first', fresh()), 'unavailable', 'an unseen record is not written over');
+  assert.equal(storage.writes, writes);
+  assert.equal(m.available, true);
+  assert.equal(m.save('second', m.load('second')), 'saved');
+  broken = false;
+  assert.equal(get(key('first')), text);
+  assert.equal(m.save('first', fresh()), 'newer');
+  assert.deepEqual(m.load('first').state, state, 'the stored one replaces the copy that could not be stored');
 });
 
 test('missing or refusing storage never throws', () => {
   const deny = () => { throw new Error('denied'); };
   for (const storage of [undefined, {getItem: deny, setItem: deny, removeItem: deny}]) {
-    assert.equal(memory(storage).open, null);
     const m = memory(storage);
+    assert.equal(m.open, null);
+    assert.equal(m.load('first'), null);
+    assert.deepEqual(m.finished(), []);
     assert.doesNotThrow(() => { m.open = 'first'; });
     assert.equal(m.available, false);
-    assert.equal(m.load('first'), null);
     assert.equal(m.save('first', fresh()), 'unavailable');
   }
 });

@@ -5,53 +5,71 @@ const keyOf = id => `${JIGSAW_KEY}:${id}`;
 const parse = text => { try { return JSON.parse(text); } catch { return null; } };
 
 // Keeps each puzzle in this browser. Someone's pieces are never written over unread: an unreadable record is moved
-// aside and a newer one is left alone. Any storage failure ends all further storage use for this instance.
+// aside and a newer one is left alone. After a write fails nothing more is written, though reading goes on, and
+// whatever could not be stored is held here for the rest of the visit.
 export class JigsawMemory {
-  constructor({storage, ids, clock = Date.now}) {
-    this.storage = storage; this.ids = ids; this.clock = clock;
-    this.dead = !storage; this.revs = new Map();
+  constructor({storage, ids}) {
+    this.storage = storage; this.ids = ids;
+    this.readOnly = !storage; this.revs = new Map();
+    this.unsaved = new Map(); this.unsavedOpen = undefined;
   }
-  get available() { return !this.dead; }
-  #use(fn) {
-    if (this.dead) return null;
-    try { return fn(this.storage); } catch { this.dead = true; return null; }
+  get available() { return !this.readOnly; }
+  // undefined when this one read fails; null when there is nothing under the key.
+  #get(key) {
+    try { return this.storage ? this.storage.getItem(key) : null; } catch { return undefined; }
   }
-  // The record under the puzzle's key, after moving an unreadable one to the first free spare key.
-  #read(id, storage) {
-    const key = keyOf(id), text = storage.getItem(key);
-    if (text === null) return null;
-    const record = unpack(parse(text), id);
-    if (record) return record;
-    let spare = `${key}:unreadable`;
-    for (let n = 2; storage.getItem(spare) !== null; n++) spare = `${key}:unreadable-${n}`;
-    storage.setItem(spare, text);
-    storage.removeItem(key);
-    return null;
+  #write(fn) {
+    if (this.readOnly) return false;
+    try { fn(this.storage); return true; } catch { this.readOnly = true; return false; }
+  }
+  // Moves an unreadable record to the first free spare key. False if it has to stay where it is.
+  #setAside(key, text) {
+    let spare = `${key}:unreadable`, taken;
+    for (let n = 2; (taken = this.#get(spare)) !== null; n++) {
+      if (taken === undefined) return false;
+      spare = `${key}:unreadable-${n}`;
+    }
+    return this.#write(storage => { storage.setItem(spare, text); storage.removeItem(key); });
   }
   load(id) {
-    const record = this.#use(storage => this.#read(id, storage));
+    const held = this.unsaved.get(id);
+    // A held copy does not count as seen: a newer stored revision must still win.
+    if (held) return unpack(held, id);
+    const key = keyOf(id), text = this.#get(key);
+    if (typeof text !== 'string') return null;
+    const record = unpack(parse(text), id);
     if (record) this.revs.set(id, record.rev);
+    else this.#setAside(key, text);
     return record;
   }
   save(id, {state, view, done}) {
-    return this.#use(storage => {
-      const stored = this.#read(id, storage)?.rev ?? 0, known = this.revs.get(id) ?? 0;
-      if (stored > known) return 'newer';
-      const rev = known + 1;
-      storage.setItem(keyOf(id), JSON.stringify(pack(id, state, {rev, view, done})));
-      this.revs.set(id, rev);
-      return 'saved';
-    }) ?? 'unavailable';
+    const key = keyOf(id), known = this.revs.get(id) ?? 0, record = pack(id, state, {rev: known + 1, view, done});
+    const text = this.readOnly ? undefined : this.#get(key);
+    if (text !== undefined) {
+      const stored = text === null ? null : unpack(parse(text), id);
+      if (stored?.rev > known) { this.unsaved.delete(id); return 'newer'; }
+      if ((text === null || stored || this.#setAside(key, text)) && this.#write(storage => storage.setItem(key, JSON.stringify(record)))) {
+        this.unsaved.delete(id); this.revs.set(id, record.rev);
+        return 'saved';
+      }
+    }
+    this.unsaved.set(id, record);
+    return 'unavailable';
   }
   get open() {
-    const record = parse(this.#use(storage => storage.getItem(JIGSAW_KEY)));
-    return record?.version === 1 && this.ids.includes(record.open) ? record.open : null;
+    const id = this.unsavedOpen !== undefined ? this.unsavedOpen : this.#openStored();
+    return this.ids.includes(id) ? id : null;
   }
   set open(id) {
-    this.#use(storage => storage.setItem(JIGSAW_KEY, JSON.stringify({version: 1, open: id})));
+    const stored = this.#write(storage => storage.setItem(JIGSAW_KEY, JSON.stringify({version: 1, open: id})));
+    this.unsavedOpen = stored ? undefined : id;
+  }
+  #openStored() {
+    const record = parse(this.#get(JIGSAW_KEY) ?? null);
+    return record?.version === 1 ? record.open : null;
   }
   // Only looks: nothing is moved aside, and no revision counts as seen.
   finished() {
-    return this.ids.filter(id => this.#use(storage => unpack(parse(storage.getItem(keyOf(id))), id)?.done));
+    return this.ids.filter(id => (this.unsaved.get(id) ?? unpack(parse(this.#get(keyOf(id)) ?? null), id))?.done);
   }
 }
