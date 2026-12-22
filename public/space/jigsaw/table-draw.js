@@ -124,6 +124,7 @@ export function makeSprites(image, cut, detail = 1) {
 }
 // Whether these canvases still hold what was painted on them. One small read back, so not for every frame.
 export function intact(marks) {
+  if (!marks.length) return true;
   const probe = sheet(marks.length, 1), g = probe.getContext('2d');
   marks.forEach(([canvas, x, y], i) => g.drawImage(canvas, Math.floor(x), Math.floor(y), 1, 1, i, 0, 1, 1));
   const {data} = g.getImageData(0, 0, marks.length, 1);
@@ -154,6 +155,7 @@ function shadows(cut, px, blur) {
   g = soft.getContext('2d');
   g.shadowColor = '#140a03'; g.shadowBlur = 2 * blur * px; g.shadowOffsetX = flat.width;
   g.drawImage(flat, -flat.width, 0);
+  flat.width = flat.height = 0;
   return {sheets: [soft], cell: [cell[0] / px, cell[1] / px]};
 }
 
@@ -242,13 +244,13 @@ function drawWash(ctx, [left, top, px], {width, height}) {
 }
 
 // The table in `view`. held is {index, lift 0–1} or null; glide {moves, left 1–0, landing, lift} eases pieces into place.
-// `only: 'still'` leaves out the held group and `only: 'held'` draws nothing else. light is Task 8's.
+// `only: 'still'` leaves out the held group and `only: 'held'` draws nothing else. No state is a bare table. light is Task 8's.
 export function drawTable(ctx, {state, sprites, view, screen, held = null, light = null, wood = null, glide = null, only}) {
   const {width, height} = screen, place = [width / 2 - view.x / 100 * view.scale, height / 2 - view.y / 100 * view.scale, view.scale];
   ctx.imageSmoothingQuality = SMOOTHING;
   if (only !== 'held') {
     drawWood(ctx, wood, place, screen); drawWash(ctx, place, screen);
-    drawGroups(ctx, {state, sprites, place, area: [width, height], held, glide, only: held ? 'still' : undefined});
+    if (state) drawGroups(ctx, {state, sprites, place, area: [width, height], held, glide, only: held ? 'still' : undefined});
   }
   if (held && only !== 'still') drawGroups(ctx, {state, sprites, place, area: [width, height], held, glide, only: 'held'});
 }

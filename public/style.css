@@ -202,25 +202,116 @@ dialog.notes-panel{
 #tree-status{margin:15px 0 8px;border-top:1px solid #ab875d80;padding-top:12px;font-weight:600}
 #tree-credit{font-size:12px;color:#586250}
 
-/* The jigsaw table covers the room. JigsawTable fills it, and moves only the Turn button from script. */
-#puzzle-table{position:fixed;inset:0;z-index:2;overflow:hidden;background:#8d6244;color:#fff2d5;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#puzzle-table canvas{display:block;width:100%;height:100%;touch-action:none}
+/* The jigsaw table covers the room. JigsawTable fills it, and script sets only the Turn button's place, flights and --boxes. */
+#puzzle-table{position:fixed;inset:0;z-index:2;overflow:hidden;display:flex;flex-direction:column;background:#8d6244;color:#fff2d5;outline:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#puzzle-table canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 .puzzle-tools{
-  position:absolute;inset:auto 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px;pointer-events:none;
+  position:relative;margin-top:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px;pointer-events:none;
   padding:0 max(28px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left))
 }
-#puzzle-table button{
+#puzzle-table :is(.puzzle-tools,.puzzle-actions) button,#puzzle-table .puzzle-turn{
   pointer-events:auto;min-height:44px;padding:0 17px;border:1px solid #cdb58988;border-radius:24px;
   background:#17251fe6;color:#fff2d5;font-size:13px;letter-spacing:.25px;white-space:nowrap
 }
-@media(hover:hover){#puzzle-table button:hover{background:#384439}}
+@media(hover:hover){#puzzle-table :is(.puzzle-tools,.puzzle-actions) button:hover,#puzzle-table .puzzle-turn:hover{background:#384439}}
 #puzzle-table button:focus-visible{outline:2px solid #fff2d5;outline-offset:3px}
-#puzzle-table .puzzle-icon{width:44px;padding:0;font-size:20px;line-height:1}
+#puzzle-table .puzzle-zoom .puzzle-icon{width:44px;padding:0;font-size:20px;line-height:1}
 #puzzle-table .puzzle-turn{position:absolute;left:0;top:0;width:72px;padding:0}
-.puzzle-zoom{display:flex;gap:8px}
-.puzzle-line{margin:0 8px 0 auto;font:italic 16px/1.4 Georgia,serif;text-shadow:0 1px 4px #1a1008,0 0 10px #1a1008}
-@media(max-width:600px){
-  .puzzle-tools{padding-inline:16px;gap:10px 8px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
-  .puzzle-line{order:-1;flex:1 0 100%;margin:0;text-align:center}
-  .puzzle-zoom{margin-left:auto}
+.puzzle-zoom{display:flex;gap:8px;margin-left:auto}
+.puzzle-line{flex:1 1 120px;margin:0 8px;text-align:right;text-wrap:balance}
+.puzzle-line:has(+[hidden]){margin-right:0}
+.puzzle-line,.puzzle-said{font:italic 16px/1.4 Georgia,serif;text-shadow:0 1px 4px #1a1008,0 0 10px #1a1008}
+
+/* A lid from above: printed card, with its near side showing below. --lid is its width, so that every size keeps the same proportions. */
+.puzzle-lid{
+  --deep:calc(var(--lid)*.024);
+  position:relative;display:block;width:var(--lid);padding:calc(var(--lid)*.042) calc(var(--lid)*.042) var(--deep);border-radius:calc(var(--lid)*.009);color:#3d3a2c;text-align:left;
+  background:linear-gradient(#fdf7e6,#cfc19c 14%,#ab9c77 70%,#7f7154) bottom/100% var(--deep) no-repeat,linear-gradient(168deg,#f8f1de,#efe6cd 55%,#e6dcc1);
+  box-shadow:inset 0 1px 0 #fffdf4,inset 1px 0 0 #fffaeb99,inset -1px 0 0 #b8aa8566,
+    0 1px 1px #1a0d0599,0 calc(var(--lid)*.008) calc(var(--lid)*.012) #1a0d0580,calc(var(--lid)*.014) calc(var(--lid)*.036) calc(var(--lid)*.06) #1a0d0580
 }
+.puzzle-picture{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;background:linear-gradient(160deg,#dfd3b4,#d3c5a2);box-shadow:0 0 0 1px #5c4d3433}
+.puzzle-picture img{display:block;width:100%;height:100%;object-fit:cover}
+.puzzle-picture img.fresh{animation:puzzle-arrive .7s ease-out}
+/* A little shine across the print, and the shade of its edge. */
+.puzzle-picture::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,#fffbe91f,#fffbe900 38%);box-shadow:inset 0 0 0 1px #2a1c1026}
+/* On a very small lid the count drops to a second line, out of sight. */
+.puzzle-name{--band:calc(var(--lid)*.135);display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:.6em;height:var(--band);overflow:hidden}
+.puzzle-name>:first-child{margin:0;font:400 max(calc(var(--lid)*.053),12px)/var(--band) Georgia,serif;letter-spacing:0;white-space:nowrap}
+.puzzle-name small{font:600 max(calc(var(--lid)*.024),8px)/var(--band) 'DM Sans',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;color:#6f664b}
+
+.puzzle-shelf{
+  position:relative;flex:1;min-height:0;container-type:size;display:flex;flex-wrap:wrap;align-content:safe center;justify-content:center;gap:26px clamp(26px,3.4vw,54px);
+  padding:max(24px,env(safe-area-inset-top)) max(28px,env(safe-area-inset-right)) 12px max(28px,env(safe-area-inset-left))
+}
+.puzzle-box{
+  --lid:clamp(150px,min((100cqw - (var(--boxes) - 1)*clamp(26px,3.4vw,54px))/var(--boxes) - 12px,(100cqh - 84px)/.74),400px);
+  position:relative;display:flex;flex-direction:column;align-items:center;gap:calc(var(--lid)*.07);padding:0;border:0;background:none
+}
+.puzzle-box em{font:italic 16px/1.4 Georgia,serif;text-shadow:0 1px 5px #1a1008,0 0 10px #1a1008}
+.puzzle-body{position:relative;display:block;rotate:-1.1deg;transition:translate .25s ease-out}
+.puzzle-box:nth-of-type(2) .puzzle-body{rotate:.7deg}
+.puzzle-box:nth-of-type(3) .puzzle-body{rotate:-.4deg}
+#puzzle-table .puzzle-box:focus-visible{outline:0}
+.puzzle-box:focus-visible .puzzle-lid{outline:2px solid #fff2d5;outline-offset:4px}
+@media(hover:hover){.puzzle-box:hover .puzzle-body{translate:0 -7px}}
+/* An open box: the lid put back a little crooked, and the card walls and dark inside of the tray beyond it. */
+.puzzle-tray{display:none;position:absolute;inset:0 0 calc(var(--lid)*-.018);border-radius:calc(var(--lid)*.009)}
+.started .puzzle-tray{
+  display:block;border:calc(var(--lid)*.014) solid;border-color:#e6dabb #c9bb97 #b8a984 #d9ccab;
+  background:linear-gradient(150deg,#33261a,#4d3c2a);
+  box-shadow:inset 0 calc(var(--lid)*.02) calc(var(--lid)*.05) calc(var(--lid)*.01) #0009,0 calc(var(--lid)*.012) 0 #8b7d5f,calc(var(--lid)*.012) calc(var(--lid)*.05) calc(var(--lid)*.06) #1a0d0599
+}
+.started .puzzle-lid{transform:translate(-4.5%,-5.5%) rotate(-4deg)}
+
+.puzzle-rest{--lid:clamp(150px,15.5vw,224px);position:absolute;top:max(20px,env(safe-area-inset-top));right:max(26px,env(safe-area-inset-right));padding:0;border:0;background:none;rotate:2.4deg}
+.puzzle-rest small{display:none}
+
+.puzzle-sheet{
+  --lid:min(62vw,900px,(100dvh - 210px)/.74);position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:max(26px,calc(var(--lid)*.05));
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))
+}
+.puzzle-sheet::before{content:'';position:absolute;inset:0;background:#1a1008b8;animation:puzzle-arrive .3s ease-out}
+/* Whatever is left on the table recedes. */
+#puzzle-table>[inert]:not(canvas){opacity:.3}
+.puzzle-shelf,.puzzle-tools,.puzzle-rest{transition:opacity .3s}
+.puzzle-sheet .puzzle-name{--band:calc(var(--lid)*.115)}
+.puzzle-sheet .puzzle-name>:first-child{font-size:max(calc(var(--lid)*.044),17px)}
+.puzzle-sheet .puzzle-name small{font-size:max(calc(var(--lid)*.018),9px)}
+.puzzle-sheet[aria-busy=true]{cursor:progress}
+.puzzle-side{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px}
+/* Room is kept for a line of words, so that no button moves as one comes or goes. */
+.puzzle-side h3,.puzzle-said{margin:0;min-height:26px;text-align:center}
+.puzzle-side h3{font:400 19px/26px Georgia,serif}
+.puzzle-side h3:not([hidden])+.puzzle-said:empty{display:none}
+.puzzle-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#puzzle-table .puzzle-actions .puzzle-first{background:#f3f0e6;color:#293930;border-color:#f3f0e6}
+@media(hover:hover){#puzzle-table .puzzle-actions .puzzle-first:hover{background:#fffaf0}}
+@keyframes puzzle-arrive{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.puzzle-sheet::before{animation:none}}
+
+/* With every button out there is no room between them for the words, which go above. */
+@media(max-width:900px){
+  .puzzle-line:not(:has(+[hidden])){position:absolute;right:max(28px,env(safe-area-inset-right));bottom:calc(100% + 8px);margin:0}
+  #puzzle-table .puzzle-tools button:not(.puzzle-icon){padding-inline:13px}
+}
+/* Upright screens stack the boxes. Low ones put the answers beside the lid. */
+@media(max-aspect-ratio:4/5){
+  .puzzle-shelf{gap:24px;flex-direction:column;flex-wrap:nowrap;justify-content:safe center;align-items:center}
+  .puzzle-box{--lid:clamp(150px,min(100cqw - 16px,((100cqh - (var(--boxes) - 1)*24px)/var(--boxes) - 30px)/.83),400px)}
+  .puzzle-sheet{--lid:min(100vw - 44px,900px,(100dvh - 260px)/.74)}
+}
+@media(max-height:500px){
+  .puzzle-box em{font-size:15px}
+  .puzzle-sheet{flex-direction:row;--lid:min(58vw,(100dvh - 48px)/.74)}
+  .puzzle-actions{flex-direction:column;align-items:stretch}
+}
+@media(max-width:600px){
+  .puzzle-tools{padding-inline:16px;gap:10px 6px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  #puzzle-table .puzzle-tools button:not(.puzzle-icon){padding-inline:10px}
+  .puzzle-line:not(:has(+[hidden])){right:16px}
+  .puzzle-zoom{order:-1;flex:1 0 100%;justify-content:flex-end}
+  .puzzle-actions .puzzle-first{flex:0 0 240px;margin-inline:40px}
+}
+/* Boxes stay big enough to read. On the smallest screens that means scrolling to the last. */
+@media(max-height:330px),(max-aspect-ratio:4/5) and (max-height:640px){.puzzle-shelf{overflow:hidden auto}}

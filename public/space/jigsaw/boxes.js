@@ -1,0 +1,187 @@
+import {isComplete} from '../../../shared/jigsaw.js';
+
+// The puzzle boxes lying on the table, the lid in someone's hands and the lid left out for reference. This holds the
+// elements, the question and where focus goes; index.js decides what each answer does to the pieces.
+const SAID = {closed: 'Still in its box', started: 'Just as you left it', finished: 'On the wall'};
+const AGAIN = ['Start again', 'again'], DOWN = ['Put it down', 'back'];
+const ANSWERS = {
+  closed: [['Open this box', 'open'], DOWN], started: [['Carry on with this one', 'open'], AGAIN, DOWN], finished: [AGAIN, DOWN],
+  working: [DOWN, AGAIN], asking: [['Tip them back in', 'tip'], ['Leave them as they are', 'back']],
+};
+const FLIGHT = {duration: 300, easing: 'cubic-bezier(.2,.75,.3,1)'};
+
+// 'closed' if it has never been opened, 'finished' if it is whole now, and otherwise 'started', framed before or not.
+export const boxState = record => !record ? 'closed' : isComplete(record.state) ? 'finished' : 'started';
+
+export class Boxes {
+  #raised = null;          // {id, state, thing, openers} while a lid is in the hand; thing is the box or lid it came from
+  #boxes = new Map();      // id → {button, said}, made the first time they are shown
+  #small = new Map();      // id → its small picture, or the promise of one
+  #waiting = new Map();    // id → the empty places its picture will go
+  #resting = null;         // the id of the puzzle whose lid lies at the side
+
+  // `on` is told pickUp(id), open(id), again(id), tip(id) and back(), which closes the question or the lid. small(id) resolves to a picture.
+  constructor({root, puzzles, small, on, reducedMotion = false}) {
+    Object.assign(this, {root, puzzles, small, on, reducedMotion});
+    this.shelf = this.#make('div', {className: 'puzzle-shelf', hidden: true}, {role: 'group', 'aria-labelledby': 'puzzle-shelf-title'});
+    this.rest = this.#make('button', {type: 'button', className: 'puzzle-rest', hidden: true});
+    this.sheet = this.#make('div', {className: 'puzzle-sheet', hidden: true}, {role: 'dialog', 'aria-labelledby': 'puzzle-lid-title'});
+    this.side = this.#make('div', {className: 'puzzle-side'});
+    this.question = this.#make('h3', {id: 'puzzle-question', textContent: 'Tip these pieces back in the box?', hidden: true});
+    this.line = this.#make('p', {className: 'puzzle-said'}, {role: 'status'});
+    this.actions = this.#make('div', {className: 'puzzle-actions'}, {role: 'group'});
+    this.side.append(this.question, this.line, this.actions);
+    // Picking up a box puts focus on an answer. Enter still held down must not go on to press it.
+    this.sheet.addEventListener('keydown', event => { if (event.repeat && event.key === 'Enter') event.preventDefault(); });
+  }
+  get shown() { return !this.shelf.hidden; }
+  get raised() { return this.#raised?.id ?? null; }
+  get asking() { return !this.question.hidden; }
+
+  #make(tag, props = {}, attributes = {}) {
+    const node = Object.assign(this.root.ownerDocument.createElement(tag), props);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+    return node;
+  }
+
+  // ——— A lid and its picture ———
+
+  // The title is there from the start, on plain card, and the picture comes when it can. Only the one in the hand is
+  // a heading: the others are inside buttons.
+  #lid({id, title}, {heading = false, picture = this.#small.get(id)} = {}) {
+    const tag = heading ? 'div' : 'span', lid = this.#make(tag, {className: 'puzzle-lid'}), place = this.#make('span', {className: 'puzzle-picture'}), name = this.#make(tag, {className: 'puzzle-name'});
+    name.append(this.#make(heading ? 'h2' : 'span', {textContent: title, ...(heading && {id: 'puzzle-lid-title'})}), this.#make('small', {textContent: '200 pieces'}));
+    lid.append(place, name);
+    if (picture && !(picture instanceof Promise)) this.#print(place, picture, '');
+    else this.#waiting.set(id, [...this.#waiting.get(id) ?? [], place]);
+    return lid;
+  }
+  #print(place, {src}, className) { place.append(this.#make('img', {src, alt: '', draggable: false, className})); }
+  // Asks for whichever of these pictures a lid is waiting for. One that fails is asked for again another time.
+  #fetch(ids) {
+    for (const id of ids) {
+      if (this.#small.has(id) || !this.#waiting.has(id)) continue;
+      const coming = this.small(id);
+      this.#small.set(id, coming);
+      coming.then(picture => {
+        this.#small.set(id, picture);
+        for (const place of this.#waiting.get(id)) this.#print(place, picture, 'fresh');
+        this.#waiting.delete(id);
+      }, () => { this.#small.delete(id); });
+    }
+  }
+  // Moves something from where it was last seen, so that picking up and putting down read as one box or lid.
+  #fly(node, from) {
+    if (this.reducedMotion || !from?.width) return;
+    const to = node.getBoundingClientRect();
+    if (!to.width) return;
+    const [dx, dy] = [from.left + from.width / 2 - to.left - to.width / 2, from.top + from.height / 2 - to.top - to.height / 2];
+    node.animate([{transform: `translate(${dx}px,${dy}px) scale(${from.width / to.width})`, zIndex: 1}, {transform: 'none', zIndex: 1}], FLIGHT);
+  }
+
+  // ——— On the table ———
+
+  // states is {id: boxState}. `last` is the puzzle just put away, if there is one, whose lid was lying at the side.
+  show(states, last = null) {
+    const from = this.rest.hidden ? null : this.rest.getBoundingClientRect();
+    this.setResting(null);
+    if (!this.#boxes.size) this.#lay();
+    for (const {id, title} of this.puzzles) {
+      const {button, said} = this.#boxes.get(id);
+      button.className = `puzzle-box ${states[id]}`;
+      button.setAttribute('aria-label', `${title}. ${SAID[states[id]]}.`);
+      said.textContent = SAID[states[id]];
+    }
+    this.shelf.hidden = false;
+    this.#fetch(this.#boxes.keys());
+    const put = this.#boxes.get(last)?.button;
+    if (put) this.#fly(put, from);
+    (put ?? this.#boxes.values().next().value?.button)?.focus({preventScroll: true});
+  }
+  #lay() {
+    this.shelf.style.setProperty('--boxes', this.puzzles.length);
+    this.shelf.append(this.#make('h2', {id: 'puzzle-shelf-title', className: 'sr-only', textContent: 'Choose a box'}));
+    for (const puzzle of this.puzzles) {
+      const button = this.#make('button', {type: 'button'}), body = this.#make('span', {className: 'puzzle-body'}), said = this.#make('em');
+      body.append(this.#make('span', {className: 'puzzle-tray'}), this.#lid(puzzle));
+      button.append(body, said);
+      button.addEventListener('click', () => this.on.pickUp(puzzle.id));
+      this.#boxes.set(puzzle.id, {button, said});
+      this.shelf.append(button);
+    }
+  }
+  hide() { this.shelf.hidden = true; }
+
+  // ——— Beside the puzzle ———
+
+  // Leaves this puzzle's lid at the side, coming from `from`, or takes it away for null. Its picture is not asked for
+  // until then, so a screen with no room for the lid never does.
+  setResting(puzzle, from = null) {
+    if (puzzle && this.#resting !== puzzle.id) {
+      this.#resting = puzzle.id;
+      this.rest.replaceChildren(this.#lid(puzzle));
+      this.rest.setAttribute('aria-label', `Look at the lid: ${puzzle.title}`);
+    }
+    const coming = this.rest.hidden;
+    this.rest.hidden = !puzzle;
+    if (!puzzle) return;
+    this.#fetch([puzzle.id]);
+    if (coming) this.#fly(this.rest, from);
+  }
+
+  // ——— In the hand ———
+
+  // state is what boxState said, or 'working' for the puzzle on the table. `picture` saves waiting for the small one,
+  // and focus goes back afterwards to whatever was pressed, which was `opener` if it was not the box or lid itself.
+  raise(puzzle, state, {picture, opener = null} = {}) {
+    this.lower();
+    const thing = this.shown ? this.#boxes.get(puzzle.id).button : this.rest.hidden ? null : this.rest, from = (thing ?? opener)?.getBoundingClientRect();
+    const itself = this.shown || thing && this.root.ownerDocument.activeElement === thing;
+    this.#raised = {id: puzzle.id, state, thing, openers: [itself && thing, opener]};
+    const lid = this.#lid(puzzle, {heading: true, ...(picture && {picture})});
+    this.sheet.replaceChildren(lid, this.side);
+    this.#fetch([puzzle.id]);
+    if (thing) thing.style.visibility = 'hidden';
+    this.sheet.hidden = false; this.wait(false);
+    for (const node of this.root.children) node.inert = node !== this.sheet;
+    this.#fly(lid, from);
+    this.#offer(ANSWERS[state]);
+  }
+  // Focus goes to the first answer that would not undo anything, unless another is named.
+  #offer(answers, focus = answers.find(([, does]) => does !== 'again' && does !== 'tip')[1]) {
+    const {id} = this.#raised, buttons = answers.map(([textContent, does]) => {
+      const button = this.#make('button', {type: 'button', textContent, className: does === 'open' ? 'puzzle-first' : ''});
+      button.addEventListener('click', () => this.on[does](id));
+      return button;
+    });
+    this.actions.replaceChildren(...buttons);
+    buttons[answers.findIndex(([, does]) => does === focus)].focus({preventScroll: true});
+  }
+  ask() {
+    this.say('');
+    this.question.hidden = false;
+    this.actions.setAttribute('aria-labelledby', 'puzzle-question');
+    this.#offer(ANSWERS.asking);
+  }
+  #unask() { this.question.hidden = true; this.actions.removeAttribute('aria-labelledby'); }
+  say(text) { this.line.textContent = text; }
+  // While a picture is on its way. The answers still work, so the box can be put down instead.
+  wait(on) { this.sheet.setAttribute('aria-busy', String(on)); }
+  // Closes the question, or else the lid.
+  back() {
+    if (!this.asking) { this.lower(); return; }
+    this.#unask();
+    this.#offer(ANSWERS[this.#raised.state], 'again');
+  }
+  // Puts the lid down where it came from. Returns the last it was seen of on the screen.
+  lower() {
+    if (!this.#raised) return null;
+    const {thing, openers} = this.#raised, from = this.sheet.children[0].getBoundingClientRect();
+    this.#raised = null; this.#unask(); this.say('');
+    this.sheet.hidden = true;
+    for (const node of this.root.children) node.inert = false;
+    if (thing) { thing.style.visibility = ''; if (!thing.hidden) this.#fly(thing, from); }
+    openers.find(node => node && !node.hidden)?.focus({preventScroll: true});
+    return from;
+  }
+}

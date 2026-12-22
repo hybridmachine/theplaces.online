@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { COUNT, PIECE, TABLE, cutEdges, groupOf, pack, tipOut, unpack } from '../shared/jigsaw.js';
-import { JigsawMemory, JIGSAW_KEY } from '../public/space/jigsaw/memory.js';
+import { JIGSAW_KEY } from '../public/space/jigsaw/memory.js';
 import { NATURAL, PHONE_PIECE, fitScale, maxScale, firstView, clampView, zoomAt, panBy, toTable, toScreen, edgeScroll } from '../public/space/jigsaw/table-view.js';
 import { TableInput } from '../public/space/jigsaw/table-input.js';
 import { drawPieces, glideBetween, hitPiece, makeSprites, outlines } from '../public/space/jigsaw/table-draw.js';
-import { JigsawTable } from '../public/space/jigsaw/index.js';
+import { LAPTOP, StubCanvas, context, page, picture, store } from './jigsaw-page.js';
 
-const LAPTOP = {width: 1440, height: 840}, PHONE = {width: 390, height: 844}, SIDEWAYS = {width: 844, height: 390}, WALL = {width: 3840, height: 2160};
+const PHONE = {width: 390, height: 844}, SIDEWAYS = {width: 844, height: 390}, WALL = {width: 3840, height: 2160};
 const near = (a, b, within = 1) => assert.ok(Math.abs(a[0] - b[0]) <= within && Math.abs(a[1] - b[1]) <= within, `${a} is not ${b}`);
 
 // ——— The view ———
@@ -61,18 +61,6 @@ test('dragging to the edge of the screen scrolls, but only toward more table', (
 
 // ——— Pointers ———
 
-class StubCanvas extends EventTarget {
-  style = {};
-  getBoundingClientRect() { return {left: 0, top: 0}; }
-  setPointerCapture() {}
-  fire(type, x, y, rest = {}) {
-    const event = Object.assign(new Event(type, {cancelable: true}), {clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: type === 'pointermove' ? -1 : 0,
-      buttons: type === 'pointerup' ? 0 : 1, ctrlKey: false, deltaY: 0, deltaMode: 0, ...rest});
-    if (rest.at !== undefined) Object.defineProperty(event, 'timeStamp', {value: rest.at});
-    this.dispatchEvent(event);
-    return event;
-  }
-}
 // Pieces 3 and 4 are joined and lie either side of x = 100. Piece 9 is loose, beyond x = 200. The rest is bare table.
 function input() {
   const canvas = new StubCanvas(), calls = [];
@@ -215,42 +203,6 @@ test('a piece glides from where it was drawn to where it now lies', () => {
 });
 
 // ——— The table ———
-
-const store = (initial = {}) => { const m = new Map(Object.entries(initial)); return {writes: 0, getItem: k => m.get(k) ?? null, setItem(k, v) { this.writes++; m.set(k, v); }, removeItem: k => m.delete(k)}; };
-const context = () => { let draws = 0; const values = {};
-  const from = [];   // what was drawn, so that reading pixels back finds which had been wiped
-  return new Proxy(values, {get: (t, k) => k === 'draws' ? draws : k in t ? t[k] : (...args) => { if (k === 'drawImage') { draws++; from.push(args[0]); }
-    if (k === 'getImageData') return {data: from.slice(-args[2]).flatMap(canvas => [0, 0, 0, canvas.wiped ? 0 : 255])}; if (k === 'isContextLost') return false; return /^create/.test(k) ? {addColorStop() {}, setTransform() {}} : undefined; }}); };
-class StubElement extends StubCanvas {
-  children = []; hidden = false; attributes = {}; size = null;
-  constructor(tag, page) { super(); this.tag = tag; this.ownerDocument = page; }
-  append(...nodes) { this.children.push(...nodes); }
-  replaceChildren(...nodes) { this.children = nodes; }
-  setAttribute(name, value) { this.attributes[name] = value; }
-  getContext() { return this.context ??= context(); }
-  get clientWidth() { return this.size?.width ?? 0; } get clientHeight() { return this.size?.height ?? 0; }
-  click() { this.dispatchEvent(new Event('click')); }
-}
-const PUZZLES = [{id: 'first', title: 'First', seed: 1041}, {id: 'second', title: 'Second', seed: 2087}];
-const picture = {width: 1672, height: 941};
-function page({storage = store(), loadImage = async () => picture, ...options} = {}) {
-  const document = Object.assign(new EventTarget(), {hidden: false, defaultView: Object.assign(new EventTarget(), {devicePixelRatio: 1})});
-  const made = [];   // every canvas, newest last
-  document.createElement = tag => { const node = new StubElement(tag, document); if (tag === 'canvas') made.push(node); return node; };
-  crypto.getRandomValues = list => list.fill(5);   // the same tipping out every time
-  globalThis.document = document; globalThis.Path2D ??= class { moveTo() {} bezierCurveTo() {} closePath() {} addPath() {} };
-  const root = new StubElement('section', document); root.hidden = true; root.size = LAPTOP;
-  const cues = [], left = [], memory = new JigsawMemory({storage, ids: PUZZLES.map(p => p.id)});
-  const table = new JigsawTable({root, memory, puzzles: PUZZLES, loadImage, cue: name => cues.push(name), onLeave: () => left.push(true), onHang() {}, reducedMotion: true, ...options});
-  const find = test => { const walk = node => [node, ...node.children.flatMap(walk)]; return walk(root).find(test); };
-  const canvas = find(n => n.tag === 'canvas'), button = label => find(n => n.tag === 'button' && (n.textContent === label || n.attributes['aria-label'] === label));
-  const line = () => find(n => n.attributes.role === 'status').textContent;
-  const at = index => toScreen(table.view, root.size, [table.state.pieces[index].x, table.state.pieces[index].y]);
-  // A piece nothing else overlaps, well inside the screen.
-  const clear = () => table.state.pieces.findIndex((p, i) => p.x > 20000 && p.x < 100000 && p.y > 15000 && p.y < 50000 && !table.state.pieces.some((q, j) => j !== i && Math.hypot(q.x - p.x, q.y - p.y) < 4200));
-  const record = id => unpack(JSON.parse(storage.getItem(`${JIGSAW_KEY}:${id}`)), id);
-  return {made, document, root, storage, memory, table, cues, left, canvas, button, line, at, clear, record};
-}
 
 test('the pieces can be drawn alone, for the desk', () => {
   page();
