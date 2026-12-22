@@ -31,11 +31,18 @@ export class JigsawMemory {
     }
     return this.#write(storage => { storage.setItem(spare, text); storage.removeItem(key); });
   }
+  // Null can make the caller tip out afresh. Where a stored puzzle may be hidden behind it, the revision is
+  // forgotten, so that the next save answers 'newer' and leaves the stored one alone.
   load(id) {
     const held = this.unsaved.get(id);
     // A held copy does not count as seen: a newer stored revision must still win.
-    if (held) return unpack(held, id);
+    if (held) {
+      const copy = unpack(held, id);
+      if (!copy) this.revs.delete(id);
+      return copy;
+    }
     const key = keyOf(id), text = this.#get(key);
+    if (text === undefined) this.revs.delete(id);
     if (typeof text !== 'string') return null;
     const record = unpack(parse(text), id);
     if (record) this.revs.set(id, record.rev);

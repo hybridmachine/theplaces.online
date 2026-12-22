@@ -267,6 +267,30 @@ test('a read that throws affects only that read', () => {
   assert.deepEqual(m.load('first').state, state, 'the stored one replaces the copy that could not be stored');
 });
 
+test('a box that failed to load is not written over', () => {
+  const storage = store(), m = memory(storage), state = played();
+  assert.equal(m.save('first', {state, view: null, done: 500}), 'saved');
+  const get = storage.getItem;
+  storage.getItem = () => { throw new Error('denied'); };
+  assert.equal(m.load('first'), null);
+  storage.getItem = get;
+  assert.equal(m.save('first', fresh()), 'newer');
+  assert.deepEqual(m.load('first'), {state, rev: 1, view: null, done: 500});
+  assert.deepEqual(m.finished(), ['first']);
+});
+
+test('a held copy that cannot be read back does not open the way to writing over the record', () => {
+  const storage = store(), m = memory(storage), state = played();
+  m.save('first', {state, view: null, done: 500});
+  const get = storage.getItem;
+  storage.getItem = () => { throw new Error('denied'); };
+  assert.equal(m.save('first', {state, view: null, done: -1}), 'unavailable');
+  storage.getItem = get;
+  assert.equal(m.load('first'), null);
+  assert.equal(m.save('first', fresh()), 'newer');
+  assert.deepEqual(m.load('first').state, state);
+});
+
 test('missing or refusing storage never throws', () => {
   const deny = () => { throw new Error('denied'); };
   for (const storage of [undefined, {getItem: deny, setItem: deny, removeItem: deny}]) {
