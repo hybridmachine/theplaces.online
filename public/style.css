@@ -227,6 +227,9 @@ dialog.notes-panel{
 .puzzle-line:has(+[hidden]){margin-right:0}
 .puzzle-line,.puzzle-said{font:italic 16px/1.4 Georgia,serif;text-shadow:0 1px 4px #1a1008,0 0 10px #1a1008}
 
+/* What the answers beside or below a lid take of the window. They grow with the text, and are the same length wherever they are used. */
+@property --beside{syntax:'<length>';inherits:true;initial-value:232px}
+@property --below{syntax:'<length>';inherits:true;initial-value:250px}
 /* A lid from above: printed card, with its near side showing below. --lid is its width, so that every size keeps the same proportions. */
 .puzzle-lid{
   --deep:calc(var(--lid)*.024);
@@ -291,8 +294,8 @@ dialog.notes-panel{
 .puzzle-sheet.waiting{cursor:progress}
 .puzzle-side{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px}
 /* Room is always kept for a line of words, under a question too, so that no button moves as one comes or goes. */
-.puzzle-side h3,.puzzle-said{margin:0;min-height:26px;text-align:center;white-space:nowrap}
-.puzzle-side h3{font:400 19px/26px Georgia,serif}
+.puzzle-side h3,.puzzle-said{margin:0;min-height:26px;text-align:center;text-wrap:balance}   /* one line, unless the text is large */
+.puzzle-side h3{font:400 19px/calc(26/19) Georgia,serif}
 .puzzle-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 #puzzle-table .puzzle-actions .puzzle-first{background:#f3f0e6;color:#293930;border-color:#f3f0e6}
 @media(hover:hover){#puzzle-table .puzzle-actions .puzzle-first:hover{background:#fffaf0}}
@@ -316,10 +319,10 @@ dialog.notes-panel{
   .puzzle-zoom{flex:1 0 100%;justify-content:flex-end}
 }
 @media(max-height:500px) and (aspect-ratio>6/5){
-  .puzzle-sheet{flex-direction:row;--lid:min(58vw,100vw - 294px,(100dvh - 48px)/.74)}
-  .puzzle-side{flex:0 0 auto;min-width:232px;align-self:flex-end}   /* wider for large text, though not for the words above the answers */
-  .puzzle-side h3,.puzzle-said{margin-inline:-50vw}
-  .puzzle-side h3{font-size:17px}
+  .puzzle-sheet{flex-direction:row;--beside:max(232px,9.75em);--lid:min(58vw,100vw - 62px - var(--beside),(100dvh - 48px)/.74)}
+  .puzzle-side{flex:0 0 auto;min-width:232px;align-self:flex-end}   /* wider for large text, which --beside leaves room for, though not for the words above the answers */
+  .puzzle-side h3,.puzzle-said{width:0;min-width:calc(100% + 24px)}
+  .puzzle-side h3{font-size:17px;padding-block:1.4px}
   .puzzle-actions{flex-direction:column;align-items:stretch}
   #puzzle-table>.puzzle-tools[inert]{opacity:0}
 }
@@ -327,6 +330,7 @@ dialog.notes-panel{
 @media(max-height:270px) and (aspect-ratio>6/5){
   .puzzle-side{flex-basis:232px}
   .puzzle-side,.puzzle-actions{gap:8px}
+  .puzzle-side h3:not([hidden])+.puzzle-said:empty{min-height:0;margin-top:-8px}   /* for large text. Only the question moves if there is something to say */
   .puzzle-actions{flex-direction:row}
   .puzzle-actions button{flex:1 0 auto}
   .puzzle-actions .puzzle-first,.puzzle-side h3:not([hidden])~.puzzle-actions button{flex-basis:100%}
@@ -341,7 +345,7 @@ dialog.notes-panel{
   .puzzle-side h3:not([hidden])~.puzzle-actions{width:max-content;max-width:max(316px,100vw - 4px)}
 }
 @media(max-height:500px) and (max-aspect-ratio:6/5),(height>500px) and (max-height:640px){   /* the lid keeps below the page's buttons, and so can be larger */
-  .puzzle-sheet{--lid:min(100vw - 44px,(100dvh - 250px)/.74);padding-top:calc(max(14px,env(safe-area-inset-top)) + 48px)}
+  .puzzle-sheet{--below:max(250px,11.75em);--lid:min(100vw - 44px,max(min(120px,(100dvh - 250px)/.74),(100dvh - var(--below))/.74));padding-top:calc(max(14px,env(safe-area-inset-top)) + 48px)}
 }
 @media(max-width:374px){#puzzle-table .puzzle-actions button{padding-inline:12px}}
 
