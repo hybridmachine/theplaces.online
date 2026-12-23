@@ -1357,6 +1357,13 @@ test('sitting down, leaning over and getting up again leave the walking pose and
   assert.equal(view.canSit, true); assert.equal(view.captureKind, 'cabin');
   assert.deepEqual(unpack(JSON.parse(storage.getItem(`${JIGSAW_KEY}:cottage`)), 'cottage').state, tipOut(9));
 });
+test('no quality is taken away while they sit, however slow the frames, and only while they sit', async t => {
+  const {view, meter, tick} = await deskRig(t, {kept: tipOut(9)}), held = async ms => { meter.frames.length = 0; await tick(ms); return [...new Set(meter.frames.map(f => f.hold))]; };
+  assert.deepEqual(await held(400), [false]);
+  const phases = {}; view.sit(); await tick(40); for (let ms = 0; ms < ARRIVAL + 800; ms += 40) { const now = await held(40); (phases[view.seated.phase] ??= []).push(...now); }
+  assert.ok(Object.keys(phases).length > 3, Object.keys(phases).join()); assert.ok(Object.values(phases).flat().every(Boolean), JSON.stringify(phases)); assert.equal(view.sitting, 'table'); assert.deepEqual(await held(3000), [true]);
+  view.stand(); await tick(ARRIVAL); assert.equal(view.sitting, null); assert.deepEqual(await held(400), [false]);
+});
 test('the views through the window follow the eye in the chair', async t => {
   const {view, tick} = await deskRig(t, {state: {...AT_DESK, yaw: 0}});
   await tick(40); assert.ok(!view.liveViews.includes('study'), 'their back is to it');
@@ -1563,6 +1570,12 @@ test('a new visitor asks for nothing until they step into the study, and then th
 test("a returning visitor's own puzzle is on the desk before they come in, and nothing more is asked for", async t => {
   const {asked, picture} = asking(), {view, tick} = await deskRig(t, {state: HALL, kept: tipOut(9), picture});
   await tick(400); await view.layingDesk; assert.deepEqual(inRoom(view), {desk: true, boxes: true, frames: 0}); assert.deepEqual(asked, ['cottage-small.webp']);
+});
+test("a returning visitor's puzzles wait until every room is built", async t => {
+  const {asked, picture} = asking(), {view, tick} = await deskRig(t, {state: HALL, kept: tipOut(9), picture}); let pending = ['bath'];
+  Object.defineProperty(view.inside, 'pending', {get: () => pending});
+  await tick(400); assert.ok(view.layingDesk === null); assert.deepEqual(asked, []);
+  pending = []; await tick(400); assert.ok(view.layingDesk); await view.layingDesk; assert.deepEqual(asked, ['cottage-small.webp']);
 });
 test('a picture finished but never hung is on the wall, and the desk is clear', async t => {
   const {view, tick, sitDown} = await deskRig(t, {state: HALL, kept: joined(), done: 5});

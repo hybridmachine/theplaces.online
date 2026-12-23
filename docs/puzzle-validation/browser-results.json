@@ -1,0 +1,1717 @@
+{
+ "at": "2026-12-23T17:34:39.518Z",
+ "seconds": 1746,
+ "took": {
+  "visits": 51,
+  "finishing": 160,
+  "page": 254,
+  "requests": 25,
+  "failures": 172,
+  "details": 37,
+  "layouts": 150,
+  "motion": 163,
+  "presses": 856,
+  "captures": 65,
+  "budgets": 294
+ },
+ "browser": "159.0.8154.113",
+ "machine": "Apple M1, 8 cores",
+ "groups": [],
+ "passed": 87,
+ "failed": 0,
+ "stopped": [],
+ "measured": {
+  "gettingUp": {
+   "runs": 60,
+   "tapsOnceUp": 12
+  },
+  "outline": {
+   "1440 day": [
+    4.3,
+    4.3,
+    4.3
+   ],
+   "390 night": [
+    3.8,
+    3.8,
+    3.8
+   ],
+   "1440 rain": [
+    4,
+    4,
+    4
+   ],
+   "1440 night": [
+    3.8,
+    3.8,
+    3.8
+   ],
+   "1440 dusk": [
+    3.8,
+    3.8,
+    3.8
+   ],
+   "390 rain": [
+    4,
+    4,
+    4
+   ],
+   "390 day": [
+    4.3,
+    4.3,
+    4.3
+   ],
+   "390 dusk": [
+    3.8,
+    3.8,
+    3.8
+   ]
+  },
+  "layouts": {
+   "judged": 153,
+   "scrolls": [
+    "3 at 320×331"
+   ]
+  },
+  "presses": {
+   "runs": 1800,
+   "meant": 180,
+   "gotUp": 54
+  },
+  "draws": {
+   "full": {
+    "desk": {
+     "calls": 42,
+     "triangles": 389786
+    },
+    "wall": {
+     "calls": 48,
+     "triangles": 393834
+    },
+    "study door": {
+     "calls": 41,
+     "triangles": 363102
+    },
+    "hall": {
+     "calls": 75,
+     "triangles": 383838
+    },
+    "living": {
+     "calls": 51,
+     "triangles": 61542
+    },
+    "upstairs": {
+     "calls": 49,
+     "triangles": 74970
+    }
+   },
+   "fresh": {
+    "desk": {
+     "calls": 41,
+     "triangles": 389540
+    },
+    "wall": {
+     "calls": 47,
+     "triangles": 393588
+    },
+    "study door": {
+     "calls": 40,
+     "triangles": 362856
+    },
+    "hall": {
+     "calls": 74,
+     "triangles": 383592
+    },
+    "living": {
+     "calls": 51,
+     "triangles": 61542
+    },
+    "upstairs": {
+     "calls": 49,
+     "triangles": 74970
+    }
+   },
+   "none": {
+    "desk": {
+     "calls": 40,
+     "triangles": 389486
+    },
+    "wall": {
+     "calls": 46,
+     "triangles": 393534
+    },
+    "study door": {
+     "calls": 39,
+     "triangles": 362802
+    },
+    "hall": {
+     "calls": 73,
+     "triangles": 383538
+    },
+    "living": {
+     "calls": 51,
+     "triangles": 61542
+    },
+    "upstairs": {
+     "calls": 49,
+     "triangles": 74970
+    }
+   },
+   "more": {
+    "desk": [
+     1,
+     2
+    ],
+    "wall": [
+     1,
+     2
+    ],
+    "study door": [
+     1,
+     2
+    ],
+    "hall": [
+     1,
+     2
+    ],
+    "living": [
+     0,
+     0
+    ],
+    "upstairs": [
+     0,
+     0
+    ]
+   }
+  },
+  "drag": {
+   "loose, laptop": {
+    "held": 1,
+    "moved": true,
+    "work": {
+     "median": 0,
+     "p95": 0.2,
+     "worst": 0.4,
+     "n": 595
+    },
+    "frame": {
+     "median": 0.2,
+     "p95": 0.5,
+     "worst": 1.6,
+     "n": 594
+    },
+    "each": 0.29,
+    "lift": 4.4,
+    "drop": 1.6
+   },
+   "loose, laptop, 2 px to one": {
+    "held": 1,
+    "moved": true,
+    "work": {
+     "median": 0.1,
+     "p95": 0.2,
+     "worst": 0.4,
+     "n": 595
+    },
+    "frame": {
+     "median": 0.2,
+     "p95": 0.4,
+     "worst": 1.1,
+     "n": 594
+    },
+    "each": 1.6,
+    "lift": 6.5,
+    "drop": 5.8
+   },
+   "150, laptop": {
+    "held": 150,
+    "moved": true,
+    "work": {
+     "median": 0.3,
+     "p95": 0.5,
+     "worst": 1.2,
+     "n": 595
+    },
+    "frame": {
+     "median": 0.8,
+     "p95": 1.5,
+     "worst": 5,
+     "n": 594
+    },
+    "each": 0.88,
+    "lift": 5,
+    "drop": 2.1
+   },
+   "150, laptop, 2 px to one": {
+    "held": 150,
+    "moved": true,
+    "work": {
+     "median": 0.6,
+     "p95": 3.8,
+     "worst": 27.9,
+     "n": 595
+    },
+    "frame": {
+     "median": 0.8,
+     "p95": 4.3,
+     "worst": 28.3,
+     "n": 594
+    },
+    "each": 2.64,
+    "lift": 7.1,
+    "drop": 3.4
+   },
+   "loose, phone, 4× slower": {
+    "held": 1,
+    "moved": true,
+    "work": {
+     "median": 0.1,
+     "p95": 0.9,
+     "worst": 1.4,
+     "n": 595
+    },
+    "frame": {
+     "median": 0.9,
+     "p95": 2.2,
+     "worst": 4.7,
+     "n": 594
+    },
+    "each": 1,
+    "lift": 3.8,
+    "drop": 5.8
+   },
+   "150, phone, 4× slower": {
+    "held": 150,
+    "moved": true,
+    "work": {
+     "median": 1.6,
+     "p95": 2.3,
+     "worst": 3.2,
+     "n": 595
+    },
+    "frame": {
+     "median": 2.7,
+     "p95": 3.9,
+     "worst": 5.7,
+     "n": 594
+    },
+    "each": 2.85,
+    "lift": 4.6,
+    "drop": 7.5
+   },
+   "loose, laptop, 4× slower": {
+    "held": 1,
+    "moved": true,
+    "work": {
+     "median": 0.1,
+     "p95": 0.8,
+     "worst": 1.1,
+     "n": 595
+    },
+    "frame": {
+     "median": 0.8,
+     "p95": 1.7,
+     "worst": 4.7,
+     "n": 594
+    },
+    "each": 0.9,
+    "lift": 5.5,
+    "drop": 5.6
+   }
+  },
+  "sixty": [
+   {
+    "held": 150,
+    "moved": true,
+    "median": 1.6,
+    "p95": 2,
+    "worst": 2.1,
+    "n": 595
+   },
+   {
+    "held": 150,
+    "moved": true,
+    "median": 1.6,
+    "p95": 2,
+    "worst": 2.2,
+    "n": 595
+   },
+   {
+    "held": 150,
+    "moved": true,
+    "median": 1.6,
+    "p95": 2,
+    "worst": 2.2,
+    "n": 595
+   }
+  ],
+  "open": {
+   "laptop": {
+    "median": 120.5,
+    "p95": 141.2,
+    "worst": 141.2,
+    "n": 7
+   },
+   "phone, 4× slower": {
+    "median": 294.2,
+    "p95": 300.6,
+    "worst": 300.6,
+    "n": 7
+   }
+  },
+  "turn": {
+   "laptop": {
+    "turned": true,
+    "longest repaint": {
+     "median": 10.6,
+     "p95": 11.9,
+     "worst": 11.9,
+     "n": 8
+    },
+    "longest frame": {
+     "median": 18,
+     "p95": 18.2,
+     "worst": 18.2,
+     "n": 8
+    }
+   },
+   "laptop, 2 px to one": {
+    "turned": true,
+    "longest repaint": {
+     "median": 8.7,
+     "p95": 30.7,
+     "worst": 30.7,
+     "n": 8
+    },
+    "longest frame": {
+     "median": 17.9,
+     "p95": 30.9,
+     "worst": 30.9,
+     "n": 8
+    }
+   },
+   "phone, 4× slower": {
+    "turned": true,
+    "longest repaint": {
+     "median": 13,
+     "p95": 15.6,
+     "worst": 15.6,
+     "n": 8
+    },
+    "longest frame": {
+     "median": 18.1,
+     "p95": 18.4,
+     "worst": 18.4,
+     "n": 8
+    }
+   }
+  },
+  "gaps": {
+   "loose, laptop, 2 px to one": {
+    "median": 16.7,
+    "p95": 16.8,
+    "worst": 16.8,
+    "n": 180,
+    "moved": 1
+   },
+   "150, laptop, 2 px to one": {
+    "median": 16.7,
+    "p95": 16.8,
+    "worst": 16.8,
+    "n": 180,
+    "moved": 150
+   },
+   "150, phone, 4× slower": {
+    "median": 16.7,
+    "p95": 16.8,
+    "worst": 16.8,
+    "n": 180,
+    "moved": 150
+   }
+  }
+ },
+ "results": [
+  {
+   "number": 1,
+   "name": "A new visitor finds the boxes on the desk and a button",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "number": 2,
+   "name": "It leads to three unopened boxes",
+   "passed": true,
+   "detail": [
+    "Still in its box",
+    "Still in its box",
+    "Still in its box"
+   ]
+  },
+  {
+   "number": 3,
+   "name": "Opening one tips out 200 loose pieces, all in view",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "number": 4,
+   "name": "A dragged piece goes where the mouse goes, and no other moves",
+   "passed": true,
+   "detail": {
+    "went": [
+     24,
+     41.004
+    ],
+    "left": {
+     "mean": 68.73,
+     "far": 0.9298,
+     "gain": [
+      1,
+      1,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "number": 5,
+   "name": "A double-click turns a piece, and so does the right button while it is held",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "number": 6,
+   "name": "Two that belong together join exactly when let go nearly there",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "number": 7,
+   "name": "Then they move as one",
+   "passed": true,
+   "detail": [
+    2,
+    3
+   ]
+  },
+  {
+   "number": 8,
+   "name": "The wheel comes nearer and bare table slides the view. No piece moves",
+   "passed": true,
+   "detail": {
+    "scales": [
+     1.2,
+     2.7866666666666666,
+     1.2
+    ],
+    "slid": [
+     89.99999999999909,
+     60
+    ]
+   }
+  },
+  {
+   "number": 9,
+   "name": "Step back leaves them where they stood, with the puzzle on the desk and the button in focus",
+   "passed": true,
+   "detail": {
+    "shown": {
+     "mean": 18.4,
+     "far": 0.2435,
+     "gain": [
+      1,
+      1,
+      1
+     ]
+    },
+    "f": {
+     "name": "Sit at the desk",
+     "tag": "BUTTON",
+     "seen": true
+    }
+   }
+  },
+  {
+   "number": 10,
+   "name": "After a reload the desk looks the same and nothing saved has changed",
+   "passed": true,
+   "detail": {
+    "mean": 0.48,
+    "far": 0,
+    "gain": [
+     1.001,
+     1.001,
+     1.002
+    ]
+   }
+  },
+  {
+   "number": 11,
+   "name": "And every piece is where it was on the table",
+   "passed": true,
+   "detail": {
+    "mean": 0.96,
+    "far": 0.0027,
+    "gain": [
+     0.989,
+     0.985,
+     0.987
+    ]
+   }
+  },
+  {
+   "number": 12,
+   "name": "A reload at the table comes back to where they stood",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "number": 13,
+   "name": "No errors by mouse",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "number": 14,
+   "name": "On a phone pieces begin about 44 px wide, and follow a finger",
+   "passed": true,
+   "detail": {
+    "scale": 1.4666666666666666,
+    "went": [
+     20.005333333333333,
+     26.003999999999998
+    ]
+   }
+  },
+  {
+   "number": 15,
+   "name": "The Turn button beside it turns it, and so does a double tap",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "number": 16,
+   "name": "A second finger puts it down where it is and begins a pinch",
+   "passed": true,
+   "detail": {
+    "scaleWas": 1.4666666666666666,
+    "scale": 1.9437779972940872
+   }
+  },
+  {
+   "number": 17,
+   "name": "A touch the phone takes away puts it down too",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "number": 18,
+   "name": "The lid is behind its button on a phone, and all is there after a reload",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "number": 19,
+   "name": "No errors by touch",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "number": 20,
+   "name": "Walked, sat down and took up a box by keys alone",
+   "passed": true,
+   "detail": [
+    "The Lakeside Cottage. Still in its box.",
+    "Open this box"
+   ]
+  },
+  {
+   "number": 21,
+   "name": "The table is one place to focus, with a ring all round and its keys written",
+   "passed": true,
+   "detail": {
+    "name": "Jigsaw table: The Lakeside Cottage",
+    "ring": [
+     "\"\"",
+     "3px",
+     "3px"
+    ],
+    "hint": "Arrow keys choose a piece. Space lifts it. R turns it."
+   }
+  },
+  {
+   "number": 22,
+   "name": "A chosen piece is described by its kind and where it lies, with nothing given away",
+   "passed": true,
+   "detail": [
+    "Inner piece, loose, centre.",
+    "Inner piece, loose, centre."
+   ]
+  },
+  {
+   "number": 23,
+   "name": "Space lifts and puts down, arrows move 5 mm or 30 mm, R turns either way",
+   "passed": true,
+   "detail": {
+    "moved": [
+     3500,
+     -500
+    ],
+    "joined": false
+   }
+  },
+  {
+   "number": 24,
+   "name": "Escape puts down a piece, then a lid, then gets up, and focus is never lost",
+   "passed": true,
+   "detail": {
+    "put": true,
+    "up": "Put it down",
+    "down": "Look at the lid: The Lakeside Cottage",
+    "f": {
+     "name": "Sit at the desk",
+     "tag": "BUTTON",
+     "seen": true
+    },
+    "errors": []
+   }
+  },
+  {
+   "number": 25,
+   "name": "All three are opened in turn, twice, each as it was left and seen as it was seen",
+   "passed": true,
+   "detail": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  },
+  {
+   "number": 26,
+   "name": "Start again asks once, and only a yes tips the pieces out",
+   "passed": true,
+   "detail": {
+    "question": "Tip these pieces back in the box?",
+    "answers": [
+     "Tip them back in",
+     "Leave them as they are"
+    ],
+    "spared": true
+   }
+  },
+  {
+   "number": 27,
+   "name": "No errors at the boxes",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "number": 28,
+   "name": "The last piece finishes the picture, and after a moment the wall is all that is offered",
+   "passed": true,
+   "detail": [
+    "Step back",
+    "Hang it on the wall"
+   ]
+  },
+  {
+   "number": 29,
+   "name": "Hanging it turns to its frame and then leaves them where they stood",
+   "passed": true,
+   "detail": [
+    "table",
+    "blending",
+    "leaning",
+    "looking",
+    "sitting"
+   ]
+  },
+  {
+   "number": 30,
+   "name": "The frame is on the wall, and still there after a reload",
+   "passed": true,
+   "detail": {
+    "hung": {
+     "mean": 75.25,
+     "far": 0.8922,
+     "gain": [
+      1,
+      1,
+      1
+     ]
+    },
+    "tone": {
+     "colour": [
+      131.2,
+      122.3,
+      97.5
+     ],
+     "light": 122.4,
+     "spread": 45.6
+    },
+    "later": {
+     "mean": 0,
+     "far": 0,
+     "gain": [
+      1,
+      1,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "number": 31,
+   "name": "A hung picture can be started again, and its frame stays",
+   "passed": true,
+   "detail": {
+    "label": "On the wall",
+    "still": {
+     "mean": 0,
+     "far": 0,
+     "gain": [
+      1,
+      1,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "number": 32,
+   "name": "No errors at the end",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "number": 33,
+   "name": "However it is finished and left, the picture is hung and the desk is clear",
+   "passed": true,
+   "detail": {
+    "ways": {
+     "Step back": true,
+     "Escape": true,
+     "closed": true,
+     "keys": true,
+     "cut off": true
+    },
+    "lies": {
+     "Escape": {
+      "mean": 0,
+      "far": 0,
+      "gain": [
+       1,
+       1,
+       1
+      ]
+     },
+     "closed": {
+      "mean": 0,
+      "far": 0,
+      "gain": [
+       1,
+       1,
+       1
+      ]
+     },
+     "keys": {
+      "mean": 0,
+      "far": 0,
+      "gain": [
+       1,
+       1,
+       1
+      ]
+     },
+     "cut off": {
+      "mean": 0,
+      "far": 0,
+      "gain": [
+       1,
+       1,
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "number": 34,
+   "name": "Started again in another tab: a piece in the hand is put down first, and then that tab’s pieces are here",
+   "passed": true,
+   "detail": {
+    "held": 200,
+    "here": 0
+   }
+  },
+  {
+   "number": 35,
+   "name": "Finished and hung in another tab: it is finished here too, and hung once",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "number": 36,
+   "name": "Gone further with in another tab: getting up here takes nothing back",
+   "passed": true,
+   "detail": {
+    "further": 3,
+    "errors": []
+   }
+  },
+  {
+   "number": 37,
+   "name": "At the table the page’s titles and other controls are gone. Sound, pause and fullscreen are not",
+   "passed": true,
+   "detail": {
+    "hidden": [
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false,
+     false
+    ],
+    "left": [
+     true,
+     true,
+     true
+    ]
+   }
+  },
+  {
+   "number": 38,
+   "name": "The page is described as the table, and nothing in the room is claimed",
+   "passed": true,
+   "detail": "Private light study. At the study desk, leaning over the jigsaw table. Afternoon. Clear skies. Press Step back to return to the room."
+  },
+  {
+   "number": 39,
+   "name": "With sound on, putting down taps and joining knocks. Without, nothing sounds",
+   "passed": true,
+   "detail": {
+    "silent": 0,
+    "rest": [
+     196
+    ],
+    "join": [
+     449.6667412333564,
+     1173.9087492375234
+    ]
+   }
+  },
+  {
+   "number": 40,
+   "name": "Pieces can be moved while the view is paused",
+   "passed": true,
+   "detail": {
+    "paused": true
+   }
+  },
+  {
+   "number": 41,
+   "name": "The lids take the light of the room",
+   "passed": true,
+   "detail": {
+    "day": 108,
+    "dusk": 97.3,
+    "night": 96.2,
+    "rain": 103.2
+   }
+  },
+  {
+   "number": 42,
+   "name": "Keys that walk do not while they sit, and nobody is greeted again on getting up",
+   "passed": true,
+   "detail": {
+    "still": true,
+    "walked": true,
+    "greeted": false,
+    "errors": []
+   }
+  },
+  {
+   "number": 43,
+   "name": "The ring round the table is there for keys, not for the mouse, and its voice can be heard",
+   "passed": true,
+   "detail": {
+    "byMouse": false,
+    "byKey": true,
+    "pointed": false,
+    "byEnter": true,
+    "speaks": true
+   }
+  },
+  {
+   "number": 44,
+   "name": "Sitting down ends a walk that was under way",
+   "passed": true,
+   "detail": {
+    "going": true,
+    "x": 14.335218994956385,
+    "y": 1.6833007564820834,
+    "end": [
+     14.335218994956385,
+     1.6833007564820834
+    ]
+   }
+  },
+  {
+   "number": 45,
+   "name": "A run of taps on Step back presses nothing else as the page’s buttons return, in any window, and the footer keeps clear until they walk",
+   "passed": true,
+   "detail": {
+    "runs": 60,
+    "tapsOnceUp": 12
+   }
+  },
+  {
+   "number": 46,
+   "name": "Slow frames at the table do not lower the quality of the room, though the same frames do once they stand",
+   "passed": true,
+   "detail": {
+    "tier": "full",
+    "unlocked": true,
+    "gap": 67,
+    "seatedTier": "full",
+    "stepped": true
+   }
+  },
+  {
+   "number": 47,
+   "name": "Forget visit memory says it leaves puzzles alone, and does",
+   "passed": true,
+   "detail": {
+    "placed": true,
+    "place": null,
+    "offers": "Undo"
+   }
+  },
+  {
+   "number": 48,
+   "name": "With reduced motion the camera is here or there, and never between",
+   "passed": true,
+   "detail": {
+    "there": 1,
+    "back": 1
+   }
+  },
+  {
+   "number": 49,
+   "name": "Reduced motion asked for or let go part way into sitting down holds at once, and the table can be used",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "number": 50,
+   "name": "And part way into getting up",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "number": 51,
+   "name": "And on the way to the wall",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "number": 52,
+   "name": "With one, two or three boxes, in every window, all is in view, nothing covers anything, and every target is 44 px",
+   "passed": true,
+   "detail": {
+    "judged": 153,
+    "scrolls": [
+     "3 at 320×331"
+    ]
+   }
+  },
+  {
+   "number": 53,
+   "name": "Only three boxes in the smallest windows have to be scrolled",
+   "passed": true,
+   "detail": [
+    "3 at 320×331"
+   ]
+  },
+  {
+   "number": 54,
+   "name": "With a puzzle on the table its buttons keep clear of the page’s, at every size",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "number": 55,
+   "name": "Five taps in one place never tip out pieces nobody asked to tip out",
+   "passed": true,
+   "detail": {
+    "runs": 1800,
+    "meant": 180
+   }
+  },
+  {
+   "number": 56,
+   "name": "Where they should tip pieces out, they do",
+   "passed": true,
+   "detail": {
+    "meant": 180
+   }
+  },
+  {
+   "number": 57,
+   "name": "Nor do they press anything of the page behind the table",
+   "passed": true,
+   "detail": "54 of 1800 runs on a raised lid got the visitor up, which loses nothing"
+  },
+  {
+   "number": 58,
+   "name": "A run of taps on Hang it on the wall hangs it, and presses nothing else",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "number": 59,
+   "name": "The puzzle code will not load: back in the room, a short message, no button for this visit",
+   "passed": true,
+   "detail": {
+    "ok": true,
+    "focus": "Walking help",
+    "toast": "The puzzle is unavailable."
+   }
+  },
+  {
+   "number": 60,
+   "name": "It fails while running: the same, and the piece in the hand is saved where it was",
+   "passed": true,
+   "detail": {
+    "ok": true,
+    "focus": "Walking help",
+    "toast": "The puzzle is unavailable."
+   }
+  },
+  {
+   "number": 61,
+   "name": "A full picture will not load: “This box won’t open just now.” and it can be tried again",
+   "passed": true,
+   "detail": {
+    "said": "This box won't open just now.",
+    "closed": true,
+    "nothing": true,
+    "opened": true
+   }
+  },
+  {
+   "number": 62,
+   "name": "The picture of the puzzle left out will not load on arriving: the boxes, the same line, and it is there next time",
+   "passed": true,
+   "detail": {
+    "said": "This box won't open just now.",
+    "shown": 3,
+    "out": "cottage"
+   }
+  },
+  {
+   "number": 63,
+   "name": "A small picture will not load: its title on plain card, no frame, nothing on the desk and nothing claimed",
+   "passed": true,
+   "detail": {
+    "refused": 5,
+    "said": "Inside the cabin, in the study. A desk stands at the window; a white cabinet with climbing ivy and moth orchids stands beside bookshelves holding a globe, a microscope and a sextant along the back wal",
+    "card": [
+     [
+      0,
+      "The Lakeside Cottage"
+     ],
+     [
+      0,
+      "The Sealed Sea"
+     ],
+     [
+      0,
+      "Lanterns on the Lake"
+     ]
+    ],
+    "desk": {
+     "colour": [
+      168.2,
+      129,
+      88.9
+     ],
+     "light": 134.4,
+     "spread": 13.7
+    }
+   }
+  },
+  {
+   "number": 64,
+   "name": "With no desk, and with ?puzzle=0: no button, no boxes, no frames, and nothing asked for",
+   "passed": true,
+   "detail": {
+    "bare": {
+     "ok": true,
+     "asked": [],
+     "button": false,
+     "errors": []
+    },
+    "an unfurnished study": {
+     "ok": true,
+     "asked": [],
+     "button": false,
+     "errors": []
+    },
+    "?interior=0": {
+     "ok": true,
+     "asked": [],
+     "button": false,
+     "errors": []
+    },
+    "?space=0": {
+     "ok": true,
+     "asked": [],
+     "button": false,
+     "errors": []
+    },
+    "?puzzle=0": {
+     "ok": true,
+     "asked": [],
+     "button": false,
+     "errors": []
+    },
+    "kept": {
+     "ok": 1
+    }
+   }
+  },
+  {
+   "number": 65,
+   "name": "The 3D view is lost at the table: the pieces are saved, the table closed and the painting there",
+   "passed": true,
+   "detail": {
+    "painting": true,
+    "f": {
+     "name": "About A View",
+     "tag": "BUTTON",
+     "seen": true
+    }
+   }
+  },
+  {
+   "number": 66,
+   "name": "Storage that cannot be read or written: said once and quietly, and the puzzle lasts for the visit",
+   "passed": true,
+   "detail": {
+    "said": "This browser isn't keeping your puzzle.",
+    "once": "Drag a piece. Double-click to turn it.",
+    "left": true,
+    "errors": []
+   }
+  },
+  {
+   "number": 67,
+   "name": "Storage that is full: said once and quietly, and the puzzle lasts for the visit",
+   "passed": true,
+   "detail": {
+    "said": "This browser isn't keeping your puzzle.",
+    "once": "Drag a piece. Double-click to turn it.",
+    "left": true,
+    "errors": []
+   }
+  },
+  {
+   "number": 68,
+   "name": "A saved puzzle that cannot be read is set aside whole, never deleted, and the box opens fresh",
+   "passed": true,
+   "detail": {
+    "not JSON": {
+     "ok": true,
+     "aside": 1,
+     "boxes": []
+    },
+    "another cut": {
+     "ok": true,
+     "aside": 1,
+     "boxes": []
+    },
+    "a piece missing": {
+     "ok": true,
+     "aside": 1,
+     "boxes": []
+    },
+    "a later version": {
+     "ok": true,
+     "aside": 1,
+     "boxes": []
+    }
+   }
+  },
+  {
+   "number": 69,
+   "name": "Closing the page with a piece in the hand puts it down where it is",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "number": 70,
+   "name": "The boxes and frames cannot be built: an ordinary desk, nothing claimed, and the table still works",
+   "passed": true,
+   "detail": {
+    "refused": true,
+    "works": true,
+    "errors": []
+   }
+  },
+  {
+   "number": 71,
+   "name": "Nothing is asked for in the yard, even by someone with puzzles saved",
+   "passed": true,
+   "detail": {
+    "outside": "yard",
+    "asked": []
+   }
+  },
+  {
+   "number": 72,
+   "name": "Nor by a new visitor in the hall, the kitchen or upstairs",
+   "passed": true,
+   "detail": {
+    "hall": [],
+    "upstairs": [],
+    "kitchen": []
+   }
+  },
+  {
+   "number": 73,
+   "name": "In the study a new visitor’s boxes come, with their small pictures and none of the full ones",
+   "passed": true,
+   "detail": [
+    "lakeside-puzzles.js",
+    "desk.js",
+    "memory.js",
+    "jigsaw.js",
+    "table-draw.js",
+    "table-light.js",
+    "cottage-small.webp",
+    "sealed-sea-small.webp",
+    "lanterns-small.webp"
+   ]
+  },
+  {
+   "number": 74,
+   "name": "A full picture is asked for only when its box is opened",
+   "passed": true,
+   "detail": {
+    "sat": [],
+    "raised": [],
+    "opened": [
+     "lanterns.webp"
+    ]
+   }
+  },
+  {
+   "number": 75,
+   "name": "For someone with puzzles only their own come before the study, and not until the whole cabin is built",
+   "passed": true,
+   "detail": {
+    "asked": [
+     "desk.js",
+     "memory.js",
+     "lakeside-puzzles.js",
+     "jigsaw.js",
+     "table-draw.js",
+     "table-light.js",
+     "lanterns-small.webp",
+     "cottage-small.webp"
+    ],
+    "waited": [
+     0,
+     0
+    ],
+    "most": 8
+   }
+  },
+  {
+   "number": 76,
+   "name": "At most four more draws in the study, two from the hall where the desk can be seen, and none in the living room or upstairs",
+   "passed": true,
+   "detail": {
+    "desk": [
+     1,
+     2
+    ],
+    "wall": [
+     1,
+     2
+    ],
+    "study door": [
+     1,
+     2
+    ],
+    "hall": [
+     1,
+     2
+    ],
+    "living": [
+     0,
+     0
+    ],
+    "upstairs": [
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "number": 77,
+   "name": "Dragging one piece of 200 stays under 8 ms a frame on a laptop, at p95",
+   "passed": true,
+   "detail": [
+    {
+     "held": 1,
+     "moved": true,
+     "work": {
+      "median": 0,
+      "p95": 0.2,
+      "worst": 0.4,
+      "n": 595
+     },
+     "frame": {
+      "median": 0.2,
+      "p95": 0.5,
+      "worst": 1.6,
+      "n": 594
+     },
+     "each": 0.29,
+     "lift": 4.4,
+     "drop": 1.6
+    },
+    {
+     "held": 1,
+     "moved": true,
+     "work": {
+      "median": 0.1,
+      "p95": 0.2,
+      "worst": 0.4,
+      "n": 595
+     },
+     "frame": {
+      "median": 0.2,
+      "p95": 0.4,
+      "worst": 1.1,
+      "n": 594
+     },
+     "each": 1.6,
+     "lift": 6.5,
+     "drop": 5.8
+    }
+   ]
+  },
+  {
+   "number": 78,
+   "name": "Dragging 150 joined pieces stays under 12 ms a frame at p95, and at 60 frames a second its worst does",
+   "passed": true,
+   "detail": [
+    {
+     "held": 150,
+     "moved": true,
+     "work": {
+      "median": 0.3,
+      "p95": 0.5,
+      "worst": 1.2,
+      "n": 595
+     },
+     "frame": {
+      "median": 0.8,
+      "p95": 1.5,
+      "worst": 5,
+      "n": 594
+     },
+     "each": 0.88,
+     "lift": 5,
+     "drop": 2.1
+    },
+    {
+     "held": 150,
+     "moved": true,
+     "work": {
+      "median": 0.6,
+      "p95": 3.8,
+      "worst": 27.9,
+      "n": 595
+     },
+     "frame": {
+      "median": 0.8,
+      "p95": 4.3,
+      "worst": 28.3,
+      "n": 594
+     },
+     "each": 2.64,
+     "lift": 7.1,
+     "drop": 3.4
+    },
+    [
+     {
+      "held": 150,
+      "moved": true,
+      "median": 1.6,
+      "p95": 2,
+      "worst": 2.1,
+      "n": 595
+     },
+     {
+      "held": 150,
+      "moved": true,
+      "median": 1.6,
+      "p95": 2,
+      "worst": 2.2,
+      "n": 595
+     },
+     {
+      "held": 150,
+      "moved": true,
+      "median": 1.6,
+      "p95": 2,
+      "worst": 2.2,
+      "n": 595
+     }
+    ]
+   ]
+  },
+  {
+   "number": 79,
+   "name": "Dragging on a phone at a quarter of the speed stays under 16 ms a frame, at p95",
+   "passed": true,
+   "detail": [
+    {
+     "held": 1,
+     "moved": true,
+     "work": {
+      "median": 0.1,
+      "p95": 0.9,
+      "worst": 1.4,
+      "n": 595
+     },
+     "frame": {
+      "median": 0.9,
+      "p95": 2.2,
+      "worst": 4.7,
+      "n": 594
+     },
+     "each": 1,
+     "lift": 3.8,
+     "drop": 5.8
+    },
+    {
+     "held": 150,
+     "moved": true,
+     "work": {
+      "median": 1.6,
+      "p95": 2.3,
+      "worst": 3.2,
+      "n": 595
+     },
+     "frame": {
+      "median": 2.7,
+      "p95": 3.9,
+      "worst": 5.7,
+      "n": 594
+     },
+     "each": 2.85,
+     "lift": 4.6,
+     "drop": 7.5
+    }
+   ]
+  },
+  {
+   "number": 80,
+   "name": "A box is open on a laptop within 600 ms of its picture arriving",
+   "passed": true,
+   "detail": {
+    "laptop": {
+     "median": 120.5,
+     "p95": 141.2,
+     "worst": 141.2,
+     "n": 7
+    },
+    "phone, 4× slower": {
+     "median": 294.2,
+     "p95": 300.6,
+     "worst": 300.6,
+     "n": 7
+    }
+   }
+  },
+  {
+   "number": 81,
+   "name": "Turning 150 joined pieces is measured",
+   "passed": true,
+   "detail": {
+    "laptop": {
+     "turned": true,
+     "longest repaint": {
+      "median": 10.6,
+      "p95": 11.9,
+      "worst": 11.9,
+      "n": 8
+     },
+     "longest frame": {
+      "median": 18,
+      "p95": 18.2,
+      "worst": 18.2,
+      "n": 8
+     }
+    },
+    "laptop, 2 px to one": {
+     "turned": true,
+     "longest repaint": {
+      "median": 8.7,
+      "p95": 30.7,
+      "worst": 30.7,
+      "n": 8
+     },
+     "longest frame": {
+      "median": 17.9,
+      "p95": 30.9,
+      "worst": 30.9,
+      "n": 8
+     }
+    },
+    "phone, 4× slower": {
+     "turned": true,
+     "longest repaint": {
+      "median": 13,
+      "p95": 15.6,
+      "worst": 15.6,
+      "n": 8
+     },
+     "longest frame": {
+      "median": 18.1,
+      "p95": 18.4,
+      "worst": 18.4,
+      "n": 8
+     }
+    }
+   }
+  },
+  {
+   "number": 82,
+   "name": "At 60 frames a second a real mouse or finger drags without missing frames",
+   "passed": true,
+   "detail": {
+    "loose, laptop, 2 px to one": {
+     "median": 16.7,
+     "p95": 16.8,
+     "worst": 16.8,
+     "n": 180,
+     "moved": 1
+    },
+    "150, laptop, 2 px to one": {
+     "median": 16.7,
+     "p95": 16.8,
+     "worst": 16.8,
+     "n": 180,
+     "moved": 150
+    },
+    "150, phone, 4× slower": {
+     "median": 16.7,
+     "p95": 16.8,
+     "worst": 16.8,
+     "n": 180,
+     "moved": 150
+    }
+   }
+  },
+  {
+   "number": 83,
+   "name": "Every view is captured by day, dusk, night and rain at three sizes",
+   "passed": true,
+   "detail": {
+    "made": 72
+   }
+  },
+  {
+   "number": 84,
+   "name": "In the lowest windows the question stands over its answers, all in view",
+   "passed": true,
+   "detail": {
+    "480×270": {
+     "top": 92,
+     "said": "Tip these pieces back in the box?",
+     "clear": true
+    },
+    "427×240": {
+     "top": 62,
+     "said": "Tip these pieces back in the box?",
+     "clear": true
+    }
+   }
+  },
+  {
+   "number": 85,
+   "name": "A lid on its way up is there at once when reduced motion comes on",
+   "passed": true,
+   "detail": {
+    "before": 5,
+    "after": 0
+   }
+  },
+  {
+   "number": 86,
+   "name": "The outline of the chosen piece stands out from anything by at least 3 to 1",
+   "passed": true,
+   "detail": {
+    "1440 day": [
+     4.3,
+     4.3,
+     4.3
+    ],
+    "390 night": [
+     3.8,
+     3.8,
+     3.8
+    ],
+    "1440 rain": [
+     4,
+     4,
+     4
+    ],
+    "1440 night": [
+     3.8,
+     3.8,
+     3.8
+    ],
+    "1440 dusk": [
+     3.8,
+     3.8,
+     3.8
+    ],
+    "390 rain": [
+     4,
+     4,
+     4
+    ],
+    "390 day": [
+     4.3,
+     4.3,
+     4.3
+    ],
+    "390 dusk": [
+     3.8,
+     3.8,
+     3.8
+    ]
+   }
+  },
+  {
+   "number": 87,
+   "name": "No errors on any of those pages",
+   "passed": true,
+   "detail": []
+  }
+ ]
+}

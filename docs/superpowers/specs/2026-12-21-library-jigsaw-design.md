@@ -313,12 +313,13 @@ listening to the sounds are the owner's, and none has been done. The [review](..
 everything else was checked, and pictures at three sizes in four lights.
 
 All three boxes are ready. Each part of [How it fits the code](#how-it-fits-the-code) is where it was planned. In `public/space/jigsaw/`,
-`index.js` joins the parts, `table-draw.js`, `table-input.js`, `table-keys.js`, `table-light.js` and `table-view.js` are the table, `boxes.js` the
-lids, `memory.js` the saving, `seat.js` the camera, and `desk.js` the boxes, pieces and frames in the room.
+`index.js` joins the parts, `table-paint.js` does the table's painting, `table-draw.js`, `table-input.js`, `table-keys.js`, `table-light.js` and
+`table-view.js` are the rest of the table, `boxes.js` the lids, `memory.js` the saving, `seat.js` the camera, and `desk.js` the boxes, pieces and
+frames in the room.
 
 ### Measured
 
-On an Apple M1 laptop in Chrome 159, with phones emulated at a quarter of the processor's speed. Medians, p95 and worst are in the
+On an Apple M1 laptop on battery in Chrome 159, with phones emulated at a quarter of the processor's speed. Medians, p95 and worst are in the
 [review](../../puzzle-validation/README.md#measured).
 
 | Budget | Measured | Met |
@@ -326,12 +327,12 @@ On an Apple M1 laptop in Chrome 159, with phones emulated at a quarter of the pr
 | Nothing requested in the yard, or by a new visitor before the study | As designed | Yes |
 | At most four extra draws in the study | One for the boxes, and one more for a puzzle or frames | Yes |
 | None elsewhere | None in the living room or upstairs. **One or two from the hall**, looking into the study | Not by the letter |
-| One piece under 8 ms a frame | p95 0.4 ms | Yes |
-| 150 pieces under 12 ms a frame | p95 1.3 ms, or 3.9 ms at two pixels to one, where the worst frame took 24 | Yes |
-| A phone under 16 ms a frame | p95 1.9 ms for one piece, 3.9 ms for 150 | Yes |
-| A box open within 600 ms | 135 ms at worst, and 309 ms on a phone | Yes |
+| One piece under 8 ms a frame | p95 0.5 ms | Yes |
+| 150 pieces under 12 ms a frame | p95 1.5 ms, or 4.3 ms at two pixels to one. At 60 frames a second the worst took 2.2 | Yes |
+| A phone under 16 ms a frame | p95 2.2 ms for one piece, 3.9 ms for 150 | Yes |
+| A box open within 600 ms | 141 ms at worst, and 301 ms on a phone | Yes |
 
-Turning 150 joined pieces paints them all again, which takes 11 ms on a laptop and 31 ms at two pixels to one (p95). It had no target. In the
+Turning 150 joined pieces paints them all again, which takes 12 ms on a laptop and 31 ms at two pixels to one (p95). It had no target. In the
 study by day the cottage's own frame takes 0.03 to 0.05 ms longer than before, within its limit, and is unchanged elsewhere.
 
 ### Found by the browser suite
