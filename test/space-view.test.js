@@ -1588,6 +1588,12 @@ test('a bare study, one without its desk, and ?puzzle=0 have none of it', async 
     assert.equal(view.inside.scene.getObjectByName('puzzles'), undefined, name); assert.deepEqual(view.puzzlesShown, {boxes: 0, unfinished: null, hung: [], atTable: false}, name); view.disposed = true; view.inside.dispose(); t.mock.restoreAll();
   }
 });
+test('with no desk nothing of the puzzles is asked for, even in the study', async t => {
+  for (const [name, options, skipped] of [['bare', {interior: bareInterior(I)}, []], ['an unfurnished study', {interior: withoutRooms(I, ['study'], {keepQueue: true})}, []], ['a desk that could not be built', {}, ['desk', 'desk-lamp']]]) {
+    const {asked, picture} = asking(), {view, tick} = await deskRig(t, {kept: tipOut(9), picture, ...options}); view.desk = view.deskRequest = null; if (skipped.length) view.inside = Object.create(view.inside, {skipped: {value: skipped}});
+    await tick(400); assert.equal(view.deskRequest, null, name); assert.equal(view.layingDesk, null, name); assert.deepEqual(asked, [], name); view.disposed = true; view.inside.dispose(); t.mock.restoreAll();
+  }
+});
 test('getting up leaves on the desk just what was on the table, with a held piece put down', async t => {
   const {view, root, tick, sitDown, record} = await deskRig(t, {kept: tipOut(9)}); await tick(200); await view.layingDesk;
   const shown = []; const {show} = view.studyDesk; view.studyDesk.show = function(table) { shown.push(table); return show.call(this, table); };

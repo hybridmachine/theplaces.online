@@ -863,8 +863,9 @@ export class SpaceView {
   tendDesk() {
     if (!this.puzzles || this.deskReady || this.deskFailed) return;
     const {inside, inStudy} = this;
+    if (!inside?.furnished || !this.interior.furniture.some(p => p.id === 'desk') || this.skippedPieces.includes('desk')) return;
     if (inStudy && !this.deskRequest) this.loadDesk();
-    if (!inside?.furnished || inside.pending.length || this.skippedPieces.includes('desk')) return;
+    if (inside.pending.length) return;
     if (inStudy || this.state.place === 'cabin' && this.keepsPuzzles) this.layingDesk ??= this.layDesk();
     if (inStudy && this.studyDesk) { this.deskReady = true; this.studyDesk.printLids(); }
   }
