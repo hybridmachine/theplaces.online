@@ -51,12 +51,13 @@ export class JigsawTable {
   #unkept = false; #warned = false;   // a save has failed, and the visitor has been told
   #speech; #keys; #hinted = false;    // and whether the keys have been mentioned, for this puzzle
   #paint; #then = 0;       // what draws it, which is told whenever something looks different
+  #still = false;          // reduced motion
   #listening = new AbortController();
 
   // Of `puzzles`, only those whose pictures are ready have a box. onLeave is told why only if the table has failed. onHang(id) is asked
   // instead of onLeave from the button that hangs a finished picture; both leave it to be hung (see `whole`).
   constructor({root, memory, puzzles, loadImage = loadPicture, cue = () => {}, onLeave = () => {}, onHang = () => {}, reducedMotion = false}) {
-    Object.assign(this, {root, memory, puzzles: puzzles.filter(p => p.ready !== false), loadImage, cue, onLeave, onHang, reducedMotion});
+    Object.assign(this, {root, memory, puzzles: puzzles.filter(p => p.ready !== false), loadImage, cue, onLeave, onHang}); this.#still = reducedMotion;
     this.#build();
     this.input = new TableInput(this.canvas, {
       hit: point => this.#hit(point),
@@ -85,6 +86,17 @@ export class JigsawTable {
   }
   get state() { return this.#open?.state ?? null; }
   get puzzle() { return this.#open?.puzzle ?? null; }
+  get reducedMotion() { return this.#still; }
+  // It may be asked for at any time. Whatever is moving is then where it was going.
+  set reducedMotion(still) {
+    if (still === this.#still) return;
+    this.#still = this.boxes.reducedMotion = still;
+    if (!still) return;
+    if (this.#nearing) { this.#near = this.#nearing.to; this.#nearing = null; }
+    if (this.#viewGlide) { const {to} = this.#viewGlide; this.#viewGlide = null; this.#look(to); }
+    this.#glide = null; this.#paint.renew();
+    for (const moving of this.root.getAnimations?.({subtree: true}) ?? []) moving.finish();
+  }
   get view() { return this.#open && this.#view ? {...(this.#viewGlide?.to ?? this.#view)} : null; }
 
   // ——— What stands on the page ———
@@ -335,7 +347,9 @@ export class JigsawTable {
   }
   get arrived() { return this.#near === 1 && !this.#nearing; }
   #nearTo(to) {
-    if (this.reducedMotion || (this.#nearing?.to ?? this.#near) === to) return 0;
+    if ((this.#nearing?.to ?? this.#near) === to) return 0;
+    // Then it is simply near. Going back, the table fades as it is.
+    if (this.reducedMotion) { if (to) { this.#near = 1; this.#paint.touch(); } return 0; }
     this.#nearing = {from: this.#near, to, since: performance.now()}; this.#paint.touch();
     return NEARING * Math.abs(to - this.#near);
   }

@@ -153,3 +153,49 @@ test('with reduced motion and nothing to hang there is only the fade back', () =
   const seat = new Seat({reducedMotion: true}); seat.start(from(), 0); seat.frame(400, WIDE); seat.leave(400);
   for (let t = 400; t <= 750; t += 10) samePose(seat.frame(t, WIDE).pose, from(), 'still'); assert.equal(seat.frame(751, WIDE).phase, 'standing');
 });
+
+// ——— Reduced motion switched while they are on the way ———
+
+// Goes on a frame at a time, noting every place the eye is in.
+function watch(seat, t, until) {
+  const poses = []; let last = null;
+  for (const end = t + 9000; ; t += 10) {
+    assert.ok(t < end, `never ${until}`); last = seat.frame(t, WIDE);
+    const pose = JSON.stringify(last.pose); if (poses.at(-1) !== pose) poses.push(pose);
+    if (last.phase === until) return {t, poses, last};
+  }
+}
+const MOMENTS = Array.from({length: Math.ceil(END / 50) + 3}, (_, i) => i * 50);
+test('switched on while sitting down, the camera is put back where they stood and only the table fades in', () => {
+  for (const ready of [true, false]) for (const after of MOMENTS) {
+    const seat = new Seat({ready}); seat.start(from(), 0); const {blend} = seat.frame(after, WIDE); seat.settle(true, after);
+    const next = seat.frame(after, WIDE); samePose(next.pose, from(), `${after}`); near(next.blend, ready || after < END ? blend : 0, `the table no more nor less there at ${after}`);
+    if (!ready) { assert.equal(seat.frame(after + 2000, WIDE).blend, 0); seat.open(after + 2000); }
+    const start = ready ? after : after + 2000, {t, poses} = watch(seat, start, 'table'); assert.deepEqual(poses, [JSON.stringify(from())]); assert.ok(t - start <= 360, `${t - start} ms`);
+    seat.leave(t); const back = watch(seat, t, 'standing'); assert.deepEqual(back.poses, [JSON.stringify(from())]);
+  }
+});
+test('switched on while getting up, a visitor out of the table\'s sight is on their feet, and otherwise once it has faded', () => {
+  for (const after of MOMENTS) {
+    const seat = new Seat({}); seat.start(from(), 0); seat.frame(END, WIDE); seat.leave(END); const {blend, phase} = seat.frame(END + after, WIDE); seat.settle(true, END + after);
+    const {t, poses} = watch(seat, END + after, 'standing'); assert.deepEqual(poses, [JSON.stringify(from())]); assert.ok(t - END - after <= (blend ? 360 : 10), `${phase}, ${t - END - after} ms`);
+  }
+});
+test('switched on while going to hang a picture, what is left of the look at it is still', () => {
+  const {wall} = PUZZLES[0], view = JSON.stringify(framePose(wall, WIDE)), stood = JSON.stringify(from());
+  for (let after = 0; ; after += 50) {
+    const seat = new Seat({}); seat.start(from(), 0); seat.frame(END, WIDE); seat.leave(END, 0, wall); const {phase} = seat.frame(END + after, WIDE); if (phase === 'standing') { assert.ok(after > 4000); break; }
+    seat.settle(true, END + after); const {t, poses} = watch(seat, END + after, 'standing'); assert.ok(poses.every(p => p === view || p === stood) && poses.length <= 2 && poses.at(-1) === stood, `${phase} at ${after}`);
+    if (phase === 'sitting') assert.equal(poses.length, 1); else if (after < 3700) assert.equal(poses[0], view, `${phase} at ${after}`);   // by then they have seen it assert.ok(t - END - after <= 350 + LOOKING.staying + LOOKING.fading + 30);
+  }
+});
+test('switched off, a move not yet begun is made as usual, and a fade under way is let finish', () => {
+  const early = new Seat({reducedMotion: true, ready: false}); early.start(from(), 0); early.frame(500, WIDE); early.settle(false, 500); samePose(early.frame(500, WIDE).pose, from(), 'they set out from there');
+  assert.ok(watch(early, 500, 'resting').poses.length > 50); early.open(2000); assert.ok(watch(early, 2000, 'table').poses.length > 50);
+  const fading = new Seat({reducedMotion: true}); fading.start(from(), 0); fading.frame(200, WIDE); fading.settle(false, 200); assert.deepEqual(watch(fading, 200, 'table').poses, [JSON.stringify(from())]);
+  fading.leave(1000); assert.ok(watch(fading, 1000, 'standing').poses.length > 50, 'and getting up is as usual');
+  const there = new Seat({reducedMotion: true}); there.start(from(), 0); there.frame(900, WIDE); there.settle(false, 900); assert.equal(there.frame(900, WIDE).blend, 1); there.leave(1000); assert.ok(watch(there, 1000, 'standing').poses.length > 50);
+  const going = new Seat({reducedMotion: true}); going.start(from(), 0); going.frame(900, WIDE); going.leave(900); going.frame(1000, WIDE); going.settle(false, 1000); assert.deepEqual(watch(going, 1000, 'standing').poses, [JSON.stringify(from())]);
+  // Back and forth, however often, it still ends.
+  for (const gap of [70, 130, 410]) { const seat = new Seat({ready: false}); seat.start(from(), 0); let t = 0; for (let on = true; t < 6000; t += gap, on = !on) { if (t > 1500) seat.open(t); seat.settle(on, t); seat.frame(t, WIDE); } const {t: at} = watch(seat, t, 'table'); seat.leave(at); for (let on = true, end = at + 6000; seat.frame(t = Math.max(t, at) + gap, WIDE).phase !== 'standing'; on = !on) { assert.ok(t < end); seat.settle(on, t); } }
+});

@@ -1401,6 +1401,20 @@ test('with reduced motion the camera never moves', async t => {
   assert.equal(view.sitting, 'table'); assert.equal(root.inert, false); view.stand(); await tick(200); assert.deepEqual(view.camera.position.toArray(), stood); await tick(200); assert.equal(view.sitting, null);
 });
 
+// Where the camera has been, a frame at a time, until `done()`.
+const cameraUntil = async ({view, tick}, done, most = 9000) => { const seen = []; for (let ms = 0; ; ms += 40) { const at = [...view.camera.position.toArray(), view.camera.rotation.x, view.camera.rotation.y, view.camera.fov].map(v => v.toFixed(4)).join(); if (seen.at(-1) !== at) seen.push(at); if (done()) return seen; assert.ok(ms < most, 'it never ends'); await tick(40); } };
+test('reduced motion switched either way at any moment leaves the table usable, or the visitor on their feet, and what is under way still', async t => {
+  const one = await deskRig(t, {kept: tipOut(9)}), {view, root, tick, settle} = one, set = on => view.setMotion(!on), usable = () => view.sitting === 'table' && !root.inert && view.jigsawTable.arrived;
+  // At most a cut: under the table the camera stays where it last drew the room. `after` ms into sitting down, or once there, or into getting up.
+  for (const on of [true, false]) for (let after = 0; after <= ARRIVAL + 500; after += 350) {
+    const name = `${on ? 'on' : 'off'} after ${after}`; set(!on); view.sit(); await settle(); await tick(after); set(on);
+    const there = await cameraUntil(one, usable); if (on) assert.ok(there.length <= 2, `${name}: the camera was in ${there.length} places`); assert.equal(root.style.opacity, '', name); assert.equal(view.jigsawTable.reducedMotion, on, `${name}: the table knows`); assert.equal(root.ownerDocument.activeElement, view.jigsawTable.canvas, name);
+    view.stand(); const back = await cameraUntil(one, () => !view.sitting); if (on) assert.ok(back.length <= 2, `${name}: getting up, ${back.length} places`); else assert.ok(back.length > 10, `${name}: gets up as usual again`);
+    set(!on); view.sit(); await settle(); await cameraUntil(one, usable); view.stand(); await tick(after); if (!view.sitting) continue; set(on);
+    const rest = await cameraUntil(one, () => !view.sitting); if (on) assert.ok(rest.length <= 2, `${name} into getting up: ${rest.length} places`); assert.equal(root.hidden, true, name); assert.equal(view.canSit, true, name);
+  }
+  assert.equal(view.jigsawFailed, false);
+});
 test('the table takes the light of the study, in a private study of the light and in a fixture too, and is never dark without it', async t => {
   quietWarnings(t); const {view, tick, sitDown, frame} = await deskRig(t, {kept: tipOut(9)}), study = view.interior.rooms.findIndex(r => r.id === 'study'), taken = [];
   await sitDown(); await tick(4000);

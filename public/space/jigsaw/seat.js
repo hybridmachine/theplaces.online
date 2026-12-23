@@ -35,8 +35,11 @@ function between(from, to, t) {
 // of that instead, and then the view fades to where they stood: `left` is the pose that is fading, and `ghost` how much of it still shows.
 export class Seat {
   leaving = false;
-  #at = 0; #then = 0; #first; #hurry = false; #wall = null; #looked = 0; #look;
-  constructor({reducedMotion = false, ready = true} = {}) { this.ready = ready; this.still = reducedMotion; this.#first = reducedMotion ? BLENDING : 0; this.#look = LOOKING.staying + (reducedMotion ? LOOKING.fading : LOOKING.turning); }
+  #at = 0; #then = 0; #hurry = false; #wall = null; #looked = 0;
+  #wanted;   // whether reduced motion is asked for now. `still` follows as soon as it can
+  constructor({reducedMotion = false, ready = true} = {}) { this.ready = ready; this.still = this.#wanted = reducedMotion; }
+  get #first() { return this.still ? BLENDING : 0; }
+  get #look() { return LOOKING.staying + (this.still ? LOOKING.fading : LOOKING.turning); }
   start(from, now) { this.from = from; this.#at = this.#first; this.#then = now; }
   open(now) {
     if (this.ready) return;
@@ -46,8 +49,23 @@ export class Seat {
   // `wait` is how long the table still needs to itself. With `wall` they look at the frame there before getting up.
   leave(now, wait = 0, wall = null) {
     if (this.leaving) return;
-    this.#advance(now); this.leaving = true; this.#then = now + wait; this.#wall = wall;
+    this.#advance(now); this.still = this.#wanted; this.leaving = true; this.#then = now + wait; this.#wall = wall;
     if (this.#at < LEANING) this.#at = Math.min(this.#at, SEATED);
+  }
+  // The visitor has asked for reduced motion, or no longer does. Asked for, the camera is at once where it was going to end, and only what
+  // fades goes on. No longer asked for, a fade under way is let finish: the camera is not where a move would have it.
+  settle(still, now) {
+    this.#wanted = still;
+    if (still === this.still) return;
+    this.#advance(now);
+    if (still) {
+      const seen = this.#looked < this.#look;   // the frame, or as much of it as they had
+      this.still = true; this.#at = Math.max(this.#at, BLENDING);
+      this.#looked = seen ? Math.max(0, this.#looked - LOOKING.turning) : this.#look;
+    } else if (!this.leaving && (this.#at <= BLENDING || this.#at >= TABLE)) {
+      this.still = false;
+      if (this.#at <= BLENDING) this.#at = 0;
+    }
   }
   // On to the table, or as near as it will let them. Getting up, on to their feet.
   skip(now) {

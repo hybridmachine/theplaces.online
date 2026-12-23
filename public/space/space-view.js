@@ -149,12 +149,7 @@ export class SpaceView {
     this.media = matchMedia('(prefers-reduced-motion: reduce)'); this.motion = !this.media.matches;
     // As in Painting: reduced motion holds the celestial and cloud-motion clocks; light and weather stay live.
     this.frozenMotion = null; this.lastMotion = null; this.frozenCelestial = null; this.lastCelestial = null; this.celestialStudy = null;
-    this.motionChanged = event => {
-      this.motion = !event.matches;
-      this.frozenMotion = this.motion ? null : this.lastMotion;
-      this.frozenCelestial = this.motion ? null : this.lastCelestial;
-      this.stillTable();
-    };
+    this.motionChanged = event => this.setMotion(!event.matches);
     this.media.addEventListener('change', this.motionChanged);
     this.resize = () => {
       if (!this.renderer || innerWidth <= 0 || innerHeight <= 0) return;
@@ -927,7 +922,14 @@ export class SpaceView {
       cue: name => { try { this.puzzleCue?.(name); } catch { /* the puzzle goes on without it */ } },
       onHang: () => this.stand(), onLeave: error => error ? this.jigsawFailure(error) : this.stand()});
   }
-  stillTable() { const table = this.jigsawTable; if (table) table.reducedMotion = table.boxes.reducedMotion = !this.motion; }
+  // At the desk it holds at once, whatever is under way.
+  setMotion(motion) {
+    this.motion = motion;
+    this.frozenMotion = motion ? null : this.lastMotion;
+    this.frozenCelestial = motion ? null : this.lastCelestial;
+    this.seat?.settle(!motion, performance.now());
+    if (this.jigsawTable) this.jigsawTable.reducedMotion = !motion;
+  }
   // The walking pose is not touched, so getting up is only a matter of looking from it again.
   async sit() {
     if (!this.canSit) return;
@@ -946,7 +948,7 @@ export class SpaceView {
       if (this.seated?.phase !== 'resting') await new Promise(done => { request.settled = done; });
       if (request !== this.openingJigsaw) return;
       const table = this.jigsawTable ??= this.makeJigsaw(code);
-      this.stillTable();
+      table.reducedMotion = !this.motion;
       // It is laid out unseen, and nothing on it can be pressed or focused until it is all there.
       table.root.style.opacity = '0'; table.root.inert = true;
       const there = await table.begin({whole: true, waiting: text => { this.jigsawWaiting = text; }});

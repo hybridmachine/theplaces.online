@@ -258,3 +258,21 @@ test('only a piece almost wholly beneath others counts as hidden', async t => {
   const {table, press, canvas} = await played(t, {state}); const ctx = canvas.context, rings = () => { let n = 0; ctx.arc = () => { n++; }; canvas.fire('wheel', 700, 420, {deltaY: -1}); table.render(); return n; };
   press('ArrowRight'); const one = rings(); press('ArrowRight'); const other = rings(); assert.deepEqual([one, other].sort(), [0, 2]);
 });
+
+// ——— Reduced motion ———
+
+// How far the drawing had to go for each frame of the last so many ms: the places the last piece drawn was put.
+const drawn = (canvas, wait, ms) => { const places = []; let at = null; canvas.context.translate = (x, y) => { at = `${x.toFixed(2)},${y.toFixed(2)}`; }; canvas.context.rotate = angle => { at += `,${angle.toFixed(3)}`; }; for (let n = 0; n < ms; n += 20) { at = null; wait(20); if (at && places.at(-1) !== at) places.push(at); } return places; };
+test('with reduced motion a step, a lift and a turn by key are drawn once, where they end', async t => {
+  for (const reducedMotion of [false, true]) {
+    const {press, key, wait, canvas} = await played(t, {reducedMotion}); press('ArrowRight');
+    for (const [name, what] of [[' ', 'lift'], ['ArrowRight', 'step'], ['r', 'turn'], [' ', 'put down']]) { key(name); const places = drawn(canvas, wait, 400); if (reducedMotion) assert.ok(places.length <= 1, `${what}: ${places.length}`); else assert.ok(places.length > 2, `${what} moves otherwise: ${places.length}`); }
+    t.mock.restoreAll(); t.mock.timers.reset();
+  }
+});
+test('switched on at the table, whatever is moving is where it was going', async t => {
+  const {table, press, key, wait, canvas} = await played(t, {reducedMotion: false, size: PHONE}); press('+'); press('+'); press('ArrowRight');
+  for (const [name, what] of [['0', 'the view'], [' ', 'a lift'], ['ArrowRight', 'a step'], ['r', 'a turn'], [' ', 'putting down']]) { key(name); wait(20); table.reducedMotion = true; const places = drawn(canvas, wait, 400); assert.ok(places.length <= 1, `${what}: ${places.length}`); table.reducedMotion = false; }
+  assert.deepEqual(table.view, wholeTable(PHONE));
+  let ended = 0; table.root.getAnimations = () => [{finish() { ended++; }}]; table.reducedMotion = true; assert.equal(ended, 1, 'a lid on its way too'); assert.equal(table.boxes.reducedMotion, true);
+});
