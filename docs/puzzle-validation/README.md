@@ -79,7 +79,7 @@ PUZZLE_VALIDATION_DIR="$(mktemp -d)" node scripts/check-puzzle-browser.mjs --vis
 | `--details` | 84–86 | The question in the lowest windows, a lid stopped on its way, and the outline of the chosen piece | 40 s |
 | `--edges` | 92, 93 | Turn for pieces low on the window, and carrying a piece to the edge of a table slid partly out of sight | 30 s |
 
-The script writes `browser-results.json` with the outcome and every number, and exits with an error if anything fails. The [one kept here](browser-results.json) is from the last complete run, on battery. It met every target below. The times written out here are from the complete run before it, also on battery, and none has moved enough to matter.
+The script writes `browser-results.json` with the outcome and every number, and exits with an error if anything fails. The [one kept here](browser-results.json) is from the last complete run, on mains power, after the changes made in review. It met every target below. The times written out here are from an earlier complete run, on battery. One is further off: 150 joined pieces at two pixels to one took 6.9 ms (p95) in the last run, within the 12 allowed.
 
 To see that the groups can fail, each but the captures was run against a copy of the site with a fault put in:
 
