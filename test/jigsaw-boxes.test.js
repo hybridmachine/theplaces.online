@@ -499,6 +499,13 @@ test('a box is there before its picture, and goes without one that fails', async
   assert.ok(tries >= 2, 'and it is asked for again');
 });
 
+test('a picture that keeps failing leaves nothing behind for each lid that went without it', async () => {
+  let fail = true; const shown = [], it = visit({loadImage: url => url === pictureUrl('first', true) && fail ? Promise.reject(new Error('404')) : Promise.resolve(picture)});
+  await it.table.begin(); await settled(); for (let n = 0; n < 6; n++) { await it.press('First'); it.table.back(); }
+  const {createElement} = it.document; it.document.createElement = tag => { const node = createElement(tag); if (tag === 'img') shown.push(node); return node; };
+  fail = false; await it.press('First'); await settled(); assert.equal(shown.length, 2, 'one for the box and one for the lid in the hand'); assert.ok(shown.every(node => node.parentNode.reachable || node.parentNode.parentNode.parentNode.parentNode.style.visibility === 'hidden'));
+});
+
 // ——— Sizes and sheets ———
 
 test('a table opened before it has a size chooses its first view when it gets one', async () => {

@@ -16,7 +16,7 @@ export class Boxes {
   #raised = null;          // {id, state, thing, openers} while a lid is in the hand; thing is the box or lid it came from
   #boxes = new Map();      // id → {button, said}, made the first time they are shown
   #small = new Map();      // id → its small picture, or the promise of one
-  #waiting = new Map();    // id → the empty places its picture will go
+  #waiting = new Map();    // id → the empty places its picture will go, by which lid they are on: 'box', 'rest' or 'sheet'. A new lid's takes the old one's
   #resting = null;         // the id of the puzzle whose lid lies at the side
   #last = null;            // the box that was put away last, where focus starts
   #began = null;           // {at, on, soon} of the pointer last going down, until that press is over: when, what was right under it, and whether it came too soon in the same place
@@ -67,12 +67,13 @@ export class Boxes {
 
   // The title is there from the start, on plain card, and the picture comes when it can. Only the one in the hand is
   // a heading: the others are inside buttons.
-  #lid({id, title}, {heading = false, picture = this.#small.get(id)} = {}) {
+  #lid({id, title}, {on, picture = this.#small.get(id)}) {
+    const heading = on === 'sheet';
     const tag = heading ? 'div' : 'span', lid = this.#make(tag, {className: 'puzzle-lid'}), place = this.#make('span', {className: 'puzzle-picture'}), name = this.#make(tag, {className: 'puzzle-name'});
     name.append(this.#make(heading ? 'h2' : 'span', {textContent: title, ...(heading && {id: 'puzzle-lid-title'})}), this.#make('small', {textContent: '200 pieces'}));
     lid.append(place, name);
     if (picture && !(picture instanceof Promise)) this.#print(place, picture, '');
-    else this.#waiting.set(id, [...this.#waiting.get(id) ?? [], place]);
+    else this.#waiting.set(id, (this.#waiting.get(id) ?? new Map).set(on, place));
     return lid;
   }
   #print(place, {src}, className) { place.append(this.#make('img', {src, alt: '', draggable: false, className})); }
@@ -84,7 +85,7 @@ export class Boxes {
       this.#small.set(id, coming);
       coming.then(picture => {
         this.#small.set(id, picture);
-        for (const place of this.#waiting.get(id)) this.#print(place, picture, 'fresh');
+        for (const place of this.#waiting.get(id).values()) this.#print(place, picture, 'fresh');
         this.#waiting.delete(id);
       }, () => { this.#small.delete(id); });
     }
@@ -124,7 +125,7 @@ export class Boxes {
     this.shelf.append(this.#make('h2', {id: 'puzzle-shelf-title', className: 'sr-only', textContent: 'Choose a box'}));
     for (const puzzle of this.puzzles) {
       const button = this.#make('button', {type: 'button'}), body = this.#make('span', {className: 'puzzle-body'}), said = this.#make('em');
-      body.append(this.#make('span', {className: 'puzzle-tray'}), this.#lid(puzzle));
+      body.append(this.#make('span', {className: 'puzzle-tray'}), this.#lid(puzzle, {on: 'box'}));
       button.append(body, said);
       button.addEventListener('click', event => { const press = this.#press(event); if (!press || button.contains(press.on)) this.on.pickUp(puzzle.id); });
       this.#boxes.set(puzzle.id, {button, said});
@@ -140,7 +141,7 @@ export class Boxes {
   setResting(puzzle, from = null) {
     if (puzzle && this.#resting !== puzzle.id) {
       this.#resting = puzzle.id;
-      this.rest.replaceChildren(this.#lid(puzzle));
+      this.rest.replaceChildren(this.#lid(puzzle, {on: 'rest'}));
       this.rest.setAttribute('aria-label', `Look at the lid: ${puzzle.title}`);
     }
     const coming = this.rest.hidden;
@@ -159,7 +160,7 @@ export class Boxes {
     const thing = this.shown ? this.#boxes.get(puzzle.id).button : this.rest.hidden ? null : this.rest, from = (thing ?? opener)?.getBoundingClientRect();
     const itself = this.shown || thing && this.root.ownerDocument.activeElement === thing;
     this.#raised = {id: puzzle.id, state, thing, openers: [itself && thing, opener]};
-    const lid = this.#lid(puzzle, {heading: true, ...(picture && {picture})});
+    const lid = this.#lid(puzzle, {on: 'sheet', ...(picture && {picture})});
     this.sheet.replaceChildren(lid, this.side);
     this.#fetch([puzzle.id]);
     if (thing) thing.style.visibility = 'hidden';

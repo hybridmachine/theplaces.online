@@ -190,6 +190,19 @@ test('one started again elsewhere as the last piece lands stays loose, with no w
 test('one started again elsewhere is loose after its finished tab has been hidden', async t => {
   const it = await finishing(t); it.place(); it.tick(2600); const state = restart(it); it.document.hidden = true; it.document.dispatchEvent(new Event('visibilitychange')); it.document.hidden = false; loose(it, state);
 });
+test('one started again elsewhere is loose here too when its last piece joins while it is still in the hand', async t => {
+  for (const reducedMotion of [false, true]) {
+    const state = nearly(); state.pieces[199].turn = 3; const it = await finishing(t, {state, reducedMotion}), [x, y] = it.at(199), [u, v] = toScreen(it.table.view, it.root.size, HOME);
+    it.canvas.fire('pointerdown', x, y); it.canvas.fire('pointermove', u, v); const other = restart(it); it.canvas.fire('pointermove', u, v, {button: 2, buttons: 3}); it.tick(60);
+    loose(it, other); assert.ok(!it.offered().includes(HANG)); it.canvas.fire('pointermove', u + 90, v + 60); it.canvas.fire('pointerup', u + 90, v + 60); it.tick(3000);
+    loose(it, other); assert.ok(!it.cues.includes('finish')); t.mock.restoreAll();
+  }
+});
+test('a finished picture taken from another tab lies straight, as this one had been put', async t => {
+  const it = await finishing(t); it.place(); it.tick(2600); assert.deepEqual(it.table.state, straighten(it.table.state));
+  it.storage.setItem(`${JIGSAW_KEY}:first`, JSON.stringify(pack('first', whole(), {rev: 30, view: null, done: 42}))); assert.notDeepEqual(whole(), straighten(whole()));
+  it.table.putDown(); it.tick(40); assert.deepEqual(it.table.state, straighten(whole())); assert.equal(it.table.whole, 'first'); assert.ok(it.offered().includes(HANG));
+});
 test('hanging one picture leaves alone a different box that another window has out', async t => {
   const it = await finishing(t); it.place(); it.tick(2600); new JigsawMemory({storage: it.storage, ids: ['first', 'second']}).open = 'second'; it.table.putDown(); assert.equal(it.table.whole, 'first'); assert.equal(it.memory.open, 'second');
 });
@@ -228,4 +241,9 @@ test('one finished before and started again lies on the desk when the room is bu
   const inside = room(), state = tipOut(4), storage = store({[`${JIGSAW_KEY}:cottage`]: JSON.stringify(pack('cottage', state, {rev: 3, view: null, done: 5})), [JIGSAW_KEY]: JSON.stringify({version: 1, open: 'cottage'})});
   const desk = new StudyDesk(inside, {puzzles: PUZZLES, memory: new JigsawMemory({storage, ids: IDS}), loadImage: async () => SMALL, idle: async () => {}}); await desk.lay();
   assert.ok(points(inside).some(([a, , z]) => a > 13.3 && z < 1), 'its pieces are there'); assert.deepEqual(framed(inside), ['cottage']); desk.dispose(); inside.dispose();
+});
+test('a picture whose every piece is joined but that nobody has been told is finished is still on the desk, and has no frame', async () => {
+  const inside = room(), storage = store({[`${JIGSAW_KEY}:cottage`]: JSON.stringify(pack('cottage', whole(), {rev: 3, view: null, done: null})), [JIGSAW_KEY]: JSON.stringify({version: 1, open: 'cottage'})});
+  const desk = new StudyDesk(inside, {puzzles: PUZZLES, memory: new JigsawMemory({storage, ids: IDS}), loadImage: async () => SMALL, idle: async () => {}}); await desk.lay();
+  assert.ok(points(inside).some(([a, , z]) => a > 13.3 && z < 1), 'its pieces are there'); assert.deepEqual(framed(inside), []); assert.equal(desk.shown.unfinished, 'The Lakeside Cottage'); desk.dispose(); inside.dispose();
 });

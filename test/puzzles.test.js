@@ -20,7 +20,7 @@ test('puzzle ids and seeds are unique', () => {
 });
 
 // A saved puzzle holds only where its pieces are, and the seed is what shapes them. With another seed someone's joined pieces
-// would no longer fit, and without \`ready\` a puzzle they have begun would be gone from the desk. New puzzles are added below these.
+// would no longer fit, and without `ready` a puzzle they have begun would be gone from the desk. New puzzles are added below these.
 test('the puzzles people may have begun keep their seeds and stay on the desk', () => {
   const released = {cottage: 1041, 'sealed-sea': 2087, lanterns: 3119};
   for (const [id, seed] of Object.entries(released)) { const puzzle = PUZZLES.find(p => p.id === id); assert.equal(puzzle?.seed, seed, id); assert.equal(puzzle.ready, true, id); }

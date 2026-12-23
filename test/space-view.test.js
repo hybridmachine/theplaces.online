@@ -1596,6 +1596,14 @@ test('getting up leaves on the desk just what was on the table, with a held piec
   table.canvas.fire('pointerdown', x, y); table.canvas.fire('pointermove', x - 40, y + 30); view.stand();
   assert.equal(shown.at(-1).id, 'cottage'); assert.ok(shown.at(-1).sprites); assert.deepEqual(shown.at(-1).state, record().state); await tick(ARRIVAL); assert.equal(view.sitting, null); assert.equal(inRoom(view).desk, true);
 });
+test('a room laid out late, with the visitor already at the table, takes what is on the table and not what was saved', async t => {
+  const {asked, picture} = asking(), {view, root, tick, sitDown, record} = await deskRig(t, {kept: tipOut(9), picture}), {layDesk} = view; view.layDesk = async () => {};
+  await sitDown(); root.size = {width: 1440, height: 900}; view.jigsawTable.resize(); await tick(40); assert.equal(view.studyDesk, null);
+  const table = view.jigsawTable, piece = table.state.order.at(-1), p = table.state.pieces[piece], x = 720 + (p.x - table.view.x) * table.view.scale / 100, y = 450 + (p.y - table.view.y) * table.view.scale / 100;
+  table.canvas.fire('pointerdown', x, y); table.canvas.fire('pointermove', x - 40, y + 30); assert.notDeepEqual(table.state, record().state);
+  const before = asked.length; await layDesk.call(view);
+  assert.equal(inRoom(view).desk, true); assert.equal(asked.length, before, 'nothing more is asked for: the table has it all'); assert.equal(view.sitting, 'table');
+});
 test('a finished picture is hung on the way up: the chair, a turn to its frame, and then their feet', async t => {
   for (const press of ['Hang it on the wall', 'Step back', 'Escape']) {
     const {view, root, tick, sitDown, storage} = await deskRig(t, {kept: joined(), done: null}), state = structuredClone(view.state);   // whole, though nobody has been told

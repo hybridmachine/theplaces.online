@@ -278,6 +278,11 @@ test('switched on at the table, whatever is moving is where it was going', async
   assert.deepEqual(table.view, wholeTable(PHONE));
   let ended = 0; table.root.getAnimations = () => [{finish() { ended++; }}]; table.reducedMotion = true; assert.equal(ended, 1, 'a lid on its way too'); assert.equal(table.boxes.reducedMotion, true);
 });
+test('switched on while the table comes near or goes back, it is there', async t => {
+  const {table, wait, canvas} = await played(t, {reducedMotion: false, size: PHONE}); table.close(); await table.begin({whole: true}); wait(40);
+  assert.ok(table.approach() > 0); wait(60); assert.equal(table.arrived, false); table.reducedMotion = true; assert.equal(table.arrived, true, 'near'); assert.ok(drawn(canvas, wait, 400).length <= 1); assert.equal(table.arrived, true);
+  table.reducedMotion = false; assert.ok(table.withdraw() > 0); wait(60); table.reducedMotion = true; assert.equal(table.arrived, false, 'and not on the way back'); assert.ok(drawn(canvas, wait, 400).length <= 1);
+});
 
 // ——— The view ———
 

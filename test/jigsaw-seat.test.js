@@ -186,7 +186,8 @@ test('switched on while going to hang a picture, what is left of the look at it 
   for (let after = 0; ; after += 50) {
     const seat = new Seat({}); seat.start(from(), 0); seat.frame(END, WIDE); seat.leave(END, 0, wall); const {phase} = seat.frame(END + after, WIDE); if (phase === 'standing') { assert.ok(after > 4000); break; }
     seat.settle(true, END + after); const {t, poses} = watch(seat, END + after, 'standing'); assert.ok(poses.every(p => p === view || p === stood) && poses.length <= 2 && poses.at(-1) === stood, `${phase} at ${after}`);
-    if (phase === 'sitting') assert.equal(poses.length, 1); else if (after < 3700) assert.equal(poses[0], view, `${phase} at ${after}`);   // by then they have seen it assert.ok(t - END - after <= 350 + LOOKING.staying + LOOKING.fading + 30);
+    if (phase === 'sitting') assert.equal(poses.length, 1); else if (after < 3700) assert.equal(poses[0], view, `${phase} at ${after}`);   // by then they have seen it
+    assert.ok(t - END - after <= 350 + LOOKING.staying + LOOKING.fading + 30, `${phase} at ${after}: ${t - END - after} ms`);
   }
 });
 test('switched off, a move not yet begun is made as usual, and a fade under way is let finish', () => {
@@ -196,6 +197,9 @@ test('switched off, a move not yet begun is made as usual, and a fade under way 
   fading.leave(1000); assert.ok(watch(fading, 1000, 'standing').poses.length > 50, 'and getting up is as usual');
   const there = new Seat({reducedMotion: true}); there.start(from(), 0); there.frame(900, WIDE); there.settle(false, 900); assert.equal(there.frame(900, WIDE).blend, 1); there.leave(1000); assert.ok(watch(there, 1000, 'standing').poses.length > 50);
   const going = new Seat({reducedMotion: true}); going.start(from(), 0); going.frame(900, WIDE); going.leave(900); going.frame(1000, WIDE); going.settle(false, 1000); assert.deepEqual(watch(going, 1000, 'standing').poses, [JSON.stringify(from())]);
+  // And so is the look at a frame: they are not put back in the chair, or on their feet before they have seen it.
+  const {wall} = PUZZLES[0], looking = new Seat({reducedMotion: true}); looking.start(from(), 0); looking.frame(900, WIDE); looking.leave(900, 0, wall); assert.equal(looking.frame(1600, WIDE).phase, 'looking'); looking.settle(false, 1600);
+  const rest = watch(looking, 1600, 'standing'); assert.deepEqual(rest.poses, [framePose(wall, WIDE), from()].map(p => JSON.stringify(p))); near(rest.t, 900 + 350 + LOOKING.staying + LOOKING.fading, 'when they stand', 30);
   // Back and forth, however often, it still ends.
   for (const gap of [70, 130, 410]) { const seat = new Seat({ready: false}); seat.start(from(), 0); let t = 0; for (let on = true; t < 6000; t += gap, on = !on) { if (t > 1500) seat.open(t); seat.settle(on, t); seat.frame(t, WIDE); } const {t: at} = watch(seat, t, 'table'); seat.leave(at); for (let on = true, end = at + 6000; seat.frame(t = Math.max(t, at) + gap, WIDE).phase !== 'standing'; on = !on) { assert.ok(t < end); seat.settle(on, t); } }
 });
