@@ -382,7 +382,8 @@ dialog.notes-panel{
 
 /* At the study desk. Step back stands just where the table has its own, so that one turns into the other. Sound, pause and fullscreen
    go to the top, clear of the table's buttons and the lid's answers: on the left, or on the right where the lid keeps to the left. */
-.puzzling :is(.topbar,.live-status,.eyebrow,.scene-caption h1,.conditions,#walk-help-button,#walking-instructions,#arrival-button,#follow-button,#keep-button,.tool-divider,#welcome){display:none}
+.puzzling :is(.topbar,.live-status,.eyebrow,.scene-caption h1,.conditions,#walk-help-button,#walking-instructions,#arrival-button,#follow-button,#keep-button,.tool-divider){display:none}
+.puzzling #welcome{visibility:hidden}
 .edge-shade{transition:opacity .9s}
 .puzzling .edge-shade{opacity:0}
 .puzzling .scene-footer{

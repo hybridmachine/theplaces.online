@@ -217,3 +217,8 @@ test('with reduced motion there is no easing on the way in or out', async t => {
   const {frame, vars, table, restore} = await lit({reducedMotion: true}); t.after(restore);
   frame(NIGHT); assert.equal(vars['--light'], 'rgb(173 184 214)'); assert.equal(table.withdraw(), 0); assert.equal(frame(NIGHT).length, 0);
 });
+// Taken away with display:none, it would begin again each time they got up.
+test('the page does not greet someone again as they get up from the desk', () => {
+  const css = readFileSync(new URL('../public/style.css', import.meta.url), 'utf8'), rules = [...css.matchAll(/([^{}]*\.puzzling[^{}]*#welcome[^{}]*)\{([^}]*)\}/g)].map(m => m[2]);
+  assert.deepEqual(rules, ['visibility:hidden']);
+});
