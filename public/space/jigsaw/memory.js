@@ -16,13 +16,14 @@ export const boxState = record => !record ? 'closed' : isComplete(record.state) 
 export class JigsawMemory {
   constructor({storage, ids}) {
     this.storage = storage; this.ids = ids;
-    this.readOnly = !storage; this.revs = new Map();
+    this.readOnly = !storage; this.readable = undefined; this.revs = new Map();
     this.unsaved = new Map(); this.unsavedOpen = undefined;
   }
-  get available() { return !this.readOnly; }
+  // Not where every read so far has thrown: that browser keeps nothing. One that fails among others that work says nothing of the rest.
+  get available() { return !this.readOnly && this.readable !== false; }
   // undefined when this one read fails; null when there is nothing under the key.
   #get(key) {
-    try { return this.storage ? this.storage.getItem(key) : null; } catch { return undefined; }
+    try { const text = this.storage ? this.storage.getItem(key) : null; this.readable = true; return text; } catch { this.readable ??= false; return undefined; }
   }
   #write(fn) {
     if (this.readOnly) return false;

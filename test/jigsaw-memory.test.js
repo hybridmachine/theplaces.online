@@ -385,6 +385,7 @@ test('missing or refusing storage never throws', () => {
     assert.equal(m.load('first'), null);
     assert.deepEqual(m.finished(), []);
     assert.doesNotThrow(() => { m.open = 'first'; });
+    assert.equal(m.available, false);
     assert.equal(m.open, 'first');
     assert.equal(m.save('first', fresh()), 'unavailable');
     assert.deepEqual(m.load('first').state, tipOut(7));

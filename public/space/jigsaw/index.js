@@ -370,16 +370,16 @@ export class JigsawTable {
     const {puzzle, state, done} = this.#open, kept = this.memory.save(puzzle.id, {state, view: this.view, done}), lost = kept === 'unavailable';
     this.#unsaved = kept === 'newer' || opened && lost;
     if (kept === 'newer') this.#stale = true;
-    if (!lost) this.#unkept.delete(puzzle.id); else if (!opened) for (const id of this.#alike(puzzle.id)) this.#unkept.add(id);
+    if (!lost) this.#unkept.delete(puzzle.id); else if (!opened) this.#unkept.add(puzzle.id);
     this.#adopt();
   }
   // Whose saves fail when this one's does: all of them once the browser keeps nothing, and otherwise its own alone.
   #alike(id) { return this.memory.available ? [id] : this.puzzles.map(p => p.id); }
   // Said once, and only to someone who can see it: a save made on the way out leaves it for the next visit.
   #warn() {
-    const id = this.puzzle?.id;
-    if (!this.#unkept.has(id) || this.#warned.has(id) || this.root.inert || this.root.ownerDocument.hidden || this.boxes.raised) return;
-    for (const told of this.#alike(id)) this.#warned.add(told);
+    const id = this.puzzle?.id, alike = this.#alike(id);
+    if (!id || !alike.some(one => this.#unkept.has(one)) || this.#warned.has(id) || this.root.inert || this.root.ownerDocument.hidden || this.boxes.raised) return;
+    for (const one of alike) this.#warned.add(one);
     this.say(UNKEPT);
   }
   // Another tab has gone further. Its table replaces this one, but never out of someone's hand.

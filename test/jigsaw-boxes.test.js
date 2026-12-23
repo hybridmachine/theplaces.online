@@ -637,6 +637,28 @@ test('each puzzle that a later version takes up is mentioned once, and one that 
   later('second'); assert.equal(told(), true, 'until it no longer is'); await it.table.open('first'); assert.equal(told(), false); await it.table.open('second'); assert.equal(told(), false);
 });
 
+test('where every call to storage throws it is said once in all, whichever puzzles are worked on', async () => {
+  const deny = () => { throw new Error('denied'); }, storage = {getItem: deny, setItem: deny, removeItem: deny}, it = visit({storage}); let times = 0;
+  const work = () => { it.nudge(); it.table.render(); if (it.said() === UNKEPT) times++; it.table.say(''); };
+  await it.table.begin(); await it.press('First'); await it.press('Open this box'); work(); assert.equal(times, 1); work();
+  await it.press('Choose another box'); await it.press('Second'); await it.press('Open this box'); assert.equal(it.table.puzzle.id, 'second'); work(); work();
+  await it.press('Choose another box'); await it.press('First'); await it.press('Carry on with this one'); work(); assert.equal(times, 1);
+});
+
+test('nor is it said over the boxes, but over the next puzzle opened', async () => {
+  const it = visit({storage: null}); await it.table.open('first'); const index = it.clear(), [x, y] = it.at(index);
+  it.canvas.fire('pointerdown', x, y); it.canvas.fire('pointermove', x + 30, y); it.table.showBoxes(); it.table.render(); assert.notEqual(it.said(), UNKEPT);
+  await it.table.open('second'); it.table.render(); assert.equal(it.said(), UNKEPT);
+});
+
+test('nor is it said over a puzzle that is kept, once storage answers again', async () => {
+  const kept = store(saved('second', tipOut(10))), {getItem} = kept; kept.getItem = () => { throw new Error('denied'); };
+  const it = visit({storage: kept}); await it.table.open('first'); const index = it.clear(), [x, y] = it.at(index);
+  it.canvas.fire('pointerdown', x, y); it.canvas.fire('pointermove', x + 30, y); it.table.showBoxes(); kept.getItem = getItem;   // put down with nobody told yet
+  await it.table.open('second'); assert.deepEqual(it.table.state, tipOut(10)); it.table.render(); assert.notEqual(it.said(), UNKEPT); it.nudge(); it.table.render(); assert.notEqual(it.said(), UNKEPT);
+  assert.deepEqual(it.record('second').state, it.table.state);
+});
+
 test('one finished after a later version has taken it up is hung for the visit, and nothing is written', async () => {
   const nearly = whole(); nearly.pieces[199] = {x: 105000, y: 58000, turn: 0, group: 199};
   const it = visit({storage: store({...saved('first', nearly), ...leftOut('first')})}); await it.table.begin(); const later = aheadOf(tipOut(50))[KEPT]; it.storage.setItem(KEPT, later);
