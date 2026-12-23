@@ -5,13 +5,15 @@
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
 import {existsSync, realpathSync} from 'node:fs';
-import {mkdir, readFile, rename, rm, writeFile} from 'node:fs/promises';
+import {mkdir, readFile, readdir, rename, rm, writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {crc32, inflateSync} from 'node:zlib';
 import {PUZZLES, FULL, SMALL} from '../shared/lakeside-puzzles.js';
 import {COUNT, COLS, ROWS, PIECE, cutEdges, outline} from '../shared/jigsaw.js';
 
 const root = new URL('../', import.meta.url), at = path => new URL(path, root);
-const out = at('public/assets/lakeside-puzzles-v1/');
+const out = at('public/assets/lakeside-puzzles-v1/'), overlays = at('docs/puzzle-validation/');
 export const sourcePath = id => id === 'cottage' ? 'public/assets/lakeside-day.png' : `artwork/lakeside-puzzles-v1/${id}.png`;
 const SIZES = [{size: 'full', suffix: '', dimensions: FULL, limit: 700_000},
   {size: 'small', suffix: '-small', dimensions: SMALL, limit: 160_000}];
@@ -28,10 +30,31 @@ export function choose(args, has) {
   return {wanted: [id], missing: []};
 }
 
+const PASSES = [[0, 0, 8, 8], [4, 0, 8, 8], [0, 4, 4, 8], [2, 0, 4, 4], [0, 2, 2, 4], [1, 0, 2, 2], [0, 1, 1, 2]];   // of an interlaced one: first x and y, then steps
+
+// A PNG's [width, height], once it is known to be whole. A browser would draw what it could of a damaged one and say nothing.
 export function pngSize(bytes) {
   if (bytes.subarray(0, 8).toString('latin1') !== '\x89PNG\r\n\x1a\n') throw new Error('not a PNG');
-  if (!bytes.includes('IEND')) throw new Error('cut short'); // a browser would draw what there is of it and say nothing
-  return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+  const chunks = [];
+  for (let i = 8; chunks.at(-1)?.type !== 'IEND';) {
+    const end = i + 12 <= bytes.length ? i + 12 + bytes.readUInt32BE(i) : Infinity;
+    if (end > bytes.length) throw new Error('cut short');
+    if (crc32(bytes.subarray(i + 4, end - 4)) !== bytes.readUInt32BE(end - 4)) throw new Error('damaged');
+    chunks.push({type: bytes.toString('latin1', i + 4, i + 8), data: bytes.subarray(i + 8, end - 4)});
+    i = end;
+  }
+  const [{type, data: head}] = chunks;
+  if (type !== 'IHDR' || head.length !== 13) throw new Error('damaged');
+  const width = head.readUInt32BE(0), height = head.readUInt32BE(4), bits = head[8] * {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[head[9]];
+  // Every row of every pass is its pixels, in whole bytes, after one byte more.
+  const length = (head[12] ? PASSES : [[0, 0, 1, 1]]).reduce((sum, [x, y, dx, dy]) => {
+    const w = Math.ceil((width - x) / dx), h = Math.ceil((height - y) / dy);
+    return w > 0 && h > 0 ? sum + h * (1 + Math.ceil(w * bits / 8)) : sum;
+  }, 0);
+  let pixels = null;
+  try { pixels = inflateSync(Buffer.concat(chunks.filter(c => c.type === 'IDAT').map(c => c.data)), {maxOutputLength: length + 1}); } catch { /* said below */ }
+  if (pixels?.length !== length) throw new Error('damaged');
+  return [width, height];
 }
 
 // The central [x, y, width, height] of a source that has the full picture's aspect.
@@ -48,9 +71,19 @@ export async function replaceFile(path, bytes) {
   try { await writeFile(half, bytes); await rename(half, path); } catch (e) { await rm(half, {force: true}).catch(() => {}); throw e; }
 }
 
+// Removes what a run that was killed left half written. One still running keeps its own.
+export async function clearHalves(folder) {
+  for (const name of await readdir(folder).catch(() => [])) {
+    const id = /\.(?:webp|json|jpg)\.(\d+)\.tmp$/.exec(name)?.[1];
+    if (!id) continue;
+    try { process.kill(+id, 0); } catch (e) { if (e.code === 'ESRCH') await rm(join(folder instanceof URL ? fileURLToPath(folder) : folder, name), {force: true}); }
+  }
+}
+
 async function main(args) {
   const {wanted, missing} = choose(args, id => existsSync(at(sourcePath(id))));
   for (const id of missing) console.log(`${id}: not exported, ${sourcePath(id)} is missing`);
+  for (const folder of [out, overlays]) await clearHalves(folder);
   // Every source is judged before anything is written.
   const sources = await Promise.all(wanted.map(async id => {
     const bytes = await readFile(at(sourcePath(id)));
@@ -130,7 +163,7 @@ async function main(args) {
   await replaceFile(manifest, JSON.stringify({version: 1, files: order.filter(f => kept.has(f)).map(f => kept.get(f))}, null, 2) + '\n');
   for (const {id, overlay} of results.filter(r => r.overlay)) {
     const path = `docs/puzzle-validation/${id}-grid.jpg`;
-    await mkdir(at('docs/puzzle-validation/'), {recursive: true});
+    await mkdir(overlays, {recursive: true});
     await replaceFile(at(path), Buffer.from(overlay));
     console.log(path);
   }

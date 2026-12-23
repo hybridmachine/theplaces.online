@@ -759,3 +759,6 @@ docs/ship-validation/phase-5/*.jpg
 # Regenerable jigsaw cut overlays and browser captures; retain named review frames.
 docs/puzzle-validation/*.png
 docs/puzzle-validation/*.jpg
+# What an export that was killed left half written. The next one removes it.
+docs/puzzle-validation/*.tmp
+public/assets/lakeside-puzzles-v1/*.tmp
