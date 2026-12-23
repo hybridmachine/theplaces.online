@@ -56,7 +56,7 @@ Listen for anything said twice or cut off, and whether "Inner piece, loose" is w
 
 ## What a script has checked
 
-`scripts/check-puzzle-browser.mjs` drives a real page with real pointer, touch and key events, and looks at what is saved and what is on the screen. It has 87 numbered checks.
+`scripts/check-puzzle-browser.mjs` drives a real page with real pointer, touch and key events, and looks at what is saved and what is on the screen. It has 90 numbered checks.
 
 ```sh
 A_VIEW_DB="$(mktemp -d)/world.sqlite" PORT=4190 npm start
@@ -67,18 +67,18 @@ PUZZLE_VALIDATION_DIR="$(mktemp -d)" node scripts/check-puzzle-browser.mjs --vis
 | Group | Checks | What it tries | Time |
 | --- | --- | --- | --- |
 | `--visits` | 1–24 | A visit by mouse, by touch and by keys, and what is there after a reload | 25 s |
-| `--finishing` | 25–36 | All three boxes, starting again, the last piece, the wall, and two tabs on one puzzle | 85 s |
+| `--finishing` | 25–36, 90 | All three boxes, starting again, the last piece, the wall, and two tabs on one puzzle, one of them only looked at | 2 min |
 | `--page` | 37–47 | The page round the table: buttons, focus, Escape, sound, pause, the lids' light, Forget visit memory, slow frames, and 60 runs of taps on **Step back** in ten windows | 3 min |
 | `--motion` | 48–51 | Reduced motion from the start, and turned on or off part way through 56 movements | 2 min |
 | `--layouts` | 52–54 | One, two and three boxes in 17 sizes of window | 2 min |
 | `--presses` | 55–58, 87 | 1,800 runs of five taps in one place, by fingers of three sizes in ten windows | 14 min |
-| `--failures` | 59–70 | Every row of the design's table of failures, storage that is blocked, full or damaged, and `?puzzle=0` | 2 min |
+| `--failures` | 59–70, 88, 89 | Every row of the design's table of failures, storage that is blocked, full or damaged, puzzles kept by a later version, and `?puzzle=0` | 3 min |
 | `--requests` | 71–75 | What is asked for, where, and by whom | 30 s |
 | `--budgets` | 76–82 | Draws and times. It runs last and alone, so leave the machine quiet | 5 min |
 | `--captures` | 83 | 72 pictures to look at: six views, four lights, three sizes | 65 s |
 | `--details` | 84–86 | The question in the lowest windows, a lid stopped on its way, and the outline of the chosen piece | 40 s |
 
-The script writes `browser-results.json` with the outcome and every number, and exits with an error if anything fails. The [one kept here](browser-results.json) is from the last complete run, and the numbers below are from it.
+The script writes `browser-results.json` with the outcome and every number, and exits with an error if anything fails. The [one kept here](browser-results.json) is from the last complete run, on battery. It met every target below. The times written out here are from the complete run before it, also on battery, and none has moved enough to matter.
 
 To see that the groups can fail, each but the captures was run against a copy of the site with a fault put in:
 
@@ -88,6 +88,7 @@ To see that the groups can fail, each but the captures was run against a copy of
 | Visits | An arrow key moved a piece 4 mm and not 5 | 23 |
 | Finishing | A finished picture was still laid out on the desk | 33 |
 | Finishing | Getting up saved over what another tab had saved since | 36 |
+| Finishing | Zooming in one tab was saved as a new revision, and a new box wasn't saved until a piece moved | 90 |
 | Page | Nothing lay where **Step back** had been, so late taps reached the room | 45 |
 | Page | The footer wasn't raised on narrow pages, so late taps pressed two of its buttons | 45 |
 | Page | The sounds were not connected | 39 |
@@ -104,6 +105,7 @@ To see that the groups can fail, each but the captures was run against a copy of
 | Presses | An error on the page when a box was picked up | 87 |
 | Presses | The room wasn't told what had been on the table | 58 |
 | Failures | An unreadable record was deleted | 68 |
+| Failures | A later version's record was taken for a damaged one | 88, 89 |
 | Failures | The desk was never laid out, so there was nothing to fail | 63, 70 |
 | Failures | A study with no desk asked for the puzzles | 64 |
 | Failures | A fault while running left the table up | The group stopped, which counts as a failure |
@@ -122,7 +124,7 @@ A review then found more checks that couldn't fail for what they claimed. Checks
 
 The presses have two defences: where the answers lie, and a rest before the same place can tip pieces out. With either one taken away alone, no run tipped out pieces it shouldn't. With both gone, taps on **Start again** did at once. (The run with only the rest removed used all ten windows. The other two used three. The faults for 41 and 58 were tried on shortened groups.)
 
-**On a raised lid, 54 of the 1,800 runs got the visitor up from the desk.** All were on upright phones (390 × 844 and 320 × 480), where **Step back** comes to lie where **Put it down** or **Tip them back in** was. Nothing is lost and nothing of the page is pressed, so the checks allow it and count it.
+**Of the 630 runs on a raised lid, 54 got the visitor up from the desk.** The other 1,170 were on boxes and on **Step back** itself. All 54 were on upright phones (390 × 844 and 320 × 480), where **Step back** comes to lie where **Put it down** or **Tip them back in** was. Nothing is lost and nothing of the page is pressed, so the checks allow it and count it.
 
 ## Measured
 
@@ -143,7 +145,7 @@ Each drag is 600 frames drawn as fast as they will go, and a frame is the time f
 
 **The worst frame**, 28.3 with 150 pieces at two pixels to one, seems to come from the way it is timed. Frames are asked for faster than the graphics card can draw them, and now and then the page waits for it to catch up. A trace of one such frame of 24.4 showed 23.5 of it spent in that wait. No screen asks for frames that fast. At 60 a second, three runs of the same drag took at worst 2.1, 2.2 and 2.2 of script a frame, and check 78 holds that under 12 too. Real mouse and finger drags at 60 a second missed no frames: 16.8 between them at worst, in the two heaviest cases as well.
 
-**Draws.** The boxes add one draw to the study, and a puzzle on the desk or frames on the wall one more, against a target of four. There are none in the living room or upstairs. Looking into the study **from the hall** adds the same one or two, because the desk is in view. The design allowed none outside the study, so by the letter that is missed.
+**Draws.** The boxes, the puzzle on the desk and the pictures on the wall are one draw together, and the frames' wood is one more, against a target of four. A puzzle on the desk adds none of its own. There are none in the living room or upstairs. Looking into the study **from the hall** adds the same one, or two with a frame up, because the desk is in view. The design allowed none outside the study, so by the letter that is missed.
 
 **Turning 150 joined pieces** has no target. All of them are painted again, and that one frame takes 12 on a laptop at p95, 31 at two pixels to one, and 16 on a phone. It can cost a frame or two as they begin to turn.
 

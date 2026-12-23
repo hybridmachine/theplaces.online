@@ -319,13 +319,14 @@ frames in the room.
 
 ### Measured
 
-On an Apple M1 laptop on battery in Chrome 159, with phones emulated at a quarter of the processor's speed. Medians, p95 and worst are in the
+On an Apple M1 laptop in Chrome 159, with phones emulated at a quarter of the processor's speed. All of it was on battery, except the cottage's own
+frame at the end, which was taken earlier on mains power. Medians, p95 and worst are in the
 [review](../../puzzle-validation/README.md#measured).
 
 | Budget | Measured | Met |
 | --- | --- | --- |
 | Nothing requested in the yard, or by a new visitor before the study | As designed | Yes |
-| At most four extra draws in the study | One for the boxes, and one more for a puzzle or frames | Yes |
+| At most four extra draws in the study | One for the boxes, the puzzle on the desk and the pictures on the wall together, and one more for the frames' wood | Yes |
 | None elsewhere | None in the living room or upstairs. **One or two from the hall**, looking into the study | Not by the letter |
 | One piece under 8 ms a frame | p95 0.5 ms | Yes |
 | 150 pieces under 12 ms a frame | p95 1.5 ms, or 4.3 ms at two pixels to one. At 60 frames a second the worst took 2.2 | Yes |
@@ -333,7 +334,17 @@ On an Apple M1 laptop on battery in Chrome 159, with phones emulated at a quarte
 | A box open within 600 ms | 141 ms at worst, and 301 ms on a phone | Yes |
 
 Turning 150 joined pieces paints them all again, which takes 12 ms on a laptop and 31 ms at two pixels to one (p95). It had no target. In the
-study by day the cottage's own frame takes 0.03 to 0.05 ms longer than before, within its limit, and is unchanged elsewhere.
+study by day the cottage's own frame takes 0.03 to 0.05 ms longer than before (on mains power), within its limit, and is unchanged elsewhere.
+
+### Saving, now and later
+
+- **A later version's records are left alone.** A record with a greater version or cut than this code knows isn't damaged. It may be met in an old
+  tab, or if the site is put back. It is never moved, removed or written over, and neither is a later record of which box is open. Its box stays shut:
+  "This box won't open just now." It has no caption, and nothing of it is on the desk or the wall. The other boxes work as usual.
+- **If that happens to the puzzle on the table**, the visitor goes on for the visit and is told once: "This browser isn't keeping your puzzle."
+- **Looking costs nobody a move.** Zooming and sliding the table are saved without a new revision, so another tab's next piece stays where it is
+  put. A new box is saved as it is tipped out, so two tabs that open it have the same pieces.
+- **Version 1 is pinned.** `test/jigsaw-saved.test.js` holds two saved puzzles as text, and the storage keys. They must go on opening.
 
 ### Found by the browser suite
 

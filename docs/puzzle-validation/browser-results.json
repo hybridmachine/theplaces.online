@@ -1,23 +1,23 @@
 {
- "at": "2026-12-23T17:34:39.518Z",
- "seconds": 1746,
+ "at": "2026-12-23T19:18:50.456Z",
+ "seconds": 1758,
  "took": {
-  "visits": 51,
-  "finishing": 160,
-  "page": 254,
-  "requests": 25,
-  "failures": 172,
-  "details": 37,
-  "layouts": 150,
-  "motion": 163,
-  "presses": 856,
+  "visits": 36,
+  "finishing": 177,
+  "page": 235,
+  "requests": 24,
+  "details": 43,
+  "failures": 234,
+  "layouts": 127,
+  "motion": 136,
+  "presses": 845,
   "captures": 65,
-  "budgets": 294
+  "budgets": 300
  },
  "browser": "159.0.8154.113",
  "machine": "Apple M1, 8 cores",
  "groups": [],
- "passed": 87,
+ "passed": 90,
  "failed": 0,
  "stopped": [],
  "measured": {
@@ -26,12 +26,12 @@
    "tapsOnceUp": 12
   },
   "outline": {
-   "1440 day": [
+   "390 day": [
     4.3,
     4.3,
     4.3
    ],
-   "390 night": [
+   "1440 night": [
     3.8,
     3.8,
     3.8
@@ -40,11 +40,6 @@
     4,
     4,
     4
-   ],
-   "1440 night": [
-    3.8,
-    3.8,
-    3.8
    ],
    "1440 dusk": [
     3.8,
@@ -56,10 +51,15 @@
     4,
     4
    ],
-   "390 day": [
+   "1440 day": [
     4.3,
     4.3,
     4.3
+   ],
+   "390 night": [
+    3.8,
+    3.8,
+    3.8
    ],
    "390 dusk": [
     3.8,
@@ -76,17 +76,18 @@
   "presses": {
    "runs": 1800,
    "meant": 180,
+   "onLids": 630,
    "gotUp": 54
   },
   "draws": {
    "full": {
     "desk": {
      "calls": 42,
-     "triangles": 389786
+     "triangles": 389766
     },
     "wall": {
      "calls": 48,
-     "triangles": 393834
+     "triangles": 393814
     },
     "study door": {
      "calls": 41,
@@ -108,11 +109,11 @@
    "fresh": {
     "desk": {
      "calls": 41,
-     "triangles": 389540
+     "triangles": 389520
     },
     "wall": {
      "calls": 47,
-     "triangles": 393588
+     "triangles": 393568
     },
     "study door": {
      "calls": 40,
@@ -134,11 +135,11 @@
    "none": {
     "desk": {
      "calls": 40,
-     "triangles": 389486
+     "triangles": 389466
     },
     "wall": {
      "calls": 46,
-     "triangles": 393534
+     "triangles": 393514
     },
     "study door": {
      "calls": 39,
@@ -189,20 +190,20 @@
     "held": 1,
     "moved": true,
     "work": {
-     "median": 0,
+     "median": 0.1,
      "p95": 0.2,
-     "worst": 0.4,
+     "worst": 0.3,
      "n": 595
     },
     "frame": {
      "median": 0.2,
      "p95": 0.5,
-     "worst": 1.6,
+     "worst": 2,
      "n": 594
     },
-    "each": 0.29,
-    "lift": 4.4,
-    "drop": 1.6
+    "each": 0.3,
+    "lift": 5.2,
+    "drop": 1.7
    },
    "loose, laptop, 2 px to one": {
     "held": 1,
@@ -216,12 +217,12 @@
     "frame": {
      "median": 0.2,
      "p95": 0.4,
-     "worst": 1.1,
+     "worst": 1.5,
      "n": 594
     },
-    "each": 1.6,
-    "lift": 6.5,
-    "drop": 5.8
+    "each": 1.77,
+    "lift": 5.5,
+    "drop": 6.2
    },
    "150, laptop": {
     "held": 150,
@@ -229,37 +230,37 @@
     "work": {
      "median": 0.3,
      "p95": 0.5,
-     "worst": 1.2,
+     "worst": 0.7,
      "n": 595
     },
     "frame": {
-     "median": 0.8,
-     "p95": 1.5,
-     "worst": 5,
+     "median": 0.7,
+     "p95": 1.3,
+     "worst": 4.4,
      "n": 594
     },
-    "each": 0.88,
-    "lift": 5,
-    "drop": 2.1
+    "each": 0.8,
+    "lift": 4.6,
+    "drop": 2
    },
    "150, laptop, 2 px to one": {
     "held": 150,
     "moved": true,
     "work": {
-     "median": 0.6,
-     "p95": 3.8,
-     "worst": 27.9,
+     "median": 0.7,
+     "p95": 4.4,
+     "worst": 25.9,
      "n": 595
     },
     "frame": {
-     "median": 0.8,
-     "p95": 4.3,
-     "worst": 28.3,
+     "median": 1,
+     "p95": 5.1,
+     "worst": 26.2,
      "n": 594
     },
-    "each": 2.64,
-    "lift": 7.1,
-    "drop": 3.4
+    "each": 2.9,
+    "lift": 6.1,
+    "drop": 2.7
    },
    "loose, phone, 4× slower": {
     "held": 1,
@@ -267,18 +268,18 @@
     "work": {
      "median": 0.1,
      "p95": 0.9,
-     "worst": 1.4,
+     "worst": 1.2,
      "n": 595
     },
     "frame": {
      "median": 0.9,
-     "p95": 2.2,
-     "worst": 4.7,
+     "p95": 2,
+     "worst": 3.8,
      "n": 594
     },
-    "each": 1,
-    "lift": 3.8,
-    "drop": 5.8
+    "each": 0.95,
+    "lift": 4.9,
+    "drop": 5.5
    },
    "150, phone, 4× slower": {
     "held": 150,
@@ -286,37 +287,37 @@
     "work": {
      "median": 1.6,
      "p95": 2.3,
-     "worst": 3.2,
+     "worst": 2.8,
      "n": 595
     },
     "frame": {
      "median": 2.7,
      "p95": 3.9,
-     "worst": 5.7,
+     "worst": 5.1,
      "n": 594
     },
     "each": 2.85,
-    "lift": 4.6,
-    "drop": 7.5
+    "lift": 4.8,
+    "drop": 7.6
    },
    "loose, laptop, 4× slower": {
     "held": 1,
     "moved": true,
     "work": {
      "median": 0.1,
-     "p95": 0.8,
-     "worst": 1.1,
+     "p95": 0.9,
+     "worst": 1.6,
      "n": 595
     },
     "frame": {
-     "median": 0.8,
-     "p95": 1.7,
-     "worst": 4.7,
+     "median": 0.9,
+     "p95": 2,
+     "worst": 4.2,
      "n": 594
     },
-    "each": 0.9,
-    "lift": 5.5,
-    "drop": 5.6
+    "each": 1,
+    "lift": 6.1,
+    "drop": 6.7
    }
   },
   "sixty": [
@@ -324,38 +325,38 @@
     "held": 150,
     "moved": true,
     "median": 1.6,
-    "p95": 2,
-    "worst": 2.1,
+    "p95": 2.1,
+    "worst": 2.5,
     "n": 595
    },
    {
     "held": 150,
     "moved": true,
-    "median": 1.6,
-    "p95": 2,
-    "worst": 2.2,
+    "median": 1.7,
+    "p95": 2.1,
+    "worst": 2.5,
     "n": 595
    },
    {
     "held": 150,
     "moved": true,
-    "median": 1.6,
-    "p95": 2,
-    "worst": 2.2,
+    "median": 1.7,
+    "p95": 2.2,
+    "worst": 2.4,
     "n": 595
    }
   ],
   "open": {
    "laptop": {
-    "median": 120.5,
-    "p95": 141.2,
-    "worst": 141.2,
+    "median": 141.4,
+    "p95": 143.5,
+    "worst": 143.5,
     "n": 7
    },
    "phone, 4× slower": {
-    "median": 294.2,
-    "p95": 300.6,
-    "worst": 300.6,
+    "median": 295.7,
+    "p95": 301,
+    "worst": 301,
     "n": 7
    }
   },
@@ -363,45 +364,45 @@
    "laptop": {
     "turned": true,
     "longest repaint": {
-     "median": 10.6,
-     "p95": 11.9,
-     "worst": 11.9,
+     "median": 10.4,
+     "p95": 11.5,
+     "worst": 11.5,
      "n": 8
     },
     "longest frame": {
-     "median": 18,
-     "p95": 18.2,
-     "worst": 18.2,
+     "median": 18.9,
+     "p95": 19,
+     "worst": 19,
      "n": 8
     }
    },
    "laptop, 2 px to one": {
     "turned": true,
     "longest repaint": {
-     "median": 8.7,
-     "p95": 30.7,
-     "worst": 30.7,
+     "median": 11.2,
+     "p95": 25.4,
+     "worst": 25.4,
      "n": 8
     },
     "longest frame": {
-     "median": 17.9,
-     "p95": 30.9,
-     "worst": 30.9,
+     "median": 18.9,
+     "p95": 25.7,
+     "worst": 25.7,
      "n": 8
     }
    },
    "phone, 4× slower": {
     "turned": true,
     "longest repaint": {
-     "median": 13,
-     "p95": 15.6,
-     "worst": 15.6,
+     "median": 13.5,
+     "p95": 16.1,
+     "worst": 16.1,
      "n": 8
     },
     "longest frame": {
-     "median": 18.1,
-     "p95": 18.4,
-     "worst": 18.4,
+     "median": 19.3,
+     "p95": 23.3,
+     "worst": 23.3,
      "n": 8
     }
    }
@@ -416,14 +417,14 @@
    },
    "150, laptop, 2 px to one": {
     "median": 16.7,
-    "p95": 16.8,
+    "p95": 16.7,
     "worst": 16.8,
     "n": 180,
     "moved": 150
    },
    "150, phone, 4× slower": {
     "median": 16.7,
-    "p95": 16.8,
+    "p95": 16.7,
     "worst": 16.8,
     "n": 180,
     "moved": 150
@@ -463,8 +464,8 @@
      41.004
     ],
     "left": {
-     "mean": 68.73,
-     "far": 0.9298,
+     "mean": 65.78,
+     "far": 0.9439,
      "gain": [
       1,
       1,
@@ -490,8 +491,8 @@
    "name": "Then they move as one",
    "passed": true,
    "detail": [
-    2,
-    3
+    6,
+    26
    ]
   },
   {
@@ -505,8 +506,8 @@
      1.2
     ],
     "slid": [
-     89.99999999999909,
-     60
+     89.99999999999955,
+     59.99999999999977
     ]
    }
   },
@@ -516,8 +517,8 @@
    "passed": true,
    "detail": {
     "shown": {
-     "mean": 18.4,
-     "far": 0.2435,
+     "mean": 18.62,
+     "far": 0.2434,
      "gain": [
       1,
       1,
@@ -550,12 +551,12 @@
    "name": "And every piece is where it was on the table",
    "passed": true,
    "detail": {
-    "mean": 0.96,
+    "mean": 1.07,
     "far": 0.0027,
     "gain": [
-     0.989,
-     0.985,
-     0.987
+     0.982,
+     0.974,
+     0.974
     ]
    }
   },
@@ -902,8 +903,8 @@
      196
     ],
     "join": [
-     449.6667412333564,
-     1173.9087492375234
+     450.7349343032129,
+     1176.69739486237
     ]
    }
   },
@@ -955,11 +956,11 @@
    "passed": true,
    "detail": {
     "going": true,
-    "x": 14.335218994956385,
-    "y": 1.6833007564820834,
+    "x": 14.410945285723734,
+    "y": 1.8624102771914217,
     "end": [
-     14.335218994956385,
-     1.6833007564820834
+     14.410945285723734,
+     1.8624102771914217
     ]
    }
   },
@@ -1067,7 +1068,7 @@
    "number": 57,
    "name": "Nor do they press anything of the page behind the table",
    "passed": true,
-   "detail": "54 of 1800 runs on a raised lid got the visitor up, which loses nothing"
+   "detail": "54 of the 630 runs on a raised lid got the visitor up, which loses nothing. The other 1170 were on boxes and on Step back"
   },
   {
    "number": 58,
@@ -1233,7 +1234,7 @@
      "aside": 1,
      "boxes": []
     },
-    "another cut": {
+    "no cut there ever was": {
      "ok": true,
      "aside": 1,
      "boxes": []
@@ -1243,7 +1244,7 @@
      "aside": 1,
      "boxes": []
     },
-    "a later version": {
+    "no version there ever was": {
      "ok": true,
      "aside": 1,
      "boxes": []
@@ -1375,20 +1376,20 @@
      "held": 1,
      "moved": true,
      "work": {
-      "median": 0,
+      "median": 0.1,
       "p95": 0.2,
-      "worst": 0.4,
+      "worst": 0.3,
       "n": 595
      },
      "frame": {
       "median": 0.2,
       "p95": 0.5,
-      "worst": 1.6,
+      "worst": 2,
       "n": 594
      },
-     "each": 0.29,
-     "lift": 4.4,
-     "drop": 1.6
+     "each": 0.3,
+     "lift": 5.2,
+     "drop": 1.7
     },
     {
      "held": 1,
@@ -1402,12 +1403,12 @@
      "frame": {
       "median": 0.2,
       "p95": 0.4,
-      "worst": 1.1,
+      "worst": 1.5,
       "n": 594
      },
-     "each": 1.6,
-     "lift": 6.5,
-     "drop": 5.8
+     "each": 1.77,
+     "lift": 5.5,
+     "drop": 6.2
     }
    ]
   },
@@ -1422,61 +1423,61 @@
      "work": {
       "median": 0.3,
       "p95": 0.5,
-      "worst": 1.2,
+      "worst": 0.7,
       "n": 595
      },
      "frame": {
-      "median": 0.8,
-      "p95": 1.5,
-      "worst": 5,
+      "median": 0.7,
+      "p95": 1.3,
+      "worst": 4.4,
       "n": 594
      },
-     "each": 0.88,
-     "lift": 5,
-     "drop": 2.1
+     "each": 0.8,
+     "lift": 4.6,
+     "drop": 2
     },
     {
      "held": 150,
      "moved": true,
      "work": {
-      "median": 0.6,
-      "p95": 3.8,
-      "worst": 27.9,
+      "median": 0.7,
+      "p95": 4.4,
+      "worst": 25.9,
       "n": 595
      },
      "frame": {
-      "median": 0.8,
-      "p95": 4.3,
-      "worst": 28.3,
+      "median": 1,
+      "p95": 5.1,
+      "worst": 26.2,
       "n": 594
      },
-     "each": 2.64,
-     "lift": 7.1,
-     "drop": 3.4
+     "each": 2.9,
+     "lift": 6.1,
+     "drop": 2.7
     },
     [
      {
       "held": 150,
       "moved": true,
       "median": 1.6,
-      "p95": 2,
-      "worst": 2.1,
+      "p95": 2.1,
+      "worst": 2.5,
       "n": 595
      },
      {
       "held": 150,
       "moved": true,
-      "median": 1.6,
-      "p95": 2,
-      "worst": 2.2,
+      "median": 1.7,
+      "p95": 2.1,
+      "worst": 2.5,
       "n": 595
      },
      {
       "held": 150,
       "moved": true,
-      "median": 1.6,
-      "p95": 2,
-      "worst": 2.2,
+      "median": 1.7,
+      "p95": 2.2,
+      "worst": 2.4,
       "n": 595
      }
     ]
@@ -1493,18 +1494,18 @@
      "work": {
       "median": 0.1,
       "p95": 0.9,
-      "worst": 1.4,
+      "worst": 1.2,
       "n": 595
      },
      "frame": {
       "median": 0.9,
-      "p95": 2.2,
-      "worst": 4.7,
+      "p95": 2,
+      "worst": 3.8,
       "n": 594
      },
-     "each": 1,
-     "lift": 3.8,
-     "drop": 5.8
+     "each": 0.95,
+     "lift": 4.9,
+     "drop": 5.5
     },
     {
      "held": 150,
@@ -1512,18 +1513,18 @@
      "work": {
       "median": 1.6,
       "p95": 2.3,
-      "worst": 3.2,
+      "worst": 2.8,
       "n": 595
      },
      "frame": {
       "median": 2.7,
       "p95": 3.9,
-      "worst": 5.7,
+      "worst": 5.1,
       "n": 594
      },
      "each": 2.85,
-     "lift": 4.6,
-     "drop": 7.5
+     "lift": 4.8,
+     "drop": 7.6
     }
    ]
   },
@@ -1533,15 +1534,15 @@
    "passed": true,
    "detail": {
     "laptop": {
-     "median": 120.5,
-     "p95": 141.2,
-     "worst": 141.2,
+     "median": 141.4,
+     "p95": 143.5,
+     "worst": 143.5,
      "n": 7
     },
     "phone, 4× slower": {
-     "median": 294.2,
-     "p95": 300.6,
-     "worst": 300.6,
+     "median": 295.7,
+     "p95": 301,
+     "worst": 301,
      "n": 7
     }
    }
@@ -1554,45 +1555,45 @@
     "laptop": {
      "turned": true,
      "longest repaint": {
-      "median": 10.6,
-      "p95": 11.9,
-      "worst": 11.9,
+      "median": 10.4,
+      "p95": 11.5,
+      "worst": 11.5,
       "n": 8
      },
      "longest frame": {
-      "median": 18,
-      "p95": 18.2,
-      "worst": 18.2,
+      "median": 18.9,
+      "p95": 19,
+      "worst": 19,
       "n": 8
      }
     },
     "laptop, 2 px to one": {
      "turned": true,
      "longest repaint": {
-      "median": 8.7,
-      "p95": 30.7,
-      "worst": 30.7,
+      "median": 11.2,
+      "p95": 25.4,
+      "worst": 25.4,
       "n": 8
      },
      "longest frame": {
-      "median": 17.9,
-      "p95": 30.9,
-      "worst": 30.9,
+      "median": 18.9,
+      "p95": 25.7,
+      "worst": 25.7,
       "n": 8
      }
     },
     "phone, 4× slower": {
      "turned": true,
      "longest repaint": {
-      "median": 13,
-      "p95": 15.6,
-      "worst": 15.6,
+      "median": 13.5,
+      "p95": 16.1,
+      "worst": 16.1,
       "n": 8
      },
      "longest frame": {
-      "median": 18.1,
-      "p95": 18.4,
-      "worst": 18.4,
+      "median": 19.3,
+      "p95": 23.3,
+      "worst": 23.3,
       "n": 8
      }
     }
@@ -1612,14 +1613,14 @@
     },
     "150, laptop, 2 px to one": {
      "median": 16.7,
-     "p95": 16.8,
+     "p95": 16.7,
      "worst": 16.8,
      "n": 180,
      "moved": 150
     },
     "150, phone, 4× slower": {
      "median": 16.7,
-     "p95": 16.8,
+     "p95": 16.7,
      "worst": 16.8,
      "n": 180,
      "moved": 150
@@ -1665,12 +1666,12 @@
    "name": "The outline of the chosen piece stands out from anything by at least 3 to 1",
    "passed": true,
    "detail": {
-    "1440 day": [
+    "390 day": [
      4.3,
      4.3,
      4.3
     ],
-    "390 night": [
+    "1440 night": [
      3.8,
      3.8,
      3.8
@@ -1679,11 +1680,6 @@
      4,
      4,
      4
-    ],
-    "1440 night": [
-     3.8,
-     3.8,
-     3.8
     ],
     "1440 dusk": [
      3.8,
@@ -1695,10 +1691,15 @@
      4,
      4
     ],
-    "390 day": [
+    "1440 day": [
      4.3,
      4.3,
      4.3
+    ],
+    "390 night": [
+     3.8,
+     3.8,
+     3.8
     ],
     "390 dusk": [
      3.8,
@@ -1712,6 +1713,153 @@
    "name": "No errors on any of those pages",
    "passed": true,
    "detail": []
+  },
+  {
+   "number": 88,
+   "name": "A puzzle kept by a later version is left exactly as it is: its box stays shut and claims nothing, and the others open",
+   "passed": true,
+   "detail": {
+    "a later version": {
+     "ok": true,
+     "room": true,
+     "said": "This box won't open just now.",
+     "boxes": [
+      "",
+      "Still in its box",
+      "Just as you left it"
+     ],
+     "label": "The Lakeside Cottage.",
+     "level": true,
+     "answers": [
+      "Open this box",
+      "Put it down"
+     ],
+     "refused": "This box won't open just now.",
+     "closed": true,
+     "quiet": true,
+     "other": true,
+     "untouched": true,
+     "errors": []
+    },
+    "a later cut": {
+     "ok": true,
+     "room": true,
+     "said": "This box won't open just now.",
+     "boxes": [
+      "",
+      "Still in its box",
+      "Just as you left it"
+     ],
+     "label": "The Lakeside Cottage.",
+     "level": true,
+     "answers": [
+      "Open this box",
+      "Put it down"
+     ],
+     "refused": "This box won't open just now.",
+     "closed": true,
+     "quiet": true,
+     "other": true,
+     "untouched": true,
+     "errors": []
+    },
+    "a later record of which box is open": {
+     "ok": true,
+     "room": true,
+     "said": "Pick up a box to look at it.",
+     "boxes": [
+      "",
+      "Still in its box",
+      "Just as you left it"
+     ],
+     "label": "The Lakeside Cottage.",
+     "level": true,
+     "answers": [
+      "Open this box",
+      "Put it down"
+     ],
+     "refused": "This box won't open just now.",
+     "closed": true,
+     "quiet": true,
+     "other": true,
+     "untouched": true,
+     "errors": []
+    }
+   }
+  },
+  {
+   "number": 89,
+   "name": "One that a later version takes up while it is on the table goes on for the visit, said once, and the later one is left alone",
+   "passed": true,
+   "detail": {
+    "first": true,
+    "early": true,
+    "on": true,
+    "said": true,
+    "again": true,
+    "desk": true,
+    "same": true,
+    "once": true,
+    "untouched": true,
+    "next": true,
+    "still": true,
+    "errors": true
+   }
+  },
+  {
+   "number": 90,
+   "name": "Only looked at in one tab: the other’s next piece stays where it is put, and the view is kept",
+   "passed": true,
+   "detail": {
+    "begun, got up": {
+     "ok": true,
+     "rev": [
+      1,
+      1,
+      2
+     ],
+     "moved": 1,
+     "taken": true
+    },
+    "begun, loaded again": {
+     "ok": true,
+     "rev": [
+      2,
+      2,
+      3
+     ],
+     "moved": 1,
+     "taken": true
+    },
+    "begun, errors": {
+     "ok": true,
+     "taken": true
+    },
+    "new, got up": {
+     "ok": true,
+     "rev": [
+      1,
+      1,
+      2
+     ],
+     "moved": 1,
+     "taken": true
+    },
+    "new, loaded again": {
+     "ok": true,
+     "rev": [
+      2,
+      2,
+      3
+     ],
+     "moved": 1,
+     "taken": true
+    },
+    "new, errors": {
+     "ok": true,
+     "taken": true
+    }
+   }
   }
  ]
 }
