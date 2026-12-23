@@ -16,8 +16,9 @@ const settled = async () => { for (let i = 0; i < 3; i++) await new Promise(done
 
 // The page, with what someone could see and press at the moment. They take a second over each press, unless told otherwise.
 // Every button has a place of its own, 100px from any other, unless a press is said to land at [x, y].
-const clock = performance.now.bind(performance); let ahead = 0;
-performance.now = () => clock() + ahead;
+// Time passes only as a test says, however slow the machine.
+let ahead = 1000;
+performance.now = () => ahead;
 function visit(options) {
   const it = page(options), {all, document, table} = it;
   const buttons = () => all(n => n.tag === 'button' && n.reachable).map(n => n.attributes['aria-label'] ?? n.textContent);
