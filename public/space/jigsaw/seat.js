@@ -1,4 +1,5 @@
 import {DESK_AREA, FRAME_CENTRE} from '../../../shared/lakeside-puzzles.js';
+import {clamp01} from './table-light.js';
 
 // Sitting down at the study desk and leaning over it, and the same way back. Pure: given the time, it says where the eye is.
 // A pose is {eye: [a, d, z], yaw, pitch, fov}: metres in the cabin, radians, and the upright angle of view in degrees.
@@ -6,7 +7,7 @@ export const PHASES = {sitting: 900, resting: 1000, leaning: 800, blending: 350}
 export const LOOKING = {turning: 1000, staying: 1600, fading: 320};   // ms, once back in the chair with a picture to hang. With reduced motion there is no turn, only a fade afterwards
 const SEATED = PHASES.sitting, LEANING = SEATED + PHASES.resting, BLENDING = LEANING + PHASES.leaning, TABLE = BLENDING + PHASES.blending;
 const ABOVE = 1.5;   // metres from the desk top to the eye leaning over it. The ceiling is 2.7 m up
-const clamp01 = v => Math.min(Math.max(v, 0), 1), smooth = t => t * t * (3 - 2 * t);
+const smooth = t => t * t * (3 - 2 * t);
 
 // In the chair, facing the window over the desk.
 export const seatPose = () => ({eye: [DESK_AREA.centre[0], 1.22, 1.3], yaw: Math.PI, pitch: -.36, fov: 68});

@@ -986,10 +986,11 @@ export class SpaceView {
     this.clearMotion();
     this.setFov(verticalFov(this.camera.aspect));
   }
-  // Whatever goes wrong in it, the table does not stay over the page.
+  // Whatever goes wrong in it, the table does not stay over the page, and one that can't be put down is still put away.
   putAway(how) {
     const table = this.jigsawTable;
-    try { if (table) { table.putDown(); this.tellDesk(); table[how](); } } catch (error) { console.warn('The puzzle table could not be put away.', error); table.root.hidden = true; }
+    if (!table) return;
+    for (const step of [() => { table.putDown(); this.tellDesk(); }, () => table[how]()]) try { step(); } catch (error) { console.warn('The puzzle table could not be put away.', error); table.root.hidden = true; }
   }
   jigsawFailure(error) {
     if (this.jigsawFailed) return;

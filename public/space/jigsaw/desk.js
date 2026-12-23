@@ -3,7 +3,7 @@ import {DESK_AREA, FRAME_CENTRE, pictureUrl} from '../../../shared/lakeside-puzz
 import {KINDS} from '../../../shared/furniture.js';
 import {mergeGeometries} from '../geometry.js';
 import {boxState} from './memory.js';
-import {drawPieces, makeSprites} from './table-draw.js';
+import {drawPieces, loadPicture, makeSprites} from './table-draw.js';
 
 // What a visitor's own puzzles put in the study: the boxes and the puzzle left out on the desk, and the finished ones framed on
 // the wall. Everything printed shares one sheet, so that all of it is two draws: that, and the frames' timber.
@@ -145,11 +145,7 @@ function paintTitle(g, [x, y, w, h], title) {
 // ——— Keeping it as the visitor left it ———
 
 const whenIdle = () => new Promise(done => (globalThis.requestIdleCallback ?? (f => setTimeout(f, 60)))(done, {timeout: 1500}));
-export function loadQuietly(url) {
-  const image = Object.assign(new Image, {fetchPriority: 'low'});
-  image.src = url;
-  return image.decode().then(() => image);
-}
+const loadQuietly = url => loadPicture(url, {fetchPriority: 'low'});
 
 // Follows what is saved and what is done at the table. `puzzles` are those with a box. Nothing here is asked for until lay() or printLids().
 export class StudyDesk {

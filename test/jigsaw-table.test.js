@@ -429,6 +429,19 @@ test('the storage warning waits for a table that stays in view, and is given onc
   await held.table.open('first'); assert.equal(held.line(), UNKEPT);
 });
 
+test('a table that fails as it is put away no longer listens to the page', async () => {
+  const broken = {'putting down': it => { it.table.putDown = () => { throw new Error('no'); }; }, 'closing': it => { it.table.close = () => { throw new Error('no'); }; },
+    'its hands': it => { it.table.input.dispose = () => { throw new Error('no'); }; }, 'the boxes': it => { it.table.boxes.lower = () => { throw new Error('no'); }; }};
+  for (const [name, spoil] of Object.entries(broken)) {
+    const it = page(), {table, document, storage} = it; await table.open('first'); drag(it); look(it); spoil(it); let heard = 0; table.resize = () => { heard++; };
+    document.defaultView.dispatchEvent(new Event('resize')); assert.equal(heard, 1, 'it did listen');
+    assert.throws(() => table.dispose(), /no/, name); const {writes} = storage;
+    document.defaultView.dispatchEvent(new Event('resize')); assert.equal(heard, 1, name); hide(it); document.defaultView.dispatchEvent(new Event('pagehide')); assert.equal(storage.writes, writes, name);
+    const key = Object.assign(new Event('keydown', {cancelable: true}), {key: 'Enter', repeat: true}); Object.defineProperty(key, 'target', {value: it.canvas}); document.dispatchEvent(key); assert.equal(key.defaultPrevented, false, name);
+    assert.equal(it.root.children.length, 0, name);
+  }
+});
+
 // ——— When the graphics memory goes ———
 
 const lose = canvas => { canvas.fire('contextlost', 0, 0); canvas.fire('contextrestored', 0, 0); };

@@ -1,15 +1,15 @@
 import {COUNT, cutEdges, groupOf, isComplete, move, putDown, straighten, tipOut, turn} from '../../../shared/jigsaw.js';
 import {pictureUrl} from '../../../shared/lakeside-puzzles.js';
-import {glideBetween, hitPiece, outlines, slideOn} from './table-draw.js';
-import {clampView, edgeScroll, finishedView, firstView, fitScale, panBy, toScreen, toTable, wholeTable, zoomAt} from './table-view.js';
+import {glideBetween, hitPiece, loadPicture, outlines, slideOn} from './table-draw.js';
+import {BUTTONS, clampView, edgeScroll, finishedView, firstView, fitScale, panBy, toScreen, toTable, wholeTable, zoomAt} from './table-view.js';
 import {TableInput} from './table-input.js';
 import {Speech, TableKeys, WORDS, describePiece, nearestPiece} from './table-keys.js';
 import {Boxes} from './boxes.js';
 import {boxState} from './memory.js';
-import {NEUTRAL, tableLight} from './table-light.js';
+import {NEUTRAL, clamp01, tableLight} from './table-light.js';
 import {TablePaint} from './table-paint.js';
 
-export {boxState, describePiece, nearestPiece, tableLight};
+export {boxState, describePiece, loadPicture, nearestPiece, tableLight};
 
 const HINT = {mouse: 'Drag a piece. Double-click to turn it.', touch: 'Drag a piece. Double-tap to turn it.', keys: 'Arrow keys choose a piece. Space lifts it. R turns it.'};
 const RISING = 90, SETTLING = 130, TURNING = 190, MOVING_VIEW = 260, NEARING = 320, STEP = 1.45;   // ms, and one press of a zoom button
@@ -18,18 +18,10 @@ const UNKEPT = "This browser isn't keeping your puzzle.", SHUT = "This box won't
 const PATIENCE = 400;                                                                // ms a picture may take before anything is said
 const LID_ROOM = {width: 600, height: 500};                                          // px: a screen this narrow or this low has the button alone
 const TURN_GAP = 10;                                                                 // px between a piece and its Turn button
-const PAGE_BUTTONS = 66;                                                             // px kept at the top for the page's sound, pause and fullscreen
 const ease = t => 1 - (1 - t) ** 3;
-const clamp01 = v => Math.min(Math.max(v, 0), 1);
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const between = (a, b, k) => ({x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, scale: a.scale * (b.scale / a.scale) ** k});
 const sameView = (a, b) => a.x === b.x && a.y === b.y && a.scale === b.scale;
-
-export function loadPicture(url) {
-  const image = new Image;
-  image.src = url;
-  return image.decode().then(() => image);
-}
 
 // The table seen from above, where the pieces are moved. It builds what it needs inside `root` and draws only when
 // render(), called once a frame by whoever owns the frame loop, finds that something has changed.
@@ -70,7 +62,7 @@ export class JigsawTable {
       },
     });
     this.#keys = new TableKeys(this.canvas, {speech: this.#speech, buttons: [this.tools, this.line], lid: this.boxes.rest, on: {
-      look: () => ({state: this.#whole ? null : this.state, view: this.view, screen: this.#screen, shapes: this.#open?.shapes, held: this.#held, top: PAGE_BUTTONS}),
+      look: () => ({state: this.#whole ? null : this.state, view: this.view, screen: this.#screen, shapes: this.#open?.shapes, held: this.#held, top: BUTTONS}),
       used: () => this.#mention(), choose: () => { this.#touched = -1; this.#paint.renew(); },
       lift: index => { this.#glide = null; this.#held = {index, keys: true, moved: false, since: performance.now()}; this.#paint.renew(); },
       put: () => this.#letGo(), nudge: (dx, dy) => this.#nudge(dx, dy), turn: (...args) => this.#turn(...args),
@@ -359,10 +351,10 @@ export class JigsawTable {
     this.#nearing = {from: this.#near, to, since: performance.now()}; this.#paint.touch();
     return NEARING * Math.abs(to - this.#near);
   }
+  // The page is let go of first, so that whatever fails after that leaves nothing listening.
   dispose() {
-    this.close();
-    this.input.dispose(); this.#keys.dispose(); this.observer?.disconnect(); this.#listening.abort();
-    this.root.replaceChildren();
+    this.#listening.abort(); this.#keys.dispose(); this.observer?.disconnect();
+    try { this.close(); this.input.dispose(); } finally { this.root.replaceChildren(); }
   }
 
   // ——— Keeping it ———
@@ -627,7 +619,7 @@ export class JigsawTable {
     button.hidden = !at;
     if (!at) return;
     const reach = 22 * this.#view.scale + TURN_GAP, [w, h] = [72, 44];
-    const x = at[0] + reach + w < width - 8 ? at[0] + reach : at[0] - reach - w, y = Math.min(Math.max(at[1] - h / 2, PAGE_BUTTONS), height - h - 8);
+    const x = at[0] + reach + w < width - 8 ? at[0] + reach : at[0] - reach - w, y = Math.min(Math.max(at[1] - h / 2, BUTTONS), height - h - 8);
     button.style.transform = `translate(${Math.round(Math.max(x, 8))}px, ${Math.round(y)}px)`;
   }
 }

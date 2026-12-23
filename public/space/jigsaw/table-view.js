@@ -4,7 +4,8 @@ import {COLS, PIECE, ROWS, TABLE} from '../../../shared/jigsaw.js';
 // A screen is {width, height} in CSS px, and points on it are [x, y] from its top left. Nothing here changes its input.
 export const NATURAL = 1672 / 600, PHONE_PIECE = 44;   // one image px to one CSS px; a piece's width on a phone at first
 const TINY = 28, EDGE = 40, SPEED = 900;               // px: a piece too small to begin with, the scrolling edge, and per second
-const BUTTONS = 66, BESIDE = 24, ABOVE = 10, NEAR_ENOUGH = 640;   // px: how far in the buttons reach, the least left beside and above a finished picture, and a width that needs to come no nearer
+export const BUTTONS = 66;                             // px the buttons reach in: the page's sound, pause and fullscreen at the top, and the table's own below
+const BESIDE = 24, ABOVE = 10, NEAR_ENOUGH = 640;      // px: the least left beside and above a finished picture, and a width that needs to come no nearer
 const clamp = (v, low, high) => Math.min(Math.max(v, low), high);
 
 export const fitScale = screen => Math.min(screen.width / TABLE[0], screen.height / TABLE[1]) * 100;

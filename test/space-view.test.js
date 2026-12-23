@@ -1644,6 +1644,16 @@ test('a desk that fails while they are at the table does not keep them there', a
   view.studyDesk.show = () => { throw new Error('no'); }; view.stand(); await tick(ARRIVAL); assert.equal(view.sitting, null); assert.equal(view.deskFailed, true); assert.equal(view.jigsawFailed, false); assert.equal(ofPuzzles(warnings).length, 1);
   assert.equal(view.inside.scene.getObjectByName('puzzles'), undefined);
 });
+test('a table that cannot be put down leaves nothing listening behind it, and the piece before is kept', async t => {
+  for (const spoiled of ['putDown', 'close']) {
+    const warnings = quietWarnings(t), {view, root, document, tick, sitDown, record} = await deskRig(t, {kept: tipOut(9)}); await sitDown();
+    const table = view.jigsawTable; let heard = 0; table.resize = () => { heard++; }; table[spoiled] = () => { throw new Error('no'); };
+    document.defaultView.dispatchEvent(new Event('resize')); assert.equal(heard, 1);
+    view.jigsawFailure(new Error('lost')); await tick(ARRIVAL);
+    document.defaultView.dispatchEvent(new Event('resize')); assert.equal(heard, 1, `${spoiled}: it still listens`); assert.equal(view.jigsawTable, null); assert.equal(root.hidden, true, spoiled); assert.equal(view.sitting, null);
+    assert.ok(ofPuzzles(warnings).length >= 1); assert.deepEqual(record().state, tipOut(9)); view.disposed = true; t.mock.restoreAll();
+  }
+});
 test('with reduced motion the frame is shown still, and fades to where they stood', async t => {
   const {view, tick, sitDown, document} = await deskRig(t, {kept: joined(), motion: false}); await tick(200); await view.layingDesk; await sitDown(); await tick(1400);
   const copies = []; view.canvas = {width: 1440, height: 900, after(node) { copies.push(node); node.remove = () => { node.gone = true; }; }};

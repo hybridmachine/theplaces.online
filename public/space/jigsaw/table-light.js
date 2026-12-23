@@ -15,7 +15,8 @@ export const ON_DESK = Object.freeze({day: .55, lamp: .458, fire: .004, spill: .
 const WOOD = .35, MATCH = [.97, 1, 1.01];             // the tone at which the two multiplications are made to agree, and what is left between the two woods
 export const NEUTRAL = Object.freeze({tint: Object.freeze([1, 1, 1]), wash: 1, desk: Object.freeze([1, 1, 1])});
 
-const clamp01 = v => Math.min(Math.max(v, 0), 1), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+export const clamp01 = v => Math.min(Math.max(v, 0), 1);
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const shown = v => v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055;
 export const luminance = ([r, g, b]) => .2126 * r + .7152 * g + .0722 * b;
 

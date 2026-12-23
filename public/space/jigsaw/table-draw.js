@@ -14,6 +14,12 @@ const RIM = ['#140a03', '#fff6dc'], RIM_WIDE = [1.6, 2.4];   // the outline of t
 const SMOOTHING = 'medium';                          // enlarging by 'high' takes ten times as long, and a drag close up would stutter
 
 const sheet = (width, height) => Object.assign(document.createElement('canvas'), {width: Math.ceil(width), height: Math.ceil(height)});
+// `how` is anything else to be said of the image, such as its priority.
+export function loadPicture(url, how = {}) {
+  const image = Object.assign(new Image, how);
+  image.src = url;
+  return image.decode().then(() => image);
+}
 const groupSizes = ({pieces}) => { const sizes = new Uint8Array(COUNT); for (const p of pieces) sizes[p.group]++; return sizes; };
 const restAngle = (piece, index, sizes) => piece.turn * QUARTER + (sizes[piece.group] === 1 ? TILTS[index] : 0);
 
