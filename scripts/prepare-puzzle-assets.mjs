@@ -1,24 +1,26 @@
 // Offline jigsaw pictures: crops each source to the puzzle's shape and encodes a full and a small WebP in headless
 // Chromium, at the best quality that fits each size limit, then writes export.json.
 // node scripts/prepare-puzzle-assets.mjs [--only id] [--grid]
-// --grid also draws the puzzle's cut over its picture, to docs/puzzle-validation/<id>-grid.jpg.
+// --only takes one puzzle; run it once for each. --grid also draws the puzzle's cut over its picture, to docs/puzzle-validation/<id>-grid.jpg.
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
 import {existsSync, realpathSync} from 'node:fs';
-import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {mkdir, readFile, rename, rm, writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {PUZZLES, FULL, SMALL} from '../shared/lakeside-puzzles.js';
 import {COUNT, COLS, ROWS, PIECE, cutEdges, outline} from '../shared/jigsaw.js';
 
 const root = new URL('../', import.meta.url), at = path => new URL(path, root);
 const out = at('public/assets/lakeside-puzzles-v1/');
-const sourcePath = id => id === 'cottage' ? 'public/assets/lakeside-day.png' : `artwork/lakeside-puzzles-v1/${id}.png`;
+export const sourcePath = id => id === 'cottage' ? 'public/assets/lakeside-day.png' : `artwork/lakeside-puzzles-v1/${id}.png`;
 const SIZES = [{size: 'full', suffix: '', dimensions: FULL, limit: 700_000},
   {size: 'small', suffix: '-small', dimensions: SMALL, limit: 160_000}];
 
 // Which puzzles to export. Without --only, every one that has a source; the others are reported.
 export function choose(args, has) {
   const ids = PUZZLES.map(p => p.id), i = args.indexOf('--only');
+  const odd = args.find((arg, k) => arg !== '--grid' && k !== i && (i < 0 || k !== i + 1));
+  if (odd !== undefined) throw new Error(`${odd} is not understood here. Use [--only id] [--grid]`);
   if (i < 0) return {wanted: ids.filter(has), missing: ids.filter(id => !has(id))};
   const id = args[i + 1];
   if (!ids.includes(id)) throw new Error(`--only takes one of: ${ids.join(', ')}`);
@@ -28,6 +30,7 @@ export function choose(args, has) {
 
 export function pngSize(bytes) {
   if (bytes.subarray(0, 8).toString('latin1') !== '\x89PNG\r\n\x1a\n') throw new Error('not a PNG');
+  if (!bytes.includes('IEND')) throw new Error('cut short'); // a browser would draw what there is of it and say nothing
   return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
 }
 
@@ -37,6 +40,12 @@ export function cropFor(width, height) {
   if (Math.abs(width / height / (16 / 9) - 1) > .01) throw new Error(`${width}×${height} is more than 1% off 16:9`);
   const aspect = FULL[0] / FULL[1], w = Math.min(width, height * aspect), h = Math.min(height, width / aspect);
   return [(width - w) / 2, (height - h) / 2, w, h];
+}
+
+// Writes a file beside its place and then moves it there, so that no one ever finds half of one.
+export async function replaceFile(path, bytes) {
+  const half = `${path instanceof URL ? fileURLToPath(path) : path}.${process.pid}.tmp`;
+  try { await writeFile(half, bytes); await rename(half, path); } catch (e) { await rm(half, {force: true}).catch(() => {}); throw e; }
 }
 
 async function main(args) {
@@ -62,7 +71,8 @@ async function main(args) {
         return outline(cut, i).map(point => point.map((v, k) => (v + centre[k]) * scale[k]));
       }) : null;
       const encoded = await page.evaluate(async ({data, crop, full, sizes, grid}) => {
-        const image = new Image(); image.src = 'data:image/png;base64,' + data; await image.decode();
+        const image = new Image(); image.src = 'data:image/png;base64,' + data;
+        try { await image.decode(); } catch { return null; }
         const draw = (from, rect, [width, height]) => {
           const canvas = Object.assign(document.createElement('canvas'), {width, height});
           const g = canvas.getContext('2d');
@@ -92,6 +102,7 @@ async function main(args) {
         }
         return {pictures, overlay: [...await encode(whole, 'image/jpeg', .9)]};
       }, {data: bytes.toString('base64'), crop, full: FULL, sizes: SIZES, grid});
+      if (!encoded) throw new Error(`${id}: ${sourcePath(id)} cannot be decoded`);
       results.push({id, source: bytes, ...encoded});
     }
   } finally {
@@ -111,16 +122,16 @@ async function main(args) {
   const previous = existsSync(manifest) ? JSON.parse(await readFile(manifest, 'utf8')).files : [];
   const kept = new Map(previous.filter(f => existsSync(new URL(f.file, out))).map(f => [f.file, f]));
   for (const {bytes, entry} of entries) {
-    await writeFile(new URL(entry.file, out), bytes);
+    await replaceFile(new URL(entry.file, out), bytes);
     kept.set(entry.file, entry);
     console.log(`${entry.file}: ${entry.width}×${entry.height}, quality ${entry.quality}, ${entry.bytes} bytes`);
   }
   const order = PUZZLES.flatMap(p => SIZES.map(s => `${p.id}${s.suffix}.webp`));
-  await writeFile(manifest, JSON.stringify({version: 1, files: order.filter(f => kept.has(f)).map(f => kept.get(f))}, null, 2) + '\n');
+  await replaceFile(manifest, JSON.stringify({version: 1, files: order.filter(f => kept.has(f)).map(f => kept.get(f))}, null, 2) + '\n');
   for (const {id, overlay} of results.filter(r => r.overlay)) {
     const path = `docs/puzzle-validation/${id}-grid.jpg`;
     await mkdir(at('docs/puzzle-validation/'), {recursive: true});
-    await writeFile(at(path), Buffer.from(overlay));
+    await replaceFile(at(path), Buffer.from(overlay));
     console.log(path);
   }
 }
