@@ -239,17 +239,17 @@ dialog.notes-panel{
 .puzzle-picture img.fresh{animation:puzzle-arrive .7s ease-out}
 /* A little shine across the print, and the shade of its edge. */
 .puzzle-picture::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,#fffbe91f,#fffbe900 38%);box-shadow:inset 0 0 0 1px #2a1c1026}
-/* On a very small lid the count drops to a second line, out of sight. */
+/* On a small lid the count drops to a second line, out of sight, and on a very small one the title shrinks to fit. */
 .puzzle-name{--band:calc(var(--lid)*.135);display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:.6em;height:var(--band);overflow:hidden}
-.puzzle-name>:first-child{margin:0;font:400 max(calc(var(--lid)*.053),12px)/var(--band) Georgia,serif;letter-spacing:0;white-space:nowrap}
+.puzzle-name>:first-child{margin:0;font:400 max(calc(var(--lid)*.053),min(12px,calc(var(--lid)*.09)))/var(--band) Georgia,serif;letter-spacing:0;white-space:nowrap}
 .puzzle-name small{font:600 max(calc(var(--lid)*.024),8px)/var(--band) 'DM Sans',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;color:#6f664b}
 
 .puzzle-shelf{
-  position:relative;flex:1;min-height:0;container-type:size;display:flex;flex-wrap:wrap;align-content:safe center;justify-content:center;gap:26px clamp(26px,3.4vw,54px);
+  position:relative;flex:1;min-height:0;container-type:size;display:flex;flex-wrap:wrap;align-content:safe center;justify-content:center;gap:26px clamp(30px,3.4vw,54px);
   padding:max(24px,env(safe-area-inset-top)) max(28px,env(safe-area-inset-right)) 12px max(28px,env(safe-area-inset-left))
 }
 .puzzle-box{
-  --lid:clamp(150px,min((100cqw - (var(--boxes) - 1)*clamp(26px,3.4vw,54px))/var(--boxes) - 12px,(100cqh - 84px)/.74),400px);
+  --lid:clamp(150px,min((100cqw - (var(--boxes) - 1)*clamp(30px,3.4vw,54px))/var(--boxes) - 12px,(100cqh - 84px)/.74),400px);
   position:relative;display:flex;flex-direction:column;align-items:center;gap:calc(var(--lid)*.07);padding:0;border:0;background:none
 }
 .puzzle-box em{font:italic 16px/1.4 Georgia,serif;text-shadow:0 1px 5px #1a1008,0 0 10px #1a1008}
@@ -280,7 +280,7 @@ dialog.notes-panel{
 #puzzle-table>[inert]:not(canvas){opacity:.3}
 .puzzle-shelf,.puzzle-tools,.puzzle-rest{transition:opacity .3s}
 .puzzle-sheet .puzzle-name{--band:calc(var(--lid)*.115)}
-.puzzle-sheet .puzzle-name>:first-child{font-size:max(calc(var(--lid)*.044),17px)}
+.puzzle-sheet .puzzle-name>:first-child{font-size:max(calc(var(--lid)*.044),min(17px,calc(var(--lid)*.09)))}
 .puzzle-sheet .puzzle-name small{font-size:max(calc(var(--lid)*.018),9px)}
 .puzzle-sheet.waiting{cursor:progress}
 .puzzle-side{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px}
@@ -298,44 +298,71 @@ dialog.notes-panel{
   .puzzle-line:not(:has(+[hidden])){position:absolute;right:max(28px,env(safe-area-inset-right));bottom:calc(100% + 8px);margin:0}
   #puzzle-table .puzzle-tools button:not(.puzzle-icon){padding-inline:13px}
 }
-/* Upright screens stack the boxes. Low ones put the answers beside the lid, in a column wide enough for the quiet line, with the question
-   reaching a little past it on both sides. On both, the answers keep to the bottom, so that the last one, which is Start again, is
-   always in the same place and never over the box that was tapped. */
-@media(max-aspect-ratio:4/5){
-  .puzzle-shelf{gap:24px;flex-direction:column;flex-wrap:nowrap;justify-content:safe center;align-items:center}
-  .puzzle-box{--lid:clamp(150px,min(100cqw - 16px,((100cqh - (var(--boxes) - 1)*24px)/var(--boxes) - 30px)/.83),400px)}
-  .puzzle-sheet{--lid:min(100vw - 44px,900px,(100dvh - 260px)/.74)}
-}
-@media(max-height:500px) and (min-aspect-ratio:4/5){
-  .puzzle-box em{font-size:15px}
-  .puzzle-sheet{flex-direction:row;--lid:min(58vw,100vw - 294px,(100dvh - 48px)/.74)}
-  .puzzle-side{flex:0 0 232px;min-width:0;align-self:flex-end;margin-bottom:36px}
-  .puzzle-side h3{font-size:17px}
-  .puzzle-actions{flex-direction:column;align-items:stretch}
-}
+/* Start again must never be where a box was, or a second press on a finished box would tip its pieces out. In a roomy window it comes
+   below them. In every other the answers keep to the bottom, where Start again, always the last, fits inside the strip that Step back
+   stands in, and the boxes stay above that strip. The table's own buttons are out of sight meanwhile.
+   There are two such layouts. Low, wide windows have the answers beside the lid, in a column wide enough for the quiet line, with the
+   question reaching a little past it on both sides. Upright, narrow, short and squarish ones have them below it. Low ones are divided at 6/5. */
 @media(max-width:600px){
   .puzzle-tools{padding-inline:16px;gap:10px 6px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
   #puzzle-table .puzzle-tools button:not(.puzzle-icon){padding-inline:10px}
   .puzzle-line:not(:has(+[hidden])){right:16px}
   .puzzle-zoom{flex:1 0 100%;justify-content:flex-end}
 }
-/* Upright, or small and square: the answers stand in place of the buttons below. The first has a row to itself, and the two under a
-   question always share one. */
-@media(max-width:600px) and (min-height:501px),(max-aspect-ratio:4/5){
+@media(max-height:500px) and (min-aspect-ratio:1201/1000){
+  .puzzle-sheet{flex-direction:row;--lid:min(58vw,100vw - 294px,(100dvh - 48px)/.74)}
+  .puzzle-side{flex:0 0 232px;min-width:0;align-self:flex-end}
+  .puzzle-side h3{font-size:17px}
+  .puzzle-actions{flex-direction:column;align-items:stretch}
+  #puzzle-table>.puzzle-tools[inert]{opacity:0}
+}
+/* The lowest have no height for three answers under the page's buttons. The last two share a row, except under a question. */
+@media(max-height:270px) and (min-aspect-ratio:1201/1000){
+  .puzzle-side,.puzzle-actions{gap:8px}
+  .puzzle-actions{flex-direction:row}
+  .puzzle-actions button{flex:1 0 auto}
+  .puzzle-actions .puzzle-first,.puzzle-side h3:not([hidden])~.puzzle-actions button{flex-basis:100%}
+}
+/* The first answer has a row to itself, and the two under a question always share one. */
+@media(max-aspect-ratio:4/5),(max-height:500px) and (max-aspect-ratio:6/5),(max-width:700px) and (min-height:501px),(min-height:501px) and (max-height:640px){
+  .puzzle-sheet{--lid:min(100vw - 44px,900px,(100dvh - 280px)/.74)}
   .puzzle-sheet .puzzle-lid{margin-block:auto}
   #puzzle-table>.puzzle-tools[inert]{opacity:0}
   .puzzle-actions .puzzle-first{flex:0 0 240px;margin-inline:calc(50% - 120px)}
   .puzzle-side h3:not([hidden])~.puzzle-actions{flex-wrap:nowrap}
 }
+@media(max-height:500px) and (max-aspect-ratio:6/5),(min-height:501px) and (max-height:640px){   /* the lid keeps below the page's buttons, and so can be larger */
+  .puzzle-sheet{--lid:min(100vw - 44px,(100dvh - 250px)/.74);padding-top:calc(max(14px,env(safe-area-inset-top)) + 48px)}
+}
 @media(max-width:374px){#puzzle-table .puzzle-actions button{padding-inline:12px}}
-/* Boxes stay big enough to read. On the smallest screens that means scrolling to the last. */
-@media(max-height:330px),(max-aspect-ratio:4/5) and (max-height:640px){.puzzle-shelf{overflow:hidden auto}}
-/* Where the boxes could reach the top, they start below the page's sound, pause and fullscreen, even when they scroll. */
-@media(max-aspect-ratio:4/5){.puzzle-shelf{margin-top:calc(max(14px,env(safe-area-inset-top)) + 46px);padding-top:14px}}
-@media(max-height:500px) and (min-aspect-ratio:4/5){.puzzle-shelf{margin-top:calc(max(8px,env(safe-area-inset-top)) + 46px);padding-top:12px}}
-@media(max-height:330px) and (min-aspect-ratio:4/5){.puzzle-shelf{padding-bottom:28px}}   /* and clear of where Start again comes */
-/* So must a third box where it has a row to itself. */
-@media(max-height:500px) and (max-width:557px) and (min-aspect-ratio:4/5){.puzzle-shelf{overflow:hidden auto}.puzzle-box:nth-of-type(3){margin-right:auto}}
+
+/* Where the boxes could reach the top, they start below the page's sound, pause and fullscreen. */
+@media(max-aspect-ratio:4/5),(max-height:640px){.puzzle-shelf{margin-top:calc(max(14px,env(safe-area-inset-top)) + 46px);padding-top:14px}}
+/* Upright screens stack them. */
+@media(max-aspect-ratio:4/5){
+  .puzzle-shelf{gap:24px;flex-direction:column;flex-wrap:nowrap;justify-content:safe center;align-items:center}
+  .puzzle-box{--lid:clamp(150px,min(100cqw - 16px,((100cqh - (var(--boxes) - 1)*24px)/var(--boxes) - 30px)/.83),400px)}
+}
+/* Small windows have them one, two or all to a row, whichever leaves them largest. At that size as many go on a row as fit, which is
+   never fewer. They scroll only when nothing else would leave them big enough to know and to press. The rows for two hold up to three boxes. */
+@media(max-height:500px) and (min-aspect-ratio:1201/1000),(max-height:640px) and (max-aspect-ratio:6/5){
+  .puzzle-shelf{flex-flow:wrap;gap:22px clamp(24px,3.4vw,54px);align-content:safe center;justify-content:center;overflow:hidden auto;padding-block:18px 8px}   /* room for an open lid's corner */
+  .puzzle-box{
+    --all:calc(var(--boxes) - 1);
+    --lid:clamp(90px,max(
+      min(94cqw,((100cqh - var(--all)*22px)/var(--boxes) - 23px)/.86),
+      min((100cqw - clamp(24px,3.4vw,54px))*.47,((100cqh + 22px)/max(1,var(--all)) - 45px)/.86),
+      min((100cqw - var(--all)*clamp(24px,3.4vw,54px))/var(--boxes)*.94,(100cqh - 23px)/.86)),400px)
+  }
+  .puzzle-box em{font-size:min(15px,calc(var(--lid)*.124))}
+  /* Where the title would be too small to read on one line it takes two. --two is 13px on a lid under 122px, and otherwise nothing. */
+  .puzzle-box .puzzle-name{--two:clamp(0px,(122px - var(--lid))*99,13px);height:max(var(--band),var(--two)*2)}
+  .puzzle-box .puzzle-name>:first-child{
+    font-size:max(calc(var(--lid)*.053),min(12px,calc(var(--lid)*.09)),min(11px,var(--two)));line-height:max(var(--band) - var(--two)*9,12.5px);white-space:normal
+  }
+}
+@media(max-height:500px) and (min-aspect-ratio:1201/1000){.puzzle-shelf{margin-top:calc(max(8px,env(safe-area-inset-top)) + 46px);padding-block:max(10px,4vh) 4px}}
+@media(max-height:640px) and (max-width:600px){.puzzle-shelf{padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}}
 
 /* At the study desk. Step back stands just where the table has its own, so that one turns into the other. Sound, pause and fullscreen
    go to the top, clear of the table's buttons and the lid's answers: on the left, or on the right where the lid keeps to the left. */
@@ -372,7 +399,7 @@ body:not(.puzzling,.risen) .scene-footer{transition:opacity 1.5s,transform 1.5s,
   .puzzling #seat-button{padding-inline:10px}
   #seat-spot{width:calc(max(16px,env(safe-area-inset-left)) + 102px + var(--hang));height:calc(max(16px,env(safe-area-inset-bottom)) + 64px)}
 }
-@media(max-height:500px) and (min-aspect-ratio:4/5){
+@media(max-height:500px) and (min-aspect-ratio:1201/1000){
   .puzzling .tools{top:max(8px,env(safe-area-inset-top));left:auto;right:max(16px,env(safe-area-inset-right))}
   .puzzling .tool[data-tip]:hover:after{left:auto;right:0}
 }
