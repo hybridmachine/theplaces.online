@@ -1,6 +1,6 @@
 # Jigsaws at the library desk
 
-**Status: approved by the owner, 21 December 2026** · [Implementation plan](../plans/2026-12-21-library-jigsaw.md)
+**Status: approved by the owner, 21 December 2026. [Built](#as-built), and waiting for the owner's trial** · [Implementation plan](../plans/2026-12-21-library-jigsaw.md)
 
 Three 200-piece jigsaws at the desk in the room to the right of the front door. Visitors call it the library. The code calls it `study`
 (floor 0), and this document uses "study" from here on. It is not the upstairs `nook`, which the code names "library nook".
@@ -305,3 +305,79 @@ Release with all three boxes. If a painting is late, its box can be left out unt
 Exact tab curves, shadows and easing; how pieces are cached for drawing; the reach of the button and the seat's camera position; sound design within
 the notes above; the shape of the saved record; and tuning the 6 mm tolerance, 7° tilt and timings by feel. Change the behaviour described
 above only with the owner's agreement.
+
+## As built
+
+Built between 21 and 23 December 2026, on a branch. **Not yet tried by a person.** The half hour at a puzzle, the visit with a screen reader and
+listening to the sounds are the owner's, and none has been done. The [review](../../puzzle-validation/README.md) has a sheet for them, how
+everything else was checked, and pictures at three sizes in four lights.
+
+All three boxes are ready. Each part of [How it fits the code](#how-it-fits-the-code) is where it was planned. In `public/space/jigsaw/`,
+`index.js` joins the parts, `table-draw.js`, `table-input.js`, `table-keys.js`, `table-light.js` and `table-view.js` are the table, `boxes.js` the
+lids, `memory.js` the saving, `seat.js` the camera, and `desk.js` the boxes, pieces and frames in the room.
+
+### Measured
+
+On an Apple M1 laptop in Chrome 159, with phones emulated at a quarter of the processor's speed. Medians, p95 and worst are in the
+[review](../../puzzle-validation/README.md#measured).
+
+| Budget | Measured | Met |
+| --- | --- | --- |
+| Nothing requested in the yard, or by a new visitor before the study | As designed | Yes |
+| At most four extra draws in the study | One for the boxes, and one more for a puzzle or frames | Yes |
+| None elsewhere | None in the living room or upstairs. **One or two from the hall**, looking into the study | Not by the letter |
+| One piece under 8 ms a frame | p95 0.4 ms | Yes |
+| 150 pieces under 12 ms a frame | p95 1.3 ms, or 3.9 ms at two pixels to one, where the worst frame took 24 | Yes |
+| A phone under 16 ms a frame | p95 1.9 ms for one piece, 3.9 ms for 150 | Yes |
+| A box open within 600 ms | 135 ms at worst, and 309 ms on a phone | Yes |
+
+Turning 150 joined pieces paints them all again, which takes 11 ms on a laptop and 31 ms at two pixels to one (p95). It had no target. In the
+study by day the cottage's own frame takes 0.03 to 0.05 ms longer than before, within its limit, and is unchanged elsewhere.
+
+### Found by the browser suite
+
+Two faults, both put right with a test. The page's greeting played again each time someone got up from the desk. A study with no desk still asked
+for the desk's data.
+
+### Different from the design
+
+None of these has been agreed by the owner unless it says so.
+
+- **The desk is stained darker**, for everyone, so that it matches the table when the camera leans in.
+- **Start again** is the last answer on every lid. On phones the answers are at the bottom. No press on a box, or run of presses in one spot,
+  can then tip pieces out by accident. Presses near the previous one are ignored for a moment after a lid changes, and for longer before an answer that
+  can't be undone.
+- **The table's own buttons fade** while a lid is up. Sound, pause and fullscreen move to the top of the page while someone is at the table.
+- **While a finished picture is on the table** only **Hang it on the wall** and **Step back** are offered, and both hang it.
+- **A picture that is already on the wall starts again without a question**, since its frame stays.
+- **With reduced motion** hanging a picture shows a still view of its frame for 1.6 seconds, and then fades back to where the visitor stood.
+- **On phones the picture of the table lying on the desk** is smaller, 1024 pixels wide.
+- **A covered piece is still called an edge or a corner** aloud. Only its shape is hidden.
+- **The jetty lanterns in Lanterns on the Lake are lit.** The prompt asked for unlit ones. The owner accepted this.
+
+### Words the owner hasn't seen
+
+On the page: "Opening the box…", "Leave them as they are", "Tip them back in", "This browser isn't keeping your
+puzzle.", "The puzzle is unavailable.", and "Puzzles are kept separately." in Field notes. The new hints are
+"Drag a piece. Double-tap to turn it." and "Arrow keys choose a piece. Space lifts it. R turns it."
+
+Spoken: "Jigsaw table: {title}" with its instructions; "Inner piece", "Edge piece" or "Corner piece" with "loose" and one of nine places; "Joined
+pieces, {place}." with or without "with an edge" or "with a corner"; "Lifted.", "Put down.", "Turned.", "Joined."; and "The picture is complete. It
+can now be hung on the wall."
+
+In the room's description: the sentences for the boxes, an unfinished jigsaw and hung pictures; "At the study desk, leaning over the jigsaw
+table."; and "Press Step back to return to the room."
+
+### Known limits
+
+- Tried only in Chrome on one Mac, with phones emulated. Safari before 16.4 ignores the layouts for small windows.
+- Matching pieces needs sight. Spoken places are nine parts of the table. Left and Right at the table's edge can move along the edge.
+- In windows of about 350 × 360 and under, three boxes scroll. With text at twice its size, a few questions and lids overlap or don't fit in low windows.
+- Between 501 and 640 px high, the answers are at the bottom and the raised lid is smaller.
+- On upright phones, repeated taps where **Put it down** was can land on **Step back**, which gets the visitor up. Nothing is lost.
+- About nine pieces of the dark plinth in The Sealed Sea are hard to tell apart in the dimmest light, which never falls below 0.80.
+- The size of the picture on the desk is chosen once per visit. The room notices another tab's save only when the visitor sits down.
+- If the study's light fails, the desk and the table are about 25 levels of 255 apart where one turns into the other.
+- If a small picture fails, its box still says "On the wall" though no frame is drawn.
+- Two tabs that remove and make the same record at the same moment can disagree. If saving has already failed and a load then fails too, the
+  stored puzzle is hidden for that visit, though not changed.

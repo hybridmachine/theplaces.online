@@ -214,6 +214,12 @@ The Heartwood stair winds clockwise around a two-metre well. Its four pauses sit
 
 The [Heartwood visual pass](docs/superpowers/specs/2026-12-15-heartwood-design.md) follows the spiral with a continuous polished rail and turned posts. From the entrance the small arch masks the lower two flights. Their geometry loads on leaving the entrance. The door sits beneath a ring of dressed stones and shallow root relief, with the main lantern on the left and a smaller one on the way back.
 
+### Jigsaws at the library desk
+
+The study holds the one thing in the world that belongs to a single visitor. Three [jigsaws](docs/superpowers/specs/2026-12-21-library-jigsaw-design.md) wait in their boxes under the front window. Someone sits down, joins a few pieces and gets up, and what they left lies on the desk when they come back. The room shows it as a flat picture drawn by the same code as the table. A finished picture is framed on the front wall of their cottage alone.
+
+It is kept in their browser. The server knows nothing of it, so the shared world stays read-only, and no event, Field note or other visitor mentions it. Nothing counts, times or praises, and a piece that doesn't belong simply lies where it was put. The world goes on meanwhile: the light on the table is the light of the room, and the rain and birds can still be heard.
+
 ### Water seen from above and below
 
 The [lake](docs/superpowers/specs/2026-12-15-lake-design.md) ties the Great Fork, Crown and shore to the same sky. A visitor on the bank sees the dark bases of the reeds and a far shore broken by bright strokes. On the deck those strokes spread into broad patches of blue. The reflected ridges follow the geometry of the four hills. Cloud shapes follow the sky clock, with the same stillness under reduced motion. The fish can still break the water in all three places.
