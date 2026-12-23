@@ -136,7 +136,7 @@ export class JigsawTable {
     this.root.append(this.canvas, this.boxes.shelf, this.boxes.rest, this.turnButton, tools, this.boxes.sheet, make('p', {id: 'puzzle-keys', className: 'sr-only', textContent: WORDS.keys, hidden: true}), this.spoken);
   }
   // One quiet line. Nothing here counts, scores or hurries. A hint is not said aloud: the table's own description has more.
-  say(text) { this.line.textContent = text; if (text && !Object.values(HINT).includes(text)) this.#speech.say(text); }
+  say(text, aloud = true) { this.line.textContent = text; if (aloud && text && !Object.values(HINT).includes(text)) this.#speech.say(text); }
   // The keys take the place of the usual hint once someone has used one.
   #mention() {
     if (this.#hinted || !this.#open || this.#whole) return;
@@ -144,15 +144,15 @@ export class JigsawTable {
     if (!this.line.textContent || Object.values(HINT).includes(this.line.textContent)) this.say(HINT.keys);
   }
   #hintOver() { if (Object.values(HINT).includes(this.line.textContent)) this.say(''); }
-  // The invitation while the boxes are out.
-  #invite() { this.say(this.puzzles.length > 1 ? 'Pick up a box to look at it.' : 'Pick up the box to look at it.'); }
+  // While the boxes are out.
+  get #invitation() { return this.puzzles.length > 1 ? 'Pick up a box to look at it.' : 'Pick up the box to look at it.'; }
   // Said beside the lid if one is in the hand, since that covers the other line.
   #refuse() { (this.boxes.raised ? this.boxes : this).say(SHUT); this.#refused = true; }
   // It has been read by the time the visitor does something else.
   #stir() {
     if (!this.#refused) return;
     this.#refused = false; this.boxes.say('');
-    if (this.line.textContent === SHUT) { if (this.boxes.shown) this.#invite(); else this.say(''); }
+    if (this.line.textContent === SHUT) this.say(this.boxes.shown ? this.#invitation : '', false);
   }
 
   // Most buttons here move focus to another one, perhaps outside. Enter still held down must not go on to press that.
@@ -186,8 +186,7 @@ export class JigsawTable {
     if (this.memory.open && this.#hung(this.memory.open)) this.memory.open = null;
     const id = this.memory.open, left = this.puzzles.some(p => p.id === id);
     if (left) try { return await this.#bring(id, {waiting}); } catch { /* the boxes are still there, and this one stays the one left out */ }
-    this.showBoxes();
-    if (left) this.#refuse();
+    this.showBoxes(left);
     return true;
   }
   // A picture finished and then left, however the page was closed, is on the wall and not on the table.
@@ -211,7 +210,7 @@ export class JigsawTable {
     } catch (error) {
       if (request !== this.#request) return false;
       this.#waited();
-      this.#refuse();
+      if (!waiting) this.#refuse();   // on arriving, begin() has the boxes to show first
       throw error;
     }
     this.#waited();
@@ -242,10 +241,13 @@ export class JigsawTable {
     this.focus();
     return true;
   }
+  // While it is being laid out or left nothing on it can be pressed, focused or heard. What is said then is said once it can be.
+  shut() { this.root.inert = true; this.#speech.hold(); }
+  wake() { this.root.inert = false; this.#speech.release(); this.focus(); }
   // Puts focus where it belongs for what is on the table.
   focus() { if (this.boxes.shown) this.boxes.focus(); else if (this.#whole?.offered) this.hangButton.focus({preventScroll: true}); else this.canvas.focus({preventScroll: true}); }
-  // Puts away whatever is on the table, exactly as it is, and lays out the boxes.
-  showBoxes() {
+  // Puts away whatever is on the table, exactly as it is, and lays out the boxes. `refused` if they are there because one would not open.
+  showBoxes(refused = false) {
     if (this.whole) return;
     this.#changeMind();
     this.boxes.lower();
@@ -259,7 +261,7 @@ export class JigsawTable {
     if (this.#measure()) this.#firstLook();
     this.boxes.show(Object.fromEntries(this.puzzles.map(({id}) => [id, this.#stateOf(id)])), last);
     this.#arrange();
-    this.#invite();
+    if (refused) { this.#refuse(); this.#speech.say(this.#invitation); } else this.say(this.#invitation);
     this.#paint.touch();
   }
   #stateOf(id) {
@@ -374,9 +376,9 @@ export class JigsawTable {
     if (kept === 'unavailable') this.#unkept = true;
     this.#adopt();
   }
-  // Said once, and only on a table that is staying: a save made on the way out leaves it for the next one.
+  // Said once, and only to someone who can see it: a save made on the way out leaves it for the next visit.
   #warn() {
-    if (this.#open && !this.boxes.raised && this.#unkept && !this.#warned) { this.#warned = true; this.say(UNKEPT); }
+    if (this.#open && !this.root.inert && !this.root.ownerDocument.hidden && !this.boxes.raised && this.#unkept && !this.#warned) { this.#warned = true; this.say(UNKEPT); }
   }
   // Another tab has gone further. Its table replaces this one, but never out of someone's hand.
   #adopt() {
@@ -438,7 +440,7 @@ export class JigsawTable {
     const {index, moved} = held, before = this.state, lift = this.#lift(performance.now());
     this.#held = null; this.#paint.renew();
     if (held.keys) this.#hintOver();
-    if (!moved) { this.#settle(before, index, SETTLING, lift); this.#adopt(); if (held.keys) this.#speech.say(WORDS.down); return; }
+    if (!moved) { this.#settle(before, index, SETTLING, lift); if (held.keys) this.#speech.say(WORDS.down); this.#adopt(); return; }
     this.#place(before, index, SETTLING, lift, held.keys && WORDS.down);
   }
   #turn(index, direction) {
@@ -458,9 +460,9 @@ export class JigsawTable {
     if (isComplete(state)) this.#open.done ??= Date.now();   // kept with the join itself, so that a page closed now still has its frame
     this.#settle(before, index, time, lift);
     this.#unsaved = true; this.#paint.touch();
+    if (joined || said) this.#speech.say(joined ? WORDS.joined : said);
     this.#save();
     this.cue(joined ? 'join' : 'rest');
-    if (joined || said) this.#speech.say(joined ? WORDS.joined : said);
     this.#finish(time);
   }
 

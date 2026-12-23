@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { COLS, COUNT, PIECE, TABLE, cutEdges, groupOf, isComplete, move, pack, putDown, tipOut, turn } from '../shared/jigsaw.js';
-import { JIGSAW_KEY } from '../public/space/jigsaw/memory.js';
+import { JIGSAW_KEY, JigsawMemory } from '../public/space/jigsaw/memory.js';
 import { describePiece, nearestPiece } from '../public/space/jigsaw/index.js';
 import { drawTable, makeSprites } from '../public/space/jigsaw/table-draw.js';
 import { fitScale, firstView, showing, toScreen, wholeTable } from '../public/space/jigsaw/table-view.js';
@@ -92,7 +92,9 @@ async function played(t, {state, view, ...options} = {}) {
   const key = (name, rest = {}) => { const event = canvas.send(Object.assign(new Event('keydown', {cancelable: true}), {key: name, ctrlKey: false, altKey: false, metaKey: false, shiftKey: false, repeat: false, ...rest})); return event; };
   const press = (name, rest) => { const event = key(name, rest); wait(); return event; };
   const outlined = () => { const ctx = canvas.context, from = []; ctx.stroke = path => from.push([ctx.strokeStyle, path]); canvas.fire('wheel', 5, 5, {deltaY: -1}); table.render(); return from.length > 0; };
-  return {...it, heard, wait, key, press, outlined, region: region[0], said: () => heard.splice(0)};
+  // The piece that is outlined, by where the outline is drawn. -1 for none.
+  const marked = () => { const ctx = canvas.context, {translate} = ctx; let at = null, place = null; ctx.translate = (...to) => { at = to; }; ctx.stroke = path => { if (path) place = at; }; table.resize(); table.render(); ctx.translate = translate; return place ? table.state.pieces.findIndex((_, i) => Math.hypot(...it.at(i).map((v, n) => v - place[n])) < 4) : -1; };
+  return {...it, heard, wait, key, press, outlined, marked, region: region[0], said: () => heard.splice(0)};
 }
 const moved = (before, after) => before.pieces.flatMap((p, i) => p.x !== after.pieces[i].x || p.y !== after.pieces[i].y || p.turn !== after.pieces[i].turn ? [i] : []);
 
@@ -275,4 +277,90 @@ test('switched on at the table, whatever is moving is where it was going', async
   for (const [name, what] of [['0', 'the view'], [' ', 'a lift'], ['ArrowRight', 'a step'], ['r', 'a turn'], [' ', 'putting down']]) { key(name); wait(20); table.reducedMotion = true; const places = drawn(canvas, wait, 400); assert.ok(places.length <= 1, `${what}: ${places.length}`); table.reducedMotion = false; }
   assert.deepEqual(table.view, wholeTable(PHONE));
   let ended = 0; table.root.getAnimations = () => [{finish() { ended++; }}]; table.reducedMotion = true; assert.equal(ended, 1, 'a lid on its way too'); assert.equal(table.boxes.reducedMotion, true);
+});
+
+// ——— The view ———
+
+const near = (state, x, y) => state.pieces.reduce((best, p, i, all) => Math.hypot(p.x - x, p.y - y) < Math.hypot(all[best].x - x, all[best].y - y) ? i : best, 0);
+const click = ({canvas, at}, index) => { canvas.fire('pointerdown', ...at(index)); canvas.fire('pointerup', ...at(index)); };
+// Whether a piece is wholly within [left, top, right, bottom] in px.
+const within = ({table, at}, index, [x0, y0, x1, y1]) => { const [x, y] = at(index), [w, h] = PIECE.map(v => v / 200 * table.view.scale); return x - w >= x0 - .01 && y - h >= y0 - .01 && x + w <= x1 + .01 && y + h <= y1 + .01; };
+test('the keys keep the chosen piece out from under the lid', async t => {
+  const state = laid(3, (i, p) => i === 50 ? {x: 60000, y: 30000} : {x: p.x, y: p.y < 40000 ? p.y + 26000 : p.y}), view = {x: 40000, y: 41000, scale: 3}, it = await played(t, {state, view}), {table, press, at} = it;
+  table.boxes.rest.getBoundingClientRect = () => ({left: 1190, top: 16, right: 1418, bottom: 184, width: 228, height: 168}); assert.equal(table.boxes.rest.hidden, false);
+  const [x, y] = at(50); assert.ok(x > 1190 && x < 1418 && y > 16 && y < 184, `it begins there: ${x},${y}`); click(it, 50); press(' ');
+  assert.ok(within(it, 50, [0, 66, 1190, 840]) || within(it, 50, [0, 184, 1440, 840]), `${at(50)}`);
+});
+test('the view follows a turn, and a window that changes shape', async t => {
+  const state = tipOut(9), index = near(state, 60000, 33000), {x, y} = state.pieces[index], it = await played(t, {state, view: {x: x - 25000, y, scale: 2.7}}), {table, press} = it, clear = [14, 66, 1426, 840];
+  assert.equal(within(it, index, clear), false); click(it, index); press('r'); assert.equal(within(it, index, clear), true, 'turned');
+  press('ArrowRight'); press('ArrowLeft'); it.root.size = {width: 700, height: 600}; const [sx] = toScreen(table.view, it.root.size, [x, y]); assert.ok(sx > 680, `it would be out at ${sx}`); table.resize(); it.wait(); assert.equal(within(it, index, [14, 66, 686, 586]), true, 'and the window made smaller');
+});
+test('zooming by key or button keeps the chosen piece where it is', async t => {
+  const state = tipOut(9), view = {x: 60000, y: 33000, scale: 1.3}, it = await played(t, {state, view}), index = near(state, 45000, 25000), {press, at, button, table} = it; click(it, index); press(' '); press(' ');
+  const [x, y] = at(index); for (const zoom of [() => press('+'), () => { button('Zoom in').click(); it.wait(); }]) { const {scale} = table.view; zoom(); assert.ok(table.view.scale > scale); const [u, v] = at(index); assert.ok(Math.hypot(u - x, v - y) < 1, `${u - x},${v - y}`); }
+});
+test('of a group too large for the screen, the piece that was chosen is the one kept clear', async t => {
+  const row = laid(3, i => i >= 40 && i < 60 ? {x: 25000 + (i - 40) * PIECE[0], y: 33000, turn: 0, group: 40} : {x: 2000 + i % 100 * 1100, y: i < 100 ? 3000 : 63000, turn: 0});
+  for (const [index, x] of [[41, 40000], [58, 67000]]) { const it = await played(t, {state: row, view: {x, y: 33000, scale: 4}}); click(it, index); it.press(' '); assert.equal(within(it, index, [0, 66, 1440, 840]), true, `${index} at ${it.at(index)}`); t.mock.restoreAll(); t.mock.timers.reset(); }
+});
+
+// ——— Which piece, and whose hand ———
+
+test('once a piece has moved, the way back is worked out anew', async t => {
+  const state = laid(3, (i, p) => i === 50 ? {x: 50000, y: 30000, turn: 0} : i === 51 ? {x: 60000, y: 30000, turn: 0} : i === 90 ? {x: 52000, y: 42000, turn: 0} : {x: 2000 + i % 100 * 1100, y: i < 100 ? 3000 : 63000, turn: 0}), it = await played(t, {state}), {press, marked, table} = it;
+  click(it, 50); press('ArrowRight'); assert.equal(marked(), 51); press('ArrowLeft'); assert.equal(marked(), 50); press('ArrowRight'); press(' '); for (let n = 0; n < 4; n++) press('ArrowDown', {shiftKey: true}); press(' '); assert.equal(marked(), 51);
+  const to = nearestPiece(table.state, 51, LEFT); assert.equal(to, 90); press('ArrowLeft'); assert.equal(marked(), to);
+});
+test('nothing is chosen on the next puzzle, or on this one tipped out again', async t => {
+  for (const next of [table => table.open('second'), table => table.startAgain('first', 'new')]) {
+    const {table, press, marked, outlined, wait} = await played(t); for (let n = 0; n < 4; n++) press('ArrowRight'); assert.ok(marked() >= 0); next(table); await new Promise(done => setImmediate(done)); await new Promise(done => setImmediate(done)); wait(); assert.equal(outlined(), false);
+    const {state, view} = table; press(' '); assert.equal(marked(), near(state, view.x, view.y)); assert.equal(table.state, state); press('ArrowRight'); assert.equal(table.state, state, 'it was chosen and not lifted'); t.mock.restoreAll(); t.mock.timers.reset();
+  }
+});
+test('the ring shows for the keys and never for a pointer, however focus comes', async t => {
+  const it = await played(t), {canvas, press, line, document, table, wait} = it, ring = () => canvas.className === 'keyed', other = () => { document.activeElement = it.button('Zoom in'); }, back = () => { document.activeElement = canvas; canvas.dispatchEvent(new Event('focus')); };
+  assert.equal(ring(), false); back(); assert.equal(ring(), false, 'nobody has used a key'); assert.match(line(), /^Drag/);
+  press('ArrowRight'); assert.equal(ring(), true); click(it, it.clear()); assert.equal(ring(), false, 'a hand on the table');
+  other(); back(); assert.equal(ring(), false, 'as in coming back from another tab'); press('Tab', {ctrlKey: true}); press('Meta', {metaKey: true}); press('Control', {ctrlKey: true}); back(); assert.equal(ring(), false, 'which is not a key used here');
+  it.button('Zoom in').send(Object.assign(new Event('keydown'), {key: 'Tab'})); back(); assert.equal(ring(), true, 'tabbed to');
+  // Got up by Escape, and sat down again by mouse.
+  press('Escape'); table.withdraw(); table.close(); document.defaultView.dispatchEvent(new Event('pointerdown')); await table.open('first'); back(); wait(); assert.equal(ring(), false); assert.match(line(), /^Drag/, 'nor are the keys mentioned');
+  table.close(); document.defaultView.dispatchEvent(Object.assign(new Event('keydown'), {key: 'Enter'})); await table.open('first'); back(); assert.equal(ring(), true); assert.match(line(), /^Arrow keys/);
+});
+test('a key without a name does nothing', async t => {
+  const {press, table} = await played(t), {view} = table; for (const name of ['', '=-', '+=', undefined]) assert.equal(press(name).defaultPrevented, false, String(name)); assert.deepEqual(table.view, view);
+});
+test('a piece with two parts in five to be seen has its own outline, and one with a single part a ring', async t => {
+  const at = {50: [51000, 33000], 51: [51700, 33000], 52: [50300, 34200]};
+  for (const [name, over, ring] of [['two parts', [51], 0], ['one', [51, 52], 2]]) {   // 51 leaves its left side to be seen, and 52 covers the lower half of that
+    const state = laid(3, i => i === 50 || over.includes(i) ? {x: at[i][0], y: at[i][1], turn: 0} : {x: 2000 + i % 100 * 1100, y: i < 100 ? 3000 : 63000, turn: 0}); state.order = [50, ...state.order.filter(i => i !== 50)];
+    const {press, canvas, table, marked} = await played(t, {state}); const way = [LEFT, UP, RIGHT, DOWN].findIndex(way => nearestPiece(state, over.at(-1), way) === 50); click({canvas, at: i => toScreen(table.view, LAPTOP, [state.pieces[i].x + (i === 51 ? 1000 : -1000), state.pieces[i].y + 1100])}, over.at(-1));
+    let rings = 0; canvas.context.arc = () => { rings++; }; press(['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'][way]); rings = 0; table.resize(); table.render(); assert.equal(rings, ring, name); if (!ring) assert.equal(marked(), 50); t.mock.restoreAll(); t.mock.timers.reset();
+  }
+});
+
+// ——— Said once, in order, and when it can be heard ———
+
+test('what is said while the table is out of reach is heard once it is within it, once', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const wrong = async () => { throw new Error('404'); }, SHUT = "This box won't open just now.", INVITE = 'Pick up a box to look at it.';
+  for (const [name, options, words] of [['the boxes', {}, INVITE], ['a picture that will not load', {loadImage: wrong, storage: store({...saved(tipOut(9)), [JIGSAW_KEY]: JSON.stringify({version: 1, open: 'first'})})}, `${SHUT} ${INVITE}`]]) {
+    const it = page(options), {table, root, all} = it, [region] = all(n => n.attributes.role === 'status'), heard = []; let last = ''; const listen = ms => { for (let n = 0; n < ms; n += 20) { t.mock.timers.tick(20); if (region.textContent && region.textContent !== last) heard.push(region.textContent); last = region.textContent; } };
+    table.shut(); assert.equal(root.inert, true); const coming = table.begin({whole: true, waiting() {}}); await coming; listen(3000); assert.deepEqual(heard, [], `${name}: not before`); table.wake(); assert.equal(root.inert, false); assert.equal(region.textContent, '', 'it is there, empty, before it speaks'); listen(100); assert.deepEqual(heard, []); listen(1000); assert.deepEqual(heard, [words], name);
+    assert.equal(it.line(), options.loadImage ? SHUT : INVITE); assert.match(it.document.activeElement.attributes['aria-label'], /^First/); it.document.activeElement.send(Object.assign(new Event('keydown'), {key: 'Tab'})); listen(1000); assert.equal(it.line(), INVITE); assert.equal(heard.length, 1, 'and is not said again');
+    table.shut(); table.putDown(); table.close(); listen(1000); assert.equal(heard.length, 1);
+  }
+});
+test('a piece is heard to go down before what another tab has done to the puzzle', async t => {
+  for (const does of ['ArrowDown', 'r']) {   // moved, and only turned in the hand
+    const {table, storage, press, said} = await played(t); press('ArrowRight'); press(' ');
+    const pieces = Array.from({length: COUNT}, (_, i) => ({x: 31500 + i % COLS * 3000, y: 17812 + Math.floor(i / COLS) * 3375, turn: 0, group: 0})), other = new JigsawMemory({storage, ids: ['first']}); other.load('first'); for (let n = 0; n < 3; n++) other.save('first', {state: {order: [...Array(COUNT).keys()], pieces}, view: null, done: 5});
+    press(does); said(); press(' '); assert.equal(said().join(' '), 'Put down. The picture is complete. It can now be hung on the wall.'); assert.equal(table.whole, 'first'); t.mock.restoreAll(); t.mock.timers.reset();
+  }
+});
+test('that nothing is being kept is told to someone who can see it, not to one arriving or on the way out', async t => {
+  const storage = store(saved(tipOut(9))), {table, line, press, wait, said, root, document} = await played(t, {storage}); storage.setItem = () => { throw new Error('full'); }; const told = () => line() === "This browser isn't keeping your puzzle.";
+  press('ArrowRight'); press(' '); press('ArrowDown'); table.shut(); table.putDown(); table.withdraw(); wait(); assert.equal(told(), false); said(); table.close();
+  table.shut(); await table.open('first'); wait(); assert.equal(told(), false, 'not yet to be seen'); document.hidden = true; table.wake(); wait(); assert.equal(told(), false, 'nor in a hidden tab'); document.hidden = false; wait(); assert.equal(told(), true); assert.equal(said().filter(w => /isn't keeping/.test(w)).length, 1); assert.equal(root.inert, false);
 });

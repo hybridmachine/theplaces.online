@@ -19,7 +19,7 @@ export class StubCanvas extends EventTarget {
   // both: nothing here listens to it on the way up.
   addEventListener(type, listener, options) { super.addEventListener(options?.capture ? `${type} on the way down` : type, listener, options); }
   send(event) {
-    const path = [], again = type => Object.defineProperty(Object.assign(new Event(type), {clientX: event.clientX, clientY: event.clientY, detail: event.detail, pointerId: event.pointerId}), 'timeStamp', {value: event.timeStamp});
+    const path = [], again = type => Object.defineProperty(Object.assign(new Event(type), {clientX: event.clientX, clientY: event.clientY, detail: event.detail, pointerId: event.pointerId, key: event.key, ctrlKey: event.ctrlKey, altKey: event.altKey, metaKey: event.metaKey}), 'timeStamp', {value: event.timeStamp});
     for (let node = this; node; node = node.parentNode) path.push(node);
     this.ownerDocument?.defaultView.dispatchEvent(again(event.type));
     for (const node of [...path].reverse()) node.dispatchEvent(again(`${event.type} on the way down`));

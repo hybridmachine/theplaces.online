@@ -5,7 +5,9 @@ import {showing, toScreen, toTable} from './table-view.js';
 // Playing by keyboard: which piece is chosen, what the keys do to it, and what is said of it.
 const WAYS = {ArrowRight: [1, 0], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowUp: [0, -1]};
 const STEP = 500, STRIDE = 3000;                     // 1/100 mm an arrow moves a lifted piece, and with Shift
-const SETTLED = 300, SOON = 60;                      // ms without another arrow before anything is said, and before anything else is, so that the same words twice are heard twice
+const SETTLED = 300, SOON = 60, WAKING = 200;        // ms without another arrow before anything is said; before anything else is, so that the same words twice are heard twice; and after the table comes within reach, so that a screen reader has found the region
+const OTHER = new Set(['+', '=', '-', '_', '0']);    // zooming
+const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock']);
 const MARGIN = 14;                                   // px left clear round the chosen piece
 const LOOKS = [[0, 0], [-1000, -1100], [1000, -1100], [-1000, 1100], [1000, 1100]];   // places on a piece that no neighbour's tab reaches
 export const WORDS = {
@@ -50,17 +52,22 @@ export function describePiece(state, index) {
   const kind = members.length === 1 ? `${['Inner', 'Edge', 'Corner'][most]} piece, loose` : `Joined pieces${['', ' with an edge', ' with a corner'][most]}`;
   return `${kind}, ${placeOf(state, index)}.`;
 }
-// The one region that speaks for the table. What passes, as an arrow is held, gives way to what comes next until it settles; all else is said.
+// The one region that speaks for the table. What passes, as an arrow is held, gives way to what comes next until it settles; all else is said. While it is held, since nobody could hear it, all that is said waits.
 export class Speech {
-  #said = []; #passing = ''; #timer = null;
+  #said = []; #passing = ''; #timer = null; #held = false;
   constructor(node) { this.node = node; }
   say(text, passing = false) {
     if (passing) this.#passing = text;
     else { this.#said.push(this.#passing, text); this.#passing = ''; }
-    clearTimeout(this.#timer);
     this.node.textContent = '';
-    this.#timer = setTimeout(() => { const words = [...this.#said, this.#passing].filter(Boolean).join(' '); this.hush(); this.node.textContent = words; }, passing ? SETTLED : SOON);
+    this.#speak(passing ? SETTLED : SOON);
   }
+  #speak(after) {
+    clearTimeout(this.#timer);
+    if (!this.#held) this.#timer = setTimeout(() => { const words = [...this.#said, this.#passing].filter(Boolean).join(' '); this.hush(); this.node.textContent = words; }, after);
+  }
+  hold() { this.#held = true; clearTimeout(this.#timer); }
+  release() { this.#held = false; if (this.#said.length || this.#passing) this.#speak(WAKING); }
   hush() { clearTimeout(this.#timer); this.#said = []; this.#passing = ''; this.node.textContent = ''; }
 }
 
@@ -80,12 +87,16 @@ export class TableKeys {
   chosen = -1; shown = false;   // which piece, and whether it is outlined: not once a pointer has taken over
   #trail = []; #trod = null;    // the ways taken since the pieces last moved, {from, to, way}: the opposite arrow goes back along them
   #mark = null;                 // {state, chosen, hidden} as last looked at
+  #byKey;                       // whether a key, and not a pointer, was the last thing used on the page. The browser's own :focus-visible forgets the pointer sooner
   #listening = new AbortController();
   constructor(canvas, {on, speech, buttons, lid}) {
     Object.assign(this, {canvas, on, speech, buttons, lid});
-    const {signal} = this.#listening;
+    const {signal} = this.#listening, page = canvas.ownerDocument;
+    this.#byKey = !!page.activeElement?.matches?.(':focus-visible');   // it is the button that was pressed to come here
+    page.defaultView.addEventListener('pointerdown', () => { this.#byKey = false; this.#ring(false); }, {signal, capture: true});
+    page.defaultView.addEventListener('keydown', ({key, ctrlKey, altKey, metaKey}) => { if (!ctrlKey && !altKey && !metaKey && !MODIFIERS.has(key)) this.#byKey = true; }, {signal, capture: true});
     canvas.addEventListener('keydown', event => this.#down(event), {signal});
-    canvas.addEventListener('focus', () => { this.#style(''); if (canvas.matches?.(':focus-visible')) on.used(); }, {signal});
+    canvas.addEventListener('focus', () => { this.#ring(this.#byKey); if (this.#byKey) on.used(); }, {signal});
   }
   look() { return this.on.look(); }
   // The pieces can be reached for as long as there are any to move, those of the puzzle called `title`.
@@ -93,21 +104,21 @@ export class TableKeys {
     this.canvas.tabIndex = title ? 0 : -1;
     if (title) { this.canvas.setAttribute('aria-label', `Jigsaw table: ${title}`); this.canvas.removeAttribute('aria-hidden'); } else this.canvas.setAttribute('aria-hidden', 'true');
   }
-  // The ring round the table shows for keys, whichever way focus came.
-  #style(name) { if (this.canvas.className !== name) this.canvas.className = name; }
+  // The ring round the table while it has focus, for keys alone.
+  #ring(on) { const name = on ? 'keyed' : ''; if (this.canvas.className !== name) this.canvas.className = name; }
   // A pointer goes down on the table, on this piece or on none.
-  point(index = this.chosen) { this.chosen = index; this.#style('hand'); if (this.shown) { this.shown = false; this.on.choose(); } }
+  point(index = this.chosen) { this.chosen = index; if (this.shown) { this.shown = false; this.on.choose(); } }
   forget() { this.chosen = -1; this.shown = false; this.#mark = null; this.#trail = []; this.#trod = null; }
   dispose() { this.#listening.abort(); }
 
   #down(event) {
     const {key, shiftKey, repeat} = event, {state, held} = this.look(), way = WAYS[key], turns = key === 'r' || key === 'R', lifts = key === ' ' || key === 'Enter';
-    if (event.ctrlKey || event.altKey || event.metaKey || !state || !(way || turns || lifts || '+=-_0'.includes(key))) return;
+    if (event.ctrlKey || event.altKey || event.metaKey || !state || !(way || turns || lifts || OTHER.has(key))) return;
     event.preventDefault();
     if (repeat && (turns || lifts)) return;
     // In a pointer's hand it can only be turned.
     if (held && !held.keys) { if (turns) this.on.turn(held.index, shiftKey ? -1 : 1); return; }
-    this.on.used(); this.#style('keyed');
+    this.on.used(); this.#ring(true);
     if (key === '0') { this.on.whole(); return; }
     if (!way && !turns && !lifts) { this.on.zoom(key === '-' || key === '_' ? -1 : 1); return; }
     if (held && way) {

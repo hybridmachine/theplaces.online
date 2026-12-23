@@ -950,7 +950,7 @@ export class SpaceView {
       const table = this.jigsawTable ??= this.makeJigsaw(code);
       table.reducedMotion = !this.motion;
       // It is laid out unseen, and nothing on it can be pressed or focused until it is all there.
-      table.root.style.opacity = '0'; table.root.inert = true;
+      table.root.style.opacity = '0'; table.shut();
       const there = await table.begin({whole: true, waiting: text => { this.jigsawWaiting = text; }});
       if (request !== this.openingJigsaw || !there) return;
       this.tellDesk();   // another tab may have moved it on
@@ -968,7 +968,7 @@ export class SpaceView {
     this.openingJigsaw = null; this.jigsawWaiting = '';
     this.clearMotion();
     if (table) {
-      table.root.inert = true;
+      table.shut();
       try { if (this.seated?.blend) { this.hung = table.whole; table.putDown(); wall = this.tellDesk(); wait = table.withdraw(); } else table.close(); } catch (error) { this.jigsawFailure(error); return; }
     }
     this.seat.leave(performance.now(), wait, wall);
@@ -1018,7 +1018,7 @@ export class SpaceView {
     if (leaving) { if (!seated.blend && !table.root.hidden) table.close(); }
     else if (seated.phase === 'table') {
       table.approach();
-      if (table.arrived && table.root.inert) { table.root.inert = false; table.focus(); }
+      if (table.arrived && table.root.inert) table.wake();
     }
     return seated;
   }

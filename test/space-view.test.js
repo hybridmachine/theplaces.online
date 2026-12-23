@@ -1394,6 +1394,11 @@ test('a skip goes straight to the table, and with reduced motion there is only a
   const one = await deskRig(t); one.view.sit(); await one.tick(200); one.view.skipSeat(); await one.tick(450); assert.equal(one.view.sitting, 'table'); assert.equal(one.root.inert, false);
   one.view.stand(); await one.tick(40); one.view.skipSeat(); await one.tick(); assert.equal(one.view.sitting, null); assert.equal(one.root.hidden, true);
 });
+test('nothing is said of the table until the visitor is at it', async t => {
+  const {view, root, tick} = await deskRig(t), region = () => root.children.find(n => n.attributes.role === 'status').textContent, pass = ms => new Promise(done => setTimeout(done, ms));
+  view.sit(); await tick(ARRIVAL - 200); assert.equal(view.jigsawTable.boxes.shown, true); assert.equal(root.inert, true); await pass(120); assert.equal(region(), '');
+  await tick(1000); assert.equal(root.inert, false); assert.equal(region(), ''); await pass(400); assert.match(region(), /^Pick up/);
+});
 test('with reduced motion the camera never moves', async t => {
   const {view, root, tick} = await deskRig(t, {motion: false, kept: tipOut(9)});
   await tick(); const stood = view.camera.position.toArray();
@@ -1509,7 +1514,7 @@ test('a lost context saves and closes the table before the painting takes over',
 test('at the table the description claims nothing of the room or the yard', () => {
   const say = options => sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: 'study', furnished: true, ...options}).description;
   assert.match(say({}), /desk stands at the window/); assert.doesNotMatch(say({}), /cup|two books/);
-  assert.match(say({puzzle: {atTable: true}}), /jigsaw table/); assert.doesNotMatch(say({puzzle: {atTable: true}}), /window|nest|cabinet|Inside the cabin/);
+  assert.match(say({puzzle: {atTable: true}}), /jigsaw table.*\. Press Step back to return to the room\.$/); assert.doesNotMatch(say({puzzle: {atTable: true}}), /Escape/, 'which first puts down a piece in the hand'); assert.doesNotMatch(say({puzzle: {atTable: true}}), /window|nest|cabinet|Inside the cabin/);
   const said = [], describer = new SceneDescriber({describe: text => said.push(text), announce() {}}), snapshot = {world: {epoch: 0, nest: {stage: 'built'}}};
   assert.doesNotMatch(say({puzzle: {atTable: true, boxes: 3, unfinished: 'The Lakeside Cottage', hung: ['The Sealed Sea']}}), /stacked|unfinished|frame/);
   describer.update(snapshot, 0, {}); assert.equal(describer.rendered(snapshot, 0, {}), false); assert.equal(describer.rendered(snapshot, 0, {puzzle: {atTable: true}}), true); assert.equal(describer.rendered(snapshot, 0, {puzzle: {atTable: true}}), false);

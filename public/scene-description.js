@@ -22,7 +22,7 @@ export function sceneText(snapshot, now, { oak = '', ship = '', scope = null, pu
   if (puzzle?.atTable) {
     const announcement = (study ? 'Private light study. ' : '') + 'At the study desk, leaning over the jigsaw table. ' + calendar.period + '. ' + weather.name + '.' +
       (paused ? ' View paused.' : '') + (disconnected ? ' Connection lost.' : '');
-    return {announcement, description: announcement + ' Press Escape or Step back to return to the room.'};
+    return {announcement, description: announcement + ' Press Step back to return to the room.'};
   }
   const nest = snapshot.world.nest.stage === 'built'
     ? 'A completed nest rests in the oak.'
