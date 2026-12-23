@@ -62,7 +62,7 @@ export function page({storage = store(), loadImage = async () => picture, size =
   const table = new JigsawTable({root, memory, puzzles, loadImage, cue: name => cues.push(name), onLeave: why => left.push(why), onHang() {}, reducedMotion: true, ...options});
   const all = test => { const walk = node => [node, ...node.children.flatMap(walk)]; return walk(root).filter(test); }, find = test => all(test)[0];
   const canvas = find(n => n.tag === 'canvas'), button = label => find(n => n.tag === 'button' && (n.textContent === label || n.attributes['aria-label'] === label));
-  const line = () => find(n => n.attributes.role === 'status').textContent;
+  const line = () => find(n => n.className === 'puzzle-line').textContent;
   const at = index => toScreen(table.view, root.size, [table.state.pieces[index].x, table.state.pieces[index].y]);
   // A piece nothing else overlaps, well inside the screen.
   const clear = () => table.state.pieces.findIndex((p, i) => p.x > 20000 && p.x < 100000 && p.y > 15000 && p.y < 50000 && !table.state.pieces.some((q, j) => j !== i && Math.hypot(q.x - p.x, q.y - p.y) < 4200));

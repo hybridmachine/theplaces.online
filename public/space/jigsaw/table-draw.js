@@ -1,14 +1,16 @@
-import {COLS, ROWS, COUNT, PIECE, TABLE, outline, tiltOf} from '../../../shared/jigsaw.js';
+import {COLS, ROWS, COUNT, PIECE, TABLE, groupOf, outline, tiltOf} from '../../../shared/jigsaw.js';
 import {NEUTRAL} from './table-light.js';
 
 // Draws the jigsaw. Sizes here are millimetres unless they say px. Light falls from the window, at the top left of the
 // screen, so a piece's bevel is painted for the way it is turned rather than turning with it.
 const [W, H] = [PIECE[0] / 100, PIECE[1] / 100], PICTURE = W * COLS;
 const PAD = 9, SOFT = 18;                            // room around a cell for its tabs (8.3 at most), and for a shadow's blur
+const RING = 15;                                     // from the middle of a hidden piece to the ring round it
 const RISE = 3;                                      // px a lifted piece comes up
 const HALF = COLS / 2;
 const TILTS = Array.from({length: COUNT}, (_, i) => tiltOf(i) * Math.PI / 180);
 const QUARTER = Math.PI / 2;
+const RIM = ['#140a03', '#fff6dc'], RIM_WIDE = [1.6, 2.4];   // the outline of the chosen piece: light, with dark on both sides of it so that it shows on anything; and px across the light, at least and at most
 const SMOOTHING = 'medium';                          // enlarging by 'high' takes ten times as long, and a drag close up would stutter
 
 const sheet = (width, height) => Object.assign(document.createElement('canvas'), {width: Math.ceil(width), height: Math.ceil(height)});
@@ -67,6 +69,14 @@ export function glideBetween(before, after, index) {
   return moves;
 }
 
+const SLIDING = 80;   // ms, a little over twice as long as a key held down takes to repeat
+// One step of a piece moved by key, beginning wherever `last`, the glide before, had got to, so that a key held down moves it evenly.
+export function slideOn(last, before, after, index, now) {
+  const {x, y} = after.pieces[index], p = before.pieces[index], left = last?.even ? Math.max(0, 1 - (now - last.since) / last.time) : 0, rest = last?.even ? last.moves.get(index) : null;
+  const move = {pivot: [x, y], dx: p.x - x + (rest?.dx ?? 0) * left, dy: p.y - y + (rest?.dy ?? 0) * left, angle: 0};
+  return {moves: new Map(groupOf(after, index).map(i => [i, move])), landing: new Set, from: 0, since: now, time: SLIDING, even: true};
+}
+
 // ——— The pieces, painted once ———
 
 // The pieces share two sheets, left and right halves of the picture, so that drawing them stays a few batches. One sheet
@@ -113,6 +123,8 @@ export function makeSprites(image, cut, detail = 1) {
     body: {sheets: body, cell: [cell[0] / px, cell[1] / px]}, near, far, picture,
     // Everything here that a browser could wipe, each with a point that is never clear once sync() has run.
     marks: [...body.map(b => [b, cell[0] / 2, cell[1] / 2]), [picture, 9, 9], ...[near, far].map(({sheets: [s]}) => [s, s.width / COLS / 2, s.height / ROWS / 2])],
+    // The sides of a piece that no other is joined to, as paths about its centre at `px` per mm. Good once sync() has run.
+    rim: index => ({px, paths: sides[index].edges.filter((_, side) => !(painted[index] >> 2 >> side & 1))}),
     // Repaints whichever pieces have changed how they look.
     sync({pieces}) {
       for (let i = 0; i < COUNT; i++) {
@@ -161,11 +173,14 @@ function shadows(cut, px, blur) {
 }
 
 // Draws pieces bottom to top. `place` is [x, y, px per mm] of the table's corner, `area` the visible [width, height].
-// `only` picks out the held group, or everything but it.
-function drawGroups(ctx, {state, sprites, place, area, held, glide, only}) {
+// `only` picks out the held group, or everything but it. chosen is {index, hidden} or null: its group is outlined as it lies, whatever is
+// over it left over the outline too, or if it is hidden a ring shows where it is.
+function drawGroups(ctx, {state, sprites, place, area, held, glide, only, chosen}) {
   sprites.sync(state);
   const [left, top, px] = place, {pieces, order} = state, sizes = groupSizes(state), up = held ? pieces[held.index].group : -1;
   const reach = (Math.hypot(W, H) / 2 + 12) * px + RISE;
+  const wide = Math.min(Math.max(px * 1.4, RIM_WIDE[0]), RIM_WIDE[1]), marked = chosen && !chosen.hidden ? pieces[chosen.index].group : -1;
+  const rim = trace => [wide + 3.2, wide].forEach((width, i) => { ctx.strokeStyle = RIM[i]; ctx.lineCap = ctx.lineJoin = 'round'; trace(width); });
   const blit = ({sheets, cell}, index, {x, y, angle}, dx, dy) => {
     const across = COLS / sheets.length, col = index % COLS, from = sheets[Math.floor(col / across)];
     const cw = from.width / across, ch = from.height / ROWS, w = cell[0] * px, h = cell[1] * px;
@@ -183,6 +198,14 @@ function drawGroups(ctx, {state, sprites, place, area, held, glide, only}) {
     }
     ctx.globalAlpha = 1;
     for (const {index, at} of run) blit(sprites.body, index, at, 0, -RISE * at.lift);
+    if (run.length && group === marked) rim(width => {
+      for (const {index, at} of run) {
+        const {px: full, paths} = sprites.rim(index), k = px / full;
+        ctx.save(); ctx.translate(at.x, at.y - RISE * at.lift); ctx.rotate(at.angle); ctx.scale(k, k); ctx.lineWidth = width / k;
+        for (const path of paths) ctx.stroke(path);
+        ctx.restore();
+      }
+    });
     run = [];
   };
   let group = -1;
@@ -202,6 +225,10 @@ function drawGroups(ctx, {state, sprites, place, area, held, glide, only}) {
     run.push({index, at: {x, y, angle, lift}});
   }
   flush();
+  if (chosen?.hidden && only !== 'held') {
+    const {x, y} = pieces[chosen.index];
+    rim(width => { ctx.lineWidth = width; ctx.beginPath(); ctx.arc(left + x / 100 * px, top + y / 100 * px, Math.max(RING * px, 7), 0, 2 * Math.PI); ctx.stroke(); });
+  }
 }
 // The seams of a finished picture, softened by laying the picture itself over them. It turns and settles as the pieces do.
 function drawSoft(ctx, {state, sprites, place: [left, top, px], glide, soft}) {
@@ -265,17 +292,18 @@ export function drawLight(ctx, tint, {width, height}) {
 
 // The table in `view`. held is {index, lift 0–1} or null; glide {moves, left 1–0, landing, lift} eases pieces into place.
 // `soft`, 0–1, is how far the seams of a finished, upright picture have gone.
+// chosen is what to outline, as drawGroups has it.
 // `only: 'still'` leaves out the held group and `only: 'held'` draws nothing else. No state is a bare table. light is {tint, wash}, and
 // 'still' is drawn without its tint, for that to be laid over the rest.
-export function drawTable(ctx, {state, sprites, view, screen, held = null, light = NEUTRAL, wood = null, glide = null, soft = 0, only}) {
+export function drawTable(ctx, {state, sprites, view, screen, held = null, light = NEUTRAL, wood = null, glide = null, soft = 0, chosen = null, only}) {
   const {width, height} = screen, place = [width / 2 - view.x / 100 * view.scale, height / 2 - view.y / 100 * view.scale, view.scale];
   ctx.imageSmoothingQuality = SMOOTHING;
   if (only !== 'held') {
     drawWood(ctx, wood, place, screen); drawWash(ctx, place, screen, light.wash);
-    if (state) drawGroups(ctx, {state, sprites, place, area: [width, height], held, glide, only: held ? 'still' : undefined});
+    if (state) drawGroups(ctx, {state, sprites, place, area: [width, height], held, glide, chosen, only: held ? 'still' : undefined});
     if (state && soft) drawSoft(ctx, {state, sprites, place, glide, soft});
   }
-  if (held && only !== 'still') drawGroups(ctx, {state, sprites, place, area: [width, height], held, glide, only: 'held'});
+  if (held && only !== 'still') drawGroups(ctx, {state, sprites, place, area: [width, height], held, glide, chosen, only: 'held'});
   if (only !== 'still') drawLight(ctx, light.tint, screen);
 }
 

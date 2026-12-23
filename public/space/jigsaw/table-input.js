@@ -5,6 +5,7 @@
 //   turn(index, direction)     a double press, after its second drop, or the right button while holding
 //   pan(dx, dy), zoom(point, factor)   steps for the view
 //   bare()                     a press on the table itself, if anyone cares
+//   press()                    any pointer going down, before anything is asked about what is there
 const DRAG = 6, TWICE = 350;   // px and ms
 
 export class TableInput {
@@ -25,6 +26,7 @@ export class TableInput {
   #down(event) {
     if (event.button !== 0 || this.#pointers.size > 1) return;
     const point = this.#point(event), {pointerId: id, pointerType: type} = event;
+    this.on.press?.();
     this.#capture(id);
     this.#pointers.set(id, point);
     if (this.#pointers.size === 2) { this.#last = null; this.#release(); return; }

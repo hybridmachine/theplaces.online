@@ -123,6 +123,8 @@ export function createDesk(inside, {puzzles, size = SHEET}) {
       if (frames.includes(id)) build({wood: true});
     },
     has: id => frames.includes(id) && small.has(id),
+    // What there is to see: how many boxes, whether pieces lie on the desk, and the titles of what hangs on the wall.
+    get drawn() { return {boxes: disposed ? 0 : Object.values(boxes).filter(Boolean).length, table: table && !disposed, hung: disposed ? [] : hung().map(p => p.title)}; },
     dispose() {
       if (disposed) return;
       disposed = true; remove(); texture.dispose(); canvas.width = canvas.height = 0;
@@ -160,6 +162,8 @@ export class StudyDesk {
     Object.assign(this, {puzzles, memory, loadImage, idle, onFailure});
     this.desk = createDesk(inside, {puzzles, size});
   }
+  // What of it can be seen, for the room's description.
+  get shown() { const {boxes, table, hung} = this.desk.drawn; return {boxes, unfinished: table && this.puzzles.find(p => p.id === this.#lying?.id)?.title || null, hung}; }
   // Loads one small picture, once. Null if it will not come; it is asked for again another time.
   #picture(id) {
     if (!this.#small.has(id)) this.#small.set(id, this.loadImage(pictureUrl(id, true)).then(image => {

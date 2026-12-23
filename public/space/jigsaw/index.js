@@ -1,16 +1,17 @@
 import {COUNT, cutEdges, groupOf, isComplete, move, putDown, straighten, tipOut, turn} from '../../../shared/jigsaw.js';
 import {pictureUrl} from '../../../shared/lakeside-puzzles.js';
-import {glideBetween, hitPiece, outlines} from './table-draw.js';
+import {glideBetween, hitPiece, outlines, slideOn} from './table-draw.js';
 import {clampView, edgeScroll, finishedView, firstView, fitScale, panBy, toScreen, toTable, wholeTable, zoomAt} from './table-view.js';
 import {TableInput} from './table-input.js';
+import {Speech, TableKeys, WORDS, describePiece, nearestPiece} from './table-keys.js';
 import {Boxes} from './boxes.js';
 import {boxState} from './memory.js';
 import {NEUTRAL, tableLight} from './table-light.js';
 import {TablePaint} from './table-paint.js';
 
-export {boxState, tableLight};
+export {boxState, describePiece, nearestPiece, tableLight};
 
-const HINT = {mouse: 'Drag a piece. Double-click to turn it.', touch: 'Drag a piece. Double-tap to turn it.'};
+const HINT = {mouse: 'Drag a piece. Double-click to turn it.', touch: 'Drag a piece. Double-tap to turn it.', keys: 'Arrow keys choose a piece. Space lifts it. R turns it.'};
 const RISING = 90, SETTLING = 130, TURNING = 190, MOVING_VIEW = 260, NEARING = 320, STEP = 1.45;   // ms, and one press of a zoom button
 const STRAIGHTENING = 900, ADMIRED = 1200, SOFT = .62;                                // ms for a finished picture to turn upright, and to be left alone after it; and how much of its seams goes
 const UNKEPT = "This browser isn't keeping your puzzle.", SHUT = "This box won't open just now.", OPENING = 'Opening the box…';
@@ -41,13 +42,14 @@ export class JigsawTable {
   #refused = false;        // "This box won't open" is still showing
   #view = null;            // null until the table has a size
   #screen = {width: 0, height: 0};
-  #held = null;            // {index, press, pointer, grab, moved, since}: grab is the pointer from the piece's centre, on the table
+  #held = null;            // {index, press, pointer, grab, moved, since}: grab is the pointer from the piece's centre, on the table. By key, {index, keys: true, moved, since}
   #touched = -1;           // the piece the Turn button is for, or -1
   #glide = null; #viewGlide = null;
   #near = 1; #nearing = null;   // from 0, the whole table as it lies on the desk, to 1, the view the visitor has; and {from, to, since} on the way
   #whole = null;           // {from, straight, offered} once the picture is finished: when it straightens, and how far that has got
   #unsaved = false; #stale = false;
   #unkept = false; #warned = false;   // a save has failed, and the visitor has been told
+  #speech; #keys; #hinted = false;    // and whether the keys have been mentioned, for this puzzle
   #paint; #then = 0;       // what draws it, which is told whenever something looks different
   #listening = new AbortController();
 
@@ -61,11 +63,18 @@ export class JigsawTable {
       together: (a, b) => !!this.#open && this.state.pieces[a].group === this.state.pieces[b].group,
       on: {
         pick: (...args) => this.#pick(...args), dragTo: (...args) => this.#dragTo(...args), drop: () => this.#drop(), turn: (...args) => this.#turn(...args),
-        bare: () => this.#untouch(),
+        bare: () => this.#untouch(), press: () => { this.#keys.point(); if (this.#held?.keys) this.#letGo(); },
         pan: (dx, dy) => this.view && this.#look(panBy(this.#settledView(), this.#screen, dx, dy)),
         zoom: (point, factor) => this.view && this.#look(zoomAt(this.#settledView(), this.#screen, point, factor)),
       },
     });
+    this.#keys = new TableKeys(this.canvas, {speech: this.#speech, buttons: [this.tools, this.line], lid: this.boxes.rest, on: {
+      look: () => ({state: this.#whole ? null : this.state, view: this.view, screen: this.#screen, shapes: this.#open?.shapes, held: this.#held, top: PAGE_BUTTONS}),
+      used: () => this.#mention(), choose: () => { this.#touched = -1; this.#paint.renew(); },
+      lift: index => { this.#glide = null; this.#held = {index, keys: true, moved: false, since: performance.now()}; this.#paint.renew(); },
+      put: () => this.#letGo(), nudge: (dx, dy) => this.#nudge(dx, dy), turn: (...args) => this.#turn(...args),
+      zoom: way => this.#zoomBy(way), whole: () => this.#showWhole(), see: view => { if (!sameView(view, this.view)) this.#glideView(view); },
+    }});
     const page = root.ownerDocument, {signal} = this.#listening;
     page.addEventListener('visibilitychange', () => { if (page.hidden) this.#keep(); else if (this.#open || this.boxes.shown) this.#paint.suspect(); }, {signal});
     page.defaultView.addEventListener('pagehide', () => this.#keep(), {signal});
@@ -91,31 +100,38 @@ export class JigsawTable {
       node.addEventListener('click', press);
       return node;
     };
-    const middle = () => [this.#screen.width / 2, this.#screen.height / 2];
-    const zoom = factor => { if (this.view) this.#glideView(zoomAt(this.view, this.#screen, middle(), factor)); };
-    this.canvas = make('canvas');
+    this.canvas = make('canvas', {}, {role: 'application', 'aria-describedby': 'puzzle-keys'});
     // If it can no longer be painted the visitor is stood up, their pieces saved, rather than left at an empty table.
     this.#paint = new TablePaint({canvas: this.canvas, root: this.root, loadImage: this.loadImage, onLost: () => { this.#keep(); this.onLeave(new Error('The table can no longer be drawn.')); }});
-    this.line = make('p', {className: 'puzzle-line'}, {role: 'status'});
+    this.line = make('p', {className: 'puzzle-line'});
+    this.spoken = make('p', {className: 'sr-only'}, {role: 'status'});   // all that is said here, wherever it is written as well
+    this.#speech = new Speech(this.spoken);
     this.turnButton = button('Turn', () => { if (this.#touched >= 0) this.#turn(this.#touched, 1); }, 'puzzle-turn');
     this.turnButton.hidden = true;
     this.boxes = new Boxes({
-      root: this.root, puzzles: this.puzzles, small: id => this.loadImage(pictureUrl(id, true)), signal: this.#listening.signal, reducedMotion: this.reducedMotion,
-      on: {pickUp: id => this.pickUp(id), open: id => { this.open(id).catch(() => {}); }, now: id => this.#stateOf(id), again: (id, state) => this.startAgain(id, state), tip: id => { this.#restart(id).catch(() => {}); }, back: () => this.back()},
+      root: this.root, puzzles: this.puzzles, small: id => this.loadImage(pictureUrl(id, true)), signal: this.#listening.signal, reducedMotion: this.reducedMotion, spoken: this.spoken,
+      on: {speak: text => this.#speech.say(text), pickUp: id => this.pickUp(id), open: id => { this.open(id).catch(() => {}); }, now: id => this.#stateOf(id), again: (id, state) => this.startAgain(id, state), tip: id => { this.#restart(id).catch(() => {}); }, back: () => this.back()},
     });
     this.boxes.rest.addEventListener('click', () => this.lookAtLid());
     this.lidButton = button('Look at the lid', () => this.lookAtLid());
     this.boxesButton = button('Choose another box', () => this.showBoxes());
-    const tools = make('div', {className: 'puzzle-tools'}), closer = this.closer = make('div', {className: 'puzzle-zoom'}, {role: 'group', 'aria-label': 'View of the table'});
-    closer.append(button('−', () => zoom(1 / STEP), 'puzzle-icon', 'Zoom out'), button('+', () => zoom(STEP), 'puzzle-icon', 'Zoom in'),
-      button('Whole table', () => { this.#untouch(); this.#glideView(wholeTable(this.#screen)); }));
+    const tools = this.tools = make('div', {className: 'puzzle-tools'}), closer = this.closer = make('div', {className: 'puzzle-zoom'}, {role: 'group', 'aria-label': 'View of the table'});
+    closer.append(button('−', () => this.#zoomBy(-1), 'puzzle-icon', 'Zoom out'), button('+', () => this.#zoomBy(1), 'puzzle-icon', 'Zoom in'),
+      button('Whole table', () => this.#showWhole()));
     this.hangButton = button('Hang it on the wall', () => { if (this.whole) this.onHang(this.whole); }, 'puzzle-hang');
     tools.append(button('Step back', () => this.onLeave()), this.hangButton, this.boxesButton, this.lidButton, this.line, closer);
     this.root.tabIndex = -1;
-    this.root.append(this.canvas, this.boxes.shelf, this.boxes.rest, this.turnButton, tools, this.boxes.sheet);
+    this.root.append(this.canvas, this.boxes.shelf, this.boxes.rest, this.turnButton, tools, this.boxes.sheet, make('p', {id: 'puzzle-keys', className: 'sr-only', textContent: WORDS.keys, hidden: true}), this.spoken);
   }
-  // One quiet line. Nothing here counts, scores or hurries.
-  say(text) { this.line.textContent = text; }
+  // One quiet line. Nothing here counts, scores or hurries. A hint is not said aloud: the table's own description has more.
+  say(text) { this.line.textContent = text; if (text && !Object.values(HINT).includes(text)) this.#speech.say(text); }
+  // The keys take the place of the usual hint once someone has used one.
+  #mention() {
+    if (this.#hinted || !this.#open || this.#whole) return;
+    this.#hinted = true;
+    if (!this.line.textContent || Object.values(HINT).includes(this.line.textContent)) this.say(HINT.keys);
+  }
+  #hintOver() { if (Object.values(HINT).includes(this.line.textContent)) this.say(''); }
   // The invitation while the boxes are out.
   #invite() { this.say(this.puzzles.length > 1 ? 'Pick up a box to look at it.' : 'Pick up the box to look at it.'); }
   // Said beside the lid if one is in the hand, since that covers the other line.
@@ -187,7 +203,8 @@ export class JigsawTable {
       throw error;
     }
     this.#waited();
-    if (here) this.input.cancel(); else this.#keep();
+    this.#speech.hush();
+    if (here) this.#letGo(); else this.#keep();
     // The table in front of someone is the one they asked to tip back. If another tab is ahead of it, saving finds out.
     const record = here ?? this.memory.load(id);
     // A box restarted from the shelf may have been worked on in another tab since it was described. Those pieces stay.
@@ -196,7 +213,8 @@ export class JigsawTable {
     this.#open = {puzzle, state, done: record?.done ?? null, view: again ? null : record?.view ?? null, image, cut, shapes: here?.shapes ?? outlines(cutEdges(puzzle.seed))};
     this.memory.open = id;
     this.#glide = this.#viewGlide = this.#view = this.#whole = null; this.#touched = -1; this.#stale = false;
-    this.#refused = false; this.#unsaved = !record;
+    this.#refused = this.#hinted = false; this.#unsaved = !record;
+    this.#keys.forget();
     this.root.hidden = false;
     const lid = this.boxes.lower();
     this.boxes.hide();
@@ -213,14 +231,16 @@ export class JigsawTable {
     return true;
   }
   // Puts focus where it belongs for what is on the table.
-  focus() { if (this.boxes.shown) this.boxes.focus(); else this.root.focus({preventScroll: true}); }
+  focus() { if (this.boxes.shown) this.boxes.focus(); else if (this.#whole?.offered) this.hangButton.focus({preventScroll: true}); else this.canvas.focus({preventScroll: true}); }
   // Puts away whatever is on the table, exactly as it is, and lays out the boxes.
   showBoxes() {
     if (this.whole) return;
     this.#changeMind();
     this.boxes.lower();
     const last = this.puzzle?.id;
-    if (last) { this.#keep(); this.memory.open = null; }
+    if (last) this.#keep();
+    if (this.whole) return;   // what was in the hand was the last piece
+    if (last) this.memory.open = null;
     this.#clear();
     this.#paint.loadWood();
     this.root.hidden = this.#refused = false;
@@ -242,7 +262,8 @@ export class JigsawTable {
   }
   lookAtLid() {
     if (!this.#open || this.whole) return;
-    this.input.cancel();
+    this.#letGo();
+    if (this.whole) return;   // that was the last piece
     this.boxes.raise(this.#open.puzzle, 'working', {picture: this.#open.image, opener: this.lidButton});
   }
   // Asks first if the pieces are not all together. A frame already on the wall is not touched by any of this.
@@ -260,13 +281,14 @@ export class JigsawTable {
     this.#stir();
     if (this.boxes.raised) { this.#changeMind(); this.boxes.back(); return true; }
     if (!this.#held) return false;
-    this.input.cancel();
+    this.#letGo();
     return true;
   }
   // The buttons that are about a puzzle go when there is none, or nothing left to do to it.
   #arrange() {
     this.closer.hidden = this.boxesButton.hidden = this.lidButton.hidden = !this.#open || !!this.#whole;
     this.hangButton.hidden = !this.#whole?.offered;
+    this.#keys.offer(this.#whole?.offered ? null : this.#open?.puzzle.title);
   }
   // The lid lies in the top right corner wherever it would leave the table to work on.
   #restLid(from) {
@@ -278,7 +300,7 @@ export class JigsawTable {
     this.#paint.lay(null);
     this.#stale = false; this.#touched = -1;
     this.#open = this.#whole = this.#view = this.#glide = this.#viewGlide = null;
-    this.turnButton.hidden = true;
+    this.turnButton.hidden = true; this.#keys.forget(); this.#arrange();
   }
   // Lets go of everything large, since the visitor may now walk about for hours.
   close() {
@@ -289,7 +311,7 @@ export class JigsawTable {
     this.boxes.hide(); this.boxes.setResting(null);
     this.#paint.close();
     this.root.hidden = true; this.#refused = false;
-    this.say('');
+    this.say(''); this.#speech.hush();
   }
   // Comes nearer, from the whole table to the view the visitor has, or goes back. Only what is drawn changes, never the
   // view that is kept. Going back also puts down and saves. Returns the ms it will take.
@@ -319,7 +341,7 @@ export class JigsawTable {
   }
   dispose() {
     this.close();
-    this.input.dispose(); this.observer?.disconnect(); this.#listening.abort();
+    this.input.dispose(); this.#keys.dispose(); this.observer?.disconnect(); this.#listening.abort();
     this.root.replaceChildren();
   }
 
@@ -327,7 +349,7 @@ export class JigsawTable {
 
   // Whatever is in the air counts as put down where it is.
   #keep() {
-    this.input.cancel();
+    this.#letGo();
     // A finished picture is saved in any case, since that finds out whether another window has started it again.
     if (this.#open && (this.#unsaved || this.#whole)) this.#save();
   }
@@ -361,11 +383,21 @@ export class JigsawTable {
   #hit(point) {
     return this.view && !this.#whole ? hitPiece(this.state, this.#open.shapes, toTable(this.#view, this.#screen, point)) : -1;
   }
+  // Puts down whatever is in the hand, whichever way it was picked up.
+  #letGo() { this.input.cancel(); if (this.#held) this.#drop(); }
+  // One step for a piece lifted by key.
+  #nudge(dx, dy) {
+    const {index} = this.#held, before = this.state, after = move(before, index, dx, dy);
+    if (after.pieces[index].x === before.pieces[index].x && after.pieces[index].y === before.pieces[index].y) return;
+    this.#open.state = after; this.#held.moved = this.#unsaved = true;
+    this.#glide = this.reducedMotion ? null : slideOn(this.#glide, before, after, index, performance.now()); this.#paint.touch();
+  }
   #pick(index, point, type) {
     this.#view = this.#settledView(); this.#glide = null;
     this.#held = {index, press: point, pointer: point, moved: false, since: performance.now()};
     this.#grab();
     this.#touched = type === 'touch' ? index : -1;
+    this.#keys.point(index);
     this.#paint.renew();
   }
   // The Turn button covers what is beside the piece, so touching the table puts it away.
@@ -381,7 +413,7 @@ export class JigsawTable {
   }
   // Puts the held piece under the pointer, from where it should be rather than how far it has come, so nothing drifts.
   #follow() {
-    if (!this.#held?.moved) return;
+    if (!this.#held?.moved || this.#held.keys) return;
     const {index, pointer, grab} = this.#held, [x, y] = toTable(this.#view, this.#screen, pointer), p = this.state.pieces[index];
     this.#open.state = move(this.state, index, x - grab[0] - p.x, y - grab[1] - p.y);
     this.#unsaved = true; this.#paint.touch();
@@ -391,21 +423,22 @@ export class JigsawTable {
     if (!held) return;
     const {index, moved} = held, before = this.state, lift = this.#lift(performance.now());
     this.#held = null; this.#paint.renew();
-    if (!moved) { this.#settle(before, index, SETTLING, lift); this.#adopt(); return; }
-    this.#place(before, index, SETTLING, lift);
+    if (held.keys) this.#hintOver();
+    if (!moved) { this.#settle(before, index, SETTLING, lift); this.#adopt(); if (held.keys) this.#speech.say(WORDS.down); return; }
+    this.#place(before, index, SETTLING, lift, held.keys && WORDS.down);
   }
   #turn(index, direction) {
     if (!this.#open) return;
     const before = this.state, held = this.#held;
     this.#open.state = turn(before, index, direction);
-    if (this.line.textContent === HINT.mouse || this.line.textContent === HINT.touch) this.say('');
+    this.#hintOver();
     this.#paint.renew();
-    this.#place(before, index, TURNING, 0);
+    this.#place(before, index, TURNING, 0, this.#keys.shown && WORDS.turned);
     // It may have clicked home, a little way from the pointer. It goes on from there.
-    if (this.#held) this.#grab();
+    if (this.#held?.pointer) this.#grab();
   }
-  // The end of every move and turn: join what fits, restack, save, and ease it there from how it looked `before`.
-  #place(before, index, time, lift) {
+  // The end of every move and turn: join what fits, restack, save, and ease it there from how it looked `before`. `said` is for when nothing joined.
+  #place(before, index, time, lift, said) {
     const {state, joined} = putDown(this.state, index);
     this.#open.state = state;
     if (isComplete(state)) this.#open.done ??= Date.now();   // kept with the join itself, so that a page closed now still has its frame
@@ -413,6 +446,7 @@ export class JigsawTable {
     this.#unsaved = true; this.#paint.touch();
     this.#save();
     this.cue(joined ? 'join' : 'rest');
+    if (joined || said) this.#speech.say(joined ? WORDS.joined : said);
     this.#finish(time);
   }
 
@@ -433,9 +467,9 @@ export class JigsawTable {
     this.#changeMind(); this.boxes.lower();
     const active = this.root.ownerDocument.activeElement, going = [...this.closer.children, this.boxesButton, this.lidButton, this.turnButton, this.boxes.rest];
     if (going.includes(active)) this.focus();   // the button to come takes it from there
-    this.#touched = -1; this.#paint.touch();
+    this.#touched = -1; this.#keys.forget(); this.#paint.renew();
     this.#arrange(); this.#restLid();
-    this.say('');
+    this.say(''); this.#speech.say(WORDS.whole);
   }
   // Another window has tipped it out again, so it is an ordinary puzzle here too.
   #unfinish() {
@@ -461,8 +495,9 @@ export class JigsawTable {
     }
     if (now < whole.from + (this.reducedMotion ? 0 : STRAIGHTENING) + ADMIRED) return;
     whole.offered = true;
+    const waiting = [this.root, this.canvas].includes(this.root.ownerDocument.activeElement);
     this.#arrange();
-    if (this.root.ownerDocument.activeElement === this.root) this.hangButton.focus({preventScroll: true});
+    if (waiting) this.focus();
   }
   // 0–1 of the way there. It takes as long as the turn.
   #softened(now) { return !this.#whole?.straight ? 0 : this.reducedMotion ? 1 : ease(clamp01((now - this.#whole.from) / STRAIGHTENING)); }
@@ -485,6 +520,13 @@ export class JigsawTable {
     if (this.reducedMotion) { this.#look(to); return; }
     this.#viewGlide = {from: this.#view, to, since: performance.now(), time};
   }
+  // About the piece the keys have chosen, or else the middle.
+  #zoomBy(way) {
+    if (!this.view) return;
+    const {width, height} = this.#screen, view = zoomAt(this.view, this.#screen, this.#keys.at ?? [width / 2, height / 2], STEP ** way);
+    if (this.#whole) this.#glideView(view); else this.#keys.keepClear(view);
+  }
+  #showWhole() { this.#untouch(); this.#glideView(wholeTable(this.#screen)); }
   #advanceNear(now) {
     if (!this.#nearing) return;
     const {from, to, since} = this.#nearing, t = clamp01((now - since) / (NEARING * Math.abs(to - from)));
@@ -498,7 +540,7 @@ export class JigsawTable {
       if (t === 1) this.#viewGlide = null;
       this.#look(t === 1 ? to : between(from, to, k));
     }
-    if (this.#held?.moved) this.#look(edgeScroll(this.#view, this.#screen, this.#held.pointer, this.#held.press, Math.min(now - this.#then, 50) / 1000));
+    if (this.#held?.moved && this.#held.pointer) this.#look(edgeScroll(this.#view, this.#screen, this.#held.pointer, this.#held.press, Math.min(now - this.#then, 50) / 1000));
   }
 
   // ——— Drawing ———
@@ -515,11 +557,14 @@ export class JigsawTable {
     const before = this.#screen, seen = this.view, whole = seen?.scale <= fitScale(before);
     if (!this.#measure()) { this.#screen = before; return; }
     this.#viewGlide = null; this.#paint.renew();
+    const onLid = this.root.ownerDocument.activeElement === this.boxes.rest;
     this.#restLid();
+    if (onLid && this.boxes.rest.hidden) this.focus();
     if (!seen) { this.#firstLook(); return; }
     if (this.#whole?.straight) { this.#view = finishedView(this.#screen); return; }
     this.#view = clampView(whole ? {...this.#view, scale: fitScale(this.#screen)} : this.#view, this.#screen);
     this.#follow();
+    if (this.#keys.shown) this.#keys.keepClear();
   }
   // light is what tableLight() made of the room's.
   render(light = NEUTRAL) {
@@ -538,9 +583,9 @@ export class JigsawTable {
     const lift = this.#lift(now), glide = this.#glide, t = glide ? clamp01((now - glide.since) / glide.time) : 1;
     if (t === 1) this.#glide = null;
     this.#paint.draw({
-      state: this.state, screen: this.#screen, held: this.#held && {index: this.#held.index, lift}, soft: SOFT * this.#softened(now),
+      state: this.state, screen: this.#screen, held: this.#held && {index: this.#held.index, lift}, soft: SOFT * this.#softened(now), chosen: this.#keys.mark(),
       view: this.#near === 1 ? this.#view : between(wholeTable(this.#screen), this.#view, this.#near * this.#near * (3 - 2 * this.#near)),
-      glide: t < 1 ? {moves: glide.moves, landing: glide.landing, left: 1 - ease(t), lift: glide.from * (1 - ease(t))} : null,
+      glide: t < 1 ? {moves: glide.moves, landing: glide.landing, left: 1 - (glide.even ? t : ease(t)), lift: glide.from * (1 - ease(t))} : null,
     }, t < 1 || !!this.#nearing || (!!this.#held && lift < 1));
     this.#placeTurn();
   }

@@ -1344,7 +1344,7 @@ test('sitting down, leaning over and getting up again leave the walking pose and
   assert.ok(remembered); assert.equal(view.captureKind, 'cabin'); assert.equal(view.sitting, null);
   await sitDown();
   assert.equal(view.sitting, 'table'); assert.equal(root.hidden, false); assert.equal(root.inert, false); assert.equal(root.style.opacity, '');
-  assert.equal(view.captureKind, null); assert.notDeepEqual(eye(), stood); assert.equal(document.activeElement, root);
+  assert.equal(view.captureKind, null); assert.notDeepEqual(eye(), stood); assert.equal(document.activeElement, view.jigsawTable.canvas);
   walking.on = true; view.lookBy(80, 40); assert.equal(view.walkToScreen(10, 10), false);
   await tick(6000);
   assert.deepEqual(view.state, state); view.flushPlace(); assert.equal(place.getItem('a-view:place:lakeside-cottage'), remembered);
@@ -1495,9 +1495,10 @@ test('a lost context saves and closes the table before the painting takes over',
 test('at the table the description claims nothing of the room or the yard', () => {
   const say = options => sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: 'study', furnished: true, ...options}).description;
   assert.match(say({}), /desk stands at the window/); assert.doesNotMatch(say({}), /cup|two books/);
-  assert.match(say({atTable: true}), /jigsaw table/); assert.doesNotMatch(say({atTable: true}), /window|nest|cabinet|Inside the cabin/);
+  assert.match(say({puzzle: {atTable: true}}), /jigsaw table/); assert.doesNotMatch(say({puzzle: {atTable: true}}), /window|nest|cabinet|Inside the cabin/);
   const said = [], describer = new SceneDescriber({describe: text => said.push(text), announce() {}}), snapshot = {world: {epoch: 0, nest: {stage: 'built'}}};
-  describer.update(snapshot, 0, {}); assert.equal(describer.rendered(snapshot, 0, {}), false); assert.equal(describer.rendered(snapshot, 0, {atTable: true}), true); assert.equal(describer.rendered(snapshot, 0, {atTable: true}), false);
+  assert.doesNotMatch(say({puzzle: {atTable: true, boxes: 3, unfinished: 'The Lakeside Cottage', hung: ['The Sealed Sea']}}), /stacked|unfinished|frame/);
+  describer.update(snapshot, 0, {}); assert.equal(describer.rendered(snapshot, 0, {}), false); assert.equal(describer.rendered(snapshot, 0, {puzzle: {atTable: true}}), true); assert.equal(describer.rendered(snapshot, 0, {puzzle: {atTable: true}}), false);
 });
 test('a load from an earlier visit to the desk does nothing to the one under way', async t => {
   const pictures = [], slow = url => /cottage.webp/.test(url) ? new Promise(done => pictures.push(done)) : Promise.resolve();
@@ -1549,10 +1550,23 @@ test('a picture finished but never hung is on the wall, and the desk is clear', 
   await tick(400); await view.layingDesk; assert.deepEqual(inRoom(view), {desk: false, boxes: true, frames: view.desk.PUZZLES[0].wall[1]});
   view.state = {...AT_DESK}; await sitDown(); assert.equal(view.jigsawTable.boxes.shown, true); assert.equal(view.jigsawTable.puzzle, null);
 });
+test('the description has of the puzzles just what is drawn, while the visitor is in the study', async t => {
+  const told = view => sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: view.room, furnished: view.furnished, skippedPieces: view.skippedPieces, puzzle: view.puzzlesShown}).description, puzzling = /puzzle|jigsaw/i;
+  const pictures = [], {view, tick, settle} = await deskRig(t, {kept: tipOut(9), picture: () => new Promise((yes, no) => pictures.push({yes, no}))});
+  assert.doesNotMatch(told(view), puzzling, 'before anything is there'); await tick(400); await settle(); assert.match(told(view), /puzzle box(es are stacked| lies) on the desk\. /); assert.doesNotMatch(told(view), /unfinished/, 'its picture is still loading');
+  for (const {yes} of pictures) yes(); await settle(); await tick(100); await view.layingDesk; assert.match(told(view), /An unfinished jigsaw of “The Lakeside Cottage” lies beside (it|them)\. /); assert.doesNotMatch(told(view), /frame/);
+  view.state = {...HALL}; assert.doesNotMatch(told(view), puzzling, 'from the hall'); view.state = {...AT_DESK}; assert.match(told(view), puzzling);
+  quietWarnings(t); view.deskFailure(new Error('lost')); assert.doesNotMatch(told(view), puzzling, 'after a failure');
+});
+test('a hung picture is described once it can be seen, and not if it will not load', async t => {
+  const told = view => sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: view.room, furnished: view.furnished, puzzle: view.puzzlesShown}).description;
+  for (const loads of [true, false]) { const {view, tick} = await deskRig(t, {kept: joined(), done: 5, picture: async () => { if (!loads) throw new Error('404'); }}); await tick(400); await view.layingDesk; await tick(100);
+    if (loads) assert.match(told(view), /A finished jigsaw of “The Lakeside Cottage” hangs in a frame on the front wall\. /); else assert.doesNotMatch(told(view), /finished jigsaw/); view.disposed = true; view.inside.dispose(); t.mock.restoreAll(); }
+});
 test('a bare study, one without its desk, and ?puzzle=0 have none of it', async t => {
   for (const [name, options, spoil] of [['bare', {interior: bareInterior(I)}], ['no desk', {}, view => { view.inside = Object.create(view.inside, {skipped: {value: ['desk', 'desk-lamp']}}); }], ['off', {}, view => { view.puzzles = false; }]]) {
     const {view, tick} = await deskRig(t, {kept: tipOut(9), ...options}); spoil?.(view); await tick(400); await view.layingDesk;
-    assert.equal(view.inside.scene.getObjectByName('puzzles'), undefined, name); view.disposed = true; view.inside.dispose(); t.mock.restoreAll();
+    assert.equal(view.inside.scene.getObjectByName('puzzles'), undefined, name); assert.deepEqual(view.puzzlesShown, {boxes: 0, unfinished: null, hung: [], atTable: false}, name); view.disposed = true; view.inside.dispose(); t.mock.restoreAll();
   }
 });
 test('getting up leaves on the desk just what was on the table, with a held piece put down', async t => {

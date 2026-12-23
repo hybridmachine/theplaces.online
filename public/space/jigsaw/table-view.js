@@ -34,6 +34,19 @@ export function zoomAt(view, screen, point, factor) {
 }
 export const panBy = (view, screen, dx, dy) => clampView({...view, x: view.x - dx / view.scale * 100, y: view.y - dy / view.scale * 100}, screen);
 
+// The same view, moved no further than it must for `box`, on the table, to lie within `clear` and off `lid`, in the top right corner. All
+// are [left, top, right, bottom], the last two in px.
+export function showing(view, screen, box, clear, lid = null) {
+  const [x0, y0] = toScreen(view, screen, box), [x1, y1] = toScreen(view, screen, box.slice(2));
+  const into = (from, to, low, high) => to - from > high - low ? (low + high - from - to) / 2 : from < low ? low - from : to > high ? high - to : 0;
+  let dx = into(x0, x1, clear[0], clear[2]), dy = into(y0, y1, clear[1], clear[3]);
+  if (lid && x1 + dx > lid[0] && y0 + dy < lid[3]) {
+    const left = x1 + dx - lid[0], down = lid[3] - y0 - dy;
+    if (x0 + dx - left >= clear[0] && (left <= down || y1 + dy + down > clear[3])) dx -= left; else dy += down;
+  }
+  return dx || dy ? panBy(view, screen, dx, dy) : view;
+}
+
 // A dragged piece near the screen's edge brings more table into view, faster the nearer it is. A side already in view
 // stays put, and so does one the pointer is coming away from. Returns the same view when there is nothing to do.
 export function edgeScroll(view, screen, pointer, press, seconds) {

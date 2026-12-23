@@ -2067,6 +2067,11 @@ test('study bookshelf globe, microscope, and sextant sit cleanly on distinct cle
     assert.ok(brokenShelf.skipped.includes(id), `${id} skipped with bookshelf`);
     assert.equal(brokenShelf.pieceBox(id), null, `${id} not drawn`);
   }
+  // What a visitor's own puzzles put in the study, in the words of the rest, and only there.
+  const puzzled = (puzzle, rest) => sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: 'study', furnished: true, puzzle, ...rest}).description, all = {boxes: 3, unfinished: 'The Sealed Sea', hung: ['The Lakeside Cottage', 'Lanterns on the Lake'], atTable: false};
+  assert.match(puzzled(all), /along the back wall\. Three puzzle boxes are stacked on the desk\. An unfinished jigsaw of “The Sealed Sea” lies beside them\. Finished jigsaws of “The Lakeside Cottage” and “Lanterns on the Lake” hang in frames on the front wall\. /);
+  assert.match(puzzled({boxes: 1, unfinished: 'The Lakeside Cottage', hung: []}), /A puzzle box lies on the desk\. An unfinished jigsaw of “The Lakeside Cottage” lies beside it\. /); assert.match(puzzled({boxes: 2, unfinished: null, hung: ['The Sealed Sea']}), /Two puzzle boxes are stacked on the desk\. A finished jigsaw of “The Sealed Sea” hangs in a frame on the front wall\. /);
+  for (const [puzzle, rest] of [[null], [undefined], [{boxes: 0, unfinished: null, hung: []}], [all, {furnished: false}], [all, {room: 'entry hall'}], [all, {room: null}], [all, {skippedPieces: ['desk']}]]) assert.doesNotMatch(puzzled(puzzle, rest), /puzzle|jigsaw/i);
   const shelfDesc = sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: 'study', furnished: true, skippedPieces: brokenShelf.skipped}).description;
   assert.doesNotMatch(shelfDesc, /bookshel|globe|microscope|sextant/i, `skipped shelf/instruments omitted: ${shelfDesc}`);
   brokenShelf.dispose();

@@ -205,7 +205,9 @@ dialog.notes-panel{
 /* The jigsaw table covers the room. JigsawTable fills it, and script sets only the Turn button's place, flights, --boxes
    and --light, the study's light as a colour that everything lying on the table is multiplied by. */
 #puzzle-table{position:fixed;inset:0;z-index:2;overflow:hidden;display:flex;flex-direction:column;background:#8d6244;color:#fff2d5;outline:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#puzzle-table canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#puzzle-table canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;outline:0}
+/* It fills the screen, so its ring lies just inside, light with dark on both sides. TableKeys says whether keys or a hand were last used on it. */
+#puzzle-table:has(>canvas:is(:focus-visible:not(.hand),.keyed:focus))::after{content:'';position:absolute;inset:3px;border:3px solid #fff2d5;border-radius:4px;box-shadow:0 0 0 3px #1a1008,inset 0 0 0 2px #1a1008;pointer-events:none}
 /* It wraps upwards, so that Step back is always in the corner. */
 .puzzle-tools{
   position:relative;margin-top:auto;display:flex;flex-wrap:wrap-reverse;align-items:center;gap:10px;pointer-events:none;

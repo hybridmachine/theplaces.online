@@ -24,14 +24,15 @@ export class Boxes {
 
   // `on` is told pickUp(id), open(id), again(id, state), tip(id) and back(), which closes the question or the lid, and is asked now(id), how
   // that puzzle is at the moment. small(id) resolves to a picture. `signal` ends its listening to the page.
-  constructor({root, puzzles, small, on, signal, reducedMotion = false}) {
-    Object.assign(this, {root, puzzles, small, on, reducedMotion});
+  // `spoken` is what speaks for the table, which goes on doing so while a lid is up, and speak(text) has it say something.
+  constructor({root, puzzles, small, on, signal, spoken = null, reducedMotion = false}) {
+    Object.assign(this, {root, puzzles, small, on, spoken, reducedMotion});
     this.shelf = this.#make('div', {className: 'puzzle-shelf', hidden: true}, {role: 'group', 'aria-labelledby': 'puzzle-shelf-title'});
     this.rest = this.#make('button', {type: 'button', className: 'puzzle-rest', hidden: true});
     this.sheet = this.#make('div', {className: 'puzzle-sheet', hidden: true}, {role: 'dialog', 'aria-labelledby': 'puzzle-lid-title'});
     this.side = this.#make('div', {className: 'puzzle-side'});
     this.question = this.#make('h3', {id: 'puzzle-question', textContent: 'Tip these pieces back in the box?', hidden: true});
-    this.line = this.#make('p', {className: 'puzzle-said'}, {role: 'status'});
+    this.line = this.#make('p', {className: 'puzzle-said'});
     this.actions = this.#make('div', {className: 'puzzle-actions'}, {role: 'group'});
     this.side.append(this.question, this.line, this.actions);
     // Once a button has judged it, a press is over, whatever it was on.
@@ -163,7 +164,7 @@ export class Boxes {
     this.#fetch([puzzle.id]);
     if (thing) thing.style.visibility = 'hidden';
     this.sheet.hidden = false;
-    for (const node of this.root.children) node.inert = node !== this.sheet;
+    for (const node of this.root.children) node.inert = node !== this.sheet && node !== this.spoken;
     this.#fly(lid, from);
     this.#offer(ANSWERS[state]);
   }
@@ -196,7 +197,7 @@ export class Boxes {
     this.#offer(ANSWERS.asking);
   }
   #unask() { this.question.hidden = true; this.actions.removeAttribute('aria-labelledby'); }
-  say(text) { this.line.textContent = text; }
+  say(text) { this.line.textContent = text; if (text) this.on.speak?.(text); }
   // While a picture is on its way. The answers still work, so the box can be put down instead. This is not aria-busy,
   // which would keep the line beside the lid from being read out.
   wait(on) { this.sheet.className = on ? 'puzzle-sheet waiting' : 'puzzle-sheet'; }

@@ -6,7 +6,7 @@ import {sampleCoincidence} from '../shared/coincidences.js';
 
 const list = new Intl.ListFormat('en');
 
-export function sceneText(snapshot, now, { oak = '', ship = '', scope = null, atTable = false, study = null, paused = false, disconnected = false, staticCottage = false, reducedMotion = false, birdUnavailable = false, coincidenceActive = false, room = null, lit = null, furnished = false, pictureTitles = [], skippedPieces = [] } = {}) {
+export function sceneText(snapshot, now, { oak = '', ship = '', scope = null, puzzle = null, study = null, paused = false, disconnected = false, staticCottage = false, reducedMotion = false, birdUnavailable = false, coincidenceActive = false, room = null, lit = null, furnished = false, pictureTitles = [], skippedPieces = [] } = {}) {
   const { calendar, weather } = viewConditions(snapshot.world.epoch, now, study);
   if (ship) {
     const announcement = 'Aboard the Celestial. ' + ship + (/[.!?…]$/.test(ship) ? '' : '.');
@@ -19,7 +19,7 @@ export function sceneText(snapshot, now, { oak = '', ship = '', scope = null, at
     return {announcement, description: announcement + ' Drag or use arrow keys to aim. Press Escape or Step back to return to the room.'};
   }
   // The table covers the room, so nothing in the room or beyond its window is claimed.
-  if (atTable) {
+  if (puzzle?.atTable) {
     const announcement = (study ? 'Private light study. ' : '') + 'At the study desk, leaning over the jigsaw table. ' + calendar.period + '. ' + weather.name + '.' +
       (paused ? ' View paused.' : '') + (disconnected ? ' Connection lost.' : '');
     return {announcement, description: announcement + ' Press Escape or Step back to return to the room.'};
@@ -38,7 +38,7 @@ export function sceneText(snapshot, now, { oak = '', ship = '', scope = null, at
     ? 'The room displays ' + list.format(pictureTitles.map(t => '“' + t + '”')) + '. ' : '';
   return {
     // Indoors the room comes first, then what is lit in it; the announcement keeps to the world's conditions.
-    description: `${oak}${room ? `Inside the cabin, in the ${room}. ${furnished ? furnishedText(room, skippedPieces) : ''}${pictures}${litText(lit)}` : ''}${prefix}Year ${calendar.year}, day ${calendar.dayOfYear + 1}, ${clockLabel(calendar.hour)}. ${conditions}${surface ? ` ${surface}` : ''}${cottageText}${bird?` ${bird}`:''}${ripple}${paused ? ' This view is paused.' : ''}`,
+    description: `${oak}${room ? `Inside the cabin, in the ${room}. ${furnished ? furnishedText(room, skippedPieces) + puzzleText(room, puzzle, skippedPieces) : ''}${pictures}${litText(lit)}` : ''}${prefix}Year ${calendar.year}, day ${calendar.dayOfYear + 1}, ${clockLabel(calendar.hour)}. ${conditions}${surface ? ` ${surface}` : ''}${cottageText}${bird?` ${bird}`:''}${ripple}${paused ? ' This view is paused.' : ''}`,
     // Keep the exact clock available for inspection without announcing every minute.
     announcement: `${prefix}${conditions}${disconnected ? ' Connection lost; holding the last consistent view.' : ''}`,
   };
@@ -131,6 +131,16 @@ const furnishedText = (room, skippedPieces) => room === 'study' ? studyText(skip
   : room === 'sky room' ? skyRoomText(skippedPieces)
     : (FURNISHED_TEXT[room] ?? '');
 
+// A visitor's own puzzles in the study (SpaceView.puzzlesShown): how many boxes, the title of the one left out, and those framed.
+function puzzleText(room, puzzle, skippedPieces) {
+  if (room !== 'study' || !puzzle || skippedPieces?.includes('desk')) return '';
+  const {boxes, unfinished, hung} = puzzle, titles = list.format(hung.map(t => '“' + t + '”'));
+  return (boxes > 1 ? `${['Two', 'Three'][boxes - 2] ?? 'Several'} puzzle boxes are stacked on the desk. ` : boxes ? 'A puzzle box lies on the desk. ' : '') +
+    (unfinished ? `An unfinished jigsaw of “${unfinished}” lies ${boxes > 1 ? 'beside them' : boxes ? 'beside it' : 'on the desk'}. ` : '') +
+    (hung.length > 1 ? `Finished jigsaws of ${titles} hang in frames on the front wall. ` : hung.length ? `A finished jigsaw of ${titles} hangs in a frame on the front wall. ` : '');
+}
+const puzzleKey = ({puzzle}) => puzzle ? [puzzle.atTable, puzzle.boxes, puzzle.unfinished, puzzle.hung?.join('\0')].join('\0') : '';
+
 // What is lit in the room (SpaceView.lit): its lamp, and in the living room the fire.
 const FIRE_TEXT = {burning: 'the fire is burning', embers: 'the fire\'s embers are glowing', cold: 'the hearth is cold'};
 const litText = lit => lit ? `The lamp is ${lit.lamp ? 'lit' : 'out'}${FIRE_TEXT[lit.fire] ? `, and ${FIRE_TEXT[lit.fire]}` : ''}. ` : '';
@@ -145,13 +155,13 @@ export class SceneDescriber {
   constructor({describe,announce}){this.describe=describe;this.announce=announce;this.ripple=null;this.room=undefined;this.lit=undefined;this.pictures=undefined;}
   update(snapshot,now,options,{announce=true}={}){
     const {description,announcement}=sceneText(snapshot,now,options);
-    this.ship=options.ship;this.oak=options.oak;this.pictures=picturesKey(options);this.scope=options.scope;this.atTable=!!options.atTable;this.ripple=!!options.coincidenceActive;this.room=options.room??null;this.lit=litKey(options.lit);this.describe(description);
+    this.ship=options.ship;this.oak=options.oak;this.pictures=picturesKey(options);this.scope=options.scope;this.puzzle=puzzleKey(options);this.ripple=!!options.coincidenceActive;this.room=options.room??null;this.lit=litKey(options.lit);this.describe(description);
     if(announce)this.announce(announcement);
   }
   // Call after each frame with the rendered snapshot and its displayed time.
   // The live announcement keeps the cadence of update().
   rendered(snapshot,now,options){
-    if(this.ship===options.ship&&this.oak===options.oak&&picturesKey(options)===this.pictures&&options.scope===this.scope&&!!options.atTable===!!this.atTable&&!!options.coincidenceActive===this.ripple&&(options.room??null)===this.room&&litKey(options.lit)===this.lit)return false;
+    if(this.ship===options.ship&&this.oak===options.oak&&picturesKey(options)===this.pictures&&options.scope===this.scope&&puzzleKey(options)===this.puzzle&&!!options.coincidenceActive===this.ripple&&(options.room??null)===this.room&&litKey(options.lit)===this.lit)return false;
     this.update(snapshot,now,options,{announce:false});return true;
   }
 }

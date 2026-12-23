@@ -31,7 +31,7 @@ function visit(options) {
   };
   const focus = () => document.activeElement?.attributes['aria-label'] ?? document.activeElement?.textContent;
   const question = () => all(n => n.tag === 'h3' && n.reachable).map(n => n.textContent)[0];
-  const said = () => all(n => n.attributes.role === 'status' && n.reachable).map(n => n.textContent).filter(Boolean).join();
+  const said = () => all(n => ['puzzle-line', 'puzzle-said'].includes(n.className) && n.reachable).map(n => n.textContent).filter(Boolean).join();
   const pictures = () => all(n => n.tag === 'img').length;
   const nudge = (dx = 30, dy = 12) => { const index = it.clear(), [x, y] = it.at(index); it.canvas.fire('pointerdown', x, y); it.canvas.fire('pointermove', x + dx, y + dy); it.canvas.fire('pointerup', x + dx, y + dy); };
   // Enter as a browser gives it: the key goes to whatever has focus, and unless that is stopped it presses the button.

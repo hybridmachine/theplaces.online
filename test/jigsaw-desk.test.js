@@ -179,7 +179,7 @@ const loose = (it, state) => {
 test('one started again in another window is loose here too, whether it was zoomed, untouched or has just been finished', async t => {
   for (const reducedMotion of [false, true]) for (const zoom of [false, true]) {
     const it = await finishing(t, {reducedMotion}); it.place(); if (zoom) it.canvas.fire('wheel', 700, 400, {deltaY: -60}); it.tick(2600); assert.ok(it.offered().includes(HANG)); it.button(HANG).focus();
-    const state = restart(it); it.table.putDown(); loose(it, state); assert.equal(it.table.onTable.whole, false); assert.equal(it.document.activeElement, it.root, 'focus is not left on a button that has gone');
+    const state = restart(it); it.table.putDown(); loose(it, state); assert.equal(it.table.onTable.whole, false); assert.equal(it.document.activeElement, it.canvas, 'focus is not left on a button that has gone');
     const index = it.clear(), [x, y] = it.at(index), {x: before} = it.table.state.pieces[index]; it.canvas.fire('pointerdown', x, y); it.canvas.fire('pointermove', x + 40, y); it.canvas.fire('pointerup', x + 40, y);
     assert.notEqual(it.table.state.pieces[index].x, before, 'and can be moved'); t.mock.restoreAll();
   }
