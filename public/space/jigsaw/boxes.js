@@ -1,5 +1,3 @@
-import {isComplete} from '../../../shared/jigsaw.js';
-
 // The puzzle boxes lying on the table, the lid in someone's hands and the lid left out for reference. This holds the
 // elements, the question and where focus goes; index.js decides what each answer does to the pieces.
 const SAID = {closed: 'Still in its box', started: 'Just as you left it', finished: 'On the wall'};
@@ -12,9 +10,6 @@ const ANSWERS = {
 };
 const BEAT = 500;   // ms before new answers can be pressed. The second tap of a double tap may land on one
 const FLIGHT = {duration: 300, easing: 'cubic-bezier(.2,.75,.3,1)'};
-
-// 'closed' if it has never been opened, 'finished' if it is whole now, and otherwise 'started', framed before or not.
-export const boxState = record => !record ? 'closed' : isComplete(record.state) ? 'finished' : 'started';
 
 export class Boxes {
   #raised = null;          // {id, state, thing, openers} while a lid is in the hand; thing is the box or lid it came from
@@ -37,6 +32,8 @@ export class Boxes {
     this.line = this.#make('p', {className: 'puzzle-said'}, {role: 'status'});
     this.actions = this.#make('div', {className: 'puzzle-actions'}, {role: 'group'});
     this.side.append(this.question, this.line, this.actions);
+    // Once a button has judged it, a press is over, whatever it was on.
+    root.addEventListener('click', () => { this.#began = null; }, {signal});
     root.addEventListener('pointerdown', event => { this.#began = {at: event.timeStamp, on: root.ownerDocument.elementFromPoint(event.clientX, event.clientY)}; }, {signal, capture: true, passive: true});
   }
   get shown() { return !this.shelf.hidden; }

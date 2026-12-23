@@ -75,6 +75,9 @@ export function hidingSwitch(search = typeof location !== 'undefined' ? location
 }
 // ?puzzle=0 leaves the study desk an ordinary desk: no button and nothing asked for.
 export const puzzleSwitch = (search = typeof location !== 'undefined' ? location.search : '') => new URLSearchParams(search).get('puzzle') !== '0';
+const PHONE_CANVAS = 760;   // px: a canvas no wider than this the short way has a use for only half the desk's detail
+// Something is kept here once a box has been opened. memory.js has the same name, but a new visitor does not load it.
+export const PUZZLE_KEY = 'a-view:jigsaw:lakeside-cottage';
 export const verticalFov = aspect => Math.min(MAX_VERTICAL_FOV, 2 * Math.atan(Math.tan(SKY_CAMERA.horizontalFov / 2) / aspect) * 180 / Math.PI);
 
 function arrivalForAspect(space, aspect) {
@@ -119,6 +122,8 @@ export class SpaceView {
     // The jigsaws at the study desk: the desk's data once the visitor is in the study, the visit under way, and what lasts between visits.
     this.puzzles = !!interior && puzzleSwitch(); this.storage = storage; this.desk = null; this.deskRequest = null;
     this.seat = null; this.openingJigsaw = null; this.jigsawTable = null; this.jigsawFailed = false; this.jigsawWaiting = '';
+    // And in the room: the boxes, the pieces left out and the frames (studyDesk), and the finished puzzle on its way to the wall.
+    this.puzzleMemory = null; this.studyDesk = null; this.layingDesk = null; this.deskFailed = false; this.deskReady = false; this.hung = null;
     this.interiorArt = null; this.interiorArtLoading = null; this.interiorArtFailed = false;
     // The rooms' light: the last frame's dials (shared/interior-light.js), whether working them out has failed for good, and whether
     // the lit surfaces' program has been seen to compile (lightChecked).
@@ -852,6 +857,50 @@ export class SpaceView {
     return this.deskRequest ??= import('../../shared/lakeside-puzzles.js').then(desk => { this.desk = desk; },
       error => console.warn('The study desk stays an ordinary desk.', error));
   }
+  get keepsPuzzles() {
+    if (this.keptPuzzles === undefined) try { this.keptPuzzles = !!this.storage?.getItem(PUZZLE_KEY); } catch { this.keptPuzzles = false; }
+    return this.keptPuzzles;
+  }
+  // Each step until it is all there. A new visitor's boxes come when they walk in. Whatever someone has left on the desk or hung on the
+  // wall comes quietly once the cabin is built, so that it can be seen from the hall. The rest of the lids wait for the study.
+  tendDesk() {
+    if (!this.puzzles || this.deskReady || this.deskFailed) return;
+    const {inside, inStudy} = this;
+    if (inStudy && !this.deskRequest) this.loadDesk();
+    if (!inside?.furnished || inside.pending.length || this.skippedPieces.includes('desk')) return;
+    if (inStudy || this.keepsPuzzles) this.layingDesk ??= this.layDesk();
+    if (inStudy && this.studyDesk) { this.deskReady = true; this.studyDesk.printLids(); }
+  }
+  async layDesk() {
+    const {inside} = this;
+    try {
+      const [{StudyDesk}, {JigsawMemory}] = await Promise.all([import('./jigsaw/desk.js'), import('./jigsaw/memory.js'), this.loadDesk()]);
+      if (this.disposed || this.failed || this.inside !== inside || !this.desk) return;
+      this.studyDesk = new StudyDesk(inside, {puzzles: this.desk.available(), memory: this.keepMemory(JigsawMemory), onFailure: error => this.deskFailure(error),
+        size: Math.min(this.canvas?.width ?? 0, this.canvas?.height ?? 0) > PHONE_CANVAS ? 2048 : 1024});
+      await this.studyDesk.lay();
+    } catch (error) { this.deskFailure(error); }
+  }
+  // Shared by the room and the table, since it holds whatever the browser would not store.
+  keepMemory(JigsawMemory) { return this.puzzleMemory ??= new JigsawMemory({storage: this.storage, ids: this.desk.PUZZLES.map(p => p.id)}); }
+  // Lays out in the room what is on the flat table. Returns where on the wall a finished picture has just been hung, or null.
+  tellDesk() {
+    if (!this.studyDesk) return null;
+    try {
+      const table = this.jigsawTable?.onTable;
+      if (!table) return null;
+      this.studyDesk.show(table);
+      return table.whole ? this.studyDesk.hang(table.id, table.image) : null;
+    } catch (error) { this.deskFailure(error); return null; }
+  }
+  // The desk is then an ordinary one, though it can still be sat at.
+  deskFailure(error) {
+    if (this.deskFailed || this.disposed) return;
+    this.deskFailed = true;
+    console.warn('The puzzles are not shown in the study.', error);
+    try { this.studyDesk?.dispose(); } catch { /* it is out of the way */ }
+    this.studyDesk = null;
+  }
   get inStudy() { return this.state.place === 'cabin' && this.state.floor === 0 && !!this.interior && roomAt(this.interior, 0, this.state.position)?.id === 'study'; }
   // null while they are on their feet, then 'arriving', 'table' (the flat table covers the room) and 'leaving'.
   get sitting() { return this.seat?.leaving ? 'leaving' : this.seated?.phase === 'table' ? 'table' : this.seat || this.openingJigsaw ? 'arriving' : null; }
@@ -865,16 +914,15 @@ export class SpaceView {
     return Math.hypot(a - Math.min(Math.max(a, a0), a1), d - d1) <= this.desk.DESK_REACH;
   }
   loadJigsaw() { return Promise.all([import('./jigsaw/index.js'), import('./jigsaw/memory.js')]); }
-  // One table for the whole visit, and its memory with it, since that holds whatever the browser would not store.
+  // One table for the whole visit.
   makeJigsaw([{JigsawTable}, {JigsawMemory}]) {
-    const {PUZZLES} = this.desk, memory = new JigsawMemory({storage: this.storage, ids: PUZZLES.map(p => p.id)});
-    return new JigsawTable({root: document.querySelector('#puzzle-table'), memory, puzzles: PUZZLES,
-      onLeave: error => error ? this.jigsawFailure(error) : this.stand()});
+    return new JigsawTable({root: document.querySelector('#puzzle-table'), memory: this.keepMemory(JigsawMemory), puzzles: this.desk.PUZZLES,
+      onHang: () => this.stand(), onLeave: error => error ? this.jigsawFailure(error) : this.stand()});
   }
   // The walking pose is not touched, so getting up is only a matter of looking from it again.
   async sit() {
     if (!this.canSit) return;
-    this.clearMotion();
+    this.clearMotion(); this.hung = null;
     const request = this.openingJigsaw = {};
     try {
       const loading = this.loadJigsaw();
@@ -894,24 +942,25 @@ export class SpaceView {
       table.root.style.opacity = '0'; table.root.inert = true;
       const there = await table.begin({whole: true, waiting: text => { this.jigsawWaiting = text; }});
       if (request !== this.openingJigsaw || !there) return;
+      this.tellDesk();   // another tab may have moved it on
       this.seat.open(performance.now());
     } catch (error) {
       if (request === this.openingJigsaw) this.jigsawFailure(error);
     }
   }
-  // Back the way they came. Whatever was still loading opens nothing.
+  // Back the way they came, by way of the wall if the picture is finished. Whatever was still loading opens nothing.
   stand() {
     if (!this.sitting || this.sitting === 'leaving') return;
     if (!this.seat) { this.unseat(); return; }
     const table = this.jigsawTable;
-    let wait = 0;
+    let wait = 0, wall = null;
     this.openingJigsaw = null; this.jigsawWaiting = '';
     this.clearMotion();
     if (table) {
       table.root.inert = true;
-      try { if (this.seated?.blend) wait = table.withdraw(); else table.close(); } catch (error) { this.jigsawFailure(error); return; }
+      try { if (this.seated?.blend) { table.putDown(); this.hung = table.whole; wall = this.tellDesk(); wait = table.withdraw(); } else table.close(); } catch (error) { this.jigsawFailure(error); return; }
     }
-    this.seat.leave(performance.now(), wait);
+    this.seat.leave(performance.now(), wait, wall);
   }
   // On to the table, or to their feet.
   skipSeat() { this.seat?.skip(performance.now()); }
@@ -927,7 +976,7 @@ export class SpaceView {
   // Whatever goes wrong in it, the table does not stay over the page.
   putAway(how) {
     const table = this.jigsawTable;
-    try { table?.[how](); } catch (error) { console.warn('The puzzle table could not be put away.', error); table.root.hidden = true; }
+    try { if (table) { table.putDown(); this.tellDesk(); table[how](); } } catch (error) { console.warn('The puzzle table could not be put away.', error); table.root.hidden = true; }
   }
   jigsawFailure(error) {
     if (this.jigsawFailed) return;
@@ -1056,7 +1105,7 @@ export class SpaceView {
       return;
     }
     if (this.sitting) { this.look = [0, 0]; this.looked = false; return; }
-    if (this.puzzles && !this.deskRequest && this.inStudy) this.loadDesk();
+    this.tendDesk();
     const looked = this.looked;
     if (this.route?.heading !== undefined && (this.route.oak ? this.oakFailed : this.insideFailed)) this.stopTapWalk();
     if (this.route && !this.passage?.busy) {
@@ -1254,7 +1303,7 @@ export class SpaceView {
   // Everything init made for the GPU, given back; safe to call again.
   releaseScene(renderer) {
     removeEventListener('resize', this.resize);
-    for (const part of ['oakWindows', 'oakInside', 'oakTreeArt', 'oakWood', 'views', 'life', 'inside', 'yard', 'loadedWallArt', 'explorerAtlas', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass']) { this[part]?.dispose?.(); this[part] = null; }
+    for (const part of ['oakWindows', 'oakInside', 'oakTreeArt', 'oakWood', 'views', 'life', 'studyDesk', 'inside', 'yard', 'loadedWallArt', 'explorerAtlas', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass']) { this[part]?.dispose?.(); this[part] = null; }
     this.shipDeckTemplate = null;
     this.wallArtRequest = null; this.pictureCache = null;
     this.interiorArtLoading = null; this.explorerAtlasLoading = null; this.viewDraw = null; this.checkedLightPrograms = null; this.lightChecked = false;

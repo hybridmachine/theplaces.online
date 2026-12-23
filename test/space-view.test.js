@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SpaceView, hidingSwitch, interiorSwitch, lightLevels, puzzleSwitch, verticalFov} from '../public/space/space-view.js';
+import {SpaceView, hidingSwitch, interiorSwitch, lightLevels, puzzleSwitch, PUZZLE_KEY, verticalFov} from '../public/space/space-view.js';
 import {LAKESIDE_SPACE as S} from '../shared/lakeside-space.js';
 import {LAKESIDE_INTERIOR as I, SLICE_4C, SLICE_4D, SLICE_4E, SLICE_4F} from '../shared/lakeside-interior.js';
 import {skyColours, weatherSky} from '../public/space/sky-dome.js';
@@ -1281,7 +1281,7 @@ test('a tier drop releases the full ship template even after returning to the ca
 const AT_DESK = {place: 'cabin', floor: 0, position: [14.6, 1.5], yaw: 3.6, pitch: -.2};
 const ARRIVAL = PHASES.sitting + PHASES.resting + PHASES.leaning + PHASES.blending;
 // A furnished cabin with the real table on a stand-in page, and a clock that only tick() moves. `picture(url)` answers for each picture.
-const deskRig = async (t, {state = AT_DESK, kept = null, picture = async () => {}, motion = true, ...options} = {}) => {
+const deskRig = async (t, {state = AT_DESK, kept = null, done = null, picture = async () => {}, motion = true, ...options} = {}) => {
   const made = await rig({state, ...options}), {view} = made, page_ = page(), {root, document} = page_, place = store();
   page_.table.dispose();
   let clock = 1000; t.mock.method(performance, 'now', () => clock);
@@ -1289,14 +1289,15 @@ const deskRig = async (t, {state = AT_DESK, kept = null, picture = async () => {
   document.querySelector = () => root;
   globalThis.document = document;
   globalThis.Image = class { width = 1672; height = 941; decode() { return picture(this.src); } };
-  t.after(() => { Object.assign(globalThis, before); view.inside?.dispose(); });
-  const storage = store(kept ? {[`${JIGSAW_KEY}:cottage`]: JSON.stringify(pack('cottage', kept, {rev: 1, view: null, done: null})), [JIGSAW_KEY]: JSON.stringify({version: 1, open: 'cottage'})} : {});
+  t.after(() => { Object.assign(globalThis, before); view.disposed = true; view.studyDesk?.dispose(); view.inside?.dispose(); });
+  const storage = store(kept ? {[`${JIGSAW_KEY}:cottage`]: JSON.stringify(pack('cottage', kept, {rev: 1, view: null, done})), [JIGSAW_KEY]: JSON.stringify({version: 1, open: 'cottage'})} : {});
   const walking = {on: false};
   delete view.step;
   Object.assign(view, {puzzles: true, jigsawFailed: false, jigsawTable: null, storage, motion, placed: true, arrival: S.arrival, treehouse: false, look: [0, 0], looked: false, lastStep: null, glideFrom: null, route: null,
     keys: {input: () => ({forward: +walking.on, strafe: 0, turn: 0, tilt: 0, fast: false}), moving: () => walking.on, release() { walking.on = false; }},
     memory: new PlaceMemory({storage: place, space: S, interior: I, clock: () => clock})});
   if (!motion) view.frozenMotion = 0;
+  Object.assign(view, {puzzleMemory: null, studyDesk: null, layingDesk: null, deskFailed: false, deskReady: false, hung: null}); view.inside?.buildRest();
   await view.loadDesk();
   const settle = async () => { for (let i = 0; i < 4; i++) await new Promise(done => setImmediate(done)); };
   // Goes on for that many ms, a frame at a time.
@@ -1457,4 +1458,65 @@ test('a table that cannot be closed or put away still gives way to the painting'
   const before = globalThis.removeEventListener; globalThis.removeEventListener = () => {}; document.removeEventListener ??= () => {};
   try { view.dispose(); } finally { globalThis.removeEventListener = before; }
   assert.equal(released, 1); assert.equal(view.jigsawTable, null); assert.equal(root.hidden, true); assert.ok(warnings.length >= 2);
+});
+
+// ── The puzzles in the room ──
+const HALL = {...AT_DESK, position: [10, .8]};
+const joined = (loose = false) => ({order: Array.from({length: 200}, (_, i) => i), pieces: Array.from({length: 200}, (_, i) => loose && i === 199 ? {x: 105000, y: 58000, turn: 0, group: 199}
+  : {x: 31500 + i % 20 * 3000, y: 17800 + Math.floor(i / 20) * 3375, turn: 0, group: 0})});
+const asking = () => { const asked = []; return {asked, picture: async url => { asked.push(url.replace(/.*\//, '').replace(/\?.*/, '')); }}; };
+const inRoom = view => { const parts = {desk: false, boxes: false, frames: 0}; view.inside.scene.getObjectByName('puzzles')?.traverse(o => { if (!o.isMesh || !o.visible) return; const p = o.geometry.getAttribute('position');
+  for (let i = 0; i < p.count; i++) { const [a, z] = [p.getX(i), p.getY(i)]; if (z > 1.2) parts.frames = Math.max(parts.frames, a); else if (a < 13.18) parts.boxes = true; else parts.desk = true; } }); parts.frames = +parts.frames.toFixed(3); return parts; };
+
+test('the key that tells a returning visitor is the one the puzzles are kept under', () => assert.equal(PUZZLE_KEY, JIGSAW_KEY));
+test('a new visitor asks for nothing until they step into the study, and then the boxes are there', async t => {
+  const {asked, picture} = asking(), {view, tick} = await deskRig(t, {state: HALL, picture});
+  view.desk = view.deskRequest = null; await tick(400);
+  assert.equal(view.deskRequest, null); assert.equal(view.layingDesk, null); assert.deepEqual(asked, []); assert.equal(view.inside.scene.getObjectByName('puzzles'), undefined);
+  view.state = {...AT_DESK}; await tick(400); await view.layingDesk; await tick(80);
+  assert.deepEqual(inRoom(view), {desk: false, boxes: true, frames: 0}); assert.deepEqual(asked, ['cottage-small.webp'], 'once, and only for a box that is there');
+});
+test("a returning visitor's own puzzle is on the desk before they come in, and nothing more is asked for", async t => {
+  const {asked, picture} = asking(), {view, tick} = await deskRig(t, {state: HALL, kept: tipOut(9), picture});
+  await tick(400); await view.layingDesk; assert.deepEqual(inRoom(view), {desk: true, boxes: true, frames: 0}); assert.deepEqual(asked, ['cottage-small.webp']);
+});
+test('a picture finished but never hung is on the wall, and the desk is clear', async t => {
+  const {view, tick, sitDown} = await deskRig(t, {state: HALL, kept: joined(), done: 5});
+  await tick(400); await view.layingDesk; assert.deepEqual(inRoom(view), {desk: false, boxes: true, frames: view.desk.PUZZLES[0].wall[1]});
+  view.state = {...AT_DESK}; await sitDown(); assert.equal(view.jigsawTable.boxes.shown, true); assert.equal(view.jigsawTable.puzzle, null);
+});
+test('a bare study, one without its desk, and ?puzzle=0 have none of it', async t => {
+  for (const [name, options, spoil] of [['bare', {interior: bareInterior(I)}], ['no desk', {}, view => { view.inside = Object.create(view.inside, {skipped: {value: ['desk', 'desk-lamp']}}); }], ['off', {}, view => { view.puzzles = false; }]]) {
+    const {view, tick} = await deskRig(t, {kept: tipOut(9), ...options}); spoil?.(view); await tick(400); await view.layingDesk;
+    assert.equal(view.inside.scene.getObjectByName('puzzles'), undefined, name); view.disposed = true; view.inside.dispose(); t.mock.restoreAll();
+  }
+});
+test('getting up leaves on the desk just what was on the table, with a held piece put down', async t => {
+  const {view, root, tick, sitDown, record} = await deskRig(t, {kept: tipOut(9)}); await tick(200); await view.layingDesk;
+  const shown = []; const {show} = view.studyDesk; view.studyDesk.show = function(table) { shown.push(table); return show.call(this, table); };
+  await sitDown(); root.size = {width: 1440, height: 900}; view.jigsawTable.resize(); await tick(40);
+  const table = view.jigsawTable, piece = table.state.order.at(-1), p = table.state.pieces[piece], x = 720 + (p.x - table.view.x) * table.view.scale / 100, y = 450 + (p.y - table.view.y) * table.view.scale / 100;
+  table.canvas.fire('pointerdown', x, y); table.canvas.fire('pointermove', x - 40, y + 30); view.stand();
+  assert.equal(shown.at(-1).id, 'cottage'); assert.ok(shown.at(-1).sprites); assert.deepEqual(shown.at(-1).state, record().state); await tick(ARRIVAL); assert.equal(view.sitting, null); assert.equal(inRoom(view).desk, true);
+});
+test('a finished picture is hung on the way up: the chair, a turn to its frame, and then their feet', async t => {
+  for (const press of ['Hang it on the wall', 'Step back', 'Escape']) {
+    const {view, root, tick, sitDown, storage} = await deskRig(t, {kept: joined(), done: null}), state = structuredClone(view.state);   // whole, though nobody has been told
+    await tick(200); await view.layingDesk; await sitDown(); assert.equal(view.jigsawTable.whole, 'cottage'); root.size = {width: 1440, height: 900}; view.jigsawTable.resize(); await tick(2600);
+    const find = node => node.textContent === press ? node : node.children.map(find).find(Boolean); if (press === 'Escape') view.stand(); else { assert.equal(find(root).hidden, false); find(root).click(); }
+    assert.equal(view.sitting, 'leaving'); assert.equal(view.hung, 'cottage'); assert.equal(JSON.parse(storage.getItem(JIGSAW_KEY)).open, null);
+    assert.deepEqual(inRoom(view), {desk: false, boxes: true, frames: view.desk.PUZZLES[0].wall[1]});
+    const phases = new Set; for (let ms = 0; view.sitting && ms < 9000; ms += 40) { await tick(40); if (view.seated) phases.add(view.seated.phase); }
+    assert.ok(phases.has('looking')); assert.equal(view.sitting, null); assert.deepEqual(view.state, state); assert.equal(view.canSit, true); view.disposed = true; t.mock.restoreAll();
+  }
+});
+test('without its boxes and frames the study is still a study and the table still a table', async t => {
+  const warnings = quietWarnings(t), {view, tick, sitDown, record} = await deskRig(t, {kept: joined(true)}); view.inside.attach = () => { throw new Error('no'); };
+  await tick(200); await view.layingDesk; assert.equal(view.deskFailed, true); assert.equal(warnings.length, 1);
+  await sitDown(); assert.equal(view.sitting, 'table'); view.stand(); await tick(ARRIVAL); assert.equal(view.sitting, null); assert.equal(view.jigsawFailed, false); assert.equal(view.canSit, true); assert.ok(record());
+});
+test('a desk that fails while they are at the table does not keep them there', async t => {
+  const warnings = quietWarnings(t), {view, tick, sitDown} = await deskRig(t, {kept: tipOut(9)}); await tick(200); await view.layingDesk; await sitDown();
+  view.studyDesk.show = () => { throw new Error('no'); }; view.stand(); await tick(ARRIVAL); assert.equal(view.sitting, null); assert.equal(view.deskFailed, true); assert.equal(view.jigsawFailed, false); assert.equal(warnings.length, 1);
+  assert.equal(view.inside.scene.getObjectByName('puzzles'), undefined);
 });

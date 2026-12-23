@@ -109,7 +109,7 @@ export function makeSprites(image, cut, detail = 1) {
   }
 
   return {
-    body: {sheets: body, cell: [cell[0] / px, cell[1] / px]}, near, far,
+    body: {sheets: body, cell: [cell[0] / px, cell[1] / px]}, near, far, picture,
     // Everything here that a browser could wipe, each with a point that is never clear once sync() has run.
     marks: [...body.map(b => [b, cell[0] / 2, cell[1] / 2]), [picture, 9, 9], ...[near, far].map(({sheets: [s]}) => [s, s.width / COLS / 2, s.height / ROWS / 2])],
     // Repaints whichever pieces have changed how they look.
@@ -202,6 +202,14 @@ function drawGroups(ctx, {state, sprites, place, area, held, glide, only}) {
   }
   flush();
 }
+// The seams of a finished picture, softened by laying the picture itself over them. It turns and settles as the pieces do.
+function drawSoft(ctx, {state, sprites, place: [left, top, px], glide, soft}) {
+  const [{x, y}] = state.pieces, move = glide?.moves.get(0), k = glide?.left ?? 0, pivot = move?.pivot ?? [x, y];
+  ctx.save();
+  ctx.globalAlpha = soft; ctx.translate(left + (pivot[0] + (move?.dx ?? 0) * k) / 100 * px, top + (pivot[1] + (move?.dy ?? 0) * k) / 100 * px); ctx.rotate((move?.angle ?? 0) * k);
+  ctx.drawImage(sprites.picture, ((x - pivot[0]) / 100 - W / 2) * px, ((y - pivot[1]) / 100 - H / 2) * px, PICTURE * px, H * ROWS * px);
+  ctx.restore();
+}
 
 // ——— The table ———
 
@@ -244,13 +252,15 @@ function drawWash(ctx, [left, top, px], {width, height}) {
 }
 
 // The table in `view`. held is {index, lift 0–1} or null; glide {moves, left 1–0, landing, lift} eases pieces into place.
+// `soft`, 0–1, is how far the seams of a finished, upright picture have gone.
 // `only: 'still'` leaves out the held group and `only: 'held'` draws nothing else. No state is a bare table. light is Task 8's.
-export function drawTable(ctx, {state, sprites, view, screen, held = null, light = null, wood = null, glide = null, only}) {
+export function drawTable(ctx, {state, sprites, view, screen, held = null, light = null, wood = null, glide = null, soft = 0, only}) {
   const {width, height} = screen, place = [width / 2 - view.x / 100 * view.scale, height / 2 - view.y / 100 * view.scale, view.scale];
   ctx.imageSmoothingQuality = SMOOTHING;
   if (only !== 'held') {
     drawWood(ctx, wood, place, screen); drawWash(ctx, place, screen);
     if (state) drawGroups(ctx, {state, sprites, place, area: [width, height], held, glide, only: held ? 'still' : undefined});
+    if (state && soft) drawSoft(ctx, {state, sprites, place, glide, soft});
   }
   if (held && only !== 'still') drawGroups(ctx, {state, sprites, place, area: [width, height], held, glide, only: 'held'});
 }

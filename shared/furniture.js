@@ -72,6 +72,7 @@ export const KINDS = Object.freeze({
   hooks: wallHung(.1),
   picture: wallHung(.6),
   'picture-large': wallHung(.8),
+  'picture-wide': wallHung(.55),   // a finished jigsaw's frame (public/space/jigsaw/desk.js), never in the blueprint
   mirror: wallHung(.9),
   'pan-rail': wallHung(.05),
   'towel-rail': wallHung(.05),

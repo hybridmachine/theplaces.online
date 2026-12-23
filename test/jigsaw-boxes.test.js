@@ -438,3 +438,9 @@ test('a finger beside a box, Start again or Tip them back in does not press it',
   // A key has no place, and an earlier near miss is not held against it.
   const button = it.all(n => n.tag === 'button' && n.reachable && n.attributes['aria-label']?.startsWith('First'))[0]; await nearly('First'); button.click(); assert.equal(it.table.boxes.raised, 'first');
 });
+
+test('a press on the table is over once it ends, and is not held against a later one without a press of its own', async () => {
+  const it = visit(); await it.table.begin(); const box = it.button('First. Still in its box.');
+  it.document.elementFromPoint = () => it.canvas; it.canvas.fire('pointerdown', 5, 5); it.root.dispatchEvent(Object.assign(new Event('click'), {detail: 1}));
+  box.click(1); assert.equal(it.table.boxes.raised, 'first');
+});

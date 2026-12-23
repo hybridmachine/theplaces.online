@@ -1,15 +1,17 @@
-import {cutEdges, groupOf, move, putDown, tipOut, turn} from '../../../shared/jigsaw.js';
+import {COUNT, cutEdges, groupOf, isComplete, move, putDown, straighten, tipOut, turn} from '../../../shared/jigsaw.js';
 import {pictureUrl} from '../../../shared/lakeside-puzzles.js';
 import {drawTable, glideBetween, hitPiece, intact, makeSprites, makeWood, outlines} from './table-draw.js';
 import {clampView, edgeScroll, firstView, fitScale, panBy, toScreen, toTable, wholeTable, zoomAt} from './table-view.js';
 import {TableInput} from './table-input.js';
-import {Boxes, boxState} from './boxes.js';
+import {Boxes} from './boxes.js';
+import {boxState} from './memory.js';
 
 export {boxState};
 
 const WOOD_URL = '/assets/lakeside-interior-v1/wood.webp';
 const HINT = {mouse: 'Drag a piece. Double-click to turn it.', touch: 'Drag a piece. Double-tap to turn it.'};
 const RISING = 90, SETTLING = 130, TURNING = 190, MOVING_VIEW = 260, NEARING = 320, STEP = 1.45;   // ms, and one press of a zoom button
+const STRAIGHTENING = 900, ADMIRED = 1200, SOFT = .62;                                // ms for a finished picture to turn upright, and to be left alone after it; and how much of its seams goes
 const MEND_EVERY = 250, MENDS = 16;                                                  // ms between tries to repaint wiped canvases, and how many
 const UNKEPT = "This browser isn't keeping your puzzle.", SHUT = "This box won't open just now.", OPENING = 'Opening the box…';
 const PATIENCE = 400;                                                                // ms a picture may take before anything is said
@@ -44,6 +46,7 @@ export class JigsawTable {
   #touched = -1;           // the piece the Turn button is for, or -1
   #glide = null; #viewGlide = null;
   #near = 1; #nearing = null;   // from 0, the whole table as it lies on the desk, to 1, the view the visitor has; and {from, to, since} on the way
+  #whole = null;           // {from, straight, offered} once the picture is finished: when it straightens, and how far that has got
   #dirty = false; #unsaved = false; #stale = false;
   #unkept = false; #warned = false;   // a save has failed, and the visitor has been told
   #broken = null; #suspect = false;   // {tries, next} while canvases are wiped, and whether they might have been
@@ -51,7 +54,8 @@ export class JigsawTable {
   #spare = null; #still = null; #then = 0;
   #listening = new AbortController();
 
-  // Of `puzzles`, only those whose pictures are ready have a box. onLeave is told why only if the table has failed.
+  // Of `puzzles`, only those whose pictures are ready have a box. onLeave is told why only if the table has failed. onHang(id) is asked
+  // instead of onLeave from the button that hangs a finished picture; both leave it to be hung (see `whole`).
   constructor({root, memory, puzzles, loadImage = loadPicture, cue = () => {}, onLeave = () => {}, onHang = () => {}, reducedMotion = false}) {
     Object.assign(this, {root, memory, puzzles: puzzles.filter(p => p.ready !== false), loadImage, cue, onLeave, onHang, reducedMotion});
     this.#build();
@@ -106,7 +110,8 @@ export class JigsawTable {
     const tools = make('div', {className: 'puzzle-tools'}), closer = this.closer = make('div', {className: 'puzzle-zoom'}, {role: 'group', 'aria-label': 'View of the table'});
     closer.append(button('−', () => zoom(1 / STEP), 'puzzle-icon', 'Zoom out'), button('+', () => zoom(STEP), 'puzzle-icon', 'Zoom in'),
       button('Whole table', () => { this.#untouch(); this.#glideView(wholeTable(this.#screen)); }));
-    tools.append(button('Step back', () => this.onLeave()), this.boxesButton, this.lidButton, this.line, closer);
+    this.hangButton = button('Hang it on the wall', () => { if (this.whole) this.onHang(this.whole); }, 'puzzle-hang');
+    tools.append(button('Step back', () => this.onLeave()), this.hangButton, this.boxesButton, this.lidButton, this.line, closer);
     this.root.tabIndex = -1;
     this.root.append(this.canvas, this.boxes.shelf, this.boxes.rest, this.turnButton, tools, this.boxes.sheet);
   }
@@ -151,12 +156,15 @@ export class JigsawTable {
   // `whole` shows all of the table, whatever the view, until approach().
   async begin({waiting = () => {}, whole = false} = {}) {
     this.#near = whole && !this.reducedMotion ? 0 : 1; this.#nearing = null;
+    if (this.memory.open && this.#hung(this.memory.open)) this.memory.open = null;
     const id = this.memory.open, left = this.puzzles.some(p => p.id === id);
     if (left) try { return await this.#bring(id, {waiting}); } catch { /* the boxes are still there, and this one stays the one left out */ }
     this.showBoxes();
     if (left) this.#refuse();
     return true;
   }
+  // A picture finished and then left, however the page was closed, is on the wall and not on the table.
+  #hung(id) { const record = this.memory.load(id); return !!record?.done && isComplete(record.state); }
   // True once this puzzle is on the table; false if something else was asked for, or the table left, in the meantime.
   // Rejects, leaving everything where it was, when the picture will not load.
   open(id) { return this.#bring(id); }
@@ -188,7 +196,7 @@ export class JigsawTable {
     if (!here) discard(this.#sheets());
     this.#open = {puzzle, state, done: record?.done ?? null, view: again ? null : record?.view ?? null, image, sprites, shapes: here?.shapes ?? outlines(cutEdges(puzzle.seed))};
     this.memory.open = id;
-    this.#glide = this.#viewGlide = this.#still = this.#view = null; this.#touched = -1; this.#stale = false;
+    this.#glide = this.#viewGlide = this.#still = this.#view = this.#whole = null; this.#touched = -1; this.#stale = false;
     this.#suspect = !!this.#broken; this.#broken = null; this.#refused = false; this.#unsaved = !record;
     this.root.hidden = false;
     const lid = this.boxes.lower();
@@ -200,6 +208,7 @@ export class JigsawTable {
     if (again) this.#save();
     if (again || !record) this.cue('tip');
     this.say(HINT[globalThis.matchMedia?.('(pointer: coarse)').matches ? 'touch' : 'mouse']);
+    this.#finish();   // in another tab, since its box was described
     this.#warn();
     this.focus();
     return true;
@@ -208,6 +217,7 @@ export class JigsawTable {
   focus() { if (this.boxes.shown) this.boxes.focus(); else this.root.focus({preventScroll: true}); }
   // Puts away whatever is on the table, exactly as it is, and lays out the boxes.
   showBoxes() {
+    if (this.whole) return;
     this.#changeMind();
     this.boxes.lower();
     const last = this.puzzle?.id;
@@ -232,7 +242,7 @@ export class JigsawTable {
     if (puzzle && this.boxes.shown) this.boxes.raise(puzzle, this.#stateOf(id));
   }
   lookAtLid() {
-    if (!this.#open) return;
+    if (!this.#open || this.whole) return;
     this.input.cancel();
     this.boxes.raise(this.#open.puzzle, 'working', {picture: this.#open.image, opener: this.lidButton});
   }
@@ -254,25 +264,28 @@ export class JigsawTable {
     this.input.cancel();
     return true;
   }
-  // The buttons that are about a puzzle go when there is none.
-  #arrange() { this.closer.hidden = this.boxesButton.hidden = this.lidButton.hidden = !this.#open; }
+  // The buttons that are about a puzzle go when there is none, or nothing left to do to it.
+  #arrange() {
+    this.closer.hidden = this.boxesButton.hidden = this.lidButton.hidden = !this.#open || !!this.#whole;
+    this.hangButton.hidden = !this.#whole?.offered;
+  }
   // The lid lies in the top right corner wherever it would leave the table to work on.
   #restLid(from) {
     const {width, height} = this.#screen, room = width > LID_ROOM.width && height > LID_ROOM.height;
-    this.boxes.setResting(this.#open && room ? this.#open.puzzle : null, from);
+    this.boxes.setResting(this.#open && !this.#whole && room ? this.#open.puzzle : null, from);
   }
   // Lets go of the puzzle on the table and everything drawn for it.
   #clear() {
     discard(this.#sheets());
     this.#suspect = !!this.#broken; this.#stale = false; this.#touched = -1;
-    this.#open = this.#view = this.#spare = this.#still = this.#glide = this.#viewGlide = this.#broken = null;
+    this.#open = this.#whole = this.#view = this.#spare = this.#still = this.#glide = this.#viewGlide = this.#broken = null;
     this.turnButton.hidden = true;
   }
   // Lets go of everything large, since the visitor may now walk about for hours.
   close() {
     this.#changeMind();
     this.boxes.lower();
-    this.#keep();
+    this.putDown();
     this.#clear();
     this.boxes.hide(); this.boxes.setResting(null);
     if (this.#wood?.sheet) discard([this.#wood.sheet]);
@@ -284,7 +297,22 @@ export class JigsawTable {
   // Comes nearer, from the whole table to the view the visitor has, or goes back. Only what is drawn changes, never the
   // view that is kept. Going back also puts down and saves. Returns the ms it will take.
   approach() { return this.#nearTo(1); }
-  withdraw() { this.#untouch(); this.#keep(); return this.#nearTo(0); }
+  withdraw() { this.putDown(); return this.#nearTo(0); }
+  // Whatever is in the hand goes down where it is, and is saved. A finished picture is no longer the one left out.
+  putDown() {
+    this.#untouch(); this.#keep();
+    if (this.whole) this.memory.open = null;
+  }
+  // The id of the picture on the table once it is finished, and so has only the wall to go to. Null otherwise.
+  get whole() { return this.#whole ? this.#open.puzzle.id : null; }
+  // What lies on the table, for the desk in the room: {id: null} with the boxes out, and null when nobody is at it. No sprites if they
+  // may have been wiped.
+  get onTable() {
+    if (this.root.hidden) return null;
+    if (!this.#open) return {id: null};
+    const {puzzle, state, image, sprites} = this.#open;
+    return {id: puzzle.id, state, image, sprites: this.#broken || this.#suspect ? null : sprites, whole: !!this.#whole};
+  }
   get arrived() { return this.#near === 1 && !this.#nearing; }
   #nearTo(to) {
     if (this.reducedMotion || (this.#nearing?.to ?? this.#near) === to) return 0;
@@ -384,12 +412,13 @@ export class JigsawTable {
     if (!record) return;
     this.#open.state = record.state; this.#open.done = record.done;
     this.#unsaved = false; this.#glide = null; this.#touched = -1; this.#dirty = true;
+    this.#finish();
   }
 
   // ——— Hands ———
 
   #hit(point) {
-    return this.view ? hitPiece(this.state, this.#open.shapes, toTable(this.#view, this.#screen, point)) : -1;
+    return this.view && !this.#whole ? hitPiece(this.state, this.#open.shapes, toTable(this.#view, this.#screen, point)) : -1;
   }
   #pick(index, point, type) {
     this.#view = this.#settledView(); this.#glide = null; this.#still = null;
@@ -438,11 +467,49 @@ export class JigsawTable {
   #place(before, index, time, lift) {
     const {state, joined} = putDown(this.state, index);
     this.#open.state = state;
+    if (isComplete(state)) this.#open.done ??= Date.now();   // kept with the join itself, so that a page closed now still has its frame
     this.#settle(before, index, time, lift);
     this.#unsaved = this.#dirty = true;
     this.#save();
     this.cue(joined ? 'join' : 'rest');
+    this.#finish(time);
   }
+
+  // ——— The last piece ———
+
+  // From here on nothing can be done to it but to hang it, whichever tab it was finished in. `after` lets the last piece land.
+  #finish(after = 0) {
+    if (!this.#open || this.#whole || !isComplete(this.state)) return;
+    this.#whole = {from: performance.now() + (this.reducedMotion ? 0 : after), straight: false, offered: false};
+    if (!this.#open.done) { this.#open.done = Date.now(); this.#save(); }
+    this.#changeMind(); this.boxes.lower();
+    const active = this.root.ownerDocument.activeElement, going = [...this.closer.children, this.boxesButton, this.lidButton, this.turnButton, this.boxes.rest];
+    if (going.includes(active)) this.focus();   // the button to come takes it from there
+    this.#touched = -1; this.#dirty = true;
+    this.#arrange(); this.#restLid();
+    this.say('');
+  }
+  // It turns upright in the middle of the table, all of it in view, and its seams soften. After a while there is a button.
+  #advanceWhole(now) {
+    const whole = this.#whole;
+    if (!whole || whole.offered || now < whole.from) return;
+    if (!whole.straight) {
+      const before = this.state;
+      whole.straight = true; whole.from = now;
+      this.#open.state = straighten(before);
+      this.#glide = this.reducedMotion ? null : {moves: glideBetween(before, this.state, COUNT / 2 + 10), landing: new Set, from: 0, since: now, time: STRAIGHTENING};
+      this.#still = null; this.#unsaved = this.#dirty = true;
+      this.#glideView(wholeTable(this.#screen));
+      this.#save();
+      this.cue('finish');
+    }
+    if (now < whole.from + (this.reducedMotion ? 0 : STRAIGHTENING) + ADMIRED) return;
+    whole.offered = true;
+    this.#arrange();
+    if (this.root.ownerDocument.activeElement === this.root) this.hangButton.focus({preventScroll: true});
+  }
+  // 0–1 of the way there. It takes as long as the turn.
+  #softened(now) { return !this.#whole?.straight ? 0 : this.reducedMotion ? 1 : ease(clamp01((now - this.#whole.from) / STRAIGHTENING)); }
 
   // ——— Time ———
 
@@ -507,23 +574,24 @@ export class JigsawTable {
     this.#warn();
     if (!this.#mend(now)) return;
     this.#advanceNear(now);
+    this.#advanceWhole(now);
     this.#advanceView(now);
     this.#then = now;
     const lift = this.#lift(now), glide = this.#glide, t = glide ? clamp01((now - glide.since) / glide.time) : 1;
     if (!this.#dirty) return;
     this.#dirty = t < 1 || !!this.#nearing || (!!this.#held && lift < 1);
     if (t === 1) this.#glide = null;
-    this.#paint(light, lift, t < 1 ? {moves: glide.moves, landing: glide.landing, left: 1 - ease(t), lift: glide.from * (1 - ease(t))} : null);
+    this.#paint(light, lift, t < 1 ? {moves: glide.moves, landing: glide.landing, left: 1 - ease(t), lift: glide.from * (1 - ease(t))} : null, SOFT * this.#softened(now));
     this.#placeTurn();
   }
-  #paint(light, lift, glide) {
+  #paint(light, lift, glide, soft) {
     const {width, height} = this.#screen, density = this.#density();
     const size = [Math.round(width * density), Math.round(height * density)];
     const fit = canvas => { if (canvas.width !== size[0] || canvas.height !== size[1]) [canvas.width, canvas.height] = size; };
     fit(this.canvas);
     const {state, sprites} = this.#open ?? {state: null}, held = this.#held && {index: this.#held.index, lift};
     const view = this.#near === 1 ? this.#view : between(wholeTable(this.#screen), this.#view, this.#near * this.#near * (3 - 2 * this.#near));
-    const scene = {state, sprites, view, screen: this.#screen, held, light, wood: this.#wood?.sheet, glide};
+    const scene = {state, sprites, view, screen: this.#screen, held, light, wood: this.#wood?.sheet, glide, soft};
     const ctx = this.canvas.getContext('2d', {alpha: false});
     if (!held) { ctx.setTransform(density, 0, 0, density, 0, 0); drawTable(ctx, scene); return; }
     // Everything that is lying still is drawn once and kept, so a drag costs the held pieces alone.

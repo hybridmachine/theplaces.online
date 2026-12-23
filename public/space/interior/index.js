@@ -11,6 +11,7 @@ import {CLEAR_GLASS, createInteriorLight} from './light.js';
 import {buildFireplace} from './fireplace.js';
 import {buildFittings} from './fittings.js';
 import {buildFurniture} from './furniture.js';
+import {createKit} from './furniture-kit.js';
 import {buildDoorFrames, DOOR_FRAME} from './door-frames.js';
 import {buildStairSkirt, buildStairString, buildTrim} from './trim.js';
 
@@ -483,7 +484,7 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   scene.add(fittings.object);
   // The furnished rooms' furniture, from the same faces, tints and materials; any other geometry it makes is weighed by `lit`, in the
   // room it names, as a face is. Rooms listed in `furnishLater` are queued and built one at a time by `buildNext()`.
-  const sets = [], setStats = [], builtRooms = [], failedSkipped = [], queuedSets = new Map();
+  const sets = [], setStats = [], builtRooms = [], failedSkipped = [], queuedSets = new Map(), attached = new Set();
   // Which rooms can be seen from which, and each room's doorway boxes: built once. Without the table nothing is ever hidden; without the boxes, rooms are hidden by the table alone.
   let sightSets = null, boxes = null, shownFrom = null, shownPlanes = null;
   try {
@@ -517,6 +518,7 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     shownFrom = roomId ?? null;
     shownPlanes = Array.isArray(planes) && (queue.length || upperQueue.length) ? planes.map(p => (Array.isArray(p) ? [...p] : p)) : planes ?? null;
     for (const [room, set] of queuedSets) set.object.visible = shown(shownFrom, room, shownPlanes);
+    for (const a of attached) a.object.visible = shown(shownFrom, a.room, shownPlanes);
   };
   // Every piece passed over so far: one array, replaced only when a build changes it, so a reader can tell by identity that it has.
   let skippedAll = Object.freeze([]);
@@ -542,14 +544,16 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
   const later = hasFurn && Array.isArray(I.furnishLater) ? [...I.furnishLater] : [];
   const upper = hasFurn && Array.isArray(I.furnishUpper) ? [...I.furnishUpper] : [];
   const laterSet = new Set([...later, ...upper]), queue = [...later], upperQueue = [...upper];
+  // Weighs any other geometry in the room it names, as a face is.
+  const litBy = weigh => (g, room) => {
+    const r = roomOf(room), place = into(r);
+    return weighed(g, r ? p => { const q = place(p); return [q[0], q[1], Math.max(base(r.floor), q[2])]; } : place, r ? () => r.floor : storey, weigh);
+  };
   const buildSet = (only, name) => {
     const t0 = performance.now(), weigh = coarseWeigh();
     const set = buildFurniture(THREE, {interior: I, art, interiorArt, light, flat: flatMaterials,
       face: (f, across, up, outward, colour, options) => face(f, across, up, outward, colour, {weigh, ...options}),
-      lit: (g, room) => {
-        const r = roomOf(room), place = into(r);
-        return weighed(g, r ? p => { const q = place(p); return [q[0], q[1], Math.max(base(r.floor), q[2])]; } : place, r ? () => r.floor : storey, weigh);
-      }, tint,
+      lit: litBy(weigh), tint,
       materials: flatMaterials ?? made, treads: TREADS, recipes, only, name,
       weightsAt: (point, normal, id) => { const r = roomOf(id); return field.weigh(r ? r.floor : storey(point[2]), into(r)(point), normal); }});
     return {set, ms: performance.now() - t0};
@@ -604,6 +608,37 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     if (floor === 1) { while (buildFrom(upperQueue) !== null) {} return; }
     while (buildNext() !== null) {}
   };
+  // A visitor's own objects in one room, lit, hidden and given up to the flat light as its furniture is. `make` returns an Object3D,
+  // whose meshes may change their geometry later but keep the materials that `material` gave them: one of the shell's own by name, or
+  // a new one from light.js's options. `dark` is the joinery's tint. Returns what takes it all away again. Whoever made a texture frees it.
+  const flatOf = ({sheen, gloss, metallic, base: ground, fresnelAlpha, ...options}) =>
+    new THREE.MeshLambertMaterial({...options, vertexColors: true, color: linear(hasReal ? REAL_WOOD_UNLIT.map((c, i) => c / REAL_WOOD[i]) : BOARDS.map((c, i) => c / LIT_BOARDS[i]))});
+  const attach = (name, roomId, make) => {
+    if (disposed || !roomOf(roomId)) throw new Error(`Nothing can be put in ${roomId}.`);
+    const lit = litBy(field.weigh), own = new Map();   // each new material → its options
+    const material = want => {
+      if (typeof want === 'string') return (flatMaterials ?? made)[want];
+      const m = light ? light.material(want) : flatOf(want);
+      own.set(m, want); return m;
+    };
+    const object = make({THREE, kit: createKit(THREE, {face, lit}), face, lit, material, dark, interior: I}), entry = {room: roomId, object};
+    entry.fallBack = flat => {
+      const swapped = new Map([...own].map(([m, want]) => [m, flatOf(want)]));
+      object.traverse(o => {
+        if (!o.material) return;
+        o.material = swapped.get(o.material) ?? flat[Object.keys(made).find(key => made[key] === o.material)] ?? o.material;
+      });
+      for (const m of own.keys()) m.dispose();
+      own.clear(); for (const flatOne of swapped.values()) own.set(flatOne, null);
+    };
+    object.name = name; object.visible = shown(shownFrom, roomId, shownPlanes);
+    attached.add(entry); scene.add(object);
+    return () => {
+      if (!attached.delete(entry)) return;
+      scene.remove(object); object.traverse(o => o.geometry?.dispose());
+      for (const m of own.keys()) m.dispose();
+    };
+  };
   const clamp01 = x => Math.min(1, Math.max(0, x));
   // Which of the flat light's materials each of the shell's lit meshes takes when the lit surfaces are given up.
   const FLAT = {
@@ -642,7 +677,7 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
     furnished: !!firstSet && I.furniture.length > 0,
     get pending() { return [...queue, ...upperQueue]; },
     pendingFor: floor => floor === 0 ? [...queue] : floor === 1 ? [...upperQueue] : [...queue, ...upperQueue],
-    buildNext, buildRest, showFrom,
+    buildNext, buildRest, showFrom, attach,
     get furnishedRooms() { return [...builtRooms]; },
     get shownRooms() { return builtRooms.filter(r => { const q = queuedSets.get(r); return !q || q.object.visible; }); },
     get furniture() {
@@ -665,7 +700,7 @@ export function buildInterior(THREE, {interior: I, art, interiorArt = null, open
         : {plasterK: ratio(PLASTER, LIT_PLASTER), wallpaperK: ratio(PLASTER, LIT_PLASTER), floorK: ratio(BOARDS, LIT_BOARDS), boardsK: ratio(BOARDS, LIT_BOARDS), stoneK: [1.25, 1.27, 1.26]});
       flatMaterials = flat;
       for (const [name, kind] of Object.entries(FLAT)) { const m = scene.getObjectByName(name); if (m) m.material = flat[kind]; }
-      fireplace.fallBack(flat); fittings.fallBack(flat); for (const s of sets) s.fallBack(flat);
+      fireplace.fallBack(flat); fittings.fallBack(flat); for (const s of sets) s.fallBack(flat); for (const a of attached) a.fallBack(flat);
       light.dispose(); light = null;
       scene.add(new THREE.HemisphereLight(SKY, GROUND, LIGHT));
     },

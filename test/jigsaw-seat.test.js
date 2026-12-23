@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PHASES, Seat, leanPose, seatPose} from '../public/space/jigsaw/seat.js';
+import {LOOKING, PHASES, Seat, framePose, leanPose, seatPose} from '../public/space/jigsaw/seat.js';
 import {toScreen, wholeTable} from '../public/space/jigsaw/table-view.js';
 import {TABLE} from '../shared/jigsaw.js';
-import {DESK_AREA} from '../shared/lakeside-puzzles.js';
+import {DESK_AREA, FRAME_CENTRE, PUZZLES} from '../shared/lakeside-puzzles.js';
 import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.js';
 import {validInterior} from '../shared/interior.js';
 import {KINDS, footprint} from '../shared/furniture.js';
@@ -112,4 +112,31 @@ test('leaving goes back the same way, from wherever they had got to, to the very
   const seat = new Seat({}); seat.start(from(), 0); seat.frame(END, WIDE); seat.leave(END, 300);
   assert.equal(seat.frame(END + 290, WIDE).phase, 'table', 'the flat table can draw back first'); assert.equal(seat.frame(END + 350, WIDE).phase, 'blending');
   seat.skip(END + 360); assert.equal(seat.frame(END + 360, WIDE).phase, 'standing', 'and this can be skipped too');
+});
+
+test('getting up with a finished picture goes to the chair, turns to its frame, stays, and only then stands', () => {
+  assert.equal(LOOKING.staying, 1600);
+  for (const {id, wall} of PUZZLES) {
+    const seat = new Seat({}), phases = []; seat.start(from(), 0); seat.frame(END, WIDE); seat.leave(END, 320, wall);
+    let last = seat.frame(END, WIDE), still = 0, chair = false;
+    for (let t = END; ; t += 10) {
+      const now = seat.frame(t, WIDE); if (phases.at(-1) !== now.phase) phases.push(now.phase);
+      assert.ok(Math.hypot(...now.pose.eye.map((v, i) => v - last.pose.eye[i])) < .05 && Math.abs(Math.sin((now.pose.yaw - last.pose.yaw) / 2)) < .05, `no jump at ${t}`);
+      if (now.phase === 'looking' && Math.abs(Math.sin(now.pose.yaw - framePose(wall, WIDE).yaw)) < 1e-9) still += 10;
+      if (now.phase === 'looking' && now.pose.eye.every((v, i) => Math.abs(v - seatPose().eye[i]) < .01)) chair = true;
+      last = now; if (now.phase === 'standing') break;
+    }
+    assert.deepEqual(phases, ['table', 'blending', 'leaning', 'looking', 'sitting', 'standing'], id); assert.ok(chair, 'by way of the chair'); near(still, 1600, 'how long it stays', 20);
+    samePose(last.pose, from(), 'where they stood');
+  }
+});
+test('the whole frame is in view while it is looked at, at every shape of screen', () => {
+  for (const {wall} of PUZZLES) for (const aspect of [WIDE, 4 / 3, 390 / 844, 844 / 390]) for (const a of wall) for (const z of [-.275, .275]) {
+    const screen = {width: 900 * aspect, height: 900}, [x, y] = seen(framePose(wall, aspect), [a, I.wall / 2, FRAME_CENTRE + z], screen);
+    assert.ok(x > 0 && x < screen.width && y > 0 && y < screen.height, `${wall} at ${aspect}: ${x},${y}`);
+  }
+});
+test('with reduced motion there is no turn', () => {
+  const seat = new Seat({reducedMotion: true}); seat.start(from(), 0); seat.frame(400, WIDE); seat.leave(400, 0, PUZZLES[0].wall);
+  for (let t = 400; t <= 750; t += 10) samePose(seat.frame(t, WIDE).pose, from(), 'still'); assert.equal(seat.frame(751, WIDE).phase, 'standing');
 });

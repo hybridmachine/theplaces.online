@@ -159,6 +159,7 @@ function syncSeat() {
   if (rose && (sitting || !painter.state || whereabouts() !== rose.at)) rose = null;   // the painting has nowhere to have got up
   document.body.classList.toggle('risen', !!rose);
   $('#seat-spot').hidden = !rose && sitting !== 'leaving';
+  document.body.classList.toggle('hung', !!painter.hung);   // it also covers where Hang it on the wall was
   setText('#seat-line', painter.jigsawWaiting ?? '');
   if (!!painter.jigsawFailed !== puzzleFailed) { puzzleFailed = !!painter.jigsawFailed; if (puzzleFailed) toast('The puzzle is unavailable.'); }
 }
@@ -228,7 +229,7 @@ function seatKey(event) {
   const {key} = event, button = event.target?.closest?.('button');
   if (event.repeat) return;
   if (key === 'Enter' || key === ' ') {
-    if (painter.sitting === 'leaving' || button?.textContent === 'Step back') keyedUp = event.timeStamp;
+    if (painter.sitting === 'leaving' || ['Step back', 'Hang it on the wall'].includes(button?.textContent)) keyedUp = event.timeStamp;
     if (painter.sitting === 'leaving') return;
   }
   if (key === 'Escape') {

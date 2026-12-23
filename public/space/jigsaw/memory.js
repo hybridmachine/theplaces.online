@@ -1,8 +1,11 @@
-import {pack, unpack} from '../../../shared/jigsaw.js';
+import {isComplete, pack, unpack} from '../../../shared/jigsaw.js';
 
 export const JIGSAW_KEY = 'a-view:jigsaw:lakeside-cottage';
 const keyOf = id => `${JIGSAW_KEY}:${id}`;
 const parse = text => { try { return JSON.parse(text); } catch { return null; } };
+
+// 'closed' if it has never been opened, 'finished' if it is whole now, and otherwise 'started', framed before or not.
+export const boxState = record => !record ? 'closed' : isComplete(record.state) ? 'finished' : 'started';
 
 // Keeps each puzzle in this browser. Someone's pieces are never written over unread: an unreadable record is moved
 // aside and a newer one is left alone. After a write fails nothing more is written, though reading goes on, and
