@@ -15,16 +15,19 @@ const leftOut = id => ({[JIGSAW_KEY]: JSON.stringify({version: 1, open: id})});
 const settled = async () => { for (let i = 0; i < 3; i++) await new Promise(done => setImmediate(done)); };
 
 // The page, with what someone could see and press at the moment. They take a second over each press, unless told otherwise.
+// Every button has a place of its own, 100px from any other, unless a press is said to land at [x, y].
 const clock = performance.now.bind(performance); let ahead = 0;
 performance.now = () => clock() + ahead;
 function visit(options) {
   const it = page(options), {all, document, table} = it;
   const buttons = () => all(n => n.tag === 'button' && n.reachable).map(n => n.attributes['aria-label'] ?? n.textContent);
-  const press = async (label, after = 1000, held = 0, beside = false) => {
+  const places = new Map(), place = button => { if (!places.has(button)) places.set(button, [100 * places.size, 0]); return places.get(button); };
+  const press = async (label, after = 1000, held = 0, beside = false, spot) => {
     ahead += after;
     const button = all(n => n.tag === 'button' && n.reachable && (n.attributes['aria-label'] ?? n.textContent).startsWith(label))[0];
     assert.ok(button, `${label} is not among ${buttons().join(' / ')}`);
-    document.elementFromPoint = () => beside ? it.root : button; button.fire('pointerdown', 0, 0, {at: performance.now()}); button.focus(); ahead += held; button.click(1); await settled();
+    document.elementFromPoint = () => beside ? it.root : button; const [x, y] = spot ?? place(button);
+    button.fire('pointerdown', x, y, {at: performance.now()}); button.focus(); ahead += held; button.fire('pointerup', x, y, {at: performance.now()}); button.click(1); await settled();
   };
   const focus = () => document.activeElement?.attributes['aria-label'] ?? document.activeElement?.textContent;
   const question = () => all(n => n.tag === 'h3' && n.reachable).map(n => n.textContent)[0];
@@ -314,7 +317,7 @@ test('a press that began before the pause was over does not count, however late 
   await it.press('Put it down', 0); assert.equal(it.table.boxes.raised, null, 'the pause is over by the next press');
   // A question just asked.
   await it.press('Second'); await it.press('Start again'); await it.press('Tip them back in', 430, 5000); assert.equal(it.question(), ASK); assert.equal(it.table.puzzle, null); assert.equal(kept(), before);
-  await it.press('Tip them back in', 0); assert.equal(it.table.puzzle.id, 'second');
+  await it.press('Tip them back in', 1500); assert.equal(it.table.puzzle.id, 'second');
 });
 
 test('keys and screen readers have no press to go by, so the pause is judged when they arrive', async () => {
@@ -331,6 +334,70 @@ test('a pointer press from before never blocks a later answer for long', async (
   await it.press('First'); ahead += 600; it.button('Put it down').click(); assert.equal(it.table.boxes.raised, null, 'a key, though a pointer picked the box up');
   // Some aids click as a pointer would, but with no press first. At worst the first such click is lost.
   await it.press('First'); ahead += 600; it.button('Put it down').click(1); it.button('Put it down').click(1); assert.equal(it.table.boxes.raised, null);
+});
+
+// ——— Pressing again in the same place ———
+
+// Whatever the layout, a run of presses in one place never puts pieces back in the box. `press` waits and then lands at [x, y].
+const HERE = [300, 300];
+function guarded(options) {
+  const it = visit({storage: store({...saved('first', whole(), 7), ...saved('second', tipOut(9))}), ...options});
+  const kept = () => ['first', 'second'].map(id => it.storage.getItem(`${JIGSAW_KEY}:${id}`)).join();
+  return {...it, kept, land: (label, after, spot = HERE, held = 40) => it.press(label, after, held, false, spot)};
+}
+
+test('a run of presses in one place never tips pieces out', async () => {
+  for (const [box, last] of [['First', 'Start again'], ['Second', 'Tip them back in']]) for (const gap of [520, 700, 1100, 1400]) {
+    const it = guarded(); await it.table.begin(); const before = it.kept();
+    await it.land(box); if (box === 'Second') await it.land('Start again', gap);
+    for (let i = 0; i < 12; i++) await it.land(last, gap, [HERE[0] + i % 3 * 15, HERE[1] - i % 2 * 20]);
+    assert.equal(it.kept(), before, `${last}, ${gap} ms apart`); assert.equal(it.table.puzzle, null);
+    assert.equal(it.said(), '', 'and nothing is said about it');
+    // Each of those began the wait anew. After a rest the same place will do.
+    await it.land(last, 1500); assert.ok(it.table.puzzle, `${last} after a rest`); assert.notEqual(it.kept(), before);
+  }
+});
+
+test('the rest is counted from the end of the press before to the start of this one', async () => {
+  const it = guarded(); await it.table.begin(); const before = it.kept();
+  await it.land('First', 1000, HERE, 3000); await it.land('Start again', 1400, HERE, 5000); assert.equal(it.kept(), before, 'neither may be made up by holding on');
+  await it.land('Start again', 1500); assert.equal(it.table.puzzle.id, 'first');
+  // A press that has not ended has had no rest at all.
+  const other = guarded(); await other.table.begin(); const kept = other.kept(); await other.land('First');
+  ahead += 5000; other.canvas.fire('pointerdown', ...HERE, {at: performance.now(), pointerId: 2});
+  await other.land('Start again', 5000); assert.equal(other.kept(), kept); await other.land('Start again', 1500); assert.equal(other.table.puzzle.id, 'first');
+});
+
+test('a press somewhere else follows the ordinary pause', async () => {
+  for (const [dx, dy, counts] of [[45, 0, true], [0, -45, true], [32, 32, true], [44, 0, false], [30, 30, false]]) {
+    const it = guarded(); await it.table.begin(); await it.land('First');
+    await it.land('Start again', 520, [HERE[0] + dx, HERE[1] + dy]); assert.equal(!!it.table.puzzle, counts, `${dx}, ${dy}`);
+  }
+  const it = guarded(); await it.table.begin(); await it.land('Second'); await it.land('Start again', 520, [500, 300]); await it.land('Tip them back in', 520, HERE); assert.equal(it.table.puzzle.id, 'second', 'only the last place matters');
+});
+
+test('answers that put nothing back may be pressed in the same place', async () => {
+  const it = guarded(); await it.table.begin();
+  await it.land('Second'); await it.land('Start again', 520); assert.equal(it.question(), ASK, 'it only asks'); await it.land('Leave them as they are', 520); assert.equal(it.question(), undefined);
+  await it.land('Put it down', 520); assert.equal(it.table.boxes.raised, null); await it.land('Second', 520); await it.land('Carry on with this one', 520); assert.equal(it.table.puzzle.id, 'second');
+});
+
+test('keys and screen readers are not held to the last place', async () => {
+  const it = guarded(); await it.table.begin();
+  await it.land('First'); ahead += 520; it.button('Start again').click(); await settled(); assert.equal(it.table.puzzle.id, 'first');
+  it.table.showBoxes(); await it.land('Second'); await it.land('Start again', 520); ahead += 520; it.button('Tip them back in').click(); await settled(); assert.equal(it.table.puzzle.id, 'second');
+});
+
+test('what scrolls or turns under a finger does not make its place another', async () => {
+  // The same button, scrolled away from the finger or to it: only where the finger is counts.
+  const it = guarded(); await it.table.begin(); const before = it.kept();
+  await it.land('First'); it.table.boxes.shelf.dispatchEvent(new Event('scroll')); await it.land('Start again', 700); assert.equal(it.kept(), before);
+  await it.land('Start again', 700, [300, 500]); assert.equal(it.table.puzzle.id, 'first', 'pressed where it has gone');
+  // Once the window has changed, places before and after cannot be compared.
+  const turned = guarded(); await turned.table.begin(); await turned.land('First');
+  turned.document.defaultView.dispatchEvent(new Event('resize')); await turned.land('Start again', 700, [40, 600]); assert.equal(turned.kept(), before);
+  await turned.land('Start again', 700, [140, 600]); assert.equal(turned.table.puzzle.id, 'first', 'and that is over with the next press');
+  const later = guarded(); await later.table.begin(); await later.land('First'); later.document.defaultView.dispatchEvent(new Event('resize')); await later.land('Start again', 1500, [40, 600]); assert.equal(later.table.puzzle.id, 'first');
 });
 
 test('Start again comes last, and so does leaving the pieces alone, which takes its place', async () => {

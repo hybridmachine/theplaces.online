@@ -9,6 +9,7 @@ const ANSWERS = {
   working: [DOWN, AGAIN], asking: [['Tip them back in', 'tip'], ['Leave them as they are', 'back']],
 };
 const BEAT = 500;   // ms before new answers can be pressed. The second tap of a double tap may land on one
+const REACH = 44, REST = 1500;   // px and ms. Pieces are never tipped out by a press this near the one before, unless it comes this long after
 const FLIGHT = {duration: 300, easing: 'cubic-bezier(.2,.75,.3,1)'};
 
 export class Boxes {
@@ -18,7 +19,8 @@ export class Boxes {
   #waiting = new Map();    // id → the empty places its picture will go
   #resting = null;         // the id of the puzzle whose lid lies at the side
   #last = null;            // the box that was put away last, where focus starts
-  #began = null;           // {at, on} of the pointer last going down, until that press is over: when, and what was right under it
+  #began = null;           // {at, on, soon} of the pointer last going down, until that press is over: when, what was right under it, and whether it came too soon in the same place
+  #before = null;          // {id, x, y, ended, lost} of the last press, kept for the next: which pointer, where it went down, when it was lifted, and whether the window has changed since
 
   // `on` is told pickUp(id), open(id), again(id), tip(id) and back(), which closes the question or the lid. small(id) resolves to a picture.
   // `signal` ends its listening to root.
@@ -34,7 +36,15 @@ export class Boxes {
     this.side.append(this.question, this.line, this.actions);
     // Once a button has judged it, a press is over, whatever it was on.
     root.addEventListener('click', () => { this.#began = null; }, {signal});
-    root.addEventListener('pointerdown', event => { this.#began = {at: event.timeStamp, on: root.ownerDocument.elementFromPoint(event.clientX, event.clientY)}; }, {signal, capture: true, passive: true});
+    root.addEventListener('pointerdown', event => {
+      const {timeStamp: at, clientX: x, clientY: y, pointerId: id} = event, before = this.#before;
+      const soon = !!before && (before.lost || Math.hypot(x - before.x, y - before.y) <= REACH) && !(at - before.ended >= REST);
+      this.#began = {at, on: root.ownerDocument.elementFromPoint(x, y), soon};
+      this.#before = {id, x, y, ended: NaN};
+    }, {signal, capture: true, passive: true});
+    for (const type of ['pointerup', 'pointercancel']) root.addEventListener(type, event => { if (this.#before?.id === event.pointerId) this.#before.ended = event.timeStamp; }, {signal, capture: true, passive: true});
+    // Places in a window of another size cannot be compared, so the next press counts as in the same place.
+    root.ownerDocument.defaultView.addEventListener('resize', () => { if (this.#before) this.#before.lost = true; }, {signal});
   }
   get shown() { return !this.shelf.hidden; }
   get raised() { return this.#raised?.id ?? null; }
@@ -156,13 +166,17 @@ export class Boxes {
   }
   // Focus goes to the first answer that would not undo anything, unless another is named.
   #offer(answers, focus = answers.find(([, does]) => does !== 'again' && does !== 'tip')[1]) {
-    const {id} = this.#raised, offered = performance.now(), buttons = answers.map(([textContent, does]) => {
+    const {id, state} = this.#raised, offered = performance.now(), buttons = answers.map(([textContent, does]) => {
       const button = this.#make('button', {type: 'button', textContent, className: does === 'open' ? 'puzzle-first' : ''});
       // A press counts from when it began. Those that lead to tipping pieces out must land on the button, as must the box
-      // before them: then nowhere that presses one of the three can press the next.
+      // before them: then nowhere that presses one of the three can press the next. Those that tip pieces out at once must
+      // also be somewhere new, or come after a rest, so that no run of presses in one place does it whatever the layout.
       button.addEventListener('click', event => {
         const press = this.#press(event);
-        if ((press?.at ?? performance.now()) - offered >= BEAT && (!press || does !== 'again' && does !== 'tip' || button.contains(press.on))) this.on[does](id);
+        if ((press?.at ?? performance.now()) - offered < BEAT) return;
+        if (press && (does === 'again' || does === 'tip') && !button.contains(press.on)) return;
+        if (press?.soon && (does === 'tip' || does === 'again' && state === 'finished')) return;
+        this.on[does](id);
       });
       return button;
     });
