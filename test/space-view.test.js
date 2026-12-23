@@ -19,6 +19,7 @@ import {PlaceMemory} from '../public/space/place-memory.js';
 import {JIGSAW_KEY, JigsawMemory} from '../public/space/jigsaw/memory.js';
 import {PHASES} from '../public/space/jigsaw/seat.js';
 import {pack, tipOut, unpack} from '../shared/jigsaw.js';
+import {NEUTRAL, luminance, tableLight} from '../public/space/jigsaw/table-light.js';
 import {page, store} from './jigsaw-page.js';
 
 const close = (actual, expected, tolerance = 1e-6) => actual.forEach((v, i) => assert.ok(Math.abs(v - expected[i]) <= tolerance, `${actual} ≉ ${expected}`));
@@ -1398,6 +1399,21 @@ test('with reduced motion the camera never moves', async t => {
   await tick(); const stood = view.camera.position.toArray();
   view.sit(); await tick(80); assert.deepEqual(view.camera.position.toArray(), stood); await tick(400);
   assert.equal(view.sitting, 'table'); assert.equal(root.inert, false); view.stand(); await tick(200); assert.deepEqual(view.camera.position.toArray(), stood); await tick(200); assert.equal(view.sitting, null);
+});
+
+test('the table takes the light of the study, in a private study of the light and in a fixture too, and is never dark without it', async t => {
+  quietWarnings(t); const {view, tick, sitDown, frame} = await deskRig(t, {kept: tipOut(9)}), study = view.interior.rooms.findIndex(r => r.id === 'study'), taken = [];
+  await sitDown(); await tick(4000);
+  const {jigsawTable: table} = view, {render} = table; table.render = light => { taken.push(light); return render.call(table, light); };
+  const lit = (name, lamp) => { view.check = lamp !== undefined; view.fixture = lamp === undefined ? null : {lamps: view.interior.rooms.map(() => lamp)}; frame(1, {study: name}); view.drawTable(); return taken.at(-1); };
+  const [day, night, dark] = [lit('day'), lit('night'), lit('night', 0)];
+  assert.deepEqual(dark, tableLight(view.dials, study)); assert.ok(day.tint[2] > night.tint[2] && night.tint[0] / night.tint[2] > dark.tint[0] / dark.tint[2]); assert.ok(luminance(dark.tint) < luminance(night.tint));
+  view.dials = null; view.drawTable(); assert.deepEqual(taken.at(-1), NEUTRAL); view.dials = {day: 'no'}; view.drawTable(); assert.deepEqual(taken.at(-1), NEUTRAL); assert.equal(view.jigsawFailed, false);
+});
+test('the table asks for its sounds, and a failure there does not reach it', async t => {
+  quietWarnings(t); const {view, root, tick, sitDown} = await deskRig(t, {kept: tipOut(9)}), cues = []; view.puzzleCue = name => { cues.push(name); throw new Error('no sound'); };
+  await sitDown(); root.size = {width: 1440, height: 900}; const table = view.jigsawTable; table.resize(); await tick(40);
+  table.cue('join'); assert.deepEqual(cues, ['join']); await tick(40); assert.equal(view.jigsawFailed, false); view.puzzleCue = undefined; table.cue('rest'); assert.equal(view.sitting, 'table');
 });
 
 test('a failure at the desk saves the pieces, stands the visitor up and ends the offer for the visit', async t => {

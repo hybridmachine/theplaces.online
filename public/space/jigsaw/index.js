@@ -1,12 +1,13 @@
 import {COUNT, cutEdges, groupOf, isComplete, move, putDown, straighten, tipOut, turn} from '../../../shared/jigsaw.js';
 import {pictureUrl} from '../../../shared/lakeside-puzzles.js';
-import {drawTable, glideBetween, hitPiece, intact, makeSprites, makeWood, outlines} from './table-draw.js';
+import {drawLight, drawTable, glideBetween, hitPiece, intact, lightColour, makeSprites, makeWood, outlines} from './table-draw.js';
 import {clampView, edgeScroll, finishedView, firstView, fitScale, panBy, toScreen, toTable, wholeTable, zoomAt} from './table-view.js';
 import {TableInput} from './table-input.js';
 import {Boxes} from './boxes.js';
 import {boxState} from './memory.js';
+import {NEUTRAL, SettlingLight, tableLight} from './table-light.js';
 
-export {boxState};
+export {boxState, tableLight};
 
 const WOOD_URL = '/assets/lakeside-interior-v1/wood.webp';
 const HINT = {mouse: 'Drag a piece. Double-click to turn it.', touch: 'Drag a piece. Double-tap to turn it.'};
@@ -17,6 +18,7 @@ const UNKEPT = "This browser isn't keeping your puzzle.", SHUT = "This box won't
 const PATIENCE = 400;                                                                // ms a picture may take before anything is said
 const LID_ROOM = {width: 600, height: 500};                                          // px: a screen this narrow or this low has the button alone
 const TURN_GAP = 10;                                                                 // px between a piece and its Turn button
+const WASHES = 16;                                                                   // steps the window's wash is drawn in, since each draws the whole table again
 const PAGE_BUTTONS = 66;                                                             // px kept at the top for the page's sound, pause and fullscreen
 const ease = t => 1 - (1 - t) ** 3;
 const clamp01 = v => Math.min(Math.max(v, 0), 1);
@@ -51,7 +53,8 @@ export class JigsawTable {
   #unkept = false; #warned = false;   // a save has failed, and the visitor has been told
   #broken = null; #suspect = false;   // {tries, next} while canvases are wiped, and whether they might have been
   #wood = null;            // {image, sheet}, empty while it loads. A late one finds this is no longer its own
-  #spare = null; #still = null; #then = 0;
+  #spare = null; #still = null; #then = 0;   // still is `spare` once everything that lies still is on it, before any light
+  #light = new SettlingLight; #lit = ''; #wash = 1;   // and the colour and the wash that were last drawn
   #listening = new AbortController();
 
   // Of `puzzles`, only those whose pictures are ready have a box. onLeave is told why only if the table has failed. onHang(id) is asked
@@ -292,6 +295,7 @@ export class JigsawTable {
     this.#wood = null;
     discard([this.canvas]);
     this.root.hidden = true; this.#refused = false;
+    this.#light.reset(); this.#lit = '';
     this.say('');
   }
   // Comes nearer, from the whole table to the view the visitor has, or goes back. Only what is drawn changes, never the
@@ -586,7 +590,8 @@ export class JigsawTable {
     this.#view = clampView(whole ? {...this.#view, scale: fitScale(this.#screen)} : this.#view, this.#screen);
     this.#follow();
   }
-  render(light = null) {
+  // light is what tableLight() made of the room's.
+  render(light = NEUTRAL) {
     if (!this.#open && !this.boxes.shown) return;
     // It may have been opened before the page had laid it out.
     if (!this.#view) this.resize();
@@ -598,24 +603,37 @@ export class JigsawTable {
     this.#advanceWhole(now);
     this.#advanceView(now);
     this.#then = now;
+    const relit = this.#relight(light, now);
     const lift = this.#lift(now), glide = this.#glide, t = glide ? clamp01((now - glide.since) / glide.time) : 1;
-    if (!this.#dirty) return;
+    if (!this.#dirty && !relit) return;
+    const moved = this.#dirty;
     this.#dirty = t < 1 || !!this.#nearing || (!!this.#held && lift < 1);
     if (t === 1) this.#glide = null;
-    this.#paint(light, lift, t < 1 ? {moves: glide.moves, landing: glide.landing, left: 1 - ease(t), lift: glide.from * (1 - ease(t))} : null, SOFT * this.#softened(now));
+    this.#paint(moved, lift, t < 1 ? {moves: glide.moves, landing: glide.landing, left: 1 - ease(t), lift: glide.from * (1 - ease(t))} : null, SOFT * this.#softened(now));
     this.#placeTurn();
   }
-  #paint(light, lift, glide, soft) {
+  // Goes on toward the room's light. True once that would show.
+  #relight(light, now) {
+    this.#light.follow(light, now, this.#near, this.#nearing?.to === 0);
+    const lit = this.#light.tint.map(v => Math.round(v * 255)).join(), wash = Math.round(this.#light.wash * WASHES) / WASHES;
+    // The wash lies under the pieces. One in the hand is not made to wait for that.
+    if (wash !== this.#wash && !this.#held) { this.#wash = wash; this.#dirty = true; }
+    if (lit === this.#lit) return false;
+    this.#lit = lit; this.root.style.setProperty('--light', lightColour(this.#light.tint));
+    return true;
+  }
+  // `moved` is false if only the light has changed.
+  #paint(moved, lift, glide, soft) {
     const {width, height} = this.#screen, density = this.#density();
     const size = [Math.round(width * density), Math.round(height * density)];
     const fit = canvas => { if (canvas.width !== size[0] || canvas.height !== size[1]) [canvas.width, canvas.height] = size; };
     fit(this.canvas);
     const {state, sprites} = this.#open ?? {state: null}, held = this.#held && {index: this.#held.index, lift};
     const view = this.#near === 1 ? this.#view : between(wholeTable(this.#screen), this.#view, this.#near * this.#near * (3 - 2 * this.#near));
-    const scene = {state, sprites, view, screen: this.#screen, held, light, wood: this.#wood?.sheet, glide, soft};
+    const scene = {state, sprites, view, screen: this.#screen, held, light: {tint: this.#light.tint, wash: this.#wash}, wood: this.#wood?.sheet, glide, soft};
     const ctx = this.canvas.getContext('2d', {alpha: false});
-    if (!held) { ctx.setTransform(density, 0, 0, density, 0, 0); drawTable(ctx, scene); return; }
-    // Everything that is lying still is drawn once and kept, so a drag costs the held pieces alone.
+    if (!held && moved) { this.#still = null; ctx.setTransform(density, 0, 0, density, 0, 0); drawTable(ctx, scene); return; }
+    // Everything that is lying still is drawn once and kept, so a drag costs the held pieces alone, and a change of light nothing but itself.
     if (!this.#still) {
       this.#spare ??= this.#watch(this.root.ownerDocument.createElement('canvas'));
       fit(this.#spare);
@@ -625,7 +643,8 @@ export class JigsawTable {
       this.#still = this.#spare;
     }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(this.#still, 0, 0);
-    ctx.setTransform(density, 0, 0, density, 0, 0); drawTable(ctx, {...scene, only: 'held'});
+    ctx.setTransform(density, 0, 0, density, 0, 0);
+    if (held) drawTable(ctx, {...scene, only: 'held'}); else drawLight(ctx, this.#light.tint, this.#screen);
   }
   // Beside the last touched piece, on whichever side has room, and out of the way while anything is held.
   #placeTurn() {

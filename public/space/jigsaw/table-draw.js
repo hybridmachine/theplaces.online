@@ -1,4 +1,5 @@
 import {COLS, ROWS, COUNT, PIECE, TABLE, outline, tiltOf} from '../../../shared/jigsaw.js';
+import {NEUTRAL} from './table-light.js';
 
 // Draws the jigsaw. Sizes here are millimetres unless they say px. Light falls from the window, at the top left of the
 // screen, so a piece's bevel is painted for the way it is turned rather than turning with it.
@@ -235,10 +236,10 @@ function drawWood(ctx, wood, [left, top, px], {width, height}) {
     ctx.restore();
   }
 }
-// Daylight from the window side, and a gentle shade past the edge of what can be reached.
-function drawWash(ctx, [left, top, px], {width, height}) {
+// Daylight from the window side, `wash` of it, and a gentle shade past the edge of what can be reached.
+function drawWash(ctx, [left, top, px], {width, height}, wash) {
   const glow = ctx.createRadialGradient(width * .42, -height * .1, 0, width * .42, -height * .1, Math.hypot(width, height) * .95);
-  glow.addColorStop(0, '#ffe9bd50'); glow.addColorStop(.45, '#ffe9bd12'); glow.addColorStop(1, '#0f080458');
+  glow.addColorStop(0, `rgb(255 233 189 / ${.314 * wash})`); glow.addColorStop(.45, `rgb(255 233 189 / ${.071 * wash})`); glow.addColorStop(1, '#0f080458');
   ctx.fillStyle = glow; ctx.fillRect(0, 0, width, height);
   const right = left + TABLE[0] / 100 * px, near = top + TABLE[1] / 100 * px, deep = 90 * px + 40;
   for (const [edge, across, sign] of [[left, true, -1], [right, true, 1], [top, false, -1], [near, false, 1]]) {
@@ -251,18 +252,31 @@ function drawWash(ctx, [left, top, px], {width, height}) {
   }
 }
 
+const css = tint => `rgb(${tint.map(v => Math.round(v * 255)).join(' ')})`;
+// The tint as a colour the page can use too. It can only take light away.
+export const lightColour = tint => css(tint.map(v => Math.min(v, 1)));
+// Lays the light over everything drawn so far, which is what makes a change of light cheap. A tint over 1 brightens.
+export function drawLight(ctx, tint, {width, height}) {
+  const lay = (how, colour) => { ctx.globalCompositeOperation = how; ctx.fillStyle = colour; ctx.fillRect(0, 0, width, height); };
+  if (lightColour(tint) !== 'rgb(255 255 255)') lay('multiply', lightColour(tint));
+  if (tint.some(v => v > 1)) lay('color-dodge', css(tint.map(v => v > 1 ? 1 - 1 / v : 0)));
+  ctx.globalCompositeOperation = 'source-over';
+}
+
 // The table in `view`. held is {index, lift 0–1} or null; glide {moves, left 1–0, landing, lift} eases pieces into place.
 // `soft`, 0–1, is how far the seams of a finished, upright picture have gone.
-// `only: 'still'` leaves out the held group and `only: 'held'` draws nothing else. No state is a bare table. light is Task 8's.
-export function drawTable(ctx, {state, sprites, view, screen, held = null, light = null, wood = null, glide = null, soft = 0, only}) {
+// `only: 'still'` leaves out the held group and `only: 'held'` draws nothing else. No state is a bare table. light is {tint, wash}, and
+// 'still' is drawn without its tint, for that to be laid over the rest.
+export function drawTable(ctx, {state, sprites, view, screen, held = null, light = NEUTRAL, wood = null, glide = null, soft = 0, only}) {
   const {width, height} = screen, place = [width / 2 - view.x / 100 * view.scale, height / 2 - view.y / 100 * view.scale, view.scale];
   ctx.imageSmoothingQuality = SMOOTHING;
   if (only !== 'held') {
-    drawWood(ctx, wood, place, screen); drawWash(ctx, place, screen);
+    drawWood(ctx, wood, place, screen); drawWash(ctx, place, screen, light.wash);
     if (state) drawGroups(ctx, {state, sprites, place, area: [width, height], held, glide, only: held ? 'still' : undefined});
     if (state && soft) drawSoft(ctx, {state, sprites, place, glide, soft});
   }
   if (held && only !== 'still') drawGroups(ctx, {state, sprites, place, area: [width, height], held, glide, only: 'held'});
+  if (only !== 'still') drawLight(ctx, light.tint, screen);
 }
 
 // Only the pieces, on whatever is already there, with the table's whole width across `width`.

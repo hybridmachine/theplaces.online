@@ -458,6 +458,7 @@ async function startPainter(){
   if(painter instanceof Painting)return painter.init();
   const view=painter;
   view.shipCue=name=>shipSounds.push(name);
+  view.puzzleCue=name=>audio.puzzleCue(name);
   view.cancelGesture=()=>{gesture=null;};
   view.shipChanged=wake;
   const ready=await view.init().catch(error=>{console.warn('The 3D view could not start; showing the painting.',error);return false;});

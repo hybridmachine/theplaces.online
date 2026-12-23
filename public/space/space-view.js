@@ -916,8 +916,11 @@ export class SpaceView {
   }
   loadJigsaw() { return Promise.all([import('./jigsaw/index.js'), import('./jigsaw/memory.js')]); }
   // One table for the whole visit.
-  makeJigsaw([{JigsawTable}, {JigsawMemory}]) {
+  makeJigsaw([{JigsawTable, tableLight}, {JigsawMemory}]) {
+    const study = this.interior.rooms.findIndex(r => r.id === 'study');
+    this.lightOnTable = () => tableLight(this.dials, study);
     return new JigsawTable({root: document.querySelector('#puzzle-table'), memory: this.keepMemory(JigsawMemory), puzzles: this.desk.PUZZLES,
+      cue: name => { try { this.puzzleCue?.(name); } catch { /* the puzzle goes on without it */ } },
       onHang: () => this.stand(), onLeave: error => error ? this.jigsawFailure(error) : this.stand()});
   }
   // The walking pose is not touched, so getting up is only a matter of looking from it again.
@@ -1028,10 +1031,11 @@ export class SpaceView {
     this.ghost = null;
     if (node) { node.remove(); node.width = node.height = 0; }
   }
-  // For whoever owns the frame loop, once a frame. It costs nothing while nothing on the table changes.
+  // For whoever owns the frame loop, once a frame. It costs nothing while nothing on the table changes. The light is the room's own,
+  // so a private light study and a paused view hold here as they do there.
   drawTable() {
     if (!this.seat || !this.jigsawTable) return;
-    try { this.jigsawTable.render(); } catch (error) { this.jigsawFailure(error); }
+    try { this.jigsawTable.render(this.lightOnTable()); } catch (error) { this.jigsawFailure(error); }
   }
   // Grab-style: dragging right turns the view left, dragging down tilts it up.
   lookBy(dx, dy) {
