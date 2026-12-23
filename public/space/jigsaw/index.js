@@ -48,7 +48,7 @@ export class JigsawTable {
   #near = 1; #nearing = null;   // from 0, the whole table as it lies on the desk, to 1, the view the visitor has; and {from, to, since} on the way
   #whole = null;           // {from, straight, offered} once the picture is finished: when it straightens, and how far that has got
   #unsaved = false; #stale = false;
-  #unkept = false; #warned = false;   // a save has failed, and the visitor has been told
+  #unkept = new Set; #warned = new Set;   // ids of the puzzles that can't be saved, and of those the visitor has been told of
   #speech; #keys; #hinted = false;    // and whether the keys have been mentioned, for this puzzle
   #paint; #then = 0;       // what draws it, which is told whenever something looks different
   #still = false;          // reduced motion
@@ -203,9 +203,13 @@ export class JigsawTable {
     try {
       puzzle = this.puzzles.find(p => p.id === id);
       if (!puzzle) throw new Error(`There is no puzzle called ${id}`);
+      // What a later version keeps cannot be opened here, and fresh pieces in its place could not be kept.
+      const readable = () => { if (!here && this.memory.ahead(id)) throw new Error(`${id} was kept by a later version`); };
+      readable();
       this.#waitFor(waiting);
       image = here?.image ?? await this.loadImage(pictureUrl(id));
       if (request !== this.#request) return false;
+      readable();
       cut = here?.cut ?? this.#paint.cut(image, puzzle);
     } catch (error) {
       if (request !== this.#request) return false;
@@ -224,7 +228,7 @@ export class JigsawTable {
     this.#open = {puzzle, state, done: record?.done ?? null, view: again ? null : record?.view ?? null, image, cut, shapes: here?.shapes ?? outlines(cutEdges(puzzle.seed))};
     this.memory.open = id;
     this.#glide = this.#viewGlide = this.#view = this.#whole = null; this.#touched = -1; this.#stale = false;
-    this.#refused = this.#hinted = false; this.#unsaved = !record;
+    this.#refused = this.#hinted = this.#unsaved = false;
     this.#keys.forget();
     this.root.hidden = false;
     const lid = this.boxes.lower();
@@ -233,8 +237,8 @@ export class JigsawTable {
     if (this.#measure()) this.#firstLook();
     this.#restLid(lid);
     this.#paint.touch();
-    if (again) this.#save();
-    if (again || !record) this.cue('tip');
+    // Saved as it is tipped out, so that another window opening the same box has these pieces and not its own.
+    if (again || !record) { this.#save(!again); this.cue('tip'); }
     this.say(HINT[globalThis.matchMedia?.('(pointer: coarse)').matches ? 'touch' : 'mouse']);
     this.#finish();   // in another tab, since its box was described
     this.#warn();
@@ -268,7 +272,7 @@ export class JigsawTable {
     if (this.#open?.puzzle.id === id) return boxState(this.#open);
     const record = this.memory.load(id);
     this.#seen.set(id, record?.rev);
-    return boxState(record);
+    return !record && this.memory.ahead(id) ? 'ahead' : boxState(record);
   }
   pickUp(id) {
     const puzzle = this.puzzles.find(p => p.id === id);
@@ -369,16 +373,22 @@ export class JigsawTable {
     // A finished picture is saved in any case, since that finds out whether another window has started it again.
     if (this.#open && (this.#unsaved || this.#whole)) this.#save();
   }
-  #save() {
-    const {puzzle, state, done} = this.#open, kept = this.memory.save(puzzle.id, {state, view: this.view, done});
-    this.#unsaved = kept === 'newer';
+  // A box just `opened` that can't be kept is not yet worth a word: nothing has been done to it.
+  #save(opened = false) {
+    const {puzzle, state, done} = this.#open, kept = this.memory.save(puzzle.id, {state, view: this.view, done}), lost = kept === 'unavailable';
+    this.#unsaved = kept === 'newer' || opened && lost;
     if (kept === 'newer') this.#stale = true;
-    if (kept === 'unavailable') this.#unkept = true;
+    if (!lost) this.#unkept.delete(puzzle.id); else if (!opened) for (const id of this.#alike(puzzle.id)) this.#unkept.add(id);
     this.#adopt();
   }
+  // Whose saves fail when this one's does: all of them once the browser keeps nothing, and otherwise its own alone.
+  #alike(id) { return this.memory.available ? [id] : this.puzzles.map(p => p.id); }
   // Said once, and only to someone who can see it: a save made on the way out leaves it for the next visit.
   #warn() {
-    if (this.#open && !this.root.inert && !this.root.ownerDocument.hidden && !this.boxes.raised && this.#unkept && !this.#warned) { this.#warned = true; this.say(UNKEPT); }
+    const id = this.puzzle?.id;
+    if (!this.#unkept.has(id) || this.#warned.has(id) || this.root.inert || this.root.ownerDocument.hidden || this.boxes.raised) return;
+    for (const told of this.#alike(id)) this.#warned.add(told);
+    this.say(UNKEPT);
   }
   // Another tab has gone further. Its table replaces this one, but never out of someone's hand.
   #adopt() {
@@ -389,7 +399,8 @@ export class JigsawTable {
     const whole = isComplete(record.state);
     // A finished picture that has been put straight stays so.
     this.#open.state = whole && this.#whole?.straight ? straighten(record.state) : record.state; this.#open.done = record.done;
-    this.#unsaved = false; this.#glide = null; this.#touched = -1; this.#paint.renew();
+    this.#unsaved = !!this.view && !(record.view && sameView(this.view, record.view));   // it is still seen from here
+    this.#glide = null; this.#touched = -1; this.#paint.renew();
     if (!whole) this.#unfinish();
     this.#finish();
   }

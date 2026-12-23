@@ -312,6 +312,30 @@ test('a newer table from another tab is taken up once nothing is held', async ()
   assert.deepEqual([record('first').rev, record('first').done], [saved.rev + 6, 77]);
 });
 
+// Two windows on one puzzle, both in view. `drag` moves a clear piece and says whether it stayed where it was put.
+const hide = ({document}) => { document.hidden = true; document.dispatchEvent(new Event('visibilitychange')); document.hidden = false; };
+const look = ({canvas}) => { canvas.fire('wheel', 700, 400, {deltaY: -300}); canvas.fire('pointerdown', 2, 2); canvas.fire('pointermove', 60, 40); canvas.fire('pointerup', 60, 40); };
+const drag = ({table, canvas, clear, at}) => { const index = clear(), [x, y] = at(index); canvas.fire('pointerdown', x, y); canvas.fire('pointermove', x + 40, y + 30); const there = table.state.pieces[index]; canvas.fire('pointerup', x + 40, y + 30); const now = table.state.pieces[index]; return now.x === there.x && now.y === there.y; };
+
+test('a window that is only looked at never costs the other one a move', async () => {
+  const storage = store(), one = page({storage}); await one.table.open('first'); assert.ok(drag(one));
+  const two = page({storage}); await two.table.open('first');
+  for (let n = 0; n < 3; n++) {
+    const {rev, state} = one.record('first'); look(one); hide(one);
+    assert.deepEqual([one.record('first').rev, one.record('first').state], [rev, state]); if (!n) assert.deepEqual(one.record('first').view, one.table.view, 'how it is seen is kept');
+    assert.ok(drag(two), `move ${n + 1} in the other window`); assert.deepEqual(one.record('first').state, two.table.state);
+  }
+  look(one); hide(one); assert.deepEqual(one.table.state, two.table.state, 'and it takes up theirs');
+  const {rev} = one.record('first'); one.document.defaultView.dispatchEvent(new Event('pagehide')); assert.deepEqual([one.record('first').rev, one.record('first').view, one.record('first').state], [rev, one.table.view, two.table.state], 'though it is seen as it was seen last');
+  assert.ok(drag(two)); assert.deepEqual(one.record('first').state, two.table.state);
+});
+
+test('nor does one that has only opened a new box', async () => {
+  const storage = store(), one = page({storage}), two = page({storage}); await one.table.open('first'); await two.table.open('first');
+  assert.deepEqual(two.table.state, one.table.state, 'there is one tipping out, not one for each');
+  look(one); hide(one); assert.ok(drag(two)); assert.deepEqual(two.record('first').state, two.table.state);
+});
+
 test('a newer record that cannot be read leaves the pieces on screen', async () => {
   const {table, memory, canvas, at, clear} = page();
   await table.open('first');

@@ -247,3 +247,10 @@ test('a picture whose every piece is joined but that nobody has been told is fin
   const desk = new StudyDesk(inside, {puzzles: PUZZLES, memory: new JigsawMemory({storage, ids: IDS}), loadImage: async () => SMALL, idle: async () => {}}); await desk.lay();
   assert.ok(points(inside).some(([a, , z]) => a > 13.3 && z < 1), 'its pieces are there'); assert.deepEqual(framed(inside), []); assert.equal(desk.shown.unfinished, 'The Lakeside Cottage'); desk.dispose(); inside.dispose();
 });
+test('a puzzle from a later version leaves its box in the room, and nothing of it on the desk, on the wall or in the description', async () => {
+  const key = `${JIGSAW_KEY}:cottage`, text = JSON.stringify({...pack('cottage', whole(), {rev: 3, view: null, done: 5}), version: 2}), inside = room(), asked = [];
+  const storage = store({[key]: text, [`${JIGSAW_KEY}:lanterns`]: JSON.stringify(pack('lanterns', tipOut(4), {rev: 1, view: null, done: 5})), [JIGSAW_KEY]: JSON.stringify({version: 1, open: 'cottage'})});
+  const desk = new StudyDesk(inside, {puzzles: PUZZLES, memory: new JigsawMemory({storage, ids: IDS}), loadImage: async url => { asked.push(url); return SMALL; }, idle: async () => {}}); await desk.lay();
+  assert.deepEqual(desk.shown, {boxes: 3, unfinished: null, hung: ['Lanterns on the Lake']}); assert.deepEqual(framed(inside), ['lanterns']); assert.ok(!points(inside).some(([a, , z]) => a > 13.3 && z < 1), 'nothing lies on the desk'); assert.ok(!asked.some(url => url.includes('cottage')));
+  desk.show({id: null}); assert.equal(storage.getItem(key), text); assert.equal(storage.getItem(`${key}:unreadable`), null); assert.equal(storage.writes, 0); desk.dispose(); inside.dispose();
+});

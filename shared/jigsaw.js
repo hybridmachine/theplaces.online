@@ -198,11 +198,12 @@ export function straighten(state) {
 // Degrees a loose piece rests crooked, -TILT to TILT. Only for show.
 export const tiltOf = index => mulberry32(index)() * 2 * TILT - TILT;
 
-// What a browser keeps of one puzzle: {version: 1, cut, id, rev, order, pieces: [x, y, turn, group][], view, done}.
+const VERSION = 1;
+// What a browser keeps of one puzzle: {version, cut, id, rev, order, pieces: [x, y, turn, group][], view, done}.
 const viewOf = v => v && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.scale) && v.scale > 0 ? { x: v.x, y: v.y, scale: v.scale } : null;
 
 export function pack(id, state, { rev, view, done }) {
-  return { version: 1, cut: CUT, id, rev, order: [...state.order], pieces: state.pieces.map(p => [p.x, p.y, p.turn, p.group]), view: viewOf(view), done: done ?? null };
+  return { version: VERSION, cut: CUT, id, rev, order: [...state.order], pieces: state.pieces.map(p => [p.x, p.y, p.turn, p.group]), view: viewOf(view), done: done ?? null };
 }
 
 // Whether the rules above could have left the pieces like this: groups connected, exact and on the table.
@@ -227,9 +228,16 @@ function possible(pieces) {
   return true;
 }
 
+// Whether something saved comes from a later version of this code, or a later cut. It isn't damaged, only not for us to read or touch.
+// Nothing but a greater number counts.
+export function isAhead(value) {
+  const past = (n, ours) => typeof n === 'number' && n > ours;
+  return past(value?.version, VERSION) || past(value?.cut, CUT);
+}
+
 // The saved puzzle, or null if any part of it is not to be trusted. A bad view alone is only dropped.
 export function unpack(value, id) {
-  if (!value || value.version !== 1 || value.cut !== CUT || value.id !== id) return null;
+  if (!value || value.version !== VERSION || value.cut !== CUT || value.id !== id) return null;
   const { rev, order, pieces, view, done } = value;
   const whole = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
   if (!Number.isSafeInteger(rev) || rev < 1 || (done !== null && !(Number.isFinite(done) && done > 0))) return null;

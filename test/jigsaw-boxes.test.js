@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COLS, PIECE, TABLE, isComplete, pack, tipOut } from '../shared/jigsaw.js';
+import { COLS, CUT, PIECE, TABLE, isComplete, pack, tipOut } from '../shared/jigsaw.js';
 import { pictureUrl } from '../shared/lakeside-puzzles.js';
 import { JIGSAW_KEY } from '../public/space/jigsaw/memory.js';
 import { PHONE_PIECE, fitScale, firstView } from '../public/space/jigsaw/table-view.js';
@@ -571,4 +571,77 @@ test('what a click is judged by is still there when the click reaches its button
   const beside = async label => { ahead += 1000; const button = it.button(label); it.document.elementFromPoint = () => it.root; button.fire('pointerdown', 5, 5); button.click(1); await settled(); it.document.elementFromPoint = () => null; };
   await it.press('First'); await beside('Start again'); assert.equal(it.question(), undefined); await it.press('Start again'); assert.equal(it.question(), ASK);
   await beside('Tip them back in'); assert.equal(it.question(), ASK); assert.equal(it.table.puzzle, null); assert.equal(it.storage.getItem(`${JIGSAW_KEY}:first`), kept);
+});
+
+// ——— A puzzle kept by a later version ———
+
+const KEPT = `${JIGSAW_KEY}:first`, UNKEPT = "This browser isn't keeping your puzzle.";
+const aheadOf = (state, change = {version: 2}) => ({[KEPT]: JSON.stringify({...pack('first', state, {rev: 40, view: null, done: 9}), ...change})});
+
+test('a box from a later version stays shut and untouched, says nothing of itself, and the others open', async () => {
+  for (const [name, change] of [['a later version', {version: 2}], ['a later cut', {cut: CUT + 1}]]) {
+    const later = aheadOf(tipOut(9), change), text = later[KEPT], asked = [], it = visit({storage: store(later), loadImage: async url => { asked.push(url); return picture; }}), same = () => { assert.equal(it.storage.getItem(KEPT), text, name); assert.equal(it.storage.getItem(`${KEPT}:unreadable`), null, name); };
+    await it.table.begin(); same();
+    assert.deepEqual(it.buttons(), ['First.', 'Second. Still in its box.', 'Step back'], name); assert.deepEqual(it.all(n => n.tag === 'em').map(n => n.textContent), ['', 'Still in its box']);
+    await it.press('First'); assert.deepEqual(it.buttons(), ['Open this box', 'Put it down'], 'and nothing that would tip it out'); assert.equal(it.said(), '');
+    for (let n = 0; n < 2; n++) { await it.press('Open this box'); assert.equal(it.said(), SHUT, name); assert.equal(it.table.puzzle, null); assert.equal(it.table.boxes.raised, 'first'); same(); }
+    assert.ok(!asked.includes(pictureUrl('first')), 'its picture is of no use'); assert.equal(it.memory.open, null);
+    it.table.startAgain('first'); await settled(); assert.equal(it.table.puzzle, null, 'however it is asked'); same();
+    await it.press('Put it down'); await it.press('Second'); await it.press('Open this box'); assert.equal(it.table.puzzle.id, 'second'); it.nudge(); it.table.render(); assert.notEqual(it.said(), UNKEPT); assert.deepEqual(it.record('second').state, it.table.state); same();
+    it.table.close(); same();
+  }
+});
+
+test('left out by a later version, it is still the one left out, and the boxes are there', async () => {
+  const later = aheadOf(tipOut(9)), it = visit({storage: store({...later, ...leftOut('first')})}); assert.equal(await it.table.begin(), true);
+  assert.equal(it.table.puzzle, null); assert.equal(it.said(), SHUT); assert.equal(it.memory.open, 'first'); assert.equal(it.storage.getItem(KEPT), later[KEPT]); assert.equal(it.buttons()[0], 'First.');
+});
+
+test('a box that a later version takes up while its lid is up here stays shut too', async () => {
+  const later = aheadOf(tipOut(50)), mine = saved('first', tipOut(9));
+  for (const [first, then] of [[['Carry on with this one'], []], [['Start again'], ['Open this box']], [['Start again', 'Tip them back in'], []]]) {
+    const it = visit({storage: store(mine)}); await it.table.begin(); await it.press('First');
+    for (const label of first.slice(0, -1)) await it.press(label);
+    it.storage.setItem(KEPT, later[KEPT]); for (const label of [first.at(-1), ...then]) await it.press(label);
+    assert.equal(it.said(), SHUT, first.join()); assert.equal(it.table.puzzle, null); assert.equal(it.storage.getItem(KEPT), later[KEPT]); assert.equal(it.storage.getItem(`${KEPT}:unreadable`), null);
+  }
+  // Or while its picture is on the way.
+  let come; const it = visit({storage: store(mine), loadImage: url => url === pictureUrl('first') ? new Promise(done => { come = () => done(picture); }) : Promise.resolve(picture)});
+  await it.table.begin(); await it.press('First'); await it.press('Carry on with this one'); it.storage.setItem(KEPT, later[KEPT]); come(); await settled();
+  assert.equal(it.said(), SHUT); assert.equal(it.table.puzzle, null); assert.equal(it.storage.getItem(KEPT), later[KEPT]);
+});
+
+test('a puzzle on the table goes on in memory once a later version has taken it up, and that is said once, of that puzzle alone', async () => {
+  const later = aheadOf(tipOut(50))[KEPT], it = visit({storage: store(saved('first', tipOut(9)))}); await it.table.open('first'); it.nudge(); assert.equal(it.record('first').rev, 2);
+  it.storage.setItem(KEPT, later); const same = () => { assert.equal(it.storage.getItem(KEPT), later); assert.equal(it.storage.getItem(`${KEPT}:unreadable`), null); };
+  const before = it.table.state; it.nudge(); assert.notDeepEqual(it.table.state, before); assert.notDeepEqual(it.table.state, tipOut(50)); it.table.render(); assert.equal(it.said(), UNKEPT); same();
+  it.table.say(''); it.nudge(); it.table.render(); assert.equal(it.said(), '', 'once'); same();
+  const {state} = it.table; await it.press('Choose another box'); assert.equal(it.buttons()[0], 'First. Just as you left it.'); same();
+  await it.press('Second'); await it.press('Open this box'); it.nudge(); it.table.render(); assert.notEqual(it.said(), UNKEPT, 'the other one is kept'); assert.deepEqual(it.record('second').state, it.table.state);
+  await it.press('Choose another box'); await it.press('First'); await it.press('Carry on with this one'); assert.deepEqual(it.table.state, state); same();
+  await it.press('Look at the lid'); await it.press('Start again'); await it.press('Tip them back in', 3000); assert.notDeepEqual(it.table.state, state, 'tipped out by their own hand'); same();
+  it.table.close(); same();
+});
+
+test('one that could not be kept while nobody could be told is not mentioned over another puzzle, but over its own', async () => {
+  const it = visit({storage: store(saved('first', tipOut(9)))}); await it.table.open('first'); it.storage.setItem(KEPT, aheadOf(tipOut(50))[KEPT]);
+  const index = it.clear(), [x, y] = it.at(index); it.canvas.fire('pointerdown', x, y); it.canvas.fire('pointermove', x + 30, y);
+  it.table.showBoxes(); await it.table.open('second'); it.nudge(); it.table.render(); assert.notEqual(it.said(), UNKEPT);
+  await it.table.open('first'); it.table.render(); assert.equal(it.said(), UNKEPT);
+});
+
+test('each puzzle that a later version takes up is mentioned once, and one that is kept never is', async () => {
+  const it = visit({storage: store({...saved('first', tipOut(9)), ...saved('second', tipOut(10))})}), later = id => it.storage.setItem(`${JIGSAW_KEY}:${id}`, aheadOf(tipOut(50))[KEPT]), told = () => { it.nudge(); it.table.render(); return it.said() === UNKEPT; };
+  await it.table.open('first'); later('first'); assert.equal(told(), true);
+  await it.table.open('second'); it.table.render(); assert.notEqual(it.said(), UNKEPT); assert.equal(told(), false, 'it is kept');
+  later('second'); assert.equal(told(), true, 'until it no longer is'); await it.table.open('first'); assert.equal(told(), false); await it.table.open('second'); assert.equal(told(), false);
+});
+
+test('one finished after a later version has taken it up is hung for the visit, and nothing is written', async () => {
+  const nearly = whole(); nearly.pieces[199] = {x: 105000, y: 58000, turn: 0, group: 199};
+  const it = visit({storage: store({...saved('first', nearly), ...leftOut('first')})}); await it.table.begin(); const later = aheadOf(tipOut(50))[KEPT]; it.storage.setItem(KEPT, later);
+  const [x, y] = it.at(199), home = [31500 + 19 * PIECE[0] - 105000, 17800 + 9 * PIECE[1] - 58000].map(v => v * it.table.view.scale / 100);
+  it.canvas.fire('pointerdown', x, y); it.canvas.fire('pointermove', x + home[0], y + home[1]); it.canvas.fire('pointerup', x + home[0], y + home[1]);
+  assert.equal(isComplete(it.table.state), true); it.table.render(); assert.equal(it.table.whole, 'first'); it.table.putDown(); it.table.close();
+  assert.deepEqual(it.memory.finished(), ['first']); assert.equal(it.memory.open, null); assert.equal(it.storage.getItem(KEPT), later);
 });

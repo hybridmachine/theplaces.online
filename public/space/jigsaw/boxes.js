@@ -1,11 +1,11 @@
 // The puzzle boxes lying on the table, the lid in someone's hands and the lid left out for reference. This holds the
 // elements, the question and where focus goes; index.js decides what each answer does to the pieces.
-const SAID = {closed: 'Still in its box', started: 'Just as you left it', finished: 'On the wall'};
+const SAID = {closed: 'Still in its box', started: 'Just as you left it', finished: 'On the wall', ahead: ''};   // what a later version keeps can't be read, so nothing is claimed of it
 const AGAIN = ['Start again', 'again'], DOWN = ['Put it down', 'back'];
 // Start again is always last. Leaving the pieces alone then takes its place, so that no second press there can tip them
 // out. The layouts in style.css rely on this order.
 const ANSWERS = {
-  closed: [['Open this box', 'open'], DOWN], started: [['Carry on with this one', 'open'], DOWN, AGAIN], finished: [DOWN, AGAIN],
+  closed: [['Open this box', 'open'], DOWN], ahead: [['Open this box', 'open'], DOWN], started: [['Carry on with this one', 'open'], DOWN, AGAIN], finished: [DOWN, AGAIN],
   working: [DOWN, AGAIN], asking: [['Tip them back in', 'tip'], ['Leave them as they are', 'back']],
 };
 const BEAT = 500;   // ms before new answers can be pressed. The second tap of a double tap may land on one
@@ -116,7 +116,7 @@ export class Boxes {
   #describe(id, state) {
     const {button, said} = this.#boxes.get(id), {title} = this.puzzles.find(p => p.id === id);
     button.className = `puzzle-box ${state}`;
-    button.setAttribute('aria-label', `${title}. ${SAID[state]}.`);
+    button.setAttribute('aria-label', [title, SAID[state]].filter(Boolean).map(s => `${s}.`).join(' '));
     said.textContent = SAID[state];
   }
   focus() { (this.#last ?? this.#boxes.values().next().value?.button)?.focus({preventScroll: true}); }

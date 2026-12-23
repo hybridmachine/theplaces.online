@@ -1,15 +1,18 @@
-import {isComplete, pack, unpack} from '../../../shared/jigsaw.js';
+import {isAhead, isComplete, pack, unpack} from '../../../shared/jigsaw.js';
 
 export const JIGSAW_KEY = 'a-view:jigsaw:lakeside-cottage';
 const keyOf = id => `${JIGSAW_KEY}:${id}`;
 const parse = text => { try { return JSON.parse(text); } catch { return null; } };
+// Whether two records differ in nothing but how the puzzle is seen.
+const sameWork = (a, b) => JSON.stringify([a.order, a.pieces, a.done]) === JSON.stringify([b.order, b.pieces, b.done]);
 
 // 'closed' if it has never been opened, 'finished' if it is whole now, and otherwise 'started', framed before or not.
 export const boxState = record => !record ? 'closed' : isComplete(record.state) ? 'finished' : 'started';
 
 // Keeps each puzzle in this browser. Someone's pieces are never written over unread: an unreadable record is moved
-// aside and a newer one is left alone. After a write fails nothing more is written, though reading goes on, and
-// whatever could not be stored is held here for the rest of the visit.
+// aside and a newer one is left alone. So is anything from a later version of this code, for good: it is never moved, removed or
+// written over. After a write fails nothing more is written, though reading goes on, and whatever could not be stored is held here
+// for the rest of the visit.
 export class JigsawMemory {
   constructor({storage, ids}) {
     this.storage = storage; this.ids = ids;
@@ -34,8 +37,8 @@ export class JigsawMemory {
     }
     return this.#write(storage => { storage.setItem(spare, text); storage.removeItem(key); });
   }
-  // Null can make the caller tip out afresh. Where a stored puzzle may be hidden behind it, the revision is
-  // forgotten, so that the next save answers 'newer' and leaves the stored one alone.
+  // Null can make the caller tip out afresh, unless the puzzle is ahead(). Where a stored puzzle may be hidden behind it, the
+  // revision is forgotten, so that the next save answers 'newer' and leaves the stored one alone.
   load(id) {
     const held = this.unsaved.get(id);
     // A held copy does not count as seen: a newer stored revision must still win.
@@ -47,17 +50,23 @@ export class JigsawMemory {
     const key = keyOf(id), text = this.#get(key);
     if (text === undefined) this.revs.delete(id);
     if (typeof text !== 'string') return null;
-    const record = unpack(parse(text), id);
+    const value = parse(text), record = unpack(value, id);
     if (record) this.revs.set(id, record.rev);
+    else if (isAhead(value)) this.revs.delete(id);
     else this.#setAside(key, text);
     return record;
   }
+  // Whether all there is of this puzzle was written by a later version. Null from load() is then no reason to tip out afresh.
+  ahead(id) { return !this.unsaved.has(id) && isAhead(parse(this.#get(keyOf(id)))); }
+  // 'saved', 'newer' if another tab has gone further, or 'unavailable' if it can only be held here. Seeing the same pieces in another
+  // way is no new revision, or a tab that was only looked at would have the other one give up its next move.
   save(id, {state, view, done}) {
     const key = keyOf(id), known = this.revs.get(id) ?? 0, record = pack(id, state, {rev: known + 1, view, done});
-    const text = this.readOnly ? undefined : this.#get(key);
-    if (text !== undefined) {
-      const stored = text === null ? null : unpack(parse(text), id);
+    const text = this.readOnly ? undefined : this.#get(key), value = parse(text);
+    if (text !== undefined && !isAhead(value)) {
+      const stored = unpack(value, id);
       if (stored?.rev > known) { this.unsaved.delete(id); return 'newer'; }
+      if (stored?.rev === known && sameWork(value, record)) record.rev = known;
       if ((text === null || stored || this.#setAside(key, text)) && this.#write(storage => storage.setItem(key, JSON.stringify(record)))) {
         this.unsaved.delete(id); this.revs.set(id, record.rev);
         return 'saved';
@@ -71,12 +80,13 @@ export class JigsawMemory {
     return this.ids.includes(id) ? id : null;
   }
   set open(id) {
-    const stored = this.#write(storage => storage.setItem(JIGSAW_KEY, JSON.stringify({version: 1, open: id})));
+    const text = this.readOnly ? undefined : this.#get(JIGSAW_KEY);
+    const stored = text !== undefined && !isAhead(parse(text)) && this.#write(storage => storage.setItem(JIGSAW_KEY, JSON.stringify({version: 1, open: id})));
     this.unsavedOpen = stored ? undefined : id;
   }
   #openStored() {
     const record = parse(this.#get(JIGSAW_KEY) ?? null);
-    return record?.version === 1 ? record.open : null;
+    return record?.version === 1 && !isAhead(record) ? record.open : null;
   }
   // Only looks: nothing is moved aside, and no revision counts as seen.
   finished() {
