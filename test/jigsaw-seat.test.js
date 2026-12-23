@@ -136,7 +136,20 @@ test('the whole frame is in view while it is looked at, at every shape of screen
     assert.ok(x > 0 && x < screen.width && y > 0 && y < screen.height, `${wall} at ${aspect}: ${x},${y}`);
   }
 });
-test('with reduced motion there is no turn', () => {
-  const seat = new Seat({reducedMotion: true}); seat.start(from(), 0); seat.frame(400, WIDE); seat.leave(400, 0, PUZZLES[0].wall);
+test('with reduced motion two short fades lead to the frame and back, and nothing moves', () => {
+  for (const {wall} of PUZZLES) {
+    const seat = new Seat({reducedMotion: true}), views = []; seat.start(from(), 0); seat.frame(400, WIDE); seat.leave(400, 0, wall);
+    const times = {}; let last = null;
+    for (let t = 400; last?.phase !== 'standing' && t < 9000; t += 10) {
+      const now = last = seat.frame(t, WIDE); times[now.phase] = (times[now.phase] ?? 0) + 10;
+      const pose = JSON.stringify(now.pose); if (views.at(-1) !== pose) views.push(pose);
+      if (now.phase === 'returning') { samePose(now.left, framePose(wall, WIDE), 'what fades away'); assert.ok(now.ghost > 0 && now.ghost <= 1); assert.equal(now.blend, 0); } else assert.equal(now.ghost, undefined);
+    }
+    assert.deepEqual(views, [framePose(wall, WIDE), from()].map(p => JSON.stringify(p)), 'two still views and nothing between');
+    assert.ok(times.blending <= 360 && times.returning <= 360 && times.returning > 200, 'short fades'); near(times.looking, 1600, 'how long it stays', 20); samePose(last.pose, from(), 'where they stood');
+  }
+});
+test('with reduced motion and nothing to hang there is only the fade back', () => {
+  const seat = new Seat({reducedMotion: true}); seat.start(from(), 0); seat.frame(400, WIDE); seat.leave(400);
   for (let t = 400; t <= 750; t += 10) samePose(seat.frame(t, WIDE).pose, from(), 'still'); assert.equal(seat.frame(751, WIDE).phase, 'standing');
 });

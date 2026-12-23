@@ -444,3 +444,11 @@ test('a press on the table is over once it ends, and is not held against a later
   it.document.elementFromPoint = () => it.canvas; it.canvas.fire('pointerdown', 5, 5); it.root.dispatchEvent(Object.assign(new Event('click'), {detail: 1}));
   box.click(1); assert.equal(it.table.boxes.raised, 'first');
 });
+
+test('what a click is judged by is still there when the click reaches its button', async () => {
+  const it = visit({storage: store(saved('first', tipOut(9)))}); await it.table.begin(); const kept = it.storage.getItem(`${JIGSAW_KEY}:first`);
+  // A finger beside the button: the browser gives it the click, though something else was under it.
+  const beside = async label => { ahead += 1000; const button = it.button(label); it.document.elementFromPoint = () => it.root; button.fire('pointerdown', 5, 5); button.click(1); await settled(); it.document.elementFromPoint = () => null; };
+  await it.press('First'); await beside('Start again'); assert.equal(it.question(), undefined); await it.press('Start again'); assert.equal(it.question(), ASK);
+  await beside('Tip them back in'); assert.equal(it.question(), ASK); assert.equal(it.table.puzzle, null); assert.equal(it.storage.getItem(`${JIGSAW_KEY}:first`), kept);
+});

@@ -3,8 +3,7 @@ import {DESK_AREA, FRAME_CENTRE} from '../../../shared/lakeside-puzzles.js';
 // Sitting down at the study desk and leaning over it, and the same way back. Pure: given the time, it says where the eye is.
 // A pose is {eye: [a, d, z], yaw, pitch, fov}: metres in the cabin, radians, and the upright angle of view in degrees.
 export const PHASES = {sitting: 900, resting: 1000, leaning: 800, blending: 350};   // ms, in order
-export const LOOKING = {turning: 1000, staying: 1600};   // ms, once back in the chair with a picture to hang
-const LOOK = LOOKING.turning + LOOKING.staying;
+export const LOOKING = {turning: 1000, staying: 1600, fading: 320};   // ms, once back in the chair with a picture to hang. With reduced motion there is no turn, only a fade afterwards
 const SEATED = PHASES.sitting, LEANING = SEATED + PHASES.resting, BLENDING = LEANING + PHASES.leaning, TABLE = BLENDING + PHASES.blending;
 const ABOVE = 1.5;   // metres from the desk top to the eye leaning over it. The ceiling is 2.7 m up
 const clamp01 = v => Math.min(Math.max(v, 0), 1), smooth = t => t * t * (3 - 2 * t);
@@ -32,11 +31,12 @@ function between(from, to, t) {
 }
 
 // One visit to the desk. `ready: false` keeps the visitor in the chair until open(), when the table is there to lean over.
-// With reduced motion the eye stays where they stood and only the blend is left.
+// With reduced motion nothing moves. The table fades to the room as they stood in it. With a picture to hang it fades to a still view
+// of that instead, and then the view fades to where they stood: `left` is the pose that is fading, and `ghost` how much of it still shows.
 export class Seat {
   leaving = false;
-  #at = 0; #then = 0; #first; #hurry = false; #wall = null; #looked = 0;
-  constructor({reducedMotion = false, ready = true} = {}) { this.ready = ready; this.still = reducedMotion; this.#first = reducedMotion ? BLENDING : 0; }
+  #at = 0; #then = 0; #first; #hurry = false; #wall = null; #looked = 0; #look;
+  constructor({reducedMotion = false, ready = true} = {}) { this.ready = ready; this.still = reducedMotion; this.#first = reducedMotion ? BLENDING : 0; this.#look = LOOKING.staying + (reducedMotion ? LOOKING.fading : LOOKING.turning); }
   start(from, now) { this.from = from; this.#at = this.#first; this.#then = now; }
   open(now) {
     if (this.ready) return;
@@ -52,7 +52,7 @@ export class Seat {
   // On to the table, or as near as it will let them. Getting up, on to their feet.
   skip(now) {
     this.#advance(now);
-    if (this.leaving) this.#at = this.#first;
+    if (this.leaving) { this.#at = this.#first; this.#looked = this.#look; }
     else if (this.ready) this.#at = TABLE;
     else { this.#hurry = true; this.#at = this.#limit; }
   }
@@ -63,8 +63,10 @@ export class Seat {
     this.#then = now;
     if (!this.leaving) { this.#at = Math.min(this.#at + passed, this.#limit); return; }
     let at = this.#at - passed;
-    if (this.#at >= LEANING && at < LEANING) {   // back in the chair, where there is no rest this time, only the frame to look at
-      const over = LEANING - at, look = Math.min(over, this.#wall ? LOOK - this.#looked : 0);
+    if (this.still) {
+      if (at < BLENDING && this.#wall) this.#looked = Math.min(this.#looked + BLENDING - at, this.#look);
+    } else if (this.#at >= LEANING && at < LEANING) {   // back in the chair, where there is no rest this time, only the frame to look at
+      const over = LEANING - at, look = Math.min(over, this.#wall ? this.#look - this.#looked : 0);
       this.#looked += look;
       at = over > look ? SEATED - (over - look) : LEANING;
     }
@@ -74,8 +76,13 @@ export class Seat {
   frame(now, aspect) {
     this.#advance(now);
     const at = this.#at, blend = clamp01((at - BLENDING) / PHASES.blending);
-    if (this.leaving && at <= this.#first) return {phase: 'standing', pose: this.from, blend: 0};
-    if (this.#looked && !this.still) {
+    const hanging = this.still && this.leaving && !!this.#wall;
+    if (this.leaving && at <= this.#first && (!hanging || this.#looked >= this.#look)) return {phase: 'standing', pose: this.from, blend: 0};
+    if (hanging) {
+      const view = framePose(this.#wall, aspect), gone = (this.#looked - LOOKING.staying) / LOOKING.fading;
+      return gone > 0 ? {phase: 'returning', pose: this.from, left: view, ghost: 1 - gone, blend} : {phase: at >= TABLE ? 'table' : blend ? 'blending' : 'looking', pose: view, blend};
+    }
+    if (this.#looked) {
       const turned = between(between(this.from, seatPose(), 1), framePose(this.#wall, aspect), smooth(clamp01(this.#looked / LOOKING.turning)));
       return at >= LEANING ? {phase: 'looking', pose: turned, blend} : {phase: 'sitting', pose: between(this.from, turned, smooth(clamp01(at / SEATED))), blend};
     }

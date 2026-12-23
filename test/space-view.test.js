@@ -16,7 +16,7 @@ import {bareInterior, obstaclesOf, withoutRooms} from '../shared/furniture.js';
 import {canStep, floorArea} from '../shared/interior.js';
 import {pickDestination} from '../public/space/tap-walk.js';
 import {PlaceMemory} from '../public/space/place-memory.js';
-import {JIGSAW_KEY} from '../public/space/jigsaw/memory.js';
+import {JIGSAW_KEY, JigsawMemory} from '../public/space/jigsaw/memory.js';
 import {PHASES} from '../public/space/jigsaw/seat.js';
 import {pack, tipOut, unpack} from '../shared/jigsaw.js';
 import {page, store} from './jigsaw-page.js';
@@ -296,6 +296,8 @@ const rig = async ({tier = 'full', stencil = true, extensions = [], interior = I
   return {THREE, view, log, renderer, frame, yardDraws, meter, D, failing};
 };
 const quietWarnings = t => { const warnings = []; t.mock.method(console, 'warn', (...args) => warnings.push(args)); return warnings; };
+// A picture an earlier test asked for may give up during this one, and warns too. These are the puzzle's own.
+const ofPuzzles = warnings => warnings.filter(([text]) => /puzzle/i.test(text));
 
 test('indoor taps reach the hall runner and doormat through light and shadow, while the sofa blocks the floor', async () => {
   const {THREE, view} = await rig();
@@ -1408,14 +1410,14 @@ test('a failure at the desk saves the pieces, stands the visitor up and ends the
   const held = structuredClone(table.state); assert.notDeepEqual(held.pieces, tipOut(9).pieces);
   table.render = () => { throw new Error('broken'); };
   await tick(40);
-  assert.equal(view.jigsawFailed, true); assert.equal(view.jigsawTable, null); assert.equal(root.hidden, true); assert.equal(view.sitting, 'leaving'); assert.equal(warnings.length, 1);
+  assert.equal(view.jigsawFailed, true); assert.equal(view.jigsawTable, null); assert.equal(root.hidden, true); assert.equal(view.sitting, 'leaving'); assert.equal(ofPuzzles(warnings).length, 1);
   assert.deepEqual(record().state.pieces.map(q => [q.x, q.y]), held.pieces.map(q => [q.x, q.y]));
   await tick(ARRIVAL); assert.equal(view.sitting, null); assert.deepEqual(view.state, state); assert.equal(view.canSit, false);
 });
 test('code that will not load stands the visitor up again', async t => {
   const warnings = quietWarnings(t), {view, tick} = await deskRig(t);
   view.loadJigsaw = async () => { throw new Error('offline'); };
-  view.sit(); await tick(2500); assert.equal(view.jigsawFailed, true); assert.equal(view.sitting, null); assert.equal(view.canSit, false); assert.equal(warnings.length, 1);
+  view.sit(); await tick(2500); assert.equal(view.jigsawFailed, true); assert.equal(view.sitting, null); assert.equal(view.canSit, false); assert.equal(ofPuzzles(warnings).length, 1);
 });
 test('a picture that will not load is not a failure: the boxes are laid out', async t => {
   const {view, tick, sitDown} = await deskRig(t, {kept: tipOut(9), picture: async url => { if (/cottage.webp/.test(url)) throw new Error('404'); }});
@@ -1457,7 +1459,7 @@ test('a table that cannot be closed or put away still gives way to the painting'
   Object.assign(view, {finishShip() {}, scope: null, keys: {dispose() {}}, media: {removeEventListener() {}}, canvas: {removeEventListener() {}, style: {}}, releaseScene() { released++; }, visibility: null, keyCancel: null, blur: null});
   const before = globalThis.removeEventListener; globalThis.removeEventListener = () => {}; document.removeEventListener ??= () => {};
   try { view.dispose(); } finally { globalThis.removeEventListener = before; }
-  assert.equal(released, 1); assert.equal(view.jigsawTable, null); assert.equal(root.hidden, true); assert.ok(warnings.length >= 2);
+  assert.equal(released, 1); assert.equal(view.jigsawTable, null); assert.equal(root.hidden, true); assert.ok(ofPuzzles(warnings).length >= 2);
 });
 
 // ── The puzzles in the room ──
@@ -1512,11 +1514,46 @@ test('a finished picture is hung on the way up: the chair, a turn to its frame, 
 });
 test('without its boxes and frames the study is still a study and the table still a table', async t => {
   const warnings = quietWarnings(t), {view, tick, sitDown, record} = await deskRig(t, {kept: joined(true)}); view.inside.attach = () => { throw new Error('no'); };
-  await tick(200); await view.layingDesk; assert.equal(view.deskFailed, true); assert.equal(warnings.length, 1);
+  await tick(200); await view.layingDesk; assert.equal(view.deskFailed, true); assert.equal(ofPuzzles(warnings).length, 1);
   await sitDown(); assert.equal(view.sitting, 'table'); view.stand(); await tick(ARRIVAL); assert.equal(view.sitting, null); assert.equal(view.jigsawFailed, false); assert.equal(view.canSit, true); assert.ok(record());
 });
 test('a desk that fails while they are at the table does not keep them there', async t => {
   const warnings = quietWarnings(t), {view, tick, sitDown} = await deskRig(t, {kept: tipOut(9)}); await tick(200); await view.layingDesk; await sitDown();
-  view.studyDesk.show = () => { throw new Error('no'); }; view.stand(); await tick(ARRIVAL); assert.equal(view.sitting, null); assert.equal(view.deskFailed, true); assert.equal(view.jigsawFailed, false); assert.equal(warnings.length, 1);
+  view.studyDesk.show = () => { throw new Error('no'); }; view.stand(); await tick(ARRIVAL); assert.equal(view.sitting, null); assert.equal(view.deskFailed, true); assert.equal(view.jigsawFailed, false); assert.equal(ofPuzzles(warnings).length, 1);
   assert.equal(view.inside.scene.getObjectByName('puzzles'), undefined);
+});
+test('with reduced motion the frame is shown still, and fades to where they stood', async t => {
+  const {view, tick, sitDown, document} = await deskRig(t, {kept: joined(), motion: false}); await tick(200); await view.layingDesk; await sitDown(); await tick(1400);
+  const copies = []; view.canvas = {width: 1440, height: 900, after(node) { copies.push(node); node.remove = () => { node.gone = true; }; }};
+  view.stand(); const eyes = new Set, ghosts = []; let ms = 0;
+  for (; view.sitting && ms < 9000; ms += 40) { await tick(40); if (view.sitting) eyes.add([...view.camera.position.toArray(), view.camera.rotation.y].map(v => v.toFixed(4)).join()); if (copies[0] && !copies[0].gone) ghosts.push(+copies[0].style.opacity); }
+  assert.equal(eyes.size, 2, 'the frame, and where they stood'); assert.ok(ms >= 1600 + 2 * 300 && ms <= 1600 + 2 * 350 + 120, `${ms} ms`);
+  assert.equal(copies.length, 1); assert.equal(copies[0].gone, true); assert.equal(copies[0].width, 0, 'given back'); assert.equal(ghosts[0], 1); assert.ok(ghosts.length > 5 && ghosts.every((v, i) => !i || v <= ghosts[i - 1])); assert.ok(document);
+});
+test('a frame that cannot be copied is left without a fade, and a visit cut off takes its copy with it', async t => {
+  for (const broken of [true, false]) {
+    const {view, tick, sitDown} = await deskRig(t, {kept: joined(), motion: false}); await tick(200); await view.layingDesk; await sitDown(); await tick(1400); let copy = null;
+    view.canvas = {width: 1440, height: 900, after(node) { if (broken) throw new Error('no'); copy = node; node.remove = () => { node.gone = true; }; }};
+    view.stand(); if (broken) { await tick(2600); assert.equal(view.sitting, null); assert.equal(view.jigsawFailed, false); }
+    else { for (let i = 0; !copy && i < 90; i++) await tick(40); assert.ok(copy); view.unseat(); assert.equal(copy.gone, true); }
+    view.disposed = true; t.mock.restoreAll();
+  }
+});
+test('started again elsewhere, a picture they go to hang is left on the desk in pieces', async t => {
+  const {view, root, tick, sitDown, storage} = await deskRig(t, {kept: joined()}); await tick(200); await view.layingDesk; await sitDown(); root.size = {width: 1440, height: 900}; view.jigsawTable.resize(); await tick(2600);
+  const other = new JigsawMemory({storage, ids: ['cottage']}), {done} = other.load('cottage'); other.save('cottage', {state: tipOut(3), view: null, done}); other.open = 'cottage';
+  view.jigsawTable.hangButton.click(); assert.equal(JSON.parse(storage.getItem(JIGSAW_KEY)).open, 'cottage'); assert.equal(view.hung, 'cottage', 'the place of the button is still kept clear'); assert.equal(inRoom(view).desk, true);
+  const phases = new Set; while (view.sitting) { await tick(40); if (view.seated) phases.add(view.seated.phase); } assert.ok(!phases.has('looking')); assert.equal(inRoom(view).desk, true);
+});
+test('someone who sits down before the room is finished still has their puzzles in it, and the turn to the frame', async t => {
+  const {view, root, tick, sitDown} = await deskRig(t, {kept: joined()}); const {inside} = view; let left = 3;
+  view.inside = Object.create(inside, {pending: {get: () => left ? ['study'] : []}, buildNext: {value: () => { left = Math.max(0, left - 1); return null; }}});
+  await sitDown(); await view.layingDesk; assert.equal(left, 0, 'the room goes on being built'); assert.ok(view.studyDesk);
+  root.size = {width: 1440, height: 900}; view.jigsawTable.resize(); await tick(2600); view.stand(); assert.equal(inRoom(view).frames, view.desk.PUZZLES[0].wall[1]);
+  const phases = new Set; while (view.sitting) { await tick(40); if (view.seated) phases.add(view.seated.phase); } assert.ok(phases.has('looking'));
+});
+test('a returning visitor in the yard has nothing asked for, even with the cabin built', async t => {
+  const {asked, picture} = asking(), {view, tick} = await deskRig(t, {state: {...S.arrival, place: 'yard'}, kept: tipOut(9), picture}); view.desk = view.deskRequest = null;
+  const {drawTable} = view; await tick(400); assert.equal(view.layingDesk, null); assert.equal(view.deskRequest, null); assert.deepEqual(asked, []); assert.ok(drawTable);
+  view.state = {...HALL}; await tick(400); await view.layingDesk; assert.deepEqual(asked, ['cottage-small.webp']);
 });

@@ -1,14 +1,21 @@
-import {PIECE, TABLE} from '../../../shared/jigsaw.js';
+import {COLS, PIECE, ROWS, TABLE} from '../../../shared/jigsaw.js';
 
 // The window onto the table. A view is {x, y, scale}: the table point (1/100 mm) at the screen's centre, and CSS px per mm.
 // A screen is {width, height} in CSS px, and points on it are [x, y] from its top left. Nothing here changes its input.
 export const NATURAL = 1672 / 600, PHONE_PIECE = 44;   // one image px to one CSS px; a piece's width on a phone at first
 const TINY = 28, EDGE = 40, SPEED = 900;               // px: a piece too small to begin with, the scrolling edge, and per second
+const BUTTONS = 66, BESIDE = 24, ABOVE = 10, NEAR_ENOUGH = 640;   // px: how far in the buttons reach, the least left beside and above a finished picture, and a width that needs to come no nearer
 const clamp = (v, low, high) => Math.min(Math.max(v, low), high);
 
 export const fitScale = screen => Math.min(screen.width / TABLE[0], screen.height / TABLE[1]) * 100;
 export const maxScale = screen => Math.max(NATURAL, fitScale(screen));
 export const wholeTable = screen => ({x: TABLE[0] / 2, y: TABLE[1] / 2, scale: fitScale(screen)});
+// A finished picture lies in the middle of the table. This brings it near, with room round it and clear of the buttons above and below.
+export function finishedView(screen) {
+  const [wide, tall] = [COLS * PIECE[0] / 100, ROWS * PIECE[1] / 100], fit = fitScale(screen);
+  const room = Math.min((screen.width - 2 * BESIDE) / wide, (screen.height - 2 * (BUTTONS + ABOVE)) / tall);
+  return {...wholeTable(screen), scale: Math.max(fit, Math.min(room, Math.max(fit * 1.4, NEAR_ENOUGH / wide), maxScale(screen)))};
+}
 
 export function firstView(screen) {
   const whole = wholeTable(screen), piece = PIECE[0] / 100;

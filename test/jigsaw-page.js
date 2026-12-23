@@ -12,9 +12,17 @@ export class StubCanvas extends EventTarget {
   fire(type, x, y, rest = {}) {
     const event = Object.assign(new Event(type, {cancelable: true}), {clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: type === 'pointermove' ? -1 : 0,
       buttons: type === 'pointerup' ? 0 : 1, ctrlKey: false, deltaY: 0, deltaMode: 0, ...rest});
-    const timed = e => rest.at === undefined ? e : Object.defineProperty(e, 'timeStamp', {value: rest.at});
-    this.dispatchEvent(timed(event));
-    for (let node = this.parentNode; node; node = node.parentNode) node.dispatchEvent(timed(new Event(type)));
+    if (rest.at !== undefined) Object.defineProperty(event, 'timeStamp', {value: rest.at});
+    return this.send(event);
+  }
+  // As a browser does: down through whatever listens on the way (`capture`), and then back up from this one.
+  addEventListener(type, listener, options) { super.addEventListener(options?.capture ? `${type} on the way down` : type, listener, options); }
+  send(event) {
+    const path = [], again = type => Object.defineProperty(Object.assign(new Event(type), {clientX: event.clientX, clientY: event.clientY, detail: event.detail}), 'timeStamp', {value: event.timeStamp});
+    for (let node = this; node; node = node.parentNode) path.push(node);
+    for (const node of [...path].reverse()) node.dispatchEvent(again(`${event.type} on the way down`));
+    this.dispatchEvent(event);
+    for (const node of path.slice(1)) node.dispatchEvent(again(event.type));
     return event;
   }
 }
@@ -37,7 +45,7 @@ class StubElement extends StubCanvas {
   getContext() { return this.context ??= context(); }
   get clientWidth() { return this.size?.width ?? 0; } get clientHeight() { return this.size?.height ?? 0; }
   // A key or a screen reader presses with no detail. A pointer gives 1 or more.
-  click(detail = 0) { this.dispatchEvent(Object.assign(new Event('click'), {detail})); }
+  click(detail = 0) { this.send(Object.assign(new Event('click'), {detail})); }
 }
 export const PUZZLES = [{id: 'first', title: 'First', seed: 1041}, {id: 'second', title: 'Second', seed: 2087}];
 export const picture = {width: 1672, height: 941};

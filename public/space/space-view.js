@@ -124,6 +124,7 @@ export class SpaceView {
     this.seat = null; this.openingJigsaw = null; this.jigsawTable = null; this.jigsawFailed = false; this.jigsawWaiting = '';
     // And in the room: the boxes, the pieces left out and the frames (studyDesk), and the finished puzzle on its way to the wall.
     this.puzzleMemory = null; this.studyDesk = null; this.layingDesk = null; this.deskFailed = false; this.deskReady = false; this.hung = null;
+    this.ghost = null;   // with reduced motion, {node}: a copy of the view of the frame, fading over the room
     this.interiorArt = null; this.interiorArtLoading = null; this.interiorArtFailed = false;
     // The rooms' light: the last frame's dials (shared/interior-light.js), whether working them out has failed for good, and whether
     // the lit surfaces' program has been seen to compile (lightChecked).
@@ -862,13 +863,13 @@ export class SpaceView {
     return this.keptPuzzles;
   }
   // Each step until it is all there. A new visitor's boxes come when they walk in. Whatever someone has left on the desk or hung on the
-  // wall comes quietly once the cabin is built, so that it can be seen from the hall. The rest of the lids wait for the study.
+  // wall comes quietly once they are in the cabin and it is built, so that it can be seen from the hall. The rest of the lids wait for the study.
   tendDesk() {
     if (!this.puzzles || this.deskReady || this.deskFailed) return;
     const {inside, inStudy} = this;
     if (inStudy && !this.deskRequest) this.loadDesk();
     if (!inside?.furnished || inside.pending.length || this.skippedPieces.includes('desk')) return;
-    if (inStudy || this.keepsPuzzles) this.layingDesk ??= this.layDesk();
+    if (inStudy || this.state.place === 'cabin' && this.keepsPuzzles) this.layingDesk ??= this.layDesk();
     if (inStudy && this.studyDesk) { this.deskReady = true; this.studyDesk.printLids(); }
   }
   async layDesk() {
@@ -878,7 +879,7 @@ export class SpaceView {
       if (this.disposed || this.failed || this.inside !== inside || !this.desk) return;
       this.studyDesk = new StudyDesk(inside, {puzzles: this.desk.available(), memory: this.keepMemory(JigsawMemory), onFailure: error => this.deskFailure(error),
         size: Math.min(this.canvas?.width ?? 0, this.canvas?.height ?? 0) > PHONE_CANVAS ? 2048 : 1024});
-      await this.studyDesk.lay();
+      if (this.jigsawTable?.onTable) this.tellDesk(); else await this.studyDesk.lay();   // they may already be sitting at it
     } catch (error) { this.deskFailure(error); }
   }
   // Shared by the room and the table, since it holds whatever the browser would not store.
@@ -958,7 +959,7 @@ export class SpaceView {
     this.clearMotion();
     if (table) {
       table.root.inert = true;
-      try { if (this.seated?.blend) { table.putDown(); this.hung = table.whole; wall = this.tellDesk(); wait = table.withdraw(); } else table.close(); } catch (error) { this.jigsawFailure(error); return; }
+      try { if (this.seated?.blend) { this.hung = table.whole; table.putDown(); wall = this.tellDesk(); wait = table.withdraw(); } else table.close(); } catch (error) { this.jigsawFailure(error); return; }
     }
     this.seat.leave(performance.now(), wait, wall);
   }
@@ -968,6 +969,7 @@ export class SpaceView {
   unseat() {
     const was = !!this.sitting;
     this.openingJigsaw = this.seat = this.seated = null; this.jigsawWaiting = '';
+    this.dropGhost();
     this.putAway('close');
     if (!was) return;
     this.clearMotion();
@@ -993,6 +995,11 @@ export class SpaceView {
     this.seat.from = this.standingPose;   // the window may have changed shape since they sat down
     const seated = this.seated = this.seat.frame(now, this.camera.aspect), {jigsawTable: table, seat: {leaving}} = this;
     if (seated.phase === 'standing') { this.unseat(); return null; }
+    if (seated.ghost !== undefined) {
+      // Drawn once more, for keepGhost() to copy, before the room is seen from where they stood.
+      if (!this.ghost) { this.ghost = {node: null}; seated.pose = seated.left; }
+      else if (this.ghost.node) this.ghost.node.style.opacity = String(seated.ghost);
+    }
     this.setFov(seated.pose.fov);
     if (seated.phase !== 'sitting') this.openingJigsaw?.settled?.();
     if (!table) return seated;
@@ -1004,6 +1011,22 @@ export class SpaceView {
       if (table.arrived && table.root.inert) { table.root.inert = false; table.focus(); }
     }
     return seated;
+  }
+  // Copies what has just been drawn and lays it over the room, to fade. Without a copy the view simply changes.
+  keepGhost() {
+    const {canvas, ghost} = this;
+    ghost.tried = true;
+    try {
+      const node = Object.assign(document.createElement('canvas'), {width: canvas.width, height: canvas.height});
+      node.setAttribute('aria-hidden', 'true'); node.style.opacity = '1';
+      node.getContext('2d', {alpha: false}).drawImage(canvas, 0, 0);
+      canvas.after(node); ghost.node = node;
+    } catch { /* there is no fade */ }
+  }
+  dropGhost() {
+    const node = this.ghost?.node;
+    this.ghost = null;
+    if (node) { node.remove(); node.width = node.height = 0; }
   }
   // For whoever owns the frame loop, once a frame. It costs nothing while nothing on the table changes.
   drawTable() {
@@ -1104,7 +1127,13 @@ export class SpaceView {
       if (this.observing) this.scope.move(keys.turn * angle, keys.tilt * angle);
       return;
     }
-    if (this.sitting) { this.look = [0, 0]; this.looked = false; return; }
+    if (this.sitting) {
+      this.look = [0, 0]; this.looked = false;
+      // Someone who sat down soon after the page opened still has the rest of the cabin coming, and their puzzles after it.
+      if (this.inside?.pending.length) this.inside.buildNext();
+      this.tendDesk();
+      return;
+    }
     this.tendDesk();
     const looked = this.looked;
     if (this.route?.heading !== undefined && (this.route.oak ? this.oakFailed : this.insideFailed)) this.stopTapWalk();
@@ -1258,6 +1287,7 @@ export class SpaceView {
     }
     // The flat table covers all of the room, but its light, the sky and everything that is heard go on.
     const ids = this.live = seated?.phase === 'table' ? [] : previewIds ?? (tree ? this.drawOak(c, {zenith,horizon}, w, motionSeconds) : indoors ? this.drawIndoors() : []);
+    if (this.ghost && !this.ghost.tried) this.keepGhost();
     if(this.resumeShip && this.shown && (!this.inside?.pending.length || this.canPreviewShip)) {
       const saved=this.resumeShip;
       this.resumeShip=null;

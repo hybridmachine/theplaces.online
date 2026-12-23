@@ -1,7 +1,7 @@
 import {COUNT, cutEdges, groupOf, isComplete, move, putDown, straighten, tipOut, turn} from '../../../shared/jigsaw.js';
 import {pictureUrl} from '../../../shared/lakeside-puzzles.js';
 import {drawTable, glideBetween, hitPiece, intact, makeSprites, makeWood, outlines} from './table-draw.js';
-import {clampView, edgeScroll, firstView, fitScale, panBy, toScreen, toTable, wholeTable, zoomAt} from './table-view.js';
+import {clampView, edgeScroll, finishedView, firstView, fitScale, panBy, toScreen, toTable, wholeTable, zoomAt} from './table-view.js';
 import {TableInput} from './table-input.js';
 import {Boxes} from './boxes.js';
 import {boxState} from './memory.js';
@@ -300,8 +300,9 @@ export class JigsawTable {
   withdraw() { this.putDown(); return this.#nearTo(0); }
   // Whatever is in the hand goes down where it is, and is saved. A finished picture is no longer the one left out.
   putDown() {
-    this.#untouch(); this.#keep();
-    if (this.whole) this.memory.open = null;
+    this.#untouch();
+    this.#keep();
+    if (this.whole && this.memory.open === this.whole) this.memory.open = null;
   }
   // The id of the picture on the table once it is finished, and so has only the wall to go to. Null otherwise.
   get whole() { return this.#whole ? this.#open.puzzle.id : null; }
@@ -391,7 +392,8 @@ export class JigsawTable {
   // Whatever is in the air counts as put down where it is.
   #keep() {
     this.input.cancel();
-    if (this.#open && this.#unsaved) this.#save();
+    // A finished picture is saved in any case, since that finds out whether another window has started it again.
+    if (this.#open && (this.#unsaved || this.#whole)) this.#save();
   }
   #save() {
     const {puzzle, state, done} = this.#open, kept = this.memory.save(puzzle.id, {state, view: this.view, done});
@@ -410,8 +412,11 @@ export class JigsawTable {
     this.#stale = false;
     const record = this.memory.load(this.#open.puzzle.id);
     if (!record) return;
-    this.#open.state = record.state; this.#open.done = record.done;
-    this.#unsaved = false; this.#glide = null; this.#touched = -1; this.#dirty = true;
+    const whole = isComplete(record.state);
+    // A finished picture that has been put straight stays so.
+    this.#open.state = whole && this.#whole?.straight ? straighten(record.state) : record.state; this.#open.done = record.done;
+    this.#unsaved = false; this.#glide = this.#still = null; this.#touched = -1; this.#dirty = true;
+    if (!whole) this.#unfinish();
     this.#finish();
   }
 
@@ -461,7 +466,7 @@ export class JigsawTable {
     this.#still = null;
     this.#place(before, index, TURNING, 0);
     // It may have clicked home, a little way from the pointer. It goes on from there.
-    if (held) this.#grab();
+    if (this.#held) this.#grab();
   }
   // The end of every move and turn: join what fits, restack, save, and ease it there from how it looked `before`.
   #place(before, index, time, lift) {
@@ -480,8 +485,15 @@ export class JigsawTable {
   // From here on nothing can be done to it but to hang it, whichever tab it was finished in. `after` lets the last piece land.
   #finish(after = 0) {
     if (!this.#open || this.#whole || !isComplete(this.state)) return;
+    if (this.#held) {
+      // Joined while it was still in the hand. It goes down where it joined, and the pointer has nothing more to say about it.
+      if (this.#glide) Object.assign(this.#glide, {from: this.#lift(performance.now()), landing: new Set(this.state.order)});
+      this.#held = this.#still = null; this.input.cancel();
+      this.#adopt();
+      if (this.#whole || !isComplete(this.state)) return;
+    }
     this.#whole = {from: performance.now() + (this.reducedMotion ? 0 : after), straight: false, offered: false};
-    if (!this.#open.done) { this.#open.done = Date.now(); this.#save(); }
+    if (!this.#open.done) { this.#open.done = Date.now(); this.#save(); if (!this.#whole) return; }
     this.#changeMind(); this.boxes.lower();
     const active = this.root.ownerDocument.activeElement, going = [...this.closer.children, this.boxesButton, this.lidButton, this.turnButton, this.boxes.rest];
     if (going.includes(active)) this.focus();   // the button to come takes it from there
@@ -489,7 +501,14 @@ export class JigsawTable {
     this.#arrange(); this.#restLid();
     this.say('');
   }
-  // It turns upright in the middle of the table, all of it in view, and its seams soften. After a while there is a button.
+  // Another window has tipped it out again, so it is an ordinary puzzle here too.
+  #unfinish() {
+    if (!this.#whole) return;
+    this.#whole = this.#viewGlide = null;
+    if (this.root.ownerDocument.activeElement === this.hangButton) this.focus();
+    this.#arrange(); this.#restLid();
+  }
+  // It turns upright in the middle of the table and comes near, and its seams soften. After a while there is a button.
   #advanceWhole(now) {
     const whole = this.#whole;
     if (!whole || whole.offered || now < whole.from) return;
@@ -499,8 +518,9 @@ export class JigsawTable {
       this.#open.state = straighten(before);
       this.#glide = this.reducedMotion ? null : {moves: glideBetween(before, this.state, COUNT / 2 + 10), landing: new Set, from: 0, since: now, time: STRAIGHTENING};
       this.#still = null; this.#unsaved = this.#dirty = true;
-      this.#glideView(wholeTable(this.#screen));
+      this.#glideView(finishedView(this.#screen), STRAIGHTENING);
       this.#save();
+      if (this.#whole !== whole) return;
       this.cue('finish');
     }
     if (now < whole.from + (this.reducedMotion ? 0 : STRAIGHTENING) + ADMIRED) return;
@@ -524,10 +544,10 @@ export class JigsawTable {
     this.#view = view; this.#still = null; this.#unsaved = this.#dirty = true;
     this.#follow();
   }
-  #glideView(to) {
+  #glideView(to, time = MOVING_VIEW) {
     if (!this.view) return;
     if (this.reducedMotion) { this.#look(to); return; }
-    this.#viewGlide = {from: this.#view, to, since: performance.now()};
+    this.#viewGlide = {from: this.#view, to, since: performance.now(), time};
   }
   #advanceNear(now) {
     if (!this.#nearing) return;
@@ -538,7 +558,7 @@ export class JigsawTable {
   }
   #advanceView(now) {
     if (this.#viewGlide) {
-      const {from, to, since} = this.#viewGlide, t = clamp01((now - since) / MOVING_VIEW), k = ease(t);
+      const {from, to, since, time} = this.#viewGlide, t = clamp01((now - since) / time), k = ease(t);
       if (t === 1) this.#viewGlide = null;
       this.#look(t === 1 ? to : between(from, to, k));
     }
@@ -562,6 +582,7 @@ export class JigsawTable {
     this.#viewGlide = null; this.#still = null; this.#dirty = true;
     this.#restLid();
     if (!seen) { this.#firstLook(); return; }
+    if (this.#whole?.straight) { this.#view = finishedView(this.#screen); return; }
     this.#view = clampView(whole ? {...this.#view, scale: fitScale(this.#screen)} : this.#view, this.#screen);
     this.#follow();
   }

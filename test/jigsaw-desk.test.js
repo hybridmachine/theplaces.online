@@ -11,10 +11,10 @@ import { KINDS } from '../shared/furniture.js';
 import { viewOpenings } from '../shared/window-views.js';
 import { buildInterior } from '../public/space/interior/index.js';
 import { RECIPES } from '../public/space/interior/furniture.js';
-import { createDesk } from '../public/space/jigsaw/desk.js';
-import { JIGSAW_KEY } from '../public/space/jigsaw/memory.js';
+import { StudyDesk, createDesk } from '../public/space/jigsaw/desk.js';
+import { JIGSAW_KEY, JigsawMemory } from '../public/space/jigsaw/memory.js';
 import { makeSprites } from '../public/space/jigsaw/table-draw.js';
-import { toScreen } from '../public/space/jigsaw/table-view.js';
+import { finishedView, fitScale, toScreen, wholeTable } from '../public/space/jigsaw/table-view.js';
 import { page, picture, store } from './jigsaw-page.js';
 
 const IDS = PUZZLES.map(p => p.id), SMALL = {width: 836, height: 470}, openings = viewOpenings(I, LAKESIDE_SPACE, LAKESIDE_DRESSING);
@@ -168,4 +168,64 @@ test('one finished in another tab is finished here too, even from under a lid', 
 test('it is finished for this visit even where nothing can be stored', async t => {
   const storage = store(kept(nearly())); const it = await finishing(t, {storage}); storage.setItem = () => { throw new Error('full'); };
   it.place(); it.tick(2600); assert.deepEqual(it.offered(), ['Step back', HANG]); it.table.withdraw(); it.table.close(); assert.deepEqual(it.memory.finished(), ['first']); assert.equal(it.memory.open, null);
+});
+// Another window on the same storage: tips the box out again, and leaves it on its table.
+const restart = it => { const other = new JigsawMemory({storage: it.storage, ids: ['first', 'second']}), {done} = other.load('first'); assert.equal(other.save('first', {state: tipOut(3), view: null, done}), 'saved'); other.open = 'first'; return other.load('first').state; };
+const LOOSE_AGAIN = ['Step back', 'Choose another box', 'Look at the lid'];
+const loose = (it, state) => {
+  assert.equal(it.table.whole, null); assert.deepEqual(it.table.state, state); assert.equal(it.memory.open, 'first', 'still the one left out');
+  for (const label of LOOSE_AGAIN) assert.ok(it.offered().includes(label), label); assert.ok(!it.offered().includes(HANG));
+};
+test('one started again in another window is loose here too, whether it was zoomed, untouched or has just been finished', async t => {
+  for (const reducedMotion of [false, true]) for (const zoom of [false, true]) {
+    const it = await finishing(t, {reducedMotion}); it.place(); if (zoom) it.canvas.fire('wheel', 700, 400, {deltaY: -60}); it.tick(2600); assert.ok(it.offered().includes(HANG)); it.button(HANG).focus();
+    const state = restart(it); it.table.putDown(); loose(it, state); assert.equal(it.table.onTable.whole, false); assert.equal(it.document.activeElement, it.root, 'focus is not left on a button that has gone');
+    const index = it.clear(), [x, y] = it.at(index), {x: before} = it.table.state.pieces[index]; it.canvas.fire('pointerdown', x, y); it.canvas.fire('pointermove', x + 40, y); it.canvas.fire('pointerup', x + 40, y);
+    assert.notEqual(it.table.state.pieces[index].x, before, 'and can be moved'); t.mock.restoreAll();
+  }
+});
+test('one started again elsewhere as the last piece lands stays loose, with no word of a finish', async t => {
+  const it = await finishing(t, {reducedMotion: false}); it.place(); const state = restart(it); it.tick(3000); loose(it, state); assert.ok(!it.cues.includes('finish'));
+});
+test('one started again elsewhere is loose after its finished tab has been hidden', async t => {
+  const it = await finishing(t); it.place(); it.tick(2600); const state = restart(it); it.document.hidden = true; it.document.dispatchEvent(new Event('visibilitychange')); it.document.hidden = false; loose(it, state);
+});
+test('hanging one picture leaves alone a different box that another window has out', async t => {
+  const it = await finishing(t); it.place(); it.tick(2600); new JigsawMemory({storage: it.storage, ids: ['first', 'second']}).open = 'second'; it.table.putDown(); assert.equal(it.table.whole, 'first'); assert.equal(it.memory.open, 'second');
+});
+
+test('a last piece joined by turning it in the hand is put down there and then', async t => {
+  for (const reducedMotion of [false, true]) {
+    const state = nearly(); state.pieces[199].turn = 3; const it = await finishing(t, {state, reducedMotion});
+    const [x, y] = it.at(199), [u, v] = toScreen(it.table.view, it.root.size, HOME); it.canvas.fire('pointerdown', x, y); it.canvas.fire('pointermove', u, v);
+    assert.equal(it.table.whole, null); it.canvas.fire('pointermove', u, v, {button: 2, buttons: 3}); assert.equal(it.table.whole, 'first');
+    it.canvas.fire('pointermove', u + 150, v - 80); it.tick(500); it.canvas.fire('pointermove', u + 90, v + 60); it.tick(2600); it.canvas.fire('pointerup', u + 90, v + 60); it.tick(100);
+    assert.deepEqual(it.table.state, straighten(it.table.state), 'in the middle of the table'); assert.deepEqual(it.record('first').state, it.table.state); assert.deepEqual(it.offered(), ['Step back', HANG]);
+    assert.deepEqual(it.cues.slice(-2), ['join', 'finish'], 'with one sound for the join'); t.mock.restoreAll();
+  }
+});
+test('and so is one turned by the Turn button after a touch', async t => {
+  const state = nearly(); state.pieces[199] = {x: HOME[0] + 60, y: HOME[1] + 60, turn: 3, group: 199}; const it = await finishing(t, {state}), [x, y] = it.at(199), touch = {pointerType: 'touch'};
+  it.canvas.fire('pointerdown', x, y, touch); it.canvas.fire('pointerup', x, y, touch); it.tick(40); it.button('Turn').click(); assert.equal(it.table.whole, 'first'); it.tick(2600); assert.deepEqual(it.table.state, straighten(it.table.state)); assert.deepEqual(it.offered(), ['Step back', HANG]);
+});
+
+const SCREENS = [[1920, 1080], [1440, 900], [1280, 720], [1024, 768], [768, 1024], [390, 844], [320, 568], [844, 390], [667, 375], [568, 320]].map(([width, height]) => ({width, height}));
+test('the finished picture is brought near, whole and clear of every button, at every size', () => {
+  for (const screen of SCREENS) {
+    const view = finishedView(screen), name = `${screen.width} × ${screen.height}`, [[x0, y0], [x1, y1]] = [[-30000, -16875], [30000, 16875]].map(([x, y]) => toScreen(view, screen, [60000 + x, wholeTable(screen).y + y]));
+    assert.ok(x0 >= 23 && x1 <= screen.width - 23, `${name}: a margin at each side`); assert.ok(y0 >= 66 + 8 && y1 <= screen.height - 66 - 8, `${name}: clear above and below: ${y0}, ${screen.height - y1}`);
+    assert.ok(view.scale >= fitScale(screen), name); if (screen.width < 500) assert.ok(x1 - x0 > screen.width * .8, `${name}: most of a phone's width`);
+  }
+});
+test('that is where the ease ends, and a screen that changes shape keeps it so', async t => {
+  for (const reducedMotion of [false, true]) {
+    const it = await finishing(t, {reducedMotion, size: {width: 390, height: 844}}); it.table.lookAtLid(); it.button('Whole table').click(); it.tick(400); it.place(); it.tick(2600);
+    assert.deepEqual(it.table.view, finishedView(it.root.size)); it.root.size = {width: 844, height: 390}; it.table.resize(); it.tick(40); assert.deepEqual(it.table.view, finishedView(it.root.size)); t.mock.restoreAll();
+  }
+});
+
+test('one finished before and started again lies on the desk when the room is built, and keeps its frame', async () => {
+  const inside = room(), state = tipOut(4), storage = store({[`${JIGSAW_KEY}:cottage`]: JSON.stringify(pack('cottage', state, {rev: 3, view: null, done: 5})), [JIGSAW_KEY]: JSON.stringify({version: 1, open: 'cottage'})});
+  const desk = new StudyDesk(inside, {puzzles: PUZZLES, memory: new JigsawMemory({storage, ids: IDS}), loadImage: async () => SMALL, idle: async () => {}}); await desk.lay();
+  assert.ok(points(inside).some(([a, , z]) => a > 13.3 && z < 1), 'its pieces are there'); assert.deepEqual(framed(inside), ['cottage']); desk.dispose(); inside.dispose();
 });
