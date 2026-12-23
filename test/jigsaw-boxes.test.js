@@ -248,6 +248,17 @@ test('Start again goes by how the puzzle is now, and does nothing but show it if
   }
 });
 
+test('a press of Start again finds out how the puzzle is once, and everything about it goes by that', async () => {
+  const key = `${JIGSAW_KEY}:first`, it = visit({storage: store(saved('first', tipOut(9), 77, 5))}), {on} = it.table.boxes, asked = [], answers = [];
+  await it.table.open('first'); it.table.lookAtLid(); on.again = (...args) => answers.push(args); on.now = id => { asked.push(id); return 'finished'; };
+  // The lid of the puzzle on the table does not say how that is. If it turns out to be finished, a run of presses in one place still tips nothing out.
+  const spot = [640, 700]; ahead += 3000;
+  it.canvas.fire('pointerdown', ...spot, {at: performance.now()}); it.canvas.fire('pointerup', ...spot, {at: performance.now()});
+  await it.press('Start again', 500, 0, false, spot); assert.deepEqual(answers, [], 'too soon'); assert.deepEqual(asked, ['first']);
+  await it.press('Start again', 3000, 0, false, spot); assert.deepEqual(asked, ['first', 'first'], 'once for each press'); assert.deepEqual(answers, [['first', 'finished']], 'and is passed on, not looked up again');
+  assert.ok(it.storage.getItem(key));
+});
+
 test('changing your mind while the picture is on its way tips nothing back', async () => {
   const state = tipOut(9);
   for (const answers of [['Tip them back in', 'Leave them as they are'], ['Tip them back in', null], ['Leave them as they are', 'Carry on with this one', 'Start again']]) {

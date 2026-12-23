@@ -5,7 +5,7 @@ import { LAKESIDE_INTERIOR as I } from '../shared/lakeside-interior.js';
 import { LAKESIDE_SPACE } from '../shared/lakeside-space.js';
 import { LAKESIDE_DRESSING } from '../shared/lakeside-dressing.js';
 import { DESK_AREA } from '../shared/lakeside-puzzles.js';
-import { DIALS, createLightField, interiorDials } from '../shared/interior-light.js';
+import { DIALS, createLightField, interiorDials, lightSum } from '../shared/interior-light.js';
 import { viewOpenings } from '../shared/window-views.js';
 import { WORLD_DAY, calendar, realTime } from '../shared/world.js';
 import { skyLighting } from '../shared/sky.js';
@@ -33,6 +33,14 @@ test('at every hour, in any weather, lamp lit or not, the pieces can be told apa
   assert.ok(Math.min(...every.map(({light}) => luminance(light.tint))) < FLOOR + .01, 'and the darkest is as dark as it may be');
 });
 
+test('the least light was chosen by eye, on the darkest puzzle there is', () => {
+  assert.equal(FLOOR, .8, "at .72 nine pieces of The Sealed Sea's dark plinth are hard to tell apart: look at them again before changing this");
+});
+
+test('by moonlight what is white still looks white', () => {
+  const {tint} = at(0, 0); assert.ok(tint[2] > tint[0]); assert.ok(tint[2] / tint[0] < 1.25, `${tint}`);
+});
+
 test('lamplight is warm, but leaves blue its blue, and the window lights the table by day', () => {
   const warmth = ({tint}) => tint[0] / tint[2], [noon, lit, dark, dusk] = [at(12, 0), at(0, 1), at(0, 0), at(20.2, 0)];
   assert.ok(warmth(lit) > warmth(noon) + .1, `${warmth(lit)} against ${warmth(noon)}`); assert.ok(warmth(lit) < 1.3); assert.ok(warmth(dark) < 1, 'moonlight is cool');
@@ -49,6 +57,15 @@ test('what is said of the desk is what the room paints on it', () => {
   }
   for (const k in sum) assert.ok(Math.abs(sum[k] / n - ON_DESK[k]) < .002, `${k}: ${sum[k] / n}`);
   assert.equal(ON_DESK.spillRoom, HALL);
+});
+
+test('the desk is said to be as light as the room shows it', () => {
+  // The room multiplies wood by its light and only then turns it into what a screen shows; the table's is already that, and is then multiplied.
+  const shown = v => v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055, weights = {...ON_DESK, room: STUDY};
+  for (const [hour, lamp] of [[12, 0], [20.2, 0], [0, 1], [0, 0]]) {
+    const dials = dialsAt(hour, WEATHERS.clear, lamp), {desk} = tableLight(dials, STUDY);
+    for (const wood of [.25, .35, .5]) for (const c of [0, 1, 2]) { const room = shown(wood * lightSum(dials, weights, c)) / shown(wood); assert.ok(Math.abs(desk[c] / room - 1) < .1, `${hour} h, lamp ${lamp}: ${desk[c]} for ${room}`); }
+  }
 });
 
 test('missing or broken dials leave the table as it was painted', () => {
@@ -137,6 +154,49 @@ test('the light is laid over what is drawn, and brighter than painted is possibl
   const laid = tint => { const ctx = context(), how = []; ctx.fillRect = () => { how.push([ctx.globalCompositeOperation, ctx.fillStyle]); }; drawTable(ctx, {state: null, view: {x: 6e4, y: 3e4, scale: 1}, screen: LAPTOP, light: {tint, wash: 1}}); return how.filter(([op]) => typeof op === 'string' && op !== 'source-over'); };
   assert.deepEqual(laid([1, 1, 1]), []); assert.deepEqual(laid([.5, 1, 1]), [['multiply', 'rgb(128 255 255)']]);
   assert.deepEqual(laid([1.25, 1, .8]), [['multiply', 'rgb(255 255 204)'], ['color-dodge', 'rgb(51 0 0)']]);
+});
+
+test('the window\'s wash is as strong as the light says', () => {
+  const alphas = wash => { const ctx = context(), stops = []; ctx.createRadialGradient = () => ({addColorStop: (_, colour) => stops.push(colour)}); drawTable(ctx, {state: null, view: {x: 6e4, y: 3e4, scale: 1}, screen: LAPTOP, light: {tint: [1, 1, 1], wash}}); return stops.map(c => +c.match(/\/ ([\d.]+)\)/)?.[1]).filter(Number.isFinite); };
+  const [day, night] = [alphas(1), alphas(.15)]; assert.ok(day.length >= 2 && day.every(a => a > 0)); day.forEach((a, i) => assert.ok(Math.abs(night[i] - a * .15) < 1e-6));
+});
+
+const multiplied = (calls, canvas) => calls.filter(c => c.canvas === canvas && c.how === 'multiply').map(c => c.fill);
+test('the table is drawn in the desk\'s light until it is approached, and again once it has been left', async t => {
+  const {frame, table, canvas, restore, memory} = await lit(); t.after(restore); memory.open = 'first'; table.showBoxes(); memory.open = 'first'; await table.begin({whole: true});
+  let calls = frame(NIGHT); for (let i = 0; i < 40; i++) { const next = frame(NIGHT, 50); if (next.length) calls = next; } assert.deepEqual(multiplied(calls, canvas), ['rgb(51 56 71)']);
+  table.approach(); for (let i = 0; i < 150; i++) { const next = frame(NIGHT, 50); if (next.length) calls = next; } assert.deepEqual(multiplied(calls, canvas), ['rgb(173 184 214)']);
+  table.withdraw(); const levels = []; for (let i = 0; i < 30; i++) { const next = frame(NIGHT); if (next.length) levels.push(+multiplied(next, canvas)[0].match(/\d+/)[0]); }
+  assert.equal(levels.at(-1), 51); assert.ok(levels.length > 15); assert.ok(levels.every((v, i) => !i || v <= levels[i - 1] && levels[i - 1] - v < 20), `${levels}`);
+});
+
+test('a piece in the hand is in the same light as the rest, which is lit only once', async t => {
+  const {frame, canvas, restore, made, at: where, clear} = await lit(); t.after(restore); frame(NIGHT);
+  const [x, y] = where(clear()); canvas.fire('pointerdown', x, y); canvas.fire('pointermove', x + 20, y + 9); const calls = frame(NIGHT), kept = calls.find(c => c.canvas !== canvas).canvas;
+  assert.ok(made.includes(kept)); assert.deepEqual(multiplied(calls, kept), []); assert.deepEqual(multiplied(calls, canvas), ['rgb(173 184 214)']); assert.equal(calls.at(-1).how, 'multiply', 'over the piece as well');
+});
+
+test('what lay still is laid by again when the window\'s wash has changed', async t => {
+  const {frame, restore} = await lit(); t.after(restore); await new Promise(done => setImmediate(done)); const tint = v => ({tint: [v, v, v], wash: 1, desk: [v, v, v]});
+  frame(tint(1)); frame(tint(.9)); assert.ok(frame(tint(.9)).length <= 2);
+  assert.ok(frame({...tint(.9), wash: .2}, 100).length > 200, 'the wash lies under the pieces');
+  for (let i = 0; i < 60; i++) frame({...tint(.9), wash: .2}, 100);
+  assert.ok(frame({...tint(.8), wash: .2}, 100).length > 200, 'and the table as it was before is not shown again');
+});
+
+test('the kept picture is noticed when it is wiped, and emptied when it is no longer wanted', async t => {
+  const {frame, restore, canvas, document, table, made} = await lit(); t.after(restore); await new Promise(done => setImmediate(done));
+  const lay = tint => { let calls = []; for (let i = 0; i < 20; i++) calls.push(...frame({...DAY, tint: [tint, tint, tint]}, 100)); return calls.find(c => c.canvas !== canvas && c.name === 'fillRect')?.canvas; };
+  frame(DAY); const kept = lay(.9); assert.ok(kept?.width > 0); assert.equal(frame({...DAY, tint: [.9, .9, .9]}, 100).length, 0);
+  kept.fire('contextlost', 0, 0); kept.fire('contextrestored', 0, 0); assert.ok(frame({...DAY, tint: [.9, .9, .9]}).length > 200, 'painted again'); assert.equal(kept.width, 0);
+  frame({...DAY, tint: [.9, .9, .9]}); const again = lay(.8); assert.ok(again && again !== kept && again.width > 0);
+  for (const hidden of [true, false]) { document.hidden = hidden; document.dispatchEvent(new Event('visibilitychange')); }
+  assert.equal(again.width, 0, 'coming back to the page'); frame(DAY); lay(.7);
+  table.close(); for (const node of made) assert.ok(!(node.width > 10), 'nothing large is left behind');
+});
+
+test('someone who comes back to the table finds the light as it is, not as it was', async t => {
+  const {frame, vars, table, restore} = await lit(); t.after(restore); frame(DAY); table.close(); await table.open('first'); frame(NIGHT); assert.equal(vars['--light'], 'rgb(173 184 214)');
 });
 
 test('with reduced motion there is no easing on the way in or out', async t => {

@@ -360,6 +360,7 @@ export class JigsawTable {
   // Not every browser says so. Nothing seen on coming back to the page is trusted until render() has looked.
   #returned() {
     if (!this.#open && !this.boxes.shown) return;
+    if (this.#spare) discard([this.#spare]);
     this.#still = this.#spare = null; this.#suspect = this.#dirty = true;
   }
   // True once there is something to draw with. The pieces, the view and whatever is held are not touched. If it goes on
@@ -616,8 +617,8 @@ export class JigsawTable {
   #relight(light, now) {
     this.#light.follow(light, now, this.#near, this.#nearing?.to === 0);
     const lit = this.#light.tint.map(v => Math.round(v * 255)).join(), wash = Math.round(this.#light.wash * WASHES) / WASHES;
-    // The wash lies under the pieces. One in the hand is not made to wait for that.
-    if (wash !== this.#wash && !this.#held) { this.#wash = wash; this.#dirty = true; }
+    // The wash lies under the pieces, so all of them are drawn again; while one is in the hand, not until it is put down.
+    if (wash !== this.#wash) { this.#wash = wash; this.#dirty = true; }
     if (lit === this.#lit) return false;
     this.#lit = lit; this.root.style.setProperty('--light', lightColour(this.#light.tint));
     return true;

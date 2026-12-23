@@ -198,6 +198,7 @@ export class Ambience {
       osc.type='sine';osc.frequency.setValueAtTime(from*pitch,time);osc.frequency.exponentialRampToValueAtTime(to*pitch,time+length);
       filter.type='lowpass';filter.frequency.value=3000;filter.Q.value=.5;
     }
+    gain.gain.value=0;   // for hush(), in a browser that gives this back wherever the ramps have got to
     gain.gain.setValueAtTime(0,time);gain.gain.linearRampToValueAtTime(peak,time+rise);
     gain.gain.exponentialRampToValueAtTime(.0001,time+length*.96);gain.gain.linearRampToValueAtTime(0,time+length);
     osc.connect(filter);filter.connect(gain);gain.connect(this.master);

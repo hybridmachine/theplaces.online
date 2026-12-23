@@ -918,7 +918,8 @@ export class SpaceView {
   // One table for the whole visit.
   makeJigsaw([{JigsawTable, tableLight}, {JigsawMemory}]) {
     const study = this.interior.rooms.findIndex(r => r.id === 'study');
-    this.lightOnTable = () => tableLight(this.dials, study);
+    // A room that could not be lit, or no longer can, is as light at every hour, and so is the table.
+    this.lightOnTable = () => tableLight(this.inside?.lit === false ? null : this.dials, study);
     return new JigsawTable({root: document.querySelector('#puzzle-table'), memory: this.keepMemory(JigsawMemory), puzzles: this.desk.PUZZLES,
       cue: name => { try { this.puzzleCue?.(name); } catch { /* the puzzle goes on without it */ } },
       onHang: () => this.stand(), onLeave: error => error ? this.jigsawFailure(error) : this.stand()});

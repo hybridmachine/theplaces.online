@@ -1410,6 +1410,52 @@ test('the table takes the light of the study, in a private study of the light an
   assert.deepEqual(dark, tableLight(view.dials, study)); assert.ok(day.tint[2] > night.tint[2] && night.tint[0] / night.tint[2] > dark.tint[0] / dark.tint[2]); assert.ok(luminance(dark.tint) < luminance(night.tint));
   view.dials = null; view.drawTable(); assert.deepEqual(taken.at(-1), NEUTRAL); view.dials = {day: 'no'}; view.drawTable(); assert.deepEqual(taken.at(-1), NEUTRAL); assert.equal(view.jigsawFailed, false);
 });
+// Every frame of the table: how much of it shows over the room, its light as the page is given it, and the desk's own at that moment.
+const watchTable = ({view, root}) => {
+  const frames = [], css = tint => tint.map(v => Math.round(Math.min(v, 1) * 255)), study = view.interior.rooms.findIndex(r => r.id === 'study'); let light = null;
+  root.style.setProperty = (name, value) => { if (name === '--light') light = value.match(/\d+/g).map(Number); };
+  view.drawTable = () => { SpaceView.prototype.drawTable.call(view); if (view.seat && view.jigsawTable && !root.hidden) frames.push({phase: view.seated.phase, blend: view.seated.blend, back: view.seat.leaving, light, desk: css(tableLight(view.dials, study).desk), work: css(tableLight(view.dials, study).tint)}); };
+  const step = list => Math.max(0, ...list.slice(1).map((f, i) => Math.max(...f.light.map((v, c) => Math.abs(v - list[i].light[c])))));
+  return {frames, step, blending: back => frames.filter(f => f.back === back && f.blend > 0 && f.blend < 1)};
+};
+// Night, with only these rooms' lamps lit.
+const lamps = (view, on) => { view.render = (snapshot, now) => SpaceView.prototype.render.call(view, snapshot, now, 'night'); view.check = true; view.fixture = {lamps: view.interior.rooms.map(r => +on.includes(r.id))}; };
+test('while the table gives way to the desk or the desk to the table, both are as light as each other', async t => {
+  for (const on of [[], ['study']]) {
+    quietWarnings(t); const made = await deskRig(t, {kept: tipOut(9)}), {view, tick, sitDown} = made, {frames, step, blending} = watchTable(made); lamps(view, on);
+    await sitDown(); await tick(4000); const settled = frames.at(-1);
+    assert.ok(blending(false).length > 4); for (const {light, desk} of blending(false)) assert.deepEqual(light, desk, 'going in');
+    assert.deepEqual(settled.light, settled.work, 'and then it is light enough to work by'); assert.ok(luminance(settled.work) > luminance(settled.desk) + 20);
+    view.stand(); await tick(ARRIVAL);
+    assert.ok(blending(true).length > 4); for (const {light, desk} of blending(true)) assert.deepEqual(light, desk, 'coming back');
+    assert.ok(step(frames) < 40, `it never jumps: ${step(frames)}`);
+  }
+});
+test('the table is lit from the study, whatever is lit elsewhere', async t => {
+  quietWarnings(t); const made = await deskRig(t, {kept: tipOut(9)}), {view, tick, sitDown} = made, {frames} = watchTable(made), warmth = ({light}) => light[0] / light[2];
+  lamps(view, ['study']); await sitDown(); await tick(4000); const study = frames.at(-1);
+  lamps(view, ['hall', 'living', 'dining', 'kitchen']); await tick(4000); const others = frames.at(-1);
+  assert.ok(warmth(study) > 1.1 && warmth(others) < 1, `${study.light} and ${others.light}`);
+});
+test('once the room has fallen back to even light the table is evenly lit too, whenever that happens', async t => {
+  const EVEN = [255, 255, 255], start = async () => { quietWarnings(t); const made = await deskRig(t, {kept: tipOut(9)}); lamps(made.view, []); return {...made, ...watchTable(made)}; };
+  const even = (list, what) => { assert.ok(list.length > 4, what); for (const {light} of list) assert.deepEqual(light, EVEN, what); };
+  const before = await start(); before.view.inside.fallBack(); await before.sitDown(); await before.tick(1000);
+  even(before.blending(false), 'before sitting down'); assert.equal(before.step(before.frames), 0); before.view.stand(); await before.tick(ARRIVAL); even(before.blending(true), 'and on the way back');
+
+  const during = await start(), sat = during.view.sit(); await during.settle(); await during.tick(PHASES.sitting + PHASES.resting + 300); assert.equal(during.view.seated.phase, 'leaning');
+  during.view.inside.fallBack(); await during.tick(ARRIVAL); await sat; even(during.blending(false), 'while leaning over'); assert.deepEqual(during.frames.at(-1).light, EVEN);
+
+  const seated = await start(); await seated.sitDown(); await seated.tick(4000); const dark = seated.frames.at(-1), n = seated.frames.length; assert.ok(luminance(dark.light) < 220);
+  seated.view.inside.fallBack(); await seated.tick(200); assert.ok(luminance(seated.frames.at(-1).light) < 235, 'still on the way'); await seated.tick(4000); assert.deepEqual(seated.frames.at(-1).light, EVEN);
+  assert.ok(seated.step(seated.frames.slice(n - 1)) < 8, 'it eases'); seated.view.stand(); await seated.tick(ARRIVAL); even(seated.blending(true), 'and the desk is as light');
+
+  for (const after of [0, 120, 240]) {
+    const leaving = await start(); await leaving.sitDown(); await leaving.tick(4000); const n = leaving.frames.length;
+    leaving.view.stand(); await leaving.tick(after); leaving.view.inside.fallBack(); await leaving.tick(ARRIVAL);
+    even(leaving.blending(true), `${after} ms into standing up`); assert.ok(leaving.step(leaving.frames.slice(n - 1)) < (after === 240 ? 110 : 60), `${after}: ${leaving.step(leaving.frames.slice(n - 1))}`);
+  }
+});
 test('the table asks for its sounds, and a failure there does not reach it', async t => {
   quietWarnings(t); const {view, root, tick, sitDown} = await deskRig(t, {kept: tipOut(9)}), cues = []; view.puzzleCue = name => { cues.push(name); throw new Error('no sound'); };
   await sitDown(); root.size = {width: 1440, height: 900}; const table = view.jigsawTable; table.resize(); await tick(40);

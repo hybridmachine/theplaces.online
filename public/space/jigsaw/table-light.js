@@ -47,8 +47,11 @@ export class SettlingLight {
     if (!back) this.#from = null;
     if (near === 0) this.tint = desk;
     else if (first) this.tint = tint;
-    else if (back) { this.#from ??= {tint: this.tint, near}; const t = clamp01(near / this.#from.near); this.tint = mix(desk, this.#from.tint, t * t * (3 - 2 * t)); }
-    else this.tint = this.tint.some((v, i) => Math.abs(tint[i] - v) > .002) ? mix(this.tint, tint, k) : tint;
+    else if (back) {
+      // From here to the desk's, and from here again if that has suddenly changed, as when the room can no longer be lit.
+      if (!this.#from || desk.some((v, i) => Math.abs(v - this.#from.desk[i]) > .02)) this.#from = {tint: this.tint, near, desk};
+      const t = clamp01(near / this.#from.near); this.tint = mix(desk, this.#from.tint, t * t * (3 - 2 * t));
+    } else this.tint = this.tint.some((v, i) => Math.abs(tint[i] - v) > .002) ? mix(this.tint, tint, k) : tint;
     this.wash = first || Math.abs(wash - this.wash) < .002 ? wash : this.wash + (wash - this.wash) * k;
   }
 }
