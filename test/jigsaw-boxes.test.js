@@ -229,6 +229,25 @@ test('nothing is tipped back if the picture fails, or if another tab has gone fu
   }
 });
 
+// Another window works on the same puzzle while its lid is up in this one.
+test('Start again goes by how the puzzle is now, and does nothing but show it if that is not what the lid says', async () => {
+  const key = `${JIGSAW_KEY}:first`, half = tipOut(9), lid = {started: ['Carry on with this one', 'Put it down', 'Start again'], finished: ['Put it down', 'Start again'], closed: ['Open this box', 'Put it down']};
+  const states = {started: saved('first', half, 77, 5)[key], finished: saved('first', whole(), 77, 6)[key], closed: null}, spot = [640, 700];
+  for (const [was, now] of [['started', 'finished'], ['finished', 'started'], ['started', 'closed'], ['finished', 'closed']]) for (const detail of ['pointer', 'key']) {
+    const it = visit({storage: store({[key]: states[was]})}), change = text => text ? it.storage.setItem(key, text) : it.storage.removeItem(key);
+    await it.table.begin(); await it.press('First'); assert.deepEqual(it.buttons(), lid[was]); change(states[now]);
+    const again = () => detail === 'key' ? (ahead += 1000, it.button('Start again').click()) : it.press('Start again', 1000, 0, false, spot);
+    await again(); await settled();
+    const what = `${was} here, ${now} there, by ${detail}`;
+    assert.ok(it.storage.getItem(key) === states[now], what); assert.equal(it.table.puzzle, null, what); assert.equal(it.question(), undefined, what);
+    assert.deepEqual(it.buttons(), lid[now], what); assert.equal(it.table.boxes.raised, 'first'); assert.equal(it.focus(), lid[now][0], what);
+    it.table.boxes.back(); assert.equal(it.buttons()[0], `First. ${{started: 'Just as you left it', finished: 'On the wall', closed: 'Still in its box'}[now]}.`, 'and so does the box');
+    if (now === 'finished' && detail === 'pointer') {   // the rule for a finished one holds from here on, in the place just pressed
+      await it.press('First', 1600, 0, false, spot); await it.press('Start again', 700, 0, false, spot); assert.ok(it.storage.getItem(key) === states.finished);
+    }
+  }
+});
+
 test('changing your mind while the picture is on its way tips nothing back', async () => {
   const state = tipOut(9);
   for (const answers of [['Tip them back in', 'Leave them as they are'], ['Tip them back in', null], ['Leave them as they are', 'Carry on with this one', 'Start again']]) {
@@ -366,6 +385,21 @@ test('the rest is counted from the end of the press before to the start of this 
   const other = guarded(); await other.table.begin(); const kept = other.kept(); await other.land('First');
   ahead += 5000; other.canvas.fire('pointerdown', ...HERE, {at: performance.now(), pointerId: 2});
   await other.land('Start again', 5000); assert.equal(other.kept(), kept); await other.land('Start again', 1500); assert.equal(other.table.puzzle.id, 'first');
+});
+
+test('a press let go outside the table is over then, and the listening ends with the table', async t => {
+  const listens = [], {addEventListener} = EventTarget.prototype;
+  t.mock.method(EventTarget.prototype, 'addEventListener', function (type, listener, options) { listens.push({on: this, type, signal: options?.signal}); return addEventListener.call(this, type, listener, options); });
+  for (const type of ['pointerup', 'pointercancel']) {
+    const it = guarded(), before = it.kept(), window = it.document.defaultView; await it.table.begin(); await it.land('First');
+    const down = () => { ahead += 2000; it.document.elementFromPoint = () => it.root; it.canvas.fire('pointerdown', ...HERE, {at: performance.now()}); };
+    const release = (pointerId = 1) => window.dispatchEvent(Object.defineProperty(Object.assign(new Event(type), {pointerId}), 'timeStamp', {value: performance.now()}));
+    down(); release(2); await it.land('Start again', 5000); assert.equal(it.kept(), before, 'another finger lifted is not this one');
+    down(); release(); await it.land('Start again', 400); assert.equal(it.kept(), before, 'too soon after it');
+    down(); release(); await it.land('Start again', 1600); assert.equal(it.table.puzzle?.id, 'first', `${type}, long after it`);
+    const outside = listens.filter(({on, type}) => on === window && /^pointer/.test(type)); assert.ok(outside.length);
+    it.table.dispose(); assert.ok(outside.every(({signal}) => signal?.aborted), 'and nothing goes on listening');
+  }
 });
 
 test('a press somewhere else follows the ordinary pause', async () => {

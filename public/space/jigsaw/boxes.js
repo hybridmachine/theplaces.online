@@ -22,8 +22,8 @@ export class Boxes {
   #began = null;           // {at, on, soon} of the pointer last going down, until that press is over: when, what was right under it, and whether it came too soon in the same place
   #before = null;          // {id, x, y, ended, lost} of the last press, kept for the next: which pointer, where it went down, when it was lifted, and whether the window has changed since
 
-  // `on` is told pickUp(id), open(id), again(id), tip(id) and back(), which closes the question or the lid. small(id) resolves to a picture.
-  // `signal` ends its listening to root.
+  // `on` is told pickUp(id), open(id), again(id, state), tip(id) and back(), which closes the question or the lid, and is asked now(id), how
+  // that puzzle is at the moment. small(id) resolves to a picture. `signal` ends its listening to the page.
   constructor({root, puzzles, small, on, signal, reducedMotion = false}) {
     Object.assign(this, {root, puzzles, small, on, reducedMotion});
     this.shelf = this.#make('div', {className: 'puzzle-shelf', hidden: true}, {role: 'group', 'aria-labelledby': 'puzzle-shelf-title'});
@@ -42,9 +42,11 @@ export class Boxes {
       this.#began = {at, on: root.ownerDocument.elementFromPoint(x, y), soon};
       this.#before = {id, x, y, ended: NaN};
     }, {signal, capture: true, passive: true});
-    for (const type of ['pointerup', 'pointercancel']) root.addEventListener(type, event => { if (this.#before?.id === event.pointerId) this.#before.ended = event.timeStamp; }, {signal, capture: true, passive: true});
+    // A press may be let go anywhere on the page, or outside it.
+    const view = root.ownerDocument.defaultView;
+    for (const type of ['pointerup', 'pointercancel']) view.addEventListener(type, event => { if (this.#before?.id === event.pointerId) this.#before.ended = event.timeStamp; }, {signal, capture: true, passive: true});
     // Places in a window of another size cannot be compared, so the next press counts as in the same place.
-    root.ownerDocument.defaultView.addEventListener('resize', () => { if (this.#before) this.#before.lost = true; }, {signal});
+    view.addEventListener('resize', () => { if (this.#before) this.#before.lost = true; }, {signal});
   }
   get shown() { return !this.shelf.hidden; }
   get raised() { return this.#raised?.id ?? null; }
@@ -102,17 +104,18 @@ export class Boxes {
     const from = this.rest.hidden ? null : this.rest.getBoundingClientRect();
     this.setResting(null);
     if (!this.#boxes.size) this.#lay();
-    for (const {id, title} of this.puzzles) {
-      const {button, said} = this.#boxes.get(id);
-      button.className = `puzzle-box ${states[id]}`;
-      button.setAttribute('aria-label', `${title}. ${SAID[states[id]]}.`);
-      said.textContent = SAID[states[id]];
-    }
+    for (const {id} of this.puzzles) this.#describe(id, states[id]);
     this.shelf.hidden = false;
     this.#fetch(this.#boxes.keys());
     this.#last = this.#boxes.get(last)?.button;
     if (this.#last) this.#fly(this.#last, from);
     this.focus();
+  }
+  #describe(id, state) {
+    const {button, said} = this.#boxes.get(id), {title} = this.puzzles.find(p => p.id === id);
+    button.className = `puzzle-box ${state}`;
+    button.setAttribute('aria-label', `${title}. ${SAID[state]}.`);
+    said.textContent = SAID[state];
   }
   focus() { (this.#last ?? this.#boxes.values().next().value?.button)?.focus({preventScroll: true}); }
   #lay() {
@@ -175,8 +178,11 @@ export class Boxes {
         const press = this.#press(event);
         if ((press?.at ?? performance.now()) - offered < BEAT) return;
         if (press && (does === 'again' || does === 'tip') && !button.contains(press.on)) return;
-        if (press?.soon && (does === 'tip' || does === 'again' && state === 'finished')) return;
-        this.on[does](id);
+        // Another window may have moved the puzzle on since its lid was picked up. It is looked at once, for this rule and for the answer.
+        const now = does === 'again' ? this.on.now(id) : state;
+        if (now !== state && state !== 'working') { this.#raised.state = now; this.#describe(id, now); this.#offer(ANSWERS[now]); return; }
+        if (press?.soon && (does === 'tip' || does === 'again' && now === 'finished')) return;
+        this.on[does](id, now);
       });
       return button;
     });

@@ -102,7 +102,7 @@ export class JigsawTable {
     this.turnButton.hidden = true;
     this.boxes = new Boxes({
       root: this.root, puzzles: this.puzzles, small: id => this.loadImage(pictureUrl(id, true)), signal: this.#listening.signal, reducedMotion: this.reducedMotion,
-      on: {pickUp: id => this.pickUp(id), open: id => { this.open(id).catch(() => {}); }, again: id => this.startAgain(id), tip: id => { this.#restart(id).catch(() => {}); }, back: () => this.back()},
+      on: {pickUp: id => this.pickUp(id), open: id => { this.open(id).catch(() => {}); }, now: id => this.#stateOf(id), again: (id, state) => this.startAgain(id, state), tip: id => { this.#restart(id).catch(() => {}); }, back: () => this.back()},
     });
     this.boxes.rest.addEventListener('click', () => this.lookAtLid());
     this.lidButton = button('Look at the lid', () => this.lookAtLid());
@@ -247,8 +247,8 @@ export class JigsawTable {
     this.boxes.raise(this.#open.puzzle, 'working', {picture: this.#open.image, opener: this.lidButton});
   }
   // Asks first if the pieces are not all together. A frame already on the wall is not touched by any of this.
-  startAgain(id) {
-    const state = this.#stateOf(id);
+  // `state` is how the puzzle was found to be when that was pressed.
+  startAgain(id, state = this.#stateOf(id)) {
     if (state !== 'started') { this.#restart(id).catch(() => {}); return; }
     if (this.boxes.raised !== id) { if (this.puzzle?.id === id) this.lookAtLid(); else this.pickUp(id); }
     if (this.boxes.raised === id) { this.#changeMind(); this.boxes.ask(); }
