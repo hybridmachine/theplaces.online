@@ -1476,7 +1476,7 @@ test('a new visitor asks for nothing until they step into the study, and then th
   view.desk = view.deskRequest = null; await tick(400);
   assert.equal(view.deskRequest, null); assert.equal(view.layingDesk, null); assert.deepEqual(asked, []); assert.equal(view.inside.scene.getObjectByName('puzzles'), undefined);
   view.state = {...AT_DESK}; await tick(400); await view.layingDesk; await tick(80);
-  assert.deepEqual(inRoom(view), {desk: false, boxes: true, frames: 0}); assert.deepEqual(asked, ['cottage-small.webp'], 'once, and only for a box that is there');
+  assert.deepEqual(inRoom(view), {desk: false, boxes: true, frames: 0}); assert.deepEqual(asked, view.desk.available().map(p => `${p.id}-small.webp`), 'once, and only for a box that is there');
 });
 test("a returning visitor's own puzzle is on the desk before they come in, and nothing more is asked for", async t => {
   const {asked, picture} = asking(), {view, tick} = await deskRig(t, {state: HALL, kept: tipOut(9), picture});

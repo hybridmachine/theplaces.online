@@ -4,8 +4,8 @@ const freeze = value => { if (value && typeof value === 'object') { Object.value
 
 export const PUZZLES = freeze([
   {id: 'cottage',    title: 'The Lakeside Cottage', seed: 1041, ready: true,  wall: [14.72, 15.62]},
-  {id: 'sealed-sea', title: 'The Sealed Sea',       seed: 2087, ready: false, wall: [15.72, 16.62]},
-  {id: 'lanterns',   title: 'Lanterns on the Lake', seed: 3119, ready: false, wall: [16.72, 17.62]},
+  {id: 'sealed-sea', title: 'The Sealed Sea',       seed: 2087, ready: true,  wall: [15.72, 16.62]},
+  {id: 'lanterns',   title: 'Lanterns on the Lake', seed: 3119, ready: true,  wall: [16.72, 17.62]},
 ]);
 export const available = () => PUZZLES.filter(p => p.ready);
 export const pictureUrl = (id, small = false) => `/assets/lakeside-puzzles-v1/${id}${small ? '-small' : ''}.webp?v=1`;

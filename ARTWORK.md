@@ -304,13 +304,43 @@ The Old Oak displays sixteen public-domain tree plates and photographs. See the 
 
 ## Library jigsaws
 
-**The Lakeside Cottage** is the first scene's [day painting](#day-prompt), `public/assets/lakeside-day.png` (1672 × 941), unaltered apart from its WebP encoding. No new art was made for it. Exported on 21 December 2026 to `public/assets/lakeside-puzzles-v1/`:
+Each picture is cut into 200 pieces at the study desk. Exported to `public/assets/lakeside-puzzles-v1/`:
 
 | File | Pixels | WebP quality | Bytes | Limit |
 | --- | --- | --- | --- | --- |
 | `cottage.webp` | 1672 × 941 | 0.94 | 676,010 | 700,000 |
 | `cottage-small.webp` | 836 × 470 | 0.89 | 158,012 | 160,000 |
+| `sealed-sea.webp` | 1672 × 941 | 0.92 | 676,274 | 700,000 |
+| `sealed-sea-small.webp` | 836 × 470 | 0.88 | 158,146 | 160,000 |
+| `lanterns.webp` | 1672 × 941 | 0.93 | 693,784 | 700,000 |
+| `lanterns-small.webp` | 836 × 470 | 0.85 | 155,496 | 160,000 |
+
+**The Lakeside Cottage** is the first scene's [day painting](#day-prompt), `public/assets/lakeside-day.png` (1672 × 941), unaltered apart from its WebP encoding. No new art was made for it. Exported on 21 December 2026.
+
+**The Sealed Sea** and **Lanterns on the Lake** were painted on 22 December 2026 with the image tool built into Codex CLI (`codex exec -m gpt-6.1-terra`). Three candidates were made of each. The owner chose the second bottle and the third lake that day, and they were exported then. Both came back at 1672 × 941, not the 2048 × 1152 that the prompts ask for, which is exactly the size used. The originals are kept unaltered:
+
+| Original | Reference supplied | SHA-256 |
+| --- | --- | --- |
+| `artwork/lakeside-puzzles-v1/sealed-sea.png` | Frame 02, "The sealed sea", from plate 1 in [the Celestial storyboard](docs/storyboards/celestial.html) | `729a1e667631b9aeeb1d14f48406dcc96b87f46d904865376850771aedb56696` |
+| `artwork/lakeside-puzzles-v1/lanterns.png` | The first scene's night painting, `public/assets/lakeside-night.png`, for its hand, palette and subject | `51ba7e343fb6ab58fa87d7e15852ae28d0ce5a605cc64f795d330c6094d26961` |
+
+The lanterns on the jetty are lit, though the prompt asks for unlit ones. The owner accepted that.
+
+### The Sealed Sea prompt
+
+> Repaint the supplied reference image as one finished 16:9 landscape oil painting, 2048 x 1152 pixels or larger. This version has warmer late-afternoon light through the skylight, stronger window reflections on the glass and richer shadow on the plinth. Keep its approved composition: a large horizontal glass bottle on two walnut chocks over green velvet with gold stitching, on a walnut plinth. The neck is to the right, with a cork and a red wax seal bearing an eight-pointed star. Inside, a three-masted ship with a navy and gold hull, cream sails and three red pennants faces right on a turquoise sea with small breaking waves. A powder-blue plaster wall behind has skylight falling across it from the upper left and two round brass instruments at upper right. Rich oil-on-linen brushwork. Give the wall visible strokes, shifts of colour and light, with no large flat areas. The painting will be cut into a 200-piece jigsaw, 20 across by 10 down, so every small area should hold something to recognise. The whole bottle must be inside the picture, with nothing cropped. No text, border, frame or people.
+
+### Lanterns on the Lake prompt
+
+> Create a new oil painting for a 200-piece jigsaw (20 across by 10 down), 16:9 landscape, 2048 x 1152 pixels or larger. Use the supplied image as a style, palette, and subject reference only: match the same hand and palette, and depict the same stone cottage and great oak viewed from the far shore across the lake. Use a low viewpoint among foreground reeds and stones, with a short weathered jetty reaching in from the left and a few unlit paper lanterns on it. Dozens of small glowing paper lanterns drift on the lake, including a few large, detailed lanterns close by and tiny points in the distance, each with a broken amber reflection. Across the water the cottage is small but clear, with two amber windows; the great oak beside it has a few warm lights among its branches. Layered hills behind, moonlit broken cloud and some stars above; a warmer blue hour with the last glow of dusk behind the hills. Keep shadows readable, never black. Spread lanterns, reflections, reeds, clouds, and stars throughout the picture so every area has something recognisable; avoid large plain areas of sky or water. No people, boats, text, or border.
+
+### Exporting and replacing them
 
 `node scripts/prepare-puzzle-assets.mjs` encodes every source it finds in headless Chromium, taking the best quality under each limit, and records dimensions, sizes and hashes in `export.json`. `BROWSER_EXECUTABLE` names an existing Chromium. A source must be at least 1672 × 941 and within 1% of 16:9; anything left over is cropped equally from both sides. `--only id` exports one puzzle, and `--grid` also draws that puzzle's real cut to `docs/puzzle-validation/<id>-grid.jpg` for review.
 
-**The Sealed Sea** and **Lanterns on the Lake** have no paintings yet. The owner will supply them as `artwork/lakeside-puzzles-v1/sealed-sea.png` and `lanterns.png`. Until they are approved and exported, their `ready` flag in `shared/lakeside-puzzles.js` stays `false`.
+To replace a picture:
+
+1. Put the new original in place of the old one, and look at its cut: `node scripts/prepare-puzzle-assets.mjs --only <id> --grid`. `--only` takes one puzzle, so run it once for each. Another version of Chromium may encode the others differently, which is why they are left out.
+2. Raise `?v=` in `pictureUrl` in `shared/lakeside-puzzles.js`, or browsers that have the old picture will keep it.
+3. Leave the puzzle's `seed` alone. It fixes the shape of the pieces, and people have half-made puzzles saved.
+4. Record the new prompt, date, hash and sizes here. `test/puzzles.test.js` fails if an export was made from anything but its present original.
