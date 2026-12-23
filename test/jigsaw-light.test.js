@@ -114,6 +114,20 @@ test('it is the desk\'s own while the room shows through, and gets back to that 
   assert.deepEqual(light.tint, NIGHT.desk);
 });
 
+test('a lamp that fades while the visitor stands up is followed without a jump', () => {
+  const lamp = [.95, .72, .5], dark = [.2, .22, .28], off = {tint: [.68, .72, .84], wash: .15}, lit = {tint: [1, .85, .7], wash: .15}, mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  // The lamp goes over 400 ms, starting before, with or during the 320 ms way back; .06 of a level is 15 of 255, a little more than the way back takes at its fastest.
+  for (const [from, to, end] of [[lamp, dark, off], [dark, lamp, lit]]) for (const late of [-200, 0, 100]) for (const frame of [8, 16]) {
+    const light = new SettlingLight, start = from === lamp ? lit : off; let now = 0; light.follow({...start, desk: from}, now);
+    const desk = at => mix(from, to, Math.min(Math.max((at - late) / 400, 0), 1)); let last = light.tint;
+    for (let t = frame; t <= 640; t += frame) {
+      light.follow({...end, desk: desk(t)}, now += frame, Math.max(0, 1 - t / 320), true);
+      const step = Math.max(...light.tint.map((v, i) => Math.abs(v - last[i]))); assert.ok(step < .06 * frame / 16 + .02, `${step} in one frame at ${t} ms, lamp ${late} ms later`); last = light.tint;
+    }
+    assert.ok(near(light.tint, to), 'and it arrives as light as the desk');
+  }
+});
+
 // ——— On the table ———
 
 const COUNTED = ['drawImage', 'fillRect'];
