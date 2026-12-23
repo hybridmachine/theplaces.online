@@ -762,3 +762,22 @@ docs/ship-validation/phase-5/*.jpg
 !docs/ship-validation/phase-6/shutters-above.jpg
 !docs/ship-validation/depth/before.jpg
 !docs/ship-validation/depth/after.jpg
+
+# Regenerable jigsaw cut overlays and browser captures; retain named review frames.
+docs/puzzle-validation/*.png
+docs/puzzle-validation/*.jpg
+!docs/puzzle-validation/laptop-day-chair.jpg
+!docs/puzzle-validation/laptop-day-table.jpg
+!docs/puzzle-validation/laptop-day-boxes.jpg
+!docs/puzzle-validation/laptop-day-lid.jpg
+!docs/puzzle-validation/laptop-day-wall.jpg
+!docs/puzzle-validation/laptop-night-room.jpg
+!docs/puzzle-validation/laptop-night-table.jpg
+!docs/puzzle-validation/laptop-rain-chair.jpg
+!docs/puzzle-validation/portrait-day-table.jpg
+!docs/puzzle-validation/portrait-dusk-chair.jpg
+!docs/puzzle-validation/portrait-night-lid.jpg
+!docs/puzzle-validation/landscape-rain-boxes.jpg
+# What an export that was killed left half written. The next one removes it.
+docs/puzzle-validation/*.tmp
+public/assets/lakeside-puzzles-v1/*.tmp

@@ -139,7 +139,7 @@ test('withoutRooms drops those rooms\' pieces and what is set on them, re-derive
 
 test('the study, passage and master kinds have the right standings, heights and footprints', () => {
   for (const [k, size, h] of [
-    ['desk', [1.5, .7], .75], ['wardrobe', [1.0, .6], 2.0], ['double-bed', [1.6, 2.05], 1.1], ['chest', [1.2, .45], .5],
+    ['desk', [1.8, .7], .75], ['wardrobe', [1.0, .6], 2.0], ['double-bed', [1.6, 2.05], 1.1], ['chest', [1.2, .45], .5],
   ]) {
     assert.equal(KINDS[k].standing, 'solid', k);
     assert.deepEqual(KINDS[k].size, size, k);

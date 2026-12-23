@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "id": "cottage",
+      "size": "full",
+      "file": "cottage.webp",
+      "width": 1672,
+      "height": 941,
+      "quality": 0.94,
+      "bytes": 676010,
+      "sha256": "b3099692f55ec3658fb3f402bbad61b4156cbdbc096b31cfef659aa8f0bbf511",
+      "source": "public/assets/lakeside-day.png",
+      "sourceSha256": "bca03a33f1392631e970a7758a5641a77a3314f7fcc3f7fe402088719df111c6"
+    },
+    {
+      "id": "cottage",
+      "size": "small",
+      "file": "cottage-small.webp",
+      "width": 836,
+      "height": 470,
+      "quality": 0.89,
+      "bytes": 158012,
+      "sha256": "ebd2d7e9b87485fa2944865337185278408cabd2a43c31fc86933244a30a3f97",
+      "source": "public/assets/lakeside-day.png",
+      "sourceSha256": "bca03a33f1392631e970a7758a5641a77a3314f7fcc3f7fe402088719df111c6"
+    },
+    {
+      "id": "sealed-sea",
+      "size": "full",
+      "file": "sealed-sea.webp",
+      "width": 1672,
+      "height": 941,
+      "quality": 0.92,
+      "bytes": 676274,
+      "sha256": "fcb238acb903bdf2756794c748ec3e3e11ac12528c9923b2402ea6c3a4bd49b3",
+      "source": "artwork/lakeside-puzzles-v1/sealed-sea.png",
+      "sourceSha256": "729a1e667631b9aeeb1d14f48406dcc96b87f46d904865376850771aedb56696"
+    },
+    {
+      "id": "sealed-sea",
+      "size": "small",
+      "file": "sealed-sea-small.webp",
+      "width": 836,
+      "height": 470,
+      "quality": 0.88,
+      "bytes": 158146,
+      "sha256": "126d3e973d97fc7a9d0f8f7f92cfb056237a32b81443e26ca18e676692bdf9b7",
+      "source": "artwork/lakeside-puzzles-v1/sealed-sea.png",
+      "sourceSha256": "729a1e667631b9aeeb1d14f48406dcc96b87f46d904865376850771aedb56696"
+    },
+    {
+      "id": "lanterns",
+      "size": "full",
+      "file": "lanterns.webp",
+      "width": 1672,
+      "height": 941,
+      "quality": 0.93,
+      "bytes": 693784,
+      "sha256": "4892a9e9daa2633ac32d166fa8293bea0cb2b612cf33c958906bd09313f65a21",
+      "source": "artwork/lakeside-puzzles-v1/lanterns.png",
+      "sourceSha256": "51ba7e343fb6ab58fa87d7e15852ae28d0ce5a605cc64f795d330c6094d26961"
+    },
+    {
+      "id": "lanterns",
+      "size": "small",
+      "file": "lanterns-small.webp",
+      "width": 836,
+      "height": 470,
+      "quality": 0.85,
+      "bytes": 155496,
+      "sha256": "99f3b2e8a5e58b9505924243d8d2a1ddf4bf96626c4a13dfa15dfa2a5b36125c",
+      "source": "artwork/lakeside-puzzles-v1/lanterns.png",
+      "sourceSha256": "51ba7e343fb6ab58fa87d7e15852ae28d0ce5a605cc64f795d330c6094d26961"
+    }
+  ]
+}

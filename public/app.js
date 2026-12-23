@@ -133,6 +133,47 @@ function syncScope() {
     if (visible) scopeButton.focus({preventScroll:true});
   }
 }
+const seatButton = $('#seat-button'), PRESSED_TWICE = 400;   // ms in which a second tap is taken for part of the first
+const PRESSED_ON = 1500;                                     // ms after which Enter or Space is no longer part of a run on Step back
+let wasSitting = null, seatPressed = -Infinity, puzzleFailed = false, keyedUp = -Infinity, hurried = -Infinity;
+// Where the visitor got up, until they go anywhere. Meanwhile #seat-spot lies where Step back was and takes the presses still
+// aimed at it, however many or slow, and nothing of the page is under it. Null otherwise.
+let rose = null;
+const whereabouts = () => painter.state && [painter.state.place, painter.state.floor, painter.state.position].join();
+const adrift = element => !element || element === document.body || !element.getClientRects().length;
+function syncSeat() {
+  const sitting = painter.sitting ?? null, arriving = sitting === 'arriving', visible = arriving || !!painter.canSit;
+  if (sitting !== wasSitting || visible !== !seatButton.hidden) {
+    const risen = wasSitting && !sitting, lost = document.activeElement === seatButton && !visible;
+    if (risen) rose = {at: whereabouts()};
+    if (sitting && !wasSitting) { setWalkingHelp(false); $('#toast').classList.remove('show'); }
+    wasSitting = sitting;
+    seatButton.hidden = !visible;
+    seatButton.textContent = arriving ? 'Step back' : 'Sit at the desk';
+    $('#seat-line').hidden = !arriving;
+    document.body.classList.toggle('puzzling', !!sitting);
+    // Unless they have already gone on to something else. The painting has no walking help.
+    if (!sitting && (lost || risen && adrift(document.activeElement))) (visible ? seatButton : helpButton.hidden ? $('#about-button') : helpButton).focus({preventScroll:true});
+    wake();
+  }
+  if (rose && (sitting || !painter.state || whereabouts() !== rose.at)) rose = null;   // the painting has nowhere to have got up
+  document.body.classList.toggle('risen', !!rose);
+  $('#seat-spot').hidden = !rose && sitting !== 'leaving';
+  document.body.classList.toggle('hung', !!painter.hung);   // it also covers where Hang it on the wall was
+  setText('#seat-line', painter.jigsawWaiting ?? '');
+  if (!!painter.jigsawFailed !== puzzleFailed) { puzzleFailed = !!painter.jigsawFailed; if (puzzleFailed) toast('The puzzle is unavailable.'); }
+}
+seatButton.onclick = event => {
+  if (event.timeStamp - seatPressed < PRESSED_TWICE) return;
+  // Pressed by key, when focus has only just come back to it.
+  if (!event.detail && !painter.sitting && event.timeStamp - keyedUp < PRESSED_ON) { keyedUp = event.timeStamp; return; }
+  seatPressed = event.timeStamp; gesture = null;
+  setKeepDisabled(true);
+  if (painter.sitting) painter.stand(); else painter.sit();
+  syncSeat();
+};
+$('#seat-spot').addEventListener('click', () => {});   // a browser gives a touch to the nearest thing that listens for one, so without this to a button beside the spot
+$('#puzzle-table').addEventListener('click', syncSeat);   // after its own Step back, and not a frame later: the second click of a double click may come sooner
 function setKeepDisabled(disabled) {
   if (keepView.button.disabled === disabled) return;
   if (disabled && document.activeElement === keepView.button) {
@@ -150,7 +191,23 @@ scopeButton.onclick = () => {
   // Both the mask and its description follow the next rendered frame.
   if (painter.openingScope) syncScope();
 };
+// A touch presses whatever is under it when it is lifted. One that began at the desk presses only the button it began on,
+// never what has come there since, however late it is.
+let pressed = null;
+const buttonOf = event => event.target.closest?.('button, a') ?? null;
+document.addEventListener('pointerdown', event => { pressed = painter.sitting ? {on: buttonOf(event)} : null; }, true);
+document.addEventListener('click', event => {
+  if (event.detail && pressed && buttonOf(event) && buttonOf(event) !== pressed.on) { event.preventDefault(); event.stopImmediatePropagation(); }
+}, true);
+// A key held down while focus moves presses nothing where it lands, and never presses the seat's button again and again.
+let keyDownOn = null;
 document.addEventListener('keydown', event => {
+  if (!event.repeat) keyDownOn = event.target;
+  else if ((event.key === 'Enter' || event.key === ' ') && (event.target === seatButton || event.target !== keyDownOn)) event.preventDefault();
+}, true);
+document.addEventListener('keyup', event => { if (event.key === ' ' && event.target !== keyDownOn) event.preventDefault(); }, true);
+document.addEventListener('keydown', event => {
+  if (painter.sitting && !isDialogOpen()) { seatKey(event); return; }
   if(event.key==='Enter' && !event.repeat && !isDialogOpen() && (event.target===document.body || world.contains(event.target)) && painter.canPreviewShip) {
     event.preventDefault(); shipButton.click(); return;
   }
@@ -166,12 +223,27 @@ document.addEventListener('keydown', event => {
   }
   if (event.key === 'Escape' && !walkingInstructions.hidden) setWalkingHelp(false);
 });
+// Escape puts down what is in the hand, then gets up. On the way any other key hurries, unless it is pressing a button or may still be
+// aimed at Step back.
+function seatKey(event) {
+  const {key} = event, button = event.target?.closest?.('button');
+  if (event.repeat) return;
+  if (key === 'Enter' || key === ' ') {
+    if (painter.sitting === 'leaving' || ['Step back', 'Hang it on the wall'].includes(button?.textContent)) keyedUp = event.timeStamp;
+    if (painter.sitting === 'leaving') return;
+  }
+  if (key === 'Escape') {
+    event.preventDefault(); gesture = null;
+    if (painter.sitting !== 'table' || !painter.jigsawTable?.back()) painter.stand();
+  } else if (painter.sitting !== 'table' && !event.ctrlKey && !event.metaKey && !event.altKey && !['Tab','Shift','Control','Alt','Meta','CapsLock'].includes(key) &&
+      !(button && (key === 'Enter' || key === ' '))) painter.skipSeat();
+}
 function isDialogOpen(){return [...document.querySelectorAll('dialog')].some(d=>d.open);}
 function wake(){
   document.querySelectorAll('.chrome').forEach(e=>e.classList.remove('quiet'));
   clearTimeout(quietTimer);
   quietTimer=setTimeout(()=>{
-    if(!painter.openingScope && walkingInstructions.hidden && !isDialogOpen() && !study &&
+    if(!painter.openingScope && !painter.sitting && walkingInstructions.hidden && !isDialogOpen() && !study &&
        !pausedAt && connection==='live' && !document.querySelector('.chrome :focus-visible'))
       document.querySelectorAll('.chrome').forEach(e=>e.classList.add('quiet'));
   },12_000);
@@ -233,7 +305,7 @@ $('#return-live').onclick=()=>{study=null;document.querySelectorAll('[data-light
 
 const setText=(selector,text)=>{if($(selector).textContent!==text)$(selector).textContent=text;};
 const scene=new SceneDescriber({describe:text=>setText('#scene-description',text),announce:text=>setText('#scene-announcement',text)});
-const sceneOptions=()=>({ship:painter.shipPreview?.describe(),oak:painter.oakDescription,scope:painter.observing?(painter.scope.shaded?'shaded':'open'):null,study,paused:pausedAt!==null,disconnected:client.isExpired(),staticCottage:!painter.cottageActive,reducedMotion:!painter.motion,birdUnavailable:!painter.birdRenderer.valid,coincidenceActive:painter.coincidenceActive,room:painter.room??null,lit:painter.lit??null,furnished:!!painter.furnished,pictureTitles:painter.pictureTitles??[],skippedPieces:painter.skippedPieces??[]});
+const sceneOptions=()=>({ship:painter.shipPreview?.describe(),oak:painter.oakDescription,scope:painter.observing?(painter.scope.shaded?'shaded':'open'):null,puzzle:painter.puzzlesShown??null,study,paused:pausedAt!==null,disconnected:client.isExpired(),staticCottage:!painter.cottageActive,reducedMotion:!painter.motion,birdUnavailable:!painter.birdRenderer.valid,coincidenceActive:painter.coincidenceActive,room:painter.room??null,lit:painter.lit??null,furnished:!!painter.furnished,pictureTitles:painter.pictureTitles??[],skippedPieces:painter.skippedPieces??[]});
 function accept(data){
   // WorldClient has checked ordering and anchored the shared clock before this callback.
   snapshot=data;connection='live';
@@ -258,7 +330,9 @@ function updateLabels(){
   scene.update(shownSnapshot,now(),sceneOptions());
 }
 function frame(timestamp){
-  requestAnimationFrame(frame);if(document.hidden||timestamp-lastRender<1000/30)return;
+  requestAnimationFrame(frame);if(document.hidden)return;
+  painter.drawTable?.();   // at every refresh, so that a dragged piece keeps up with the hand
+  if(timestamp-lastRender<1000/30)return;
   // Retain the fractional interval so 60 Hz timestamp rounding cannot turn the
   // 30 fps cap into a recurring three-refresh (20 fps) schedule.
   lastRender=timestamp-(timestamp-lastRender)%(1000/30);
@@ -270,6 +344,7 @@ function frame(timestamp){
     rendered=result;
     syncScope();
     syncShip();
+    syncSeat();
     if (painter.shipError) { painter.shipError = false; toast('The Celestial is unavailable.'); }
     if (painter.shown && (painter.state.place !== helpPlace || painter.insideFailed !== helpInsideFailed || painter.oakFailed !== helpOakFailed || !!painter.oakTreeArt !== helpPrints || painter.canObserve !== helpScope)) {
       refreshWalkingHelp();
@@ -302,7 +377,7 @@ world.addEventListener('pointerdown', event => {
   const dismissingHelp = !walkingInstructions.hidden;
   setWalkingHelp(false);
   painter.stopTapWalk?.();
-  gesture = {id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false, skipTap: dismissingHelp || painter.passage?.busy};
+  gesture = {id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false, sitting: painter.sitting, skipTap: dismissingHelp || painter.passage?.busy};
   world.setPointerCapture(event.pointerId);
 });
 world.addEventListener('pointermove', event => {
@@ -310,6 +385,7 @@ world.addEventListener('pointermove', event => {
   const dx = event.clientX - gesture.x, dy = event.clientY - gesture.y;
   if (!gesture.dragging && Math.hypot(dx, dy) < (event.pointerType === 'mouse' ? 2 : 8)) return;
   gesture.dragging = true;
+  if (gesture.sitting && !painter.sitting) return;   // it began on the way up from the desk
   if (painter.lookBy) painter.lookBy(dx, dy);
   else painter.panBy(dx);
   gesture.x = event.clientX;
@@ -317,8 +393,13 @@ world.addEventListener('pointermove', event => {
 });
 world.addEventListener('pointerup', event => {
   if (gesture?.id !== event.pointerId) return;
-  const tapped = !gesture.skipTap && !gesture.dragging && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 8;
+  const tapped = !gesture.skipTap && !gesture.dragging && Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) < 8, began = gesture.sitting;
   gesture = null;
+  if (began && !painter.sitting || event.timeStamp - hurried < PRESSED_TWICE) return;
+  if (painter.sitting) {
+    if (tapped && event.timeStamp - seatPressed >= PRESSED_TWICE) { painter.skipSeat(); hurried = event.timeStamp; }
+    return;
+  }
   if(tapped && painter.tapBottle?.(event.clientX,event.clientY)) { setKeepDisabled(true); syncShip(); return; }
   if(tapped && painter.openingShip) return;
   if (tapped && painter.shipPreview) {
@@ -372,11 +453,12 @@ function showSpace(on){
   if (on) refreshWalkingHelp(true);
   for (const id of ['#painting', '#life', '#fallback']) $(id).hidden = on;
 }
-function usePainting(){painter.dispose();showSpace(false);painter=new Painting($('#painting'),$('#life'));syncScope();syncShip();return painter.init();}
+function usePainting(){painter.dispose();showSpace(false);painter=new Painting($('#painting'),$('#life'));syncScope();syncShip();syncSeat();return painter.init();}
 async function startPainter(){
   if(painter instanceof Painting)return painter.init();
   const view=painter;
   view.shipCue=name=>shipSounds.push(name);
+  view.puzzleCue=name=>audio.puzzleCue(name);
   view.cancelGesture=()=>{gesture=null;};
   view.shipChanged=wake;
   const ready=await view.init().catch(error=>{console.warn('The 3D view could not start; showing the painting.',error);return false;});

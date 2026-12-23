@@ -15,6 +15,7 @@ import {LAKESIDE_SPACE} from '../shared/lakeside-space.js';
 import {LAKESIDE_DRESSING} from '../shared/lakeside-dressing.js';
 import {viewOpenings} from '../shared/window-views.js';
 import {stubArt} from './space-scene.test.js';
+import {DESK_AREA} from '../shared/lakeside-puzzles.js';
 
 const openings = viewOpenings(I, LAKESIDE_SPACE, LAKESIDE_DRESSING);
 const build = (interior = I) => buildInterior(THREE, {interior, art: stubArt(), openings});
@@ -1286,6 +1287,9 @@ test('the study builds as one queued set of at most five meshes with shades, ski
   const deskBox = inside.pieceBox('desk');
   assert.ok(deskBox, 'desk is drawn');
   assert.ok(Math.abs(deskBox.z[1] - KINDS.desk.height) <= .01, `desk top ${deskBox.z[1]} vs ${KINDS.desk.height}`);
+  // The lamp stands at the sitter's left end, clear of the working area and on the desk.
+  const lampBox = inside.pieceBox('desk-lamp'), desk = footprint(I.furniture.find(e => e.id === 'desk'));
+  assert.ok(lampBox.a[0] > DESK_AREA.centre[0] + DESK_AREA.size[0] / 2 && lampBox.a[1] <= desk.a[1] && lampBox.d[0] >= desk.d[0], `lamp at ${lampBox.a}`);
   // Every solid study piece stands inside its footprint and has a grounding patch.
   const studySolids = I.furniture.filter(e => e.room === 'study' && KINDS[e.kind].standing === 'solid');
   assert.ok(studySolids.length >= 6);
@@ -2063,6 +2067,11 @@ test('study bookshelf globe, microscope, and sextant sit cleanly on distinct cle
     assert.ok(brokenShelf.skipped.includes(id), `${id} skipped with bookshelf`);
     assert.equal(brokenShelf.pieceBox(id), null, `${id} not drawn`);
   }
+  // What a visitor's own puzzles put in the study, in the words of the rest, and only there.
+  const puzzled = (puzzle, rest) => sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: 'study', furnished: true, puzzle, ...rest}).description, all = {boxes: 3, unfinished: 'The Sealed Sea', hung: ['The Lakeside Cottage', 'Lanterns on the Lake'], atTable: false};
+  assert.match(puzzled(all), /along the back wall\. Three puzzle boxes are stacked on the desk\. An unfinished jigsaw of “The Sealed Sea” lies beside them\. Finished jigsaws of “The Lakeside Cottage” and “Lanterns on the Lake” hang in frames on the front wall\. /);
+  assert.match(puzzled({boxes: 1, unfinished: 'The Lakeside Cottage', hung: []}), /A puzzle box lies on the desk\. An unfinished jigsaw of “The Lakeside Cottage” lies beside it\. /); assert.match(puzzled({boxes: 2, unfinished: null, hung: ['The Sealed Sea']}), /Two puzzle boxes are stacked on the desk\. A finished jigsaw of “The Sealed Sea” hangs in a frame on the front wall\. /);
+  for (const [puzzle, rest] of [[null], [undefined], [{boxes: 0, unfinished: null, hung: []}], [all, {furnished: false}], [all, {room: 'entry hall'}], [all, {room: null}], [all, {skippedPieces: ['desk']}]]) assert.doesNotMatch(puzzled(puzzle, rest), /puzzle|jigsaw/i);
   const shelfDesc = sceneText({world: {epoch: 0, nest: {stage: 'built'}}}, 0, {room: 'study', furnished: true, skippedPieces: brokenShelf.skipped}).description;
   assert.doesNotMatch(shelfDesc, /bookshel|globe|microscope|sextant/i, `skipped shelf/instruments omitted: ${shelfDesc}`);
   brokenShelf.dispose();

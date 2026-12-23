@@ -481,3 +481,170 @@ test('ship cues release their own voices once, and bounded scheduling ignores un
   assert.equal(audio.shipNodes.size,0);
   await audio.toggle();
 });
+
+// ——— The jigsaw ———
+
+const PUZZLE_CUES=['tip','rest','join','finish'];
+// Every voice's highest pitch, and when it starts.
+function puzzleHarness(options){
+  const it=audioHarness(options),{context}=it,heard=[],{createOscillator}=context;
+  context.createOscillator=()=>{
+    const oscillator=createOscillator(),{frequency}=oscillator;
+    frequency.setValueAtTime=hz=>{oscillator.hz=hz;};heard.push(oscillator);return oscillator;
+  };
+  return {...it,heard};
+}
+
+test('the jigsaw makes its sounds in the cottage, and none before the visitor has asked for sound',async()=>{
+  for(const name of PUZZLE_CUES){
+    const {audio,heard,setHidden,context}=puzzleHarness();
+    audio.puzzleCue(name);assert.equal(audio.context,null,'nor is anything made ready');
+    await audio.toggle();assert.equal(audio.ship,false);
+    audio.puzzleCue(name);assert.ok(audio.puzzleNodes.size>0,name);
+    context.currentTime=5;const before=audio.puzzleNodes.size;
+    setHidden(true);audio.puzzleCue(name);assert.equal(audio.puzzleNodes.size,before,'hidden');
+    await audio.visibility();assert.equal(audio.puzzleNodes.size,0,'and what was sounding is over');
+    setHidden(false);await audio.visibility();context.currentTime=10;audio.puzzleCue(name);assert.ok(audio.puzzleNodes.size>0);
+    const count=heard.length;await audio.toggle();assert.equal(audio.puzzleNodes.size,0,'muted');
+    context.currentTime=20;audio.puzzleCue(name);assert.equal(audio.puzzleNodes.size,0);assert.equal(heard.length,count);
+  }
+  const {audio}=puzzleHarness();await audio.toggle();
+  for(const name of ['constructor','cheer','',undefined])audio.puzzleCue(name);
+  assert.equal(audio.puzzleNodes.size,0);await audio.toggle();
+});
+
+test('the jigsaw goes on sounding while the view is paused or in a light study',async()=>{
+  const {audio}=puzzleHarness();await audio.toggle();
+  audio.puzzleCue('finish');const {size}=audio.puzzleNodes;
+  audio.hold();audio.update(1,0,{active:false,now:0,validUntil:1});assert.equal(audio.puzzleNodes.size,size);
+  audio.context.currentTime=4;audio.puzzleCue('join');assert.ok(audio.puzzleNodes.size>size);
+  await audio.toggle();
+});
+
+test('joins are never quite the same, and never far from it',async()=>{
+  const {audio,context,heard}=puzzleHarness(),pitches=new Set();await audio.toggle();
+  for(let i=0;i<200;i++){
+    context.currentTime=i;heard.length=0;audio.puzzleCue('join');pitches.add(heard[0].hz);audio.cancelVoices(audio.puzzleNodes);
+  }
+  const all=[...pitches],low=Math.min(...all),high=Math.max(...all);
+  assert.ok(all.length>20);assert.ok(high/low>1.01&&high/low<=1.04+1e-9,`${low} to ${high}`);
+  await audio.toggle();
+});
+
+test('jigsaw sounds never pile up, and a join is heard instead of the rest it comes with',async()=>{
+  const counted=async names=>{
+    const {audio,context,heard}=puzzleHarness();await audio.toggle();
+    for(const [name,at] of names){context.currentTime=at;audio.puzzleCue(name);}
+    const result=[audio.puzzleNodes.size,heard.length];await audio.toggle();return result;
+  };
+  const [[join],[rest],[tip],[finish]]=await Promise.all(['join','rest','tip','finish'].map(name=>counted([[name,0]])));
+  assert.deepEqual((await counted([['join',0],['join',.059]]))[0],join);
+  assert.deepEqual((await counted([['join',0],['join',.061]]))[0],join*2);
+  assert.equal((await counted([['rest',0],['join',.02]]))[0],join,'the join takes over');
+  assert.equal((await counted([['join',0],['rest',.02]]))[0],join,'and is not talked over');
+  assert.equal((await counted([['join',0],['finish',.13]]))[0],join+finish);
+  assert.equal((await counted([['tip',0],['rest',.5]]))[0],tip+rest);
+  const many=await counted(Array.from({length:60},(_,i)=>[i%2?'join':'rest',i*.07]));assert.ok(many[0]<=24,`${many[0]} at once`);
+});
+
+test('a jigsaw voice is let go once, and one that fails to start says nothing',async()=>{
+  const {audio,context}=puzzleHarness();await audio.toggle();
+  for(const name of PUZZLE_CUES){
+    context.currentTime+=5;audio.puzzleCue(name);
+    for(const voice of [...audio.puzzleNodes]){const release=voice.osc.onended;release();release();}
+    assert.equal(audio.puzzleNodes.size,0);
+  }
+  for(const broken of ['createGain','createBiquadFilter','createBufferSource','createOscillator']){
+    const real=context[broken];context[broken]=()=>{throw new Error('no more nodes');};
+    for(const name of PUZZLE_CUES){context.currentTime+=5;assert.doesNotThrow(()=>audio.puzzleCue(name),`${broken}, ${name}`);}
+    context[broken]=real;audio.cancelVoices(audio.puzzleNodes);
+  }
+  context.currentTime+=5;audio.puzzleCue('join');assert.ok(audio.puzzleNodes.size>0,'and it is not given up for good');
+  await audio.toggle();
+});
+
+// ——— What the jigsaw's sounds are made of ———
+
+// A context that keeps what each node is told, so that a sound can be followed from its first moment to its last. `stale` gives back
+// only the value a gain was set to, and not where its ramps have got to, as some browsers do.
+function recordedAudio({stale=false}={}){
+  const made=[],node=(kind,rest={})=>{const it={kind,to:[],off:0,connect(next){it.to.push(next);},disconnect(){it.off++;},...rest};made.push(it);return it;};
+  const param=(first=0)=>{
+    const it={events:[],set:first,
+      get value(){return stale?it.set:it.at(context.currentTime);},set value(v){it.set=v;},
+      setValueAtTime(value,time){it.events.push({how:'set',value,time});},linearRampToValueAtTime(value,time){it.events.push({how:'linear',value,time});},
+      exponentialRampToValueAtTime(value,time){it.events.push({how:'exponential',value,time});},setTargetAtTime(value,time){it.events.push({how:'set',value,time});},
+      cancelScheduledValues(time){it.events=it.events.filter(e=>e.time<time);},
+      at(time){
+        let from={value:it.set,time:-Infinity};
+        for(const e of it.events){
+          if(e.time<=time){from=e;continue;}
+          if(e.how==='set')break;
+          const k=(time-from.time)/(e.time-from.time);return e.how==='linear'?from.value+(e.value-from.value)*k:from.value*(e.value/from.value)**k;
+        }
+        return from.value;
+      }};
+    return it;
+  };
+  const source=kind=>node(kind,{starts:null,stops:Infinity,start(at=0,_from,length=Infinity){this.starts=at;this.stops=Math.min(this.stops,at+length);},stop(at=context.currentTime){this.stops=Math.min(this.stops,at);}});
+  const context={state:'suspended',currentTime:0,sampleRate:10,destination:node('out'),
+    createGain:()=>node('gain',{gain:param(1)}),createOscillator:()=>Object.assign(source('note'),{frequency:param(440)}),createBufferSource:()=>source('noise'),
+    createBiquadFilter:()=>node('filter',{frequency:param(350),Q:param(1)}),createBuffer:(_channels,length)=>({getChannelData:()=>new Float32Array(length)}),
+    async resume(){this.state='running';},async suspend(){this.state='suspended';}};
+  const audio=new Ambience({createContext:()=>context,isHidden:()=>false});
+  // Everything started since, each with the gain that shapes it and all it passes through.
+  const since=from=>made.slice(from).filter(n=>n.starts!==undefined&&n.starts!==null).map(osc=>{const path=[osc];while(path.at(-1).to[0]&&path.length<9)path.push(path.at(-1).to[0]);return {osc,path,shape:path.find(n=>n.kind==='gain')?.gain};});
+  const play=(name,at)=>{context.currentTime=at;const from=made.length;audio.puzzleCue(name);return since(from);};
+  return {audio,context,made,since,play};
+}
+const NOISE=.6;   // at the most, how much of a noise's gain is left of it past its filter
+const loudness=(voices,time)=>voices.reduce((sum,{osc,shape})=>sum+(time>=osc.starts&&time<osc.stops?shape.at(time)*(osc.kind==='noise'?NOISE:1):0),0);
+const loudest=voices=>{const end=Math.max(...voices.map(v=>v.osc.stops)),start=Math.min(...voices.map(v=>v.osc.starts));assert.ok(Number.isFinite(end));let most=0;for(let t=start;t<end;t+=.0005)most=Math.max(most,loudness(voices,t));return most;};
+
+test('every jigsaw sound comes from nothing, goes back to nothing, and is over',async()=>{
+  const {audio,play}=recordedAudio();await audio.toggle();let at=0;
+  for(const name of PUZZLE_CUES)for(const {osc,shape} of play(name,at+=10)){
+    const {starts,stops}=osc,length=stops-starts,what=`${name}, ${osc.kind} at ${(starts-at).toFixed(2)}`;
+    assert.ok(starts>=at&&stops-at<=2.5,`${what} stops at ${stops-at}`);assert.equal(shape.at(starts),0,`${what} starts at once`);assert.ok(Math.abs(shape.at(stops))<1e-6,`${what} is cut off at ${shape.at(stops)}`);
+    // Not by a jump on the way, either: no tenth of a millisecond takes more than a fifth of the whole.
+    let most=0,step=0,last=0;for(let t=starts;t<=stops;t+=.0001){const v=shape.at(t);most=Math.max(most,v);step=Math.max(step,Math.abs(v-last));last=v;}
+    assert.ok(most>0,`${what} is silent`);assert.ok(step<=most*.2,`${what} jumps`);assert.ok(length>=.015,what);
+  }
+  await audio.toggle();
+});
+
+test('jigsaw sounds go by the one master gain, so that what turns the rest down turns them down',async()=>{
+  const {audio,play,context}=recordedAudio();await audio.toggle();let at=0;
+  for(const name of PUZZLE_CUES)for(const {path} of play(name,at+=10)){assert.ok(path.includes(audio.master),name);assert.ok(path.every(n=>n.to.length<=1));assert.equal(path.at(-1),context.destination);}
+  await audio.toggle();
+});
+
+// A ceiling only: how loud each is under it is for the ear.
+test('no jigsaw sound is as loud as the bird or the usual rain',async()=>{
+  const {audio,play,since,made,context}=recordedAudio();await audio.toggle();let at=5;
+  const from=made.length;context.currentTime=at;audio.phrase(at);const bird=loudest(since(from)),usual=.61;
+  audio.update(1,usual,{active:false,now:0,validUntil:1});const rain=audio.rainTarget*NOISE;assert.ok(bird>.1&&rain>.1,`${bird}, ${rain}`);
+  for(const name of PUZZLE_CUES){const level=loudest(play(name,at+=10));assert.ok(level>.01&&level<Math.min(bird,rain),`${name}: ${level} against ${bird} and ${rain}`);}
+  await audio.toggle();
+});
+
+test('a finished picture has a short run of notes, and nothing after about two seconds',async()=>{
+  const {audio,play}=recordedAudio();await audio.toggle();
+  const notes=play('finish',1),starts=new Set(notes.map(v=>v.osc.starts)),pitches=new Set(notes.filter(v=>v.osc.kind==='note').map(v=>Math.round(v.osc.frequency.at(v.osc.starts))));
+  assert.ok(starts.size>=3&&pitches.size>=3,`${starts.size} notes`);const end=Math.max(...notes.map(v=>v.osc.stops))-1;assert.ok(end>1.5&&end<2.5,`${end} s`);
+  await audio.toggle();
+});
+
+test('a rest that a join takes over from is faded out, and let go of',async()=>{
+  for(const stale of [false,true]){
+    const {audio,play}=recordedAudio({stale});await audio.toggle();
+    const rest=play('rest',1),before=rest.map(v=>v.shape.at(1.01)),join=play('join',1.01);assert.ok(before[0]>.005&&join.length);
+    rest.forEach(({osc,path,shape},i)=>{
+      assert.ok(shape.at(1.01)<=before[i]+1e-9,'it is never made louder');
+      if(!stale){assert.ok(Math.abs(shape.at(1.01)-before[i])<1e-9,'it goes on from where it was');assert.ok(shape.at(1.012)>before[i]*.5,'and is not cut dead');}
+      assert.equal(shape.at(1.03),0,'but is soon gone');
+      osc.onended();for(const node of path.filter(n=>n!==audio.master&&n.kind!=='out'))assert.equal(node.off,1,`its ${node.kind}`);
+    });
+    assert.equal(audio.puzzleNodes.size,join.length);await audio.toggle();
+  }
+});

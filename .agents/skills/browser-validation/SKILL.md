@@ -23,6 +23,7 @@ server and ignore `SKY_PREVIEW_URL`.
 | :--- | :--- | :--- | :--- |
 | 3D yard & cabin interior (135 checks) | `scripts/check-space-browser.mjs` | Manual, `4190` | `SPACE_VALIDATION_DIR` (`docs/space-validation/`), `INTERIOR_VALIDATION_DIR` (`docs/interior-validation/`) |
 | 3D visual review pack | `scripts/capture-space-review.mjs` | Manual, `4190` | Hard-coded `docs/space-validation/` |
+| Library jigsaws | `scripts/check-puzzle-browser.mjs` (all, or groups such as `--visits`) | Manual, `4190` | `PUZZLE_VALIDATION_DIR` (`docs/puzzle-validation/`) |
 | Dynamic sky / celestial / display | `scripts/check-{sky,celestial}-browser.mjs`, `check-sky-display.mjs` | Manual, `4174` | `SKY_VALIDATION_DIR` (`docs/sky-validation/` or `docs/celestial-validation/`) |
 | Field notes | `scripts/check-field-notes-browser.mjs` | Manual, `4175` | `NOTES_VALIDATION_DIR` (`docs/field-notes-validation/`) |
 | Keep this view | `scripts/check-keep-view-browser.mjs` | Manual, `4176` | `KEEP_VALIDATION_DIR` (`docs/keep-view-validation/`) |

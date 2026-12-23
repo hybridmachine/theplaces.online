@@ -30,6 +30,26 @@ for(let semitone=0;semitone<=12;semitone++){
   shipNotes['chime'+semitone]=[[0,.62,hz,hz*.999,.076],[0,.19,hz*2.01,hz*2,.024]];
 }
 
+// The jigsaw. A note is [delay, length, initial and final Hz, gain, rise], a brush of noise [delay, length, middle Hz, Q, gain, rise, 'noise'].
+// All of it stays under the rain and the bird's call.
+const PIECE_GAP=.06; // seconds in which two sounds of pieces are one
+const puzzleSounds={
+  join:[[0,.1,452,408,.034,.003],[0,.055,1180,1096,.02,.002],[0,.026,2500,.9,.06,.0015,'noise']],
+  rest:[[0,.075,196,134,.036,.004],[0,.024,980,.8,.034,.002,'noise']],
+  // Card sliding on card, and then the pieces settling.
+  tip:[[0,.13,1500,.11],[.09,.1,980,.085],[.2,.14,1750,.12],[.3,.09,1150,.075],[.37,.13,1420,.1],[.48,.08,900,.065],[.55,.11,1300,.07],[.64,.09,1020,.045]]
+    .map(([delay,length,hz,gain])=>[delay,length,hz,.9,gain,length*.35,'noise']),
+  // Four notes that come down and rest on the lowest.
+  finish:[[0,440,.03],[.3,587.33,.026],[.62,493.88,.024],[.98,293.66,.026]]
+    .flatMap(([delay,hz,gain])=>[[delay,1.02,hz,hz*.999,gain,.035],[delay,.5,hz*2,hz*1.998,gain*.2,.03]])
+};
+
+// Even noise, two seconds of it, for the jigsaw's envelopes to shape.
+function plainNoise(ctx){
+  const buffer=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),data=buffer.getChannelData(0);let seed=2711;
+  for(let i=0;i<data.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=seed/2147483648-1;}
+  return buffer;
+}
 function texturedNoise(ctx,kind){
   const buffer=ctx.createBuffer(1,ctx.sampleRate*11,ctx.sampleRate),data=buffer.getChannelData(0);
   let seed=kind==='leaves'?941:173,until=0,age=0,length=1,level=0;
@@ -55,6 +75,7 @@ export class Ambience {
     this.phraseNodes=new Set();this.lastPhraseId=null;
     this.replyNodes=new Set();this.cottageNodes=new Set();this.pendingReply=null;this.lastCottageId=null;
     this.shipNodes=new Set();this.ship=false;this.lastShipCue=new Map();
+    this.puzzleNodes=new Set();this.lastPiece=null;this.puzzleNoise=null;
     this.lastRustleAt=-Infinity;this.rustleTarget=0;
     this.lastGainAt=-Infinity;this.gainTarget=null;
     this.background=background;this.waterTarget=null;this.rainTarget=0;this.lastRainAt=-Infinity;
@@ -67,7 +88,7 @@ export class Ambience {
   }
   async applyToggle(){
     if(this.enabled){
-      this.hold();await this.context.suspend();this.enabled=false;return false;
+      this.hold();this.cancelVoices(this.puzzleNodes);await this.context.suspend();this.enabled=false;return false;
     }
     if(!this.context){
       const ctx=this.context=this.createContext();this.master=ctx.createGain();this.master.gain.value=.24;this.master.connect(ctx.destination);
@@ -154,6 +175,43 @@ export class Ambience {
       this.voice(this.shipNodes,{time:time+delay,duration,frequency,endFrequency,peak,position:0,
         type:wood?'triangle':'sine',cutoff:wood?(bright?1400:750):3300});
     }
+  }
+  // The visitor's own hands, not the world's: they sound in a paused view and a light study too, so hold() leaves them alone.
+  puzzleCue(name){
+    if(!this.enabled||this.transition||this.context?.state!=='running'||this.isHidden()||!Object.hasOwn(puzzleSounds,name))return;
+    const time=this.context.currentTime,piece=name==='join'||name==='rest',last=this.lastPiece,sounds=puzzleSounds[name],voices=[];
+    const together=piece&&last&&time-last.time<PIECE_GAP;
+    if(together&&(name==='rest'||last.name==='join')||this.puzzleNodes.size+sounds.length>24)return;
+    const pitch=name==='join'?.981+Math.random()*.038:1;
+    try{
+      if(together)last.voices.forEach(voice=>this.hush(voice));
+      for(const sound of sounds)voices.push(this.strike(time,sound,pitch));
+      if(piece)this.lastPiece={name,time,voices};
+    }catch{for(const voice of voices)this.releaseVoice(this.puzzleNodes,voice,true);}
+  }
+  // One sound that rises quickly and dies away, from nothing and back to nothing, so that neither end clicks.
+  strike(start,[delay,length,...sound],pitch){
+    const ctx=this.context,time=start+delay,noise=sound.at(-1)==='noise',[from,to,peak,rise]=sound;
+    const osc=noise?ctx.createBufferSource():ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
+    if(noise){osc.buffer=this.puzzleNoise??=plainNoise(ctx);filter.type='bandpass';filter.frequency.value=from;filter.Q.value=to;}
+    else{
+      osc.type='sine';osc.frequency.setValueAtTime(from*pitch,time);osc.frequency.exponentialRampToValueAtTime(to*pitch,time+length);
+      filter.type='lowpass';filter.frequency.value=3000;filter.Q.value=.5;
+    }
+    gain.gain.value=0;   // for hush(), in a browser that gives this back wherever the ramps have got to
+    gain.gain.setValueAtTime(0,time);gain.gain.linearRampToValueAtTime(peak,time+rise);
+    gain.gain.exponentialRampToValueAtTime(.0001,time+length*.96);gain.gain.linearRampToValueAtTime(0,time+length);
+    osc.connect(filter);filter.connect(gain);gain.connect(this.master);
+    if(noise)osc.start(time,delay%1,length);else{osc.start(time);osc.stop(time+length);}
+    const voice={osc,gain,filter};
+    this.puzzleNodes.add(voice);osc.onended=()=>this.releaseVoice(this.puzzleNodes,voice);
+    return voice;
+  }
+  hush(voice){
+    if(!this.puzzleNodes.delete(voice))return;
+    const {osc,filter,gain}=voice,time=this.context.currentTime,level=gain.gain.value;
+    gain.gain.cancelScheduledValues(0);gain.gain.setValueAtTime(level,time);gain.gain.linearRampToValueAtTime(0,time+.008);
+    osc.onended=()=>{for(const node of [osc,filter,gain])node.disconnect();};
   }
   cancelBird(){
     // A canceled look-ahead must not leave an answer to an unheard call.
@@ -246,5 +304,5 @@ export class Ambience {
       osc.connect(gain);gain.connect(this.master);osc.start(start);osc.stop(start+.16);
     }
   }
-  async visibility(){this.hold();if(this.transition)await this.transition;if(!this.context||!this.enabled)return;if(this.isHidden())await this.context.suspend();else await this.context.resume();}
+  async visibility(){this.hold();if(this.isHidden())this.cancelVoices(this.puzzleNodes);if(this.transition)await this.transition;if(!this.context||!this.enabled)return;if(this.isHidden())await this.context.suspend();else await this.context.resume();}
 }

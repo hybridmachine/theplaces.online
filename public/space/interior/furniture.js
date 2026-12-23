@@ -351,11 +351,10 @@ export const RECIPES = {
     const parts = kit.framed(e, pal.oak(0, .06), {panel: [pal.glass(1, .02), pal.glass(2, .02, .94)], frame: .06});
     return {wood: parts.slice(0, -2), porcelain: parts.slice(-2)};
   },
-  // Lying on its parent's top, a little askew; on a desk stacked by index, on a side table tucked clear of any lamp.
+  // Lying on its parent's top, a little askew; on a small desk stacked by index, on a side table tucked clear of any lamp.
   book(kit, e, pal) {
-    if (e.parent?.kind === 'desk' || e.parent?.kind === 'small-desk') {
-      const small = e.parent.kind === 'small-desk';
-      const i = e.index || 0, pos = small ? (i === 0 ? [.34, .06, 0] : [.33, .07, .032]) : (i === 0 ? [.42, .08, 0] : [.41, .09, .032]), turn = i === 0 ? .22 : -.15;
+    if (e.parent?.kind === 'small-desk') {
+      const i = e.index || 0, pos = i === 0 ? [.34, .06, 0] : [.33, .07, .032], turn = i === 0 ? .22 : -.15;
       const at = kit.moved(kit.placed(e), pos, {turn}), out = {};
       put(out, 'cloth', kit.box(at, [-.085, .085], [-.115, .115], [0, .03], pal.surface('cloth', i, .08, i === 0 ? .58 : .74), {skip: ['under'], seed: pal.seed}));
       return out;
@@ -368,12 +367,11 @@ export const RECIPES = {
     const at = kit.moved(kit.placed(e), [-.18, .04, 0], {turn: .35});
     return {cloth: kit.box(at, [-.08, .08], [-.115, .115], [0, .03], pal.blue(0, .1, .9), {skip: ['under'], seed: pal.seed})};
   },
-  // A cup: on the living room's low table a short post with a handle; on the dresser or desk a spun china cup.
+  // A cup: on the living room's low table a short post with a handle; on the dresser or a side table a spun china cup.
   cup(kit, e, pal) {
-    if (e.parent?.kind === 'dresser' || e.parent?.kind === 'desk' || e.parent?.kind === 'side-table') {
+    if (e.parent?.kind === 'dresser' || e.parent?.kind === 'side-table') {
       const pk = e.parent.kind, i = e.index || 0;
-      const offset = pk === 'desk' ? [.18, -.14, 0]
-        : pk === 'side-table' ? [.11, -.10, 0]
+      const offset = pk === 'side-table' ? [.11, -.10, 0]
         : [i === 0 ? -.30 : .24, -.05 + (pal.random(1) - .5) * .03, DRESSER_COUNTER - KINDS.dresser.height];
       const at = kit.moved(kit.placed(e), offset, {turn: pk === 'dresser' ? .5 + i * 1.4 : .6}), out = {};
       const glaze = pal.surface('china', 0, .05, .96);
@@ -405,7 +403,7 @@ export const RECIPES = {
   },
   // A rounded glazed ceramic pot base on its table (or desk's window-side corner), a short stem and the shade.
   'table-lamp'(kit, e, pal, {plain, interior}) {
-    const offset = e.parent?.kind === 'desk' ? [-.52, .16, 0] : [-.04, .05, 0];
+    const offset = e.parent?.kind === 'desk' ? [-.76, .16, 0] : [-.04, .05, 0];
     const at = kit.moved(kit.placed(e), offset), h = KINDS[e.kind].height, pot = pal.blue(0, .04, .95);
     return {porcelain: kit.turned(at, [0, 0], [[0, 0], [.055, 0], [.055, 0], [.072, .03], [.078, .08], [.06, .14], [.026, .17], [.014, .19], [.014, .26], [0, .26]], pot, {segments: 10}),
       shades: shade(plain, at, [.14, .22], [.09, h - .02], pal.shade(1), middleOf(interior, e.room))};
@@ -875,8 +873,9 @@ export const RECIPES = {
   // plain back toward the window, tucked kneehole, and sculpted iron knobs.
   desk(kit, e, pal) {
     const [hx, hy] = halves(e), h = KINDS[e.kind].height, at = kit.placed(e), out = {};
-    const topWood = pal.surface('wood', 0, .07, .74), body = pal.surface('wood', 1, .06, .64);
-    const plinth = pal.surface('wood', 2, .05, .48), front = pal.surface('wood', 3, .06, .70), knob = pal.surface('iron', 4, .04);
+    // Stained like the flat jigsaw table (jigsaw/table-draw.js), which takes this one's place when someone leans over it.
+    const topWood = pal.surface('wood', 0, .07, .42), body = pal.surface('wood', 1, .06, .37);
+    const plinth = pal.surface('wood', 2, .05, .29), front = pal.surface('wood', 3, .06, .40), knob = pal.surface('iron', 4, .04);
     const pw = .40, kx = hx - .02 - pw, fy = -hy + .04, by = hy - .02;
     const knobAt = (x, z) => kit.roll(at, [x, fy - .014, z], [x, fy - .032, z], .011, knob, {sides: 6});
     put(out, 'wood', [
