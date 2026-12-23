@@ -332,7 +332,7 @@ dialog.notes-panel{
 @media(max-height:270px) and (aspect-ratio>6/5){
   .puzzle-side{flex-basis:232px}
   .puzzle-side,.puzzle-actions{gap:8px}
-  .puzzle-side h3:not([hidden])+.puzzle-said:empty{min-height:0;margin-top:-8px}   /* for large text. Only the question moves if there is something to say */
+  .puzzle-side h3:not([hidden])+.puzzle-said:empty{min-height:clamp(0px,(17.6px - 1em)*16.25,26px);margin-top:clamp(-8px,(16px - 1em)*5,0px)}   /* a question in larger text needs the empty line's room. Then it moves if there is something to say, though no button does */
   .puzzle-actions{flex-direction:row}
   .puzzle-actions button{flex:1 0 auto}
   .puzzle-actions .puzzle-first,.puzzle-side h3:not([hidden])~.puzzle-actions button{flex-basis:100%}
