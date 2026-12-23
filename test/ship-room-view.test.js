@@ -152,6 +152,28 @@ test('the skylight excludes only ground below every ray and restores it even on 
   assert.equal(terrain.visible,false);
 });
 
+test('the roof skips low yard groups but preserves wind clearance and newly grown crops',t=>{
+  const roof={id:'sky-room',kind:'roof',centre:[0,0,4],anchor:[0,0,5],up:[0,0,1],half:[1,1]};
+  const part=y=>new THREE.Mesh(new THREE.BoxGeometry(1,1,1).translate(0,y,0));
+  const lake=part(0),wall=part(1),garden=part(1),cover=part(3.45),tall=part(4);
+  t.after(()=>{for(const m of [lake,wall,garden,cover,tall]) {m.geometry.dispose();m.material.dispose();}});
+  const draw=belowSkylight(THREE,{openings:[roof],yard:{parts:{lake,wall,garden,cover}}});
+  wall.visible=false;
+  assert.throws(()=>draw([0,0,2],()=>{
+    assert.equal(lake.visible,false);
+    assert.equal(garden.visible,false);
+    assert.equal(cover.visible,true);
+    throw Error('draw failed');
+  }),/draw failed/);
+  assert.equal(lake.visible,true);
+  assert.equal(garden.visible,true);
+  assert.equal(wall.visible,false);
+  garden.geometry.dispose();
+  garden.geometry=tall.geometry.clone();
+  draw([0,0,2],()=>assert.equal(garden.visible,true));
+  draw([0,0,3.1],()=>assert.equal(lake.visible,true));
+});
+
 test('ship batches retain index order, follow changing positions and leave the chain payout alone',t=>{
   const group=new THREE.Group(),camera=new THREE.PerspectiveCamera(70,1,.1,40);
   const mesh=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',
@@ -203,4 +225,28 @@ test('the roof cone follows the carried eye and keeps smoke touching the glass i
   }),/interrupted/);
   assert.deepEqual(shown(),[true,true,true]);
   draw([-2,0,3],()=>assert.equal(smoke.children[2].visible,true));
+});
+test('trees outside the skylight clear the draw, with a margin for leaves and crossing triangles',t=>{
+  const roof={id:'sky-room',kind:'roof',centre:[0,0,5],anchor:[0,0,5],up:[0,1,0],across:[1,0,0],half:[1,1],turn:0};
+  const oak=new THREE.Group(),material=new THREE.MeshBasicMaterial();
+  const card=xyz=>{
+    const g=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+    const mesh=new THREE.Mesh(g,material);
+    oak.add(mesh);
+    t.after(()=>g.dispose());
+    return mesh;
+  };
+  t.after(()=>material.dispose());
+  // At height 7, two metres above the glass, the cone reaches x = 2.
+  const outside=card([3,7,0,4,7,0,3,7,1]);
+  const edge=card([2.01,7,0,3,7,1,3,7,0]);
+  const crossing=card([-4,7,0,4,7,0,0,7,5]);
+  const draw=belowSkylight(THREE,{openings:[roof],yard:{parts:{oak}}});
+  draw([0,0,3],()=>{
+    assert.equal(outside.visible,false);
+    assert.equal(edge.visible,true);
+    assert.equal(crossing.visible,true);
+  });
+  assert.equal(outside.visible,true);
+  draw([-2,0,3],()=>assert.equal(outside.visible,true));
 });

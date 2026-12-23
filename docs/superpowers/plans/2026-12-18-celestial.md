@@ -278,7 +278,7 @@ npm test
 git status -sb
 ```
 
-- [ ] Select the comparison sheets, the mobile round trip, key failure frames and matching JSON. Add specific image exceptions to `.gitignore`. Document the result, equipment, budget misses and remaining visual differences in `docs/ship-validation/README.md`. Update README behavior and honest limits, CLAUDE architecture and commands, DESIGN progress and ARTWORK provenance. Append **As built** with actual numbers to the design at implementation close-out. Leave the preview opt-in until the everyday walk meets the review criteria. Run default-on and opt-out checks again after the switch. Before merge, require Checks/Node 24 and Checks/Node 26, then squash.
+- [x] Select the comparison sheets, the mobile round trip, key failure frames and matching JSON. Add specific image exceptions to `.gitignore`. Document the result, equipment, budget misses and remaining visual differences in `docs/ship-validation/README.md`. Update README behavior and honest limits, CLAUDE architecture and commands, DESIGN progress and ARTWORK provenance. Append **As built** with actual numbers to the design at implementation close-out. Leave the preview opt-in until the everyday walk meets the review criteria. Run default-on and opt-out checks again after the switch. Before merge, require Checks/Node 24 and Checks/Node 26, then squash.
 
 ### As built · Phase 6 review, 20 December 2026
 
@@ -293,6 +293,10 @@ The review covered all 21 illustrations, 13 destinations, 19 recovery scenarios 
 ### As built · Phase 6 boarding, 21 December 2026
 
 The [boarding profile](../../ship-validation/phase-6/loading/README.md) measured 89.4 ms cold and 30.8 ms warm construction and first update. Median readiness reached 391.5 and 168.1 ms before the crossing. The longest assembly slice took 5.8 ms across 15 visits. The largest cold loading gap was 83.1 ms. A live rail view initially reached 144 calls with a burning hearth. After bounding the fireplace and outdoor objects against the two openings, the full walk peaked at 104 calls and 240,624 triangles. All 331 visibility comparisons and 21 recovery checks passed. Default enablement and its release checks remain open.
+
+### As built · Phase 6 release, 21 December 2026
+
+The [release review](../../ship-validation/phase-6/release/README.md) covers all 21 moored frames, 13 destinations, 331 visibility comparisons and 21 recovery cases. Default boarding, saved reload, `?ship=0`, the previous `?ship=1` link and touch return passed. The full-detail repeat reached 30.03 fps at 1440 × 810 with a 33.9 ms p95 interval. Construction and first update measured 97.8 ms cold and 30.8 ms warm. The first skylight interval fell from 228 ms in the isolated sweep to 38.2 ms after bounding the yard draw. The busy-machine run missed cold construction at 151.8 ms. The cottage suite passed 224 of 226 checks, with isolated passes for both timing misses. All 1,222 tests with two workers passed. Physical phone and screen-reader use remain unverified. Sailing is separate.
 
 ## 7. Optional night crossing
 

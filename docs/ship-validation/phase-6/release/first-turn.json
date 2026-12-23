@@ -1,0 +1,776 @@
+{
+  "initialSweep": {
+    "hardware": {
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+      "cores": 8,
+      "dpr": 1,
+      "tier": "full",
+      "buffer": [
+        1000,
+        600
+      ]
+    },
+    "hz": 60,
+    "duration": 30025.89999985695,
+    "frames": 888,
+    "medianMs": 33.30000019073486,
+    "fps": 30.030029858024815,
+    "p95": 34.200000047683716,
+    "max": 474.89999985694885,
+    "over100": 1,
+    "endTier": "full"
+  },
+  "isolatedSweep": {
+    "hardware": {
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+      "cores": 8,
+      "dpr": 1,
+      "tier": "full",
+      "buffer": [
+        1000,
+        600
+      ]
+    },
+    "hz": 60.00600060006014,
+    "duration": 30006.300000190735,
+    "frames": 895,
+    "medianMs": 33.30000019073486,
+    "fps": 30.030029858024815,
+    "p95": 35.10000014305115,
+    "max": 228,
+    "over100": 1,
+    "endTier": "full"
+  },
+  "firstProfile": {
+    "coldMedian": {
+      "import": 14.4,
+      "decode": 53.1,
+      "worker": 41.8,
+      "prepared": 75.7,
+      "build": 27.8,
+      "slices": 7,
+      "maxSlice": 5,
+      "update": 14.9,
+      "construction": 83.5,
+      "pipeline": 209.3,
+      "offscreenCompile": 47.2,
+      "displayCompile": 26,
+      "upload": 85,
+      "firstDraw": 38.5,
+      "submit": 8.2,
+      "complete": 2.9,
+      "ready": 386.1,
+      "arrival": 1354.2,
+      "firstInput": 1355.6,
+      "maxLoadingGap": 74.4
+    },
+    "warmMedian": {
+      "import": 0.4,
+      "decode": 51.4,
+      "worker": 0,
+      "prepared": 53,
+      "build": 23.1,
+      "slices": 6,
+      "maxSlice": 5.4,
+      "update": 7.7,
+      "construction": 30.3,
+      "pipeline": 61.1,
+      "offscreenCompile": 30.8,
+      "displayCompile": 28.2,
+      "upload": 24.8,
+      "firstDraw": 21.8,
+      "submit": 6.5,
+      "complete": 12,
+      "ready": 163.7,
+      "arrival": 1146.9,
+      "firstInput": 1147.3,
+      "maxLoadingGap": 61.3
+    },
+    "misses": [
+      "full stalls over 100 ms"
+    ],
+    "routes": [
+      {
+        "requested": "full",
+        "max": 461.3,
+        "p95": 34.1,
+        "fps": 30.03,
+        "stalls": [
+          461.3
+        ]
+      },
+      {
+        "requested": "light",
+        "max": 35.4,
+        "p95": 33.9,
+        "fps": 30.03,
+        "stalls": []
+      },
+      {
+        "requested": "plain",
+        "max": 34.4,
+        "p95": 33.9,
+        "fps": 30.03,
+        "stalls": []
+      },
+      {
+        "requested": "adaptive",
+        "max": 37.3,
+        "p95": 33.7,
+        "fps": 30.03,
+        "stalls": []
+      }
+    ]
+  },
+  "diagnosticProfile": {
+    "coldMedian": {
+      "import": 14,
+      "decode": 47.2,
+      "worker": 37.4,
+      "prepared": 67.7,
+      "build": 26.3,
+      "slices": 7,
+      "maxSlice": 4.6,
+      "update": 14.3,
+      "construction": 77.9,
+      "pipeline": 202.9,
+      "offscreenCompile": 45.2,
+      "displayCompile": 26.9,
+      "upload": 78.3,
+      "firstDraw": 38.8,
+      "submit": 8.6,
+      "complete": 2.9,
+      "ready": 353.8,
+      "arrival": 1322.4,
+      "firstInput": 1324,
+      "maxLoadingGap": 62.5
+    },
+    "warmMedian": {
+      "import": 0.4,
+      "decode": 52,
+      "worker": 0,
+      "prepared": 53.6,
+      "build": 20,
+      "slices": 5,
+      "maxSlice": 5.4,
+      "update": 7.6,
+      "construction": 27.5,
+      "pipeline": 60.5,
+      "offscreenCompile": 29.2,
+      "displayCompile": 31.3,
+      "upload": 23.5,
+      "firstDraw": 20.2,
+      "submit": 6.3,
+      "complete": 14,
+      "ready": 160.9,
+      "arrival": 1148.6,
+      "firstInput": 1149.1,
+      "maxLoadingGap": 54.4
+    },
+    "misses": [],
+    "routes": [
+      {
+        "requested": "full",
+        "max": 35.2,
+        "p95": 33.5,
+        "fps": 30.03,
+        "stalls": []
+      },
+      {
+        "requested": "light",
+        "max": 35.4,
+        "p95": 34,
+        "fps": 30.03,
+        "stalls": []
+      },
+      {
+        "requested": "plain",
+        "max": 35.4,
+        "p95": 34.9,
+        "fps": 30.03,
+        "stalls": []
+      },
+      {
+        "requested": "adaptive",
+        "max": 35.4,
+        "p95": 35,
+        "fps": 30.03,
+        "stalls": []
+      }
+    ]
+  },
+  "repeats": [
+    {
+      "sweep": {
+        "hardware": {
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+          "cores": 8,
+          "dpr": 1,
+          "tier": "full",
+          "buffer": [
+            1000,
+            600
+          ]
+        },
+        "hz": 60.00600060005992,
+        "duration": 30024.099999904633,
+        "frames": 896,
+        "medianMs": 33.299999952316284,
+        "fps": 30.030030073031334,
+        "p95": 34.90000009536743,
+        "max": 217.40000009536743,
+        "over100": 1,
+        "endTier": "full"
+      },
+      "observation": {
+        "now": 55524.800000190735,
+        "longAnimationFrames": [
+          {
+            "at": 25530.200000047684,
+            "ms": 233.70000004768372,
+            "blocking": 167.3,
+            "scripts": [
+              {
+                "source": "app.js",
+                "func": "frame",
+                "duration": 217,
+                "invoker": "FrameRequestCallback"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sweep": {
+        "hardware": {
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+          "cores": 8,
+          "dpr": 1,
+          "tier": "full",
+          "buffer": [
+            1000,
+            600
+          ]
+        },
+        "hz": 60,
+        "duration": 30021.699999809265,
+        "frames": 895,
+        "medianMs": 33.30000019073486,
+        "fps": 30.030029858024815,
+        "p95": 33.60000014305115,
+        "max": 235.59999990463257,
+        "over100": 1,
+        "endTier": "full"
+      },
+      "observation": {
+        "now": 55487.199999809265,
+        "longAnimationFrames": [
+          {
+            "at": 25494.39999985695,
+            "ms": 252,
+            "blocking": 185.4,
+            "scripts": [
+              {
+                "source": "app.js",
+                "func": "frame",
+                "duration": 235.19999980926514,
+                "invoker": "FrameRequestCallback"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "sweep": {
+        "hardware": {
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+          "cores": 8,
+          "dpr": 1,
+          "tier": "full",
+          "buffer": [
+            1000,
+            600
+          ]
+        },
+        "hz": 60,
+        "duration": 30023.60000014305,
+        "frames": 896,
+        "medianMs": 33.299999952316284,
+        "fps": 30.030030073031334,
+        "p95": 34,
+        "max": 225,
+        "over100": 1,
+        "endTier": "full"
+      },
+      "observation": {
+        "now": 55586,
+        "longAnimationFrames": [
+          {
+            "at": 25592.400000095367,
+            "ms": 240.79999995231628,
+            "blocking": 174.2,
+            "scripts": [
+              {
+                "source": "app.js",
+                "func": "frame",
+                "duration": 224.09999990463257,
+                "invoker": "FrameRequestCallback"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "beforeDraws": [
+    {
+      "returns": 0,
+      "errors": [],
+      "calls": [
+        {
+          "method": "renderBufferDirect",
+          "mesh": "clouds",
+          "ms": 14.6
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "flowers",
+          "ms": 82.4
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "stones",
+          "ms": 10.2
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "lake",
+          "ms": 19.9
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "beds",
+          "ms": 10.3
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "soil",
+          "ms": 15.1
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "oak-rails",
+          "ms": 10.7
+        },
+        {
+          "method": "render",
+          "mesh": "",
+          "ms": 200.9
+        },
+        {
+          "method": "drawIndoors",
+          "mesh": null,
+          "ms": 202
+        },
+        {
+          "method": "draw",
+          "mesh": null,
+          "ms": 207.5
+        },
+        {
+          "method": "drawShip",
+          "mesh": null,
+          "ms": 207.5
+        },
+        {
+          "method": "render",
+          "mesh": null,
+          "ms": 208.4
+        }
+      ]
+    },
+    {
+      "returns": 10,
+      "errors": [],
+      "calls": [
+        {
+          "method": "renderBufferDirect",
+          "mesh": "clouds",
+          "ms": 18.4
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "flowers",
+          "ms": 83.9
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "stones",
+          "ms": 8.6
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "lake",
+          "ms": 18
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "beds",
+          "ms": 10.4
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "soil",
+          "ms": 15
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "oak-rails",
+          "ms": 10.2
+        },
+        {
+          "method": "render",
+          "mesh": "",
+          "ms": 201.8
+        },
+        {
+          "method": "drawIndoors",
+          "mesh": null,
+          "ms": 203.3
+        },
+        {
+          "method": "draw",
+          "mesh": null,
+          "ms": 209.9
+        },
+        {
+          "method": "drawShip",
+          "mesh": null,
+          "ms": 209.9
+        },
+        {
+          "method": "render",
+          "mesh": null,
+          "ms": 210.5
+        }
+      ]
+    }
+  ],
+  "lowObjectsOnly": [
+    {
+      "returns": 0,
+      "errors": [],
+      "calls": [
+        {
+          "method": "renderBufferDirect",
+          "mesh": "clouds",
+          "ms": 19
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "shrubs",
+          "ms": 81
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "trunk",
+          "ms": 17.4
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "oak-rails",
+          "ms": 11.2
+        },
+        {
+          "method": "render",
+          "mesh": "",
+          "ms": 166.5
+        },
+        {
+          "method": "drawIndoors",
+          "mesh": null,
+          "ms": 167.9
+        },
+        {
+          "method": "draw",
+          "mesh": null,
+          "ms": 173.5
+        },
+        {
+          "method": "drawShip",
+          "mesh": null,
+          "ms": 173.5
+        },
+        {
+          "method": "render",
+          "mesh": null,
+          "ms": 174.3
+        }
+      ]
+    },
+    {
+      "returns": 10,
+      "errors": [],
+      "calls": [
+        {
+          "method": "renderBufferDirect",
+          "mesh": "clouds",
+          "ms": 21.4
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "shrubs",
+          "ms": 82.3
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "trunk",
+          "ms": 18.2
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "oak-rails",
+          "ms": 10.9
+        },
+        {
+          "method": "render",
+          "mesh": "",
+          "ms": 180
+        },
+        {
+          "method": "drawIndoors",
+          "mesh": null,
+          "ms": 183.1
+        },
+        {
+          "method": "draw",
+          "mesh": null,
+          "ms": 187.1
+        },
+        {
+          "method": "drawShip",
+          "mesh": null,
+          "ms": 187.1
+        },
+        {
+          "method": "render",
+          "mesh": null,
+          "ms": 187.5
+        }
+      ]
+    }
+  ],
+  "withPreloadedYardMaps": [
+    {
+      "returns": 0,
+      "errors": [],
+      "calls": [
+        {
+          "method": "renderBufferDirect",
+          "mesh": "clouds",
+          "ms": 16.7
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "shrubs",
+          "ms": 8.5
+        },
+        {
+          "method": "render",
+          "mesh": "",
+          "ms": 69.7
+        },
+        {
+          "method": "drawIndoors",
+          "mesh": null,
+          "ms": 70.7
+        },
+        {
+          "method": "draw",
+          "mesh": null,
+          "ms": 73.9
+        },
+        {
+          "method": "drawShip",
+          "mesh": null,
+          "ms": 73.9
+        },
+        {
+          "method": "render",
+          "mesh": null,
+          "ms": 74.2
+        }
+      ]
+    },
+    {
+      "returns": 10,
+      "errors": [],
+      "calls": [
+        {
+          "method": "renderBufferDirect",
+          "mesh": "clouds",
+          "ms": 24
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "shrubs",
+          "ms": 13.2
+        },
+        {
+          "method": "renderBufferDirect",
+          "mesh": "legs",
+          "ms": 8.3
+        },
+        {
+          "method": "render",
+          "mesh": "",
+          "ms": 95.1
+        },
+        {
+          "method": "drawIndoors",
+          "mesh": null,
+          "ms": 99.9
+        },
+        {
+          "method": "draw",
+          "mesh": null,
+          "ms": 109.7
+        },
+        {
+          "method": "drawShip",
+          "mesh": null,
+          "ms": 109.7
+        },
+        {
+          "method": "render",
+          "mesh": null,
+          "ms": 110.5
+        },
+        {
+          "method": "draw",
+          "mesh": null,
+          "ms": 16.4
+        },
+        {
+          "method": "drawShip",
+          "mesh": null,
+          "ms": 16.4
+        },
+        {
+          "method": "render",
+          "mesh": null,
+          "ms": 17
+        }
+      ]
+    }
+  ],
+  "withMapsAndClouds": {
+    "sweep": {
+      "hardware": {
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+        "cores": 8,
+        "dpr": 1,
+        "tier": "full",
+        "buffer": [
+          1000,
+          600
+        ]
+      },
+      "hz": 60.00600060005992,
+      "duration": 30018.89999985695,
+      "frames": 898,
+      "firstRoof": {
+        "frame": 1,
+        "at": 50.19999980926514,
+        "nextInterval": 101
+      },
+      "medianMs": 33.30000019073486,
+      "fps": 30.030029858024815,
+      "p95": 34.10000014305115,
+      "max": 101,
+      "over100": 1,
+      "endTier": "full"
+    },
+    "profile": {
+      "coldMedian": {
+        "import": 29.2,
+        "decode": 84.9,
+        "worker": 59.4,
+        "prepared": 113.2,
+        "build": 31.3,
+        "slices": 7,
+        "maxSlice": 5.6,
+        "update": 16.1,
+        "construction": 106.8,
+        "pipeline": 407.9,
+        "offscreenCompile": 73.5,
+        "displayCompile": 39.2,
+        "upload": 172.4,
+        "firstDraw": 49.9,
+        "submit": 13.8,
+        "complete": 4.6,
+        "ready": 659.9,
+        "arrival": 1649.5,
+        "firstInput": 1651.1,
+        "maxLoadingGap": 89.2
+      },
+      "warmMedian": {
+        "import": 0.7,
+        "decode": 66.2,
+        "worker": 0,
+        "prepared": 74,
+        "build": 30.1,
+        "slices": 7,
+        "maxSlice": 5,
+        "update": 9.2,
+        "construction": 40.5,
+        "pipeline": 85.3,
+        "offscreenCompile": 56.1,
+        "displayCompile": 28,
+        "upload": 42.4,
+        "firstDraw": 27.5,
+        "submit": 9.1,
+        "complete": 21.8,
+        "ready": 229.6,
+        "arrival": 1209.2,
+        "firstInput": 1209.6,
+        "maxLoadingGap": 85.6
+      },
+      "misses": [
+        "cold construction + update over 100 ms"
+      ],
+      "routes": [
+        {
+          "requested": "full",
+          "max": 45.3,
+          "p95": 34.2,
+          "fps": 30.03,
+          "stalls": []
+        },
+        {
+          "requested": "light",
+          "max": 46.8,
+          "p95": 33.5,
+          "fps": 30.03,
+          "stalls": []
+        },
+        {
+          "requested": "plain",
+          "max": 35.1,
+          "p95": 34.1,
+          "fps": 30.03,
+          "stalls": []
+        },
+        {
+          "requested": "adaptive",
+          "max": 66.9,
+          "p95": 34.3,
+          "fps": 30.03,
+          "stalls": []
+        }
+      ]
+    }
+  }
+}

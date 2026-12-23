@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SpaceView, hidingSwitch, interiorSwitch, lightLevels, puzzleSwitch, PUZZLE_KEY, verticalFov} from '../public/space/space-view.js';
+import {SHIP_PLAN} from '../public/space/place-memory.js';
 import {LAKESIDE_SPACE as S} from '../shared/lakeside-space.js';
 import {LAKESIDE_INTERIOR as I, SLICE_4C, SLICE_4D, SLICE_4E, SLICE_4F} from '../shared/lakeside-interior.js';
 import {skyColours, weatherSky} from '../public/space/sky-dome.js';
@@ -857,6 +858,33 @@ test('a queued room that fails is dropped from the walk plan, even after a walk 
   assert.notEqual(view.walkPlan, before);
   assert.equal(canStep(view.walkPlan, {floor: 0, position: [9, 9.2]}, [9, 9.5]), true);
   view.inside.dispose();
+});
+
+test('the Celestial is on by default and a saved visit waits for the furnished cabin', async t => {
+  const home = {place: 'cabin', floor: 1, position: [1.93, 10.32], yaw: 5, pitch: -.43};
+  const visit = {place: 'ship', surface: 'A-upper', position: [8.78, 1.61], yaw: 0, pitch: -.2, home};
+  const saved = JSON.stringify({version: 4, plan: SHIP_PLAN, ...visit});
+  const events = {addEventListener() {}};
+  const browser = {window: events, document: events, ...events, matchMedia: () => events, innerWidth: 800, innerHeight: 600,
+    location: {search: ''}, localStorage: {getItem: () => saved}};
+  for (const [name, value] of Object.entries(browser)) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, name);
+    t.after(() => previous ? Object.defineProperty(globalThis, name, previous) : delete globalThis[name]);
+    Object.defineProperty(globalThis, name, {configurable: true, value});
+  }
+  for (const [search, enabled, hasHome] of [
+    ['', true, true], ['?ship=1', true, true], ['?ship=0', false, true],
+    ['?interior=0&ship=1', false, false], ['?check&bare=1', true, false],
+  ]) {
+    browser.location.search = search;
+    const view = new SpaceView({getContext: () => null});
+    assert.equal(view.shipEnabled, enabled, search);
+    assert.equal(await view.init(), false, 'no WebGL');
+    if (hasHome) assert.deepEqual(view.state, home, search);
+    else assert.equal(view.state.place, 'yard', search);
+    assert.deepEqual(view.resumeShip, enabled && hasHome ? visit : null, search);
+    assert.equal(view.aboard, false, search);
+  }
 });
 
 test('interiorSwitch enables the interior by default, disables it with ?interior=0, and keeps ?interior=1 harmless', () => {

@@ -1,0 +1,821 @@
+{
+  "browser": "159.0.8154.113",
+  "cold": [
+    {
+      "import": 15,
+      "decode": 47.799999952316284,
+      "art": 53.799999952316284,
+      "worker": 38.69999980926514,
+      "archives": [
+        {
+          "request": 2.6000001430511475,
+          "transfer": 17.899999856948853,
+          "network": 3829682,
+          "bytes": 3829382,
+          "fetch": 29.299999952316284,
+          "inflate": 26.899999856948853,
+          "decode": 27.799999952316284
+        },
+        {
+          "request": 1.2000000476837158,
+          "transfer": 1.2999999523162842,
+          "network": 962592,
+          "bytes": 962292,
+          "fetch": 6.1000001430511475,
+          "inflate": 6.5,
+          "decode": 10.899999856948853
+        }
+      ],
+      "prepared": 68.09999990463257,
+      "slices": 7,
+      "maxSlice": 4.400000095367432,
+      "build": 27.50000023841858,
+      "offscreenCompile": 47.799999952316284,
+      "displayCompile": 26.5,
+      "pipeline": 202.70000004768372,
+      "templateBytes": 28738632,
+      "update": 13.400000095367432,
+      "firstDraw": 37.200000047683716,
+      "ready": 353.5,
+      "started": 1387.6000001430511,
+      "arrival": 1324.5999999046326,
+      "firstInput": 1359.1999998092651,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "ms": 3.3000001907348633,
+          "bytes": 115712
+        },
+        {
+          "file": "papers.webp",
+          "ms": 3.799999952316284,
+          "bytes": 419634
+        },
+        {
+          "file": "fittings.webp",
+          "ms": 3.700000047683716,
+          "bytes": 389692
+        }
+      ],
+      "after": {
+        "geometries": 56,
+        "textures": 15,
+        "programs": 28
+      }
+    },
+    {
+      "import": 14.700000047683716,
+      "decode": 45.700000047683716,
+      "art": 52.5,
+      "worker": 38,
+      "archives": [
+        {
+          "request": 3.200000047683716,
+          "transfer": 13.899999856948853,
+          "network": 3829682,
+          "bytes": 3829382,
+          "fetch": 26,
+          "inflate": 27.40000009536743,
+          "decode": 29.300000190734863
+        },
+        {
+          "request": 1,
+          "transfer": 1.5,
+          "network": 962592,
+          "bytes": 962292,
+          "fetch": 5.6000001430511475,
+          "inflate": 6,
+          "decode": 8.699999809265137
+        }
+      ],
+      "prepared": 66.5,
+      "slices": 7,
+      "maxSlice": 5,
+      "build": 27.5,
+      "offscreenCompile": 45.799999952316284,
+      "displayCompile": 26.800000190734863,
+      "pipeline": 202,
+      "templateBytes": 28738632,
+      "update": 14.399999856948853,
+      "firstDraw": 37.60000014305115,
+      "ready": 352.5,
+      "started": 1388.1000001430511,
+      "arrival": 1323.7999999523163,
+      "firstInput": 1358.3999998569489,
+      "sheets": [
+        {
+          "file": "fittings.webp",
+          "ms": 4,
+          "bytes": 389692
+        },
+        {
+          "file": "surfaces.webp",
+          "ms": 3.200000047683716,
+          "bytes": 115712
+        },
+        {
+          "file": "papers.webp",
+          "ms": 4.1000001430511475,
+          "bytes": 419634
+        }
+      ],
+      "after": {
+        "geometries": 56,
+        "textures": 15,
+        "programs": 28
+      }
+    },
+    {
+      "import": 13.5,
+      "decode": 48.5,
+      "art": 52,
+      "worker": 37.69999980926514,
+      "archives": [
+        {
+          "request": 3,
+          "transfer": 13.700000047683716,
+          "network": 3829682,
+          "bytes": 3829382,
+          "fetch": 25.09999990463257,
+          "inflate": 28.299999952316284,
+          "decode": 29.09999990463257
+        },
+        {
+          "request": 1.1000001430511475,
+          "transfer": 1.3999998569488525,
+          "network": 962592,
+          "bytes": 962292,
+          "fetch": 6.1000001430511475,
+          "inflate": 6.5,
+          "decode": 8.599999904632568
+        }
+      ],
+      "prepared": 64.5,
+      "slices": 8,
+      "maxSlice": 4.3999998569488525,
+      "build": 29.40000009536743,
+      "offscreenCompile": 52.90000009536743,
+      "displayCompile": 25.800000190734863,
+      "pipeline": 212.40000009536743,
+      "templateBytes": 28738632,
+      "update": 15.5,
+      "firstDraw": 39.90000009536743,
+      "ready": 390.90000009536743,
+      "started": 1388.0999999046326,
+      "arrival": 1360.5999999046326,
+      "firstInput": 1393.5999999046326,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "ms": 1.5,
+          "bytes": 115712
+        },
+        {
+          "file": "fittings.webp",
+          "ms": 1.7000000476837158,
+          "bytes": 389692
+        },
+        {
+          "file": "papers.webp",
+          "ms": 2.1999998092651367,
+          "bytes": 419634
+        }
+      ],
+      "after": {
+        "geometries": 56,
+        "textures": 15,
+        "programs": 28
+      }
+    },
+    {
+      "import": 13.900000095367432,
+      "decode": 50,
+      "art": 53.60000014305115,
+      "worker": 38.799999952316284,
+      "archives": [
+        {
+          "request": 4,
+          "transfer": 13.900000095367432,
+          "network": 3829682,
+          "bytes": 3829382,
+          "fetch": 26.699999809265137,
+          "inflate": 29.40000009536743,
+          "decode": 30.5
+        },
+        {
+          "request": 1.5999999046325684,
+          "transfer": 1.9000000953674316,
+          "network": 962592,
+          "bytes": 962292,
+          "fetch": 6.700000047683716,
+          "inflate": 6,
+          "decode": 8.299999952316284
+        }
+      ],
+      "prepared": 66.60000014305115,
+      "slices": 6,
+      "maxSlice": 5,
+      "build": 26.700000047683716,
+      "offscreenCompile": 53.60000014305115,
+      "displayCompile": 15.700000047683716,
+      "pipeline": 200.70000004768372,
+      "templateBytes": 28738632,
+      "update": 13.900000095367432,
+      "firstDraw": 36.90000009536743,
+      "ready": 354.10000014305115,
+      "started": 1388.5,
+      "arrival": 1324.7000000476837,
+      "firstInput": 1359.2999999523163,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "ms": 1.5,
+          "bytes": 115712
+        },
+        {
+          "file": "fittings.webp",
+          "ms": 1.7999999523162842,
+          "bytes": 389692
+        },
+        {
+          "file": "papers.webp",
+          "ms": 2,
+          "bytes": 419634
+        }
+      ],
+      "after": {
+        "geometries": 56,
+        "textures": 15,
+        "programs": 28
+      }
+    },
+    {
+      "import": 14.899999856948853,
+      "decode": 48.700000047683716,
+      "art": 53.89999985694885,
+      "worker": 38.60000014305115,
+      "archives": [
+        {
+          "request": 3,
+          "transfer": 14.099999904632568,
+          "network": 3829682,
+          "bytes": 3829382,
+          "fetch": 25.399999856948853,
+          "inflate": 28.600000143051147,
+          "decode": 29.90000009536743
+        },
+        {
+          "request": 1.3999998569488525,
+          "transfer": 1.2999999523162842,
+          "network": 962592,
+          "bytes": 962292,
+          "fetch": 6,
+          "inflate": 6.299999952316284,
+          "decode": 8.700000047683716
+        }
+      ],
+      "prepared": 65.19999980926514,
+      "slices": 6,
+      "maxSlice": 4.5,
+      "build": 25.49999976158142,
+      "offscreenCompile": 47.90000009536743,
+      "displayCompile": 26.5,
+      "pipeline": 204.90000009536743,
+      "templateBytes": 28738632,
+      "update": 13.299999952316284,
+      "firstDraw": 36.5,
+      "ready": 353,
+      "started": 1387.3000001907349,
+      "arrival": 1322.6999998092651,
+      "firstInput": 1357.5,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "ms": 1.5999999046325684,
+          "bytes": 115712
+        },
+        {
+          "file": "fittings.webp",
+          "ms": 1.8000001907348633,
+          "bytes": 389692
+        },
+        {
+          "file": "papers.webp",
+          "ms": 2.3999998569488525,
+          "bytes": 419634
+        }
+      ],
+      "after": {
+        "geometries": 56,
+        "textures": 15,
+        "programs": 28
+      }
+    }
+  ],
+  "reboard": [
+    {
+      "import": 0.3000001907348633,
+      "decode": 56.799999952316284,
+      "art": 59,
+      "worker": 0,
+      "prepared": 59,
+      "slices": 5,
+      "maxSlice": 4.200000047683716,
+      "build": 16.700000047683716,
+      "offscreenCompile": 33.799999952316284,
+      "displayCompile": 26.399999856948853,
+      "pipeline": 61.200000047683716,
+      "templateBytes": 28738632,
+      "update": 4.200000047683716,
+      "firstDraw": 17.59999990463257,
+      "ready": 181.70000004768372,
+      "started": 3506,
+      "arrival": 1170.5,
+      "firstInput": 1204.7000000476837,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "ms": 0.8000001907348633,
+          "bytes": 0
+        },
+        {
+          "file": "fittings.webp",
+          "ms": 0.7999999523162842,
+          "bytes": 0
+        },
+        {
+          "file": "papers.webp",
+          "ms": 1,
+          "bytes": 0
+        }
+      ],
+      "after": {
+        "geometries": 56,
+        "textures": 15,
+        "programs": 28
+      }
+    },
+    {
+      "import": 0.5,
+      "decode": 56.09999990463257,
+      "art": 58.09999990463257,
+      "worker": 0,
+      "prepared": 58.09999990463257,
+      "slices": 4,
+      "maxSlice": 4.300000190734863,
+      "build": 12.400000095367432,
+      "offscreenCompile": 36.09999990463257,
+      "displayCompile": 15.699999809265137,
+      "pipeline": 52.59999990463257,
+      "templateBytes": 28738632,
+      "update": 3.299999952316284,
+      "firstDraw": 15,
+      "ready": 144.20000004768372,
+      "started": 5473.900000095367,
+      "arrival": 1136.5999999046326,
+      "firstInput": 1171.0999999046326,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "ms": 0.8000001907348633,
+          "bytes": 0
+        },
+        {
+          "file": "fittings.webp",
+          "ms": 0.7999999523162842,
+          "bytes": 0
+        },
+        {
+          "file": "papers.webp",
+          "ms": 1,
+          "bytes": 0
+        }
+      ],
+      "after": {
+        "geometries": 56,
+        "textures": 15,
+        "programs": 28
+      }
+    },
+    {
+      "import": 0.5,
+      "decode": 61.89999985694885,
+      "art": 64.19999980926514,
+      "worker": 0,
+      "prepared": 64.19999980926514,
+      "slices": 3,
+      "maxSlice": 5.099999904632568,
+      "build": 13.299999952316284,
+      "offscreenCompile": 40.90000009536743,
+      "displayCompile": 15.200000047683716,
+      "pipeline": 56.700000047683716,
+      "templateBytes": 28738632,
+      "update": 3.9000000953674316,
+      "firstDraw": 16,
+      "ready": 178.19999980926514,
+      "started": 7407.800000190735,
+      "arrival": 1169.1999998092651,
+      "firstInput": 1203.5,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "ms": 0.9000000953674316,
+          "bytes": 0
+        },
+        {
+          "file": "fittings.webp",
+          "ms": 1,
+          "bytes": 0
+        },
+        {
+          "file": "papers.webp",
+          "ms": 1.2999999523162842,
+          "bytes": 0
+        }
+      ],
+      "after": {
+        "geometries": 56,
+        "textures": 15,
+        "programs": 28
+      }
+    },
+    {
+      "import": 0.5,
+      "decode": 61.89999985694885,
+      "art": 64.5,
+      "worker": 0,
+      "prepared": 64.5,
+      "slices": 3,
+      "maxSlice": 4.1000001430511475,
+      "build": 11.800000190734863,
+      "offscreenCompile": 42.09999990463257,
+      "displayCompile": 14.5,
+      "pipeline": 57.5,
+      "templateBytes": 28738632,
+      "update": 4,
+      "firstDraw": 16.200000047683716,
+      "ready": 176.90000009536743,
+      "started": 9374,
+      "arrival": 1166,
+      "firstInput": 1201.9000000953674,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "ms": 1,
+          "bytes": 0
+        },
+        {
+          "file": "fittings.webp",
+          "ms": 1.0999999046325684,
+          "bytes": 0
+        },
+        {
+          "file": "papers.webp",
+          "ms": 1.3000001907348633,
+          "bytes": 0
+        }
+      ],
+      "after": {
+        "geometries": 56,
+        "textures": 15,
+        "programs": 28
+      }
+    },
+    {
+      "import": 0.5,
+      "decode": 62,
+      "art": 64.29999995231628,
+      "worker": 0,
+      "prepared": 64.39999985694885,
+      "slices": 3,
+      "maxSlice": 4.099999904632568,
+      "build": 11.799999952316284,
+      "offscreenCompile": 37.799999952316284,
+      "displayCompile": 26.799999952316284,
+      "pipeline": 65.5,
+      "templateBytes": 28738632,
+      "update": 3.799999952316284,
+      "firstDraw": 15.599999904632568,
+      "ready": 175.59999990463257,
+      "started": 11341.300000190735,
+      "arrival": 1167.1999998092651,
+      "firstInput": 1203.7999999523163,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "ms": 0.9000000953674316,
+          "bytes": 0
+        },
+        {
+          "file": "fittings.webp",
+          "ms": 1,
+          "bytes": 0
+        },
+        {
+          "file": "papers.webp",
+          "ms": 1.2000000476837158,
+          "bytes": 0
+        }
+      ],
+      "after": {
+        "geometries": 56,
+        "textures": 15,
+        "programs": 28
+      }
+    },
+    {
+      "import": 0.2999999523162842,
+      "decode": 50.90000009536743,
+      "art": 52.60000014305115,
+      "worker": 0,
+      "prepared": 52.60000014305115,
+      "slices": 3,
+      "maxSlice": 4.299999952316284,
+      "build": 10.799999952316284,
+      "offscreenCompile": 32,
+      "displayCompile": 28,
+      "pipeline": 60,
+      "templateBytes": 28738632,
+      "update": 3.5,
+      "firstDraw": 14.5,
+      "ready": 143.29999995231628,
+      "started": 13306.400000095367,
+      "arrival": 1136.9000000953674,
+      "firstInput": 1171.2999999523163,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "ms": 0.6000001430511475,
+          "bytes": 0
+        },
+        {
+          "file": "fittings.webp",
+          "ms": 0.5999999046325684,
+          "bytes": 0
+        },
+        {
+          "file": "papers.webp",
+          "ms": 0.8999998569488525,
+          "bytes": 0
+        }
+      ],
+      "after": {
+        "geometries": 56,
+        "textures": 15,
+        "programs": 28
+      }
+    },
+    {
+      "import": 0.5999999046325684,
+      "decode": 60.09999990463257,
+      "art": 62.5,
+      "worker": 0,
+      "prepared": 62.5,
+      "slices": 3,
+      "maxSlice": 4,
+      "build": 11.200000047683716,
+      "offscreenCompile": 36.299999952316284,
+      "displayCompile": 26.199999809265137,
+      "pipeline": 63.299999952316284,
+      "templateBytes": 28738632,
+      "update": 4,
+      "firstDraw": 16.40000009536743,
+      "ready": 179.90000009536743,
+      "started": 15239.400000095367,
+      "arrival": 1171,
+      "firstInput": 1206.5,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "ms": 1,
+          "bytes": 0
+        },
+        {
+          "file": "fittings.webp",
+          "ms": 1,
+          "bytes": 0
+        },
+        {
+          "file": "papers.webp",
+          "ms": 1.1999998092651367,
+          "bytes": 0
+        }
+      ],
+      "after": {
+        "geometries": 56,
+        "textures": 15,
+        "programs": 28
+      }
+    },
+    {
+      "import": 0.39999985694885254,
+      "decode": 60.19999980926514,
+      "art": 62.299999952316284,
+      "worker": 0,
+      "prepared": 62.299999952316284,
+      "slices": 3,
+      "maxSlice": 4.400000095367432,
+      "build": 11.000000238418579,
+      "offscreenCompile": 42.90000009536743,
+      "displayCompile": 15.5,
+      "pipeline": 59,
+      "templateBytes": 28738632,
+      "update": 3.6999998092651367,
+      "firstDraw": 15.200000047683716,
+      "ready": 173.09999990463257,
+      "started": 17209.800000190735,
+      "arrival": 1165.5999999046326,
+      "firstInput": 1199.6999998092651,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "ms": 0.7999999523162842,
+          "bytes": 0
+        },
+        {
+          "file": "fittings.webp",
+          "ms": 0.9000000953674316,
+          "bytes": 0
+        },
+        {
+          "file": "papers.webp",
+          "ms": 1.0999999046325684,
+          "bytes": 0
+        }
+      ],
+      "after": {
+        "geometries": 56,
+        "textures": 15,
+        "programs": 28
+      }
+    },
+    {
+      "import": 0.5,
+      "decode": 60.5,
+      "art": 63.200000047683716,
+      "worker": 0,
+      "prepared": 63.200000047683716,
+      "slices": 3,
+      "maxSlice": 4,
+      "build": 12,
+      "offscreenCompile": 33.90000009536743,
+      "displayCompile": 14.399999856948853,
+      "pipeline": 49.09999990463257,
+      "templateBytes": 28738632,
+      "update": 3.3999998569488525,
+      "firstDraw": 15.399999856948853,
+      "ready": 143,
+      "started": 19174,
+      "arrival": 1134.9000000953674,
+      "firstInput": 1169.7000000476837,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "ms": 1,
+          "bytes": 0
+        },
+        {
+          "file": "fittings.webp",
+          "ms": 1.0999999046325684,
+          "bytes": 0
+        },
+        {
+          "file": "papers.webp",
+          "ms": 1.5,
+          "bytes": 0
+        }
+      ],
+      "after": {
+        "geometries": 56,
+        "textures": 15,
+        "programs": 28
+      }
+    },
+    {
+      "import": 0.39999985694885254,
+      "decode": 60.90000009536743,
+      "art": 63.40000009536743,
+      "worker": 0,
+      "prepared": 63.40000009536743,
+      "slices": 3,
+      "maxSlice": 4.1000001430511475,
+      "build": 11.099999904632568,
+      "offscreenCompile": 43.40000009536743,
+      "displayCompile": 26,
+      "pipeline": 70.10000014305115,
+      "templateBytes": 28738632,
+      "update": 4.099999904632568,
+      "firstDraw": 16.90000009536743,
+      "ready": 180.29999995231628,
+      "started": 21139.300000190735,
+      "arrival": 1170.7999999523163,
+      "firstInput": 1206.2999999523163,
+      "sheets": [
+        {
+          "file": "surfaces.webp",
+          "ms": 0.9000000953674316,
+          "bytes": 0
+        },
+        {
+          "file": "fittings.webp",
+          "ms": 0.8999998569488525,
+          "bytes": 0
+        },
+        {
+          "file": "papers.webp",
+          "ms": 1.2999999523162842,
+          "bytes": 0
+        }
+      ],
+      "after": {
+        "geometries": 56,
+        "textures": 15,
+        "programs": 28
+      }
+    }
+  ],
+  "recovery": {
+    "point": [
+      444.8545172242279,
+      317.9315503139871
+    ],
+    "record": {
+      "version": 4,
+      "plan": 1,
+      "place": "ship",
+      "home": {
+        "place": "cabin",
+        "floor": 1,
+        "position": [
+          1.93,
+          10.32
+        ],
+        "yaw": 5.033185307179586,
+        "pitch": -0.43
+      },
+      "surface": "living",
+      "position": [
+        3.36,
+        1.7
+      ],
+      "yaw": 6.1431853071795866,
+      "pitch": -0.57,
+      "savedAt": 1797907207602
+    },
+    "caption": "The Celestial / Paused view / Great cabin / aiming",
+    "approaches": [
+      {
+        "home": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            1.93,
+            10.32
+          ],
+          "yaw": 5.033185307179586,
+          "pitch": -0.43
+        },
+        "cabin": 0,
+        "deck": 3.0562851979683032e-12,
+        "cut": false
+      },
+      {
+        "home": {
+          "place": "cabin",
+          "floor": 1,
+          "position": [
+            1.754,
+            9.79
+          ],
+          "yaw": 5.63,
+          "pitch": -0.35
+        },
+        "cabin": 8.221795775254202e-12,
+        "deck": 3.0562851979683032e-12,
+        "cut": false
+      }
+    ],
+    "errors": []
+  },
+  "sweep": {
+    "hardware": {
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+      "cores": 8,
+      "dpr": 1,
+      "tier": "full",
+      "buffer": [
+        1000,
+        600
+      ]
+    },
+    "hz": 60.00600060006014,
+    "duration": 30006.300000190735,
+    "frames": 895,
+    "medianMs": 33.30000019073486,
+    "fps": 30.030029858024815,
+    "p95": 35.10000014305115,
+    "max": 228,
+    "over100": 1,
+    "endTier": "full"
+  }
+}

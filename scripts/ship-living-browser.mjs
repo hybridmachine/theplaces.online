@@ -57,7 +57,7 @@ export async function stationVisit({browser,base,directory,shipBaselinePose,wait
   }
   try{
     await page.addInitScript(p=>localStorage.setItem('a-view:place:lakeside-cottage',JSON.stringify({version:2,...p})),shipBaselinePose);
-    await page.goto(base+'/?check&ship=1&tier='+tier);
+    await page.goto(base+'/?check&tier='+tier);
     await page.waitForFunction(()=>window.__space?.canPreviewShip && window.__space.explorerAtlas && !window.__space.inside.pending.length);
     await press('#ship-button');
     await page.waitForFunction(()=>!!window.__space.shipPreview && !window.__space.openingShip);
