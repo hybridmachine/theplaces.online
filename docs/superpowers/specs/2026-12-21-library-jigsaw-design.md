@@ -344,12 +344,23 @@ study by day the cottage's own frame takes 0.03 to 0.05 ms longer than before (o
 - **If that happens to the puzzle on the table**, the visitor goes on for the visit and is told once: "This browser isn't keeping your puzzle."
 - **Looking costs nobody a move.** Zooming and sliding the table are saved without a new revision, so another tab's next piece stays where it is
   put. A new box is saved as it is tipped out, so two tabs that open it have the same pieces.
+- **Two tabs may save at the same moment.** What one writes takes a millisecond or so to reach another, so both can write the same revision. A Web
+  Lock doesn't prevent it: in Chrome a tab holding the lock was seen reading what the last holder had already replaced. So each tab compares the
+  pieces and not only the revision, when it saves and whenever the browser tells it that another has written. The one that was written over takes up
+  the other's table, though never out of someone's hand. If it was written over by older pieces, it saves its own again. The most that can be lost is
+  the one move made at that moment.
 - **Version 1 is pinned.** `test/jigsaw-saved.test.js` holds two saved puzzles as text, and the storage keys. They must go on opening.
 
 ### Found by the browser suite
 
 Two faults, both put right with a test. The page's greeting played again each time someone got up from the desk. A study with no desk still asked
 for the desk's data.
+
+### Found in review
+
+Three more, by the owner, on the pull request. Two tabs could save the same revision at the same moment (above). **Turn** could stand beneath the
+bottom buttons on a phone, where they take two rows; it now keeps clear of every other button, wherever they are. A table that fits the window but had
+been slid partly out of it didn't scroll back when a piece was carried to that edge.
 
 ### Different from the design
 

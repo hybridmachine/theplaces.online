@@ -48,16 +48,28 @@ export function showing(view, screen, box, clear, lid = null) {
   return dx || dy ? panBy(view, screen, dx, dy) : view;
 }
 
+// Where the Turn button goes for a piece at `point`: beside it at `reach` px, on whichever side has room, and wholly clear of the buttons
+// above, of those that begin at `bottom`, and of the lid, {left, top, right, bottom}, if one is out.
+const TURN = [72, 44], ASIDE = 8;                      // px: its size, as style.css has it, and the least left round it
+export function turnSpot([x, y], reach, screen, {bottom, lid = null}) {
+  const [w, h] = TURN, low = Math.max(BUTTONS, bottom - h - ASIDE), top = clamp(y - h / 2, BUTTONS, low), sides = [x + reach, x - reach - w];
+  const inside = left => left >= ASIDE && left + w < screen.width - ASIDE, onLid = left => lid && left + w > lid.left - ASIDE && left < lid.right + ASIDE && top < lid.bottom + ASIDE && top + h > lid.top - ASIDE;
+  const side = sides.find(left => inside(left) && !onLid(left));
+  if (side !== undefined) return [side, top];
+  const left = clamp(sides.find(inside) ?? sides[1], ASIDE, screen.width - w - ASIDE);
+  return [left, onLid(left) ? Math.min(lid.bottom + ASIDE, low) : top];
+}
+
 // A dragged piece near the screen's edge brings more table into view, faster the nearer it is. A side already in view
 // stays put, and so does one the pointer is coming away from. Returns the same view when there is nothing to do.
 export function edgeScroll(view, screen, pointer, press, seconds) {
   const ends = [toScreen(view, screen, [0, 0]), toScreen(view, screen, TABLE)];
   const [dx, dy] = [screen.width, screen.height].map((size, i) => {
     const [from, to] = [ends[0][i], ends[1][i]], went = pointer[i] - press[i];
-    if (to - from <= size + 1) return 0;
+    const beyond = to - from > size + 1 ? EDGE : 0;   // a little past the table's edge, unless all of it fits: then it comes back to the edge and no further
     const low = EDGE - pointer[i], high = pointer[i] - (size - EDGE), step = depth => clamp(depth / EDGE, .15, 1) * SPEED * seconds;
-    if (low > 0 && went < 0) return clamp(EDGE - from, 0, step(low));
-    if (high > 0 && went > 0) return -clamp(to - (size - EDGE), 0, step(high));
+    if (low > 0 && went < 0) return clamp(beyond - from, 0, step(low));
+    if (high > 0 && went > 0) return -clamp(to - (size - beyond), 0, step(high));
     return 0;
   });
   return dx || dy ? panBy(view, screen, dx, dy) : view;

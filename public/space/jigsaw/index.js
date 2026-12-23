@@ -1,7 +1,7 @@
 import {COUNT, cutEdges, groupOf, isComplete, move, putDown, straighten, tipOut, turn} from '../../../shared/jigsaw.js';
 import {pictureUrl} from '../../../shared/lakeside-puzzles.js';
 import {glideBetween, hitPiece, loadPicture, outlines, slideOn} from './table-draw.js';
-import {BUTTONS, clampView, edgeScroll, finishedView, firstView, fitScale, panBy, toScreen, toTable, wholeTable, zoomAt} from './table-view.js';
+import {BUTTONS, clampView, edgeScroll, finishedView, firstView, fitScale, panBy, toScreen, toTable, turnSpot, wholeTable, zoomAt} from './table-view.js';
 import {TableInput} from './table-input.js';
 import {Speech, TableKeys, WORDS, describePiece, nearestPiece} from './table-keys.js';
 import {Boxes} from './boxes.js';
@@ -71,6 +71,7 @@ export class JigsawTable {
     const page = root.ownerDocument, {signal} = this.#listening;
     page.addEventListener('visibilitychange', () => { if (page.hidden) this.#keep(); else if (this.#open || this.boxes.shown) this.#paint.suspect(); }, {signal});
     page.defaultView.addEventListener('pagehide', () => this.#keep(), {signal});
+    page.defaultView.addEventListener('storage', event => { if (this.#open && this.memory.isKey(event.key, this.#open.puzzle.id)) this.#heard(); }, {signal});
     page.defaultView.addEventListener('resize', () => this.resize(), {signal});
     for (const type of ['pointerdown', 'keydown', 'wheel']) root.addEventListener(type, event => { if (!event.repeat) this.#stir(); }, {signal, capture: true, passive: true});
     page.addEventListener('keydown', event => this.#holdEnter(event), {signal, capture: true});
@@ -382,6 +383,13 @@ export class JigsawTable {
     for (const one of alike) this.#warned.add(one);
     this.say(UNKEPT);
   }
+  // Another window has saved this puzzle. Nothing is done if it has simply gone further: that is found out at the next save. But if both
+  // saved at once, the one that was written over takes up the other's pieces now, and one written over by older ones saves again.
+  #heard() {
+    const how = this.memory.overtaken(this.#open.puzzle.id);
+    if (how === 'replaced') { this.#stale = true; this.#adopt(); }
+    else if (how) { this.#unsaved = true; if (!this.#held) this.#save(); }
+  }
   // Another tab has gone further. Its table replaces this one, but never out of someone's hand.
   #adopt() {
     if (!this.#stale || this.#held) return;
@@ -618,8 +626,9 @@ export class JigsawTable {
     }
     button.hidden = !at;
     if (!at) return;
-    const reach = 22 * this.#view.scale + TURN_GAP, [w, h] = [72, 44];
-    const x = at[0] + reach + w < width - 8 ? at[0] + reach : at[0] - reach - w, y = Math.min(Math.max(at[1] - h / 2, BUTTONS), height - h - 8);
-    button.style.transform = `translate(${Math.round(Math.max(x, 8))}px, ${Math.round(y)}px)`;
+    // The buttons below take a second row where one is too narrow, so where they begin is measured.
+    const {rest} = this.boxes, edge = node => node.getBoundingClientRect(), {top} = edge(this.root);
+    const [x, y] = turnSpot(at, 22 * this.#view.scale + TURN_GAP, this.#screen, {bottom: edge(this.tools).top - top, lid: rest.hidden ? null : edge(rest)});
+    button.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   }
 }

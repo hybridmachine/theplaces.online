@@ -2,12 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { COUNT, PIECE, TABLE, cutEdges, groupOf, pack, tipOut, unpack } from '../shared/jigsaw.js';
 import { JIGSAW_KEY } from '../public/space/jigsaw/memory.js';
-import { NATURAL, PHONE_PIECE, fitScale, maxScale, firstView, wholeTable, clampView, zoomAt, panBy, toTable, toScreen, edgeScroll } from '../public/space/jigsaw/table-view.js';
+import { NATURAL, PHONE_PIECE, fitScale, maxScale, firstView, wholeTable, clampView, zoomAt, panBy, toTable, toScreen, edgeScroll, turnSpot } from '../public/space/jigsaw/table-view.js';
 import { TableInput } from '../public/space/jigsaw/table-input.js';
 import { drawPieces, glideBetween, hitPiece, makeSprites, outlines } from '../public/space/jigsaw/table-draw.js';
 import { LAPTOP, StubCanvas, context, page, picture, store } from './jigsaw-page.js';
 
 const PHONE = {width: 390, height: 844}, SIDEWAYS = {width: 844, height: 390}, WALL = {width: 3840, height: 2160};
+const LIMITS = [LAPTOP.width, LAPTOP.height];
 const near = (a, b, within = 1) => assert.ok(Math.abs(a[0] - b[0]) <= within && Math.abs(a[1] - b[1]) <= within, `${a} is not ${b}`);
 
 // ——— The view ———
@@ -57,6 +58,33 @@ test('dragging to the edge of the screen scrolls, but only toward more table', (
   const all = firstView(LAPTOP);
   assert.equal(edgeScroll({...all, x: 0}, LAPTOP, [5, 400], from, .016).x, 0);
   assert.equal(edgeScroll(all, LAPTOP, [700, 835], from, .016), all, 'the near edge is already in view');
+});
+
+test('a table small enough to fit scrolls back when it has been pushed partly out of sight, and no further than its edge', () => {
+  const whole = wholeTable(LAPTOP), middle = [LAPTOP.width / 2, LAPTOP.height / 2];
+  for (const [push, pointer, axis, edge] of [[[540, 0], [LAPTOP.width - 5, 400], 0, TABLE], [[-540, 0], [5, 400], 0, [0, 0]], [[0, 300], [700, LAPTOP.height - 5], 1, TABLE], [[0, -300], [700, 5], 1, [0, 0]]]) {
+    let view = panBy(whole, LAPTOP, ...push), steps = 0;
+    const out = () => toScreen(view, LAPTOP, edge)[axis], limit = axis ? LAPTOP.height : LAPTOP.width, before = out();
+    assert.ok(before > limit || before < 0, 'part of it is out of sight');
+    for (let next; (next = edgeScroll(view, LAPTOP, pointer, middle, .016)) !== view; steps++) { assert.ok(steps < 200); view = next; }
+    assert.ok(steps > 0, `${push}`); assert.ok(Math.abs(out() - (edge === TABLE ? limit : 0)) < 1e-6 || out() >= 0 && out() <= limit, `${push}: ${out()}`);
+    assert.equal(edgeScroll(view, LAPTOP, middle.map((v, i) => i === axis ? (pointer[i] < v ? LIMITS[i] - 5 : 5) : v), middle, .016), view, 'its other side is in view and stays');
+  }
+});
+
+// The buttons of a phone take two rows, 104 px of the 844.
+test('Turn stands beside its piece, wholly clear of the buttons below, those above and the lid', () => {
+  const size = [72, 44], apart = ([x, y], [l, t, r, b]) => x >= r || x + size[0] <= l || y >= b || y + size[1] <= t;
+  const lid = {left: 1180, top: 66, right: 1440, bottom: 270};
+  for (const [screen, bottom, rest] of [[PHONE, 720, null], [SIDEWAYS, 320, null], [LAPTOP, 770, lid], [{width: 320, height: 480}, 366, null]]) {
+    for (let x = 1; x < screen.width; x += 13) for (let y = 1; y < screen.height; y += 13) {
+      const at = turnSpot([x, y], 40, screen, {bottom, lid: rest});
+      assert.ok(at[0] >= 8 && at[0] + size[0] <= screen.width - 8 && at[1] >= 66 && at[1] + size[1] <= bottom, `${x}, ${y} on ${screen.width}: ${at}`);
+      if (rest) assert.ok(apart(at, [rest.left, rest.top, rest.right, rest.bottom]), `${x}, ${y}: ${at} is on the lid`);
+    }
+  }
+  assert.deepEqual(turnSpot([168, 400], 40, PHONE, {bottom: 720}), [208, 378], 'level with it, on the right where there is room');
+  assert.deepEqual(turnSpot([340, 400], 40, PHONE, {bottom: 720}), [228, 378], 'and otherwise on the left');
 });
 
 // ——— Pointers ———
@@ -334,6 +362,44 @@ test('nor does one that has only opened a new box', async () => {
   const storage = store(), one = page({storage}), two = page({storage}); await one.table.open('first'); await two.table.open('first');
   assert.deepEqual(two.table.state, one.table.state, 'there is one tipping out, not one for each');
   look(one); hide(one); assert.ok(drag(two)); assert.deepEqual(two.record('first').state, two.table.state);
+});
+
+// One store for two windows. What one writes reaches the other only once it is `told`, as in a browser, and a write of its own comes first.
+const windows = () => {
+  const shared = store(), last = {}, each = () => { let seen = {}; return {storage: {getItem: k => k in seen ? seen[k] : shared.getItem(k), setItem: (k, v) => { shared.setItem(k, v); if (k in seen) seen[k] = v; }, removeItem: k => shared.removeItem(k)}, lag(k) { seen = {[k]: shared.getItem(k)}; }, told() { seen = {}; }}; };
+  const one = each(), two = each(), pages = [page({storage: one.storage}), page({storage: two.storage})], key = `${JIGSAW_KEY}:first`;
+  return {shared, pages, saved: () => unpack(JSON.parse(shared.getItem(key)), 'first'), lag() { one.lag(key); two.lag(key); },
+    tell() { one.told(); two.told(); for (const {document} of pages) document.defaultView.dispatchEvent(Object.assign(new Event('storage'), {key})); }};
+};
+
+test('two windows that save at the same moment both end with the pieces that were kept', async () => {
+  for (const begun of [true, false]) {
+    const {pages, saved, lag, tell} = windows(), [one, two] = pages;
+    if (begun) { await one.table.open('first'); await two.table.open('first'); lag(); assert.ok(drag(one)); const i = two.clear(), [x, y] = two.at(i); two.canvas.fire('pointerdown', x, y); two.canvas.fire('pointermove', x - 60, y + 50); two.canvas.fire('pointerup', x - 60, y + 50); }
+    else { lag(); await one.table.open('first'); await two.table.open('first'); }
+    assert.notDeepEqual(one.table.state, two.table.state); const {rev, state} = saved(); assert.deepEqual(state, two.table.state, 'the last to be written');
+    tell(); assert.deepEqual(one.table.state, state, 'the other takes it up at once'); assert.deepEqual(two.table.state, state); assert.equal(saved().rev, rev);
+    for (const each of pages) { look(each); hide(each); assert.deepEqual([saved().rev, saved().state], [rev, state], 'and nothing is taken back by looking'); }
+    for (const each of pages) { assert.ok(drag(each) || drag(each)); assert.deepEqual(saved().state, each.table.state); }
+  }
+});
+
+test('one that hears of the other in the middle of a move puts its piece down first', async () => {
+  const {pages: [one, two], saved, lag, tell} = windows(); await one.table.open('first'); await two.table.open('first');
+  lag(); drag(one); const i = two.clear(), [x, y] = two.at(i); two.canvas.fire('pointerdown', x, y); two.canvas.fire('pointermove', x - 60, y + 50); two.canvas.fire('pointerup', x - 60, y + 50);
+  const j = one.clear(), [a, b] = one.at(j); one.canvas.fire('pointerdown', a, b); one.canvas.fire('pointermove', a + 20, b); const held = one.table.state;
+  tell(); assert.deepEqual(one.table.state, held, 'never out of the hand'); one.canvas.fire('pointerup', a + 20, b); assert.deepEqual(one.table.state, two.table.state); assert.deepEqual(saved().state, two.table.state);
+});
+
+test('a move written over by a window that had not yet heard of it, and was only being left, is saved again', async () => {
+  const {pages: [one, two], saved, lag, tell} = windows(); await one.table.open('first'); await two.table.open('first');
+  look(two); lag(); assert.ok(drag(one)); const {state} = one.table; hide(two); assert.notDeepEqual(saved().state, state, 'it is gone for a moment');
+  tell(); assert.deepEqual(saved().state, state); assert.deepEqual(one.table.state, state);
+});
+
+test('hearing that another window has simply gone further changes nothing here until something is done', async () => {
+  const {pages: [one, two], tell} = windows(); await one.table.open('first'); await two.table.open('first'); const {state} = one.table;
+  assert.ok(drag(two)); tell(); assert.deepEqual(one.table.state, state); one.table.close(); tell(); one.table.dispose(); tell();
 });
 
 test('a newer record that cannot be read leaves the pieces on screen', async () => {

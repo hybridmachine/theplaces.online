@@ -56,7 +56,7 @@ Listen for anything said twice or cut off, and whether "Inner piece, loose" is w
 
 ## What a script has checked
 
-`scripts/check-puzzle-browser.mjs` drives a real page with real pointer, touch and key events, and looks at what is saved and what is on the screen. It has 90 numbered checks.
+`scripts/check-puzzle-browser.mjs` drives a real page with real pointer, touch and key events, and looks at what is saved and what is on the screen. It has 93 numbered checks.
 
 ```sh
 A_VIEW_DB="$(mktemp -d)/world.sqlite" PORT=4190 npm start
@@ -67,7 +67,7 @@ PUZZLE_VALIDATION_DIR="$(mktemp -d)" node scripts/check-puzzle-browser.mjs --vis
 | Group | Checks | What it tries | Time |
 | --- | --- | --- | --- |
 | `--visits` | 1–24 | A visit by mouse, by touch and by keys, and what is there after a reload | 25 s |
-| `--finishing` | 25–36, 90 | All three boxes, starting again, the last piece, the wall, and two tabs on one puzzle, one of them only looked at | 2 min |
+| `--finishing` | 25–36, 90, 91 | All three boxes, starting again, the last piece, the wall, and two tabs on one puzzle, one of them only looked at, or both used at the same moment | 2 min |
 | `--page` | 37–47 | The page round the table: buttons, focus, Escape, sound, pause, the lids' light, Forget visit memory, slow frames, and 60 runs of taps on **Step back** in ten windows | 3 min |
 | `--motion` | 48–51 | Reduced motion from the start, and turned on or off part way through 56 movements | 2 min |
 | `--layouts` | 52–54 | One, two and three boxes in 17 sizes of window | 2 min |
@@ -77,6 +77,7 @@ PUZZLE_VALIDATION_DIR="$(mktemp -d)" node scripts/check-puzzle-browser.mjs --vis
 | `--budgets` | 76–82 | Draws and times. It runs last and alone, so leave the machine quiet | 5 min |
 | `--captures` | 83 | 72 pictures to look at: six views, four lights, three sizes | 65 s |
 | `--details` | 84–86 | The question in the lowest windows, a lid stopped on its way, and the outline of the chosen piece | 40 s |
+| `--edges` | 92, 93 | Turn for pieces low on the window, and carrying a piece to the edge of a table slid partly out of sight | 30 s |
 
 The script writes `browser-results.json` with the outcome and every number, and exits with an error if anything fails. The [one kept here](browser-results.json) is from the last complete run, on battery. It met every target below. The times written out here are from the complete run before it, also on battery, and none has moved enough to matter.
 
@@ -89,6 +90,9 @@ To see that the groups can fail, each but the captures was run against a copy of
 | Finishing | A finished picture was still laid out on the desk | 33 |
 | Finishing | Getting up saved over what another tab had saved since | 36 |
 | Finishing | Zooming in one tab was saved as a new revision, and a new box wasn't saved until a piece moved | 90 |
+| Finishing | Two tabs saving at the same moment each wrote the same revision, and the one written over later put its own table back | 91 |
+| Edges | Turn stood beneath the bottom buttons where they take two rows, so its middle pressed one of those | 92 |
+| Edges | A table that fits the window but was slid partly out of it didn't scroll back | 93 |
 | Page | Nothing lay where **Step back** had been, so late taps reached the room | 45 |
 | Page | The footer wasn't raised on narrow pages, so late taps pressed two of its buttons | 45 |
 | Page | The sounds were not connected | 39 |

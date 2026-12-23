@@ -1,6 +1,6 @@
 // The jigsaws at the study desk, tried as a visitor would: by mouse, by touch and by keys. Start a server on a throwaway database first.
 // Every check has a number of its own, whatever is run. Name one or more groups to run only those:
-//   --visits --finishing --page --motion --layouts --presses --failures --requests --details --budgets --captures
+//   --visits --finishing --page --motion --layouts --presses --failures --requests --details --edges --budgets --captures
 // The groups that measure nothing run side by side. --budgets runs last and alone, so keep the machine quiet for it.
 import {mkdir, writeFile} from 'node:fs/promises';
 import {cpus} from 'node:os';
@@ -237,6 +237,14 @@ async function twoTabs() {
     costs[`${name}, errors`] = {ok: !one.errors.length && !two.errors.length, taken: true}; await leave(one);
   }
   check(90, 'Only looked at in one tab: the other’s next piece stays where it is put, and the view is kept', Object.values(costs).every(c => c.ok && c.taken), costs);
+  // A piece turned in both at the very same moment, over and over. Whichever is saved, both then have it, and the one that gave way takes nothing back.
+  { const one = await visit({kept: {cottage: 'started'}, open: 'cottage'}), two = await arrive(browser, base, {context: one.context()}), tabs = [one, two], rounds = []; for (const [n, page] of tabs.entries()) { await sit(page); await page.focus('#puzzle-table canvas'); await page.keyboard.press('ArrowRight'); for (let k = 0; k < n * 3; k++) { await page.keyboard.press('ArrowDown'); await wait(80); } } await wait(400);
+    for (let n = 0; n < 16; n++) {
+      const was = await saved(one, 'cottage'), at = Date.now() + 120; await Promise.all(tabs.map(page => page.evaluate(at => { const canvas = document.querySelector('#puzzle-table canvas'); while (Date.now() < at); canvas.dispatchEvent(new KeyboardEvent('keydown', {key: 'r', bubbles: true, cancelable: true})); }, at)));
+      let now, held; for (let k = 0; k < 20 && !(now?.rev > was.rev && held.every(state => !changed(state, now.state).length)); k++) { await wait(150); now = await saved(one, 'cottage'); held = await Promise.all(tabs.map(async page => (await places(page)).state)); } rounds.push({alike: held.every(state => !changed(state, now.state).length), moved: changed(was.state, now.state).length, rev: now.rev - was.rev});
+    }
+    const {state} = await saved(one, 'cottage'), after = []; for (const page of tabs) { await page.mouse.move(700, 420); await page.mouse.wheel(0, -300); await wait(200); await button(page, 'Step back').click(); await standing(page); after.push(changed(state, (await saved(one, 'cottage')).state).length); }
+    check(91, 'Turned in two tabs at the same moment: one is saved, both have it, and neither takes anything back by being looked at', rounds.every(r => r.alike && r.moved === 1 && r.rev === 1) && after.every(n => !n) && tabs.every(p => !p.errors.length), {rounds: rounds.filter(r => !r.alike || r.moved !== 1 || r.rev !== 1), after, errors: tabs.flatMap(p => p.errors)}); await leave(one); }
 }
 
 // ——— 37–47: the page round the table ———
@@ -553,14 +561,44 @@ async function details() {
   check(86, 'The outline of the chosen piece stands out from anything by at least 3 to 1', Object.values(least).flat().every(v => v >= 3), least);
 }
 
+// ——— 92 and 93: at the edges of the window ———
+
+async function edges() {
+  // Pieces low on the window, where the buttons take two rows on a phone. Turn is pressed in its middle, wherever that is.
+  const tried = {}; await Promise.all([[390, 844], [320, 480], [844, 390], [768, 1024]].map(async ([width, height]) => {
+    const page = await visit({width, height, touch: true, density: 2, tier: 'light', kept: {cottage: 'started'}, open: 'cottage'}), hand = await fingers(page), rect = async node => { const b = await node.boundingBox(); return b && [b.x, b.y, b.x + b.width, b.y + b.height]; }; await sit(page); await wait(400);
+    const {at} = await places(page), top = await page.evaluate(() => document.querySelector('.puzzle-tools').getBoundingClientRect().top), onTop = i => page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === 'CANVAS', at[i]);
+    const low = []; for (const i of at.map((_, i) => i).filter(i => at[i][0] > 20 && at[i][0] < width - 20 && at[i][1] > top - 90 && at[i][1] < height - 4).sort((a, b) => at[b][1] - at[a][1])) if (low.length < 8 && await onTop(i)) low.push(i);
+    const out = {tried: 0, over: 0, wrong: []}; for (const i of low) {
+      if (!await onTop(i)) continue;   // beneath the last one's Turn
+      out.tried++;
+      const spot = (await places(page)).at[i], was = await saved(page, 'cottage'), scale = (await places(page)).scale; await hand.tap(spot); await page.waitForSelector('.puzzle-turn:not([hidden])', {timeout: 5000}).catch(() => {}); await wait(420); const turn = await rect(page.locator('.puzzle-turn')); if (!turn) { out.wrong.push([i, spot, 'no button']); continue; }
+      for (const node of await page.locator('.puzzle-tools button:visible, .puzzle-rest:visible').all()) { const b = await rect(node); if (b && turn[0] < b[2] && turn[2] > b[0] && turn[1] < b[3] && turn[3] > b[1]) out.over++; }
+      await hand.tap([(turn[0] + turn[2]) / 2, (turn[1] + turn[3]) / 2]); await wait(320); if (await page.evaluate(() => !window.__space.jigsawTable?.state)) { out.wrong.push([i, spot, 'the table is gone']); break; }
+      const now = await saved(page, 'cottage'), moved = changed(was.state, now.state); if (!(moved.length === 1 && turned(was, now, moved[0], 1) && (await places(page)).scale === scale)) out.wrong.push([i, spot, turn, moved, moved.map(k => [was.state.pieces[k], now.state.pieces[k]]), await page.evaluate(() => document.querySelector('.puzzle-sheet').hidden)]); await wait(500);
+    }
+    tried[`${width}x${height}`] = {...out, errors: page.errors.length}; await leave(page);
+  }));
+  check(92, 'Turn stands clear of every other button for pieces low on the window, and its middle turns the piece and does nothing else', Object.values(tried).every(r => r.tried >= 3 && !r.over && !r.wrong.length && !r.errors), tried);
+  // The whole table in view, slid half out of it, and a piece carried to that edge.
+  const page = await visit({kept: {cottage: 'started'}, open: 'cottage'}), ways = {}; await sit(page); await wait(300);
+  for (const [name, from, by, to, side] of [['right', [500, 24], [540, 0], [1436, 450], 0], ['left', [900, 24], [-540, 0], [4, 450], 0]]) {
+    await button(page, 'Whole table').click(); await wait(500); const all = await page.evaluate(() => window.__space.jigsawTable.view); await drag(page, from, [from[0] + by[0], from[1] + by[1]]); await wait(200); const slid = await page.evaluate(() => window.__space.jigsawTable.view);
+    const {at} = await places(page), i = (await free(page)).find(i => at[i][0] > 100 && at[i][0] < 1340); await drag(page, at[i], to, {drop: false});
+    let back = slid; for (let n = 0, last; n < 20 && !(back.x === last?.x && n > 2); n++) { last = back; await wait(400); back = await page.evaluate(() => window.__space.jigsawTable.view); } await page.mouse.up(); await wait(300);
+    ways[name] = {slid: Math.round((all.x - slid.x) * all.scale / 100), left: Math.round((all.x - back.x) * all.scale / 100)};
+  }
+  check(93, 'With the whole table in view but slid partly out of it, a piece held at that edge brings the rest back, and no more', Math.abs(ways.right.slid - 540) < 3 && Math.abs(ways.left.slid + 540) < 3 && Object.values(ways).every(w => Math.abs(w.left) <= 2) && !page.errors.length, {...ways, errors: page.errors}); await leave(page);
+}
+
 // ——— Running them ———
 
-const GROUPS = {visits: [byMouse, byTouch, byKeys], finishing: [threeBoxes, lastPiece, finishedOtherwise, twoTabs], page: [pageRules, gettingUp], motion: [motion], layouts: [layouts], presses: [presses], failures: [failures], requests: [requests], details: [details], captures: [captures]};
+const GROUPS = {visits: [byMouse, byTouch, byKeys], finishing: [threeBoxes, lastPiece, finishedOtherwise, twoTabs], page: [pageRules, gettingUp], motion: [motion], layouts: [layouts], presses: [presses], failures: [failures], requests: [requests], details: [details], edges: [edges], captures: [captures]};
 const unknown = args.filter(a => !['budgets', ...Object.keys(GROUPS)].includes(a.replace(/^--/, ''))); if (unknown.length) { console.error(`Unknown: ${unknown.join(' ')}`); process.exit(2); }
 const wanted = name => !args.length || args.includes(`--${name}`), attempt = async run => { try { await run(); } catch (error) { stopped.push({group: run.name, error: error.message}); console.log(`STOPPED ${run.name} · ${error.message.split('\n').slice(0, 3).join(' ')}`); } }, started = Date.now(), took = {};
 const timed = (name, runs) => async () => { const t = Date.now(); await Promise.all(runs.map(attempt)); took[name] = Math.round((Date.now() - t) / 1000); };
 const lanes = async names => { const queue = Object.entries(GROUPS).filter(([name]) => names.includes(name) && wanted(name)); await Promise.all([0, 1].map(async () => { for (let next; next = queue.shift();) await timed(...next)(); })); };
-await lanes(['visits', 'finishing', 'page', 'failures', 'requests', 'details']); await lanes(['motion', 'layouts']); await lanes(['presses']); await lanes(['captures']);
+await lanes(['visits', 'finishing', 'page', 'failures', 'requests', 'details']); await lanes(['motion', 'layouts', 'edges']); await lanes(['presses']); await lanes(['captures']);
 let solo; if (wanted('budgets')) { solo = await chrome(['--disable-gpu-vsync', '--disable-frame-rate-limit']); await timed('budgets', [budgets])(); await solo.close(); }
 await eye.close(); const version = browser.version(); await browser.close();
 results.sort((a, b) => a.number - b.number); const failed = results.filter(r => !r.passed);

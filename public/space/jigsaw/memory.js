@@ -3,8 +3,8 @@ import {isAhead, isComplete, pack, unpack} from '../../../shared/jigsaw.js';
 export const JIGSAW_KEY = 'a-view:jigsaw:lakeside-cottage';
 const keyOf = id => `${JIGSAW_KEY}:${id}`;
 const parse = text => { try { return JSON.parse(text); } catch { return null; } };
-// Whether two records differ in nothing but how the puzzle is seen.
-const sameWork = (a, b) => JSON.stringify([a.order, a.pieces, a.done]) === JSON.stringify([b.order, b.pieces, b.done]);
+// All of a record but how the puzzle is seen.
+const workOf = record => JSON.stringify([record.order, record.pieces, record.done]);
 
 // 'closed' if it has never been opened, 'finished' if it is whole now, and otherwise 'started', framed before or not.
 export const boxState = record => !record ? 'closed' : isComplete(record.state) ? 'finished' : 'started';
@@ -16,6 +16,7 @@ export const boxState = record => !record ? 'closed' : isComplete(record.state) 
 export class JigsawMemory {
   constructor({storage, ids}) {
     this.storage = storage; this.ids = ids;
+    this.works = new Map();   // id → the pieces of the revision in `revs`, since two tabs can each have written one of that number
     this.readOnly = !storage; this.readable = undefined; this.revs = new Map();
     this.unsaved = new Map(); this.unsavedOpen = undefined;
   }
@@ -52,24 +53,35 @@ export class JigsawMemory {
     if (text === undefined) this.revs.delete(id);
     if (typeof text !== 'string') return null;
     const value = parse(text), record = unpack(value, id);
-    if (record) this.revs.set(id, record.rev);
+    if (record) { this.revs.set(id, record.rev); this.works.set(id, workOf(value)); }
     else if (isAhead(value)) this.revs.delete(id);
     else this.#setAside(key, text);
     return record;
   }
   // Whether all there is of this puzzle was written by a later version. Null from load() is then no reason to tip out afresh.
   ahead(id) { return !this.unsaved.has(id) && isAhead(parse(this.#get(keyOf(id)))); }
+  isKey(key, id) { return key === keyOf(id); }
+  // Another tab has just written this puzzle. 'replaced' if its pieces took the place of the ones saved here, 'older' if they are from
+  // before those, and null if there is nothing to put right.
+  overtaken(id) {
+    const known = this.revs.get(id), value = parse(this.#get(keyOf(id)) ?? null), stored = unpack(value, id);
+    if (!known || !stored || this.unsaved.has(id)) return null;
+    return stored.rev < known ? 'older' : stored.rev === known && workOf(value) !== this.works.get(id) ? 'replaced' : null;
+  }
   // 'saved', 'newer' if another tab has gone further, or 'unavailable' if it can only be held here. Seeing the same pieces in another
-  // way is no new revision, or a tab that was only looked at would have the other one give up its next move.
+  // way is no new revision, or a tab that was only looked at would have the other one give up its next move. What
+  // one tab writes takes a moment to reach the others, even under a Web Lock, so two can save the same revision at once. The one that was
+  // written over then finds other pieces under its own revision, and they are the newer ones.
   save(id, {state, view, done}) {
     const key = keyOf(id), known = this.revs.get(id) ?? 0, record = pack(id, state, {rev: known + 1, view, done});
     const text = this.readOnly ? undefined : this.#get(key), value = parse(text);
     if (text !== undefined && !isAhead(value)) {
       const stored = unpack(value, id);
-      if (stored?.rev > known) { this.unsaved.delete(id); return 'newer'; }
-      if (stored?.rev === known && sameWork(value, record)) record.rev = known;
+      const theirs = stored && workOf(value), ours = workOf(record);
+      if (stored?.rev > known || stored?.rev === known && theirs !== this.works.get(id)) { this.unsaved.delete(id); return 'newer'; }
+      if (stored?.rev === known && theirs === ours) record.rev = known;
       if ((text === null || stored || this.#setAside(key, text)) && this.#write(storage => storage.setItem(key, JSON.stringify(record)))) {
-        this.unsaved.delete(id); this.revs.set(id, record.rev);
+        this.unsaved.delete(id); this.revs.set(id, record.rev); this.works.set(id, ours);
         return 'saved';
       }
     }

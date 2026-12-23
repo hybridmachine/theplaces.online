@@ -124,6 +124,20 @@ test('a record that cannot be set aside is left where it is', () => {
   }
 });
 
+// What one tab has written can take a moment to reach another, which then finds the key as it was.
+test('of two tabs that saved at the same moment, the one written over takes up the other’s pieces, even if it is only looked at', () => {
+  for (const begun of [false, true]) {
+    const storage = store(), late = {...store(), behind: null, getItem(k) { return this.behind?.key === k ? this.behind.text : storage.getItem(k); }, setItem: (k, v) => storage.setItem(k, v), removeItem: k => storage.removeItem(k)};
+    const lost = memory(storage), won = memory(late), view = {x: 60000, y: 33000, scale: 1};
+    if (begun) { assert.equal(lost.save('first', {...fresh(), state: tipOut(50)}), 'saved'); lost.load('first'); won.load('first'); }
+    late.behind = {key: key('first'), text: storage.getItem(key('first'))};
+    assert.equal(lost.save('first', {...fresh(), state: tipOut(51)}), 'saved'); assert.equal(won.save('first', {...fresh(), state: tipOut(52)}), 'saved');
+    late.behind = null; const text = storage.getItem(key('first'));
+    assert.equal(lost.save('first', {...fresh(), state: tipOut(51), view}), 'newer'); assert.equal(storage.getItem(key('first')), text, 'theirs is not touched');
+    assert.deepEqual(lost.load('first').state, tipOut(52)); assert.equal(lost.save('first', {...fresh(), state: tipOut(52), view}), 'saved'); assert.equal(won.save('first', {...fresh(), state: tipOut(53)}), 'saved');
+  }
+});
+
 test('a newer tab wins', () => {
   const storage = store(), seed = memory(storage);
   for (let i = 0; i < 3; i++) assert.equal(seed.save('first', {...fresh(), state: tipOut(i)}), 'saved');
