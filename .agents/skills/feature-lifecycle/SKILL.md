@@ -21,12 +21,8 @@ description: >-
 
 ## 2. Hard Repository Constraints
 
-- **Zero runtime dependencies & zero build step:** Do not add packages to
-  `dependencies` in `package.json`. Browser ES modules in `public/` and `shared/`
-  run directly as written on Node ≥ 24 (`node:sqlite`, vendored three.js).
-- **Hand-maintained `npm run check` list:** Every new `.js` or `.mjs` file (in
-  `src/`, `shared/`, `public/`, `scripts/`) **must** be appended to
-  `scripts.check` in `package.json`, or CI will not syntax-check it.
+- **Zero runtime dependencies.** Use TypeScript ES modules, Node ≥ 24, `node:sqlite` and the vendored Three.js. Keep npm packages in `devDependencies`.
+- **All first-party scripts are checked.** Use relative `.ts` imports for TypeScript sources and keep browser URLs as `.js`. Run `npm run check` for type checking and ESLint, and `npm run build` before tools that need `dist/`.
 - **No runtime symlinks:** `scripts/deploy.sh` rejects symlinks anywhere under
   `src/`, `shared/`, or `public/`.
 - **Never dirty `data/world.sqlite`:** Keep local dev/test runs on temp DBs via
@@ -37,12 +33,14 @@ description: >-
 
 ## 3. Local CI Parity (Matches `.github/workflows/ci.yml`)
 
-Run all three CI stages before pushing:
+Run the CI checks before pushing.
 ```sh
 (for f in scripts/deploy.sh deploy/*.sh; do bash -n "$f" || exit 1; done)
 shellcheck scripts/deploy.sh deploy/*.sh
+npm ci
 npm run check
 npm test
+npm run docs
 ```
 *(Note: `bash -n` only parses its first file argument, so always loop per file;
 if `shellcheck` is not installed locally, still run that per-file `bash -n`

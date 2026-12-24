@@ -22,16 +22,18 @@ edits**. Always verify before running:
 git status -sb
 (for f in scripts/deploy.sh deploy/*.sh; do bash -n "$f" || exit 1; done)
 shellcheck scripts/deploy.sh deploy/*.sh
+npm ci
 npm run check
 npm test
-node --test test/deploy.test.js
+npm run docs
+node --test test/deploy.test.ts
 ```
 
 Confirm:
 - Working tree is clean (or only contains intentional release changes).
 - No symbolic links exist under `src/`, `shared/`, or `public/` (`deploy.sh`
   aborts if any are found).
-- If `src/store.js` bumps the world schema version, confirm you have an off-host
+- If `src/store.ts` bumps the world schema version, confirm you have an off-host
   SQLite backup first (older code cannot open a migrated database).
 
 ## 2. Deployment Commands

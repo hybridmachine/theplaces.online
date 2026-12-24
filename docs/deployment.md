@@ -1,6 +1,6 @@
 # Deploy A View to theplaces.online
 
-Use one Ubuntu host running **Node.js 24 LTS + Caddy + systemd**. Keep the existing SQLite world on persistent disk. This application needs no build step, npm runtime packages, database server, Docker, or PM2.
+Use one Ubuntu host running **Node.js 24 LTS + Caddy + systemd**. Keep the existing SQLite world on persistent disk. The deploy script builds the release on your development machine. The host needs no compiler, npm runtime packages or separate database server.
 
 ```text
 Visitors → TCP 80  → Caddy → redirect to HTTPS
@@ -42,7 +42,14 @@ Setup does **not** enable UFW or edit SSH rules. If UFW is already active, the a
 
 Setup starts Caddy before the first app deployment; a temporary 502 is expected until the app starts. DNS must be correct and both public ports reachable for certificate issuance. No Certbot installation or certificate renewal cron job is needed.
 
-`deploy` checks and tests the current checkout, uploads only `package.json`, `src/`, `shared/`, and `public/`, then creates a new release. It deploys your current files, including uncommitted edits; review `git status` before running. It does not upload `.env`, `.git`, `data/`, or `node_modules/`. It uses a timestamp, Git revision, and random suffix to identify the release.
+Run `npm ci` in the checkout before deploying. The deploy command checks,
+builds and tests the current checkout. It packages `package.json` with
+`src/`, `shared/` and `public/` from the compiled `dist/` directory, excluding
+developer studies. The service entry point remains `src/server.js`. No npm
+install or compiler is required on the server. Review `git status` before
+running because uncommitted edits are included. The archive excludes
+`.env`, `.git`, `data/` and `node_modules/`. A timestamp, Git revision and
+random suffix identify each release.
 
 The host takes a consistent world backup, switches the active release symlink atomically, restarts the single application service, and checks both `/` and a valid `/api/world` response. Failure restores the previous app release and reports whether recovery succeeded. If the failed release had already migrated the world to a version the previous release cannot open, recovery also restores the backup taken just before activation and keeps the replaced database files in `/var/backups/a-view/failed-activation-*` for inspection. A failed first deployment stops the service. Expect a short interruption during restarts; open browsers reconnect their event stream. This is not a zero-downtime, multi-process deployment.
 

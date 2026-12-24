@@ -1,0 +1,16 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "A View",
+  "tsconfig": "tsconfig.build.json",
+  "entryPoints": ["src", "shared", "public"],
+  "entryPointStrategy": "expand",
+  "exclude": ["public/assets/**", "public/dev/**"],
+  "excludeExternals": true,
+  "suppressCommentWarningsInDeclarationFiles": true,
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "disableSources": true,
+  "out": "docs/api",
+  "readme": "docs/typescript.md",
+  "treatWarningsAsErrors": true
+}

@@ -9,7 +9,7 @@ aside{position:fixed;top:14px;left:14px;width:290px;max-height:calc(100vh - 28px
 <style>#celestial-status{white-space:pre-line}</style>
 <div id="world"><img id="fallback" src="../assets/lakeside-day.png" alt="Lakeside painting"><canvas id="painting"></canvas><canvas id="life"></canvas></div>
 <aside><h1>Sky study</h1><p>Fixed inputs, no persisted world changes. Drag the painting to pan. H hides controls.</p>
-<p id="startup-message" role="status" hidden></p>
+<p id="startup-message" role="status">This preview needs the local server. Run <code>npm start</code> in the project folder, then <a style="color:inherit" href="http://127.0.0.1:4173/dev/sky-study.html">open the running preview</a>. If you set PORT, use that port instead.</p>
 <label>Fixture <select id="fixture"></select></label>
 <label>World day (from day zero) <input id="day" type="number" value="135" min="0" step="1"></label>
 <label>World hour <input id="hour" type="range" min="0" max="24" value="0" step=".005"></label>
@@ -50,18 +50,5 @@ aside{position:fixed;top:14px;left:14px;width:290px;max-height:calc(100vh - 28px
 <button id="play">Play crossing</button><button id="tests">Run pixel checks</button><button id="loss">Lose / restore context</button>
 <details><summary>State and measurements</summary><pre id="state"></pre></details><p id="results" role="status"></p>
 </aside>
-<script>
-const startupMessage=document.getElementById('startup-message');
-if(location.protocol==='file:'){
-  startupMessage.hidden=false;
-  startupMessage.append('This preview needs the local server. Run ');
-  const command=document.createElement('code');command.textContent='npm start';startupMessage.append(command,' in the project folder, then ');
-  const link=document.createElement('a');link.href='http://127.0.0.1:4173/dev/sky-study.html';link.textContent='open the running preview';link.style.color='inherit';startupMessage.append(link,'. If you set PORT, use that port instead.');
-  document.querySelectorAll('aside input, aside select, aside button').forEach(control=>control.disabled=true);
-}else{
-  const module=document.createElement('script');module.type='module';module.src='./sky-study.js';
-  module.onerror=()=>{startupMessage.hidden=false;startupMessage.textContent='The preview could not load. Check that the local server is running, then reload this page.';};
-  document.body.append(module);
-}
-</script>
+<script type="module" src="./sky-start.js"></script>
 </html>
