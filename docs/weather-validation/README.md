@@ -4,7 +4,7 @@ Validated locally September 19–20, 2026, using Node 26.7.0 and Chrome 153 on A
 
 - `npm run check`: passed.
 - `npm test`: 52 tests passed, including canonical/partial tick equivalence, wet/dry behavior, bounded catch-up, migration preservation, and private-study isolation.
-- `check-weather-browser.mjs`: 16 checks passed; see [results](browser-results.json).
+- `check-weather-browser.ts`: 16 checks passed; see [results](browser-results.json).
 - Existing sky shader/lifecycle checks: passed; see [results](sky-browser-results.json).
 - Existing foliage checks: 40 passed; see [results](foliage-browser-results.json).
 - Existing visitor display suite: all 12 checks passed, including pause, five light studies, return to live, action/lease boundaries, and tab suspension.

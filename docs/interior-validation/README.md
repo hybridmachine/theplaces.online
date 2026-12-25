@@ -9,13 +9,13 @@ A two-storey, 18 × 12 m per floor interior inside the 9 × 6 m lakeside stone c
 - **Ground floor (10 rooms):** entry hall, living room (with stone fireplace), kitchen, dining room, study, closet passage, master bedroom, ground-floor bathroom, laundry, and pantry.
 - **Upper floor (8 rooms, under pitched roof slopes):** landing, library nook (with roof-pitch sloped bookcases), second and third bedrooms, sky room (with roof window and telescope), upstairs bathroom, box room, and linen cupboard.
 
-All interior geometry is authored in code (`public/space/interior/`) from fixed seeds, textured with the dedicated lazy-loaded `public/assets/lakeside-interior-v1/` bundle (fifteen WebP textures: `plaster`, `floorboards`, `wood`, `porcelain`, `fabric`, `rug`, `hearthstone`, `metal`, `wicker`, four heritage wallpapers `wallpaper-stripe`, `wallpaper-botanical`, `wallpaper-sprig`, `wallpaper-trellis`, and two clamped 2048 × 2048 atlases for the sky room and wall pictures, totalling 2,384,368 bytes across all fifteen files) under vertex-authored light (`shared/interior-light.js`, no scene light sources) plus lightweight per-material surface sheen/glaze (`public/space/interior/light.js`). Eleven rooms wear muted heritage matte plaster paint and seven wear seamless wallpaper patterns (`shared/lakeside-wall-finishes.js`) with plumb-vertical planar UVs across sloped upstairs gables, corner-continuous UVs around the hall stair enclosure and bedroom 2 upper chimney breast, and warm cream ceilings and doorway reveals. Indoors always renders directly to the WebGL2 MSAA canvas (bypassing `PainterlyPass`), while live windows (six windows plus the open front door) render the shared painted yard into the frame via stencil masking. Furniture builds lazily in two stages (`hall` + `living` at the door; ground-floor queued rooms flushed on entry; upper-floor queued rooms built quietly in background frames and flushed near/on the stair or on indoor upstairs startup), and unseen queued rooms are hidden per frame via room-sight and frustum-plane checks (`shared/sight.js`).
+All interior geometry is authored in code (`public/space/interior/`) from fixed seeds, textured with the dedicated lazy-loaded `public/assets/lakeside-interior-v1/` bundle (fifteen WebP textures: `plaster`, `floorboards`, `wood`, `porcelain`, `fabric`, `rug`, `hearthstone`, `metal`, `wicker`, four heritage wallpapers `wallpaper-stripe`, `wallpaper-botanical`, `wallpaper-sprig`, `wallpaper-trellis`, and two clamped 2048 × 2048 atlases for the sky room and wall pictures, totalling 2,384,368 bytes across all fifteen files) under vertex-authored light (`shared/interior-light.ts`, no scene light sources) plus lightweight per-material surface sheen/glaze (`public/space/interior/light.ts`). Eleven rooms wear muted heritage matte plaster paint and seven wear seamless wallpaper patterns (`shared/lakeside-wall-finishes.ts`) with plumb-vertical planar UVs across sloped upstairs gables, corner-continuous UVs around the hall stair enclosure and bedroom 2 upper chimney breast, and warm cream ceilings and doorway reveals. Indoors always renders directly to the WebGL2 MSAA canvas (bypassing `PainterlyPass`), while live windows (six windows plus the open front door) render the shared painted yard into the frame via stencil masking. Furniture builds lazily in two stages (`hall` + `living` at the door; ground-floor queued rooms flushed on entry; upper-floor queued rooms built quietly in background frames and flushed near/on the stair or on indoor upstairs startup), and unseen queued rooms are hidden per frame via room-sight and frustum-plane checks (`shared/sight.ts`).
 
 ## Wall pictures, December 12, 2026
 
 [The hanging schedule](../superpowers/specs/2026-12-12-cabin-wall-art-design.md#hanging-schedule) identifies all 22 works. The saved views of the [library nook](picture-nook.jpg) and [third bedroom](picture-fuji.jpg) come from **Keep this view**. The original captures below predate this collection.
 
-- [Picture checks](picture-results.json) passed in all five cases. Full and phone-width visitors received one local WebP for ten meshes across 11 rooms. A corrupt file left plain mounts. The December 13 rerun checked the rendered `#scene-description` after the next frame. It named *Lake George* on desktop and at phone width and omitted the title with a corrupt file, in the bare cabin and in the yard. Bare and yard visitors made zero picture requests. Repeat with `node scripts/check-pictures-browser.mjs` using the [temporary server and output settings](../../.agents/skills/browser-validation/SKILL.md).
+- [Picture checks](picture-results.json) passed in all five cases. Full and phone-width visitors received one local WebP for ten meshes across 11 rooms. A corrupt file left plain mounts. The December 13 rerun checked the rendered `#scene-description` after the next frame. It named *Lake George* on desktop and at phone width and omitted the title with a corrupt file, in the bare cabin and in the yard. Bare and yard visitors made zero picture requests. Repeat with `node scripts/check-pictures-browser.ts` using the [temporary server and output settings](../../.agents/skills/browser-validation/SKILL.md).
 - The [regression record](picture-regression.json) keeps selected results from the 152-check browser run, all six timing misses and the focused reruns. There were no page errors. The initial timings used the previous frame construction and lighting code for checks 73, 90, 116 and 126. After optimization the same six build assertions passed over nine fresh page loads. The first furniture set added 65.7 ms and nine draw calls compared with bare. The ground and upper queues took 111.1 and 103.8 ms respectively, summing each room's median.
 - The living room facing the window measured 2.05 ms against 9.52 ms outdoors in check 50. At that same view, checks 107 and 119 each showed a daytime difference of +0.016 of a yard frame against a limit of +0.01. Check 107 also showed +0.012 at night. All three comparisons drew 48 calls on each side. Check 128 passed under the implemented limit of 11 added calls at the landing, despite an older label mentioning seven. The landing showed nine additional calls for the visible rooms.
 - With 24 pairs per view instead of 12, the full cabin relative to `&furnish=4d` measured −0.020 by day and −0.002 at night. Against `&furnish=4c` it measured +0.019 by day and −0.011 at night. The daytime 4c comparison still exceeded +0.01, with medians of 1.821 and 1.685 ms. Both sides of this test already display the same living-room pictures.
@@ -34,7 +34,7 @@ Representative JPEG frames (quality 85, 1440 × 810 or 1672 × 941, kept selecti
 
 ## Automated evidence
 
-The December 2 baseline of `scripts/check-space-browser.mjs` ran **135 numbered checks** (checks **1–31** for the yard and living things, checks **32–135** for the cabin interior, recorded in [browser-results.json](browser-results.json)):
+The December 2 baseline of `scripts/check-space-browser.ts` ran **135 numbered checks** (checks **1–31** for the yard and living things, checks **32–135** for the cabin interior, recorded in [browser-results.json](browser-results.json)):
 
 - **32–39 (Shell & threshold):** `?interior=0` keeps the door shut and builds no interior; default page opens the door and fades into the hall with `waterMask === 0`; stair climb rises 3 m to floor 1; version-2 indoor place memory restores room and floor; Return button fades to arrival; walking out faces away from the door; forced build failure keeps the door shut with one warning.
 - **40–51 (Live windows & open door):** all 6 windows and the open door render live yard views, shift with parallax, show rain streaks only through glass, darken at night, respond to the open casement, stay live on `plain`, leave arrival yard pixels unchanged versus `?interior=0` (check 49), and hold `≤ 1.1×` yard frame cost (check 50).
@@ -66,7 +66,7 @@ Figures below come directly from the December 2 awake run (`ABBA_PAIRS=2`, 12 pa
 
 - No phone, tablet, or integrated-GPU (non-Apple-Silicon) measurement indoors; whether `full` holds 24 fps on modest hardware with 1–3 live windows is unknown (though bypassing `PainterlyPass` indoors substantially lowers indoor GPU load).
 - Only Chrome/Chromium through ANGLE/Metal on macOS was exercised; Safari, Firefox, Linux/Windows GPU drivers, and touch navigation remain untested.
-- `WEBGL_multisampled_render_to_texture` behaviour is covered by Node unit tests (`test/space-view.test.js`), not on a physical mobile GPU that exposes the extension.
+- `WEBGL_multisampled_render_to_texture` behaviour is covered by Node unit tests (`test/space-view.test.ts`), not on a physical mobile GPU that exposes the extension.
 
 ## What still looks weakest
 
@@ -78,7 +78,7 @@ Figures below come directly from the December 2 awake run (`ABBA_PAIRS=2`, 12 pa
 
 ```sh
 A_VIEW_DB="$(mktemp -d)/world.sqlite" PORT=4190 npm start
-BROWSER_EXECUTABLE="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node scripts/check-space-browser.mjs
+BROWSER_EXECUTABLE="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node scripts/check-space-browser.ts
 ```
 
 Environment overrides: `SKY_PREVIEW_URL` (default `http://127.0.0.1:4190`), `BROWSER_EXECUTABLE`, `SKY_GPU=metal`, `NOON_PORT`, `ABBA_PAIRS` (even integer `≥ 2`, default `2` balanced context pairs × 6 rounds = 12 pairs), `SPACE_VALIDATION_DIR`, and `INTERIOR_VALIDATION_DIR`.
@@ -86,7 +86,7 @@ Environment overrides: `SKY_PREVIEW_URL` (default `http://127.0.0.1:4190`), `BRO
 ## Telescope, December 12
 
 The suite appends checks 136–147. Run them independently against the temporary server above with
-`INTERIOR_VALIDATION_DIR="$(mktemp -d)" node scripts/check-telescope-browser.mjs`.
+`INTERIOR_VALIDATION_DIR="$(mktemp -d)" node scripts/check-telescope-browser.ts`.
 The [focused run](telescope-results.json) passed 12/12 in headless Chrome. The six fixtures pin the displayed time and
 aim with clouds suppressed, then compare a 32 × 32 pixel sample with and without the planet. Live use has normal weather.
 The plain-tier run blocks all four WebPs to exercise the procedural replacements. Only those aborted requests are

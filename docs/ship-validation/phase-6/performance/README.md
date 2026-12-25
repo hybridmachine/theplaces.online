@@ -90,7 +90,7 @@ With the temporary database server on port 4190, quit other active rendering tas
 ```sh
 caffeinate -di env SKY_GPU=metal SHIP_VALIDATION_DIR="$(mktemp -d)" \
   BROWSER_EXECUTABLE="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
-  node scripts/check-ship-browser.mjs --profile
+  node scripts/check-ship-browser.ts --profile
 ```
 
 The optional `--smoke` flag exercises a short version of the harness and writes a separate `smoke.json`. Its two-second walks are unsuitable for performance decisions. During development, one smoke run overwrote the frame array with the sample count. The next found an uninitialized cue list in the light-tier probe. Both were corrected and the three fixed tiers passed the short exercise. The measurements here come from the first complete isolated run on the integrated renderer.

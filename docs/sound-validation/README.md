@@ -21,7 +21,7 @@ Native Chrome checks cover all four listening fixtures, explicit start/stop and 
 ## Automated checks
 
 - `npm run check`: passes, including the new score, fixtures, study page script, and browser checker.
-- `node --test test/sound.test.js test/world-client.test.js`: 31 passed after the PR review fix (24 sound and 7 world-client tests). Regressions cover held commit-boundary frames before the completion snapshot, late refreshes, canceled visits, and unheard calls.
+- `node --test test/sound.test.ts test/world-client.test.ts`: 31 passed after the PR review fix (24 sound and 7 world-client tests). Regressions cover held commit-boundary frames before the completion snapshot, late refreshes, canceled visits, and unheard calls.
 - Earlier full-suite baseline: 113 passed, 3 failed, 1 skipped. The focused audio/browser checks were rerun after the mix correction. The three baseline failures are the previously documented Bash deployment tests on this Windows host; deployment sources are unchanged. The skipped test requires the unavailable `sqlite3` CLI. See the prior [Keep this view baseline report](../keep-view-validation/README.md#automated-checks).
 
 ## Reproduction
@@ -30,9 +30,9 @@ Use Node.js 24 or newer. Start the server with `A_VIEW_DB=:memory:` and `PORT=41
 
 ```sh
 npm run check
-node --test test/sound.test.js
-node scripts/check-sound-browser.mjs
-node scripts/check-sound-firefox.mjs
+node --test test/sound.test.ts
+node scripts/check-sound-browser.ts
+node scripts/check-sound-firefox.ts
 ```
 
 The Chrome browser checker needs optional development-only Playwright. `SKY_PREVIEW_URL` changes the server address, `BROWSER_EXECUTABLE` selects an installed Chromium browser, and `SOUND_VALIDATION_DIR` changes the output directory. It renders the sample through a native `OfflineAudioContext` and uses private in-memory fixtures; no test writes to shared-world history. The Firefox runner uses installed Firefox (`FIREFOX_EXECUTABLE` overrides the Windows default), a fresh temporary profile, and a separate localhost-only static test server. On this host it needs to run outside the restricted process sandbox so Firefox can launch its tab subprocess.

@@ -1,6 +1,6 @@
 # Plates for the cabin interior
 
-A plate is a seamless, flat-lit photorealistic surface texture that supplies a slot in `public/assets/lakeside-interior-v1/`. Put it here as `<slot>.png`; `scripts/prepare-interior-assets.mjs` levels low-frequency lighting gradients, ensures seamless wrapping, and encodes each slot to WebP without modifying files in this folder.
+A plate is a seamless, flat-lit photorealistic surface texture that supplies a slot in `public/assets/lakeside-interior-v1/`. Put it here as `<slot>.png`; `scripts/prepare-interior-assets.ts` levels low-frequency lighting gradients, ensures seamless wrapping, and encodes each slot to WebP without modifying files in this folder.
 
 | Slot | File here | Export size (px) | Target character |
 | --- | --- | --- | --- |
@@ -12,13 +12,14 @@ A plate is a seamless, flat-lit photorealistic surface texture that supplies a s
 | `hearthstone` | `hearthstone.png` | 1024 × 1024 | Natural dressed cottage sandstone/limestone courses with recessed mortar |
 | `wicker` | `wicker.png` | 512 × 512 | Natural interlocking woven rattan/willow basketry |
 
-`porcelain` (512 × 512 clean glazed white ceramic) and `metal` (512 × 512 fine brushed/cast neutral metal) are synthesized deterministically in `scripts/interior-painter/painter.js`, though a plate placed here overrides them too.
+`porcelain` (512 × 512 clean glazed white ceramic) and `metal` (512 × 512 fine brushed/cast neutral metal) are synthesized deterministically in `scripts/interior-painter/painter.ts`, though a plate placed here overrides them too.
 
-Export all slots or one slot:
+Export all slots or one slot. Build first, because the exporter runs the compiled painter from `dist/`:
 
 ```sh
-node scripts/prepare-interior-assets.mjs
-node scripts/prepare-interior-assets.mjs --only wood,fabric
+npm run build
+node scripts/prepare-interior-assets.ts
+node scripts/prepare-interior-assets.ts --only wood,fabric
 ```
 
 Inspect the 2×2 tiled contact sheet at `docs/interior-validation/art-sheet.png` after exporting.

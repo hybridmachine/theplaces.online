@@ -82,7 +82,7 @@ Look along the right edge of the serving hatch. The wall boards used to reach th
 | --- | --- |
 | ![Blue and gold alternate along the right jamb](trim-before.jpg) | ![Continuous gold lining beside the hatch](trim-after.jpg) |
 
-The [close view and visibility results](trim.json) record the camera position and the rerun of all 87 pairs. The [mesh tests](../../../test/ship-render.test.js) also check the exposed faces from both approaches to every door and the hatch, plus deck steps, stair edges and the undersides of the gratings.
+The [close view and visibility results](trim.json) record the camera position and the rerun of all 87 pairs. The [mesh tests](../../../test/ship-render.test.ts) also check the exposed faces from both approaches to every door and the hatch, plus deck steps, stair edges and the undersides of the gratings.
 
 ## Reproduce
 
@@ -93,10 +93,10 @@ A_VIEW_DB="$(mktemp -d)/world.sqlite" PORT=4190 npm start
 ```
 
 ```sh
-node scripts/ship-sections.mjs
-node --test test/ship*.test.js
-SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.mjs --circuits
-SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.mjs --study
+node scripts/ship-sections.ts
+node --test test/ship*.test.ts
+SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.ts --circuits
+SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.ts --study
 ```
 
 The first command regenerates the tracked section drawing and measurements. Select one input or view suite with `--keyboard-only`, `--touch-only` or `--views-only`.

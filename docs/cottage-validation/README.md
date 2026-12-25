@@ -27,7 +27,7 @@ Focused checks cover fixed private studies, local pause, reduced-motion casement
 
 ## Reproduction and limits
 
-Run the server on port 4174 with a disposable `A_VIEW_DB`. Use optional development-only Playwright for `node scripts/check-cottage-browser.mjs`. `BROWSER_EXECUTABLE` selects Chrome; `SKY_GPU=metal` explicitly opts into ANGLE Metal. `COTTAGE_RECORD=1` records a real-time committed casement task followed by a sampled burning hearth in `routine.webm`, and saves `hearth-smoke.png`. Playwright's optional ffmpeg component is needed for video. Full fixture matrices and videos are regenerable and ignored by Git; representative PNGs and numeric results are retained.
+Run the server on port 4174 with a disposable `A_VIEW_DB`. Use optional development-only Playwright for `node scripts/check-cottage-browser.ts`. `BROWSER_EXECUTABLE` selects Chrome; `SKY_GPU=metal` explicitly opts into ANGLE Metal. `COTTAGE_RECORD=1` records a real-time committed casement task followed by a sampled burning hearth in `routine.webm`, and saves `hearth-smoke.png`. Playwright's optional ffmpeg component is needed for video. Full fixture matrices and videos are regenerable and ignored by Git; representative PNGs and numeric results are retained.
 
 The small generated interior source and exact prompt are preserved in [ARTWORK.md](../../ARTWORK.md). Window panels and surrounding architecture retain canonical foreground geometry. The renderer is a shallow painted treatment, not a 3D building or physical light simulation.
 

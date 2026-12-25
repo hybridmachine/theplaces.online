@@ -52,7 +52,8 @@ case "$command" in
             # Deliberately exclude data/, .env, .git, development dependencies and the developer studies.
             # Runtime symlinks could accidentally bundle outside files; reject them.
             [[ -z $(find src shared public -type l -print) ]] || die 'Runtime directories must not contain symbolic links.'
-            COPYFILE_DISABLE=1 tar -czf "$local_work/release.tar.gz" --exclude=public/dev package.json src shared public
+            [[ -z $(find dist -type l -print) ]] || die 'Compiled releases must not contain symbolic links.'
+            COPYFILE_DISABLE=1 tar -czf "$local_work/release.tar.gz" --exclude=public/dev package.json -C dist src shared public
         else
             COPYFILE_DISABLE=1 tar -czf "$local_work/release.tar.gz" -C "$root" deploy
         fi

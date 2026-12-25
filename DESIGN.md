@@ -241,3 +241,15 @@ In the [lower hold](docs/ship-validation/phase-5/README.md), the carpenter has m
 The watch leaves traces. Fresh measurements dry by the chronometer and a dripping coat appears on landing B in wet weather. A curl of sugared peel comes back on the tea tray. Each arrangement waits for a moment when the visitor can see none of it. Nothing changes the shared world or moves the visitor.
 
 The [moored review](docs/ship-validation/phase-6/README.md) compares the walking view with 21 storyboard illustrations. The [seven revised views](docs/ship-validation/phase-6/sightlines/README.md) complete the visual review. The climb ends facing the quilt and the cabin windows frame the same globe seen from the stairs. The [loading review](docs/ship-validation/phase-6/loading/README.md) brought median cold construction and the first update below 100 ms. The cabin remains visible while the worker prepares the ship and the renderer uploads the artwork. The [release review](docs/ship-validation/phase-6/release/README.md) covers the moored visit. The night crossing remains separate.
+
+### TypeScript and delivery
+
+The server, shared simulation, browser, studies and tests now share TypeScript
+contracts. A local build emits ES modules and copies static assets to
+`dist/`. The browser keeps its existing JavaScript URLs. Production runs
+the compiled server with Node's built-in SQLite and the vendored Three.js.
+The database stays outside the generated tree.
+
+[Developing A View](docs/typescript.md) describes the compiler checks, ESLint
+rules and TypeDoc reference. Keep simulation changes independent of drawing
+and test them against a disposable world.

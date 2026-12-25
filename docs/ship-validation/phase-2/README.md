@@ -115,14 +115,14 @@ The 120-call and 250,000-triangle goals still need work before release. At 04 th
 Use Node 24 or later and the development Playwright installation. Run the server on a throwaway database. In a second shell set `SKY_PREVIEW_URL=http://127.0.0.1:4190` and, on the reference Mac, `SKY_GPU=metal` and `BROWSER_EXECUTABLE="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`. Each command creates a new temporary directory by default. The JSON records all generated filenames. This folder keeps a selection of the comparison images plus every frame in the interactive gallery.
 
 ```sh
-A_VIEW_DB="$(mktemp -d)/visit.sqlite" PORT=4190 node src/server.js
+A_VIEW_DB="$(mktemp -d)/visit.sqlite" PORT=4190 npm start
 ```
 
 ```sh
-node scripts/check-ship-browser.mjs --study
-node scripts/check-ship-browser.mjs --circuits
-node scripts/check-ship-browser.mjs --actions
-node scripts/check-ship-browser.mjs --review
-node scripts/ship-landmarks-browser.mjs
-node scripts/check-ship-browser.mjs --trips
+node scripts/check-ship-browser.ts --study
+node scripts/check-ship-browser.ts --circuits
+node scripts/check-ship-browser.ts --actions
+node scripts/check-ship-browser.ts --review
+node scripts/ship-landmarks-browser.ts
+node scripts/check-ship-browser.ts --trips
 ```

@@ -87,11 +87,11 @@ Counts include all passes. The most expensive desktop view by triangles was the 
 Use the repository’s Playwright setup. Start the temporary server in one terminal and run each check in a second.
 
 ```sh
-A_VIEW_DB="$(mktemp -d)/world.sqlite" PORT=4190 node src/server.js
+A_VIEW_DB="$(mktemp -d)/world.sqlite" PORT=4190 npm start
 ```
 
 ```sh
-SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.mjs --living-deck
-SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.mjs --actions
-SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.mjs --circuits
+SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.ts --living-deck
+SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.ts --actions
+SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.ts --circuits
 ```

@@ -52,10 +52,10 @@ export SKY_PREVIEW_URL=http://127.0.0.1:4190
 export SPACE_VALIDATION_DIR="$OUT/space" INTERIOR_VALIDATION_DIR="$OUT/interior"
 export OAK_VALIDATION_DIR="$OUT/oak" KEEP_VALIDATION_DIR="$OUT/keep" SOUND_VALIDATION_DIR="$OUT/sound"
 for mode in public study frames recovery circuits profile; do
-  SHIP_VALIDATION_DIR="$OUT/$mode" node scripts/check-ship-browser.mjs "--$mode" || break
+  SHIP_VALIDATION_DIR="$OUT/$mode" node scripts/check-ship-browser.ts "--$mode" || break
 done
-ABBA_PAIRS=4 node scripts/check-space-browser.mjs
-INTERIOR_VALIDATION_DIR="$OUT/telescope" node scripts/check-telescope-browser.mjs
-KEEP_3D=1 node scripts/check-keep-view-browser.mjs
-node scripts/check-sound-browser.mjs
+ABBA_PAIRS=4 node scripts/check-space-browser.ts
+INTERIOR_VALIDATION_DIR="$OUT/telescope" node scripts/check-telescope-browser.ts
+KEEP_3D=1 node scripts/check-keep-view-browser.ts
+node scripts/check-sound-browser.ts
 ```

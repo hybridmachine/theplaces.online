@@ -53,4 +53,4 @@ The first run met the loading targets but reached 144 calls in a lit rail view. 
 
 ## Reproduce
 
-Follow the [disposable server instructions](../README.md). Run `node scripts/check-ship-browser.mjs` with `--frames`, `--circuits`, `--study` and `--recovery` in separate output directories. Run `--profile` in isolation. Use `SKY_GPU=metal` and set `BROWSER_EXECUTABLE` to the installed Chrome on the reference Mac. See [geometry generation](../../../../ARTWORK.md#geometry-for-boarding) for archive regeneration and tests. No release defaults changed.
+Follow the [disposable server instructions](../README.md). Run `node scripts/check-ship-browser.ts` with `--frames`, `--circuits`, `--study` and `--recovery` in separate output directories. Run `--profile` in isolation. Use `SKY_GPU=metal` and set `BROWSER_EXECUTABLE` to the installed Chrome on the reference Mac. See [geometry generation](../../../../ARTWORK.md#geometry-for-boarding) for archive regeneration and tests. No release defaults changed.

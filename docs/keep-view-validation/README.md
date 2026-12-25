@@ -64,7 +64,7 @@ The screenshot comparisons allow small compositor rounding differences. At the s
 
 ### Original automated checks
 
-The original five tests in `test/view-capture.test.js` passed, covering calendar conventions, immutable metadata, combined mode labels, undated fallback, and Unicode caption wrapping.
+The original five tests in `test/view-capture.test.ts` passed, covering calendar conventions, immutable metadata, combined mode labels, undated fallback, and Unicode caption wrapping.
 
 The full unit suite, run serially without browser tests competing for CPU, reports **104 passed, 3 failed, and 1 skipped**. All three failures are in the existing Bash-based deployment tests and also reproduce from unchanged commit `89aa6ff` on this Windows host. The skipped deployment test requires the unavailable `sqlite3` command. The server catch-up test timed out during concurrent browser work and passed in the final isolated suite. No deployment code changed for this feature.
 
@@ -74,11 +74,11 @@ Start the server with a temporary `A_VIEW_DB` and `PORT=4176`. With development-
 
 ```sh
 export KEEP_VALIDATION_DIR="$(mktemp -d)"
-node scripts/check-keep-view-browser.mjs
-KEEP_3D=1 node scripts/check-keep-view-browser.mjs
-node --test test/view-capture.test.js
+node scripts/check-keep-view-browser.ts
+KEEP_3D=1 node scripts/check-keep-view-browser.ts
+node --test test/view-capture.test.ts
 npm run check
-node --test --test-concurrency=1 test/*.test.js
+node --test --test-concurrency=1 test/*.test.ts
 ```
 
 `SKY_PREVIEW_URL`, `BROWSER_EXECUTABLE`, `SKY_GPU`, and `KEEP_VALIDATION_DIR` configure the browser run. `KEEP_EXTRA=1` runs only the additional painting checks and writes `extra-browser-results.json`. An ordinary run includes both painting groups in `browser-results.json`. `KEEP_3D=1` writes `space-browser-results.json` and six PNGs. Browser tests use isolated contexts and pin displayed time locally without changing shared-world actions.

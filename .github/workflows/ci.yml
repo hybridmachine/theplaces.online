@@ -21,6 +21,9 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: sudo apt-get update && sudo apt-get install -y sqlite3 shellcheck
-      - run: bash -n scripts/deploy.sh deploy/*.sh && shellcheck scripts/deploy.sh deploy/*.sh
+      - run: for f in scripts/deploy.sh deploy/*.sh; do bash -n "$f" || exit 1; done
+      - run: shellcheck scripts/deploy.sh deploy/*.sh
+      - run: npm ci
       - run: npm run check
       - run: npm test
+      - run: npm run docs
