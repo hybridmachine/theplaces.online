@@ -67,4 +67,4 @@ The [queued Sky Room sample](sky-room.json) exceeded the 35 ms target. Three fre
 
 ## Reproduce
 
-Use the [disposable preview instructions](../README.md) and a separate output directory for each run. The ship browser modes used here were `--frames`, `--circuits`, `--actions`, `--review`, `--weather-deck`, `--living-deck`, `--hold`, `--study-only`, `--recovery`, the unflagged baseline and an isolated `--profile`. Run `node scripts/check-ship-depth.mjs` for the three geometry scans. The portrait close-up was repeated with the hold suite’s touch driver after adjusting its distance.
+Use the [disposable preview instructions](../README.md) and a separate output directory for each run. The ship browser modes used here were `--frames`, `--circuits`, `--actions`, `--review`, `--weather-deck`, `--living-deck`, `--hold`, `--study-only`, `--recovery`, the unflagged baseline and an isolated `--profile`. Run `node scripts/check-ship-depth.ts` for the three geometry scans. The portrait close-up was repeated with the hold suite’s touch driver after adjusting its distance.

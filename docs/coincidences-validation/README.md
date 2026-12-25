@@ -35,8 +35,8 @@ Start the server with `A_VIEW_DB` pointing to a temporary SQLite file and `PORT=
 ```sh
 npm run check
 npm test
-node scripts/check-coincidences-state.mjs
-node scripts/check-coincidences-browser.mjs
+node scripts/check-coincidences-state.ts
+node scripts/check-coincidences-browser.ts
 ```
 
 The browser script uses optional development-only Playwright, `SKY_PREVIEW_URL`, `BROWSER_EXECUTABLE`, optional `SKY_GPU=metal`, and `COINCIDENCE_VALIDATION_DIR`. Recording additionally needs Playwright's FFmpeg component. Neither is a runtime dependency. Existing browser suites use their documented configuration. Regenerable capture matrices and video are ignored by Git; representative frames and JSON evidence are retained.

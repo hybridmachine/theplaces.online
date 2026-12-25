@@ -45,7 +45,7 @@ Setup starts Caddy before the first app deployment; a temporary 502 is expected 
 Run `npm ci` in the checkout before deploying. The deploy command checks,
 builds and tests the current checkout. It packages `package.json` with
 `src/`, `shared/` and `public/` from the compiled `dist/` directory, excluding
-developer studies. The service entry point remains `src/server.js`. No npm
+developer studies. The service entry point remains `src/server.ts`. No npm
 install or compiler is required on the server. Review `git status` before
 running because uncommitted edits are included. The archive excludes
 `.env`, `.git`, `data/` and `node_modules/`. A timestamp, Git revision and

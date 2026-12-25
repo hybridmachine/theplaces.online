@@ -23,7 +23,7 @@ The voice retains the existing synthesized motif, with shared phrases committed 
 
 ## Persistence and long catch-up
 
-[Reproducible measurements](catchup-results.json) from `node scripts/check-bird-state.mjs`:
+[Reproducible measurements](catchup-results.json) from `node scripts/check-bird-state.ts`:
 
 | Elapsed downtime | Catch-up | Yields | Total events | Bird state |
 | --- | --- | --- | --- | --- |
@@ -39,6 +39,6 @@ Before deploying, retain a compatible pre-upgrade SQLite backup. Version-3 code 
 
 ## Reproduction and limits
 
-Run a local server with a disposable `A_VIEW_DB`. Use optional Playwright for `node scripts/check-bird-browser.mjs`; set `SKY_PREVIEW_URL`, `BROWSER_EXECUTABLE`, and optionally `SKY_GPU=metal`. Set `BIRD_RECORD=1` with Playwright's optional FFmpeg installed for route recordings. The state benchmark requires only Node.
+Run a local server with a disposable `A_VIEW_DB`. Use optional Playwright for `node scripts/check-bird-browser.ts`; set `SKY_PREVIEW_URL`, `BROWSER_EXECUTABLE`, and optionally `SKY_GPU=metal`. Set `BIRD_RECORD=1` with Playwright's optional FFmpeg installed for route recordings. The state benchmark requires only Node.
 
 The [combined baseline review](../engagement-validation/README.md) documents full-day samples, short clips, and a background run with substantial observation gaps. Uninterrupted human viewing, Safari/Firefox, and physical mobile checks remain review limitations. Breeding, age, resource needs, a named species, dynamic leaf occlusion, and a physical spatial soundscape remain outside the feature. The PR is for review; deployment remains separate.

@@ -2,7 +2,7 @@
 
 [Issue 105](https://github.com/hybridmachine/theplaces.online/issues/105) · [Results and poses](recovery.json) · [Earlier runs](attempts.json)
 
-Run `SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.mjs --recovery` against the disposable server on port 4190. The retained set uses Chrome 159.0.8154.110 with ANGLE Metal, 1000 × 600 CSS pixels and device scale 1. The resize check changes to 390 × 844 mid-crossing.
+Run `SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.ts --recovery` against the disposable server on port 4190. The retained set uses Chrome 159.0.8154.110 with ANGLE Metal, 1000 × 600 CSS pixels and device scale 1. The resize check changes to 390 × 844 mid-crossing.
 
 | Rail · full | Stern · light |
 | --- | --- |

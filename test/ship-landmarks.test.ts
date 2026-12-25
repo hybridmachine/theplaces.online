@@ -145,3 +145,20 @@ test('the Storm Gallery reply lands on the painted window from the bench and lan
   });
   assert.equal(atlas.material,flat);
 });
+
+test('boarding after the cabin lighting has fallen back still finds the storm painting',t=>{
+  const {inside,group}=fixture(t);
+  inside.setExplorerAtlas(new THREE.Texture());
+  inside.fallBack();
+  const atlas=meshOf(group.getObjectByName('furniture-atlas')), flat=atlas.material;
+  assert.ok(flat.isMeshLambertMaterial);
+  const landmarks=createLandmarks(THREE,group);
+  t.after(()=>landmarks.dispose());
+  assert.equal(landmarks.storm,true);
+  landmarks.draw(()=>{
+    assert.ok(atlas.material.isMeshLambertMaterial);
+    assert.equal(atlas.material.name,'CelestialStorm');
+    assert.equal(atlas.material.map,flat.map);
+  });
+  assert.equal(atlas.material,flat);
+});

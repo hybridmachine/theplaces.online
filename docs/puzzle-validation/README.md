@@ -56,12 +56,12 @@ Listen for anything said twice or cut off, and whether "Inner piece, loose" is w
 
 ## What a script has checked
 
-`scripts/check-puzzle-browser.mjs` drives a real page with real pointer, touch and key events, and looks at what is saved and what is on the screen. It has 93 numbered checks.
+`scripts/check-puzzle-browser.ts` drives a real page with real pointer, touch and key events, and looks at what is saved and what is on the screen. It has 93 numbered checks.
 
 ```sh
 A_VIEW_DB="$(mktemp -d)/world.sqlite" PORT=4190 npm start
-PUZZLE_VALIDATION_DIR="$(mktemp -d)" node scripts/check-puzzle-browser.mjs            # everything, about half an hour
-PUZZLE_VALIDATION_DIR="$(mktemp -d)" node scripts/check-puzzle-browser.mjs --visits   # one group
+PUZZLE_VALIDATION_DIR="$(mktemp -d)" node scripts/check-puzzle-browser.ts            # everything, about half an hour
+PUZZLE_VALIDATION_DIR="$(mktemp -d)" node scripts/check-puzzle-browser.ts --visits   # one group
 ```
 
 | Group | Checks | What it tries | Time |

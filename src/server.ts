@@ -12,7 +12,8 @@ if (!Number.isSafeInteger(maxStreams) || maxStreams < 1) {
   process.exit(1);
 }
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const dataPath = process.env.A_VIEW_DB || resolve('data/world.sqlite');
+// The compiled server runs from dist/, which every build replaces. The world lives beside it, wherever the server is started from.
+const dataPath = process.env.A_VIEW_DB || resolve(root, '../data/world.sqlite');
 await mkdir(dirname(dataPath), { recursive: true });
 const store = new WorldStore(dataPath);
 const clients = new Set<ServerResponse>();

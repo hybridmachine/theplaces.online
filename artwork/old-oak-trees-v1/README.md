@@ -29,4 +29,4 @@ For African baobab the print explicitly uses [Kew’s species profile](https://p
 
 Download the files linked above to a local directory. Save each as its scientific name with spaces and no extension. The source can be the original or a Commons preview at least 500 pixels wide. This edition used previews for ginkgo, tulip tree, banyan and cinnamon. Originals stay outside the repository.
 
-Run `node scripts/prepare-oak-portraits.mjs /path/to/originals` with Playwright and Chromium available. Set `BROWSER_EXECUTABLE` to use a local Chrome. Review the artwork, update the texture version on changes, and check both the framed and expanded captions.
+Run `node scripts/prepare-oak-portraits.ts /path/to/originals` with Playwright and Chromium available. Set `BROWSER_EXECUTABLE` to use a local Chrome. Review the artwork, update the texture version on changes, and check both the framed and expanded captions.

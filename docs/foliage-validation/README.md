@@ -57,12 +57,12 @@ Repaired foreground textures replace the two active intact foreground textures; 
 Start the application with a temporary `A_VIEW_DB` and open `/dev/sky-study.html`. With optional Sharp and Playwright resolvable by Node:
 
 ```sh
-node scripts/prepare-foliage-assets.mjs
+node scripts/prepare-foliage-assets.ts
 npm run check
 npm test
-SKY_PREVIEW_URL=http://127.0.0.1:4175 node scripts/check-foliage-browser.mjs
-SKY_PREVIEW_URL=http://127.0.0.1:4175 node scripts/check-sky-browser.mjs
-SKY_PREVIEW_URL=http://127.0.0.1:4175 node scripts/check-sky-display.mjs
+SKY_PREVIEW_URL=http://127.0.0.1:4175 node scripts/check-foliage-browser.ts
+SKY_PREVIEW_URL=http://127.0.0.1:4175 node scripts/check-sky-browser.ts
+SKY_PREVIEW_URL=http://127.0.0.1:4175 node scripts/check-sky-display.ts
 ```
 
 `BROWSER_EXECUTABLE` selects an existing Chromium installation. `SKY_GPU=metal` requests the Metal path on macOS. Use `NODE_PATH` if the optional development packages are outside the repository.

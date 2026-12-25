@@ -10,17 +10,17 @@ The yard drawn from painted geometry: ground, lake, drystone wall, the stone cab
 
 ## What phase 3 added (the living yard)
 
-The painting's living things, drawn in the yard by presenters under `public/space/life/` and placed by `shared/lakeside-life.js`: wind in the oak, woods, shrubs, grass and reeds; the cottage's two front windows lit by their rooms (the lit panel is emitted light, with a warm light laid on the yard outside after dark), the main room's casement swinging open, and hearth smoke from the chimney; rain streaks round the visitor, the wet path and shore stones, a puddle on the path and drips under the oak's lowest clumps; the rings of a rising fish at three spots on the lake; the small bird at the oak perch, the nest, the sheltering place behind the oak, the roof ridge and in flight between them, with its nest filling a twig at a time; and three distant birds crossing the far sky. Every shared fact (which rooms are lit, the casement's angle, the hearth, where the bird is along which route, how wet the ground is, where and how old a ripple is) comes from the same snapshot and the same samplers as the 2D painting; only the rain's streak positions and the distant birds are the visitor's own, as in 2D. Studies, pause and reduced motion follow the painting (a study omits smoke, bird, ripples and distant birds; reduced motion omits smoke, drips and distant birds, settles the bird, snaps the casement and holds the foliage still). Life is identical on all three tiers.
+The painting's living things, drawn in the yard by presenters under `public/space/life/` and placed by `shared/lakeside-life.ts`: wind in the oak, woods, shrubs, grass and reeds; the cottage's two front windows lit by their rooms (the lit panel is emitted light, with a warm light laid on the yard outside after dark), the main room's casement swinging open, and hearth smoke from the chimney; rain streaks round the visitor, the wet path and shore stones, a puddle on the path and drips under the oak's lowest clumps; the rings of a rising fish at three spots on the lake; the small bird at the oak perch, the nest, the sheltering place behind the oak, the roof ridge and in flight between them, with its nest filling a twig at a time; and three distant birds crossing the far sky. Every shared fact (which rooms are lit, the casement's angle, the hearth, where the bird is along which route, how wet the ground is, where and how old a ripple is) comes from the same snapshot and the same samplers as the 2D painting; only the rain's streak positions and the distant birds are the visitor's own, as in 2D. Studies, pause and reduced motion follow the painting (a study omits smoke, bird, ripples and distant birds; reduced motion omits smoke, drips and distant birds, settles the bird, snaps the casement and holds the foliage still). Life is identical on all three tiers.
 
 ## The review pack
 
-All captures are 1440 × 810, device pixel ratio 1, taken by `scripts/capture-space-review.mjs` with the view locked on a tier (`?tier=`, honoured only with `check`) and the interface hidden. They are saved as JPEG at quality 90 so the pack stays small (11 MB for 44 frames: 6.2 MB for the 23 painted-look frames, 5.2 MB for the 21 life frames); the comparison image is a JPEG at the same quality.
+All captures are 1440 × 810, device pixel ratio 1, taken by `scripts/capture-space-review.ts` with the view locked on a tier (`?tier=`, honoured only with `check`) and the interface hidden. They are saved as JPEG at quality 90 so the pack stays small (11 MB for 44 frames: 6.2 MB for the 23 painted-look frames, 5.2 MB for the 21 life frames); the comparison image is a JPEG at the same quality.
 
 - [arrival-vs-painting.jpg](arrival-vs-painting.jpg): the painting, the arrival capture at the same height, and the two laid over each other at half strength (`--compare`).
 - By day on `full` and on `plain`, the eight named poses: `arrival`, `cabin-front` (2.5 m from the door), `cabin-back`, `gable-north`, `gable-south`, `shore`, `woods`, `canopy` (under the oak, looking up). In [review/](review/) as `<pose>-day-full.jpg` and `<pose>-day-plain.jpg`.
 - The arrival pose at dawn, day, dusk, night and rain on `full`: `arrival-<study>-full.jpg`.
 - The three views where the woods meet the water, the weakest corners, by day on `full`: `woods-end-northwest` (from [-11, 20], looking south), `woods-end-north-gable` (from [16, 16], looking east past the cabin's north gable), `woods-end-northeast` (from [20, 12], into the north-east corner).
-- The living things, on `full`, from `--life` as `review/life-<what>-full.jpg` (21 frames; about 15 were planned, and each of the bird's places, the three ripple spots and the nest's two stages wanted its own frame). Each names its own study, pose and fixture in `scripts/capture-space-review.mjs`:
+- The living things, on `full`, from `--life` as `review/life-<what>-full.jpg` (21 frames; about 15 were planned, and each of the bird's places, the three ripple spots and the nest's two stages wanted its own frame). Each names its own study, pose and fixture in `scripts/capture-space-review.ts`:
   - `life-windows-night-path` (lit windows at night from the path), `life-windows-night-beside` (from 1.8 m out, beside the left window), `life-casement-open-day` (the casement open by day).
   - `life-smoke-day` (smoke over the chimney by day), `life-smoke-glow-night` (the smoke and the window glow together at night).
   - `life-rain-eave-rain` (from under the eave, looking along the wall), `life-rain-walking-rain` (a frame while walking in rain), `life-path-day` and `life-path-rain` (the same view of the path and puddle, dry and in rain).
@@ -31,11 +31,11 @@ All captures are 1440 × 810, device pixel ratio 1, taken by `scripts/capture-sp
 Reproduce with a server running, for example:
 
 ```sh
-SKY_PREVIEW_URL=http://127.0.0.1:4190 node scripts/capture-space-review.mjs --tier full
-SKY_PREVIEW_URL=http://127.0.0.1:4190 node scripts/capture-space-review.mjs --tier plain --only arrival,cabin-front,cabin-back,gable-north,gable-south,shore,woods,canopy
-for s in dawn dusk night rain; do SKY_PREVIEW_URL=http://127.0.0.1:4190 node scripts/capture-space-review.mjs --only arrival --study $s; done
-SKY_PREVIEW_URL=http://127.0.0.1:4190 node scripts/capture-space-review.mjs --compare
-SKY_PREVIEW_URL=http://127.0.0.1:4190 node scripts/capture-space-review.mjs --life --tier full
+SKY_PREVIEW_URL=http://127.0.0.1:4190 node scripts/capture-space-review.ts --tier full
+SKY_PREVIEW_URL=http://127.0.0.1:4190 node scripts/capture-space-review.ts --tier plain --only arrival,cabin-front,cabin-back,gable-north,gable-south,shore,woods,canopy
+for s in dawn dusk night rain; do SKY_PREVIEW_URL=http://127.0.0.1:4190 node scripts/capture-space-review.ts --only arrival --study $s; done
+SKY_PREVIEW_URL=http://127.0.0.1:4190 node scripts/capture-space-review.ts --compare
+SKY_PREVIEW_URL=http://127.0.0.1:4190 node scripts/capture-space-review.ts --life --tier full
 ```
 
 ## Matching the arrival view
@@ -44,7 +44,7 @@ Judged by eye against `public/assets/lakeside-day.png` with the overlay. The oak
 
 ## Automated evidence
 
-`node scripts/check-space-browser.mjs` — last run: **31 PASS, 0 FAIL**, exit code 0, no page errors. Full detail, numbered as below, is in [space-browser-results.json](space-browser-results.json).
+`node scripts/check-space-browser.ts` — last run: **31 PASS, 0 FAIL**, exit code 0, no page errors. Full detail, numbered as below, is in [space-browser-results.json](space-browser-results.json).
 
 1. `/` requests nothing whose URL contains `three-`, `/space/` or `lakeside-space-v1`, and `#space` stays hidden.
 2. `/?space=1&check` loads all thirteen bundle files with status 200 and content type `image/webp`, with no console errors.
@@ -148,12 +148,12 @@ The `plain` tier against `full`: harder, aliased silhouettes (oak leaves, grass,
 npm install --no-save playwright
 npx playwright install chromium-headless-shell
 A_VIEW_DB="$(mktemp -d)/world.sqlite" PORT=4190 npm start
-node scripts/check-space-browser.mjs
+node scripts/check-space-browser.ts
 ```
 
 The check also needs a world with a snapshot to press the light-study buttons against, which a throwaway database gives after a few seconds; it takes about three minutes, the 40-second walks and the 7-second settle among them.
 
-For the cabin's clear-noon capture (check 52; the cabin interior is now on by default) the script also starts a second server of its own, so nothing else has to be started: no light study gives a clear noon (the day study is 15:30), so it boots `src/server.js` twice on a throwaway database in a temporary directory (never the one on port 4190, never `data/world.sqlite`), the first time only to create the world and read its epoch, the second with `Date.now` moved forward to the next clear noon (the whole app, caption included, then shows that moment). It listens on a free port, or on `NOON_PORT` if that is set, refuses to carry on if what answers is not the server it just started, and stops the server and deletes the directory when the run ends or is interrupted. Interior captures and results go to `docs/interior-validation` (`INTERIOR_VALIDATION_DIR`); use `SPACE_VALIDATION_DIR` to keep the yard's committed captures from being rewritten.
+For the cabin's clear-noon capture (check 52; the cabin interior is now on by default) the script also starts a second server of its own, so nothing else has to be started: no light study gives a clear noon (the day study is 15:30), so it boots `src/server.ts` twice on a throwaway database in a temporary directory (never the one on port 4190, never `data/world.sqlite`), the first time only to create the world and read its epoch, the second with `Date.now` moved forward to the next clear noon (the whole app, caption included, then shows that moment). It listens on a free port, or on `NOON_PORT` if that is set, refuses to carry on if what answers is not the server it just started, and stops the server and deletes the directory when the run ends or is interrupted. Interior captures and results go to `docs/interior-validation` (`INTERIOR_VALIDATION_DIR`); use `SPACE_VALIDATION_DIR` to keep the yard's committed captures from being rewritten.
 
 The check reads `SKY_PREVIEW_URL` (default `http://127.0.0.1:4190`), `BROWSER_EXECUTABLE`, `SKY_GPU` and `SPACE_VALIDATION_DIR` (default `docs/space-validation`); the capture script reads `SKY_PREVIEW_URL`, `BROWSER_EXECUTABLE` and `SKY_GPU`. Playwright is a development-only, optional tool. The check rewrites [arrival.png](arrival.png) and [remembered.png](remembered.png); the review pack and the comparison image are kept in Git.
 
@@ -174,7 +174,7 @@ The earlier lake put rings around the visitor. From high in the oak they filled 
 
 Other views include [rain](review/lake-rain.jpg), [night](review/lake-night.jpg), [evening light](review/lake-dusk.jpg), [the Great Fork](review/lake-fork.jpg), [the cabin](review/lake-cabin.jpg), [phone](review/lake-phone.jpg), [plain tier](review/lake-plain.jpg) and [the missing cloud atlas](review/lake-clear.jpg).
 
-The [capture script](../../scripts/check-lake-browser.mjs) checks 14 poses per tier and two with the cloud atlas blocked. Run it against a temporary database server with `SKY_PREVIEW_URL`, `BROWSER_EXECUTABLE` and a temporary `SPACE_VALIDATION_DIR`. Both passes returned 44/44 with zero page or shader errors. Pose, light study, sky colours, lamp, viewport, tier, cloud visibility and active window names matched across all 44. Full and plain used 1000 × 600. Light used touch emulation at 390 × 844 with reduced motion.
+The [capture script](../../scripts/check-lake-browser.ts) checks 14 poses per tier and two with the cloud atlas blocked. Run it against a temporary database server with `SKY_PREVIEW_URL`, `BROWSER_EXECUTABLE` and a temporary `SPACE_VALIDATION_DIR`. Both passes returned 44/44 with zero page or shader errors. Pose, light study, sky colours, lamp, viewport, tier, cloud visibility and active window names matched across all 44. Full and plain used 1000 × 600. Light used touch emulation at 390 × 844 with reduced motion.
 
 **Measuring rings.** In the raw south view at [6, −6.5], sample 240 radii from 3.20 to 10.37 m along each of 81 bearings spanning about 60°. Compare brightness at each sample with the mean 6.8 cm nearer and farther out. Averaging that contrast across bearings retains concentric bands and suppresses isolated strokes. The mean square of the average fell from 55.4% to 4.0% of total mean square contrast. The shared component fell from 3.05 to 1.04 RMS brightness units. Total contrast rose from 4.10 to 5.22. The measure describes this patch of water only.
 
@@ -211,7 +211,7 @@ Start with the view from the door. The bevels catch the light under the eaves an
 
 At dusk compare [lights on](review/cottage-dusk.jpg) and [lights off](review/cottage-unlit.jpg). The [plain tier](review/cottage-plain.jpg) and [touch view](review/cottage-phone.jpg) keep the same geometry.
 
-Both runs of `scripts/check-lake-browser.mjs` passed 44/44 with identical camera poses, studies, lamp levels, tiers, sky colours, cloud availability and live panes. Full and plain ran at 1000 × 600, light at 390 × 844 with touch and reduced motion. The [cabin walk](cottage-walk.json) used checks 32–48 of the space suite. It passed 17/17, including all six windows, the outward view through the door, the casement, rain, parallax and the failed interior fallback. After trimming the leaf cards for oblique views, a second [threshold walk](cottage-threshold.json) passed 8/8 with the final geometry.
+Both runs of `scripts/check-lake-browser.ts` passed 44/44 with identical camera poses, studies, lamp levels, tiers, sky colours, cloud availability and live panes. Full and plain ran at 1000 × 600, light at 390 × 844 with touch and reduced motion. The [cabin walk](cottage-walk.json) used checks 32–48 of the space suite. It passed 17/17, including all six windows, the outward view through the door, the casement, rain, parallax and the failed interior fallback. After trimming the leaf cards for oblique views, a second [threshold walk](cottage-threshold.json) passed 8/8 with the final geometry.
 
 **Draw cost.** [Five fresh pairs](cottage-timings.json) alternated the previous and revised cabin module at 1000 × 600. Each sample times 16 direct yard draws with WebGL readback before and after. This omits the page loop, painterly pass and indoor draws. Small differences between medians are within the spread of these runs.
 

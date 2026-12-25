@@ -57,6 +57,6 @@ Two redraws of each of 12 selected views gave **24 exact RGB matches** before JP
 
 The first two rows of the sheet are illustrative. The first crossing is at dusk and reboarding at night. The stores show a closed crate, then the same stance after opening it. The comparison at port for 20 holds the reply while changing stations. A visitor sees the answer from the stern or through the glass before it fades. See the [continuous signal visit](../../phase-2/README.md), [rig controls](../../phase-3/README.md), [rooms and tea](../../phase-4/README.md) and [sounding sequence](../../phase-5/README.md) for the prior interaction evidence.
 
-Run `SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.mjs --frames` against a disposable world. The script creates the 21 sheets, `pairs.jpg` and `frames.json`. Recheck the scores and numerical differences before replacing retained evidence. Frames 21–23 are reserved for the night crossing.
+Run `SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.ts --frames` against a disposable world. The script creates the 21 sheets, `pairs.jpg` and `frames.json`. Recheck the scores and numerical differences before replacing retained evidence. Frames 21–23 are reserved for the night crossing.
 
 The integrated run also rendered all 233 aboard views with visibility optimizations disabled. All matched exactly on RGB, including the 96 angles in the four turns. The comparison excludes the approach, crossing and return shots in the cottage. See [the earlier trial differences](../trials.json).

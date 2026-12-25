@@ -57,11 +57,11 @@ The glass shares its aim and magnification with the room camera. Moving to port 
 - The 45-angle sail and spar sweep measured minima of 2.518 m above the weather deck, 2.758 m above the main top, 0.919 m beside it and 5.190 m from the glass. The trim tests also check wind, pennants, braces and the marks on the actual rig.
 - Frame 05 took 62 calls and 223,777 triangles. Frame 08 took 141 and 278,404. The pin rail took 133 and 262,476. At 3× the telescope drew 558,582 triangles. The later 120-call and 250,000-triangle goals remain open. This review covers the moored preview. Physical phones, other browser engines, release profiling and the night passage are outside this pass.
 
-Run a temporary server on port 4190 with `A_VIEW_DB="$(mktemp -d)/world.sqlite" PORT=4190 node src/server.js`. From another shell with Playwright installed, use the [browser setup](../../../.agents/skills/browser-validation/SKILL.md) and run the following. The suites use temporary output directories by default. The measurements list all views and identify the retained images.
+Run a temporary server on port 4190 with `A_VIEW_DB="$(mktemp -d)/world.sqlite" PORT=4190 node src/server.ts`. From another shell with Playwright installed, use the [browser setup](../../../.agents/skills/browser-validation/SKILL.md) and run the following. The suites use temporary output directories by default. The measurements list all views and identify the retained images.
 
 ```sh
-node --test test/ship*.test.js
-node scripts/check-ship-browser.mjs --weather-deck
-node scripts/check-ship-browser.mjs --circuits
-node scripts/ship-landmarks-browser.mjs
+node --test test/ship*.test.ts
+node scripts/check-ship-browser.ts --weather-deck
+node scripts/check-ship-browser.ts --circuits
+node scripts/ship-landmarks-browser.ts
 ```

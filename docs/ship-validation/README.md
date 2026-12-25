@@ -81,8 +81,8 @@ A_VIEW_DB="$(mktemp -d)/world.sqlite" PORT=4190 npm start
 ```
 
 ```sh
-SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.mjs --study
-node --test test/ship*.test.js
+SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.ts --study
+node --test test/ship*.test.ts
 ```
 
 The default browser command without `--study` captures the cabin only. Use `--study-only` for the deck. The harness prints the output directory. The JSON files retain the full matrix including filenames for uncommitted frames. Only the review selection is tracked.

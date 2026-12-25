@@ -61,9 +61,9 @@ Start the server with a temporary database as described in the root README, then
 Optional development dependencies are `sharp` and `playwright`; they are not runtime dependencies. With those packages resolvable by Node (or supplied through `NODE_PATH`):
 
 ```sh
-node scripts/prepare-sky-assets.mjs
-SKY_GPU=metal SKY_LONG_CHECK=1 node scripts/check-sky-browser.mjs
-SKY_GPU=metal node scripts/check-sky-display.mjs
+node scripts/prepare-sky-assets.ts
+SKY_GPU=metal SKY_LONG_CHECK=1 node scripts/check-sky-browser.ts
+SKY_GPU=metal node scripts/check-sky-display.ts
 ```
 
 `BROWSER_EXECUTABLE` can select an installed Chromium binary. `SKY_PREVIEW_URL` overrides the default local port. Both browser checks use Playwright's default GPU selection unless `SKY_GPU=metal` is set explicitly. Omit that option on non-macOS hosts; it requests the host Metal renderer for the macOS benchmark.

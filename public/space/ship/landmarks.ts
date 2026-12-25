@@ -45,7 +45,10 @@ export const stormAim=(pose: ShipPoint)=>stormAimEye(shipEye(pose));
 
 // Reuse the real canvas triangles, lighting and texture. Only a small island
 // inside the storm crop lifts through the lens. Move the lamp with that swell.
-function answeringAtlas(source: THREE.MeshBasicMaterial,uniform: {value: THREE.Vector2}) {
+// The lit cabin draws its atlas with a basic material. A cabin whose
+// lighting fell back uses Lambert. The shader includes below suit both.
+type AtlasMaterial = THREE.MeshBasicMaterial | THREE.MeshLambertMaterial;
+function answeringAtlas(source: AtlasMaterial,uniform: {value: THREE.Vector2}) {
   const material=source.clone();
   material.name='CelestialStorm';
   material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-storm';
@@ -214,12 +217,13 @@ function* enrich(THREE: typeof import('three'),group: THREE.Object3D,mesh: THREE
 
 export function createLandmarks(THREE: typeof import('three'),group: THREE.Object3D) {
   const object=group.getObjectByName('furniture-atlas');
-  const atlas=object instanceof THREE.Mesh && object.material instanceof THREE.MeshBasicMaterial ? object : undefined;
+  const atlas=object instanceof THREE.Mesh && (object.material instanceof THREE.MeshBasicMaterial ||
+    object.material instanceof THREE.MeshLambertMaterial) ? object : undefined;
   const batches: Detail[]=['furniture-metal','furniture-cloth'].map(name=>group.getObjectByName(name))
     .filter((mesh): mesh is THREE.Mesh=>mesh instanceof THREE.Mesh).map(mesh=>({mesh}));
   const miniature=group.userData.celestial;
   const uniform={value:new THREE.Vector2()};
-  let art: THREE.MeshBasicMaterial | undefined,source: THREE.MeshBasicMaterial | undefined;
+  let art: AtlasMaterial | undefined,source: AtlasMaterial | undefined;
   function* detail(b: Detail) {
     b.detail?.dispose();
     b.detail=yield* enrich(THREE,group,b.mesh);

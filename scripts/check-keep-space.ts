@@ -1,4 +1,4 @@
-import {installFeatureCheck} from './browser-assertions.ts';
+import {activate, installFeatureCheck} from './browser-assertions.ts';
 import type {Page} from 'playwright';
 import {readFile,writeFile} from 'node:fs/promises';
 import {DEG,horizontalDirection} from '../shared/celestial.ts';
@@ -210,7 +210,7 @@ export async function checkKeepSpace({browser,base,directory,check,errors,sharp,
   check('Living room includes the live window',await cabin.evaluate(()=>window.__space.live.includes('living')));
   await capture(cabin,'living-window','Cabin');
   // Trigger the fade without transferring focus away from the camera.
-  await cabin.locator('#arrival-button').click();
+  await cabin.locator('#arrival-button').evaluate(activate);
   await cabin.waitForFunction(()=>window.__space.passage?.busy && document.querySelector<HTMLButtonElement>('#keep-button')?.disabled);
   check('Doorway fade moves camera focus to Follow',await cabin.evaluate(()=>document.activeElement?.id==='follow-button'));
   await cabin.waitForFunction(()=>window.__space.state.place==='yard' && document.querySelector<HTMLButtonElement>('#keep-button')?.disabled === false);

@@ -394,9 +394,11 @@ export async function checkRecovery({base,browser,directory,shipBaselinePose:ped
     assert.match(await text(page),/Floor globe/);
     await shot(page,'lookout');
     await back(page);
-  },{inject:(page: Page)=>page.route('**/interior/furniture.js',async route=>{
-    const response=await route.fetch();
-    const body=(await response.text()).replace('telescope(kit, e, pal) {',"$& throw Error('missing telescope');");
+  },{inject:(page: Page)=>page.route('**/interior/recipes-upstairs.js',async route=>{
+    const response=await route.fetch(), source=await response.text();
+    const body=source.replace('telescope(kit, e, pal) {',"$& throw Error('missing telescope');");
+    // A recipe that moves again must not leave this check with no fault to find.
+    if (body===source) throw new Error('No telescope recipe to break');
     await route.fulfill({response,body});
   })});
 }

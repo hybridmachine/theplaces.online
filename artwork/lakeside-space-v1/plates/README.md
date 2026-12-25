@@ -10,12 +10,13 @@ A plate is a finished picture that takes the place of a code-painted slot in `pu
 | `window` | `window.png` | 256 × 256 | opaque |
 | `cards` | `cards.png` | 2048 × 2048 | straight (unpremultiplied) alpha; must contain transparent pixels |
 
-The `cards` plate keeps the atlas layout in `shared/lakeside-space-art.js`: 4 × 4 cells of 512 px, cell 0 at the top left, row-major. Cells 0–3 oak clumps, 4–5 woods (also cut into the shrubs at the cabin's foot), 6–7 neutral light dabs (tinted in the scene), 8–10 grass tufts, 11 cow parsley, 12–13 reeds. Keep at least 8 clear pixels around every shape inside its cell. Grass, flower and reed cells stand on the cell's bottom edge, their foot at the bottom centre. Cards are drawn with an alpha cut-off at 0.5, so give shapes firm edges and carry their colour out under the transparent area (at a small non-zero alpha) so filtering never pulls in black. To replace only some cells, start from the exported `cards.webp` and paint over those cells.
+The `cards` plate keeps the atlas layout in `shared/lakeside-space-art.ts`: 4 × 4 cells of 512 px, cell 0 at the top left, row-major. Cells 0–3 oak clumps, 4–5 woods (also cut into the shrubs at the cabin's foot), 6–7 neutral light dabs (tinted in the scene), 8–10 grass tufts, 11 cow parsley, 12–13 reeds. Keep at least 8 clear pixels around every shape inside its cell. Grass, flower and reed cells stand on the cell's bottom edge, their foot at the bottom centre. Cards are drawn with an alpha cut-off at 0.5, so give shapes firm edges and carry their colour out under the transparent area (at a small non-zero alpha) so filtering never pulls in black. To replace only some cells, start from the exported `cards.webp` and paint over those cells.
 
-Export the slot:
+Export the slot. Build first, because the exporter runs the compiled painter from `dist/`:
 
 ```sh
-node scripts/prepare-space-assets.mjs --only cards
+npm run build
+node scripts/prepare-space-assets.ts --only cards
 ```
 
 When the plate is accepted, `public/assets/lakeside-space-v1/export.json` records `"source": "plate"` and `"seed": null` for that slot.

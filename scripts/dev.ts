@@ -9,7 +9,8 @@ const server = spawn(process.execPath, ['--watch', 'dist/src/server.js'], {stdio
 const assets = watch('public', {recursive: true}, (_, file) => {
   if (!file || file.endsWith('.ts')) return;
   try {
-    cpSync(join('public', file), join('dist/public', file), {recursive: true});
+    // Windows also reports the folder that holds an edited file. Leave its TypeScript sources behind, as stage-assets.ts does.
+    cpSync(join('public', file), join('dist/public', file), {recursive: true, filter: source => !source.endsWith('.ts')});
   } catch (error) {
     // Editors may replace a file between the notification and the copy.
     if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
