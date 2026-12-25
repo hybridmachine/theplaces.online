@@ -89,11 +89,11 @@ Two keyboard circuits and two 30-tap circuits traversed all decks. Reload restor
 Use the repository’s Playwright setup with the temporary server in a separate terminal.
 
 ```sh
-A_VIEW_DB="$(mktemp -d)/world.sqlite" PORT=4190 node src/server.ts
+A_VIEW_DB="$(mktemp -d)/world.sqlite" PORT=4190 npm start
 ```
 
 ```sh
 SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.ts --hold
 SHIP_VALIDATION_DIR="$(mktemp -d)" node scripts/check-ship-browser.ts --circuits
-node --test test/ship-*.test.js test/sound.test.ts
+node --test test/ship-*.test.ts test/sound.test.ts
 ```

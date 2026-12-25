@@ -14,9 +14,11 @@ systemd service → `/var/lib/a-view/world.sqlite`).
 
 ## 1. Pre-Deploy Safety Checks
 
-`scripts/deploy.sh deploy` packages the **current working tree** (`package.json`,
-`src/`, `shared/`, `public/` excluding `public/dev/`), **including uncommitted
-edits**. Always verify before running:
+`scripts/deploy.sh deploy` builds the **current working tree**, including
+uncommitted edits. The archive contains `package.json` and the compiled
+`src/`, `shared/` and `public/` directories from `dist/`, excluding `public/dev/`.
+The service runs `src/server.js` from the release root. Verify the checkout
+before deploying.
 
 ```sh
 git status -sb

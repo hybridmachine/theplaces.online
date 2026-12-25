@@ -87,7 +87,7 @@ Counts include all passes. The most expensive desktop view by triangles was the 
 Use the repository’s Playwright setup. Start the temporary server in one terminal and run each check in a second.
 
 ```sh
-A_VIEW_DB="$(mktemp -d)/world.sqlite" PORT=4190 node src/server.ts
+A_VIEW_DB="$(mktemp -d)/world.sqlite" PORT=4190 npm start
 ```
 
 ```sh

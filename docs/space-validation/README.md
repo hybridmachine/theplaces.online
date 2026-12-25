@@ -145,17 +145,23 @@ The `plain` tier against `full`: harder, aliased silhouettes (oak leaves, grass,
 ## Reproduction
 
 ```sh
-npm install --no-save playwright
+npm ci
 npx playwright install chromium-headless-shell
 A_VIEW_DB="$(mktemp -d)/world.sqlite" PORT=4190 npm start
-node scripts/check-space-browser.ts
+```
+
+Once the server is listening, run the check in a second terminal. Use temporary output directories to preserve the committed yard and cabin captures.
+
+```sh
+SPACE_VALIDATION_DIR="$(mktemp -d)" INTERIOR_VALIDATION_DIR="$(mktemp -d)" \
+  node scripts/check-space-browser.ts
 ```
 
 The check also needs a world with a snapshot to press the light-study buttons against, which a throwaway database gives after a few seconds; it takes about three minutes, the 40-second walks and the 7-second settle among them.
 
-For the cabin's clear-noon capture (check 52; the cabin interior is now on by default) the script also starts a second server of its own, so nothing else has to be started: no light study gives a clear noon (the day study is 15:30), so it boots `src/server.ts` twice on a throwaway database in a temporary directory (never the one on port 4190, never `data/world.sqlite`), the first time only to create the world and read its epoch, the second with `Date.now` moved forward to the next clear noon (the whole app, caption included, then shows that moment). It listens on a free port, or on `NOON_PORT` if that is set, refuses to carry on if what answers is not the server it just started, and stops the server and deletes the directory when the run ends or is interrupted. Interior captures and results go to `docs/interior-validation` (`INTERIOR_VALIDATION_DIR`); use `SPACE_VALIDATION_DIR` to keep the yard's committed captures from being rewritten.
+For the cabin's clear-noon capture (check 52), the script starts `dist/src/server.js` twice with a temporary database. The first run creates the world and reads its epoch. The second advances `Date.now` to the next clear noon so the scene and caption show the same moment. The script selects a free port unless you set `NOON_PORT`, verifies that its own server answered, and cleans up the server and temporary directory on exit or interruption.
 
-The check reads `SKY_PREVIEW_URL` (default `http://127.0.0.1:4190`), `BROWSER_EXECUTABLE`, `SKY_GPU` and `SPACE_VALIDATION_DIR` (default `docs/space-validation`); the capture script reads `SKY_PREVIEW_URL`, `BROWSER_EXECUTABLE` and `SKY_GPU`. Playwright is a development-only, optional tool. The check rewrites [arrival.png](arrival.png) and [remembered.png](remembered.png); the review pack and the comparison image are kept in Git.
+The check and capture scripts read `SKY_PREVIEW_URL` (default `http://127.0.0.1:4190`), `BROWSER_EXECUTABLE` and `SKY_GPU`. Without the output overrides, the check writes to `docs/space-validation` and `docs/interior-validation`, replacing [arrival.png](arrival.png) and [remembered.png](remembered.png). The review pack and comparison image are kept in Git.
 
 The [Old Oak walk checks](../oak-validation/README.md) follow the original 152 space checks. They cover the garden approach, both entrances, the live nest and canopy, the Heartwood return walk, saved turns, capture and rendering fallbacks.
 

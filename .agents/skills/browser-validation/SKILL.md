@@ -9,8 +9,9 @@ description: >-
 
 # Browser Validation & Capture Workflow
 
-All browser suites drive a real page via the Playwright development package against a
-local server you start yourself. They do **not** run in CI.
+Run `npm ci` in a fresh checkout. The Playwright browser suites run locally
+outside CI. For suites that start their own server, run `npm run build`
+first so they can load the compiled modules from `dist/`.
 
 ## 1. Server Setup & Suite Output Controls
 
@@ -33,10 +34,12 @@ server and ignore `SKY_PREVIEW_URL`.
 | Sound (Firefox) | `scripts/check-sound-firefox.ts` | **Self-hosted ephemeral port** (ignores `SKY_PREVIEW_URL`) | `SOUND_VALIDATION_DIR` (`docs/sound-validation/`) |
 | Engagement review | `scripts/check-engagement-browser.ts` | **Self-hosted ephemeral port** (ignores `SKY_PREVIEW_URL`; optional `ENGAGEMENT_ROOT`) | **Hard-coded** `docs/engagement-validation/` (no env override) |
 
-For manual-server suites, start a throwaway server first:
+For manual-server suites, `npm start` builds the app and starts the compiled
+server. Use the port listed for the suite and run the check in another terminal.
+For example, start the yard and cabin server with a temporary database.
 ```sh
 TMP_DB_DIR="$(mktemp -d)"
-A_VIEW_DB="$TMP_DB_DIR/world.sqlite" PORT=4190 node src/server.ts
+A_VIEW_DB="$TMP_DB_DIR/world.sqlite" PORT=4190 npm start
 ```
 
 For `scripts/check-sound-firefox.ts`, do **not** start a server and note that
