@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mementos study · A View</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#14221e;color:#f4f1e7;font:13px system-ui}canvas{position:fixed;inset:0;width:100%;height:100%}form{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:8px 14px;background:#172620e0}form[hidden]{display:none}select,input{font:inherit;accent-color:#d6dbb4}</style>
+<canvas id="study" aria-label="The twelve objects on a floor"></canvas>
+<form id="choices">
+  <label>Object <select name="id"><option value="">All twelve</option></select></label>
+  <label>Light <select name="light"><option value="day">Day</option><option value="lamp">Lamplight</option></select></label>
+  <label>Floor <select name="floor"><option value="boards">Boards</option><option value="shore">Shore</option><option value="meadow">Meadow</option></select></label>
+  <label>From <select name="far"><option>1.2</option><option>1.6</option><option selected>2</option><option>3</option></select> m</label>
+  <label>Magnified <select name="zoom"><option>1</option><option>2</option><option>3</option><option>5</option></select></label>
+  <label><input type="checkbox" name="tags" checked> Tags</label>
+  <label><input type="checkbox" name="slope"> On a slope</label>
+  <label><input type="checkbox" name="spin"> Turning</label>
+  <label>Turned <input type="range" name="turn" min="0" max="360" value="0"></label>
+</form>
+<script type="module" src="./mementos-study.js"></script>
+</html>
