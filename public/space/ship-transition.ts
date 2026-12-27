@@ -1,8 +1,11 @@
+// The crossing between the Sky Room and the ship in the bottle: boarding, coming back, and taking up a saved visit.
 import type {Object3D} from 'three';
 import type {Calendar, Weather} from '../../shared/world.ts';
 import type {ViewPose} from './place-memory.ts';
 import type {SpaceView} from './space-view.ts';
 import type {loadShip} from './ship/index.ts';
+import * as THREE from '../assets/vendor/three-0.170.0.module.js';
+import {plain as pose, shipHome} from './place-memory.ts';
 
 export type Preview = NonNullable<Awaited<ReturnType<typeof loadShip>>>;
 export interface ShipMetrics {
@@ -83,4 +86,109 @@ export interface ShipHost extends SpaceView {
 
 export function canHostShip(view: SpaceView): view is ShipHost {
   return 'getBoundingClientRect' in view.canvas && !!(view.inside && view.interior && view.openings && view.renderer && view.life);
+}
+
+export async function boardShip(view: SpaceView,saved: ViewPose | null) {
+  if(view.aboard || !view.canPreviewShip || !canHostShip(view)) return;
+  const check = view.bottleCheck;
+  if(!check?.hit) return;
+  view.resumeShip=null;
+  view.clearMotion();
+  view.shipError=false;
+  const request: OpeningShip = {stage:'preparing',saved,home:pose(view.state),...check, hit: check.hit,
+    start:performance.now(),metrics:{}};
+  view.openingShip = request;
+  try {
+    const {loadShip}=await import('./ship/index.ts');
+    request.metrics.import=performance.now()-request.start;
+    if(request!==view.openingShip) return;
+    const preview=await loadShip(THREE,view,request);
+    if(request!==view.openingShip) { preview?.dispose();return; }
+    if(!preview) { view.finishShip(); return; }
+    request.preview=preview;
+    await new Promise<void>(resolve=>{request.ready=resolve;});
+  } catch(error) {
+    if(request===view.openingShip) view.finishShip(error);
+  }
+}
+
+// Back by the way they came, with the glass closing, or at once where there is nothing to show.
+export function leaveShip(view: SpaceView,error?: unknown) {
+  if(!view.aboard) return;
+  if(error || view.openingShip || !view.motion || !view.shipPreview || view.shipPreview.path.cut)
+    return view.finishShip(error);
+  view.clearMotion();
+  // Away from the knot, keep this exact view until the glass closes.
+  // Reversing the gangway camera here would jump through the cabin walls.
+  view.openingShip={stage:'returning',time:performance.now(),preview:view.shipPreview,
+    holdView:!view.shipPreview.atLanding()};
+}
+
+// Standing in the Sky Room again, with whatever was opened given back.
+export function finishShip(view: SpaceView,error?: unknown) {
+  const request=view.openingShip, preview=view.shipPreview ?? request?.preview;
+  if(!request && !preview) return;
+  const home=view.state.place==='ship'?view.state.home:request?.stage !== 'returning' ? request?.home : undefined;
+  if (request?.stage !== 'returning') request?.cancelDecks?.();
+  view.openingShip=null;view.shipPreview=null;view.shipGlint=0;
+  view.state=shipHome(view.walkPlan,home) ?? pose(view.arrival);
+  view.clearMotion();
+  if(preview) {
+    view.shipControls=preview.controls.liveSettings;
+    view.bottleGroup?.userData.celestial.setLamp(preview.controls.mooredLamp);
+    preview.dispose();
+  }
+  if (request?.stage !== 'returning') request?.ready?.();
+  view.bottleCheck=null;
+  if(!view.failed && !view.disposed) view.flushPlace();
+  if(error) {
+    view.shipError=true;
+    console.warn('The Celestial is unavailable.',error);
+  }
+}
+
+// The ship, or the crossing to or from it, for one frame.
+export function drawShip(view: SpaceView,frame: ShipFrame) {
+  const request=view.openingShip;
+  if(!request) return view.shipPreview?.draw(frame);
+  const preview=request.preview;
+  if(!preview) return;
+  if(request.stage==='preparing') {
+    const t=performance.now();
+    preview.warm(frame);
+    request.time=performance.now();
+    request.metrics.firstDraw=request.time-t;
+    request.metrics.ready=request.time-request.start;
+    request.stage='shrinking';
+    view.clearMotion();
+  }
+  const returning=request.stage==='returning';
+  const progress=(!view.motion || preview.path.cut)?1:Math.min(1,(performance.now()-request.time)/(returning?660:960));
+  const k=returning?1-progress:progress;
+  view.shipGlint=Math.max(0,1-Math.abs(k-.5)*8)+.32*Math.max(0,1-Math.abs(k-.32)*16);
+  if(returning && progress===1) { view.finishShip(); return; }
+  if(k<.5) return preview.path.cabin(k*2);
+  const ids=preview.draw({...frame,paused:true,crossing:k===1||request.holdView?null:k*2-1});
+  if(!returning && progress===1) {
+    view.shipPreview=preview;
+    view.openingShip=null;
+    view.state={place:'ship',...preview.pose,home:request.home};
+    view.clearMotion();
+    request.metrics.started=request.start;
+    request.metrics.arrival=performance.now()-request.start;
+    view.shipMetrics=request.metrics;
+    request.ready?.();
+    view.shipCue?.('rope');
+  }
+  return ids;
+}
+
+// A saved visit waits for the cabin's rooms, or a clear view of the bottle if that comes first.
+export function resumeVisit(view: SpaceView) {
+  if(view.resumeShip && view.shown && (!view.inside?.pending.length || view.canPreviewShip)) {
+    const saved=view.resumeShip;
+    view.resumeShip=null;
+    view.bottleCheck=null;
+    if(view.canPreviewShip) view.previewShip(saved);
+  }
 }

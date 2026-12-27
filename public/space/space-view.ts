@@ -11,7 +11,7 @@ import type {LifeFixture, LifeSample} from './life/types.ts';
 import type {SkyColours} from './scene/types.ts';
 import type {ViewPose} from './place-memory.ts';
 import type {InteriorArt} from './interior-art-loader.ts';
-import {canHostShip, type Preview, type OpeningShip, type ReturningShip, type ShipFrame, type ShipMetrics, type BottleCheck} from './ship-transition.ts';
+import {boardShip, leaveShip, finishShip, drawShip, resumeVisit, type Preview, type OpeningShip, type ReturningShip, type ShipMetrics, type BottleCheck} from './ship-transition.ts';
 
 import {PICTURES} from '../../shared/lakeside-pictures.ts';
 import * as THREE from '../assets/vendor/three-0.170.0.module.js';
@@ -41,7 +41,7 @@ import {SkyDome} from './sky-dome.ts';
 import {pickDestination, tapRoute, tapInput} from './tap-walk.ts';
 import {WalkKeys, walkHint} from './walk-keys.ts';
 import {oakWords, walkWords} from './view-words.ts';
-import {PlaceMemory, plain as pose, shipHome} from './place-memory.ts';
+import {PlaceMemory, plain as pose} from './place-memory.ts';
 import {PainterlyPass, canPaint} from './painterly-pass.ts';
 import {TIERS, createTierMeter} from './tier.ts';
 import {createLife, lifeFrame} from './life/index.ts';
@@ -839,94 +839,9 @@ export class SpaceView {
     this.previewShip();
     return true;
   }
-  async previewShip(saved: ViewPose | null=null) {
-    if(this.aboard || !this.canPreviewShip || !canHostShip(this)) return;
-    const check = this.bottleCheck;
-    if(!check?.hit) return;
-    this.resumeShip=null;
-    this.clearMotion();
-    this.shipError=false;
-    const request: OpeningShip = {stage:'preparing',saved,home:pose(this.state),...check, hit: check.hit,
-      start:performance.now(),metrics:{}};
-    this.openingShip = request;
-    try {
-      const {loadShip}=await import('./ship/index.ts');
-      request.metrics.import=performance.now()-request.start;
-      if(request!==this.openingShip) return;
-      const preview=await loadShip(THREE,this,request);
-      if(request!==this.openingShip) { preview?.dispose();return; }
-      if(!preview) { this.finishShip(); return; }
-      request.preview=preview;
-      await new Promise<void>(resolve=>{request.ready=resolve;});
-    } catch(error) {
-      if(request===this.openingShip) this.finishShip(error);
-    }
-  }
-  leaveShip(error?: unknown) {
-    if(!this.aboard) return;
-    if(error || this.openingShip || !this.motion || !this.shipPreview || this.shipPreview.path.cut)
-      return this.finishShip(error);
-    this.clearMotion();
-    // Away from the knot, keep this exact view until the glass closes.
-    // Reversing the gangway camera here would jump through the cabin walls.
-    this.openingShip={stage:'returning',time:performance.now(),preview:this.shipPreview,
-      holdView:!this.shipPreview.atLanding()};
-  }
-  finishShip(error?: unknown) {
-    const request=this.openingShip, preview=this.shipPreview ?? request?.preview;
-    if(!request && !preview) return;
-    const home=this.state.place==='ship'?this.state.home:request?.stage !== 'returning' ? request?.home : undefined;
-    if (request?.stage !== 'returning') request?.cancelDecks?.();
-    this.openingShip=null;this.shipPreview=null;this.shipGlint=0;
-    this.state=shipHome(this.walkPlan,home) ?? pose(this.arrival);
-    this.clearMotion();
-    if(preview) {
-      this.shipControls=preview.controls.liveSettings;
-      this.bottleGroup?.userData.celestial.setLamp(preview.controls.mooredLamp);
-      preview.dispose();
-    }
-    if (request?.stage !== 'returning') request?.ready?.();
-    this.bottleCheck=null;
-    if(!this.failed && !this.disposed) this.flushPlace();
-    if(error) {
-      this.shipError=true;
-      console.warn('The Celestial is unavailable.',error);
-    }
-  }
-  drawShip(frame: ShipFrame) {
-    const request=this.openingShip;
-    if(!request) return this.shipPreview?.draw(frame);
-    const preview=request.preview;
-    if(!preview) return;
-    if(request.stage==='preparing') {
-      const t=performance.now();
-      preview.warm(frame);
-      request.time=performance.now();
-      request.metrics.firstDraw=request.time-t;
-      request.metrics.ready=request.time-request.start;
-      request.stage='shrinking';
-      this.clearMotion();
-    }
-    const returning=request.stage==='returning';
-    const progress=(!this.motion || preview.path.cut)?1:Math.min(1,(performance.now()-request.time)/(returning?660:960));
-    const k=returning?1-progress:progress;
-    this.shipGlint=Math.max(0,1-Math.abs(k-.5)*8)+.32*Math.max(0,1-Math.abs(k-.32)*16);
-    if(returning && progress===1) { this.finishShip(); return; }
-    if(k<.5) return preview.path.cabin(k*2);
-    const ids=preview.draw({...frame,paused:true,crossing:k===1||request.holdView?null:k*2-1});
-    if(!returning && progress===1) {
-      this.shipPreview=preview;
-      this.openingShip=null;
-      this.state={place:'ship',...preview.pose,home:request.home};
-      this.clearMotion();
-      request.metrics.started=request.start;
-      request.metrics.arrival=performance.now()-request.start;
-      this.shipMetrics=request.metrics;
-      request.ready?.();
-      this.shipCue?.('rope');
-    }
-    return ids;
-  }
+  previewShip(saved: ViewPose | null=null) { return boardShip(this,saved); }
+  leaveShip(error?: unknown) { leaveShip(this,error); }
+  finishShip(error?: unknown) { finishShip(this,error); }
   get canObserve() {
     if (this.aboard) return false;
     if (!this.shown || this.disposed || this.scopeFailed || this.passage?.busy || this.state.floor !== 1 ||
@@ -1410,7 +1325,7 @@ export class SpaceView {
     let previewIds;
     if (this.aboard) {
       try {
-        previewIds=this.drawShip({tier:this.tier, calendar:c, weather:w, motionSeconds, realSeconds, study, stale:!!this.shipStale,
+        previewIds=drawShip(this,{tier:this.tier, calendar:c, weather:w, motionSeconds, realSeconds, study, stale:!!this.shipStale,
           paused:!!this.shipPaused, motion:this.motion, reducedMotion:!this.motion,
           variant:this.check ? this.shipVariant ?? 'final':'final'});
       } catch(error) { this.finishShip(error); }
@@ -1418,12 +1333,7 @@ export class SpaceView {
     // The flat table covers all of the room, but its light, the sky and everything that is heard go on.
     const ids = this.live = seated?.phase === 'table' ? [] : previewIds ?? (tree ? this.drawOak(c, {zenith,horizon}, w, motionSeconds) : indoors ? this.drawIndoors() : []);
     if (this.ghost && !this.ghost.tried) this.keepGhost();
-    if(this.resumeShip && this.shown && (!this.inside?.pending.length || this.canPreviewShip)) {
-      const saved=this.resumeShip;
-      this.resumeShip=null;
-      this.bottleCheck=null;
-      if(this.canPreviewShip) this.previewShip(saved);
-    }
+    resumeVisit(this);
     if (!indoors && !tree) { if (this.passMode === 'off' || !this.pass) this.renderer.render(this.scene, this.camera); else this.pass.render(this.scene, this.camera, {water: true, views: null}); }
     // Frames across the door are not measured. The rooms are far cheaper to draw than the yard, so frames indoors may step the
     // tier down but never lock it: the yard is still measured the first time the visitor is out there.
