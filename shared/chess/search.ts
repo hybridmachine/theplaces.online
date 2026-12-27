@@ -1,4 +1,4 @@
-import {Board, DARK, KING, LIGHT, PAWN, QUEEN, pack, unpack} from './board.ts';
+import {Board, DARK, KING, LIGHT, PAWN, QUEEN, ROOK, pack, unpack} from './board.ts';
 import type {Move, Packed} from './board.ts';
 import {WORTH, evaluate} from './evaluate.ts';
 import {canEverWin} from './game.ts';
@@ -22,11 +22,52 @@ const WORTHS = [0, WORTH[1], WORTH[2], WORTH[3], WORTH[4], WORTH[5], WORTH[6]];
 const REMEMBERED = 1 << 30, CAPTURE = 1 << 28, KILLER = 1 << 27, LOSING = -(1 << 28), REPEATED = -(1 << 30);
 const RECORD_LIMIT = 1 << 14;
 
+// Margins in hundredths of a pawn. Per ply still to go: how far above the window a position may stand and be left at that,
+// and how far below it before only captures are looked at.
+const SAFE_BY = 60, HOPELESS_BY = 200;
+// A quiet move is skipped when the position stands this far below the window, plus so much a ply.
+const QUIET_GAIN = 60, QUIET_GAIN_A_PLY = 75;
+// What a capture may gain beyond the piece itself.
+const CAPTURE_GAIN = 180, PROMOTION_GAIN = 800;
+// Passing looks a ply less deeply for each of these by which the position stands above the window.
+const PASS_STEP = 200;
+// A quiet move with this record is looked at a ply deeper, and with the opposite one a ply less.
+const RECORD_STEP = 6000;
+
+// Natural logarithms in thousandths, written out because browsers may round computed ones differently.
+const LOGS = [
+  0, 0, 693, 1099, 1386, 1609, 1792, 1946, 2079, 2197, 2303, 2398, 2485, 2565, 2639, 2708,
+  2773, 2833, 2890, 2944, 2996, 3045, 3091, 3135, 3178, 3219, 3258, 3296, 3332, 3367, 3401, 3434,
+  3466, 3497, 3526, 3555, 3584, 3611, 3638, 3664, 3689, 3714, 3738, 3761, 3784, 3807, 3829, 3850,
+  3871, 3892, 3912, 3932, 3951, 3970, 3989, 4007, 4025, 4043, 4060, 4078, 4094, 4111, 4127, 4143];
 // How many plies less to look at the nth move of a node, by depth * 64 + n.
 const LATER = Uint8Array.from({length: (DEEPEST + 4) * 64}, (_, index) => {
   const depth = index >> 6, tried = index & 63;
-  return depth < 3 || tried < 3 ? 0 : Math.floor(0.6 + Math.log(depth) * Math.log(tried) / 2.2);
+  return depth < 3 || tried < 3 ? 0 : Math.floor((1_320_000 + LOGS[depth] * LOGS[tried]) / 2_200_000);
 });
+
+type Standings = ReadonlyMap<number, number>;
+// How often each earlier position of the game stood, by hash.
+const standingsOf = (history: readonly string[]): Standings => {
+  const stood = new Map<number, number>();
+  for (const placement of history) {
+    const {hash} = Board.fromFen(placement);
+    stood.set(hash, (stood.get(hash) ?? 0) + 1);
+  }
+  return stood;
+};
+
+// Whether either side has any of these pieces.
+const holds = ({standing}: Board, kind: number) =>
+  (standing[kind * 2] | standing[kind * 2 + 1] | standing[16 + kind * 2] | standing[17 + kind * 2]) !== 0;
+
+// Whether the rules end the game in a draw here, stalemate aside.
+const ruledDrawn = (board: Board, checked: boolean, stood: Standings) => {
+  if (stood.size && (stood.get(board.hash) ?? 0) >= 2) return true;
+  if (board.halfmoves >= 100) return !checked || board.moves().length > 0;
+  // Only bare kings and minor pieces can leave neither side able to win.
+  return !holds(board, PAWN) && !holds(board, ROOK) && !holds(board, QUEEN) && !canEverWin(board, LIGHT) && !canEverWin(board, DARK);
+};
 
 class Search {
   nodes = 0;
@@ -48,20 +89,18 @@ class Search {
   private made = new Int32Array(PLIES);            // the arrival that led to each ply, 0 after a pass
   private best = new Int32Array(PLIES * PLIES);    // the best line from each ply
   private bestEnd = new Int32Array(PLIES);
-  private stood = new Map<number, number>();
+  private stood: Standings;
 
-  constructor(board: Board, nodes: number, history: readonly string[]) {
+  constructor(board: Board, nodes: number, stood: Standings) {
     this.board = board;
+    this.stood = stood;
     this.limit = nodes;
-    const slots = 1 << Math.min(20, Math.max(10, Math.ceil(Math.log2(nodes + 1))));
+    const slots = 1 << Math.min(20, Math.max(10, 32 - Math.clz32(Math.min(nodes, 1 << 20))));
     this.keys = new Float64Array(slots);
     this.known = new Int32Array(slots * 2);
     this.mask = slots - 1;
-    for (const placement of history) {
-      const {hash} = Board.fromFen(placement);
-      this.stood.set(hash, (this.stood.get(hash) ?? 0) + 1);
-    }
     this.path[0] = board.hash;
+    this.evaluations[0] = board.inCheck() ? -INFINITE : evaluate(board);
   }
 
   /** The best of the root's moves from `start` on, brought to `start` in the list. */
@@ -127,13 +166,7 @@ class Search {
   private drawn(ply: number, checked: boolean) {
     const {board, path} = this, hash = path[ply], quiet = board.halfmoves;
     for (let earlier = ply - 4, last = Math.max(0, ply - quiet); earlier >= last; earlier -= 2) if (path[earlier] === hash) return true;
-    if (this.stood.size && (this.stood.get(hash) ?? 0) >= 2) return true;
-    if (quiet >= 100) return !checked || board.moves().length > 0;
-    const {standing} = board;
-    // Only bare kings and minor pieces can leave neither side able to win.
-    if (standing[2] | standing[3] | standing[18] | standing[19] | standing[8] | standing[9] | standing[24] | standing[25]
-      | standing[10] | standing[11] | standing[26] | standing[27]) return false;
-    return !canEverWin(board, LIGHT) && !canEverWin(board, DARK);
+    return ruledDrawn(board, checked, this.stood);
   }
 
   private node(depth: number, alpha: number, beta: number, ply: number, checked: boolean, mayPass: boolean): number {
@@ -168,8 +201,9 @@ class Search {
     }
     const improving = !checked && ply > 1 && standing > evaluations[ply - 2];
     if (!open && !checked && Math.abs(beta) < MATES) {
-      if (depth < 8 && judged - 60 * (depth - (improving ? 1 : 0)) >= beta) return judged;
-      if (depth < 4 && judged + 200 * depth < alpha) {
+      // With one piece or none, having to move may be what loses, so standing well proves little.
+      if (depth < 8 && judged - SAFE_BY * (depth - (improving ? 1 : 0)) >= beta && this.pieces() > 1) return judged;
+      if (depth < 4 && judged + HOPELESS_BY * depth < alpha) {
         const score = this.settle(alpha, beta, ply, checked);
         if (this.stopped || score <= alpha) return score;
       }
@@ -177,7 +211,7 @@ class Search {
       // with many pieces, so with few the claim is checked, and in pawn endings it isn't made.
       const pieces = mayPass && depth > 2 && judged >= beta ? this.pieces() : 0;
       if (pieces) {
-        const left = depth - 4 - (depth >> 2) - Math.min(3, (judged - beta) / 200 | 0);
+        const left = depth - 4 - (depth >> 2) - Math.min(3, (judged - beta) / PASS_STEP | 0);
         this.made[ply + 1] = 0;
         this.starts[ply + 1] = this.starts[ply];
         board.pass();
@@ -212,7 +246,7 @@ class Search {
       tried++;
       if (!open && !checked && !checks && best > -MATES) {
         const skip = quiet
-          ? (depth < 6 && tried > (improving ? 3 + depth * depth : 2 + (depth * depth >> 1))) || (depth < 7 && standing + 60 + 75 * depth <= alpha)
+          ? (depth < 6 && tried > (improving ? 3 + depth * depth : 2 + (depth * depth >> 1))) || (depth < 7 && standing + QUIET_GAIN + QUIET_GAIN_A_PLY * depth <= alpha)
           : rank < 0 && depth < 5;
         if (skip) { board.unmake(); continue; }
       }
@@ -225,7 +259,7 @@ class Search {
           if (checks) less--;
           if (!improving) less++;
           if (rank >= KILLER) less--;
-          else if (quiet) less -= rank / 6000 | 0;
+          else if (quiet) less -= rank / RECORD_STEP | 0;
           less = Math.max(0, Math.min(depth - 2, less));
         }
         score = -this.node(depth - 1 - less, -alpha - 1, -alpha, ply + 1, checks, true);
@@ -258,7 +292,8 @@ class Search {
   // How many pieces the mover has besides king and pawns.
   private pieces() {
     const {standing, turn} = this.board, own = turn * 16;
-    return countOf(standing[own] & ~standing[own + 2] & ~standing[own + 12], standing[own + 1] & ~standing[own + 3] & ~standing[own + 13]);
+    const pawns = own + PAWN * 2, king = own + KING * 2;
+    return countOf(standing[own] & ~standing[pawns] & ~standing[king], standing[own + 1] & ~standing[pawns + 1] & ~standing[king + 1]);
   }
 
   // Looks only at captures and promotions, or at every answer to a check, until the position is quiet enough to judge.
@@ -291,8 +326,8 @@ class Search {
       if (!checked) {
         if (ranks[index] < 0) break;
         // Even winning this piece outright would leave the score short.
-        const gain = WORTHS[board.codes[move >> 6 & 63] & 7] + (move >> 12 ? 800 : 0);
-        if (standing + gain + 180 <= alpha && gain < 900) { best = Math.max(best, standing + gain + 180); continue; }
+        const gain = WORTHS[board.codes[move >> 6 & 63] & 7] + (move >> 12 ? PROMOTION_GAIN : 0);
+        if (standing + gain + CAPTURE_GAIN <= alpha && gain < WORTH[QUEEN]) { best = Math.max(best, standing + gain + CAPTURE_GAIN); continue; }
       }
       if (!board.legal(move, checked)) continue;
       tried++;
@@ -391,9 +426,10 @@ const toLine = (moves: Move[], score: number): Line => {
 };
 
 // Each legal move with what it leaves, best first: the order to begin with, and the answer when there are no nodes.
-const glance = (board: Board): Line[] => board.moves().map(move => {
+const glance = (board: Board, stood: Standings): Line[] => board.moves().map(move => {
   board.make(move);
-  const over = !board.moves().length, score = !over ? -evaluate(board) : board.inCheck() ? MATE - 1 : 0;
+  const over = !board.moves().length, checks = board.inCheck();
+  const score = over ? (checks ? MATE - 1 : 0) : ruledDrawn(board, checks, stood) ? 0 : -evaluate(board);
   board.unmake();
   return toLine([move], score);
 }).sort((a, b) => b.score - a.score);
@@ -407,10 +443,10 @@ const glance = (board: Board): Line[] => board.moves().map(move => {
  * @throws RangeError when `history` holds something that isn't a placement.
  */
 export const search = (board: Board, {nodes, depth = DEEPEST, lines = 1, history = []}: Limits) => {
-  const glanced = glance(board.clone()), wanted = Math.min(lines, glanced.length);
+  const stood = standingsOf(history), glanced = glance(board.clone(), stood), wanted = Math.min(lines, glanced.length);
   let answer = {lines: glanced.slice(0, wanted), depth: 0, nodes: 0};
   if (!wanted) return answer;
-  const seeker = new Search(board.clone(), nodes, history), list = glanced.map(line => pack(line.moves[0]));
+  const seeker = new Search(board.clone(), nodes, stood), list = glanced.map(line => pack(line.moves[0]));
   for (let level = 1; level <= Math.min(depth, DEEPEST); level++) {
     const found: Line[] = [];
     while (found.length < wanted) {

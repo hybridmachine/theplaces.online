@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync, readdirSync} from 'node:fs';
 import {Board, START, moveText} from '../shared/chess/board.ts';
 import {evaluate} from '../shared/chess/evaluate.ts';
 import {search} from '../shared/chess/search.ts';
@@ -83,6 +84,29 @@ test('it minds the fifty-move rule', () => {
   assert.equal(best('k7/8/8/8/8/5R2/8/K7 w - - 99 80').score, 0);
 });
 
+test('the first glance knows a draw', () => {
+  const rook = '7k/8/8/8/8/8/1R6/K7 w - - 10 40', first = best(rook, {nodes: 0}), stood = after(rook, first.move);
+  assert.ok(first.score > 300);
+  assert.notEqual(best(rook, {nodes: 0, history: [stood, stood]}).move, first.move);
+  const {lines} = search(Board.fromFen(rook), {nodes: 0, lines: 99, history: [stood, stood]});
+  assert.equal(lines.find(line => moveText(line.moves[0]) === first.move)?.score, 0);
+  const late = search(Board.fromFen('k7/8/8/8/8/5R2/8/K7 w - - 99 80'), {nodes: 0, lines: 99}).lines;
+  assert.deepEqual([...new Set(late.map(line => line.score))], [0]);
+  // Taking the last pawn leaves bare kings.
+  assert.deepEqual(best('8/8/8/8/3k4/8/1p6/K7 w - - 0 1', {nodes: 0}), {move: 'a1b2', score: 0, mate: null});
+  // Mate comes before the count.
+  assert.equal(best('6k1/5ppp/8/8/8/8/8/R3K3 w - - 99 60', {nodes: 0}).mate, 1);
+});
+
+test('nothing rests on arithmetic that browsers may round differently', () => {
+  const exact = new Set(['abs', 'ceil', 'clz32', 'floor', 'imul', 'max', 'min', 'round', 'sign', 'sqrt', 'trunc']);
+  const folder = new URL('../shared/chess/', import.meta.url);
+  for (const file of readdirSync(folder)) {
+    const used = readFileSync(new URL(file, folder), 'utf8').matchAll(/\bMath\.(\w+)/g);
+    assert.deepEqual([...used].map(([, name]) => name).filter(name => !exact.has(name)), [], file);
+  }
+});
+
 test('it finishes a won ending', () => {
   for (const fen of ['8/8/8/3k4/8/8/8/R3K3 w - - 0 1', '8/8/8/3k4/8/8/8/2B1KB2 w - - 0 1']) {
     const board = Board.fromFen(fen), history: string[] = [];
@@ -159,4 +183,14 @@ test('both sides are judged alike', () => {
     const fen = board.fen();
     assert.equal(evaluate(Board.fromFen(mirror(fen))), evaluate(board), fen);
   }
+});
+
+test('it knows what is worth having', () => {
+  const better = (one: string, other: string, why: string) =>
+    assert.ok(evaluate(Board.fromFen(one)) > evaluate(Board.fromFen(other)), why);
+  better('4k3/7p/8/3P4/8/8/8/4K3 w - - 0 1', '4k3/3p4/8/3P4/8/8/8/4K3 w - - 0 1', 'a passed pawn over one an enemy pawn faces');
+  better('8/5k2/8/3P4/8/8/8/3K4 w - - 0 1', '8/8/3k4/3P4/8/8/8/3K4 w - - 0 1', 'a passed pawn free to move over one blocked');
+  better('r1bq1rk1/ppp2ppp/2n2n2/8/8/2N2N2/PPP2PPP/R1BQ1RK1 w - - 0 1',
+    'r1bq1rk1/ppp2ppp/2n2n2/8/5PPP/2N2N2/PPP5/R1BQ1RK1 w - - 0 1', 'a king behind its pawns over one they have left');
+  better('4k3/pppppppp/8/8/8/8/PPPPPPPP/2B1KB2 w - - 0 1', '4k3/pppppppp/8/8/8/8/PPPPPPPP/2B1K1N1 w - - 0 1', 'two bishops over bishop and knight');
 });
