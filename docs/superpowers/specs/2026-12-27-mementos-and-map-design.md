@@ -1,6 +1,6 @@
 # Mementos and the map
 
-**Status: approved by the owner, 27 December 2026. Nothing is built.**
+**Status: approved by the owner, 27 December 2026. The map is [built](#as-built). The objects are not.**
 
 Twelve ordinary objects lie about the world. Each belongs to one place worth returning to. A visitor who finds one can put it in a bag,
 carry it anywhere and set it down. From then on, using it takes them back to the place it came from. A private map fills in as they walk
@@ -397,3 +397,45 @@ New in this document, and approved with it:
 Exact spots and poses within the table above; the models, materials and tag lettering; how light is worked out in the oak and on the ship; the
 reach and view angles, tuned by feel around the figures given; how an object stays visible in grass; the line quality and labels of the map; the
 shape of the saved records; and timings. Change the behaviour described above only with the owner's agreement.
+
+## As built
+
+### The map
+
+Built on 27 December 2026, on a branch. It can be released without the objects. **Not yet tried by a person**, nor in Safari, Firefox, on a real
+phone or with a screen reader.
+
+| Lower rooms, early | The same page, full |
+| --- | --- |
+| ![The Great Fork, Entrance Hall and Workshop alone on the page](../../mementos-validation/laptop-early-oak-lower.jpg) | ![All the lower rooms with their names](../../mementos-validation/laptop-full-oak-lower.jpg) |
+
+Also: [the yard](../../mementos-validation/laptop-full-yard.jpg), [the Heartwood](../../mementos-validation/portrait-full-oak-heartwood.jpg) and
+[the galleries](../../mementos-validation/portrait-full-oak-galleries.jpg) on a phone, and
+[the living deck](../../mementos-validation/landscape-full-ship-living.jpg) on a phone held sideways.
+
+`shared/explored.ts` and `shared/map-plan.ts` hold the areas and plans. In `public/space/map/`, `explorer.ts` keeps the record, `drawing.ts` draws
+a page and puts it into words, and `names.ts` finds each name a place. The panel is `public/map-page.ts`.
+
+| Budget | Measured | Met |
+| --- | --- | --- |
+| Nothing requested before the first view | The record's three small files after it, and the rest at the first press | Yes |
+| At most 30 KB compressed | 26.3 KB, counting every file a visit without a map doesn't load | Yes |
+| Opens within 200 ms after its first load | Lower rooms 31 and 34 ms, Heartwood 47 and 56 ms (median, then worst of nine) | Yes |
+
+The first press took 89 and 111 ms from a server on the same machine. All of it was measured on an Apple M1 laptop on mains power, in Chrome 159
+without a window, with `node scripts/check-mementos-browser.ts --map`. Files are compressed one by one with gzip.
+
+Where it differs from the design, or settles what was left open:
+
+- **Names.** A name goes inside its room on one line, two or three, or turned up a tall room. If it fits none of those ways it stands on blank paper
+  beside the room with a short line to it. Those lines never cross. A 390 pixel phone has room
+  for every name. At 360 and 375 pixels the laundry's doesn't fit, nor do three more at 320, and these are only in the words.
+- **The yard** prints The Old Oak, The cottage and Stillwater, and not its own name, which is on the tab.
+- **The Heartwood** is drawn as if seen from above, so an upper floor hides what lies under it. The turn is written in the well of the stair and in the
+  line under the page. The Knothole and the Keeper's Landing lie one over the other and share an outline.
+- **The page's size.** Every page takes the same height where the window allows it, so the tabs stay put. In a low window the page scrolls under
+  the tabs, and opens where the visitor is.
+- **The button** also hides at the telescope, at the library desk, in doorways and in the ship's close views.
+- **Start the map again** asks "Clear your map?" with **Clear it** and **Keep it**. Keep it lies where the link was, so a double press clears nothing.
+- **Other tabs.** Clearing the map in one tab clears it in the others, even in an open panel.
+- **The two lists and the gold dots** wait for the objects.

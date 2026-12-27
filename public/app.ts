@@ -17,6 +17,7 @@ const studyNames = {dawn:'First light',day:'Afternoon light',dusk:'The last ligh
 const icons={
  bookmark:'<path d="M6 3h12v18l-6-4-6 4Z"/>',
  book:'<path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Z"/><path d="M12 5v15"/>',
+ map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2Z"/><path d="M9 4v14m6-12v14"/>',
  camera:'<path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/>',
  sound:'<path d="m11 4-5 4H3v8h3l5 4Z"/><path d="M15 9c2 2 2 4 0 6m3-9c4 3 4 9 0 12"/>',
  muted:'<path d="m11 4-5 4H3v8h3l5 4Z"/><path d="m16 9 5 6m0-6-5 6"/>',
@@ -201,6 +202,37 @@ scopeButton.onclick = () => {
   // Both the mask and its description follow the next rendered frame.
   if (painter.openingScope) syncScope();
 };
+const mapButton = $('#map-button');
+let mapPage: import('./map-page.ts').MapPage | null = null, openingMap = false;
+// Not in the middle of anything: a doorway, the telescope, the desk, a crossing to the ship or one of its close views.
+const mapShown = () => !!painter.explorer && painter.captureKind !== null && !painter.observing && (painter.shipPreview?.controls.state.mode ?? 'walking') === 'walking';
+function mapSource() {
+  const {explorer, state, tellExplorer} = painter;
+  return explorer && state && mapShown() ? {explorer, at: state, left: () => null, bag: () => null,
+    restart: () => tellExplorer?.call(painter, map => map.clear(state))} : null;
+}
+function mapFailed(error: unknown) {
+  console.warn('The map could not be shown.', error);
+  $<HTMLDialogElement>('#map-dialog').close();
+  toast("The map won't open just now.");
+}
+function syncMap() {
+  const shown = mapShown();
+  if (mapButton.hidden === shown) {
+    if (!shown && document.activeElement === mapButton) (helpButton.hidden ? $('#about-button') : helpButton).focus({preventScroll:true});
+    mapButton.hidden = !shown;
+  }
+  try { mapPage?.sync(shown); } catch (error) { mapFailed(error); }
+}
+mapButton.onclick = async () => {
+  if (openingMap) return;
+  openingMap = true;
+  try {
+    mapPage ??= new (await import('./map-page.ts')).MapPage({source: mapSource, open: id => { painter.clearMotion?.(); openPanel(id); }});
+    await mapPage.show();
+  } catch (error) { mapFailed(error); }   // the next press tries again
+  finally { openingMap = false; }
+};
 // A touch presses whatever is under it when it is lifted. One that began at the desk presses only the button it began on,
 // never what has come there since, however late it is.
 let pressed: {on: Element | null} | null = null;
@@ -376,6 +408,7 @@ function frame(timestamp: number){
   if(shipSounds.length) for(const name of shipSounds.splice(0)) audio.shipCue(name);
   const kind=painter.captureKind;
   setKeepDisabled(kind===null || (kind!=='painting' && !rendered));
+  syncMap();
   if(keepView.pending)keepView.rendered(painter,rendered,{study,paused:pausedAt!==null,disconnected:client.isExpired(),reconnecting:connection!=='live'});
   if(timestamp-lastLabels>4000){lastLabels=timestamp;updateLabels();}
 }
@@ -431,7 +464,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){painter.flushPlace?.();fieldNotes.visible=false;fieldNotes.cancel();fieldNotes.memory.flush(true);}
   else refresh().catch(()=>{connection='reconnecting';updateLabels();});
 });
-addEventListener('storage',event=>{fieldNotes.storageChanged(event);painter.explorer?.storageChanged(event.key);});
+addEventListener('storage',event=>{fieldNotes.storageChanged(event);painter.tellExplorer?.(map=>map.storageChanged(event.key));});
 
 async function openSpace(){
   try{const {SpaceView}=await import('./space/space-view.ts');return new SpaceView($('#space'),{onFailure:()=>usePainting().catch(error=>console.error(error))});}
@@ -464,7 +497,7 @@ function showSpace(on: boolean){
   if (on) refreshWalkingHelp(true);
   for (const id of ['#painting', '#life', '#fallback']) $(id).hidden = on;
 }
-function usePainting(){painter.dispose();showSpace(false);painter=new Painting($('#painting'),$('#life'));syncScope();syncShip();syncSeat();return painter.init();}
+function usePainting(){painter.dispose();showSpace(false);painter=new Painting($('#painting'),$('#life'));syncScope();syncShip();syncSeat();syncMap();return painter.init();}
 async function startPainter(){
   if(painter instanceof Painting)return painter.init();
   const view=painter;

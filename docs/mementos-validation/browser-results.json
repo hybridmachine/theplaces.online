@@ -1,0 +1,390 @@
+{
+  "at": "2026-12-27T20:30:03.634Z",
+  "seconds": 51,
+  "browser": "159.0.8154.113",
+  "machine": "Apple M1, 8 cores",
+  "groups": [
+    "--map"
+  ],
+  "measured": {
+    "opening": {
+      "Lower rooms": {
+        "first": 89,
+        "later": {
+          "median": 31,
+          "p95": 34.1,
+          "worst": 34.1,
+          "n": 9
+        }
+      },
+      "Heartwood": {
+        "first": 111,
+        "later": {
+          "median": 47.4,
+          "p95": 56.4,
+          "worst": 56.4,
+          "n": 9
+        }
+      }
+    },
+    "compressed": {
+      "total": 26974,
+      "files": {
+        "/space/map/explorer.js": 923,
+        "/shared/explored.js": 2783,
+        "/kept-record.js": 1258,
+        "/shared/ship-plan.js": 5294,
+        "/map-page.js": 2713,
+        "/shared/map-plan.js": 6620,
+        "/space/map/drawing.js": 3949,
+        "/space/map/names.js": 3434
+      }
+    }
+  },
+  "results": [
+    {
+      "number": 1,
+      "name": "Nothing of the map is asked for before the first view, and the panel not until it is pressed",
+      "passed": true,
+      "detail": {
+        "shownAt": 1961.5999999940395,
+        "ours": [
+          [
+            "/space/map/explorer.js",
+            1962.0999999940395
+          ],
+          [
+            "/shared/explored.js",
+            4010.7999999970198
+          ],
+          [
+            "/kept-record.js",
+            4010.7999999970198
+          ]
+        ]
+      }
+    },
+    {
+      "number": 2,
+      "name": "On a first visit there is one page, the yard, with what can be seen from the start",
+      "passed": true,
+      "detail": [
+        [
+          "Yard"
+        ],
+        [
+          "Stillwater",
+          "The Old Oak",
+          "The cottage"
+        ],
+        "In sight from the start: Stillwater, The Old Oak, The cottage. You are in the yard."
+      ]
+    },
+    {
+      "number": 3,
+      "name": "Walking into the hall adds a page and one room",
+      "passed": true,
+      "detail": [
+        [
+          "Yard",
+          "Downstairs"
+        ],
+        "Downstairs",
+        [
+          "Entry hall"
+        ],
+        [
+          "cabin:hall",
+          "yard"
+        ]
+      ]
+    },
+    {
+      "number": 4,
+      "name": "A reload keeps it",
+      "passed": true,
+      "detail": [
+        "Yard",
+        "Downstairs"
+      ]
+    },
+    {
+      "number": 5,
+      "name": "Field notes says the map is kept separately, and forgetting visits leaves it",
+      "passed": true,
+      "detail": "This browser remembers your visit and where you stopped. Puzzles and your map are kept separately."
+    },
+    {
+      "number": 6,
+      "name": "No errors on a first visit",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "number": 7,
+      "name": "Every page, early and full at three sizes, names each room explored and no other",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "number": 8,
+      "name": "No name covers another, a wall or a stair, or runs off the page, and no line is under a pixel",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "number": 9,
+      "name": "No page scrolls sideways, and every button is at least 44 px",
+      "passed": true,
+      "detail": [
+        [],
+        []
+      ]
+    },
+    {
+      "number": 10,
+      "name": "No errors on any page",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "number": 11,
+      "name": "By keys alone: open it on the visitor’s own page, turn the pages with the arrows, Home and End",
+      "passed": true,
+      "detail": {
+        "reached": true,
+        "first": {
+          "name": "Lower rooms, Old Oak, you are here",
+          "tag": "BUTTON",
+          "seen": true
+        },
+        "here": "Lower rooms",
+        "next": "Galleries",
+        "last": "Hold",
+        "round": "Yard"
+      }
+    },
+    {
+      "number": 12,
+      "name": "Walking keys do nothing behind it. Escape closes it, moves nobody, and gives the button back its focus",
+      "passed": true,
+      "detail": {
+        "stood": true,
+        "after": {
+          "name": "Map",
+          "tag": "BUTTON",
+          "seen": true
+        }
+      }
+    },
+    {
+      "number": 13,
+      "name": "Start the map again asks once, and neither Escape nor Keep it clears anything",
+      "passed": true,
+      "detail": {
+        "asked": [
+          "Clear your map?",
+          "Keep it"
+        ],
+        "untouched": true,
+        "refused": true
+      }
+    },
+    {
+      "number": 14,
+      "name": "Cleared, it holds only where the visitor stands, and shows it at once",
+      "passed": true,
+      "detail": {
+        "cleared": {
+          "tabs": [
+            "Yard",
+            "Lower rooms"
+          ],
+          "names": [
+            "Great Fork"
+          ],
+          "areas": [
+            "oak:02"
+          ],
+          "focus": "Start the map again"
+        },
+        "errors": []
+      }
+    },
+    {
+      "number": 15,
+      "name": "With storage refused or blocked the map still works, and says it lasts for this visit",
+      "passed": true,
+      "detail": [
+        {
+          "name": "refused",
+          "said": "This browser isn't keeping your map. It lasts for this visit.",
+          "drawn": [
+            "Stillwater",
+            "The Old Oak",
+            "The cottage"
+          ],
+          "errors": []
+        },
+        {
+          "name": "blocked",
+          "said": "This browser isn't keeping your map. It lasts for this visit.",
+          "drawn": [
+            "Stillwater",
+            "The Old Oak",
+            "The cottage"
+          ],
+          "errors": []
+        }
+      ]
+    },
+    {
+      "number": 16,
+      "name": "?map=0 has no button, asks for nothing of the map and leaves the record alone",
+      "passed": true,
+      "detail": {
+        "button": false,
+        "asked": [],
+        "same": true,
+        "errors": []
+      }
+    },
+    {
+      "number": 17,
+      "name": "So does the painting",
+      "passed": true,
+      "detail": {
+        "button": false,
+        "asked": [],
+        "same": true,
+        "errors": []
+      }
+    },
+    {
+      "number": 18,
+      "name": "If it won’t load it says so, and the next press tries again",
+      "passed": true,
+      "detail": {
+        "said": "The map won't open just now.",
+        "open": false,
+        "again": true
+      }
+    },
+    {
+      "number": 19,
+      "name": "A map cleared in another tab is cleared in this one, even while it is open",
+      "passed": true,
+      "detail": [
+        [
+          "Yard",
+          "Downstairs",
+          "Upstairs",
+          "Lower rooms",
+          "Galleries",
+          "Canopy",
+          "Crown",
+          "Heartwood",
+          "Upper deck",
+          "Living deck",
+          "Hold"
+        ],
+        [
+          "Yard"
+        ],
+        []
+      ]
+    },
+    {
+      "number": 20,
+      "name": "No button at the telescope, and it is back afterwards",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "number": 21,
+      "name": "Aboard it opens at the deck, walking stops, and Escape leaves the ship alone",
+      "passed": true,
+      "detail": {
+        "page0": "Upper deck",
+        "said": "Explored here: Quarterdeck, Main deck, Forecastle, Mainmast lookout. You are on the Quarterdeck.",
+        "still": true,
+        "stayed": true
+      }
+    },
+    {
+      "number": 22,
+      "name": "No button in the ship’s close views, and it is back afterwards",
+      "passed": true,
+      "detail": {
+        "mode": "helm",
+        "close": false,
+        "errors": []
+      }
+    },
+    {
+      "number": 23,
+      "name": "After the first time it opens within 200 ms",
+      "passed": true,
+      "detail": {
+        "Lower rooms": {
+          "first": 89,
+          "later": {
+            "median": 31,
+            "p95": 34.1,
+            "worst": 34.1,
+            "n": 9
+          }
+        },
+        "Heartwood": {
+          "first": 111,
+          "later": {
+            "median": 47.4,
+            "p95": 56.4,
+            "worst": 56.4,
+            "n": 9
+          }
+        }
+      }
+    },
+    {
+      "number": 24,
+      "name": "Its own files are at most 30 KB compressed",
+      "passed": true,
+      "detail": {
+        "/space/map/explorer.js": 923,
+        "/shared/explored.js": 2783,
+        "/kept-record.js": 1258,
+        "/shared/ship-plan.js": 5294,
+        "/map-page.js": 2713,
+        "/shared/map-plan.js": 6620,
+        "/space/map/drawing.js": 3949,
+        "/space/map/names.js": 3434
+      }
+    },
+    {
+      "number": 25,
+      "name": "Two quick presses on Start the map again clear nothing",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "number": 26,
+      "name": "It opens with the visitor and the tabs in sight, however low the window",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "number": 27,
+      "name": "The top bar has room for the button on a narrow phone",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "number": 28,
+      "name": "The tabs stay where they are as the pages are turned",
+      "passed": true,
+      "detail": []
+    }
+  ],
+  "stopped": []
+}

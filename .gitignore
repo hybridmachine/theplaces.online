@@ -783,3 +783,10 @@ docs/puzzle-validation/*.jpg
 # What an export that was killed left half written. The next one removes it.
 docs/puzzle-validation/*.tmp
 public/assets/lakeside-puzzles-v1/*.tmp
+docs/mementos-validation/*.jpg
+!docs/mementos-validation/laptop-early-oak-lower.jpg
+!docs/mementos-validation/laptop-full-oak-lower.jpg
+!docs/mementos-validation/laptop-full-yard.jpg
+!docs/mementos-validation/portrait-full-oak-heartwood.jpg
+!docs/mementos-validation/portrait-full-oak-galleries.jpg
+!docs/mementos-validation/landscape-full-ship-living.jpg

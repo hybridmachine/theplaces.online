@@ -62,6 +62,17 @@ test('a map that throws is dropped with one warning, and walking goes on', t => 
   assert.notDeepEqual(view.state.position, before);
 });
 
+test('a map that throws when another tab writes is dropped in the same way', t => {
+  const warnings = quietWarnings(t), {view} = walker(t), keys: (string | null)[] = [];
+  view.explorer = {storageChanged(key: string | null) { keys.push(key); if (key === null) throw new Error('a broken map'); }};
+  const changed = (key: string | null) => view.tellExplorer((map: {storageChanged(key: string | null): void}) => map.storageChanged(key));
+  changed('a'); assert.ok(view.explorer);
+  changed(null); changed('b');
+  assert.deepEqual(keys, ['a', null]);
+  assert.equal(view.explorer, null);
+  assert.equal(warnings.length, 1);
+});
+
 // A SpaceView on a stand-in page whose context answers enough for three's renderer, with the scene itself left unbuilt.
 const shownView = (t: import('node:test').TestContext, search = '') => {
   const events = {addEventListener() {}, removeEventListener() {}};
@@ -89,8 +100,10 @@ const request = (view: SpaceView) => view.explorerRequest;
 
 test('the explorer is loaded only after the first view', async t => {
   const view = shownView(t);
-  assert.equal(request(view), undefined);
+  let built = false;
+  view.build = async () => { assert.equal(request(view), undefined, 'nothing is asked for while the view is built'); assert.equal(view.shown, false); return built = true; };
   assert.equal(await view.init(), true);
+  assert.ok(built);
   assert.equal(loaded(view), null, 'init does not wait for it');
   await request(view);
   assert.equal(loaded(view)?.kept, true);

@@ -334,8 +334,9 @@ export class SpaceView {
       if (!this.disposed) this.explorer = new Explorer({storage: this.storage});
     }).catch(error => console.warn('The map is unavailable.', error));
   }
-  noteExplored() {
-    try { this.explorer?.note(this.state); }
+  // Whatever the map is told, one that throws is dropped, with one warning, and the visit goes on without it.
+  tellExplorer(tell: (explorer: import('./map/explorer.ts').Explorer) => void) {
+    try { if (this.explorer) tell(this.explorer); }
     catch (error) { this.explorer = null; console.warn('The map is unavailable.', error); }
   }
   // The yard is drawn from its art bundle; without it the painting is shown instead. The renderer is published (and
@@ -1243,7 +1244,7 @@ export class SpaceView {
         this.shipPreview.step({...keys,look},dt);
         this.state={place:'ship',...this.shipPreview.pose,home:this.state.home};
         this.memory.note(this.state,walking||this.looked||this.shipPreview.nav.walking);
-        this.noteExplored();
+        this.tellExplorer(explorer => explorer.note(this.state));
       }
       this.look = [0,0]; this.looked = false;
       return;
@@ -1328,7 +1329,7 @@ export class SpaceView {
     }
     if (!this.passage?.busy) {
       if (this.hasPlaceToSave) this.memory.note(this.state, walking || looked || moved || this.glideFrom !== null);
-      this.noteExplored();
+      this.tellExplorer(explorer => explorer.note(this.state));
     }
   }
   render(snapshot: ViewSnapshot | null, now: number, study: string | null = null) {

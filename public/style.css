@@ -420,3 +420,51 @@ body:not(.puzzling,.risen) .scene-footer{transition:opacity 1.5s,transform 1.5s,
   .puzzling .tools{top:max(8px,env(safe-area-inset-top));left:auto;right:max(16px,env(safe-area-inset-right))}
   .puzzling .tool[data-tip]:hover:after{left:auto;right:0}
 }
+
+/* The visitor's map. Its header stays while a page taller than the window scrolls, like Field notes. */
+#map-button{margin-inline:auto 10px}
+dialog.map-panel{--map-gutter:clamp(12px,4vw,28px);width:780px;margin:auto;padding:0;overflow:hidden}
+.map-panel[open]{display:flex;flex-direction:column}
+.map-header{position:relative;flex:none;padding:18px var(--map-gutter) 8px}
+.map-header h2{margin:0 44px 0 0;font-size:29px}
+.map-body{min-height:0;overflow:hidden auto;overscroll-behavior:contain;padding:4px var(--map-gutter) 14px}
+#map-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:3px}
+.map-group{display:flex;align-items:center;gap:6px}
+.map-label{font-size:12px;color:#596650;white-space:nowrap;margin-right:2px}
+.map-tab{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:44px;padding:0 12px;border:1px solid #cbd2c4;border-radius:5px;background:#e8e6d8;font:14px Georgia,serif;white-space:nowrap}
+.map-tab:hover{background:#dfe2d2}
+.map-tab[aria-selected=true]{background:#405840;border-color:#405840;color:var(--cream)}
+.map-tab:focus-visible{outline-color:#293930;outline-offset:2px}
+.map-here{width:8px;height:8px;border-radius:50%;background:#c14e33;box-shadow:0 0 0 1.5px var(--paper)}
+#map-sheet{margin-top:12px;outline-offset:-2px}
+#map-sheet:focus-visible{outline:2px solid #52634f}
+#map-picture{display:grid;place-items:center}
+#map-picture svg{display:block;max-width:100%}
+.map-foot{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+.map-panel #map-where{flex:1 1 auto;min-height:1.5em;margin:0;font:italic 14px/1.5 Georgia,serif;color:#405342}
+.map-panel #map-kept{margin:10px 0 0;font-size:13px;line-height:1.5;color:#52634f}
+.map-foot .notes-link{font-size:13px;margin-left:auto}
+#map-ask{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 10px;min-height:44px;margin-left:auto}
+#map-keep{min-width:136px}
+#map-question{font:16px Georgia,serif;margin-right:6px}
+#map-ask button{min-height:44px;padding:0 16px;border:1px solid #a2ad9b;border-radius:6px;background:transparent;font-size:13px}
+#map-ask button:hover{background:#2939300d}
+@media(max-width:600px),(max-height:480px){
+  .map-header{padding-block:12px 4px}
+  .map-header h2{font-size:25px}
+  .map-panel .close-panel{top:8px;right:8px}
+  /* One row that scrolls, so that the page itself is not pushed out of sight. */
+  .map-body{padding-top:0}
+  #map-tabs{position:sticky;z-index:1;top:0;background:var(--paper);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(var(--map-gutter)*-1);padding-inline:var(--map-gutter);gap:14px}
+  .map-group,.map-tab{flex:none}
+}
+@media(max-width:600px){
+  dialog.map-panel{max-width:calc(100vw - 12px)}
+  .map-panel #map-where{flex-basis:100%;text-align:center}
+  #map-question{flex-basis:100%;margin:8px 0 0;text-align:right}
+}
+@media(max-width:460px){#map-button{margin-right:6px}}
+@media(max-width:400px){
+  .topbar:has(#map-button:not([hidden])) .notes-trigger{padding-inline:12px}
+  .topbar:has(#map-button:not([hidden])) .notes-trigger .icon{display:none}
+}
