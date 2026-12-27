@@ -1,0 +1,104 @@
+// Where the eye stands in the chess world. Pure: numbers in, numbers out, so the same poses serve drawing, picking and the tests.
+// One square is 1 unit. The board's centre is the origin, y is up and light sits at +z, so a1 is at [-3.5, 0, 3.5]. The hinge is z = 0.
+import {KING, type Board, type Kind, type Side, type Square} from '../../../shared/chess/board.ts';
+import {HEIGHTS} from './pieces.ts';
+
+type Point = [number, number, number];
+export interface Eye {position: Point; target: Point; fov: number}
+/** tilt is the eye's height as an angle, up to straight down. */
+export interface Nest {turn: number; tilt: number; zoom: number}
+
+/** The opened box: half its width and length, its lip, its underside and the sea it floats in. The scene is built to these. */
+export const BOX = {x: 5.52, z: 4.64, lip: .07, bottom: -.74, sea: -.5, velvet: -.2};
+
+const add = (a: Point, b: Point, k = 1): Point => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: Point, b: Point): Point => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
+const ease = (t: number) => t * t * (3 - 2 * t);
+const beside = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+export const centreOf = (square: Square): Point => [(square & 7) - 3.5, 0, 3.5 - (square >> 3)];
+
+// Eight slots to each leaf, so none lies across the hinge, in two staggered columns, so the largest pieces don't touch.
+const SLOT = {near: 4.68, far: 5.1, first: 3.82, last: .4};
+export const slotOf = (side: Side, index: number): Point => {
+  const along = SLOT.first - (index & 7) * (SLOT.first - SLOT.last) / 7, z = index < 8 ? along : along - SLOT.first - SLOT.last;
+  const x = (index + (index >> 3)) % 2 ? SLOT.far : SLOT.near;
+  return [side ? -x : x, BOX.velvet, z];
+};
+
+/**
+ * Tuned with HEIGHTS so that every head shows (see chess-scene.test.ts). Lower, and a tall piece hides the one behind it; higher, and the
+ * carvings are only seen from above.
+ */
+export const HOME: Nest = Object.freeze({turn: 0, tilt: .84, zoom: 1});
+// Straight down exactly would leave no way to tell which side of the view is up.
+const TILT = [.42, Math.PI / 2 - .002], ZOOM = [1, 3.5];
+export const clampNest = ({turn, tilt, zoom}: Nest): Nest => ({
+  turn: turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI)), tilt: clamp(tilt, TILT[0], TILT[1]), zoom: clamp(zoom, ZOOM[0], ZOOM[1])
+});
+
+// The eye keeps its distance on every screen and the lens fits the box, so the pieces hide each other no more on a phone than on a laptop.
+// Nearer looks deeper but sees the far ranks at a lower angle, and makes them smaller.
+const AWAY = 21, MARGIN = 1.025;
+const EDGES: Point[] = [-1, 1].flatMap(x => [-1, 1].flatMap((z): Point[] => [
+  [x * BOX.x, BOX.lip, z * BOX.z], [x * BOX.x, BOX.sea, z * BOX.z], [x * 3.8, HEIGHTS[KING], z * 3.6]
+]));
+
+/** The view from above. At zoom 1 it holds the whole box, whatever the turn, the tilt or the shape of the screen. */
+export const nestEye = ({turn, tilt, zoom}: Nest, aspect: number): Eye => {
+  const out: Point = [Math.sin(turn) * Math.cos(tilt), Math.sin(tilt), Math.cos(turn) * Math.cos(tilt)];
+  const position = add([0, 0, 0], out, AWAY), right: Point = [Math.cos(turn), 0, -Math.sin(turn)];
+  let forward: Point = [-out[0], -out[1], -out[2]], up = cross(right, forward);
+  const across = () => EDGES.map(edge => { const to = add(edge, position, -1), depth = dot(to, forward); return [Math.abs(dot(to, right)) / depth, dot(to, up) / depth]; });
+  // The near edge takes more of the view than the far one. Look a little lower, so that there is as much sea above the box as below it.
+  const heights = across().map(([, y]) => Math.atan(y)), lean = (Math.max(...heights) + Math.min(...heights)) / 2;
+  forward = add([forward[0] * Math.cos(lean), forward[1] * Math.cos(lean), forward[2] * Math.cos(lean)], up, Math.sin(lean)); up = cross(right, forward);
+  const half = Math.max(...across().map(([x, y]) => Math.max(x / aspect, Math.abs(y)))) * MARGIN / zoom;
+  return {position, target: add(position, forward, position[1] / -forward[1]), fov: 2 * Math.atan(half) * 180 / Math.PI};
+};
+
+// A dive begins behind the piece and to its left, as light sees it, which shows a seahorse's face from either side of the board.
+const DIVE = {yaw: -.85, pitch: .1, low: -.12, high: 1.35, floor: .42, fov: 42};
+/** Beside the piece on `square`, looking at it. `look` turns round it and up over it, from the best view at {yaw: 0, pitch: 0}. */
+export const diveEye = (square: Square, kind: Kind, look: {yaw: number; pitch: number}): Eye => {
+  const target = add(centreOf(square), [0, HEIGHTS[kind] * .54, 0]), away = 1.2 + HEIGHTS[kind] * .82;
+  const yaw = DIVE.yaw + look.yaw, pitch = clamp(DIVE.pitch + look.pitch, DIVE.low, DIVE.high);
+  const position = add(target, [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], away);
+  position[1] = Math.max(position[1], DIVE.floor);
+  return {position, target, fov: DIVE.fov};
+};
+
+// Higher than any piece, with room for the lens.
+const OVER = HEIGHTS[KING] + .3;
+const LENS = 1.05, BODY = .4, SUBJECT = .3;
+/** The pieces to leave out because they would fill the lens, or stand between it and the piece looked at. None from the nest. */
+export const blocking = ({position, target}: Eye, board: Board): Square[] => {
+  const found: Square[] = [], length = beside(position, target);
+  if (position[1] > OVER) return found;
+  for (let square = 0; square < 64; square++) {
+    const piece = board.at(square); if (!piece) continue;
+    const centre = centreOf(square);
+    if (beside(centre, target) < SUBJECT) continue;
+    // How far along the line of sight the piece stands, and how far to one side of it.
+    const along = length && ((centre[0] - position[0]) * (target[0] - position[0]) + (centre[2] - position[2]) * (target[2] - position[2])) / length;
+    const aside = Math.sqrt(Math.max(0, beside(centre, position) ** 2 - along ** 2)), height = position[1] + (target[1] - position[1]) * along / (length || 1);
+    const near = beside(centre, position) < LENS && position[1] < HEIGHTS[piece.kind] + BODY, across = along > 0 && along < length && aside < BODY && height < HEIGHTS[piece.kind] + .1;
+    if (near || across) found.push(square);
+  }
+  return found;
+};
+
+// The rise and the descent each happen this near an end, where `blocking` clears the way.
+const RISE = .45;
+/** Part of the way from one view to another, up and over the pieces. */
+export const between = (a: Eye, b: Eye, t: number): Eye => {
+  if (t <= 0) return a;
+  if (t >= 1) return b;
+  const k = ease(t), mix = (from: number, to: number) => from + (to - from) * k, blend = (from: Point, to: Point): Point => [mix(from[0], to[0]), mix(from[1], to[1]), mix(from[2], to[2])];
+  const position = blend(a.position, b.position);
+  const over = (end: Point) => end[1] >= OVER ? OVER : end[1] + (OVER - end[1]) * ease(clamp(beside(position, end) / RISE, 0, 1));
+  position[1] = Math.max(position[1], Math.min(over(a.position), over(b.position)));
+  return {position, target: blend(a.target, b.target), fov: mix(a.fov, b.fov)};
+};

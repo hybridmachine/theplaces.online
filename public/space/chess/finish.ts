@@ -1,0 +1,211 @@
+// What everything in the chess world is made of. One material draws wood, brass, rope, velvet and lamps, told apart by each vertex, so a whole
+// carving is one draw call. The textures are painted here from fixed seeds. The daylight every shader reads is here too.
+import type {BufferGeometry, IUniform, Matrix4, MeshDepthMaterial, MeshStandardMaterial, Texture} from 'three';
+import {mergeGeometries} from '../geometry.ts';
+import {clamp01, hash, smoothstep, stream} from '../scene/noise.ts';
+
+type Three = typeof import('three');
+
+/** Any of these may be missing. What wears it is then plain: honey wood, indigo, flat water or an unlettered rim. */
+export interface ChessTextures {wood: Texture | null; water: Texture | null; letters: Texture | null}
+export const PLAIN: ChessTextures = Object.freeze({wood: null, water: null, letters: null});
+
+/**
+ * A fair afternoon: the one place that says how the world is lit. `sun` points at it. Whoever draws should use ACES tone mapping at an
+ * exposure of 1, which these are chosen for, and have shadow maps on for the full tier.
+ */
+export const DAYLIGHT = {
+  sun: [-.6, .74, .36], sunColour: 0xffdcaa, sunStrength: 3.3, above: 0xe9e6f2, below: 0xa07c58, fill: 1.1,
+  top: 0x3576b0, middle: 0xffc07a, low: 0x4d9a9c, deep: 0x074a60, shallow: 0x2ba59f
+};
+
+// ——— Paint ———
+
+const SIZE = 256;
+const bytes = (THREE: Three, data: Uint8Array<ArrayBuffer>, name: string) => Object.assign(new THREE.DataTexture(data, SIZE, SIZE), {
+  name, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter,
+  generateMipmaps: true, anisotropy: 8, needsUpdate: true
+});
+
+// Value noise that repeats every `period` cells, so the texture has no seam.
+const repeating = (x: number, y: number, period: number, seed: number) => {
+  const i = Math.floor(x), j = Math.floor(y), u = smoothstep(0, 1, x - i), v = smoothstep(0, 1, y - j), at = (a: number, b: number) => hash((a + period) % period, (b + period) % period, seed);
+  const a = at(i, j), b = at(i + 1, j), c = at(i, j + 1), d = at(i + 1, j + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+};
+const cloudy = (x: number, y: number, period: number, octaves: number, seed: number) => {
+  let sum = 0, weight = .5, total = 0;
+  for (let o = 0; o < octaves; o++, weight /= 2) { sum += weight * repeating(x * period, y * period, period, seed + o); total += weight; period *= 2; }
+  return sum / total;
+};
+
+// How dark the grain is, with long wandering lines along v and broad bands of slower growth across u.
+function paintWood(THREE: Three) {
+  const dark = new Float32Array(SIZE * SIZE), random = stream(1841, 1);
+  for (let line = 0; line < 110; line++) {
+    const across = random() * SIZE, strength = .1 + random() * .42, width = .7 + random() ** 2 * 3.2, sway = 1 + random() * 5, waves = 1 + Math.floor(random() * 2), phase = random() * 7, reach = Math.ceil(width * 3);
+    for (let v = 0; v < SIZE; v++) {
+      const t = v / SIZE * Math.PI * 2, centre = across + sway * Math.sin(t * waves + phase) + 1.5 * Math.sin(t * 3 + phase * 2), fade = .65 + .35 * Math.sin(t + phase * 5);
+      for (let u = Math.floor(centre) - reach; u <= centre + reach; u++) dark[v * SIZE + (u % SIZE + SIZE) % SIZE] += strength * fade * Math.exp(-(((u - centre) / width) ** 2));
+    }
+  }
+  const data = new Uint8Array(SIZE * SIZE * 4);
+  for (let v = 0; v < SIZE; v++) for (let u = 0; u < SIZE; u++) {
+    const at = v * SIZE + u, broad = cloudy(u / SIZE, v / SIZE, 4, 3, 77), pores = hash(u, v >> 3, 9) > .93 ? .16 : 0;
+    data.set([clamp01(dark[at] * .62 + pores + (broad - .5) * .5) * 255, broad * 255, 0, 255], at * 4);
+  }
+  return bytes(THREE, data, 'chess-wood');
+}
+
+// The slope of the ripples in r and g, their height in b, and in a the broad patches that serve as shoals in the sea and clouds in the sky.
+function paintWater(THREE: Three) {
+  const height = new Float32Array(SIZE * SIZE), data = new Uint8Array(SIZE * SIZE * 4);
+  for (let v = 0; v < SIZE; v++) for (let u = 0; u < SIZE; u++) height[v * SIZE + u] = cloudy(u / SIZE, v / SIZE, 6, 4, 301);
+  const at = (u: number, v: number) => height[(v & SIZE - 1) * SIZE + (u & SIZE - 1)];
+  for (let v = 0; v < SIZE; v++) for (let u = 0; u < SIZE; u++) {
+    const slope = (d: number) => clamp01(.5 + d * 5) * 255;
+    data.set([slope(at(u + 1, v) - at(u - 1, v)), slope(at(u, v + 1) - at(u, v - 1)), at(u, v) * 255, cloudy(u / SIZE, v / SIZE, 4, 5, 911) * 255], (v * SIZE + u) * 4);
+  }
+  return bytes(THREE, data, 'chess-water');
+}
+
+export const LETTERS = 'ABCDEFGH12345678';
+// Sixteen cells, four across. Lettering needs the browser's own fonts, so there is none without a page.
+function paintLetters(THREE: Three) {
+  if (typeof document === 'undefined') return null;
+  const canvas = Object.assign(document.createElement('canvas'), {width: 512, height: 512}), pen = canvas.getContext('2d');
+  if (!pen) return null;
+  pen.font = '500 92px Georgia, "Times New Roman", serif'; pen.textAlign = 'center'; pen.textBaseline = 'middle';
+  [...LETTERS].forEach((letter, i) => {
+    const x = i % 4 * 128 + 64, y = (i >> 2) * 128 + 68;
+    // Cut into the wood: shade on the side towards the sun, light caught on the far edge.
+    pen.fillStyle = '#2a0c06'; pen.fillText(letter, x - 2.5, y - 2.5);
+    pen.fillStyle = '#ffe9bd'; pen.fillText(letter, x, y);
+  });
+  return Object.assign(new THREE.CanvasTexture(canvas), {name: 'chess-letters', colorSpace: THREE.SRGBColorSpace, anisotropy: 8});
+}
+
+/** Everything painted for this world. Whoever calls this disposes of it, after the scene and the pieces that wear it. */
+export function paintTextures(THREE: Three) {
+  const painted = {wood: paintWood(THREE), water: paintWater(THREE), letters: paintLetters(THREE)};
+  return {...painted, dispose() { for (const texture of Object.values(painted)) texture?.dispose(); }};
+}
+
+// ——— The material ———
+
+/** Shared by every shader here, so that the sky, the sea and the shine on brass always agree. */
+export function skyUniforms(THREE: Three): Record<string, IUniform> {
+  const {top, middle, low, sunColour, sun} = DAYLIGHT, colour = (hex: number) => ({value: new THREE.Color(hex)});
+  return {skyTop: colour(top), skyMiddle: colour(middle), skyLow: colour(low), sunColour: colour(sunColour), sunAt: {value: new THREE.Vector3(...sun).normalize()}};
+}
+export const SKY = `uniform vec3 skyTop, skyMiddle, skyLow, sunColour, sunAt;
+vec3 skyTowards( vec3 d ) {
+  vec3 c = mix( skyMiddle, skyTop, pow( clamp( d.y, 0., 1. ), .5 ) );
+  c = mix( c, skyLow, smoothstep( .02, -.2, d.y ) );
+  return c + sunColour * ( pow( max( dot( d, sunAt ), 0. ), 24. ) * .3 );
+}`;
+
+/** `grain` is how strongly the wood shows, `glow` how brightly it shines of itself. */
+export interface Paint {colour: number; grain?: number; metal?: number; rough?: number; glow?: number}
+
+// Pieces fade by leaving out a growing share of their pixels. Nothing needs sorting, and a fading piece still hides what is behind it properly.
+const FADE_VERTEX = `#ifdef USE_INSTANCING
+attribute float fade; varying float vFade;
+#endif`;
+const FADE_FRAGMENT = `#ifdef USE_INSTANCING
+varying float vFade;
+#endif`;
+const FADE = `#ifdef USE_INSTANCING
+if ( vFade < .999 && vFade < fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) ) discard;
+#endif`;
+const FADE_PASS = `#ifdef USE_INSTANCING
+vFade = fade;
+#endif`;
+
+export function carvedMaterial(THREE: Three, {wood}: ChessTextures): MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial({vertexColors: true, defines: {STANDARD: '', ...wood ? {CHESS_WOOD: ''} : {}}}), uniforms = {...skyUniforms(THREE), wood: {value: wood}};
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\nattribute vec4 finish; varying vec4 vFinish; varying vec2 vGrain;\n${FADE_VERTEX}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvFinish = finish; vGrain = uv;\n${FADE_PASS}`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec4 vFinish; varying vec2 vGrain; uniform sampler2D wood;\n${FADE_FRAGMENT}\n${SKY}`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${FADE}`)
+      // Wood darkens along its grain towards a deeper colour of its own, which suits honey and indigo alike.
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float grain = 0.;
+#ifdef CHESS_WOOD
+grain = texture2D( wood, vGrain ).r * vFinish.x;
+diffuseColor.rgb = mix( diffuseColor.rgb * mix( 1., 1.12, vFinish.x ), diffuseColor.rgb * diffuseColor.rgb * .85, grain );
+#endif`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( vFinish.z + grain * .16, .05, 1. );')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFinish.y;')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vFinish.w;')
+      // Brass is only as bright as what it reflects, so it and the varnish are given the sky.
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+vec3 mirrored = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
+// What faces down reflects the warm board and rim, not the sea beyond them.
+float under = smoothstep( .05, -.35, mirrored.y ); mirrored.y = abs( mirrored.y );
+float facing = saturate( dot( geometryNormal, geometryViewDir ) );
+reflectedLight.indirectSpecular += skyTowards( mirrored ) * mix( vec3( 1. ), vec3( .8, .58, .4 ), under ) * F_Schlick( material.specularColor, 1., facing ) * ( 1. - .75 * roughnessFactor ) * mix( .5, .95, vFinish.y );`);
+  };
+  material.customProgramCacheKey = () => 'chess-carved';
+  return material;
+}
+
+/** The shadow a fading piece casts, which fades with it. */
+export function fadingShadow(THREE: Three): MeshDepthMaterial {
+  const material = new THREE.MeshDepthMaterial({depthPacking: THREE.RGBADepthPacking});
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${FADE_VERTEX}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${FADE_PASS}`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${FADE_FRAGMENT}`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${FADE}`);
+  };
+  material.customProgramCacheKey = () => 'chess-carved-shadow';
+  return material;
+}
+
+// ——— Carving ———
+
+type Shade = (vertex: number, x: number, y: number, z: number) => number;
+type Grain = (x: number, y: number, z: number) => readonly [number, number];
+interface Placing {matrix?: Matrix4; shade?: Shade; grain?: Grain}
+
+// Pieces are cut from one block, with the rings of the tree lying almost level through it. There are no seams, and the bands follow the turning.
+const BLOCK: Grain = (x, y, z) => [Math.hypot(y + 1.3, x * .5 + .35) * .95 + z * .06, z * .24 + x * .1];
+
+/** Gathers shapes, each with its paint, into one geometry for `carvedMaterial`. */
+export class Carver {
+  private readonly THREE: Three;
+  private parts: BufferGeometry[] = [];
+  constructor(THREE: Three) { this.THREE = THREE; }
+
+  /** Takes the geometry over. `shade` darkens a vertex, for hollows that light doesn't reach. */
+  add(geometry: BufferGeometry, {colour, grain = 0, metal = 0, rough = .5, glow = 0}: Paint, {matrix, shade, grain: along = BLOCK}: Placing = {}) {
+    if (matrix) geometry.applyMatrix4(matrix);
+    const {THREE} = this, position = geometry.getAttribute('position'), {count} = position, tint = new THREE.Color(colour);
+    const colours = new Float32Array(count * 3), finish = new Float32Array(count * 4), uv = new Float32Array(count * 2);
+    for (let i = 0; i < count; i++) {
+      const x = position.getX(i), y = position.getY(i), z = position.getZ(i), k = shade ? shade(i, x, y, z) : 1;
+      colours.set([tint.r * k, tint.g * k, tint.b * k], i * 3); finish.set([grain, metal, rough, glow], i * 4); uv.set(along(x, y, z), i * 2);
+    }
+    geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3)); geometry.setAttribute('finish', new THREE.BufferAttribute(finish, 4)); geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    this.parts.push(geometry);
+    return this;
+  }
+
+  build() {
+    const whole = mergeGeometries(this.THREE, this.parts);
+    for (const part of this.parts) part.dispose();
+    this.parts = [];
+    return whole;
+  }
+}
+
+/** An eight-pointed star facing z, long points and short by turns. Each point is cut to a ridge, so it has a bright side and a dark one. */
+export function compassRose(THREE: Three, outer: number, inner: number, ridge: number) {
+  const rim = Array.from({length: 17}, (_, i) => { const a = i / 8 * Math.PI, r = i % 2 ? inner : i % 4 ? outer * .68 : outer; return [Math.sin(a) * r, Math.cos(a) * r, 0]; }), position: number[] = [];
+  for (let i = 0; i < 16; i++) position.push(0, 0, ridge, ...rim[i + 1], ...rim[i], 0, 0, -ridge, ...rim[i], ...rim[i + 1]);
+  const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); geometry.computeVertexNormals();
+  return geometry;
+}
