@@ -168,23 +168,26 @@ Skill levels are members of the unseen crew. Nobody appears. The dark pieces sim
 
 #### How they choose, and how strong they are
 
-Measured on 27 December 2026 with the committed code and settings (`shared/chess/opponents.ts`).
+Measured on 27 December 2026. The settings are in `shared/chess/opponents.ts`.
 
 Each looks a fixed distance, compares its six best moves, and picks one that seems nearly as good as the best. The captain does so only for the
 first eight half-moves, so his openings vary, and then always plays his best. A capture seems worth a little more than it is to the lower three.
 Now and then a weaker opponent only glances: it judges each move by how things stand straight after it, without the reply, and some moves escape its
-notice. That is how it takes a guarded pawn, leaves a piece hanging or misses a free queen.
+notice. That is how it takes a guarded pawn, leaves a piece hanging or misses a free queen. Anyone who sees a forced mate plays the quickest.
 
 | Opponent | Looks | Glances | Extra for a capture | Settles for within | Takes from the one below | Rating |
 | --- | --- | --- | --- | --- | --- | --- |
 | The ship's boy | 1 move deep | 30% | 0.4 pawns | 0.6 pawns | | about 550, from the ladder |
 | The cook | 2 deep | 10% | 0.4 | 0.4 | 97.1% ±1.5 | about 1150, from the ladder |
 | The carpenter | 3 deep | 5% | 0.1 | 0.3 | 81.1% ±3.7 | about 1400, from the ladder |
-| The naturalist | 4,000 positions | 0.5% | none | 0.1 | 85.8% ±3.2 | 1715 ±39 |
-| The captain | 4,000 positions | never | none | 0.1, in the opening | 84.1% ±3.2 | 1913 ±33 |
+| The naturalist | 4,000 positions | 0.5% | none | 0.1 | 85.8% ±3.2 | about 1700 |
+| The captain | 4,000 positions | never | none | 0.1, in the opening | 84.1% ±3.2 | about 1900 |
 
 The naturalist looks at as many positions as the captain but shares them among six moves all game, so sees less far. "Deep" counts one side's move
-as one, and every line is followed on until no capture is pending. The ladder was 400 games a pair. Margins are 95%.
+as one, and every line is followed on until no capture is pending. The ladder was 400 games a pair, played with commit 7b2e745. Margins are 95%.
+
+**The spread is not even.** The aim was equal steps, at about 800, 1050, 1300, 1550 and 1800. The boy comes out easier than that, and the step from
+him to the cook is about twice the others. This is accepted because it suits a newcomer. The owner's trial will judge it.
 
 **Against Stockfish 19**, run as a separate program with `UCI_LimitStrength`, 200 games a level:
 
@@ -197,7 +200,10 @@ What these ratings are worth:
 
 - Stockfish's scale was set by games between programs at a longer time control. It isn't a club player's rating, and nobody has yet measured the crew
   against people.
-- The margins cover chance only. Taken one level at a time, the captain comes out at about 1815, 1885 and 2000, so the scale doesn't quite fit him.
+- Pooled over its levels, the captain is 1913 ±33 and the naturalist 1715 ±39. Those margins cover chance only. Taken one level at a time, the
+  captain comes out at about 1815, 1885 and 2000, so the scale doesn't quite fit him, and "about 1900" is as much as can be said.
+- These games were played with commit 8bb461c, before opponents were made to mate as soon as they saw how. They stand: the captain never passed up a
+  mate in one in them, and the naturalist won all 31 games in which it did. The ladder, played again after the change, gave the same points.
 - Stockfish had one thread, 16 MB and 50,000 positions a move, about 0.1 s on this M1. A fixed count makes the result independent of what else the
   machine is doing. With 200,000 it held the captain to 55.0% ±9.6 at 1800 in 100 games, which is no clear difference.
 - Stockfish can't be set below 1320. The lower three are worked out by adding up the ladder's gaps, which tends to exaggerate them. The carpenter took
@@ -212,7 +218,8 @@ sets this, so he can be made stronger at any time, at the cost of a wider step a
 **Reply time** in Chrome slowed four times, over 119 middle-game positions: the captain's median is 0.02 s and his 95th percentile 0.03 s. Everyone
 else's 95th percentile is 0.02 s or less. The pause before a reply is therefore entirely the game's to choose.
 
-To repeat this, see `node scripts/chess-match.ts --help`.
+To repeat the matches, see `node scripts/chess-match.ts --help`. Its `--seconds` times replies in Node only. The browser timing and the check of
+stopped games against full-strength Stockfish were one-off scripts, and aren't kept.
 
 ### Time
 
