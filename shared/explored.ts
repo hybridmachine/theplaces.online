@@ -5,7 +5,7 @@ import {onStair, roomAt} from './interior.ts';
 import {LAKESIDE_INTERIOR} from './lakeside-interior.ts';
 import {heartNames, isHeart} from './oak-heartwood.ts';
 import {canopyRooms, crownRooms, oakEye, oakFlights, oakNames, oakRooms, upperRooms, type OakRoom} from './oak-rooms.ts';
-import {DECKS, DESTINATIONS, FLIGHTS, deckHeight, roomAt as shipRoomAt} from './ship-plan.ts';
+import {DECKS, DESTINATIONS, FLIGHTS, ROOM_RUNS, deckHeight, roomAt as shipRoomAt} from './ship-plan.ts';
 
 export type PageId = 'yard' | 'cottage-down' | 'cottage-up' | 'oak-lower' | 'oak-galleries' | 'oak-canopy' | 'oak-crown'
   | 'oak-heartwood' | 'ship-upper' | 'ship-living' | 'ship-hold';
@@ -24,13 +24,6 @@ export const PAGES: readonly {id: PageId; group: string; name: string}[] = Objec
 
 const cabinPages: readonly PageId[] = ['cottage-down', 'cottage-up'];
 const deckPages: Record<string, PageId> = {weather: 'ship-upper', lookout: 'ship-upper', living: 'ship-living', hold: 'ship-hold'};
-// The ship's plan answers which room a spot is in but keeps no list of them.
-const shipRooms: Record<string, string[]> = {
-  weather: ['01', '02', '03'],
-  living: ['05', 'lobby-a', '06', '07', 'corridor-a', '08', '09', '10', 'corridor-b', 'lobby-b'],
-  hold: ['11', '12', '13'],
-};
-
 // By level, not by each room's base: the Entrance Hall's floor sits below the rest of its storey.
 const levels: [readonly OakRoom[], PageId][] = [[oakRooms, 'oak-lower'], [upperRooms, 'oak-galleries'], [canopyRooms, 'oak-canopy'], [crownRooms, 'oak-crown']];
 const rects = levels.flatMap(([rooms]) => rooms);
@@ -38,6 +31,8 @@ const oakPage = (id: string) => levels.find(([rooms]) => rooms.some(r => r.id ==
 const roomIds = new Set(rects.filter(r => !r.connector).map(r => r.id));
 const isCorridor = (r: OakRoom) => !!r.connector && roomIds.has(r.id);
 const rectArea = (r: OakRoom) => isCorridor(r) ? `oak:${r.id}@${r.bounds[0]},${r.bounds[2]}` : `oak:${r.id}`;
+/** Every rectangle of the oak with the area it belongs to. */
+export const oakRects: readonly {id: string; rect: OakRoom}[] = rects.map(rect => ({id: rectArea(rect), rect}));
 
 const lookup = (names: Readonly<Record<string, string>>, id: string) => Object.hasOwn(names, id) ? names[id] : null;
 const shipName = (room: string) => DESTINATIONS.find(d => d.id === room)?.name ?? null;
@@ -58,7 +53,9 @@ function buildAreas() {
   // The three turns of the spiral share a name and a page, so they count as a stair.
   for (const surface of Object.keys(heartNames)) add(`oak:${surface}`, surface.startsWith('30:') ? null : lookup(heartNames, surface), 'oak-heartwood');
 
-  for (const [deck, rooms] of Object.entries(shipRooms)) for (const room of rooms) add(`ship:${room}`, shipName(room), deckPages[deck]);
+  for (const [deck, runs] of Object.entries(ROOM_RUNS)) for (const {room, port, starboard} of runs) {
+    for (const id of [port, room, starboard]) if (id) add(`ship:${id}`, shipName(id), deckPages[deck]);
+  }
   add('ship:lookout', shipName('04'), deckPages.lookout);
   for (const f of FLIGHTS) add(`ship:${f.id}`, null, deckPages[f.bottom], deckPages[f.top]);
   return areas;

@@ -1,17 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AREAS, PAGES, areaAt, explore, joinExplored, nothingExplored, pageAt, readExplored, writeExplored,
-  type Standing} from '../shared/explored.ts';
-import {floorArea, onStair} from '../shared/interior.ts';
-import {LAKESIDE_INTERIOR} from '../shared/lakeside-interior.ts';
-import {heartNames} from '../shared/oak-heartwood.ts';
-import {canopyRooms, crownRooms, oakFlights, oakRooms, stairPoint, upperRooms, validOakPose} from '../shared/oak-rooms.ts';
-import {DECKS, FLIGHTS} from '../shared/ship-plan.ts';
-import {validShipPose} from '../shared/ship-walk.ts';
-
-const cabin = (floor: number, a: number, d: number) => ({place: 'cabin', floor, position: [a, d]});
-const oak = (surface: string, x: number, y: number) => ({place: 'treehouse', surface, position: [x, y]});
-const ship = (surface: string, s: number, p: number) => ({place: 'ship', surface, position: [s, p]});
+import {AREAS, PAGES, areaAt, explore, joinExplored, nothingExplored, pageAt, readExplored, writeExplored} from '../shared/explored.ts';
+import {oakFlights, stairPoint} from '../shared/oak-rooms.ts';
+import {FLIGHTS} from '../shared/ship-plan.ts';
+import {cabin, oak, ship, standable} from './standing-poses.ts';
 
 test('the map pages follow the design', () => {
   assert.deepEqual(PAGES.map(p => [p.group, p.name]), [
@@ -72,34 +64,6 @@ test('the yard and its oak stair are one area', () => {
     assert.equal(pageAt(at), 'yard');
   }
 });
-
-// Every half metre of the plan: inside each rectangle of the oak, each deck and flight, and both floors of the cabin.
-function* grid([x0, x1, y0, y1]: readonly number[]) {
-  for (let i = Math.ceil(x0 * 2); i <= x1 * 2; i++) for (let j = Math.ceil(y0 * 2); j <= y1 * 2; j++) yield [i / 2, j / 2];
-}
-function* standable(): Generator<Standing> {
-  yield {place: 'yard', position: [0, 0]};
-  const I = LAKESIDE_INTERIOR;
-  for (const floor of [0, 1]) for (const p of grid([0, I.size[0], 0, I.size[1]])) {
-    if (floorArea(I, floor, p) || onStair(I, p)) yield cabin(floor, p[0], p[1]);
-  }
-  const valid = (surface: string, position: number[]) => validOakPose({place: 'treehouse', surface, position, yaw: 0, pitch: 0});
-  for (const room of [...oakRooms, ...upperRooms, ...canopyRooms, ...crownRooms]) {
-    for (const p of grid(room.bounds)) if (valid(room.id, p)) yield oak(room.id, p[0], p[1]);
-  }
-  for (const f of oakFlights) for (let i = 0; i <= 20; i++) {
-    const position = stairPoint(f, i / 20);
-    if (valid(f.id, position)) yield {place: 'treehouse', surface: f.id, position};
-  }
-  for (const surface of Object.keys(heartNames)) {
-    for (const p of grid([-5, 5, -5, 5])) if (valid(surface, p)) yield oak(surface, p[0], p[1]);
-  }
-  for (const surface of [...Object.keys(DECKS), ...FLIGHTS.map(f => f.id)]) {
-    for (const p of grid([-1, 45, -6, 6])) {
-      if (validShipPose({surface, position: p, yaw: 0, pitch: 0})) yield ship(surface, p[0], p[1]);
-    }
-  }
-}
 
 test('every place someone can stand has one area', () => {
   const seen = new Set<string>();
