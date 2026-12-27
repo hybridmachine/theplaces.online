@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {AREAS, PAGES, areaAt, nothingExplored, type Explored, type PageId} from '../shared/explored.ts';
+import {AREAS, PAGES, areaAt, nothingExplored, type Explored, type PageId, type Standing} from '../shared/explored.ts';
 import {LAKESIDE_INTERIOR} from '../shared/lakeside-interior.ts';
 import {canopyRooms, crownRooms, oakFlights, oakRooms, stairPoint, upperRooms} from '../shared/oak-rooms.ts';
 import {spiralPoint} from '../shared/oak-heartwood.ts';
 import {OPENINGS} from '../shared/ship-plan.ts';
 import {mapPlan, onPage, pagesReached, type MapPlan, type Point} from '../shared/map-plan.ts';
-import {cabin, oak, ship, standable} from './standing-poses.ts';
+import {cabin, oak, ship, standable, stands} from './standing-poses.ts';
 
 const only = (...areas: string[]): Explored => ({reset: 0, areas: new Set(areas)});
 const all = only(...AREAS.keys());
@@ -34,7 +34,9 @@ const inBounds = ([x, y]: Point, [w, s, e, n]: MapPlan['bounds']) => x >= w && x
 test('the yard is drawn from the start', () => {
   const plan = mapPlan('yard', nothingExplored);
   assert.deepEqual(plan.areas, []);
-  assert.deepEqual([...new Set(plan.ground.map(g => g.kind))].sort(), ['bed', 'cottage', 'oak', 'path', 'shore']);
+  assert.deepEqual([...new Set(plan.ground.map(g => g.kind))].sort(), ['bed', 'canopy', 'cottage', 'lake', 'oak', 'path', 'wall']);
+  assert.deepEqual(plan.ground.flatMap(g => g.name ?? []), ['Stillwater', 'The Old Oak', 'The cottage']);
+  for (const {name, label, line} of plan.ground) if (name) assert.ok(label && within(label, line), name);
   for (const g of plan.ground) for (const p of g.line) assert.ok(inBounds(p, plan.bounds), `${g.kind} ${p}`);
   for (const page of PAGES) if (page.id !== 'yard') assert.deepEqual(mapPlan(page.id, all).ground, []);
 });
@@ -42,24 +44,62 @@ test('the yard is drawn from the start', () => {
 test('nothing unexplored is drawn or named', () => {
   for (const page of PAGES) {
     const blank = mapPlan(page.id, nothingExplored);
-    assert.deepEqual([blank.areas, blank.walls], [[], []], page.id);
+    assert.deepEqual([blank.areas, blank.walls, blank.treads, blank.trunk], [[], [], [], null], page.id);
     for (const id of AREAS.keys()) {
       for (const area of mapPlan(page.id, only(id)).areas) assert.equal(area.id, id);
     }
   }
 });
 
-test('no wall of an unexplored neighbour appears', () => {
+// The points of a line, and enough between them to notice anywhere it strays.
+const spots = (line: readonly Point[]) => line.slice(1).flatMap((b, i) => [0, .25, .5, .75, 1].map((t): Point => [line[i][0] + (b[0] - line[i][0]) * t, line[i][1] + (b[1] - line[i][1]) * t]));
+
+test('every wall drawn for one area is that area’s own', () => {
   for (const area of AREAS.values()) for (const page of area.pages) {
-    const plan = mapPlan(page, only(area.id));
-    for (const line of plan.walls) for (let i = 1; i < line.length; i++) {
-      const [a, b] = [line[i - 1], line[i]];
-      for (const t of [0, .25, .5, .75, 1]) {
-        const p: Point = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-        assert.ok(plan.areas.some(drawn => within(p, drawn.outline)), `${area.id} ${p}`);
-      }
+    const plan = mapPlan(page, only(area.id)), [{outline}] = plan.areas, edge = [...outline, outline[0]];
+    const shaft = plan.trunk && [...plan.trunk, plan.trunk[0]];
+    for (const line of plan.walls) for (const p of spots(line)) {
+      assert.ok(toLine(p, edge) < .05 || shaft && toLine(p, shaft) < .05, `${area.id} ${p}`);
+    }
+    for (const line of plan.treads) for (const p of spots(line)) assert.ok(within(p, outline), `${area.id} tread ${p}`);
+  }
+});
+
+// Where one can stand at two poses half a metre apart and halfway between, there is nothing to draw between them. The Heartwood is left out:
+// its floors lie over one another. So are the flights on a page when the floor under them is walked.
+test('no wall is drawn where one can walk', () => {
+  const crosses = ([p, q]: readonly Point[], [a, b]: readonly Point[]) => {
+    const side = (o: Point, u: Point, v: Point) => (u[0] - o[0]) * (v[1] - o[1]) - (u[1] - o[1]) * (v[0] - o[0]);
+    return side(p, q, a) * side(p, q, b) < 0 && side(a, b, p) * side(a, b, q) < 0;
+  };
+  const isFlight = (id: string) => /^(oak:[A-H]|cabin:stair|ship:[AB]-.*)$/.test(id);
+  const floors = new Map<string, {page: PageId; flight: string | null; points: Map<string, {at: Standing; p: Point}>}>();
+  for (const at of standable()) {
+    const area = areaAt(at);
+    assert.ok(area);
+    if (area.id === 'yard' || area.pages.includes('oak-heartwood')) continue;
+    const flight = isFlight(area.id) ? area.id : null, page = area.pages[0], p = onPage(page, at);
+    assert.ok(p);
+    const key = flight ?? `${at.place} ${at.floor ?? at.surface}`, floor = floors.get(key) ?? {page, flight, points: new Map<string, {at: Standing; p: Point}>()};
+    floor.points.set(`${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`, {at, p}); floors.set(key, floor);
+  }
+  let steps = 0;
+  for (const [key, {page, flight, points}] of floors) {
+    const {walls} = mapPlan(page, only(...[...AREAS.keys()].filter(id => flight ? id === flight : !isFlight(id))));
+    const pieces = walls.flatMap(line => line.slice(1).map((b, i) => [line[i], b]));
+    for (const {at, p} of points.values()) for (const [dx, dy] of [[1, 0], [0, 1]]) {
+      const next = points.get(`${Math.round(p[0] * 2) + dx},${Math.round(p[1] * 2) + dy}`), q = next?.p;
+      if (!q || !stands({...at, position: at.position.map((v, i) => (v + next.at.position[i]) / 2)})) continue;
+      steps++;
+      assert.ok(!pieces.some(wall => crosses([p, q], wall)), `${key} from ${p} to ${q}`);
     }
   }
+  assert.ok(steps > 3000, String(steps));
+});
+
+test('a plan cannot be changed by whoever draws it', () => {
+  const frozen = (value: unknown): boolean => typeof value !== 'object' || value === null || Object.isFrozen(value) && Object.values(value).every(frozen);
+  for (const {id} of PAGES) assert.ok(frozen(mapPlan(id, all)), id);
 });
 
 test('every area is drawn once it is explored', () => {
@@ -71,6 +111,7 @@ test('every area is drawn once it is explored', () => {
     assert.ok(outline.length >= 3, area.id);
     for (const p of outline) assert.ok(inBounds(p, plan.bounds), `${area.id} ${p}`);
     if (area.name === null) assert.deepEqual([name, label], [null, null], area.id);
+    else if (area.id === 'yard') assert.equal(label, null, 'what stands in the yard is named instead');
     else {
       assert.equal(name, area.name[0].toUpperCase() + area.name.slice(1));
       assert.ok(label && within(label, outline), `${area.id} ${label}`);
@@ -139,14 +180,41 @@ test('the Heartwood is one spiral with its alcoves around it', () => {
   assert.equal(turns.length, 3);
   assert.deepEqual(turns[1].outline, turns[0].outline);
   for (const id of ['oak:30:0', 'oak:30:2']) assert.equal(mapPlan('oak-heartwood', only(id)).areas[0].stair, true);
-  // treads cross the ring all the way round
-  for (let step = .5; step < 24; step++) assert.ok(walled(mapPlan('oak-heartwood', only('oak:30:0')), point(spiralPoint(step, 1.7))), String(step));
+  // treads cross the ring all the way round, once however many turns are explored
+  const crossed = (p: MapPlan, step: number) => p.treads.filter(line => toLine(point(spiralPoint(step, 1.7)), line) < .05).length;
+  for (let step = .5; step < 24; step++) assert.equal(crossed(mapPlan('oak-heartwood', only('oak:30:0', 'oak:30:1', 'oak:30:2')), step), 1, String(step));
   // each alcove is open to the stair, and so is the way up to the hall
   for (const p of [[-2.08, 1.2], [2.08, 1.2], [0, -2.4], [0, -2.6]] as const) assert.ok(!walled(plan, p), String(p));
   // the names of the rooms that lie over one another at the south are kept apart
   const south = plan.areas.filter(a => ['oak:29', 'oak:knothole', 'oak:keeper', 'oak:31'].includes(a.id))
     .map(a => a.label?.[1] ?? 0).sort((a, b) => a - b);
   for (let i = 1; i < south.length; i++) assert.ok(south[i] - south[i - 1] >= .6, String(south));
+});
+
+test('on the Heartwood page a floor hides what lies under it', () => {
+  // From the top down. Each turn comes just before the rooms that it leads to or that lead to it.
+  const down = ['oak:29', 'oak:30:0', 'oak:green', 'oak:listening', 'oak:30:1', 'oak:knothole', 'oak:30:2', 'oak:keeper', 'oak:31'];
+  const plan = mapPlan('oak-heartwood', all), outline = (id: string) => plan.areas.find(a => a.id === id)?.outline ?? [];
+  assert.deepEqual(plan.areas.map(a => a.id), down.toReversed());
+  // A wall inside a floor's outline would have to belong to a lower one.
+  for (const id of down) {
+    const edge = [...outline(id), outline(id)[0]], own = mapPlan('oak-heartwood', only(id));
+    const upper = mapPlan('oak-heartwood', only(...down.slice(0, down.indexOf(id) + 1)));
+    for (const line of plan.walls) for (const p of spots(line)) {
+      if (!within(p, outline(id)) || toLine(p, edge) < .07) continue;
+      assert.ok(walled(own, p) || walled(upper, p), `${id} is crossed at ${p}`);
+    }
+  }
+  // No stretch of wall is inked twice.
+  const middles = plan.walls.flatMap(line => line.slice(1).map((b, i): Point => [(line[i][0] + b[0]) / 2, (line[i][1] + b[1]) / 2]));
+  for (const p of middles) assert.equal(plan.walls.filter(line => toLine(p, line) < .001).length, 1, String(p));
+});
+
+test('the Great Fork stands round a solid trunk, once it has been stood in', () => {
+  const {trunk} = mapPlan('oak-lower', only('oak:02'));
+  assert.ok(trunk && within([0, 0], trunk));
+  assert.equal(mapPlan('oak-lower', only('oak:01')).trunk, null);
+  assert.equal(mapPlan('oak-galleries', all).trunk, null);
 });
 
 test('the lookout sits in a corner clear of the upper deck', () => {

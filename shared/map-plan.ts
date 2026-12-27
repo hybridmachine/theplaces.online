@@ -1,11 +1,12 @@
 // One page of the visitor's map as outlines, wall lines, names and marks, taken from the same data the rooms are
 // built from so the two can't disagree. Plan metres with y up the page. Pure: no three.js.
 import {AREAS, PAGES, areaAt, oakRects, type Explored, type PageId, type Standing} from './explored.ts';
+import {freezeCopy} from './freeze.ts';
 import {required} from './guards.ts';
 import {LAKESIDE_INTERIOR} from './lakeside-interior.ts';
-import {LAKESIDE_DRESSING} from './lakeside-dressing.ts';
+import {LAKESIDE_DRESSING, oakPlan} from './lakeside-dressing.ts';
 import {LAKESIDE_SPACE} from './lakeside-space.ts';
-import {HEART, niches, spiralPoint} from './oak-heartwood.ts';
+import {HEART, niches, spiralHeight, spiralPoint} from './oak-heartwood.ts';
 import {oakFlights, stairPoint, type OakFlight} from './oak-rooms.ts';
 import {CABIN_SIDE, DECKS, FLIGHTS, OPENINGS, ROOM_RUNS} from './ship-plan.ts';
 
@@ -15,9 +16,11 @@ export interface MapPlan {
   page: PageId; bounds: Bounds;
   areas: {id: string; outline: Point[]; name: string | null; label: Point | null; stair: boolean}[];
   walls: Point[][];                                        // open lines, broken at every doorway
-  ground: {kind: 'shore' | 'path' | 'cottage' | 'oak' | 'bed'; line: Point[]; closed: boolean}[];   // yard only
+  treads: Point[][];                                       // lines across a stair, so that it reads as one
+  trunk: Point[] | null;                                   // the Heartwood shaft, solid as the Great Fork sees it
+  ground: {kind: 'lake' | 'wall' | 'path' | 'canopy' | 'cottage' | 'oak' | 'bed'; line: Point[]; closed: boolean; name?: string; label?: Point}[];   // yard only
 }
-interface Shape {id: string; outline: Point[]; walls: Point[][]; label: Point; stair: boolean}
+interface Shape {id: string; outline: Point[]; walls: Point[][]; treads: Point[][]; label: Point; stair: boolean; height: number}
 type Box = readonly [number, number, number, number];      // a doorway: x from and to, y from and to
 
 const point = ([x, y]: readonly number[]): Point => [x, y];
@@ -31,14 +34,21 @@ const middle = (line: readonly Point[]): Point => {
 const shapes = new Map<PageId, Shape[]>(PAGES.map(p => [p.id, []]));
 const doors = new Map<PageId, Box[]>(PAGES.map(p => [p.id, []]));
 const door = (page: PageId, box: Box) => required(doors.get(page), 'page').push(box);
-// An area is walled all round unless its walls are given.
-function draw(id: string, outline: Point[], {walls = [closed(outline)], label = middle(outline), stair = false, pages = required(AREAS.get(id), id).pages}:
-  {walls?: Point[][]; label?: Point; stair?: boolean; pages?: readonly PageId[]} = {}) {
-  for (const page of pages) required(shapes.get(page), 'page').push({id, outline, walls, label, stair});
+// An area is walled all round unless its walls are given. Its height matters only where floors lie over one another.
+function draw(id: string, outline: Point[], {walls = [closed(outline)], treads = [], label = middle(outline), stair = false, height = 0}:
+  Partial<Omit<Shape, 'id' | 'outline'>> = {}) {
+  for (const page of required(AREAS.get(id), id).pages) required(shapes.get(page), 'page').push({id, outline, walls, treads, label, stair, height});
 }
-// A flight is walled along its sides and open at both ends.
+// A flight is walled along its sides and open at both ends. Its treads are drawn wider apart than they are, so that
+// they stay apart on a phone.
 function flight(id: string, left: Point[], right: Point[]) {
-  draw(id, [...left, ...right.toReversed()], {walls: [left, right], stair: true});
+  const along = (side: Point[], t: number): Point => {
+    const i = Math.min(side.length - 2, Math.floor(t * (side.length - 1))), u = t * (side.length - 1) - i, [a, b] = [side[i], side[i + 1]];
+    return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+  };
+  const [a, b] = [left[0], required(left.at(-1), 'end')], n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / .55);
+  const treads = Array.from({length: n - 1}, (_, i) => [along(left, (i + 1) / n), along(right, (i + 1) / n)]);
+  draw(id, [...left, ...right.toReversed()], {walls: [left, right], treads, stair: true});
 }
 
 // The cottage. Its windows are no doorways; the front door is one, though it is not among the openings between rooms.
@@ -88,6 +98,7 @@ function flight(id: string, left: Point[], right: Point[]) {
   for (const f of flights) flight(f.id, f.left, f.right);
 }
 
+let trunk: Point[] = [];   // the shaft from outside
 // The Heartwood: a ring of stair between the newel and the shaft, with a room off it at each landing. Steps are
 // counted as in oak-heartwood, clockwise from the south; two of the alcoves lie over one another there.
 {
@@ -100,32 +111,35 @@ function flight(id: string, left: Point[], right: Point[]) {
   // Half the steps of shaft wall that an opening takes, and the steps to where the Root Landing's near edge meets it.
   const mouth = Math.asin(alcove / shaft) / sector, way = Math.asin(neck / shaft) / sector, corner = Math.acos(lip / shaft) / sector;
 
-  // The turns lie over one another, so each is the whole ring.
-  const ring = [...arc(0, 24), ...arc(24, 0, newel)];
-  const walls = [arc(0, 24, newel), arc(end, 8 - mouth), arc(8 + mouth, 16 - mouth), arc(16 + mouth, 24 - corner)];
-  // Treads, so that it reads as a stair. At the half steps the two end walls beside the south fall among them.
-  for (let step = .5; step < 24; step++) walls.push([rim(step, newel), rim(step)]);
-  for (const id of ['oak:30:0', 'oak:30:1', 'oak:30:2']) draw(id, ring, {walls, stair: true});
+  // The turns lie over one another, so each is the whole ring, open where rooms lead off that turn. It counts as just
+  // above the rooms it leads to, which start a little inside it.
+  const ring = [...arc(0, 24), ...arc(24, 0, newel)], inner = arc(0, 24, newel);
+  const treads = Array.from({length: 24}, (_, i) => [rim(i + .5, newel), rim(i + .5)]);
+  const turn = (n: number, ...walls: Point[][]) => draw(`oak:30:${n}`, ring, {walls: [inner, ...walls], treads, stair: true, height: spiralHeight(24 * n - 1)});
+  turn(0, arc(way, 8 - mouth), arc(8 + mouth, 16 - mouth), arc(16 + mouth, 24 - mouth));
+  turn(1, arc(mouth, 24 - mouth));
+  turn(2, arc(mouth, 24 - corner));
 
-  // Each alcove starts a little inside the ring, where one can already stand in it. The two that share ground have
-  // their names at different depths, so both can be read.
+  // Each alcove starts where one can already stand in it. The two that share ground have their names at different
+  // depths, so both can be read.
   const labels: Record<string, number> = {knothole: 2.9, keeper: 3.55};
-  for (const {id, step} of niches) {
+  for (const {id, step, z} of niches) {
     const at = (depth: number, side: number) => point(spiralPoint(step, depth, side));
     const sides = (from: number) => [at(from, -alcove), at(back, -alcove), at(back, alcove), at(from, alcove)];
-    draw(`oak:${id}`, sides(2.15), {walls: [sides(Math.sqrt(shaft ** 2 - alcove ** 2))], label: at(labels[id] ?? 3.15, 0)});
+    draw(`oak:${id}`, sides(2.15), {walls: [sides(Math.sqrt(shaft ** 2 - alcove ** 2))], label: at(labels[id] ?? 3.15, 0), height: z});
   }
 
   // The vestibule reaches out through the shaft to the Great Fork, and the Root Landing lies beyond it at the foot
   // of the last turn. Both share a little of the ring's south.
   const lap = -2, west = [rim(-end), ...arc(-end, 0, newel)];
   draw('oak:29', [...west, [0, lap], [-neck, lap], [-neck, -neckEnd], [neck, -neckEnd], ...arc(-way, -end)], {
-    walls: [west, [[neck, -neckEnd], ...arc(-way, -end)], [[-neck, -neckEnd], rim(way)]], label: rim(-.75, 1.7)});
+    walls: [west, [[neck, -neckEnd], ...arc(-way, -end)], [[-neck, -neckEnd], rim(way)]], label: rim(-.75, 1.7), height: spiralHeight(-2)});
   const edge: Point[] = [...arc(end, corner), [-landing, -lip], [-landing, -far], [landing, -far], [landing, -lip]];
   draw('oak:31', [...arc(0, end, newel), ...edge, ...arc(-corner, -way), [neck, lap], [0, lap]], {
-    walls: [[...arc(0, end, newel), ...edge, rim(-corner)]], label: [0, -4.3]});
+    walls: [[...arc(0, end, newel), ...edge, rim(-corner)]], label: [0, -4.3], height: spiralHeight(72)});
 
   // Seen from the hall the shaft is a round wall with one way in.
+  trunk = [...arc(way, 24 - way), [neck, -neckEnd], [-neck, -neckEnd]];
   const round = [arc(way, 24 - way), [rim(way), [-neck, -neckEnd] as const], [rim(-way), [neck, -neckEnd] as const]];
   for (const s of required(shapes.get('oak-lower'), 'page')) if (s.id === 'oak:02') s.walls.push(...round);
 }
@@ -182,9 +196,21 @@ const yardBounds: Bounds = (() => {
   };
   const box = ([x, y]: readonly number[], [long, wide]: readonly number[], yaw: number) => [[1, 1], [1, -1], [-1, -1], [-1, 1]]
     .map(([u, v]): Point => [x + u * long / 2 * Math.sin(yaw) + v * wide / 2 * Math.cos(yaw), y + u * long / 2 * Math.cos(yaw) - v * wide / 2 * Math.sin(yaw)]);
-  ground.push({kind: 'shore', line: shore(bounds[0], bounds[2]), closed: false},
+  const [ox, oy] = oak.position, {clumps} = oakPlan(LAKESIDE_SPACE, LAKESIDE_DRESSING);
+  // How far the leaves reach from the trunk, all round.
+  const canopy = Array.from({length: 72}, (_, i): Point => {
+    const x = Math.cos(i * Math.PI / 36), y = Math.sin(i * Math.PI / 36);
+    const reach = Math.max(...clumps.map(({center: [cx, cy], radius}) => {
+      const along = (cx - ox) * x + (cy - oy) * y, aside = (cx - ox) * y - (cy - oy) * x;
+      return Math.abs(aside) < radius ? along + Math.sqrt(radius ** 2 - aside ** 2) : 0;
+    }));
+    return [ox + x * reach, oy + y * reach];
+  });
+  ground.push({kind: 'lake', line: [...shore(bounds[0], bounds[2]), [bounds[2], bounds[1]], [bounds[0], bounds[1]]], closed: true, name: 'Stillwater', label: [13, -11.5]},
+    {kind: 'wall', line: [[west, shore(west, east)[0][1]], [west, north], [east, north], [east, required(shore(west, east).at(-1), 'shore')[1]]], closed: false},
     {kind: 'path', line: LAKESIDE_DRESSING.path.map(point), closed: false},
-    {kind: 'cottage', line: box(cabin.center, cabin.size, cabin.yaw), closed: true},
+    {kind: 'canopy', line: canopy, closed: true, name: 'The Old Oak', label: [ox, oy + 3.4]},
+    {kind: 'cottage', line: box(cabin.center, cabin.size, cabin.yaw), closed: true, name: 'The cottage', label: point(cabin.center)},
     {kind: 'oak', line: Array.from({length: 24}, (_, i): Point =>
       [oak.position[0] + oak.radius * Math.cos(i * Math.PI / 12), oak.position[1] + oak.radius * Math.sin(i * Math.PI / 12)]), closed: true},
     ...beds.map(b => ({kind: 'bed' as const, line: box(b.center, b.size, b.yaw), closed: true})));
@@ -220,10 +246,42 @@ function cut(line: Point[], boxes: readonly Box[]) {
   return out;
 }
 
+// Whether a point is within an outline, or as near its edge as `reach`.
+function covers(outline: readonly Point[], [x, y]: Point, reach: number) {
+  let inside = false;
+  for (const [i, [bx, by]] of outline.entries()) {
+    const [ax, ay] = outline[(i || outline.length) - 1], dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
+    const t = l ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l)) : 0;
+    if (Math.hypot(x - ax - t * dx, y - ay - t * dy) <= reach) return true;
+    if (ay > y !== by > y && x < ax + (y - ay) * dx / dy) inside = !inside;
+  }
+  return inside;
+}
+// The parts of a line that can be seen from above, with other floors lying over it. A line along the edge of one is hidden
+// too: that floor has either its own wall there or a way through.
+function uncovered(line: readonly Point[], above: readonly (readonly Point[])[]) {
+  const STEP = .05, out: Point[][] = [];
+  let run: Point[] = [];
+  const stop = () => { if (run.length > 1) out.push(run); run = []; };
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1], line[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / STEP);
+    const at = (t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    for (let k = 0; k < n; k++) {
+      if (above.some(outline => covers(outline, at((k + .5) / n), .06))) { stop(); continue; }
+      if (!run.length) run = [at(k / n)];
+      else if (k) run.pop();   // one point for a straight stretch, not one for each step
+      run.push(at((k + 1) / n));
+    }
+  }
+  stop();
+  return out;
+}
+
 const pageBounds = new Map<PageId, Bounds>();
 for (const [page, list] of shapes) {
   for (const s of list) s.walls = s.walls.flatMap(line => cut(line, required(doors.get(page), 'page')));
-  list.sort((a, b) => Number(a.stair) - Number(b.stair));   // stairs are drawn over the rooms they cross
+  // Lower floors first, and stairs over the rooms they cross.
+  list.sort((a, b) => a.height - b.height || Number(a.stair) - Number(b.stair));
   const xs = list.flatMap(s => s.outline.map(p => p[0])), ys = list.flatMap(s => s.outline.map(p => p[1]));
   pageBounds.set(page, page === 'yard' ? yardBounds : [Math.min(...xs) - .5, Math.min(...ys) - .5, Math.max(...xs) + .5, Math.max(...ys) + .5]);
 }
@@ -233,13 +291,20 @@ const capital = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
 /** The bounds are the whole page's from the start, so the drawing doesn't jump as it fills. */
 export function mapPlan(page: PageId, explored: Explored): MapPlan {
   const seen = required(shapes.get(page), 'page').filter(s => explored.areas.has(s.id));
-  return {page, bounds: required(pageBounds.get(page), 'page'),
+  // Only the Heartwood's floors lie over one another. The rest of a page is all at one height.
+  const lines = (kind: 'walls' | 'treads') => seen.flatMap(s => {
+    const above = seen.filter(o => o.height > s.height).map(o => o.outline);
+    return above.length ? s[kind].flatMap(line => uncovered(line, above)) : s[kind];
+  });
+  return freezeCopy({page, bounds: required(pageBounds.get(page), 'page'),
     areas: seen.map(({id, outline, label, stair}) => {
       const name = AREAS.get(id)?.name;
-      return {id, outline, name: name ? capital(name) : null, label: name ? label : null, stair};
+      // The whole yard is in sight, so what stands in it is named and it is not.
+      return {id, outline, name: name ? capital(name) : null, label: name && page !== 'yard' ? label : null, stair};
     }),
-    walls: seen.flatMap(s => s.walls),
-    ground: page === 'yard' ? ground : []};
+    walls: lines('walls'), treads: lines('treads'),
+    trunk: page === 'oak-lower' && seen.some(s => s.id === 'oak:02') ? trunk : null,
+    ground: page === 'yard' ? ground : []});
 }
 
 /** The pages that have a tab: the yard, and every floor the visitor has been on. */

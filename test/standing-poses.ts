@@ -15,13 +15,20 @@ export const ship = (surface: string, s: number, p: number) => ({place: 'ship', 
 function* grid([x0, x1, y0, y1]: readonly number[]) {
   for (let i = Math.ceil(x0 * 2); i <= x1 * 2; i++) for (let j = Math.ceil(y0 * 2); j <= y1 * 2; j++) yield [i / 2, j / 2];
 }
+/** Whether a pose can really be stood in. */
+export function stands({place, floor = 0, surface = '', position}: Standing) {
+  const pose = {surface, position: [...position], yaw: 0, pitch: 0}, I = LAKESIDE_INTERIOR;
+  if (place === 'cabin') return !!floorArea(I, floor, position) || onStair(I, position);
+  return place === 'treehouse' ? validOakPose({...pose, place}) : place === 'ship' ? validShipPose(pose) : true;
+}
 export function* standable(): Generator<Standing> {
   yield {place: 'yard', position: [0, 0]};
   const I = LAKESIDE_INTERIOR;
   for (const floor of [0, 1]) for (const p of grid([0, I.size[0], 0, I.size[1]])) {
-    if (floorArea(I, floor, p) || onStair(I, p)) yield cabin(floor, p[0], p[1]);
+    const at = cabin(floor, p[0], p[1]);
+    if (stands(at)) yield at;
   }
-  const valid = (surface: string, position: number[]) => validOakPose({place: 'treehouse', surface, position, yaw: 0, pitch: 0});
+  const valid = (surface: string, position: number[]) => stands({place: 'treehouse', surface, position});
   for (const room of [...oakRooms, ...upperRooms, ...canopyRooms, ...crownRooms]) {
     for (const p of grid(room.bounds)) if (valid(room.id, p)) yield oak(room.id, p[0], p[1]);
   }
@@ -34,7 +41,7 @@ export function* standable(): Generator<Standing> {
   }
   for (const surface of [...Object.keys(DECKS), ...FLIGHTS.map(f => f.id)]) {
     for (const p of grid([-1, 45, -6, 6])) {
-      if (validShipPose({surface, position: p, yaw: 0, pitch: 0})) yield ship(surface, p[0], p[1]);
+      if (stands(ship(surface, p[0], p[1]))) yield ship(surface, p[0], p[1]);
     }
   }
 }
