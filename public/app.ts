@@ -77,7 +77,7 @@ const shipButton = $('#ship-button'), shipClimb = $('#ship-climb'), shipLocation
 const shipGlint=$('#ship-glint');
 function syncShip() {
   const preview=painter.shipPreview, active=!!preview && !painter.openingShip;
-  preview?.controls.sync(preview.pose,active && !isDialogOpen());
+  preview?.controls.sync(preview.pose,active && !painter.passage?.busy && !isDialogOpen());
   shipGlint.hidden=!painter.shipGlint;
   if(!shipGlint.hidden) shipGlint.style.opacity=String(painter.shipGlint);
   const visible = !!(painter.aboard || painter.canPreviewShip);
@@ -111,7 +111,7 @@ shipButton.onclick = () => {
 shipClimb.onclick = () => {
   gesture = null;
   painter.clearMotion?.();
-  painter.shipPreview?.climb();
+  if (!painter.passage?.busy) painter.shipPreview?.climb();
 };
 const scopeButton = $('#scope-button'), eyepiece = $('#eyepiece');
 let focusAfterEscape = false;

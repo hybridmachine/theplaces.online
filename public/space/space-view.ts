@@ -87,6 +87,9 @@ export class SpaceView {
   mapped: boolean;
   declare explorer: import('./map/explorer.ts').Explorer | null;
   declare explorerRequest: Promise<void> | undefined;
+  mementosOn: boolean;
+  declare travel: import('./travel.ts').Travel | null;
+  declare travelRequest: Promise<void> | undefined;
   inside: Interior | null;
   insideFailed: boolean;
   scope: import('./telescope.ts').Telescope | null;
@@ -221,6 +224,8 @@ export class SpaceView {
     this.shipEnabled = !!interior && flags.get('ship') !== '0';
     // The map's memory of where the visitor has stood, loaded once the view is shown.
     this.mapped = flags.get('map') !== '0'; this.explorer = null;
+    // The objects that lead from place to place, and what carries the visitor, loaded then too.
+    this.mementosOn = flags.get('mementos') === '1'; this.travel = null;
     this.resumeShip = null;
     this.shipGlint=0;
     this.shipFailure = flags.has('check') ? flags.get('shipFail') : null;
@@ -318,7 +323,7 @@ export class SpaceView {
         this.sky?.load();
         // Walking, looking and the tier meter begin only now the view is shown.
         this.shown = true;
-        this.loadExplorer();
+        this.loadExplorer(); this.loadTravel();
         return true;
       }
     } catch (error) { console.warn('The 3D view could not be built; showing the painting.', error); }
@@ -338,6 +343,16 @@ export class SpaceView {
   tellExplorer(tell: (explorer: import('./map/explorer.ts').Explorer) => void) {
     try { if (this.explorer) tell(this.explorer); }
     catch (error) { this.explorer = null; console.warn('The map is unavailable.', error); }
+  }
+  loadTravel() {
+    if (!this.mementosOn) return;
+    this.travelRequest = import('./travel.ts').then(({Travel}) => {
+      if (!this.disposed) this.travel = new Travel(this);
+    }).catch(error => console.warn('The ways between places are unavailable.', error));
+  }
+  tendTravel() {
+    try { this.travel?.frame(); }
+    catch (error) { this.travel = null; console.warn('The ways between places are unavailable.', error); }
   }
   // The yard is drawn from its art bundle; without it the painting is shown instead. The renderer is published (and
   // frames drawn) only once the scene exists. False if the art is missing or the view was disposed meanwhile.
@@ -1120,14 +1135,26 @@ export class SpaceView {
     return {...target, image: this.oakTreeArt.image};
   }
   walkToScreen(x: number, y: number) {
-    if (this.shipPreview && !this.openingShip) return this.shipPreview.pick(x,y);
+    if (this.shipPreview && !this.openingShip) return !!this.passage?.busy || this.shipPreview.pick(x,y);
     if (!this.shown || this.aboard || this.observing || this.openingScope || this.sitting || this.passage?.busy) return false;
     this.glideFrom = null;
     this.route = tapRoute(this, pickDestination(this, x, y));
     return !!this.route;
   }
+  // The visitor on the far side of a fade. The ship is left as by any other way, and what comes after it is seen in the same frame.
+  arriveAt(move: ViewPose) {
+    this.stopTapWalk(); this.glideFrom = null;
+    if (move.place === 'ship') {
+      if (!this.shipPreview) return;   // it has failed meanwhile, and left them in the Sky Room
+      const {surface, position, yaw, pitch} = move;
+      this.shipPreview.pose = {surface: required(surface, 'deck'), position: [...position], yaw, pitch};
+      this.state = {place: 'ship', ...this.shipPreview.pose, home: this.state.home};
+    } else { this.finishShip(); this.state = pose(move); }
+    if (move.place === 'treehouse') this.loadOakPrints();
+  }
   returnToArrival() {
-    this.finishShip();
+    this.travel?.cancel();
+    if (!this.passage?.busy) this.finishShip();
     this.stepBack();
     this.unseat();
     this.stopTapWalk();
@@ -1153,8 +1180,10 @@ export class SpaceView {
   step() {
     const t = performance.now(), dt = this.lastStep === null ? 0 : (t - this.lastStep) / 1000;
     this.lastStep = t;
+    this.tendTravel();
     let keys: {forward: number; strafe?: number; turn?: number; tilt?: number; atDoor?: boolean} = this.keys.input(), walking = this.keys.moving(), look = this.look;
-    if (this.aboard) {
+    // A fade aboard goes on below, as any other does.
+    if (this.aboard && !this.passage?.busy) {
       if(this.shipPreview && !this.openingShip) {
         this.shipPreview.step({...keys,look},dt);
         this.state={place:'ship',...this.shipPreview.pose,home:this.state.home};
@@ -1218,8 +1247,7 @@ export class SpaceView {
       }
       if (this.treehouse && this.state.place === 'yard' && this.state.surface) this.loadOak();
       const {door, oakDoor, veil, move} = this.passage.frame(this.state, crossing ? {forward: 0} : keys, t / 1000, {ready: !!this.inside, oakReady:!!this.oakInside});
-      if (move) { this.stopTapWalk(); this.state = pose(move); this.glideFrom = null; moved = true; }
-      if (move?.place === 'treehouse') this.loadOakPrints();
+      if (move) { this.arriveAt(move); moved = true; }
       // (floor 0 flushes on entry; floor 1 drains quietly in background frames and flushes when approaching or climbing the stair)
       if (this.state.place === 'cabin' && this.inside && this.interior) {
         const floor = this.state.floor ?? 0;
@@ -1362,7 +1390,7 @@ export class SpaceView {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
-    this.explorer = null;
+    this.explorer = this.travel = null;
     this.finishShip();
     this.stepBack();
     this.unseat();

@@ -31,10 +31,16 @@ export function createPassage({space, dressing, interior, motion}: {space: Yard;
   let crossing: {to: Pose; start: number | null; movedAt: number | null} | null = null;
   const wanted = (state: Pose) => state.place === 'cabin'
     ? state.floor === 0 && Math.hypot(state.position[0] - interior.entry.position[0], state.position[1] - interior.entry.position[1]) <= NEAR_ENTRY
-    : state.place !== 'treehouse' && doorWanted(space, dressing, state);
+    : state.place !== 'treehouse' && state.place !== 'ship' && doorWanted(space, dressing, state);
   const passage = {
     get busy() { return crossing !== null; },
     send(pose: Pose) { crossing = {to: copy(pose), start: null, movedAt: null}; },
+    // Changes where a crossing ends, the fade going on as it was. False once it has moved the visitor.
+    divert(pose: Pose) {
+      if (!crossing || crossing.movedAt !== null) return false;
+      crossing.to = copy(pose);
+      return true;
+    },
     frame(state: Pose, input: WalkInput, seconds: number, {ready, oakReady = false}: {ready: boolean; oakReady?: boolean}) {
       const dt = last === null ? 0 : Math.max(0, seconds - last);
       last = seconds;
@@ -50,7 +56,7 @@ export function createPassage({space, dressing, interior, motion}: {space: Yard;
         if (oak.entering ? validOakPose(to) : oakValid(space,to)) passage.send(to);
       }
       if (!crossing) {
-        if (state.place === 'cabin' ? leaving(interior, state, input) : state.place !== 'treehouse' && ready && door >= ENTER_OPEN && entering(space, dressing, state, input))
+        if (state.place === 'cabin' ? leaving(interior, state, input) : state.place !== 'treehouse' && state.place !== 'ship' && ready && door >= ENTER_OPEN && entering(space, dressing, state, input))
           passage.send(state.place === 'cabin' ? outsidePose(space, dressing) : insidePose(interior));
         }
       if (!crossing) return {door, oakDoor, veil: 0, move: null};

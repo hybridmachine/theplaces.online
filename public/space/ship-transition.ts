@@ -114,7 +114,8 @@ export async function boardShip(view: SpaceView,saved: ViewPose | null) {
 
 // Back by the way they came, with the glass closing, or at once where there is nothing to show.
 export function leaveShip(view: SpaceView,error?: unknown) {
-  if(!view.aboard) return;
+  // A fade that is carrying them off the ship, or about it, is finished first.
+  if(!view.aboard || !error && view.passage?.busy) return;
   if(error || view.openingShip || !view.motion || !view.shipPreview || view.shipPreview.path.cut)
     return view.finishShip(error);
   view.clearMotion();
@@ -183,12 +184,14 @@ export function drawShip(view: SpaceView,frame: ShipFrame) {
   return ids;
 }
 
-// A saved visit waits for the cabin's rooms, or a clear view of the bottle if that comes first.
+// A saved visit waits for the cabin's rooms, or a clear view of the bottle if that comes first. A journey to the ship waits
+// for its fade to end. The visitor asked for that one, so they are told if it can't be boarded.
 export function resumeVisit(view: SpaceView) {
-  if(view.resumeShip && view.shown && (!view.inside?.pending.length || view.canPreviewShip)) {
+  if(view.resumeShip && view.shown && !view.passage?.busy && (!view.inside?.pending.length || view.canPreviewShip)) {
     const saved=view.resumeShip;
     view.resumeShip=null;
     view.bottleCheck=null;
     if(view.canPreviewShip) view.previewShip(saved);
+    else if(view.travel?.state) view.shipError=true;
   }
 }

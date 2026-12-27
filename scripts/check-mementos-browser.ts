@@ -1,5 +1,6 @@
-// The visitor's map, tried as a visitor would. Start a server on a throwaway database first (see CLAUDE.md), then name a group:
-//   --map
+// The visitor's map and the ways between places, tried as a visitor would. Start a server on a throwaway database first (see CLAUDE.md), then name a group:
+//   --map      the visitor's map
+//   --travel   between every two places, with ?mementos=1
 // Visits that measure nothing run side by side. The timings run last and alone, so keep the machine quiet for them.
 import {mkdir, writeFile} from 'node:fs/promises';
 import {cpus} from 'node:os';
@@ -9,6 +10,7 @@ import {AREAS, PAGES, type PageId} from '../shared/explored.ts';
 import {mapPlan} from '../shared/map-plan.ts';
 import {EXPLORED_KEY} from '../public/space/map/explorer.ts';
 import {arrive, focused, inRoom, pose, spread, wait, walkIn, type VisitOptions, type VisitPage} from './puzzle-visitor.ts';
+import {travelChecks} from './travel-browser.ts';
 
 declare global {interface Window {shownAt?: number}}
 
@@ -19,7 +21,8 @@ const check = (number: number, name: string, passed: unknown, detail: unknown = 
   results.push({number, name, passed: !!passed, detail});
   console.log(`${passed ? 'PASS' : 'FAIL'} ${number} ${name}${passed ? '' : ` ${JSON.stringify(detail)}`}`);
 };
-if (!args.length || args.some(a => a !== '--map')) { console.error('Name a group: --map'); process.exit(2); }
+const GROUPS = ['--map', '--travel'];
+if (!args.length || args.some(a => !GROUPS.includes(a))) { console.error(`Name a group: ${GROUPS.join(', ')}`); process.exit(2); }
 await mkdir(dir, {recursive: true});
 const browser: Browser = await chromium.launch({headless: true, args: ['--use-gl=angle', ...process.env.SKY_GPU === 'metal' ? ['--use-angle=metal'] : []],
   ...(process.env.BROWSER_EXECUTABLE && {executablePath: process.env.BROWSER_EXECUTABLE})});
@@ -281,9 +284,12 @@ async function timings() {
 // ——— Running them ———
 
 const attempt = async (run: () => Promise<void>) => { try { await run(); } catch (error) { stopped.push(`${run.name}: ${error instanceof Error ? error.message : String(error)}`); console.log(`STOPPED ${stopped.at(-1)}`); } };
-await Promise.all([firstVisit, byKeys, withoutIt, wontLoad, twoTabs, telescope].map(attempt));
-await Promise.all([pages, aboard].map(attempt));
-await attempt(timings);
+if (args.includes('--map')) {
+  await Promise.all([firstVisit, byKeys, withoutIt, wontLoad, twoTabs, telescope].map(attempt));
+  await Promise.all([pages, aboard].map(attempt));
+  await attempt(timings);
+}
+if (args.includes('--travel')) await attempt(async function travel() { await travelChecks({visit, leave, check, shot: async (page, name) => { await page.screenshot({path: `${dir}/${name}.jpg`, type: 'jpeg', quality: 86}); }, measured}); });
 const version = browser.version(); await browser.close();
 results.sort((a, b) => a.number - b.number); const failed = results.filter(r => !r.passed), seconds = Math.round((Date.now() - started) / 1000);
 await writeFile(`${dir}/browser-results.json`, `${JSON.stringify({at: new Date(started).toISOString(), seconds, browser: version, machine: `${cpus()[0].model}, ${cpus().length} cores`, groups: args, measured, results, stopped}, null, 2)}\n`);

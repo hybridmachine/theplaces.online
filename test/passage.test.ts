@@ -53,3 +53,30 @@ test('turning motion off part-way through a crossing moves the visitor only once
   const rest = run(p, insidePose(I), {forward: 0}, 2 + T.fadeSeconds / 2 + .05 + 1 / 30, 4);
   assert.deepEqual(rest.moves, []); assert.ok(!p.busy); assert.equal(required(rest.last, 'rest.last').veil, 0);
 });
+test('a fade asked for aboard carries the visitor once', () => {
+  const p = make(), aloft = {place: 'ship', surface: 'lookout', position: [15.72, 0], yaw: 0, pitch: 0};
+  p.send({place: 'yard', ...S.arrival});
+  const veils: number[] = []; let state: import('../shared/walker.ts').Pose = aloft, moves = 0;
+  for (let t = 0; t <= T.fadeSeconds + .1; t += 1 / 30) {
+    const f = p.frame(state, {forward: 0}, t, {ready: true}); veils.push(f.veil);
+    if (f.move) { state = f.move; moves++; assert.equal(f.veil, 1); }
+  }
+  const black = veils.indexOf(1);
+  assert.equal(moves, 1); assert.equal(state.place, 'yard'); assert.ok(black > 1);
+  assert.ok(veils.slice(0, black).every((v, i) => !i || v > veils[i - 1]), 'it darkens');
+  assert.equal(veils.at(-1), 0); assert.ok(!p.busy);
+});
+test('a position aboard never opens the cottage door', () => {
+  const p = make(), {last, moves} = run(p, {...yard(.6), place: 'ship', surface: 'weather'}, {forward: 1}, 0, 3);
+  assert.equal(required(last, 'last').door, 0); assert.deepEqual(moves, []);
+});
+test('a crossing can be sent back to where it began, until it has moved the visitor', () => {
+  const p = make(), here = yard(5); p.send(insidePose(I));
+  run(p, here, {forward: 0}, 0, .1);
+  assert.equal(p.divert(here), true);
+  assert.deepEqual(run(p, here, {forward: 0}, .1 + 1 / 30, 1).moves, [here]); assert.ok(!p.busy);
+  assert.equal(p.divert(here), false, 'nothing under way');
+  p.send(insidePose(I));
+  const {moves} = run(p, here, {forward: 0}, 2, 2 + T.fadeSeconds / 2 + .05);
+  assert.equal(moves.length, 1); assert.equal(p.divert(here), false, 'too late');
+});
