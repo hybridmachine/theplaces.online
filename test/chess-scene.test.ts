@@ -184,11 +184,17 @@ test('the marks say which squares, and clear', () => {
   island.dispose();
 });
 
-test('every tier builds and changes in place, and only the full one casts shadows', () => {
-  const island = createIsland(THREE, {tier: 'plain', textures: PLAIN});
+test('every tier builds and changes in place, with its own water, and only the full one casts shadows', () => {
+  const island = createIsland(THREE, {tier: 'plain', textures: PLAIN}), sea = meshes(island.scene).find(m => m.name === 'sea')?.material; assert.ok(sea instanceof THREE.ShaderMaterial);
   const suns: THREE.DirectionalLight[] = []; island.scene.traverse(o => { if (o instanceof THREE.DirectionalLight) suns.push(o); });
   assert.equal(suns.length, 1); const before = meshes(island.scene).length;
   for (const [tier, casts] of [['full', true], ['light', false], ['plain', false], ['full', true]] as const) { island.resize(tier); assert.equal(suns[0].castShadow, casts, tier); }
+  const seen = new Set<unknown>(), detail = () => sea.defines.DETAIL;
+  for (const tier of ['plain', 'light', 'full']) { const compiled = sea.version; island.resize(tier); assert.ok(sea.version > compiled, `the water for ${tier} is compiled afresh`); seen.add(detail()); }
+  assert.equal(seen.size, 3, 'each tier has its own water');
+  // The renderer makes the shadow map on the first full frame. It is large, so leaving that tier lets it go.
+  const {shadow} = suns[0], map = new THREE.WebGLRenderTarget(4, 4); let freed = 0; map.addEventListener('dispose', () => freed++); shadow.map = map;
+  island.resize('full'); assert.equal(freed, 0); island.resize('light'); assert.equal(freed, 1); assert.equal(shadow.map, null);
   assert.equal(meshes(island.scene).length, before); island.update(3); island.dispose();
 });
 

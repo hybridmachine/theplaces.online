@@ -127,7 +127,8 @@ const pawn: Carving = (b, {wood, trim, rope}, dark) => {
   } else for (const y of [.24, .285, .33]) b.rope(.126, .026, y, rope);
 };
 
-// A lighthouse. Light: level red stripes and a round roof. Dark: two winding stripes and a tall pointed roof.
+// A lighthouse. Light: level red stripes and a round roof. Dark: two winding stripes and a tall pointed roof. The roof is painted, and ribbed
+// with metal, so that it can't be taken for a pawn from overhead.
 const rook: Carving = (b, {wood, trim, band, lamp}, dark) => {
   const tower: Profile = [[.222, .165], [.2, .32], [.18, .5], [.168, .64]];
   b.turn([...foot(.315), ...tower, [.18, .67], [.24, .7], [.246, .735], [.24, .75], [0, .75]], wood);
@@ -136,7 +137,8 @@ const rook: Carving = (b, {wood, trim, band, lamp}, dark) => {
   b.turn([[.115, .75], [.115, .885]], lamp, 8);
   around(dark ? 6 : 8, (x, z) => b.rod([x * .222, .75, z * .222], [x * .222, .82, z * .222], .01, .01, trim, 4));
   b.ring(.222, .012, .82, trim);
-  b.turn(dark ? [[.17, .875], [.178, .89], [.12, .95], [.05, 1.05], [0, 1.09]] : [[.165, .875], [.172, .895], [.15, .95], [.1, .995], [.04, 1.02], [0, 1.022]], wood, 20);
+  b.turn(dark ? [[.17, .875], [.178, .89], [.12, .95], [.05, 1.05], [0, 1.09]] : [[.165, .875], [.172, .895], [.15, .95], [.1, .995], [.04, 1.02], [0, 1.022]], band, 20);
+  around(4, (x, z) => b.rod([x * .168, .9, z * .168], [x * .02, dark ? 1.09 : 1.03, z * .02], .02, .016, trim, 4), Math.PI / 4);
   b.ball(dark ? .024 : .034, 0, dark ? 1.095 : 1.045, 0, trim);
 };
 
@@ -154,13 +156,18 @@ const knight: Carving = (b, {wood, trim, band, eye}, dark) => {
   for (const x of [-1, 1]) { b.ball(.085, x * .1, .72, .04, band, [.16, .8, .6], [.5, x * .7, 0]); b.ball(.02, x * .1, 1.012, -.07, eye, [1, 1, 1], [0, 0, 0], 8); }
 };
 
-// A furled sail. Light: one slanting brass band and a pointed pennant. Dark: two bands and a swallow-tailed one.
+// A furled sail under a yard, which makes a bold bar across its head from overhead. Light: one slanting brass band and a pointed pennant.
+// Dark: two bands and a swallow-tailed one.
 const bishop: Carving = (b, {wood, trim, flag}, dark) => {
   const sail: Profile = [[.115, .55], [.18, .62], [.225, .72], [.234, .79], [.21, .88], [.145, .985], [.06, 1.06], [0, 1.085]];
   b.turn([...foot(.3), [.18, .175], [.125, .3], [.108, .43], [.18, .47], [.186, .495], [.18, .515], ...sail], wood);
   b.ring(.184, .013, .493, trim);
   for (const y of dark ? [.7, .87] : [.79]) b.sash(sail, y, dark ? -.075 : .12, dark ? .017 : .021, trim);
   b.rod([0, 1.05, 0], [0, 1.24, 0], .013, .009, trim);
+  // Slung aslant, so that it lies along neither the ranks nor the files.
+  const [yardX, yardZ] = [.2, .15];
+  b.rod([-yardX, 1.06, yardZ], [yardX, 1.06, -yardZ], .034, .034, trim, 8);
+  for (const s of [-1, 1]) b.ball(.05, s * yardX, 1.06, -s * yardZ, flag, [1, 1, 1], [0, 0, 0], 8);
   b.cloth(dark ? [[0, 1.13], [.2, 1.12], [.145, 1.175], [.2, 1.235], [0, 1.23]] : [[0, 1.12], [.2, 1.17], [0, 1.23]], dark ? Math.PI : 0, flag);
 };
 

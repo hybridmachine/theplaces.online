@@ -26,33 +26,33 @@ class Joiner {
   }
 }
 
-// Half a square, short of the join; then, from the middle outwards, where the velvet begins and ends, and how far along the box it runs.
-const TILE = .492, EDGE = 4.34, WALL = 5.42, PILLOW = 4.18;
+// Half a square, short of the join.
+const TILE = .492;
 
 function buildBox(THREE: Three) {
   const joiner = new Joiner(THREE), {carver} = joiner, both = (each: (side: number) => void) => { each(-1); each(1); };
   const span = (side: number, a: number, b: number): readonly [number, number] => side > 0 ? [a, b] : [-b, -a];
   // Two leaves, with a hair's breadth between them at the hinge.
   both(s => {
-    const leaf = (a: number, b: number) => span(s, a, b), {x, z, lip, bottom, velvet} = BOX, floor = velvet - .02;
+    const leaf = (a: number, b: number) => span(s, a, b), {x, z, lip, bottom, velvet, edge, wall, hinge, pillow} = BOX, floor = velvet - .02;
     joiner.plank([-x, x], [bottom, floor], leaf(.008, z), MAHOGANY, 'x');
-    joiner.plank([-EDGE, EDGE], [floor, -.03], leaf(.008, z - .1), MAHOGANY, 'x');
+    joiner.plank([-edge, edge], [floor, -.03], leaf(.008, z - .1), MAHOGANY, 'x');
     joiner.plank([-x, x], [floor, lip], leaf(z - .1, z), MAHOGANY, 'x');
     both(side => {
-      joiner.plank(span(side, WALL, x), [floor, lip], leaf(.008, z - .1), MAHOGANY, 'z');
-      joiner.plank(span(side, EDGE, WALL), [floor, -.03], leaf(PILLOW, z - .1), MAHOGANY, 'x');
-      joiner.plank(span(side, EDGE, WALL), [floor, -.03], leaf(.008, .05), MAHOGANY, 'x');
-      joiner.plank(span(side, EDGE, WALL), [floor, velvet], leaf(.05, PILLOW), VELVET, 'z');
+      joiner.plank(span(side, wall, x), [floor, lip], leaf(.008, z - .1), MAHOGANY, 'z');
+      joiner.plank(span(side, edge, wall), [floor, -.03], leaf(pillow, z - .1), MAHOGANY, 'x');
+      joiner.plank(span(side, edge, wall), [floor, -.03], leaf(.008, hinge), MAHOGANY, 'x');
+      joiner.plank(span(side, edge, wall), [floor, velvet], leaf(hinge, pillow), VELVET, 'z');
       // Brass: a hinge plate on each leaf inside and out, a cap on the outer corner and a star beside it.
-      joiner.plank(span(side, 4.04, 4.31), [-.03, -.012], leaf(.02, .27), BRASS, 'x');
-      joiner.plank(span(side, WALL - .012, x + .012), [lip, lip + .012], leaf(.02, .4), BRASS, 'z');
+      joiner.plank(span(side, 4.04, 4.27), [-.03, -.012], leaf(.02, .27), BRASS, 'x');
+      joiner.plank(span(side, wall - .012, x + .012), [lip, lip + .012], leaf(.02, .4), BRASS, 'z');
       joiner.plank(span(side, x - .34, x + .014), [bottom + .16, lip + .014], leaf(z - .012, z + .014), BRASS, 'x');
       joiner.plank(span(side, x - .012, x + .014), [bottom + .16, lip + .014], leaf(z - .34, z), BRASS, 'x');
       // Eight points, let into the corner of the rim.
-      carver.add(compassRose(THREE, .165, .05, .02).rotateX(-Math.PI / 2).translate(side * (EDGE + WALL) / 2, -.03, s * (PILLOW + z - .1) / 2), BRASS);
+      carver.add(compassRose(THREE, .15, .045, .02).rotateX(-Math.PI / 2).translate(side * (edge + wall) / 2, -.03, s * (pillow + z - .1) / 2), BRASS);
     });
   });
-  both(side => carver.add(new THREE.CylinderGeometry(.03, .03, .27, 8).rotateZ(Math.PI / 2).translate(side * 4.175, -.004, 0), BRASS));
+  both(side => carver.add(new THREE.CylinderGeometry(.03, .03, .23, 8).rotateZ(Math.PI / 2).translate(side * 4.155, -.004, 0), BRASS));
   // A pressed hollow in the velvet for each lost piece.
   for (const side of [0, 1] as const) for (let i = 0; i < 16; i++) {
     const [x, y, z] = slotOf(side, i);

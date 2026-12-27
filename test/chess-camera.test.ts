@@ -2,17 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {Board, KING, QUEEN, START, square, type Kind} from '../shared/chess/board.ts';
-import {HOME, between, blocking, centreOf, clampNest, diveEye, fillsLens, nestEye, slotOf, type Eye, type Nest} from '../public/space/chess/camera.ts';
-import {HEIGHTS} from '../public/space/chess/pieces.ts';
+import {BOX, HOME, between, blocking, centreOf, clampNest, diveEye, fillsLens, nestEye, slotOf, type Eye, type Nest} from '../public/space/chess/camera.ts';
+import {PLAIN} from '../public/space/chess/finish.ts';
+import {HEIGHTS, createPieces} from '../public/space/chess/pieces.ts';
 
-const SCREENS = [[1280, 800], [390, 844], [844, 390]] as const, KINDS: Kind[] = [1, 2, 3, 4, 5, 6];
+const SCREENS = [[1280, 800], [390, 844], [844, 390]] as const, KINDS: Kind[] = [1, 2, 3, 4, 5, 6], LOSABLE: Kind[] = [1, 2, 3, 4, 5];
 const cameraAt = ({position, target, fov}: Eye, aspect: number) => {
   const camera = new THREE.PerspectiveCamera(fov, aspect, .05, 400);
   camera.position.set(...position); camera.lookAt(...target); camera.updateMatrixWorld();
   return camera;
 };
-// How far each kind's foot reaches from the middle.
-const FEET: Record<Kind, number> = {1: .285, 2: .325, 3: .31, 4: .325, 5: .345, 6: .36};
+// How far each kind's foot reaches from the middle, on whichever side it is wider, measured from the carvings.
+const FEET = (() => {
+  const {group, dispose} = createPieces(THREE, {textures: PLAIN}), feet: Record<Kind, number> = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0};
+  for (const side of ['light', 'dark']) for (const kind of KINDS) {
+    const mesh = group.getObjectByName(`${side}-${kind}`); assert.ok(mesh instanceof THREE.InstancedMesh);
+    const at = mesh.geometry.getAttribute('position');
+    for (let i = 0; i < at.count; i++) if (at.getY(i) < .13) feet[kind] = Math.max(feet[kind], Math.hypot(at.getX(i), at.getZ(i)));
+  }
+  dispose(); return feet;
+})();
 const LOOKS = [-3, -1.2, 0, .8, 2.4, 9].flatMap(yaw => [-4, -.3, 0, .6, 5].map(pitch => ({yaw, pitch})));
 const apart = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
@@ -28,7 +37,13 @@ test('each side has sixteen slots of its own, clear of the board, the hinge and 
     for (const [i, [x, y, z]] of slots.entries()) {
       assert.ok(side ? x < -4.3 : x > 4.3, `side ${side} slot ${i} at ${x}`);
       assert.ok(y < 0, 'laid in the velvet, below the board'); assert.ok(Math.abs(z) > .36 && Math.abs(z) < 4.2);
-      for (const other of slots.slice(0, i)) assert.ok(apart(other, [x, y, z]) > .63, `slots ${i} touch`);
+      // Whatever is lost, a queen beside a queen included, no foot stands on another or in the wood round the velvet.
+      for (const kind of LOSABLE) {
+        const foot = FEET[kind];
+        assert.ok(Math.abs(x) - foot > BOX.edge - 1e-6 && Math.abs(x) + foot < BOX.wall + 1e-6, `a ${kind} in slot ${i} is in the wall`);
+        assert.ok(Math.abs(z) - foot > BOX.hinge - 1e-6 && Math.abs(z) + foot < BOX.pillow + 1e-6, `a ${kind} in slot ${i} is over the end`);
+        for (const [j, other] of slots.slice(0, i).entries()) for (const near of LOSABLE) assert.ok(apart(other, [x, y, z]) >= foot + FEET[near], `a ${kind} in slot ${i} touches a ${near} in slot ${j}`);
+      }
     }
   }
 });
