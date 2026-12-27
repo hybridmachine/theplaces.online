@@ -16,7 +16,7 @@ const existingLimits = {
   'public/space/oak-rooms.ts': 820,
   'public/space/ship/decks.ts': 740,
   'public/space/ship/joinery.ts': 590,
-  'public/space/space-view.ts': 1360,
+  'public/space/space-view.ts': 1340,
   'scripts/check-oak-browser.ts': 800,
   'scripts/check-space-browser.ts': 1880,
   'scripts/interior-painter/explorer-atlas.ts': 680,

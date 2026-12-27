@@ -33,13 +33,14 @@ import {createWindowViews, createOakWindows} from './window-views.ts';
 import {createViewBudget} from './view-budget.ts';
 import {doorWanted} from '../../shared/threshold.ts';
 import {oakGlideClear, oakLanding, OAK_BASE, OAK_OUT} from '../../shared/treehouse.ts';
-import {oakNames, onOakDeck, stepOak as stepRooms, oakEye as roomEye} from '../../shared/oak-rooms.ts';
+import {onOakDeck, stepOak as stepRooms, oakEye as roomEye} from '../../shared/oak-rooms.ts';
 import {stepOak, oakEye, WALK, eyePosition, glide, glideClear, indoorEye, stepIndoors, stepWalker} from '../../shared/walker.ts';
 import {SCENES, viewConditions} from '../../shared/world.ts';
 import {sampleCloudLayers, skyBodies} from '../../shared/sky.ts';
 import {SkyDome} from './sky-dome.ts';
 import {pickDestination, tapRoute, tapInput} from './tap-walk.ts';
 import {WalkKeys, walkHint} from './walk-keys.ts';
+import {oakWords, walkWords} from './view-words.ts';
 import {PlaceMemory, plain as pose, shipHome} from './place-memory.ts';
 import {PainterlyPass, canPaint} from './painterly-pass.ts';
 import {TIERS, createTierMeter} from './tier.ts';
@@ -756,29 +757,7 @@ export class SpaceView {
   }
   // Ids of any furniture pieces skipped during build so accessible descriptions omit undrawn pieces.
   get skippedPieces() { return this.inside?.skipped ?? []; }
-  get oakDescription() {
-    if (this.state.place === 'treehouse') {
-      const id = this.state.surface;
-      if (!id) return '';
-      if (id === 'A') return 'Inside the Old Oak, on the curved stair between the Great Fork and the Upper Gallery. ';
-      if (/^[B-H]$/.test(id)) return 'Inside the Old Oak, on stair ' + id + '. ';
-      const name = hasKey(oakNames,id) ? oakNames[id] : id;
-      return 'Inside the Old Oak, in the ' + name + '. ' + (this.oakInside?.printDescription?.({...this.state, surface:id}) ?? '') +
-        (this.live.includes('oak-green') ? 'Leaves fill the little window. ' :
-          this.live.includes('oak-knothole') ? 'The slit looks across the grass. ' :
-          this.live.includes('oak-lake') ? (this.oakInside?.skipped?.includes('table')
-            ? 'Tall arches frame the lake beside the stair. '
-            : 'Tall arches frame the lake beyond the table, beside the stair. ') :
-          this.live.includes('oak-water') ? 'The south window looks over the lake. ' :
-          this.live.includes('oak-lookout') ? 'A window faces the cottage. ' :
-          this.live.includes('oak-nest') ? 'A low window looks onto the nesting branch. ' :
-          (id === '02' || id === '21') && this.live.includes('oak-canopy') ? 'Tall arched windows rise beside the stair under a canopy of oak ribs. ' :
-          onOakDeck(this.state) && this.live.includes('oak-canopy') ? 'The deck opens to the sky above the yard. ' : '');
-    }
-    if (this.state.surface === 'landing') return 'On the Old Oak landing. ';
-    if (this.state.surface === 'stair') return 'On the curved stair of the Old Oak. ';
-    return '';
-  }
+  get oakDescription() { return oakWords(this); }
   get room() { return this.interior && this.state.place === 'cabin' ? roomAt(this.interior, this.state.floor ?? 0, this.state.position)?.name ?? null : null; }
   // What is lit in the room the visitor is in: {room (its name), lamp (its level above LAMP_SEEN of full), fire ('burning', 'embers' or 'cold' in
   // the living room, null elsewhere)}; null in the yard, without the interior, or before the rooms' light was first worked out.
@@ -1246,21 +1225,7 @@ export class SpaceView {
   }
   // Before init has loaded the remembered place, the arrival pose must not overwrite it.
   // The first-visit hint, naming the walking keys as printed on this keyboard where the browser can tell.
-  async walkHint() {
-    const touch = matchMedia('(pointer: coarse)').matches, indoors = this.state.place !== 'yard';
-    const movement = touch ? `Tap the ${indoors ? 'floor' : 'path'} to walk. Drag to look around.` : await walkHint();
-    if (this.state.place==='ship') return movement+' Follow the blue handrail down to the great cabin. Select a nearby object or its named action. Back or Escape leaves a close view. Return to Sky Room is always available.';
-    if (this.state.place === 'treehouse')
-      return movement + (this.oakTreeArt ? (touch ? ' Tap a tree print to read it.' :
-        ' Click a tree print or face it and press Enter to read it.') : '') + (touch ? ' Tap a tread to climb or descend. Tap the entrance door to go outside.' :
-        ' Walk onto a stair to climb or descend. Walk forward at the entrance door to go outside.');
-    if (this.oakFailed && !indoors) return movement + ' The Old Oak door is closed. Follow the stair back down to the garden.';
-    if (this.treehouse && !indoors && !this.oakFailed)
-      return movement + (touch ? ' Tap a tread to climb the Old Oak or a door to enter.' : ' Walk up the curved stair behind the Old Oak. Face a door and walk forward to enter.');
-    if (!indoors && (!this.interior || this.insideFailed)) return movement;
-    const door = touch ? 'Tap the front door' : 'Face the front door and walk forward';
-    return `${movement} ${door} to ${indoors ? 'leave' : 'enter'}.`;
-  }
+  async walkHint() { const touch = matchMedia('(pointer: coarse)').matches; return walkWords(this, touch, touch ? '' : await walkHint()); }
   get hasPlaceToSave() { return this.placed && (this.awayFromArrival || !!this.memory.written); }
   flushPlace() {
     if (this.disposed || this.passage?.busy || !this.hasPlaceToSave) return;
