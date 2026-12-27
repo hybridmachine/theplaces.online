@@ -104,3 +104,21 @@ test('without storage nothing is kept', () => {
   assert.equal(record.save('brush'), 'unavailable');
   assert.equal(record.available, false);
 });
+test('a damaged record stays where it is when storage refuses the spare copy', () => {
+  const storage = store({[KEY]: '{oops'}), record = keep(storage);
+  storage.setItem = refuse;
+  assert.equal(record.load().state, 'damaged');
+  assert.equal(storage.getItem(KEY), '{oops');
+  assert.equal(storage.getItem(`${KEY}:unreadable`), null);
+  assert.equal(record.save('brush'), 'unavailable');
+  assert.equal(storage.getItem(KEY), '{oops');
+});
+test('a read that fails during a save writes nothing, and a later save succeeds', () => {
+  const storage = store({[KEY]: stored('home')}), get = storage.getItem, record = keep(storage);
+  record.load(); storage.getItem = refuse;
+  assert.equal(record.save('brush'), 'unavailable');
+  assert.equal(storage.writes, 0);
+  assert.equal(record.available, true);
+  storage.getItem = get;
+  assert.equal(record.save('brush'), 'saved');
+});

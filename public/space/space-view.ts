@@ -83,6 +83,9 @@ export class SpaceView {
   oakFailure: string | null;
   oakBare: boolean;
   memory: PlaceMemory;
+  mapped: boolean;
+  declare explorer: import('./map/explorer.ts').Explorer | null;
+  declare explorerRequest: Promise<void> | undefined;
   inside: Interior | null;
   insideFailed: boolean;
   scope: import('./telescope.ts').Telescope | null;
@@ -215,6 +218,8 @@ export class SpaceView {
     let storage = null; try { storage = localStorage; } catch {}
     const flags = new URLSearchParams(location.search);
     this.shipEnabled = !!interior && flags.get('ship') !== '0';
+    // The map's memory of where the visitor has stood, loaded once the view is shown.
+    this.mapped = flags.get('map') !== '0'; this.explorer = null;
     this.resumeShip = null;
     this.shipGlint=0;
     this.shipFailure = flags.has('check') ? flags.get('shipFail') : null;
@@ -311,13 +316,26 @@ export class SpaceView {
         // The clouds come in when their atlas does (load never rejects; a missing atlas leaves a clear sky).
         this.sky?.load();
         // Walking, looking and the tier meter begin only now the view is shown.
-        return this.shown = true;
+        this.shown = true;
+        this.loadExplorer();
+        return true;
       }
     } catch (error) { console.warn('The 3D view could not be built; showing the painting.', error); }
     // The painting is shown instead: give the context back, so a lost-context event cannot report the failure again.
     this.failed = true; this.canvas.removeEventListener('webglcontextlost', this.contextLost);
     this.releaseScene(renderer); gl.getExtension('WEBGL_lose_context')?.loseContext();
     return false;
+  }
+  // Not awaited: nothing of the map may delay the view, or fail it.
+  loadExplorer() {
+    if (!this.mapped) return;
+    this.explorerRequest = import('./map/explorer.ts').then(({Explorer}) => {
+      if (!this.disposed) this.explorer = new Explorer({storage: this.storage});
+    }).catch(error => console.warn('The map is unavailable.', error));
+  }
+  noteExplored() {
+    try { this.explorer?.note(this.state); }
+    catch (error) { this.explorer = null; console.warn('The map is unavailable.', error); }
   }
   // The yard is drawn from its art bundle; without it the painting is shown instead. The renderer is published (and
   // frames drawn) only once the scene exists. False if the art is missing or the view was disposed meanwhile.
@@ -1260,6 +1278,7 @@ export class SpaceView {
         this.shipPreview.step({...keys,look},dt);
         this.state={place:'ship',...this.shipPreview.pose,home:this.state.home};
         this.memory.note(this.state,walking||this.looked||this.shipPreview.nav.walking);
+        this.noteExplored();
       }
       this.look = [0,0]; this.looked = false;
       return;
@@ -1342,7 +1361,10 @@ export class SpaceView {
       this.door = this.inside ? door : 0; this.yard?.setDoor(this.door);
       if ('style' in this.canvas) this.canvas.style.opacity = String(1 - veil);
     }
-    if (!this.passage?.busy && this.hasPlaceToSave) this.memory.note(this.state, walking || looked || moved || this.glideFrom !== null);
+    if (!this.passage?.busy) {
+      if (this.hasPlaceToSave) this.memory.note(this.state, walking || looked || moved || this.glideFrom !== null);
+      this.noteExplored();
+    }
   }
   render(snapshot: ViewSnapshot | null, now: number, study: string | null = null) {
     if (!this.renderer || !this.sky || !this.life || !this.yard || this.disposed || this.failed || !snapshot) return;
@@ -1464,6 +1486,7 @@ export class SpaceView {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.explorer = null;
     this.finishShip();
     this.stepBack();
     this.unseat();
