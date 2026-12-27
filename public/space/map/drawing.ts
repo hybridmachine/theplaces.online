@@ -59,6 +59,16 @@ export function widthWithin(plan: MapPlan, height: number) {
   return (east - west) * (height - 2 * margin(plan, height / deep)) / deep;
 }
 
+// The least height a page is drawn in, however low the window, and what the rest of the panel takes of a taller one.
+const LOWEST = 340, AROUND = 350;
+
+/** How wide a page is drawn, and the height kept for it, in a panel with `across` pixels for it and a window `tall` pixels high.
+ * Where there is room every page takes the same height, so the tabs stay put as the pages are turned. */
+export function sheet(plan: MapPlan, across: number, tall: number) {
+  const height = Math.max(0, Math.min(tall - AROUND, across));
+  return {width: Math.floor(Math.min(across, widthWithin(plan, Math.max(LOWEST, height)))), height};
+}
+
 /** `width` is how many CSS pixels wide the page will be shown, so that lines and letters come out the size they are drawn. */
 export function pageSvg(plan: MapPlan, markers: readonly Marker[], width = 340): string {
   const [west, south, east, north] = plan.bounds, scale = width / (east - west), above = margin(plan, scale);

@@ -9,13 +9,15 @@ export interface Written {name: string; lines: string[]; at: Point; size: number
  * line may cross those in `ways`, which have no name to confuse it with. `avoid` is the visitor's marker and the like. */
 export interface Paper {width: number; height: number; size: number; lines: readonly (readonly Point[])[]; areas: readonly (readonly Point[])[];
   ways: readonly (readonly Point[])[]; solid: readonly (readonly Point[])[]; avoid: readonly Box[]}
-interface Spot {b: Box; path: Point[]; cost: number; written: Omit<Written, 'name'> & {leader: [Point, Point]}}
+interface Spot {b: Box; cost: number; written: Omit<Written, 'name'> & {leader: [Point, Point]}}
+type Line = readonly [Point, Point];
 export type Box = readonly [number, number, number, number];   // left, top, right, bottom
 
 const LEADING = 1.12, PAD = 1.5, SMALLEST = 10, FARTHEST = 110;
 
-// Georgia's letters as parts of its size, with room for the wider faces that stand in for it.
-const LETTER = (c: string) => /[ijltf'’ .]/.test(c) ? .34 : /[mwMW]/.test(c) ? .92 : /[A-Z]/.test(c) ? .72 : .54;
+// Georgia's letters as parts of its size: right to about a twentieth for any name here.
+const LETTER = (c: string) => /[ijltf'’ .]/.test(c) ? .3 : /[rsc]/.test(c) ? .42 : /[eazxyv]/.test(c) ? .48 : /[mwMW]/.test(c) ? .8 : /[A-Z]/.test(c) ? .67 : .56;
+const SPARE = 1.06;   // for that, and for the wider faces that stand in for Georgia
 const widths = new Map<string, number>();   // the same few names are measured thousands of times a page
 export function wide(text: string, size: number) {
   let unit = widths.get(text);
@@ -70,7 +72,17 @@ function filled(outline: readonly Point[]) {
 }
 // Whether two straight lines cross.
 const side = ([ax, ay]: Point, [bx, by]: Point, [cx, cy]: Point) => (bx - ax) * (cy - ay) > (by - ay) * (cx - ax);
-const cross = ([a, b]: readonly [Point, Point], [c, d]: readonly [Point, Point]) => side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
+const cross = ([a, b]: Line, [c, d]: Line) => side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
+const grown = ([l, t, r, b]: Box, x: number, y: number): Box => [l - x, t - y, r + x, b + y];
+// Whether an end of either comes within a few pixels of the other.
+const brush = (a: Line, c: Line) => a.some(p => off(p, c) < 4) || c.some(p => off(p, a) < 4);
+function off([x, y]: Point, [[ax, ay], [bx, by]]: Line) {
+  const [dx, dy] = [bx - ax, by - ay], t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(x - ax - t * dx, y - ay - t * dy);
+}
+// Whether a line passes through a box: it starts or ends there, or crosses a diagonal of it.
+const through = (line: Line, box: Box) => holds(box, line[0]) || holds(box, line[1])
+  || cross(line, [[box[0], box[1]], [box[2], box[3]]]) || cross(line, [[box[0], box[3]], [box[2], box[1]]]);
 const holds = ([l, t, r, b]: Box, [x, y]: Point) => x > l && x < r && y > t && y < b;
 const meets = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 // Points all over a box, close enough together to notice anything drawn that could matter.
@@ -91,11 +103,13 @@ export function writeNames(places: readonly Place[], paper: Paper): Written[] {
   const used = marked(paper.width, paper.height, [...lines, ...[...new Set(paper.areas)].flatMap(filled)]);
   const taken: Box[] = [], out = new Map<Place, Written>();
   const box = (text: string[], size: number, turned: boolean, [x, y]: Point): Box => {
-    const w = Math.max(...text.map(l => wide(l, size))) / 2 + PAD, h = text.length * size * LEADING / 2 + PAD - 1;
+    const w = Math.max(...text.map(l => wide(l, size))) * SPARE / 2 + PAD, h = text.length * size * LEADING / 2 + PAD - 1;
     return turned ? [x - h, y - w, x + h, y + w] : [x - w, y - h, x + w, y + h];
   };
+  // Two names keep half a line between them, or they would read as one name on two lines.
+  const near = (a: Box, b: Box) => meets(grown(a, 4, paper.size * LEADING / 2), b);
   const clear = (b: Box, avoid: readonly Box[]) => b[0] >= 0 && b[1] >= 0 && b[2] <= paper.width && b[3] <= paper.height
-    && !taken.some(other => meets(b, other)) && !avoid.some(other => meets(b, other));
+    && !taken.some(other => near(b, other)) && !avoid.some(other => meets(b, other));
   const keep = (place: Place, b: Box, written: Omit<Written, 'name'>) => { taken.push(b); out.set(place, {name: place.name, ...written}); };
 
   // In the room, as near its own spot as may be. A little smaller is better than under the visitor's marker or outside.
@@ -127,31 +141,54 @@ export function writeNames(places: readonly Place[], paper: Paper): Written[] {
       const angle = turn * Math.PI / 36, at: Point = [place.at[0] + Math.cos(angle) * far * 1.4, place.at[1] + Math.sin(angle) * far];
       const b = box(text, size, false, at);
       if (used([b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1]) || !clear(b, paper.avoid)) continue;
-      const from: Point = [Math.max(b[0], Math.min(b[2], place.at[0])), Math.max(b[1], Math.min(b[3], place.at[1]))];
+      // From the letters themselves, on whichever line of them is nearest.
+      const row = text[Math.max(0, Math.min(text.length - 1, Math.floor((place.at[1] - b[1]) / size / LEADING)))], half = wide(row, size) / 2 + 1;
+      const from: Point = [Math.max(at[0] - half, Math.min(at[0] + half, place.at[0])), Math.max(b[1], Math.min(b[3], place.at[1]))];
       const line = along(from, place.at, 2), door = line.findIndex(p => within(place.outline, p)), path = line.slice(0, door + 3);
-      if (door < 0 || path.some(p => taken.some(other => holds(other, p)))) continue;
+      if (door < 0 || path.some(p => taken.some(other => holds(grown(other, 3, 2), p)))) continue;
       if (line.slice(0, Math.max(0, door - 1)).some(p => rooms(on(p)))) continue;   // short of its own edge
-      out.push({b, path, cost: path.length + (text.length - 1) * 2 + line.slice(0, door).filter(p => ways(on(p))).length, written: {lines: text, at, size, turned: false, leader: [from, path[path.length - 1]]}});
+      out.push({b, cost: path.length + (text.length - 1) * 2 + line.slice(0, door).filter(p => ways(on(p))).length, written: {lines: text, at, size, turned: false, leader: [from, path[path.length - 1]]}});
     }
-    return out.sort((a, c) => a.cost - c.cost);
+    return out.sort((a, c) => a.cost - c.cost).slice(0, 200);   // a name with more than that is easily placed
   }
-  const apart = (a: Spot, c: Spot) => !meets(a.b, c.b) && !cross(a.written.leader, c.written.leader)
-    && !a.path.some(p => holds(c.b, p) || c.path.some(q => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) < 5)) && !c.path.some(p => holds(a.b, p));
+  const apart = (a: Spot, c: Spot) => !near(a.b, c.b) && !through(a.written.leader, grown(c.b, 3, 2)) && !through(c.written.leader, grown(a.b, 3, 2))
+    && !cross(a.written.leader, c.written.leader) && !brush(a.written.leader, c.written.leader);
 
-  // One that finds no room among the others goes first the next time, for a few times. The best try is kept.
-  let order = places.filter(place => !inside(place)).map(place => ({place, spots: spotsFor(place)})), best: {laid: [Place, Spot][]; cost: number} | null = null;
-  for (let go = 0; go <= order.length * 2; go++) {
-    const laid: [Place, Spot][] = [], lost: typeof order = [];
-    for (const one of order) {
-      const spot = one.spots.find(s => laid.every(([, other]) => apart(s, other)));
-      if (spot) laid.push([one.place, spot]); else lost.push(one);
+  // The name with the fewest spots left goes down first, and never where it would leave another with none.
+  type Open = [Place, Spot[]];
+  let tries = 0;
+  const stuck = new Map<Place, number>();
+  function lay(open: Open[]): Map<Place, Spot> | null {
+    const [first, ...rest] = open.toSorted((a, c) => a[1].length - c[1].length);
+    if (!first) return new Map();
+    for (const spot of first[1]) {
+      if (++tries > 60) return null;
+      const left = rest.map(([place, theirs]): Open => [place, theirs.filter(other => apart(spot, other))]), none = left.find(([, theirs]) => !theirs.length);
+      if (none) { stuck.set(none[0], (stuck.get(none[0]) ?? 0) + 1); continue; }
+      const laid = lay(left);
+      if (laid) return laid.set(first[0], spot);
     }
-    // Nowhere at all is left only on a page too small to read. The words beside the page still have the name.
-    const cost = laid.reduce((sum, [, spot]) => sum + spot.cost, lost.length * 1000);
-    if (!best || cost < best.cost) best = {laid, cost};
-    if (lost.every(one => !one.spots.length)) break;
-    order = [...lost, ...order.filter(one => !lost.includes(one))];
+    return null;
   }
-  for (const [place, {b, written}] of best?.laid ?? []) keep(place, b, written);
+  // Where they can't all go down, the one that most often had nowhere is left out. The words beside the page still have it.
+  let open = places.filter(place => !inside(place)).map((place): Open => [place, spotsFor(place)]).filter(([, spots]) => spots.length), laid = lay(open);
+  while (!laid) {
+    const worst = [...stuck].sort((a, c) => c[1] - a[1])[0]?.[0] ?? open[0][0];
+    open = open.filter(([place]) => place !== worst); stuck.clear(); tries = 0;
+    laid = lay(open);
+  }
+  // With all of them down, some can come nearer, or send one other a little farther off if that is shorter for the two together.
+  const choices = new Map(open), down = laid;
+  const against = (spot: Spot, ...but: Place[]) => [...down].filter(([other, theirs]) => !but.includes(other) && !apart(spot, theirs)).map(([other]) => other);
+  for (let pass = 0; pass < 2; pass++) for (const [place, spots] of open) for (const spot of spots) {
+    const old = down.get(place), [other, more] = against(spot, place);
+    if (!old || spot.cost >= old.cost) break;
+    if (more) continue;
+    const theirs = other && down.get(other), instead = theirs && choices.get(other)?.find(s => s.cost - theirs.cost < old.cost - spot.cost && apart(s, spot) && !against(s, place, other).length);
+    if (other && !instead) continue;
+    down.set(place, spot); if (other && instead) down.set(other, instead);
+    break;
+  }
+  for (const [place, {b, written}] of laid) keep(place, b, written);
   return places.flatMap(place => out.get(place) ?? []);
 }

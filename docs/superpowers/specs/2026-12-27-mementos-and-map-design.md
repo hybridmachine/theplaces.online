@@ -419,17 +419,18 @@ a page and puts it into words, and `names.ts` finds each name a place. The panel
 | Budget | Measured | Met |
 | --- | --- | --- |
 | Nothing requested before the first view | The record's three small files after it, and the rest at the first press | Yes |
-| At most 30 KB compressed | 26.3 KB, counting every file a visit without a map doesn't load | Yes |
-| Opens within 200 ms after its first load | Lower rooms 31 and 34 ms, Heartwood 47 and 56 ms (median, then worst of nine) | Yes |
+| At most 30 KB compressed | 27.2 KB, counting every file a visit without a map doesn't load | Yes |
+| Opens within 200 ms after its first load | Lower rooms 27 and 30 ms, Heartwood 58 and 71 ms (median, then worst of nine) | Yes |
 
-The first press took 89 and 111 ms from a server on the same machine. All of it was measured on an Apple M1 laptop on mains power, in Chrome 159
+The first press took 100 and 138 ms from a server on the same machine. All of it was measured on an Apple M1 laptop on mains power, in Chrome 159
 without a window, with `node scripts/check-mementos-browser.ts --map`. Files are compressed one by one with gzip.
 
 Where it differs from the design, or settles what was left open:
 
 - **Names.** A name goes inside its room on one line, two or three, or turned up a tall room. If it fits none of those ways it stands on blank paper
-  beside the room with a short line to it. Those lines never cross. A 390 pixel phone has room
-  for every name. At 360 and 375 pixels the laundry's doesn't fit, nor do three more at 320, and these are only in the words.
+  beside the room with a line to it, which starts at its letters. Those lines never cross. Two names keep at least half a line
+  between them, so that they don't read as one name on two lines. A 390 pixel phone has room for every name. On narrower ones the
+  laundry's doesn't fit, nor do the Knothole's and the Heartwood Vestibule's at 320, and these are only in the words.
 - **The yard** prints The Old Oak, The cottage and Stillwater, and not its own name, which is on the tab.
 - **The Heartwood** is drawn as if seen from above, so an upper floor hides what lies under it. The turn is written in the well of the stair and in the
   line under the page. The Knothole and the Keeper's Landing lie one over the other and share an outline.

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {AREAS, PAGES, nothingExplored, type Explored} from '../shared/explored.ts';
 import {mapPlan, type MapPlan} from '../shared/map-plan.ts';
-import {pageSvg, pageWords, standingWords, turnWords, widthWithin, type Marker} from '../public/space/map/drawing.ts';
+import {pageSvg, pageWords, sheet, standingWords, turnWords, widthWithin, type Marker} from '../public/space/map/drawing.ts';
+import {wide} from '../public/space/map/names.ts';
 import {cabin, oak, ship} from './standing-poses.ts';
 
 const only = (...areas: string[]): Explored => ({reset: 0, areas: new Set(areas)});
@@ -110,19 +111,59 @@ test('the Heartwood’s marker says which turn', () => {
   assert.ok(written(svg).includes('second turn'));
 });
 
+// Windows people have, and every page at the width the panel gives it there. The panel is `.map-panel` in style.css.
+const WINDOWS = [[320, 568], [360, 640], [360, 740], [360, 800], [375, 667], [375, 812], [384, 832], [390, 844], [393, 852], [402, 874], [412, 915], [414, 896], [428, 926], [430, 932], [440, 956],
+  [667, 375], [740, 360], [844, 390], [932, 430], [768, 1024], [820, 1180], [1280, 800], [1366, 768], [1440, 900], [1920, 1080]] as const;
+const across = (wide: number) => Math.round(Math.min(780, wide - (wide <= 600 ? 12 : 32)) - 2 - 2 * Math.min(28, Math.max(12, wide * .04)));
+const drawings = PAGES.flatMap(({id}) => {
+  const page = plan(id), wanted = [...page.areas.flatMap(a => a.name && a.label ? [a.name] : []), ...page.ground.flatMap(g => g.name ?? [])];
+  const widths = new Map<number, string[]>();
+  for (const [wide, tall] of WINDOWS) { const {width} = sheet(page, across(wide), tall); widths.set(width, [...widths.get(width) ?? [], `${wide}x${tall}`]); }
+  return [...widths].map(([width, windows]) => ({id, wanted, windows, svg: pageSvg(page, [], width), where: `${id}, ${width} wide, at ${windows.join(' ')}`}));
+});
+const leaders = (svg: string) => [...svg.matchAll(/<path d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)"/g)].map(m => [[Number(m[1]), Number(m[2])], [Number(m[3]), Number(m[4])]]);
+// Where each name's letters lie. `line` is the height of one line of it.
+const lettered = (svg: string) => [...svg.matchAll(/<text transform="translate\(([\d.]+) ([\d.]+)\)( rotate\(-90\))?" font-size="([\d.]+)">(.*?)<\/text>/g)].map(([, x, y, turned, size, text]) => {
+  const lines = [...text.matchAll(/<tspan[^>]*>(.*?)<\/tspan>/g)].map(m => m[1].replaceAll('&#39;', "'")), line = Number(size) * 1.12;
+  const long = Math.max(...lines.map(l => wide(l, Number(size)))) / 2, high = lines.length * line / 2, [w, h] = turned ? [high, long] : [long, high];
+  return {name: lines.join(' '), line, l: Number(x) - w, r: Number(x) + w, t: Number(y) - h, b: Number(y) + h};
+});
+
 test('the lines from names to their rooms never cross, at any width', () => {
   const side = ([ax, ay]: number[], [bx, by]: number[], [cx, cy]: number[]) => Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
-  for (const {id} of PAGES) for (let width = 288; width <= 724; width += 12) {
-    const svg = pageSvg(plan(id), [], width), lines = [...svg.matchAll(/<path d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)"/g)].map(m => [[Number(m[1]), Number(m[2])], [Number(m[3]), Number(m[4])]]);
+  const between = PAGES.map(p => plan(p.id)).flatMap(page => Array.from({length: 19}, (_, i) => 288 + i * 24).map(width => ({svg: pageSvg(page, [], width), where: `${page.page} at ${width}`})));
+  for (const {svg, where} of [...drawings, ...between]) {
+    const lines = leaders(svg);
     for (const [i, [a, b]] of lines.entries()) for (const [c, d] of lines.slice(i + 1))
-      assert.ok(side(a, b, c) === side(a, b, d) || side(c, d, a) === side(c, d, b), `${id} at ${width}`);
+      assert.ok(side(a, b, c) === side(a, b, d) || side(c, d, a) === side(c, d, b), where);
   }
 });
 
-test('on a phone 390 pixels wide or more every name has a place, at every width', () => {
-  // The panel leaves the page 344 of them. One pixel can decide it, so none is skipped.
-  for (const id of ['oak-lower', 'oak-galleries', 'oak-canopy'] as const) for (let width = 340; width <= 384; width++) {
-    const page = plan(id), names = written(pageSvg(page, [], width)).sort();
-    assert.deepEqual(names, page.areas.flatMap(a => a.name && a.label ? [a.name] : []).sort(), `${id} at ${width}`);
+test('every name has a place in every window but the narrowest phones', () => {
+  for (const {id, wanted, windows, svg, where} of drawings) {
+    const names = written(svg), missing = wanted.filter(name => !names.includes(name));
+    if (windows.includes('320x568')) continue;   // too small for all of them; the words beside the page have them
+    assert.deepEqual(missing, id === 'cottage-down' && windows.some(w => /^3[678]/.test(w)) ? ['Laundry'] : [], where);
+  }
+});
+
+test('two names are never as close as two lines of one name', () => {
+  const close: string[] = [];
+  for (const {svg, where} of drawings) {
+    const all = lettered(svg);
+    assert.equal(all.length, written(svg).length);
+    for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) {
+      const gap = Math.max(a.t - b.b, b.t - a.b), beside = Math.max(a.l - b.r, b.l - a.r);
+      // Half a line between one above the other, and more than a space between two in a row.
+      if (beside < 0 ? gap < Math.max(a.line, b.line) / 2 - .2 : gap < 0 && beside < 5) close.push(`${a.name} / ${b.name}, ${(beside < 0 ? gap : beside).toFixed(1)} px: ${where}`);
+    }
+  }
+  assert.deepEqual(close, []);
+});
+
+test('the line from a name starts at its letters', () => {
+  for (const {svg, where} of drawings) for (const [[x, y]] of leaders(svg)) {
+    const far = Math.min(...lettered(svg).map(n => Math.max(n.l - x, x - n.r, n.t - y, y - n.b)));
+    assert.ok(far < 3, `${far.toFixed(1)} px at ${where}`);
   }
 });

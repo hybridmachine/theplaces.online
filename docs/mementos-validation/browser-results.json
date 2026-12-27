@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-27T20:30:03.634Z",
-  "seconds": 51,
+  "at": "2026-12-27T21:15:43.400Z",
+  "seconds": 66,
   "browser": "159.0.8154.113",
   "machine": "Apple M1, 8 cores",
   "groups": [
@@ -9,35 +9,35 @@
   "measured": {
     "opening": {
       "Lower rooms": {
-        "first": 89,
+        "first": 100,
         "later": {
-          "median": 31,
-          "p95": 34.1,
-          "worst": 34.1,
+          "median": 26.5,
+          "p95": 29.9,
+          "worst": 29.9,
           "n": 9
         }
       },
       "Heartwood": {
-        "first": 111,
+        "first": 138,
         "later": {
-          "median": 47.4,
-          "p95": 56.4,
-          "worst": 56.4,
+          "median": 57.5,
+          "p95": 70.5,
+          "worst": 70.5,
           "n": 9
         }
       }
     },
     "compressed": {
-      "total": 26974,
+      "total": 27865,
       "files": {
         "/space/map/explorer.js": 923,
         "/shared/explored.js": 2783,
         "/kept-record.js": 1258,
         "/shared/ship-plan.js": 5294,
-        "/map-page.js": 2713,
+        "/map-page.js": 2543,
         "/shared/map-plan.js": 6620,
-        "/space/map/drawing.js": 3949,
-        "/space/map/names.js": 3434
+        "/space/map/drawing.js": 4180,
+        "/space/map/names.js": 4264
       }
     }
   },
@@ -47,19 +47,19 @@
       "name": "Nothing of the map is asked for before the first view, and the panel not until it is pressed",
       "passed": true,
       "detail": {
-        "shownAt": 1961.5999999940395,
+        "shownAt": 2744.699999988079,
         "ours": [
           [
             "/space/map/explorer.js",
-            1962.0999999940395
+            2745
           ],
           [
             "/shared/explored.js",
-            4010.7999999970198
+            4601.79999999702
           ],
           [
             "/kept-record.js",
-            4010.7999999970198
+            4601.79999999702
           ]
         ]
       }
@@ -327,20 +327,20 @@
       "passed": true,
       "detail": {
         "Lower rooms": {
-          "first": 89,
+          "first": 100,
           "later": {
-            "median": 31,
-            "p95": 34.1,
-            "worst": 34.1,
+            "median": 26.5,
+            "p95": 29.9,
+            "worst": 29.9,
             "n": 9
           }
         },
         "Heartwood": {
-          "first": 111,
+          "first": 138,
           "later": {
-            "median": 47.4,
-            "p95": 56.4,
-            "worst": 56.4,
+            "median": 57.5,
+            "p95": 70.5,
+            "worst": 70.5,
             "n": 9
           }
         }
@@ -355,10 +355,10 @@
         "/shared/explored.js": 2783,
         "/kept-record.js": 1258,
         "/shared/ship-plan.js": 5294,
-        "/map-page.js": 2713,
+        "/map-page.js": 2543,
         "/shared/map-plan.js": 6620,
-        "/space/map/drawing.js": 3949,
-        "/space/map/names.js": 3434
+        "/space/map/drawing.js": 4180,
+        "/space/map/names.js": 4264
       }
     },
     {

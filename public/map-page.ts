@@ -3,7 +3,7 @@
 import {required} from '../shared/guards.ts';
 import {PAGES, pageAt, type Explored, type PageId, type Standing} from '../shared/explored.ts';
 import {mapPlan, onPage, pagesReached} from '../shared/map-plan.ts';
-import {pageSvg, pageWords, standingWords, turnWords, widthWithin, type Marker} from './space/map/drawing.ts';
+import {pageSvg, pageWords, sheet, standingWords, turnWords, type Marker} from './space/map/drawing.ts';
 import type {Explorer} from './space/map/explorer.ts';
 
 /** `left` and `bag` are null in a visit without objects. */
@@ -14,9 +14,6 @@ export interface MapSource {
   bag(): {name: string; leadsTo: string}[] | null;
   restart(): void;
 }
-
-// The least height a page is drawn in, however low the window, and what the rest of the panel takes of a taller one.
-const LOWEST = 340, AROUND = 350;
 
 export class MapPage {
   #root: Document;
@@ -68,11 +65,9 @@ export class MapPage {
     if (here) markers.push({at: here, kind: 'you', yaw: at.yaw, label: standingWords(at), note: turnWords(at)});
 
     this.#drawTabs(pages, page => !!onPage(page, at));
-    const picture = this.#$('picture'), room = (this.#root.defaultView?.innerHeight ?? 0) - AROUND;
-    // Where there is room every page takes the same height, so the tabs stay put as the pages are turned.
-    const height = Math.max(0, Math.min(room, picture.clientWidth));
+    const picture = this.#$('picture'), {width, height} = sheet(plan, picture.clientWidth, this.#root.defaultView?.innerHeight ?? 0);
     picture.style.minHeight = `${height}px`;
-    picture.innerHTML = pageSvg(plan, markers, Math.floor(Math.min(picture.clientWidth, widthWithin(plan, Math.max(LOWEST, height)))));
+    picture.innerHTML = pageSvg(plan, markers, width);
     this.#$('words').textContent = pageWords(plan, markers);
     this.#$('where').textContent = here ? `You are ${standingWords(at)}.` : '';
     this.#$('kept').hidden = explorer.kept;
