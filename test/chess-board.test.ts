@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {Board, START, LIGHT, DARK, PAWN, KNIGHT, KING, square, nameOf, parseMove, moveText} from '../shared/chess/board.ts';
+import {Board, START, LIGHT, DARK, PAWN, KNIGHT, KING, square, nameOf, parseMove, moveText, pack, unpack} from '../shared/chess/board.ts';
 
 const perft = (board: Board, depth: number): number => {
   const moves = board.moves();
@@ -131,4 +131,67 @@ test('squares and moves are read and written', () => {
   assert.deepEqual(['e2e4', 'a7a8n'].map(text => moveText(parseMove(text))), ['e2e4', 'a7a8n']);
   for (const bad of ['i1', 'a9', 'e44', '']) assert.throws(() => square(bad), RangeError);
   for (const bad of ['e2', 'e2e9', 'e7e8k', 'e2-e4']) assert.throws(() => parseMove(bad), RangeError);
+});
+
+test('a packed move is the same move', () => {
+  for (const text of ['e2e4', 'a7a8n', 'h7g8q', 'a1h8']) assert.deepEqual(unpack(pack(parseMove(text))), parseMove(text));
+  const [move] = Board.fromFen(START).moves();
+  assert.equal(unpack(pack(move)), move);
+});
+
+test('the engine\'s lists and sets agree with the board', () => {
+  let seed = 9;
+  const pick = (length: number) => { seed = seed * 48271 % 2147483647; return seed % length; };
+  const out = new Int32Array(256);
+  for (let game = 0; game < 40; game++) {
+    const board = Board.fromFen(START);
+    for (let plies = 0; plies < 100; plies++) {
+      const legal = board.moves();
+      if (!legal.length) break;
+      const checked = board.inCheck(), middle = board.captures(out, 3), end = board.quiets(out, middle, checked), fen = board.fen();
+      const listed = Array.from(out.subarray(3, end)), sound = listed.filter(move => board.legal(move, checked)).map(unpack);
+      assert.deepEqual(new Set(sound), new Set(legal), fen);
+      assert.equal(sound.length, legal.length, fen);
+      for (const [index, packed] of listed.entries()) {
+        const {from, to, promotion} = unpack(packed);
+        const takes = board.at(to) !== null || (board.at(from)?.kind === PAWN && (from & 7) !== (to & 7));
+        assert.equal(index + 3 < middle, takes || promotion > 0, `${fen} ${moveText(unpack(packed))}`);
+      }
+      const fresh = Board.fromFen(fen);
+      assert.deepEqual(board.codes, fresh.codes);
+      assert.deepEqual(board.standing, fresh.standing);
+      board.make(legal[pick(legal.length)]);
+    }
+  }
+});
+
+test('passing hands over the turn and is taken back', () => {
+  const board = play(Board.fromFen(START), 'g1f3', 'g8f6', 'e2e4'), before = [board.fen(), board.hash];
+  board.pass();
+  assert.equal(board.fen(), 'rnbqkb1r/pppppppp/5n2/8/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 3');
+  assert.equal(board.hash, Board.fromFen(board.fen()).hash);
+  play(board, 'e4e5');
+  board.unmake();
+  board.unmake();
+  assert.deepEqual([board.fen(), board.hash], before);
+});
+
+test('an exchange is counted to its end', () => {
+  const worth = [0, 100, 320, 330, 500, 900, 0];
+  const cases: readonly [string, string, number][] = [
+    ['4k3/8/8/3p4/8/8/8/3RK3 w - - 0 1', 'd1d5', 100],                 // nothing defends it
+    ['4k3/8/2p5/3p4/8/8/8/3RK3 w - - 0 1', 'd1d5', -400],              // a pawn does
+    ['4k3/8/2p5/3n4/4P3/8/8/4K3 w - - 0 1', 'e4d5', 220],              // pawn for knight, then a pawn back
+    ['3rk3/8/8/3p4/8/8/3R4/3RK3 w - - 0 1', 'd2d5', 100],              // the second rook stands behind the first
+    ['8/8/3k4/3p4/8/8/3R4/3RK3 w - - 0 1', 'd2d5', 100],               // the king may not take back
+    ['8/8/3k4/3p4/8/8/3R4/4K3 w - - 0 1', 'd2d5', -400],               // now it may
+    ['4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1', 'e5d6', 100],                // en passant
+    ['3rk3/2P5/8/8/8/8/8/4K3 w - - 0 1', 'c7d8q', 400],                // a rook and a queen, less the queen and the pawn
+    ['4k3/8/2p5/8/8/8/8/3QK3 w - - 0 1', 'd1d5', -900]                 // a quiet move can lose material too
+  ];
+  for (const [fen, move, gain] of cases) {
+    const board = Board.fromFen(fen);
+    assert.equal(board.exchange(pack(parseMove(move)), worth), gain, `${fen} ${move}`);
+    assert.equal(board.fen(), fen);
+  }
 });

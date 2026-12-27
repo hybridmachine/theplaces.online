@@ -1,3 +1,5 @@
+import {ALIGNED, BETWEEN_SET, DIAGONAL_SET, KING_SET, KNIGHT_SET, PAWN_SET, RAYS, STRAIGHT_SET, half, lowest} from './geometry.ts';
+
 /** 0 is light, 1 is dark. */
 export type Side = 0 | 1;
 export const LIGHT = 0, DARK = 1;
@@ -6,6 +8,8 @@ export const PAWN = 1, KNIGHT = 2, BISHOP = 3, ROOK = 4, QUEEN = 5, KING = 6;
 /** 0–63 by rank from light's side: a1 = 0, h1 = 7, h8 = 63. */
 export type Square = number;
 export interface Move {from: Square; to: Square; promotion: 0 | 2 | 3 | 4 | 5}
+/** A move in one number, `from | to << 6 | promotion << 12`, for the engine. No move is 0. */
+export type Packed = number;
 export const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 const FILES = 'abcdefgh', LETTERS = 'pnbrqk';
@@ -36,30 +40,19 @@ const otherSide = (side: Side): Side => side ? LIGHT : DARK;
 
 // Each move is made once and shared, so listing moves allocates only the list.
 const made: (Move | undefined)[] = [];
-const moveOf = (from: Square, to: Square, promotion: Move['promotion']): Move =>
-  made[from | to << 6 | promotion << 12] ??= Object.freeze({from, to, promotion});
-
-// Directions 0–3 run along ranks and files, 4–7 along diagonals.
-const DIRECTIONS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
-const onBoard = (file: number, rank: number) => file >= 0 && file < 8 && rank >= 0 && rank < 8;
-const steps = (offsets: readonly number[][]) => Array.from({length: 64}, (_, from) => offsets
-  .map(([df, dr]) => [(from & 7) + df, (from >> 3) + dr]).filter(([f, r]) => onBoard(f, r)).map(([f, r]) => f + r * 8));
-const KNIGHT_STEPS = steps([[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]]);
-const KING_STEPS = steps(DIRECTIONS);
-const PAWN_TAKES = [steps([[-1, 1], [1, 1]]), steps([[-1, -1], [1, -1]])];
-const RAYS = Array.from({length: 64}, (_, from) => DIRECTIONS.map(([df, dr]) => {
-  const ray: Square[] = [];
-  for (let f = (from & 7) + df, r = (from >> 3) + dr; onBoard(f, r); f += df, r += dr) ray.push(f + r * 8);
-  return ray;
-}));
-// ALIGNED[a * 64 + b]: a and b share a rank, file or diagonal.
-const ALIGNED = new Uint8Array(4096);
-RAYS.forEach((rays, from) => rays.forEach(ray => ray.forEach(to => { ALIGNED[from * 64 + to] = 1; })));
+export const pack = ({from, to, promotion}: Move): Packed => from | to << 6 | promotion << 12;
+/** The shared, frozen move that `moves` would list. */
+export const unpack = (move: Packed): Move =>
+  made[move] ??= Object.freeze({from: move & 63, to: move >> 6 & 63, promotion: PROMOTIONS[Math.max(0, (move >> 12) - 1)]});
 
 // Castling rights are bits in the order of 'KQkq'; CASTLE_KEEP is what survives a move from or to a square.
 const CASTLES = [{king: 4, rook: 7}, {king: 4, rook: 0}, {king: 60, rook: 63}, {king: 60, rook: 56}];
 const CASTLE_KEEP = Uint8Array.from({length: 64}, (_, at) =>
   CASTLES.reduce((keep, {king, rook}, bit) => at === king || at === rook ? keep & ~(1 << bit) : keep, 15));
+
+// What `moves` and `exchange` work in. Neither is ever re-entered.
+const listed = new Int32Array(256), gains = new Int32Array(33);
+const RECORD = 9;   // numbers kept for each move made
 
 // Zobrist words from a fixed seed (mulberry32), so equal positions hash alike in every thread.
 let seed = 0x43484553;
@@ -74,9 +67,26 @@ const words = (length: number) => Int32Array.from({length}, word);
 const PIECE_LOW = words(960), PIECE_HIGH = words(960), CASTLE_LOW = words(16), CASTLE_HIGH = words(16),
   FILE_LOW = words(8), FILE_HIGH = words(8), TURN_LOW = word(), TURN_HIGH = word();
 
+const open = (from: Square, to: Square, full0: number, full1: number) => {
+  const at = (from * 64 + to) * 2;
+  return !(BETWEEN_SET[at] & full0 | BETWEEN_SET[at + 1] & full1);
+};
+// The first slider of the set, which holds only squares in line with `at`, that has nothing between, or -1.
+const nearest = (at: Square, full0: number, full1: number, set0: number, set1: number): Square => {
+  for (; set0; set0 &= set0 - 1) if (open(at, lowest(set0), full0, full1)) return lowest(set0);
+  for (; set1; set1 &= set1 - 1) if (open(at, 32 + lowest(set1), full0, full1)) return 32 + lowest(set1);
+  return -1;
+};
+const promote = (out: Int32Array, end: number, from: Square, to: Square) => {
+  for (let kind = QUEEN; kind >= KNIGHT; kind--) out[end++] = from | to << 6 | kind << 12;
+  return end;
+};
+
 /** A mutable position. Its rules are the only rules: the engine and the guide read the same board. */
 export class Board {
   private cells = new Uint8Array(64);
+  // The same pieces as sets (see geometry.ts): halves at code * 2 and code * 2 + 1, with all of a side's at its kind 0.
+  private sets = new Int32Array(32);
   private kings = [0, 0];
   private side: Side = LIGHT;
   private rights = 0;
@@ -86,7 +96,8 @@ export class Board {
   private number = 1;
   private low = 0;
   private high = 0;
-  private past: number[] = [];
+  private past = new Int32Array(RECORD * 32);
+  private top = 0;
 
   private constructor() {}
 
@@ -113,7 +124,7 @@ export class Board {
         if (!kind || file > 7) throw bad('bad rank');
         if (kind === PAWN && (rank === 0 || rank === 7)) throw bad('a pawn on an end rank');
         if (kind === KING) { kings[side]++; board.kings[side] = rank * 8 + file; }
-        board.cells[rank * 8 + file++] = code(side, kind);
+        board.put(code(side, kind), rank * 8 + file++);
       }
       if (file !== 8) throw bad('bad rank');
     });
@@ -135,7 +146,7 @@ export class Board {
       if (!board.cells[at] && !board.cells[at - ahead] && board.cells[at + ahead] === code(otherSide(board.side), PAWN)) board.target = at;
     }
     board.takeable = board.canTake(board.target) ? board.target : -1;
-    board.rehash();
+    board.sealHash();
     return board;
   }
 
@@ -149,6 +160,13 @@ export class Board {
    * placements have equal hashes; `hash >>> 0` gives 32 well-mixed bits for a table index.
    */
   get hash() { return (this.high & 0x1fffff) * 0x100000000 + (this.low >>> 0); }
+
+  /** What stands on each square: 0 when empty, else its kind, plus 8 for dark. It follows the board as moves are made. */
+  get codes(): ArrayLike<number> { return this.cells; }
+  /** Where each piece stands, as sets of squares: halves at `code * 2` and `code * 2 + 1`, all of a side's at code 0 or 8. */
+  get standing(): ArrayLike<number> { return this.sets; }
+
+  kingOf(side: Side): Square { return this.kings[side]; }
 
   fen() { return `${this.describe(this.target)} ${this.quiet} ${this.number}`; }
   /** The position's identity for repetition: FEN without counters, naming en passant only when that capture is legal. */
@@ -174,6 +192,7 @@ export class Board {
     const copy = new Board();
     Object.assign(copy, this);
     copy.cells = this.cells.slice();
+    copy.sets = this.sets.slice();
     copy.kings = this.kings.slice();
     copy.past = this.past.slice();
     return copy;
@@ -183,141 +202,271 @@ export class Board {
 
   /** The squares of every piece of `by` that bears on `at`, pinned ones included, in ascending order. */
   attackers(at: Square, by: Side): Square[] {
-    const found: Square[] = [];
-    this.bears(at, by, found);
-    return found.sort((a, b) => a - b);
+    const found: Square[] = [], sets = this.sets, full0 = sets[0] | sets[16], full1 = sets[1] | sets[17];
+    let left0 = sets[by * 16], left1 = sets[by * 16 + 1];
+    for (;;) {
+      const from = this.least(at, by, full0, full1, left0, left1);
+      if (from < 0) return found.sort((a, b) => a - b);
+      found.push(from);
+      left0 &= ~half(from, 0);
+      left1 &= ~half(from, 1);
+    }
   }
 
   inCheck(side: Side = this.side) { return this.bears(this.kings[side], otherSide(side)); }
 
-  // Whether `by` attacks the square. With `found`, collects every attacker instead of stopping at the first.
-  private bears(at: Square, by: Side, found?: Square[]) {
-    const cells = this.cells, base = by * 8;
-    let any = false;
-    for (const from of PAWN_TAKES[by ^ 1][at]) if (cells[from] === base + PAWN) { if (!found) return true; found.push(from); any = true; }
-    for (const from of KNIGHT_STEPS[at]) if (cells[from] === base + KNIGHT) { if (!found) return true; found.push(from); any = true; }
-    for (const from of KING_STEPS[at]) if (cells[from] === base + KING) { if (!found) return true; found.push(from); any = true; }
-    const rays = RAYS[at];
-    for (let direction = 0; direction < 8; direction++) {
-      const slider = base + (direction < 4 ? ROOK : BISHOP);
-      for (const from of rays[direction]) {
-        const cell = cells[from];
-        if (!cell) continue;
-        if (cell === slider || cell === base + QUEEN) { if (!found) return true; found.push(from); any = true; }
-        break;
-      }
-    }
-    return any;
+  private bears(at: Square, by: Side) {
+    const sets = this.sets;
+    return this.least(at, by, sets[0] | sets[16], sets[1] | sets[17], -1, -1) >= 0;
   }
 
-  // Whether the mover's king is safe after from–to, trying it on the cells alone. `taken` is the en passant victim.
+  // The least valuable piece of `by` that attacks the square, or -1. The squares in `full` block; only the pieces in
+  // `among` count, so a caller can try a move or a capture without making it.
+  private least(at: Square, by: Side, full0: number, full1: number, among0: number, among1: number): Square {
+    const sets = this.sets, base = by * 16, low = at * 2, high = low + 1, pawns = PAWN_SET[by ^ 1];
+    let set0 = pawns[low] & sets[base + 2] & among0, set1 = pawns[high] & sets[base + 3] & among1;
+    if (set0) return lowest(set0);
+    if (set1) return 32 + lowest(set1);
+    set0 = KNIGHT_SET[low] & sets[base + 4] & among0;
+    set1 = KNIGHT_SET[high] & sets[base + 5] & among1;
+    if (set0) return lowest(set0);
+    if (set1) return 32 + lowest(set1);
+    const line0 = STRAIGHT_SET[low] & among0, line1 = STRAIGHT_SET[high] & among1;
+    const slant0 = DIAGONAL_SET[low] & among0, slant1 = DIAGONAL_SET[high] & among1;
+    let from = nearest(at, full0, full1, slant0 & sets[base + 6], slant1 & sets[base + 7]);
+    if (from >= 0) return from;
+    from = nearest(at, full0, full1, line0 & sets[base + 8], line1 & sets[base + 9]);
+    if (from >= 0) return from;
+    from = nearest(at, full0, full1, (line0 | slant0) & sets[base + 10], (line1 | slant1) & sets[base + 11]);
+    if (from >= 0) return from;
+    set0 = KING_SET[low] & sets[base + 12] & among0;
+    set1 = KING_SET[high] & sets[base + 13] & among1;
+    return set0 ? lowest(set0) : set1 ? 32 + lowest(set1) : -1;
+  }
+
+  // Whether the mover's king is safe after from–to. `taken` is the en passant victim.
   private safe(from: Square, to: Square, taken = -1) {
-    const cells = this.cells, moving = cells[from], held = cells[to], side = this.side;
-    const victim = taken < 0 ? 0 : cells[taken];
-    cells[from] = 0;
-    cells[to] = moving;
-    if (taken >= 0) cells[taken] = 0;
-    const exposed = this.bears((moving & 7) === KING ? to : this.kings[side], otherSide(side));
-    cells[from] = moving;
-    cells[to] = held;
-    if (taken >= 0) cells[taken] = victim;
-    return !exposed;
+    const sets = this.sets, side = this.side, enemy = otherSide(side), king = from === this.kings[side] ? to : this.kings[side];
+    let gone0 = half(to, 0), gone1 = half(to, 1);
+    const full0 = (sets[0] | sets[16]) & ~half(from, 0) | gone0, full1 = (sets[1] | sets[17]) & ~half(from, 1) | gone1;
+    if (taken < 0) return this.least(king, enemy, full0, full1, ~gone0, ~gone1) < 0;
+    gone0 = half(taken, 0);
+    gone1 = half(taken, 1);
+    return this.least(king, enemy, full0 & ~gone0, full1 & ~gone1, ~gone0, ~gone1) < 0;
   }
 
   private canTake(at: Square) {
     if (at < 0) return false;
-    const pawn = code(this.side, PAWN), taken = at + (this.side ? 8 : -8);
-    return PAWN_TAKES[this.side ^ 1][at].some(from => this.cells[from] === pawn && this.safe(from, at, taken));
+    const pawns = this.side * 16 + 2, takers = PAWN_SET[this.side ^ 1], taken = at + (this.side ? 8 : -8);
+    for (const upper of [0, 1] as const) {
+      for (let set = takers[at * 2 + upper] & this.sets[pawns + upper]; set; set &= set - 1) {
+        if (this.safe(lowest(set) + upper * 32, at, taken)) return true;
+      }
+    }
+    return false;
   }
 
   /** Legal moves only. The list is the caller's; the moves in it are shared and frozen. */
   moves(): Move[] {
-    const list: Move[] = [], cells = this.cells, side = this.side, king = this.kings[side], checked = this.inCheck();
-    // Out of check, only the king, a piece in line with it or an en passant capture can leave the king exposed.
-    const add = (from: Square, to: Square) => {
-      if ((checked || from === king || ALIGNED[king * 64 + from]) && !this.safe(from, to)) return;
-      list.push(moveOf(from, to, 0));
-    };
-    const advance = (from: Square, to: Square) => {
-      if ((checked || ALIGNED[king * 64 + from]) && !this.safe(from, to)) return;
-      if (to >= 8 && to < 56) list.push(moveOf(from, to, 0));
-      else for (let p = 4; p > 0; p--) list.push(moveOf(from, to, PROMOTIONS[p]));
-    };
-    const ahead = side ? -8 : 8, second = side ? 6 : 1;
-    for (let from = 0; from < 64; from++) {
-      const cell = cells[from];
-      if (!cell || cell >> 3 !== side) continue;
-      const kind = cell & 7;
-      if (kind === PAWN) {
-        const one = from + ahead;
-        if (!cells[one]) {
-          advance(from, one);
-          if (from >> 3 === second && !cells[one + ahead]) advance(from, one + ahead);
+    const checked = this.inCheck(), list: Move[] = [];
+    const end = this.quiets(listed, this.captures(listed, 0), checked);
+    for (let index = 0; index < end; index++) if (this.legal(listed[index], checked)) list.push(unpack(listed[index]));
+    return list;
+  }
+
+  /**
+   * Whether a move from `captures` or `quiets` leaves its own king safe. `checked` is `inCheck()`, which the caller has
+   * to hand.
+   */
+  legal(move: Packed, checked: boolean) {
+    const from = move & 63, to = move >> 6 & 63, king = this.kings[this.side];
+    if (to === this.target && (this.cells[from] & 7) === PAWN) return this.safe(from, to, to + (this.side ? 8 : -8));
+    // Out of check, only the king or a piece in line with it can leave the king exposed.
+    return !(checked || from === king || ALIGNED[king * 64 + from]) || this.safe(from, to);
+  }
+
+  /** Writes the captures and promotions into `out` from `end` on, not all of them legal. Returns the new end. */
+  captures(out: Int32Array, end: number) {
+    const sets = this.sets, cells = this.cells, side = this.side, own = side * 16, enemy = own ^ 16;
+    const theirs0 = sets[enemy], theirs1 = sets[enemy + 1], full0 = sets[0] | sets[16], full1 = sets[1] | sets[17];
+    const passed0 = this.target < 0 ? 0 : half(this.target, 0), passed1 = this.target < 0 ? 0 : half(this.target, 1);
+    const ahead = side ? -8 : 8, seventh = side ? 1 : 6;
+    for (let upper = 0; upper < 2; upper++) {
+      for (let mine = sets[own + upper]; mine; mine &= mine - 1) {
+        const from = lowest(mine) + upper * 32, kind = cells[from] & 7, low = from * 2, high = low + 1;
+        if (kind === PAWN) {
+          const last = from >> 3 === seventh, takes = PAWN_SET[side];
+          if (last && !cells[from + ahead]) end = promote(out, end, from, from + ahead);
+          for (let to0 = takes[low] & (theirs0 | passed0); to0; to0 &= to0 - 1) {
+            if (last) end = promote(out, end, from, lowest(to0)); else out[end++] = from | lowest(to0) << 6;
+          }
+          for (let to1 = takes[high] & (theirs1 | passed1); to1; to1 &= to1 - 1) {
+            if (last) end = promote(out, end, from, 32 + lowest(to1)); else out[end++] = from | 32 + lowest(to1) << 6;
+          }
+          continue;
         }
-        for (const to of PAWN_TAKES[side][from]) {
-          if (cells[to]) { if (cells[to] >> 3 !== side) advance(from, to); }
-          else if (to === this.target && this.safe(from, to, to - ahead)) list.push(moveOf(from, to, 0));
+        const slides = kind !== KNIGHT && kind !== KING;
+        let to0 = theirs0, to1 = theirs1;
+        if (kind === KNIGHT) { to0 &= KNIGHT_SET[low]; to1 &= KNIGHT_SET[high]; }
+        else if (kind === KING) { to0 &= KING_SET[low]; to1 &= KING_SET[high]; }
+        else {
+          to0 &= (kind === BISHOP ? 0 : STRAIGHT_SET[low]) | (kind === ROOK ? 0 : DIAGONAL_SET[low]);
+          to1 &= (kind === BISHOP ? 0 : STRAIGHT_SET[high]) | (kind === ROOK ? 0 : DIAGONAL_SET[high]);
         }
-      } else if (kind === KNIGHT || kind === KING) {
-        for (const to of (kind === KING ? KING_STEPS : KNIGHT_STEPS)[from]) if (!cells[to] || cells[to] >> 3 !== side) add(from, to);
-      } else {
-        const rays = RAYS[from];
-        for (let direction = kind === BISHOP ? 4 : 0, end = kind === ROOK ? 4 : 8; direction < end; direction++) {
-          for (const to of rays[direction]) {
-            const held = cells[to];
-            if (!held || held >> 3 !== side) add(from, to);
-            if (held) break;
+        for (; to0; to0 &= to0 - 1) {
+          const to = lowest(to0);
+          if (!slides || open(from, to, full0, full1)) out[end++] = from | to << 6;
+        }
+        for (; to1; to1 &= to1 - 1) {
+          const to = 32 + lowest(to1);
+          if (!slides || open(from, to, full0, full1)) out[end++] = from | to << 6;
+        }
+      }
+    }
+    return end;
+  }
+
+  /** Writes the moves that `captures` leaves out into `out` from `end` on, not all of them legal. Returns the new end. */
+  quiets(out: Int32Array, end: number, checked: boolean) {
+    const sets = this.sets, cells = this.cells, side = this.side, own = side * 16;
+    const free0 = ~(sets[0] | sets[16]), free1 = ~(sets[1] | sets[17]), ahead = side ? -8 : 8, second = side ? 6 : 1, seventh = side ? 1 : 6;
+    for (let upper = 0; upper < 2; upper++) {
+      for (let mine = sets[own + upper]; mine; mine &= mine - 1) {
+        const from = lowest(mine) + upper * 32, kind = cells[from] & 7;
+        if (kind === PAWN) {
+          const one = from + ahead, rank = from >> 3;
+          if (cells[one] || rank === seventh) continue;
+          out[end++] = from | one << 6;
+          if (rank === second && !cells[one + ahead]) out[end++] = from | one + ahead << 6;
+        } else if (kind === KNIGHT || kind === KING) {
+          const table = kind === KING ? KING_SET : KNIGHT_SET;
+          for (let to = table[from * 2] & free0; to; to &= to - 1) out[end++] = from | lowest(to) << 6;
+          for (let to = table[from * 2 + 1] & free1; to; to &= to - 1) out[end++] = from | 32 + lowest(to) << 6;
+        } else {
+          const rays = RAYS[from];
+          for (let direction = kind === BISHOP ? 4 : 0, last = kind === ROOK ? 4 : 8; direction < last; direction++) {
+            const ray = rays[direction];
+            for (let index = 0; index < ray.length && !cells[ray[index]]; index++) out[end++] = from | ray[index] << 6;
           }
         }
       }
     }
-    if (!checked) this.addCastles(list);
-    return list;
+    return checked ? end : this.castles(out, end);
   }
 
-  private addCastles(list: Move[]) {
+  private castles(out: Int32Array, end: number) {
     const cells = this.cells, enemy = otherSide(this.side);
-    for (let bit = this.side * 2, end = bit + 2; bit < end; bit++) {
+    for (let bit = this.side * 2, last = bit + 2; bit < last; bit++) {
       if (!(this.rights & 1 << bit)) continue;
       const {king, rook} = CASTLES[bit], step = rook > king ? 1 : -1;
       let clear = true;
       for (let at = king + step; at !== rook; at += step) if (cells[at]) clear = false;
-      if (clear && !this.bears(king + step, enemy) && !this.bears(king + 2 * step, enemy)) list.push(moveOf(king, king + 2 * step, 0));
+      if (clear && !this.bears(king + step, enemy) && !this.bears(king + 2 * step, enemy)) out[end++] = king | king + 2 * step << 6;
     }
+    return end;
+  }
+
+  /**
+   * What the mover gains in `worth` (by kind) once both sides have taken all they care to on the move's square. Pins
+   * are overlooked. Below zero, the move loses material there.
+   */
+  exchange(move: Packed, worth: ArrayLike<number>) {
+    const cells = this.cells, sets = this.sets, from = move & 63, to = move >> 6 & 63, promotion = move >> 12;
+    const passing = to === this.target && (cells[from] & 7) === PAWN, taken = passing ? to + (this.side ? 8 : -8) : to;
+    let left0 = (sets[0] | sets[16]) & ~half(from, 0) & ~half(taken, 0), left1 = (sets[1] | sets[17]) & ~half(from, 1) & ~half(taken, 1);
+    let at = worth[promotion || cells[from] & 7], by = otherSide(this.side), depth = 0;
+    gains[0] = worth[cells[taken] & 7] + (promotion ? worth[promotion] - worth[PAWN] : 0);
+    for (;;) {
+      const next = this.least(to, by, left0, left1, left0, left1);
+      if (next < 0) break;
+      left0 &= ~half(next, 0);
+      left1 &= ~half(next, 1);
+      const kind = cells[next] & 7;
+      by = otherSide(by);
+      if (kind === KING && this.least(to, by, left0, left1, left0, left1) >= 0) break;
+      depth++;
+      gains[depth] = at - gains[depth - 1];
+      at = worth[kind];
+    }
+    for (; depth > 0; depth--) gains[depth - 1] = Math.min(gains[depth - 1], -gains[depth]);
+    return gains[0];
   }
 
   /** Plays a legal move; an illegal one corrupts the board. */
-  make({from, to, promotion}: Move) {
+  make(move: Move) { this.advance(pack(move)); }
+
+  /** `make` for a packed move. */
+  advance(move: Packed) {
+    const from = move & 63, to = move >> 6 & 63, promotion = move >> 12;
     const cells = this.cells, side = this.side, moving = cells[from], kind = moving & 7;
     const passing = kind === PAWN && to === this.target, taken = passing ? to + (side ? 8 : -8) : to, captured = cells[taken];
-    this.past.push(from | to << 6 | promotion << 12, moving, captured, this.rights, this.target, this.takeable, this.quiet, this.low, this.high);
-    if (captured) { this.toggle(captured, taken); cells[taken] = 0; }
-    this.shift(from, to, moving, promotion ? code(side, promotion) : moving);
+    this.record(move, moving, captured);
+    if (captured) this.lift(captured, taken);
+    this.lift(moving, from);
+    this.put(promotion ? side * 8 + promotion : moving, to);
     if (kind === KING) {
       this.kings[side] = to;
       if (to - from === 2 || from - to === 2) {
-        const corner = to > from ? from + 3 : from - 4, beside = (from + to) / 2;
-        this.shift(corner, beside, cells[corner], cells[corner]);
+        const corner = to > from ? from + 3 : from - 4, rook = cells[corner];
+        this.lift(rook, corner);
+        this.put(rook, (from + to) / 2);
       }
     }
     const rights = this.rights & CASTLE_KEEP[from] & CASTLE_KEEP[to];
-    this.low ^= CASTLE_LOW[this.rights] ^ CASTLE_LOW[rights] ^ TURN_LOW;
-    this.high ^= CASTLE_HIGH[this.rights] ^ CASTLE_HIGH[rights] ^ TURN_HIGH;
+    this.low ^= CASTLE_LOW[this.rights] ^ CASTLE_LOW[rights];
+    this.high ^= CASTLE_HIGH[this.rights] ^ CASTLE_HIGH[rights];
     this.rights = rights;
+    this.quiet = kind === PAWN || captured ? 0 : this.quiet + 1;
+    this.passTurn(kind === PAWN && (to - from === 16 || from - to === 16) ? (from + to) / 2 : -1);
+  }
+
+  /**
+   * Gives the other side the move, for the engine to ask what it threatens. Not a move in chess, and not to be used in
+   * check. The halfmove count starts again, as nothing repeats across a pass. `unmake` takes it back.
+   */
+  pass() {
+    this.record(0, 0, 0);
+    this.quiet = 0;
+    this.passTurn(-1);
+  }
+
+  private record(move: Packed, moving: number, captured: number) {
+    let past = this.past;
+    const top = this.top;
+    if (top + RECORD > past.length) {
+      const old = past;
+      past = this.past = new Int32Array(old.length * 2);
+      past.set(old);
+    }
+    past[top] = move;
+    past[top + 1] = moving;
+    past[top + 2] = captured;
+    past[top + 3] = this.rights;
+    past[top + 4] = this.target;
+    past[top + 5] = this.takeable;
+    past[top + 6] = this.quiet;
+    past[top + 7] = this.low;
+    past[top + 8] = this.high;
+    this.top = top + RECORD;
+  }
+
+  private passTurn(target: number) {
+    const side = this.side;
     this.hashFile(this.takeable);
+    this.low ^= TURN_LOW;
+    this.high ^= TURN_HIGH;
     this.side = otherSide(side);
     this.number += side;
-    this.quiet = kind === PAWN || captured ? 0 : this.quiet + 1;
-    this.target = kind === PAWN && (to - from === 16 || from - to === 16) ? (from + to) / 2 : -1;
-    this.takeable = this.canTake(this.target) ? this.target : -1;
+    this.target = target;
+    this.takeable = this.canTake(target) ? target : -1;
     this.hashFile(this.takeable);
   }
 
   /** @throws RangeError when no move has been made. */
   unmake() {
     const past = this.past;
-    if (!past.length) throw new RangeError('no move to take back');
-    const at = past.length - 9, move = past[at], moving = past[at + 1], captured = past[at + 2];
+    if (!this.top) throw new RangeError('no move to take back');
+    const at = this.top -= RECORD, move = past[at], moving = past[at + 1], captured = past[at + 2];
     const from = move & 63, to = move >> 6 & 63, cells = this.cells, side = otherSide(this.side), kind = moving & 7;
     this.side = side;
     this.number -= side;
@@ -325,30 +474,37 @@ export class Board {
     this.target = past[at + 4];
     this.takeable = past[at + 5];
     this.quiet = past[at + 6];
-    this.low = past[at + 7];
-    this.high = past[at + 8];
-    past.length = at;
-    cells[from] = moving;
-    cells[to] = 0;
-    cells[kind === PAWN && to === this.target ? to + (side ? 8 : -8) : to] = captured;
-    if (kind === KING) {
-      this.kings[side] = from;
-      if (to - from === 2 || from - to === 2) {
-        const corner = to > from ? from + 3 : from - 4, beside = (from + to) / 2;
-        cells[corner] = cells[beside];
-        cells[beside] = 0;
+    if (moving) {
+      this.lift(cells[to], to);
+      this.put(moving, from);
+      if (captured) this.put(captured, kind === PAWN && to === this.target ? to + (side ? 8 : -8) : to);
+      if (kind === KING) {
+        this.kings[side] = from;
+        if (to - from === 2 || from - to === 2) {
+          const corner = to > from ? from + 3 : from - 4, beside = (from + to) / 2, rook = cells[beside];
+          this.lift(rook, beside);
+          this.put(rook, corner);
+        }
       }
     }
+    this.low = past[at + 7];
+    this.high = past[at + 8];
   }
 
-  private shift(from: Square, to: Square, moving: number, arriving: number) {
-    this.toggle(moving, from);
-    this.toggle(arriving, to);
-    this.cells[from] = 0;
-    this.cells[to] = arriving;
+  private put(cell: number, at: Square) {
+    this.cells[at] = cell;
+    this.toggle(cell, at);
+  }
+
+  private lift(cell: number, at: Square) {
+    this.cells[at] = 0;
+    this.toggle(cell, at);
   }
 
   private toggle(cell: number, at: Square) {
+    const bit = 1 << at, upper = at >> 5;
+    this.sets[cell * 2 + upper] ^= bit;
+    this.sets[(cell & 8) * 2 + upper] ^= bit;
     this.low ^= PIECE_LOW[cell * 64 + at];
     this.high ^= PIECE_HIGH[cell * 64 + at];
   }
@@ -359,10 +515,9 @@ export class Board {
     this.high ^= FILE_HIGH[at & 7];
   }
 
-  private rehash() {
-    this.low = CASTLE_LOW[this.rights] ^ (this.side ? TURN_LOW : 0);
-    this.high = CASTLE_HIGH[this.rights] ^ (this.side ? TURN_HIGH : 0);
-    this.cells.forEach((cell, at) => { if (cell) this.toggle(cell, at); });
+  private sealHash() {
+    this.low ^= CASTLE_LOW[this.rights] ^ (this.side ? TURN_LOW : 0);
+    this.high ^= CASTLE_HIGH[this.rights] ^ (this.side ? TURN_HIGH : 0);
     this.hashFile(this.takeable);
   }
 }
