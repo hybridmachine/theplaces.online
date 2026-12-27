@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {Board, START, moveText} from '../shared/chess/board.ts';
+import {Board, START, moveText, parseMove} from '../shared/chess/board.ts';
 import {OPPONENTS, chooseMove} from '../shared/chess/opponents.ts';
 import type {Opponent, OpponentId} from '../shared/chess/opponents.ts';
 
@@ -62,6 +62,20 @@ test('the captain takes what is offered', () => {
   for (const seed of [1, 2, 3]) {
     assert.equal(moveText(chooseMove(Board.fromFen(FREE_QUEEN), captain, seed, [])), 'c3d5');
     assert.equal(moveText(chooseMove(Board.fromFen(MATE), captain, seed, [])), 'a1a8');
+  }
+});
+
+test('an opponent who looks gives mate at once when it can', () => {
+  // Many slower mates are open too, and in the second one of them takes a pawn.
+  for (const fen of ['7k/8/5K2/8/8/8/8/6Q1 w - - 0 1', '7k/p7/5K2/8/8/8/8/6Q1 w - - 0 1']) {
+    for (const opponent of OPPONENTS) {
+      const slower = [...choices(fen, {...opponent, miss: 0}, 50)].filter(([text]) => {
+        const board = Board.fromFen(fen);
+        board.make(parseMove(text));
+        return !board.inCheck() || board.moves().length;
+      });
+      assert.deepEqual(slower, [], `${opponent.id}: ${fen}`);
+    }
   }
 });
 

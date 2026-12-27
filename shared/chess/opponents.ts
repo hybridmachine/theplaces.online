@@ -55,6 +55,9 @@ export const consider = (board: Board, opponent: Opponent, seed: number, history
     if (!seen.length) seen = glanced;
   } else seen = search(board, {nodes, depth, lines: spread || greed ? COMPARED : 1, history}).lines;
   if (!seen.length) throw new RangeError('the game is over');
+  // Mates a few moves apart score almost alike, so picking among them would put a win off again and again.
+  const [{moves: [quickest], score: sure, mate}] = seen;
+  if (mate !== null && mate > 0) return {move: quickest, score: sure};
 
   const tempting = seen.map(({moves: [move], score}) => ({move, score, appeal: score + (greed && taken(board, move) ? greed : 0)}));
   const best = Math.max(...tempting.map(({appeal}) => appeal));
