@@ -1,24 +1,29 @@
-// The paper tag every object wears: one atlas for all twelve, with the red string and the soft shadow in cells of their
-// own, so that a tag, its string and its shadow are one draw. Only the shadow has any transparency.
+// The paper tag every object wears: one atlas for all twelve, each drawn once for either side of its object, with the red
+// string and the soft shadow in cells of their own, so that a tag, its string and its shadow are one draw. Only the shadow
+// has any transparency.
 import type * as THREE from 'three';
 import {MEMENTOS} from '../../../shared/lakeside-mementos.ts';
 import {MEMENTO_IDS, type MementoId} from '../../../shared/mementos.ts';
 
 type Cell = readonly [number, number, number, number];   // u, v, width, height
-const GRID = 4, WIDE = 256, HIGH = 160;                    // cells a side, and pixels
+const ACROSS = 4, DOWN = 7, WIDE = 256, HIGH = 160;        // cells, and the pixels in one
 // The part of a cell that is used. The same is painted for this much further, so nothing of a neighbour shows from afar.
 const MARGIN = .03, USED = 1 - 2 * MARGIN;
-const cell = (n: number): Cell => [(n % GRID + MARGIN) / GRID, 1 - (Math.floor(n / GRID) + 1 - MARGIN) / GRID, USED / GRID, USED / GRID];
+const cell = (n: number): Cell => [(n % ACROSS + MARGIN) / ACROSS, 1 - (Math.floor(n / ACROSS) + 1 - MARGIN) / DOWN, USED / ACROSS, USED / DOWN];
+/** The side of its object a tag lies on, as the visitor sees it. The end with the hole is the one nearer the object. */
+export type Side = typeof SIDES[number];
+const SIDES = ['left', 'right'] as const;
+/** The seed packet lies on the corner of its bed, where only the boards to its left hold a tag up. */
+export const usualSide = (id: MementoId): Side => id === 'seeds' ? 'left' : 'right';
+
+const place = (id: MementoId, side: Side) => MEMENTO_IDS.indexOf(id) + (side === 'left' ? MEMENTO_IDS.length : 0);
 /** The part of the atlas with an object's tag on it, as [u, v, width, height]. */
-export const tagCell = (id: MementoId): Cell => cell(MEMENTO_IDS.indexOf(id));
-const STRING = MEMENTO_IDS.length, SHADOW = STRING + 1;
+export const tagCell = (id: MementoId, side = usualSide(id)): Cell => cell(place(id, side));
+const STRING = 2 * MEMENTO_IDS.length, SHADOW = STRING + 1;
 export const STRING_CELL = cell(STRING), SHADOW_CELL = cell(SHADOW);
 
 /** Metres, in the shape of a cell. `hole` is how far along the tag its string goes through, and its corners are cut off to `shoulder`, by `cut` of its height. */
 export const TAG = Object.freeze({length: .14, width: .14 * HIGH / WIDE, hole: .1, shoulder: .13, cut: .27});
-
-/** The seed packet lies on the corner of its bed, where only the boards to its left hold a tag up. */
-export const holeOnRight = (id: MementoId) => id === 'seeds';
 
 // The lettering's share of the tag, clear of the hole, the least of its length that will do, and how far apart its lines are.
 const LETTERS = {width: .76, least: .7, height: .9, left: .19, leading: .92};
@@ -40,7 +45,8 @@ export function lettering(words: string, measure: (line: string) => number): {li
   return {lines, size};
 }
 
-function drawTag(g: CanvasRenderingContext2D, words: string, mirrored: boolean) {
+function drawTag(g: CanvasRenderingContext2D, words: string, side: Side) {
+  const mirrored = side === 'left';
   g.fillStyle = '#f3e6c6'; g.fillRect(-WIDE, -HIGH, 3 * WIDE, 3 * HIGH);
   g.save();
   if (mirrored) { g.translate(WIDE, 0); g.scale(-1, 1); }
@@ -80,16 +86,16 @@ function drawShadow(g: CanvasRenderingContext2D) {
 }
 
 function draw(canvas: HTMLCanvasElement) {
-  canvas.width = WIDE * GRID; canvas.height = HIGH * GRID;
+  canvas.width = WIDE * ACROSS; canvas.height = HIGH * DOWN;
   const g = canvas.getContext('2d');
   if (!g) return;
   const paint = (n: number, by: (g: CanvasRenderingContext2D) => void) => {
-    g.save(); g.translate(n % GRID * WIDE, Math.floor(n / GRID) * HIGH);
+    g.save(); g.translate(n % ACROSS * WIDE, Math.floor(n / ACROSS) * HIGH);
     g.beginPath(); g.rect(0, 0, WIDE, HIGH); g.clip();
     g.translate(MARGIN * WIDE, MARGIN * HIGH); g.scale(USED, USED);
     by(g); g.restore();
   };
-  for (const {id, tag} of MEMENTOS) paint(MEMENTO_IDS.indexOf(id), context => drawTag(context, tag, holeOnRight(id)));
+  for (const {id, tag} of MEMENTOS) for (const side of SIDES) paint(place(id, side), context => drawTag(context, tag, side));
   paint(STRING, drawString); paint(SHADOW, drawShadow);
 }
 

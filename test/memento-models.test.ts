@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
-import {bakeMemento} from '../public/space/mementos/models.ts';
-import {SHADOW_CELL, lettering, tagAtlas, tagCell} from '../public/space/mementos/tags.ts';
+import {bakeMemento, tagReach} from '../public/space/mementos/models.ts';
+import {SHADOW_CELL, lettering, tagAtlas, tagCell, usualSide, type Side} from '../public/space/mementos/tags.ts';
 import {KINDS, footprint} from '../shared/furniture.ts';
 import {MEMENTOS} from '../shared/lakeside-mementos.ts';
 import {LAKESIDE_INTERIOR} from '../shared/lakeside-interior.ts';
@@ -24,6 +24,7 @@ const triangles = (g: THREE.BufferGeometry) => corners(g).length / 3;
 const facing = (a: Vec, b: Vec, c: Vec) => b.clone().sub(a).cross(c.clone().sub(a));
 const slope = [.18, -.12, Math.sqrt(1 - .18 ** 2 - .12 ** 2)];
 const each = (check: (id: MementoId) => void) => { for (const id of MEMENTO_IDS) check(id); };
+const eachSide = (check: (id: MementoId, side: Side) => void) => each(id => { for (const side of ['left', 'right'] as const) check(id, side); });
 
 test('every object is its size', () => each(id => {
   // Its own box, however it lies: the turn that makes it longest for its breadth.
@@ -32,9 +33,9 @@ test('every object is its size', () => each(id => {
   assert.ok(Math.abs(longest - SIZES[id]) <= SIZES[id] * .1, `${id} is ${longest.toFixed(1)} cm`);
 }));
 
-test('every object rests on its floor', () => each(id => {
+test('every object rests on its floor', () => eachSide((id, side) => {
   for (const normal of [UP, slope]) {
-    const {body, paper} = bakeMemento(THREE, id, at(2, [3, -5]), .4, normal), foot = world([3, -5, .4]), up = world(normal);
+    const {body, paper} = bakeMemento(THREE, id, at(2, [3, -5]), .4, normal, side), foot = world([3, -5, .4]), up = world(normal);
     const above = (g: THREE.BufferGeometry) => corners(g).map(p => p.sub(foot).dot(up));
     assert.ok(Math.abs(Math.min(...above(body))) < .003, `${id} body`);
     assert.ok(Math.min(...above(paper)) > .001 && Math.min(...above(paper)) < .005, `${id} paper`);
@@ -98,16 +99,16 @@ test('normals agree with the faces they are on', () => each(id => {
 }));
 
 const inside = ([u0, v0, du, dv]: readonly number[], uv: Vec) => uv.x > u0 - 1e-6 && uv.x < u0 + du + 1e-6 && uv.y > v0 - 1e-6 && uv.y < v0 + dv + 1e-6;
-const isTag = (id: MementoId, uvs: Vec[]) => uvs.every(uv => inside(tagCell(id), uv));
+const isTag = (id: MementoId, side: Side, uvs: Vec[]) => uvs.every(uv => inside(tagCell(id, side), uv));
 
-test('a tag reads upright and the right way round from the arrival side', () => each(id => {
+test('a tag reads upright and the right way round from the arrival side', () => eachSide((id, side) => {
   for (const yaw of [0, 1.1, -2.6]) {
-    const {paper} = bakeMemento(THREE, id, at(yaw), 0, UP), points = corners(paper), uvs = corners(paper, 'uv');
+    const {paper} = bakeMemento(THREE, id, at(yaw), 0, UP, side), points = corners(paper), uvs = corners(paper, 'uv');
     const right = world([Math.cos(yaw), -Math.sin(yaw), 0]), ahead = world([Math.sin(yaw), Math.cos(yaw), 0]);
     let tags = 0;
     for (let i = 0; i < points.length; i += 3) {
       const uv = uvs.slice(i, i + 3);
-      if (!isTag(id, uv)) continue;
+      if (!isTag(id, side, uv)) continue;
       tags++;
       const [p, q, r] = points.slice(i, i + 3), [a, b, c] = uv, area = facing(a, b, c).z;
       assert.ok(facing(p, q, r).y > 0 && area > 0, `${id} mirrored or face down`);
@@ -120,12 +121,61 @@ test('a tag reads upright and the right way round from the arrival side', () => 
   }
 }));
 
-test('the shadow is drawn before the paper that lies on it', () => each(id => {
-  const {paper} = bakeMemento(THREE, id, at(), 0, UP), uvs = corners(paper, 'uv');
+test('the shadow is drawn before the paper that lies on it', () => eachSide((id, side) => {
+  const {paper} = bakeMemento(THREE, id, at(), 0, UP, side), uvs = corners(paper, 'uv');
   assert.ok(uvs.slice(0, 6).every(uv => inside(SHADOW_CELL, uv)), id);
   assert.ok(!uvs.slice(6).some(uv => inside(SHADOW_CELL, uv)), id);
-  assert.ok(isTag(id, uvs.slice(-6)), `${id} tag is last`);
+  assert.ok(isTag(id, side, uvs.slice(-6)), `${id} tag is last`);
 }));
+
+// How far a point is from a body's surface, and whether it is inside one of its solids: they are, when all the faces
+// together fill the view from there.
+function near(body: THREE.BufferGeometry, p: Vec) {
+  const points = corners(body), closest = new THREE.Vector3();
+  let distance = Infinity, view = 0;
+  for (let i = 0; i < points.length; i += 3) {
+    const [a, b, c] = points.slice(i, i + 3);
+    distance = Math.min(distance, new THREE.Triangle(a, b, c).closestPointToPoint(p, closest).distanceTo(p));
+    const [u, v, w] = [a, b, c].map(q => q.clone().sub(p)), [l, m, n] = [u, v, w].map(q => q.length());
+    view += 2 * Math.atan2(u.dot(v.clone().cross(w)), l * m * n + u.dot(v) * n + v.dot(w) * l + w.dot(u) * m);
+  }
+  return {distance, inside: view > 2 * Math.PI};
+}
+
+test('a tag is tied to its object, and its string stays outside it', () => {
+  const loose: string[] = [];
+  eachSide((id, side) => {
+    // The string comes after the shadow's four points.
+    const {body, paper} = bakeMemento(THREE, id, at(), 0, UP, side), from = paper.getAttribute('position');
+    for (const i of [4, 5]) {
+      const {distance, inside} = near(body, new THREE.Vector3().fromBufferAttribute(from, i));
+      if (distance > (inside ? .001 : .002)) loose.push(`${id} ${side}: ${(distance * 1000).toFixed(1)} mm ${inside ? 'inside' : 'off'}`);
+    }
+    const middle = (pair: number) => new THREE.Vector3().fromBufferAttribute(from, 4 + 2 * pair).lerp(new THREE.Vector3().fromBufferAttribute(from, 5 + 2 * pair), .5);
+    for (let k = 0; k < 24; k++) {
+      const {distance, inside} = near(body, middle(Math.floor(k / 8)).lerp(middle(Math.floor(k / 8) + 1), k % 8 / 8));
+      if (inside && distance > .001) loose.push(`${id} ${side}: string ${(distance * 1000).toFixed(1)} mm inside`);
+    }
+  });
+  assert.deepEqual(loose, []);
+});
+
+test('a tag lies on the side asked for, as far as it is said to reach', () => {
+  eachSide((id, side) => {
+    const {paper} = bakeMemento(THREE, id, at(), 0, UP, side), tag = corners(paper).slice(-12), way = side === 'right' ? 1 : -1;
+    const xs = tag.map(p => p.x * way), reach = tagReach(id, side);
+    assert.ok(Math.min(...xs) + Math.max(...xs) > .03, `${id} ${side} is in the middle`);
+    // All the paper but the shadow, seen from above by the visitor.
+    const all = corners(paper).slice(6);
+    assert.ok(Math.abs(Math.max(...all.map(p => p.x * way)) - reach.aside) < 1e-6, `${id} ${side} aside`);
+    assert.ok(Math.abs(Math.max(...all.map(p => p.z)) - reach.near) < 1e-6, `${id} ${side} near`);
+    assert.ok(reach.aside < .24 && reach.near < .175, `${id} ${side} reaches ${reach.aside}, ${reach.near}`);
+  });
+  each(id => {
+    const [usual, same] = [bakeMemento(THREE, id, at(), 0, UP), bakeMemento(THREE, id, at(), 0, UP, usualSide(id))];
+    assert.deepEqual(usual.paper.getAttribute('position').array, same.paper.getAttribute('position').array);
+  });
+});
 
 test('at home a tag lies on the furniture its object lies on', () => {
   for (const {id, home} of MEMENTOS) {
@@ -139,7 +189,7 @@ test('at home a tag lies on the furniture its object lies on', () => {
 });
 
 test('no two tags share a cell', () => {
-  const cells = [...MEMENTO_IDS.map(tagCell), SHADOW_CELL];
+  const cells = [...MEMENTO_IDS.flatMap(id => [tagCell(id, 'left'), tagCell(id, 'right')]), SHADOW_CELL];
   for (const [u, v, du, dv] of cells) assert.ok(u >= 0 && v >= 0 && u + du <= 1 && v + dv <= 1);
   assert.equal(new Set(cells.map(([u, v]) => `${u},${v}`)).size, cells.length);
 });

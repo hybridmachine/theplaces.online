@@ -1,13 +1,13 @@
 import {required} from '../../shared/guards.ts';
 // The twelve objects on a plain floor, each seen from standing height at the size a visitor sees it in a window this big.
-// The form's fields can be given in the address: ?id=bell&light=lamp&floor=shore&far=1.6&zoom=3&tags=0&slope=1&spin=1&turn=90,
+// The form's fields can be given in the address: ?id=bell&light=lamp&floor=shore&far=1.6&zoom=3&tags=0&side=other&slope=1&spin=1&turn=90,
 // and &bare=1 hides the form for a capture. <html data-drawn> is set once everything has loaded and been drawn.
 import * as THREE from '../assets/vendor/three-0.170.0.module.js';
 import {MEMENTO_IDS, type MementoId} from '/shared/mementos.js';
 import {LAKESIDE_SPACE} from '/shared/lakeside-space.js';
 import {MEMENTOS} from '/shared/lakeside-mementos.js';
 import {bakeMemento} from '../space/mementos/models.ts';
-import {tagAtlas} from '../space/mementos/tags.ts';
+import {tagAtlas, usualSide} from '../space/mementos/tags.ts';
 import {verticalFov} from '../space/view-settings.ts';
 
 const asked = new URLSearchParams(location.search);
@@ -40,9 +40,10 @@ const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12).rotateX(-Math.PI / 
 const body = new THREE.MeshLambertMaterial({vertexColors: true});
 const paper = new THREE.MeshLambertMaterial({map: tagAtlas(THREE), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1});
 const models = MEMENTO_IDS.map(id => {
-  const group = new THREE.Group(), baked = bakeMemento(THREE, id, {place: 'yard', position: [0, 0], yaw: 0}, 0, [0, 0, 1]);
-  group.add(new THREE.Mesh(baked.body, body), new THREE.Mesh(baked.paper, paper)); scene.add(group);
-  return {id, group};
+  const usual = usualSide(id), bake = (side = usual) => bakeMemento(THREE, id, {place: 'yard', position: [0, 0], yaw: 0}, 0, [0, 0, 1], side);
+  const {body: solid, paper: tag} = bake(), group = new THREE.Group(), papers = [tag, bake(usual === 'left' ? 'right' : 'left').paper].map(g => new THREE.Mesh(g, paper));
+  group.add(new THREE.Mesh(solid, body), ...papers); scene.add(group);
+  return {id, group, papers};
 });
 
 function draw(id: MementoId, [x, y, w, h]: readonly number[]) {
@@ -69,9 +70,9 @@ function frame() {
   floor.material = required(grounds.get(field('floor').value), 'floor');
   const slope = new THREE.Euler(.17, 0, .12), tilt = ticked('slope') ? slope : new THREE.Euler();
   floor.rotation.copy(tilt);
-  for (const {group} of models) {
+  for (const {group, papers} of models) {
     group.rotation.copy(tilt); group.rotateY(Number(field('turn').value) * Math.PI / 180 + spin);
-    group.children[1].visible = ticked('tags');
+    papers.forEach((tag, i) => { tag.visible = ticked('tags') && i === (field('side').value ? 1 : 0); });
   }
   renderer.setSize(innerWidth, innerHeight, false);
   const columns = innerWidth > innerHeight ? 4 : 3, rows = 12 / columns, w = innerWidth / columns, h = innerHeight / rows;

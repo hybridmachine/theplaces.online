@@ -10,7 +10,7 @@ import type * as THREE from 'three';
 import type {MementoId, Spot} from '../../../shared/mementos.ts';
 import {V, basis, toThree} from '../geometry.ts';
 import {lin} from '../scene/noise.ts';
-import {SHADOW_CELL, STRING_CELL, TAG, holeOnRight, tagCell} from './tags.ts';
+import {SHADOW_CELL, STRING_CELL, TAG, tagCell, usualSide, type Side} from './tags.ts';
 
 /** In the space of the place it lies in, with position, normal, color and uv. A body's uv is metres. */
 export interface Baked {body: THREE.BufferGeometry; paper: THREE.BufferGeometry}
@@ -26,11 +26,13 @@ interface Model {
   size: number;
   /** Radians anticlockwise it is turned from how it was built. */
   turn?: number;
-  /** Where the string is tied. */
-  tie: Point;
-  /** The middle of the tag, and radians anticlockwise it lies from straight. */
-  tag: readonly [number, number, number];
+  /** Its tag on either side of it. */
+  left: Tag;
+  right: Tag;
 }
+/** On the object as it lies, turned and on the floor: where the string is tied to its surface, then the middle of the tag, and
+ * the radians anticlockwise it lies from straight. */
+interface Tag {tie: Point; at: readonly [number, number, number]}
 const TAU = 2 * Math.PI;
 const paint = (hex: number): Colour => lin([hex >> 16, hex >> 8 & 255, hex & 255]);
 const times = <T>(n: number, make: (i: number) => T): T[] => Array.from({length: n}, (_, i) => make(i));
@@ -94,7 +96,7 @@ function brush(): Model {
     loft(parts.map(([x, b, t]) => times(n, i => [x, b * Math.cos(i / n * TAU), t + t * Math.sin(i / n * TAU)])), colour);
   const lacquer = paint(0x9c2f22), bare = paint(0xe0b878), steel = paint(0xc4cbd0), dark = paint(0x7d858c), hog = paint(0xe2c68f), blue = paint(0x2458a6);
   return {
-    size: .26, turn: .5, tie: [-.01, -.011, .012], tag: [.085, -.075, -.06],
+    size: .26, turn: .5, right: {tie: [-.0071, -.0175, .0115], at: [.085, -.075, -.06]}, left: {tie: [-.0113, -.0194, .0111], at: [-.078, -.119, .1]},
     solids: [
       along([[-.13, .003, .003], [-.126, .0052, .005], [-.09, .0062, .006], [-.04, .0095, .0095], [-.012, .0118, .0115], [.006, .0112, .0108], [.022, .0098, .009]], i => i < 1 ? bare : lacquer, 8),
       along([[.012, .0118, .0108], [.03, .0128, .0104], [.033, .0142, .0112], [.037, .0142, .0112], [.04, .0135, .01], [.058, .0168, .0085]], i => i === 2 || i === 3 ? dark : steel, 10),
@@ -109,7 +111,7 @@ function stone(): Model {
   // Outlines along it. The white vein runs slantwise round it.
   const ends = [-1, -.97, -.86, -.66, -.42, -.14, .02, .12, .36, .6, .82, .96, 1];
   return {
-    size: .18, turn: -.25, tie: [.01, -.06, .01], tag: [.1, -.105, -.12],
+    size: .18, turn: -.25, right: {tie: [.0202, -.0641, .0383], at: [.1, -.105, -.12]}, left: {tie: [-.0137, -.0603, .0376], at: [-.1, -.108, .12]},
     solids: [loft(ends.map(u => {
       const r = Math.max(0, 1 - Math.abs(u) ** 2.4) ** (1 / 2.4);
       return times(n, i => {
@@ -125,7 +127,7 @@ function seeds(): Model {
   const oblong = (dx: number, z: number): Point[] => [[-x + dx, -y + dx, z], [x - dx, -y + dx, z], [x - dx, y - dx, z], [-x + dx, y - dx, z]];
   const top = .0085, leafAt = (tip: readonly [number, number], wide: number) => slab([[-.003, .012], [tip[0] - wide, tip[1] * .62], [tip[0], tip[1]], [tip[0] + wide, tip[1] * .62], [.003, .012]], top - .001, top + .0012, leaf);
   return {
-    size: .14, turn: .1, tie: [-.043, -.052, .0095], tag: [-.135, -.048, .05],
+    size: .14, turn: .1, right: {tie: [.046, -.0451, .0088], at: [.135, -.048, -.05]}, left: {tie: [-.0359, -.0559, .0088], at: [-.135, -.048, .05]},
     solids: [
       loft([oblong(.001, 0), oblong(0, .003), oblong(.006, top)], paper),
       block([-.041, .041], [.041, .0635], [top - .002, top + .0008], green),
@@ -140,7 +142,7 @@ function seeds(): Model {
 function candlestick(): Model {
   const wax = paint(0xf6eed6), old = paint(0x9a6c1e);
   return {
-    size: .24, tie: [.08, -.004, .006], tag: [.135, -.085, -.08],
+    size: .24, right: {tie: [.077, -.002, .01], at: [.135, -.085, -.08]}, left: {tie: [.077, -.002, .01], at: [-.04, -.12, .06]},
     solids: [
       turned([[0, 0], [0, .052], [.005, .058], [.02, .066], [.022, .063], [.009, .05], [.008, .021], [.022, .015], [.036, .02], [.05, .0105], [.092, .0085], [.102, .0165], [.114, .0095], [.134, .011],
         [.139, .029], [.143, .029], [.143, .0155], [.166, .0165], [.168, 0]], i => i === 5 ? old : BRASS, 14),
@@ -157,7 +159,7 @@ function glasses(): Model {
   const frame = paint(0x4a2113), lens = paint(0xc9dbe0), apart = .0365, r = .0285;
   const arm = (side: number, w: number) => bar([[.074 * side, .002, .021, .003], [.071 * side, w, .0215, .003], [0, w + .001, .0225, .0028], [-.04 * side, w + .002, .021, .003], [-.058 * side, w + .002, .008, .0036], [-.064 * side, w + .002, -.008, .003]], frame, 6);
   return {
-    size: .15, turn: .2, tie: [0, 0, .01], tag: [.09, -.085, -.1],
+    size: .15, turn: .2, right: {tie: [-.0005, -.0048, .038], at: [.09, -.085, -.1]}, left: {tie: [-.0005, -.0048, .038], at: [-.09, -.092, .1]},
     solids: [
       ...[-1, 1].flatMap(side => [
         shifted(ring(r, .0032, frame, 18, 6), [apart * side, 0, 0]),
@@ -176,7 +178,7 @@ function compass(): Model {
   const mark = (i: number) => about(block(i % 2 ? [-.0008, .0008] : [-.0018, .0018], [i % 2 ? .028 : .0225, .0325], [face - .001, face + .0006], INK), i * TAU / 8);
   const half = (way: number, colour: Colour) => about(slab([[-.0055, 0], [.0055, 0], [0, .027 * way]], face + .001, face + .003, colour), .5);
   return {
-    size: .11, tie: [.007, -.056, .004], tag: [.095, -.09, -.1],
+    size: .11, right: {tie: [.0059, -.0525, .0043], at: [.095, -.09, -.1]}, left: {tie: [-.0059, -.0525, .0043], at: [-.095, -.09, .1]},
     solids: [
       turned([[0, 0], [0, .037], [.004, r], [.013, r], [.016, .0405], [.016, .0365], [face, .0355], [face, 0]], i => i === 6 ? dial : BRASS, 22),
       // The lid is made lying shut, then swung back about the hinge on the far side.
@@ -192,7 +194,7 @@ function compass(): Model {
 function bell(): Model {
   const wood = paint(0x4a2414), shade = paint(0xa87420);
   return {
-    size: .15, tie: [.01, -.006, .078], tag: [.09, -.09, -.1],
+    size: .15, right: {tie: [.0027, -.0116, .0937], at: [.09, -.09, -.1]}, left: {tie: [-.0028, -.0116, .0942], at: [-.09, -.09, .1]},
     solids: [
       turned([[0, 0], [0, .041], [.004, .044], [.01, .042], [.013, .0385], [.028, .031], [.046, .0265], [.06, .022], [.069, .013], [.074, .009], [.082, .0095], [.084, .0065], [.086, 0]], i => i === 3 ? shade : BRASS, 18),
       turned([[.08, 0], [.08, .0065], [.09, .0085], [.094, .012], [.099, .0085], [.118, .0135], [.134, .0145], [.145, .0105], [.15, 0]], wood, 12),
@@ -208,7 +210,7 @@ function feather(): Model {
   const vane: readonly Point[] = [[.2, .004, .003], [.25, .017, .013], [.34, .026, .017], [.45, .0305, .019], [.47, .021, .019], [.5, .0315, .02], [.58, .032, .0205], [.66, .031, .0205], [.68, .031, .011], [.71, .0295, .0195],
     [.78, .0265, .018], [.86, .021, .0145], [.93, .0135, .0095], [.98, .006, .0045], [1, .001, .001]];
   return {
-    size: .28, turn: .38, tie: [-.09, .009, .005], tag: [.02, -.095, -.05],
+    size: .28, turn: .38, right: {tie: [-.0846, -.0513, .0061], at: [.02, -.095, -.05]}, left: {tie: [-.0468, -.028, .007], at: [-.082, -.12, .06]},
     solids: [
       loft(vane.map(([t, up, down]) => {
         const [x, y, z] = shaft(t), sweep = .45;
@@ -232,7 +234,7 @@ function boat(): Model {
     return loft([[0, 1, 2].map(() => [mid[0], belly - .001, mid[1]]), skin(-.001), skin(.001), [0, 1, 2].map(() => [mid[0], belly + .001, mid[1]])], colour);
   };
   return {
-    size: .24, turn: .3, tie: [-.005, -.028, .054], tag: [.095, -.09, -.08],
+    size: .24, turn: .3, right: {tie: [.0069, -.0419, .0503], at: [.095, -.09, -.08]}, left: {tie: [.0035, -.0434, .0505], at: [-.085, -.122, .08]},
     solids: [
       loft(stations.map(([x, b, k, d]) => [[x, b, d], [x, b * .97, d - .012], [x, b * .72, k + (d - k) * .25], [x, 0, k], [x, -b * .72, k + (d - k) * .25], [x, -b * .97, d - .012], [x, -b, d]]),
         (_, side) => side === 6 ? deck : side === 0 || side === 5 ? stripe : hull, {crease: 40}),
@@ -250,7 +252,7 @@ function lantern(): Model {
   const square = (half: number, z: number): Point[] => [[-half, -half, z], [half, -half, z], [half, half, z], [-half, half, z]];
   const tiers = (list: readonly (readonly [number, number])[], colour: Parameters<typeof loft>[1]) => loft(list.map(([z, half]) => square(half, z)), colour, {crease: 20});
   return {
-    size: .2, turn: .42, tie: [-.042, -.042, .05], tag: [.07, -.115, -.08],
+    size: .2, turn: .42, right: {tie: [-.02, -.056, .05], at: [.07, -.115, -.08]}, left: {tie: [-.02, -.056, .05], at: [-.09, -.118, .08]},
     solids: [
       tiers([[0, .05], [.01, .05], [.016, .043]], i => i ? copper : dark),
       ...[-1, 1].flatMap(a => [-1, 1].map(b => block([a * .038 - .0045, a * .038 + .0045], [b * .038 - .0045, b * .038 + .0045], [.013, .112], copper))),
@@ -272,7 +274,7 @@ function acorn(): Model {
     return [out * Math.cos(a), out * Math.sin(a), z];
   }));
   return {
-    size: .14, turn: .1, tie: [-.018, -.003, .006], tag: [.045, -.105, -.08],
+    size: .14, turn: .1, right: {tie: [-.06, -.0089, .0564], at: [.045, -.105, -.08]}, left: {tie: [-.06, -.0089, .0564], at: [-.13, -.088, .08]},
     solids: [
       lay(turned([[.03, 0], [.03, .039], [.045, .0405], [.065, .039], [.083, .0325], [.096, .0215], [.103, .0105], [.107, .005], [.113, 0]], i => i > 5 ? point : nut, 14)),
       lay(loft(scales, (i, s) => (s + i) % 2 ? cup : carved, {crease: 10})),
@@ -302,7 +304,7 @@ function rope(): Model {
     const out = V.norm(V.sub(p, q)), at = (d: number, r: number) => [...V.add(p, out, d), r];
     return [bar([at(-.007, thick * 1.12), at(.004, thick * 1.12)], navy, 8), bar([at(.003, .0095), at(.016, .0135)], light, 7)];
   };
-  return {size: .16, tie: [-.066, -.032, .01], tag: [.035, -.105, -.06], solids: [laid, ...tip(path[0], path[1]), ...tip(path[last], path[last - 1])]};
+  return {size: .16, right: {tie: [-.06, -.0578, .0138], at: [.035, -.105, -.06]}, left: {tie: [.06, -.0578, .0138], at: [-.035, -.105, .06]}, solids: [laid, ...tip(path[0], path[1]), ...tip(path[last], path[last - 1])]};
 }
 
 const MODELS: Record<MementoId, () => Model> = {brush, stone, seeds, candlestick, glasses, compass, bell, feather, boat, lantern, acorn, rope};
@@ -347,8 +349,8 @@ const RIBBON = .0019;   // half the string's width
 // The string is a ribbon turned toward someone standing where the tag is read from.
 const READER = V.norm([0, -.4, .9]);
 
-function addTag(to: Drawn, id: MementoId, tie: Point, [x, y, turn]: readonly number[]) {
-  const c = Math.cos(turn), s = Math.sin(turn), {length, width, shoulder, cut} = TAG, mirrored = holeOnRight(id);
+function addTag(to: Drawn, id: MementoId, side: Side, {tie, at: [x, y, turn]}: Tag) {
+  const c = Math.cos(turn), s = Math.sin(turn), {length, width, shoulder, cut} = TAG, mirrored = side === 'left';
   // `along` is from the end with the hole.
   const on = (along: number, rise: number, z: number) => { const a = (along - .5) * length * (mirrored ? -1 : 1), b = (rise - .5) * width; return [x + a * c - b * s, y + a * s + b * c, z]; };
   const across = (along: number, inset: number, z: number) => ({at: [on(along, inset, z), on(along, 1 - inset, z)] as const, along: mirrored ? 1 - along : along, rise: [inset, 1 - inset] as const});
@@ -360,11 +362,11 @@ function addTag(to: Drawn, id: MementoId, tie: Point, [x, y, turn]: readonly num
     return {at: [V.add(p, side, -RIBBON), V.add(p, side, RIBBON)], along: i / 3, rise: [.4, .6]};
   }));
   const strip = [across(0, cut, LIFT.tag), across(shoulder, 0, LIFT.tag), across(1, 0, LIFT.tag + LIFT.curl)];
-  addPaper(to, tagCell(id), mirrored ? strip.reverse() : strip);
+  addPaper(to, tagCell(id, side), mirrored ? strip.reverse() : strip);
 }
 
-function build(id: MementoId): {body: Drawn; paper: Drawn} {
-  const {solids, size, turn = 0, tie, tag} = MODELS[id](), points = solids.flatMap(solid => solid.points);
+function build(id: MementoId): {body: Drawn; left: Drawn; right: Drawn} {
+  const {solids, size, turn = 0, ...tags} = MODELS[id](), points = solids.flatMap(solid => solid.points);
   const span = (k: number, of = points) => { const all = of.map(p => p[k]); return [Math.min(...all), Math.max(...all)]; };
   const [across, away, up] = [0, 1, 2].map(k => span(k));
   const scale = size / Math.max(...[across, away, up].map(([from, to]) => to - from)), c = Math.cos(turn), s = Math.sin(turn);
@@ -373,23 +375,43 @@ function build(id: MementoId): {body: Drawn; paper: Drawn} {
     const a = (x - (across[0] + across[1]) / 2) * scale, b = (y - (away[0] + away[1]) / 2) * scale;
     return [a * c - b * s, a * s + b * c, (z - up[0]) * scale];
   };
-  const body = drawn(), paper = drawn();
+  const body = drawn();
   for (const solid of solids) addSolid(body, moved(solid, put));
   // The shadow spreads a little past whatever is near the floor.
   const near = points.filter(p => (p[2] - up[0]) * scale < .05), [x0, x1] = span(0, near), [y0, y1] = span(1, near);
   const wide = (x1 - x0) * .22 + .008, deep = (y1 - y0) * .22 + .008;
   const shade = (x: number, y: number) => { const [a, b] = put([x, y, 0]); return [a, b, LIFT.shadow]; };
-  addPaper(paper, SHADOW_CELL, [x0 - wide, x1 + wide].map((x, i) => ({at: [shade(x, y0 - deep), shade(x, y1 + deep)] as const, along: i, rise: [0, 1] as const})));
-  addTag(paper, id, put(tie), tag);
-  return {body, paper};
+  const paper = (side: Side) => {
+    const to = drawn();
+    addPaper(to, SHADOW_CELL, [x0 - wide, x1 + wide].map((x, i) => ({at: [shade(x, y0 - deep), shade(x, y1 + deep)] as const, along: i, rise: [0, 1] as const})));
+    addTag(to, id, side, tags[side]);
+    return to;
+  };
+  return {body, left: paper('left'), right: paper('right')};
 }
 
 const built = new Map<MementoId, ReturnType<typeof build>>();
-
-/** The object as it lies at `spot`: `height` metres up on whatever is there, whose `normal` is [x, y, up]. It is turned about that normal. */
-export function bakeMemento(three: typeof THREE, id: MementoId, spot: Spot, height: number, normal: readonly number[]): Baked {
+function modelOf(id: MementoId) {
   const model = built.get(id) ?? build(id);
   built.set(id, model);
+  return model;
+}
+
+/** How far the tag and its string reach from the spot when they lie on that side: metres to that side, and toward the visitor. */
+export function tagReach(id: MementoId, side = usualSide(id)): {aside: number; near: number} {
+  const way = side === 'right' ? 1 : -1, reach = {aside: 0, near: 0}, {position} = modelOf(id)[side];
+  // The shadow's four points come first.
+  for (let i = 4 * 3; i < position.length; i += 3) {
+    reach.aside = Math.max(reach.aside, position[i] * way);
+    reach.near = Math.max(reach.near, position[i + 2]);
+  }
+  return reach;
+}
+
+/** The object as it lies at `spot`: `height` metres up on whatever is there, whose `normal` is [x, y, up]. It is turned about that
+ * normal. `side` is where its tag lies, for a spot with something in the way on its usual side. */
+export function bakeMemento(three: typeof THREE, id: MementoId, spot: Spot, height: number, normal: readonly number[], side = usualSide(id)): Baked {
+  const model = modelOf(id);
   const up = new three.Vector3(...toThree([0, 0, 1])), lean = new three.Quaternion().setFromUnitVectors(up, new three.Vector3(...toThree(normal)));
   const turn = lean.multiply(new three.Quaternion().setFromAxisAngle(up, -spot.yaw));
   const place = new three.Matrix4().makeRotationFromQuaternion(turn).setPosition(...toThree([...spot.position, height]));
@@ -399,5 +421,5 @@ export function bakeMemento(three: typeof THREE, id: MementoId, spot: Spot, heig
     g.setIndex(index);
     return g.applyMatrix4(place);
   };
-  return {body: bake(model.body), paper: bake(model.paper)};
+  return {body: bake(model.body), paper: bake(model[side])};
 }
