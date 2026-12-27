@@ -33,6 +33,11 @@ const KING_AND_ROOK = [
   'e2e4 d7d5 e4d5 d8d5 d1h5 d5a2 h5h7 a2b1 h7g8 b1b2 a1a7 h8h2 a7a8 h2g2 a8b8 g2g1 g8g7 g1f1 e1f1 b2c2',
   'g7f7 e8f7 b8c8 c2d2 c8c7 d2f2 f1f2 f8h6 c7b7 h6c1 b7e7 f7e7 h1c1'
 ].join(' ');
+/** Dark keeps one rook; light keeps only the king. */
+const ROOK_AND_KING = [
+  'e2e4 d7d5 e4d5 d8d5 f1d3 d5a2 d3h7 a2b1 a1a7 b1c2 a7b7 c2c1 h7g8 h8h2 b7b8 a8b8 d1c1 b8b2 c1c7',
+  'h2h1 g8f7 e8f7 c7c8 b2d2 c8f8 f7g6 f8e7 d2f2 e1f2 h1g1 e7g7 g6g7 g2g4 g1g4'
+].join(' ');
 
 const after = (moves: string, game: Game = newGame()) => moves.split(' ').reduce((g, m) => play(g, parseMove(m)), game);
 const texts = (game: Game) => game.moves.map(moveText).join(' ');
@@ -185,6 +190,9 @@ test('moves read correctly', () => {
   assert.deepEqual(read('4k3/8/8/8/8/8/4K3/R6R w - - 0 1', 'a1d1'), ['Rad1', 'Rook from a1 to d1']);
   assert.deepEqual(read('4k3/8/8/R7/8/8/4K3/R7 w - - 0 1', 'a1a3'), ['R1a3', 'Rook from a1 to a3']);
   assert.deepEqual(read('8/8/k7/8/4Q2Q/8/K7/7Q w - - 0 1', 'h4e1'), ['Qh4e1', 'Queen from h4 to e1']);
+  const pawns = '4k3/8/8/3p4/2P1P3/8/8/4K3 w - - 0 1';
+  assert.deepEqual(read(pawns, 'c4d5'), ['cxd5', 'Pawn from c4 takes d5']);
+  assert.deepEqual(read(pawns, 'e4d5'), ['exd5', 'Pawn from e4 takes d5']);
   const passing = boardOf(after('e2e4 a7a6 e4e5 d7d5'));
   assert.equal(inNotation(passing, parseMove('e5d6')), 'exd6');
   assert.equal(inWords(passing, parseMove('e5d6')), 'Pawn takes d6');
@@ -209,7 +217,10 @@ test('squares and endings are told in plain words', () => {
     [after(BARE_KINGS), /draw.*neither side.*checkmate/],
     [resign(newGame(), DARK), /^Dark resigned, so light wins\.$/],
     [runOut(after('e2e4'), DARK), /^Dark ran out of time, so light wins\.$/],
-    [runOut(after(KING_AND_ROOK), LIGHT), /draw.*ran out of time.*never/]
+    [runOut(after(KING_AND_ROOK), LIGHT),
+      /^Light ran out of time, but dark could never have given checkmate with its pieces, so the game is a draw\.$/],
+    [runOut(after(ROOK_AND_KING), DARK),
+      /^Dark ran out of time, but light could never have given checkmate with its pieces, so the game is a draw\.$/]
   ];
   for (const [game, expected] of endings) {
     const told = describeEnding(game);

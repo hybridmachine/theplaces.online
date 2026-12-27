@@ -1,6 +1,6 @@
-import {PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, nameOf} from './board.ts';
+import {LIGHT, DARK, PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING, nameOf} from './board.ts';
 import type {Board, Kind, Move, Side, Square} from './board.ts';
-import {boardOf, taken} from './game.ts';
+import {boardOf, canEverWin, taken} from './game.ts';
 import type {Game} from './game.ts';
 
 export const PIECE_NAMES: Record<Kind, string> =
@@ -20,7 +20,7 @@ const read = (board: Board, move: Move) => {
     castle: piece.kind === KING && Math.abs(to - from) === 2 ? (to > from ? 'king' : 'queen') : null,
     takes: taken(board, move) !== null,
     // Others of the same kind that could also go there.
-    rivals: piece.kind === PAWN ? [] : board.moves()
+    rivals: board.moves()
       .filter(other => other.to === to && other.from !== from && board.at(other.from)?.kind === piece.kind)
       .map(other => other.from),
     check: after.inCheck(),
@@ -75,7 +75,10 @@ export const describeEnding = (game: Game): string => {
     case 'repetition': return 'The game is a draw: the same position has come up three times, with the same side to move.';
     case 'fifty': return 'The game is a draw: each side has made fifty moves with no piece taken and no pawn moved.';
     case 'material': return 'The game is a draw: neither side has enough pieces left to give checkmate.';
-    case 'time-draw':
-      return 'The game is a draw. One side ran out of time, but the other could never have given checkmate with its pieces.';
+    case 'time-draw': {
+      // Only the side that did not run out is unable to win, or `play` would have ended the game on the pieces.
+      const late = canEverWin(boardOf(game), LIGHT) ? LIGHT : DARK;
+      return `${capital(SIDES[late])} ran out of time, but ${SIDES[late ? LIGHT : DARK]} could never have given checkmate with its pieces, so the game is a draw.`;
+    }
   }
 };
