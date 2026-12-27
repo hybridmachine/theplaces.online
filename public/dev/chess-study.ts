@@ -4,12 +4,13 @@ import {required} from '../../shared/guards.ts';
 //   ?tier=full|light|plain     how much is drawn
 //   ?turn=0&tilt=.9&zoom=1     where the crow's nest looks from
 //   ?dive=c6&yaw=0&pitch=0     beside the piece on that square
+//   ?way=.5                    stopped at this point of the way back up from that dive
 //   ?marks=1, ?lost=1          every kind of mark, and pieces laid in all the slots
 //   ?textures=0                as if no texture could be painted
 //   ?still=1, ?bare=1          a sea held still, and no controls over the picture
 import * as THREE from '../assets/vendor/three-0.170.0.module.js';
 import {Board, START, nameOf, square, type Kind, type Side, type Square} from '../../shared/chess/board.ts';
-import {HOME, between, blocking, centreOf, clampNest, diveEye, nestEye, slotOf, type Eye} from '../space/chess/camera.ts';
+import {HOME, between, blocking, centreOf, clampNest, diveEye, fillsLens, nestEye, slotOf, type Eye} from '../space/chess/camera.ts';
 import {PLAIN, paintTextures} from '../space/chess/finish.ts';
 import {createPieces, type PieceAt} from '../space/chess/pieces.ts';
 import {createIsland, type Marks} from '../space/chess/scene.ts';
@@ -44,15 +45,15 @@ const plunge = (at: Square) => { const piece = board.at(at); if (piece) travel({
 const NONE: Marks = {from: null, quiet: [], captures: [], last: null, check: null, cursor: null};
 const EVERY: Marks = {from: square('c4'), quiet: ['b3', 'b5', 'a6', 'd5', 'e6'].map(square), captures: [square('f7')], last: [square('g8'), square('f6')], check: square('e8'), cursor: square('d5')};
 // As many as a side can lose, the queen among them.
-const LOST: Kind[] = [1, 1, 2, 3, 4, 5, 3, 2, 1, 4, 1, 1, 1, 1, 1];
+const LOST: Kind[] = [1, 1, 3, 2, 4, 5, 3, 2, 1, 4, 1, 1, 1, 1, 1];
 function setOut() {
   board = Board.fromFen(POSITIONS[positions.value] ?? START); travel(null); going = null;
   island.mark(marked.checked ? EVERY : NONE);
 }
-function stand(hidden: readonly Square[]) {
-  const standing: PieceAt[] = [];
+function stand() {
+  const standing: PieceAt[] = [], hidden = blocking(eye, board);
   for (let at = 0; at < 64; at++) { const piece = board.at(at); if (piece && !hidden.includes(at)) standing.push({...piece, at: centreOf(at), lift: 0, opacity: 1}); }
-  if (lost.checked) for (const side of [0, 1] satisfies Side[]) LOST.forEach((kind, i) => standing.push({side, kind, at: slotOf(side, i), lift: 0, opacity: 1}));
+  if (lost.checked) for (const side of [0, 1] satisfies Side[]) LOST.forEach((kind, i) => { const at = slotOf(side, i); if (!fillsLens(eye, at, kind)) standing.push({side, kind, at, lift: 0, opacity: 1}); });
   pieces.place(standing);
 }
 
@@ -81,13 +82,14 @@ positions.addEventListener('change', setOut); marked.addEventListener('change', 
 const fit = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; };
 addEventListener('resize', fit); fit(); setOut();
 const first = asked.get('dive'); if (first) { plunge(square(first)); if (dive) Object.assign(dive, {look: {yaw: number('yaw', 0), pitch: number('pitch', 0)}}); going = null; }
+const way = asked.has('way') ? number('way', 0) : null;
 
 let frames = 0;
 renderer.setAnimationLoop(now => {
   const t = going ? Math.min(1, Math.max(0, now - going.since) / 1400) : 1;
-  eye = going ? between(going.from, goal(), t) : goal(); if (t === 1) going = null;
+  eye = going ? between(going.from, goal(), t) : way === null ? goal() : between(goal(), nestEye(nest, camera.aspect), way); if (t === 1) going = null;
   camera.position.set(...eye.position); camera.lookAt(...eye.target); camera.fov = eye.fov; camera.updateProjectionMatrix();
-  stand(blocking(eye, board)); island.update(still ? 40 : now / 1000);
+  stand(); island.update(still ? 40 : now / 1000);
   renderer.render(island.scene, camera);
   if (frames++ % 30 === 2) {
     const {render: {calls, triangles}, memory} = renderer.info;

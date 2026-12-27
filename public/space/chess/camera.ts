@@ -73,32 +73,48 @@ export const diveEye = (square: Square, kind: Kind, look: {yaw: number; pitch: n
 // Higher than any piece, with room for the lens.
 const OVER = HEIGHTS[KING] + .3;
 const LENS = 1.05, BODY = .4, SUBJECT = .3;
-/** The pieces to leave out because they would fill the lens, or stand between it and the piece looked at. None from the nest. */
-export const blocking = ({position, target}: Eye, board: Board): Square[] => {
-  const found: Square[] = [], length = beside(position, target);
-  if (position[1] > OVER) return found;
-  for (let square = 0; square < 64; square++) {
-    const piece = board.at(square); if (!piece) continue;
-    const centre = centreOf(square);
-    if (beside(centre, target) < SUBJECT) continue;
-    // How far along the line of sight the piece stands, and how far to one side of it.
-    const along = length && ((centre[0] - position[0]) * (target[0] - position[0]) + (centre[2] - position[2]) * (target[2] - position[2])) / length;
-    const aside = Math.sqrt(Math.max(0, beside(centre, position) ** 2 - along ** 2)), height = position[1] + (target[1] - position[1]) * along / (length || 1);
-    const near = beside(centre, position) < LENS && position[1] < HEIGHTS[piece.kind] + BODY, across = along > 0 && along < length && aside < BODY && height < HEIGHTS[piece.kind] + .1;
-    if (near || across) found.push(square);
-  }
+/**
+ * Whether a piece of this kind standing at `at`, on the board or in a slot, would fill the lens or come between it and what it looks at.
+ * Such a piece is best left out. None is from the nest.
+ */
+export const fillsLens = ({position, target}: Eye, at: Point, kind: Kind): boolean => {
+  const top = at[1] + HEIGHTS[kind], length = beside(position, target);
+  if (position[1] > OVER || beside(at, target) < SUBJECT) return false;
+  // How far along the line of sight the piece stands, and how far to one side of it.
+  const along = length && ((at[0] - position[0]) * (target[0] - position[0]) + (at[2] - position[2]) * (target[2] - position[2])) / length;
+  const aside = Math.sqrt(Math.max(0, beside(at, position) ** 2 - along ** 2)), height = position[1] + (target[1] - position[1]) * along / (length || 1);
+  const near = beside(at, position) < LENS && position[1] < top + BODY, across = along > 0 && along < length && aside < BODY && height < top + .1;
+  return near || across;
+};
+/** The squares whose pieces to leave out. Lost pieces lie on no square, so whoever draws those asks `fillsLens` about each. */
+export const blocking = (eye: Eye, board: Board): Square[] => {
+  const found: Square[] = [];
+  for (let square = 0; square < 64; square++) { const piece = board.at(square); if (piece && fillsLens(eye, centreOf(square), piece.kind)) found.push(square); }
   return found;
 };
 
-// The rise and the descent each happen this near an end, where `blocking` clears the way.
-const RISE = .45;
-/** Part of the way from one view to another, up and over the pieces. */
+// Where an eye is, as seen from what it looks at.
+const around = ({position, target}: Eye) => {
+  const [x, y, z] = add(position, target, -1), across = Math.hypot(x, z);
+  return {heading: Math.atan2(x, z), pitch: Math.atan2(y, across), away: Math.hypot(across, y)};
+};
+// The climb over the pieces is spread over this much of the way across them, and so is the descent. `fillsLens` clears whatever stands
+// close to the eye until it is above them.
+const CLIMB = 1.6;
+/**
+ * Part of the way from one view to another, up and over the pieces. The eye goes round what it looks at, the shorter way, since a straight
+ * line from the far side would pass over it and spin the view about.
+ */
 export const between = (a: Eye, b: Eye, t: number): Eye => {
   if (t <= 0) return a;
   if (t >= 1) return b;
-  const k = ease(t), mix = (from: number, to: number) => from + (to - from) * k, blend = (from: Point, to: Point): Point => [mix(from[0], to[0]), mix(from[1], to[1]), mix(from[2], to[2])];
-  const position = blend(a.position, b.position);
-  const over = (end: Point) => end[1] >= OVER ? OVER : end[1] + (OVER - end[1]) * ease(clamp(beside(position, end) / RISE, 0, 1));
+  const k = ease(t), mix = (from: number, to: number) => from + (to - from) * k;
+  const from = around(a), to = around(b), turn = to.heading - from.heading, heading = from.heading + k * (turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI)));
+  // Distances are mixed as ratios, so that coming close is as gradual as leaving.
+  const pitch = mix(from.pitch, to.pitch), away = Math.exp(mix(Math.log(from.away), Math.log(to.away)));
+  const target: Point = [mix(a.target[0], b.target[0]), mix(a.target[1], b.target[1]), mix(a.target[2], b.target[2])];
+  const position = add(target, [Math.sin(heading) * Math.cos(pitch), Math.sin(pitch), Math.cos(heading) * Math.cos(pitch)], away);
+  const over = (end: Point) => end[1] >= OVER ? OVER : end[1] + (OVER - end[1]) * ease(clamp(beside(position, end) / CLIMB, 0, 1));
   position[1] = Math.max(position[1], Math.min(over(a.position), over(b.position)));
-  return {position, target: blend(a.target, b.target), fov: mix(a.fov, b.fov)};
+  return {position, target, fov: mix(a.fov, b.fov)};
 };

@@ -264,7 +264,7 @@ export function createIsland(THREE: Three, {tier, textures}: {tier: string; text
   scene.name = 'chess'; scene.fog = new THREE.Fog(new THREE.Color(DAYLIGHT.middle).lerp(new THREE.Color(DAYLIGHT.top), .35), 60, 330);
 
   const {sun: way, sunColour, sunStrength, above, below, fill} = DAYLIGHT, sun = new THREE.DirectionalLight(sunColour, sunStrength), {shadow} = sun;
-  sun.position.set(...way as [number, number, number]).normalize().multiplyScalar(16);
+  sun.position.set(...way).normalize().multiplyScalar(16);
   shadow.mapSize.set(2048, 2048); shadow.radius = 4; shadow.bias = -.0004; shadow.normalBias = .02; shadow.intensity = .82;
   Object.assign(shadow.camera, {left: -7, right: 7, top: 6.6, bottom: -6.6, near: 4, far: 28});
   scene.add(sun, new THREE.HemisphereLight(above, below, fill));

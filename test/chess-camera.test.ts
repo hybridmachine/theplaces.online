@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {Board, KING, QUEEN, START, square, type Kind} from '../shared/chess/board.ts';
-import {HOME, between, blocking, centreOf, clampNest, diveEye, nestEye, slotOf, type Eye, type Nest} from '../public/space/chess/camera.ts';
+import {HOME, between, blocking, centreOf, clampNest, diveEye, fillsLens, nestEye, slotOf, type Eye, type Nest} from '../public/space/chess/camera.ts';
 import {HEIGHTS} from '../public/space/chess/pieces.ts';
 
 const SCREENS = [[1280, 800], [390, 844], [844, 390]] as const, KINDS: Kind[] = [1, 2, 3, 4, 5, 6];
@@ -91,20 +91,75 @@ test('pieces that would fill the lens are listed, and never the one being looked
   assert.deepEqual(blocking(across, pair), [e1]);
 });
 
+test('lost pieces hide as those on the board do', () => {
+  const slots = ([0, 1] as const).flatMap(side => Array.from({length: 16}, (_, i) => slotOf(side, i)));
+  // A pawn on a3 is looked at from over the third of dark's slots.
+  assert.ok(fillsLens(diveEye(square('a3'), 1, {yaw: 0, pitch: 0}), slotOf(1, 2), 3));
+  let close = 0;
+  for (let at = 0; at < 64; at++) for (const kind of (at & 7) % 7 ? [] : KINDS) for (const look of [{yaw: 0, pitch: 0}, ...LOOKS]) {
+    const eye = diveEye(at, kind, look);
+    for (const slot of slots) for (const lost of KINDS) {
+      const away = apart(slot, eye.position), hidden = fillsLens(eye, slot, lost);
+      if (away < .7 && eye.position[1] < slot[1] + HEIGHTS[lost] + .15) { close++; assert.ok(hidden, `a lost ${lost} at ${slot} fills the lens beside ${at}, ${JSON.stringify(look)}`); }
+      // No more is hidden than need be: nothing well off to the side, behind, or beyond the piece looked at.
+      if (away > 1.2 && apart(slot, centreOf(at)) > apart(eye.position, centreOf(at))) assert.ok(!hidden, `a lost ${lost} at ${slot} is out of the way of ${at}`);
+    }
+  }
+  assert.ok(close > 100, `only ${close} were close`);
+  assert.ok(slots.every(slot => KINDS.every(kind => !fillsLens(nestEye(HOME, 1.6), slot, kind))));
+  // Slots lie lower than the board, so an eye that a pawn on a square would crowd can look over a lost one.
+  const over: Eye = {position: [0, 1, 0], target: [0, .5, -3], fov: 42};
+  assert.ok(fillsLens(over, [.6, 0, .6], 1)); assert.ok(!fillsLens(over, [.6, -.2, .6], 1));
+});
+
 test('the way between two views keeps clear of the water and the pieces', () => {
   const nest = nestEye(HOME, 1.6), down = nestEye(clampNest({turn: 1, tilt: 9, zoom: 1}), 1.6);
   const dives = [0, 12, 27, 36, 63].flatMap(at => LOOKS.filter((_, i) => i % 4 === 0).map(look => diveEye(at, QUEEN, look)));
-  const tallest = HEIGHTS[KING] + .1;
+  const tallest = HEIGHTS[KING] + .1, places = [...Array.from({length: 64}, (_, at) => centreOf(at)), ...([0, 1] as const).flatMap(side => Array.from({length: 16}, (_, i) => slotOf(side, i)))];
   for (const [a, b] of dives.flatMap((dive, i) => [[nest, dive], [dive, nest], [down, dive], [dive, dives[(i * 7 + 3) % dives.length]]] as const)) {
     assert.deepEqual(between(a, b, 0), a); assert.deepEqual(between(a, b, 1), b);
     let last = a.position;
     for (let step = 1; step <= 100; step++) {
-      const {position, fov} = between(a, b, step / 100);
+      const eye = between(a, b, step / 100), {position, target, fov} = eye;
+      // It never passes through a piece that is still drawn, whatever stands on the squares and lies in the slots, nor the one looked at.
+      for (const at of places) for (const kind of KINDS) {
+        if (apart(position, at) < .7 && position[1] < at[1] + HEIGHTS[kind] + .15) assert.ok(fillsLens(eye, at, kind), `at ${step}% the eye is in a ${kind} at ${at}`);
+      }
+      assert.ok(Math.hypot(...position.map((v, i) => v - target[i])) > 1.5, `at ${step}% the eye is too near what it looks at`);
       assert.ok(position[1] > .2); assert.ok(fov >= Math.min(a.fov, b.fov) - 1e-9 && fov <= Math.max(a.fov, b.fov) + 1e-9);
-      // Beside either end the pieces are hidden by `blocking`; everywhere else the eye goes over the tallest.
-      if (apart(position, a.position) > .5 && apart(position, b.position) > .5) assert.ok(position[1] > tallest, `at ${step}% the eye is ${position[1]} up`);
+      // More than a square and a quarter from both ends the eye is over the tallest piece. Nearer than that it climbs past pieces, and those are hidden.
+      if (apart(position, a.position) > 1.25 && apart(position, b.position) > 1.25) assert.ok(position[1] > tallest, `at ${step}% the eye is ${position[1]} up`);
       assert.ok(Math.hypot(...position.map((v, i) => v - last[i])) < 1.2, `jumps at ${step}%`);
       last = position;
     }
+  }
+});
+
+// The page takes 1.4 seconds over a journey. Between one frame and the next, the most the whole camera turns, in degrees: it counts a view
+// that swings round on the spot as well as one that points somewhere new.
+const FRAMES = 84;
+const largestTurn = (a: Eye, b: Eye) => {
+  const cameras = Array.from({length: FRAMES + 1}, (_, i) => cameraAt(between(a, b, i / FRAMES), 1.6));
+  return Math.max(...cameras.slice(1).map((camera, i) => camera.quaternion.angleTo(cameras[i].quaternion))) * 180 / Math.PI;
+};
+// The turn of `look` that puts the eye exactly across the piece from the nest.
+const OPPOSITE = Math.PI + .85;
+
+test('the view turns steadily on the way, even from the far side of a piece', () => {
+  const nest = nestEye(HOME, 1.6), down = nestEye(clampNest({turn: 0, tilt: 9, zoom: 1}), 1.6), beside = (name: string, kind: Kind, yaw: number) => diveEye(square(name), kind, {yaw, pitch: 0});
+  const journeys: [string, Eye, Eye][] = [
+    ...[3.8, 3.99, OPPOSITE, 4.2, 0].map((yaw): [string, Eye, Eye] => [`rising from ${yaw.toFixed(2)}`, beside('e4', KING, yaw), nest]),
+    ...[0, OPPOSITE].map((yaw): [string, Eye, Eye] => [`diving to ${yaw.toFixed(2)}`, nest, beside('c6', 2, yaw)]),
+    ['rising to look straight down', beside('e4', QUEEN, OPPOSITE), down],
+    ['round one piece', beside('e4', KING, 0), beside('e4', KING, Math.PI)],
+    ['from one piece to the next', beside('e4', KING, 0), beside('d4', 1, Math.PI)],
+    ['across the board', beside('a1', 4, 0), beside('h8', 4, Math.PI)]
+  ];
+  const turns = journeys.map(([name, a, b]) => [name, largestTurn(a, b)] as const);
+  assert.deepEqual(turns.filter(([, turn]) => turn > 4), []);
+  // The same for every square, kind and look, a little less strictly, since some also swing from almost overhead to level.
+  for (let at = 0; at < 64; at += 3) for (const [i, look] of LOOKS.entries()) {
+    const dive = diveEye(at, KINDS[(at + i) % 6], look), other = diveEye((at * 5 + i * 7) % 64, KINDS[i % 6], LOOKS[(i * 11 + 4) % LOOKS.length]);
+    for (const [a, b] of [[dive, nest], [nest, dive], [dive, other]] as const) assert.ok(largestTurn(a, b) < 5, `${at} ${JSON.stringify(look)}: ${largestTurn(a, b)}`);
   }
 });

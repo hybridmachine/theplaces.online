@@ -15,7 +15,7 @@ export const PLAIN: ChessTextures = Object.freeze({wood: null, water: null, lett
  * exposure of 1, which these are chosen for, and have shadow maps on for the full tier.
  */
 export const DAYLIGHT = {
-  sun: [-.6, .74, .36], sunColour: 0xffdcaa, sunStrength: 3.3, above: 0xe9e6f2, below: 0xa07c58, fill: 1.1,
+  sun: [-.6, .74, .36] satisfies [number, number, number], sunColour: 0xffdcaa, sunStrength: 3.3, above: 0xe9e6f2, below: 0xa07c58, fill: 1.1,
   top: 0x3576b0, middle: 0xffc07a, low: 0x4d9a9c, deep: 0x074a60, shallow: 0x2ba59f
 };
 

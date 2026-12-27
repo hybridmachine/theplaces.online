@@ -107,7 +107,8 @@ test('a dive shows its piece once what fills the lens is hidden', () => {
 test('each carving stands on the board, inside its square, at its own height, facing the other side', () => {
   const {group, dispose} = createPieces(THREE, {textures: PLAIN});
   for (const side of SIDES) for (const kind of KINDS) {
-    const {geometry} = carving(group, side, kind), box = new THREE.Box3().setFromBufferAttribute(geometry.getAttribute('position') as THREE.BufferAttribute), name = `${side} ${kind}`;
+    const {geometry} = carving(group, side, kind), points = geometry.getAttribute('position'); assert.ok(points instanceof THREE.BufferAttribute);
+    const box = new THREE.Box3().setFromBufferAttribute(points), name = `${side} ${kind}`;
     assert.ok(Math.abs(box.min.y) < 1e-6 && Math.abs(box.max.y - HEIGHTS[kind]) < 1e-6, `${name} is ${box.min.y} to ${box.max.y}`);
     for (const v of [box.min.x, box.max.x, box.min.z, box.max.z]) assert.ok(Math.abs(v) < .47, `${name} leaves its square`);
     for (const attribute of Object.keys(geometry.attributes).map(key => geometry.getAttribute(key))) assert.ok(Array.from(attribute.array).every(Number.isFinite), name);
@@ -170,7 +171,8 @@ test('pieces go where they are put, fade and leave', () => {
 test('the marks say which squares, and clear', () => {
   const island = createIsland(THREE, {tier: 'light', textures: PLAIN}), overlay = meshes(island.scene).find(m => m.name === 'marks');
   assert.ok(overlay && overlay.material instanceof THREE.ShaderMaterial);
-  const data = overlay.material.uniforms.squares.value.image.data as Uint8Array, bits = (name: string) => data[square(name) * 4];
+  const data: unknown = overlay.material.uniforms.squares.value.image.data; assert.ok(data instanceof Uint8Array);
+  const bits = (name: string) => data[square(name) * 4];
   const none = {from: null, quiet: [], captures: [], last: null, check: null, cursor: null};
   assert.equal(overlay.visible, false);
   island.mark({...none, from: square('e2'), quiet: [square('e3'), square('e4')], captures: [square('d3')], last: [square('g8'), square('f6')], check: square('e8'), cursor: square('e4')});
