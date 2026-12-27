@@ -19,7 +19,7 @@ export interface TravelHost {
   state: ViewPose;
   readonly space: Yard;
   /** Null without a cabin, when there is no fade either. */
-  readonly passage: {readonly busy: boolean; send(pose: Pose): void; divert(pose: Pose): boolean} | null;
+  readonly passage: {readonly busy: boolean; send(pose: Pose, options?: {afterFirstDraw?: boolean}): void; divert(pose: Pose): boolean} | null;
   readonly keys: {input(): {forward: number; strafe: number}};
   readonly route?: object | null;
   readonly glideFrom: Pose | null;
@@ -162,7 +162,7 @@ export class Travel {
     if (!view.passage) { view.state = plain(to); this.#trip = null; return; }
     if (to.place === 'ship' && !view.shipPreview) trip.landing = this.#byTheBottle();
     trip.state = 'leaving';
-    view.passage.send(trip.landing ?? to);
+    view.passage.send(trip.landing ?? to, {afterFirstDraw: true});
     if (trip.landing) view.resumeShip = to;
   }
   #cross(trip: Trip) {

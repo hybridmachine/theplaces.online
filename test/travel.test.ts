@@ -146,7 +146,7 @@ const HEARTH_POSE = {...HEARTH, position: [...HEARTH.position]};
 
 test('hiding the page during the fade still arrives once and leaves the veil at 0', () => {
   const trip = setOut(); trip.travel.go(WATER); trip.frames(3); assert.ok(trip.veil > 0);
-  trip.frame(30); trip.frame(30); trip.frame();
+  trip.frame(30); trip.frame(30); trip.frames(11);
   assert.deepEqual(trip.moves, [WATER]); assert.equal(trip.veil, 0); assert.equal(trip.travel.state, null);
 });
 
@@ -155,6 +155,14 @@ test('cancelling before the fade stops it; during the fade it is completed', () 
   assert.deepEqual(before.moves, []); assert.equal(before.travel.state, null);
   const during = setOut(); during.travel.go(WATER); during.frames(3); during.travel.cancel(); during.frames(30);
   assert.deepEqual(during.moves, [WATER]); assert.equal(during.travel.state, null); assert.equal(during.veil, 0);
+});
+
+test('a first view that is slow to draw is still faded in, wherever the journey goes', () => {
+  for (const to of [WATER, HEARTH, FORK, LOOKOUT]) {
+    const trip = setOut(); trip.travel.go(to); for (let i = 0; i < 40 && !trip.moves.length; i++) trip.frame();
+    trip.frame(.5); const veils: number[] = []; for (let i = 0; i < 12; i++) { trip.frame(); veils.push(trip.veil); }
+    assert.ok(veils.filter(v => v > 0 && v < 1).length > 5, `${to.place}: ${veils}`); assert.equal(trip.veil, 0);
+  }
 });
 
 test('without motion it is a cut', () => {

@@ -13,7 +13,7 @@ export interface TravelCheck {
   shot(page: Page, name: string): Promise<void>;
   measured: Record<string, unknown>;
 }
-interface Seen {place?: string; floor?: number; opacity: number}
+interface Seen {place?: string; floor?: number; opacity: number; at: number}
 interface Trip {ms: number; seen: Seen[]; stages: string[]; keeping: boolean}
 
 const HOME = {place: 'cabin', floor: 1, position: [1.93, 10.32], yaw: Math.PI * 2 - 1.25, pitch: -.43};
@@ -39,7 +39,7 @@ const go = (page: Page, to: Pose, limit = 60000): Promise<Trip> => page.evaluate
   const keep = document.querySelector<HTMLButtonElement>('#keep-button'); let keeping = false;
   view.step = () => {
     step.call(view);
-    seen.push({place: view.state.place, floor: view.state.floor, opacity: Number(canvas.style.opacity || 1)});
+    seen.push({place: view.state.place, floor: view.state.floor, opacity: Number(canvas.style.opacity || 1), at: performance.now() - from});
     if (travel.state && travel.state !== stages.at(-1)) stages.push(travel.state);
   };
   try {
@@ -93,6 +93,16 @@ export async function travelChecks({visit, leave, check, shot, measured}: Travel
   check(31, 'No third place is seen on the way, except the Sky Room on the way to the ship', !wrong.glimpse.length, wrong.glimpse);
   check(32, 'No errors on any journey', !wrong.errors.length, wrong.errors);
   check(33, 'A first journey to the yard, the cabin or the oak takes under 3 s', !wrong.slow.length, times);
+
+  // ——— The fade in, after a first view that is slow to draw ———
+  const fades: Record<string, {ms: number; partly: number; frames: string[]}> = {};
+  for (const to of ['oak', 'downstairs'] as const) {
+    const page = await start(PLACES.yard); await ready(page, PLACES.yard); const {ms, seen} = await go(page, PLACES[to]); await leave(page);
+    const after = seen.slice(seen.findIndex(s => s.place === PLACES[to].place));
+    fades[to] = {ms: Math.round(ms), partly: after.filter(s => s.opacity > 0 && s.opacity < 1).length, frames: after.slice(0, 5).map((s, i, all) => `${i ? `+${Math.round(s.at - all[i - 1].at)} ms ` : ''}${+s.opacity.toFixed(2)}`)};
+  }
+  measured.fades = fades; console.log(JSON.stringify(fades));
+  check(45, 'A first arrival in the oak and in the cabin fades in', Object.values(fades).every(f => f.partly >= 2), fades);
 
   // ——— When it is asked for, and where it can't go ———
   const page = await start(null); await ready(page, PLACES.yard);
