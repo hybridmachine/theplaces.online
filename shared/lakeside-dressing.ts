@@ -24,9 +24,9 @@ export const LAKESIDE_DRESSING = deep({
   // [x, y, height in metres].
   grove: [[42.5, 27.5, 15], [44, 20, 15.5], [46.5, 13.5, 12.5], [47, 31, 16.5], [45.5, 24.5, 14], [49, 23, 16.5], [50, 17, 14.5], [51.5, 12, 11]],
   cover: {grass: 7000, nearGrass: 1100, reeds: 260, flowers: 150, lowRadius: 6},
-  // The kitchen garden's planting, in the space's beds: the boards' thickness, how many of each crop, and how many days either
-  // way a plant's growth may run from its crop's (OFFSET_DAYS in garden-life.js).
-  garden: {board: .045, corn: {count: 9}, beans: {poles: 4}, tomatoes: {count: 4}, offsetDays: 5},
+  // The kitchen garden's planting, in the space's beds: the boards' thickness and how far they stand above the soil, how many of
+  // each crop, and how many days either way a plant's growth may run from its crop's (OFFSET_DAYS in garden-life.js).
+  garden: {board: .045, lip: .05, corn: {count: 9}, beans: {poles: 4}, tomatoes: {count: 4}, offsetDays: 5},
   // The low lights along the path's last stretch to the door: how many, how far back along the path from its end the first
   // stands and the rest follow, how far outside the path's edge, the lamp's height, and the radius of the light each lays.
   pathLights: {count: 5, from: 1.6, spacing: 1.6, offset: .4, height: .45, pool: 1.3},

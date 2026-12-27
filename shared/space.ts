@@ -31,7 +31,8 @@ const insidePoly = (poly: readonly (readonly number[])[], [x, y]: readonly numbe
   }
   return inside;
 };
-const wallDistance = (space: Yard, p: readonly number[]) => {
+/** Metres in from the yard wall's line; negative outside it. */
+export const wallDistance = (space: Yard, p: readonly number[]) => {
   const w = space.wall; let d = Infinity;
   for (let i = 0; i < w.length; i++) d = Math.min(d, segDist(p, w[i], w[(i + 1) % w.length]));
   return insidePoly(w, p) ? d : -d;

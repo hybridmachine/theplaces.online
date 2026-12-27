@@ -14,7 +14,7 @@ import {clamp01, hash, mix, noise, smoothstep, stream} from './noise.ts';
 
 // The day drawn when none is given: late summer, the garden full grown.
 export const GARDEN_DAY = 230;
-const LIP = .05, TAU = 2 * Math.PI, UP = [0, 0, 1], SEAM = .025;
+const TAU = 2 * Math.PI, UP = [0, 0, 1], SEAM = .025;
 // The dab's stroke fills this much of its square cell, across and up, so a card is sized by the stroke it shows.
 const STROKE = [.85, .36];
 // Linear colours. The bark's paint is dark, so what borrows it is tinted above 1: boards silvered, poles pale, stalks green.
@@ -38,7 +38,7 @@ export function buildGarden(THREE: typeof import('three'), {space, dressing, art
   // ── the beds: four boards a side seen from outside, their inner faces above the soil, and their top edges (built once) ──
   const boards = [];
   for (const bed of gardenPlan(space, dressing).beds) {
-    const {u, v, at} = frame(bed), [l, w] = bed.half, lip = bed.top + LIP;
+    const {u, v, at} = frame(bed), [l, w] = bed.half, lip = bed.top + dressing.garden.lip;
     // two planks deep, each its own weathered tone, darker toward the ground and in slow patches along its length
     const tone = (k: number) => (p: readonly number[]) => shade(BOARD, k * (.8 + .35 * noise(p[0] * 1.7 + k * 40, p[1] * 1.7 + p[2] * .6, 61))), plank = tone(1), seam = bed.top - .1;
     // `s` runs up the board and `t` along it, so the bark's streaks lie along the plank as grain

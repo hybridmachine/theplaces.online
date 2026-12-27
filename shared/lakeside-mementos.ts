@@ -4,20 +4,22 @@
 import {freezeCopy} from './freeze.ts';
 import {required} from './guards.ts';
 import {KINDS} from './furniture.ts';
-import {LAKESIDE_DRESSING} from './lakeside-dressing.ts';
+import {LAKESIDE_DRESSING, gardenPlan} from './lakeside-dressing.ts';
 import {LAKESIDE_INTERIOR} from './lakeside-interior.ts';
 import {LAKESIDE_SPACE} from './lakeside-space.ts';
-import {oakFittings, oakRooms} from './oak-rooms.ts';
+import {HEART} from './oak-heartwood.ts';
+import {TABLE_HEIGHT, oakFittings, oakRooms} from './oak-rooms.ts';
 import {DESTINATIONS} from './ship-plan.ts';
+import {terrainHeight} from './space.ts';
 import type {MementoId, Spot} from './mementos.ts';
 
 export interface Memento {
   id: MementoId; name: string; tag: string; goTo: string; at: string;
   /** `on` names what it lies on, `height` that top above its floor. */
   home: Spot & {on?: string; height?: number};
-  /** Where it lies if that piece is missing. */
+  /** The nearest free floor, where it lies if that piece is missing. */
   below?: Spot;
-  /** A pose from which it can be reached, where the arrival is not one. */
+  /** The arrival turned to the object, where it can't be reached while looking at the view. */
   stand?: Spot;
   arrive: Spot & {pitch: number};
 }
@@ -45,14 +47,9 @@ function onPiece(id: string, x: number, y: number): Point {
   const [a, d] = pieceAt(id), turn = piece(id).turn ?? 0, c = Math.cos(turn), s = Math.sin(turn);
   return [a + x * c - y * s, d + x * s + y * c];
 }
-const atop = (arrive: Memento['arrive'], id: string, x: number, y: number) => {
-  const home = lying(arrive, onPiece(id, x, y));
-  return {home: {...home, on: id, height: KINDS[piece(id).kind].height}, below: home};
-};
+const turnedTo = (arrive: Memento['arrive'], home: Spot): Spot => ({...home, position: arrive.position});
 
 const [tableX, tableY] = oakFittings.table;
-// The hall table's top is where great-fork.ts builds it; the bell stands clear of the cloth, the cups and the pot.
-const TABLE_HEIGHT = .76;
 // The middle of the opening of a kind in a room's wall.
 function opening(room: string, side: 'north' | 'south', kind: string): Point {
   const found = required(oakRooms.find(r => r.id === room && !r.connector), room);
@@ -70,29 +67,38 @@ function shore([x, y]: Point): Point {
   return points.reduce((best, p) => Math.hypot(p[0] - x, p[1] - y) < Math.hypot(best[0] - x, best[1] - y) ? p : best);
 }
 
-// The corn bed's end nearest the path: the middle of its end board, and a point 1.2 m out from there.
+// The corn bed's end nearest the path. The packet lies over the corner, where two boards hold it up; one is too narrow.
 const corn = required(LAKESIDE_SPACE.beds.find(b => b.id === 'corn'), 'corn bed');
-const alongCorn = (distance: number): Point =>
-  [corn.center[0] + distance * Math.sin(corn.yaw), corn.center[1] + distance * Math.cos(corn.yaw)];
-const cornBoard = corn.size[0] / 2 - LAKESIDE_DRESSING.garden.board / 2;
+const onCorn = (along: number, across: number): Point => [corn.center[0] + along * Math.sin(corn.yaw) + across * Math.cos(corn.yaw),
+  corn.center[1] + along * Math.cos(corn.yaw) - across * Math.sin(corn.yaw)];
+const cornEnd = corn.size[0] / 2, cornSide = corn.size[1] / 2, CORNER = .07;
+// The boards' top is level and the ground under them is not, so their height is taken where the packet lies.
+const boardTop = required(gardenPlan(LAKESIDE_SPACE, LAKESIDE_DRESSING).beds.find(b => b.id === corn.id), 'corn bed').top + LAKESIDE_DRESSING.garden.lip;
 
 function memento(id: MementoId, words: Pick<Memento, 'name' | 'tag' | 'goTo' | 'at'>, arrive: Memento['arrive'],
   place: Pick<Memento, 'home' | 'below' | 'stand'>): Memento {
   return {id, ...words, ...place, arrive};
 }
-const onGround = (id: MementoId, words: Parameters<typeof memento>[1], arrive: Memento['arrive'], position: Point) =>
-  memento(id, words, arrive, {home: lying(arrive, position)});
-const onFurniture = (id: MementoId, words: Parameters<typeof memento>[1], arrive: Memento['arrive'], on: string, x: number, y: number) =>
-  memento(id, words, arrive, atop(arrive, on, x, y));
+type Words = Parameters<typeof memento>[1];
+function onGround(id: MementoId, words: Words, arrive: Memento['arrive'], position: Point, stand = false) {
+  const home = lying(arrive, position);
+  return memento(id, words, arrive, {home, ...(stand && {stand: turnedTo(arrive, home)})});
+}
+// `below` is a point of the plan; `x` and `y` are on the piece.
+function onFurniture(id: MementoId, words: Words, arrive: Memento['arrive'], on: string, [x, y]: Point, below: Point, stand = false) {
+  const home = lying(arrive, onPiece(on, x, y));
+  return memento(id, words, arrive, {home: {...home, on, height: KINDS[piece(on).kind].height}, below: lying(arrive, below), ...(stand && {stand: turnedTo(arrive, home)})});
+}
 
 const fire: Point = [LAKESIDE_INTERIOR.fireplace.a, LAKESIDE_INTERIOR.fireplace.d];
-const cornArrival = arriving(yard, alongCorn(cornBoard + 1.2), point(corn.center), -.3);
-const seedHome = lying(cornArrival, alongCorn(cornBoard));
-const bellArrival = arriving(oak('02'), [4.12, -2.6], opening('02', 'north', 'lake'), -.12);
+const cornArrival = arriving(yard, onCorn(cornEnd + 1.18, 0), point(corn.center), -.3);
+const seedHome = lying(cornArrival, onCorn(cornEnd - CORNER, CORNER - cornSide));
+// The bell stands clear of the cloth, the cups and the pot.
+const bellArrival = arriving(oak('02'), [4.12, -2.7], opening('02', 'north', 'lake'), -.12);
 const bellHome = lying(bellArrival, [tableX + .38, tableY - .3]);
 const lookout = required(DESTINATIONS.find(d => d.id === '04'), 'lookout');
 const aloft: Ground = {place: 'ship', surface: lookout.surface};
-const ropeArrival = {...aloft, position: point(lookout.position), yaw: lookout.yaw, pitch: lookout.pitch};
+const ropeArrival: Memento['arrive'] = {...aloft, position: point(lookout.position), yaw: lookout.yaw, pitch: lookout.pitch};
 
 export const MEMENTOS: readonly Memento[] = freezeCopy([
   onGround('brush', {name: 'paintbrush', tag: 'The painting\'s view', goTo: 'the painting\'s view', at: 'At the painting\'s view'},
@@ -101,25 +107,25 @@ export const MEMENTOS: readonly Memento[] = freezeCopy([
   onGround('stone', {name: 'lake stone', tag: 'The water\'s edge', goTo: 'the water\'s edge', at: 'At the water\'s edge'},
     arriving(yard, [2.6, -5.9], shore([2.6, -5.9]), -.2), [3, -7]),
   memento('seeds', {name: 'seed packet', tag: 'The kitchen garden', goTo: 'the kitchen garden', at: 'In the kitchen garden'},
-    cornArrival, {home: {...seedHome, on: corn.id, height: corn.height}}),
+    cornArrival, {home: {...seedHome, on: corn.id, height: boardTop - terrainHeight(LAKESIDE_SPACE, ...seedHome.position)}}),
   onFurniture('candlestick', {name: 'brass candlestick', tag: 'The hearth', goTo: 'the hearth', at: 'By the hearth'},
-    arriving(downstairs, [3.47, 4], fire, -.2), 'low-table', 0, -.14),
+    arriving(downstairs, [3.5, 4], fire, -.2), 'low-table', [0, -.14], [2.65, 4.3]),
   onFurniture('glasses', {name: 'reading glasses', tag: 'The cottage library', goTo: 'the cottage library', at: 'In the cottage library'},
-    arriving(downstairs, [14.4, 2.71], pieceAt('bookshelf-study-2'), -.15), 'study-cabinet', -.13, .04),
+    arriving(downstairs, [14.4, 2.71], pieceAt('bookshelf-study-2'), -.15), 'study-cabinet', [-.13, .04], [13.67, 3.35], true),
   onFurniture('compass', {name: 'pocket compass', tag: 'The Sky Room', goTo: 'the Sky Room', at: 'In the Sky Room'},
-    arriving(upstairs, [6.11, 10.55], pieceAt('telescope'), -.1), 'sky-trunk', -.04, -.12),
+    arriving(upstairs, [6.11, 10.55], pieceAt('telescope'), -.1), 'sky-trunk', [-.04, -.12], [5.4, 11], true),
   memento('bell', {name: 'handbell', tag: 'The Great Fork', goTo: 'the Great Fork', at: 'In the Great Fork'},
-    bellArrival, {home: {...bellHome, on: 'table', height: TABLE_HEIGHT}, below: bellHome}),
+    bellArrival, {home: {...bellHome, on: 'table', height: TABLE_HEIGHT}, below: lying(bellArrival, [3.05, -2])}),
   onGround('feather', {name: 'fallen feather', tag: 'The Nest Hide', goTo: 'the Nest Hide', at: 'In the Nest Hide'},
     arriving(oak('08'), [17.5, -4.5], opening('08', 'south', 'nest'), -.12), [17, -5.5]),
   onGround('boat', {name: 'toy boat', tag: 'The Water Porch', goTo: 'the Water Porch', at: 'On the Water Porch'},
     arriving(oak('11'), [4, -17], opening('11', 'south', 'water'), -.2), [3.5, -18]),
-  // The carved door stands in the middle of the Root Landing's south wall, 4.7 m out.
+  // The carved door stands in the middle of the Root Landing's south wall.
   onGround('lantern', {name: 'copper lantern', tag: 'The roots', goTo: 'the foot of the Heartwood', at: 'At the foot of the Heartwood'},
-    arriving(oak('31'), [0, -3.2], [0, -4.7], -.1), [1, -4]),
+    arriving(oak('31'), [0, -3.2], [0, -HEART.far], -.1), [1, -4]),
   // South from the Crown: the open lake.
   onGround('acorn', {name: 'carved acorn', tag: 'The Crown', goTo: 'the Crown', at: 'On the Crown'},
-    arriving(oak('28'), [-12.5, -1.5], [-12.5, -6], -.15), [-13.4, -.6]),
+    arriving(oak('28'), [-12.5, -1.5], [-12.5, -6], -.15), [-13.4, -.6], true),
   onGround('rope', {name: 'knotted rope', tag: 'The Celestial', goTo: 'the Celestial', at: 'Aboard the Celestial'},
-    ropeArrival, [16.3, .4]),
+    ropeArrival, [16.3, .4], true),
 ]);

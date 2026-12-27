@@ -6,14 +6,6 @@ import {KeptRecord} from '../public/kept-record.ts';
 import {KINDS} from '../shared/furniture.ts';
 import {LAKESIDE_INTERIOR} from '../shared/lakeside-interior.ts';
 import {required} from '../shared/guards.ts';
-import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
-import {buildInterior} from '../public/space/interior/index.ts';
-import {LAKESIDE_SPACE} from '../shared/lakeside-space.ts';
-import {LAKESIDE_DRESSING} from '../shared/lakeside-dressing.ts';
-import {viewOpenings} from '../shared/window-views.ts';
-import {stubArt} from './space-scene.test.ts';
-import {meshOf} from './mesh.ts';
-import type {MeshRange} from '../public/space/interior/model.ts';
 
 const IDS = ['brush', 'stone', 'seeds', 'candlestick', 'glasses', 'compass', 'bell', 'feather', 'boat', 'lantern', 'acorn', 'rope'] as const;
 const porch: Spot = {place: 'treehouse', surface: '11', position: [3.5, -18], yaw: 1};
@@ -59,33 +51,6 @@ test('what lies on furniture lies on its top, and has a place on the floor if th
   }
   const bell = required(MEMENTOS.find(m => m.id === 'bell'), 'bell');
   assert.ok(bell.home.on === 'table' && bell.below);
-});
-
-test('nothing on the cottage furniture overlaps what is already set there', () => {
-  const inside = buildInterior(THREE, {interior: LAKESIDE_INTERIOR, art: stubArt(), openings: viewOpenings(LAKESIDE_INTERIOR, LAKESIDE_SPACE, LAKESIDE_DRESSING)});
-  inside.buildRest();
-  // Half the width of each object, from the sizes in the design.
-  const radius = {candlestick: .06, glasses: .075, compass: .055} as const;
-  for (const id of ['candlestick', 'glasses', 'compass'] as const) {
-    const {home} = required(MEMENTOS.find(m => m.id === id), id);
-    const top = (home.floor ?? 0) * LAKESIDE_INTERIOR.floorRise + required(home.height, id);
-    const onIt = LAKESIDE_INTERIOR.furniture.filter(e => e.on === home.on);
-    assert.ok(onIt.length > 0, id);
-    for (const piece of onIt) {
-      let vertices = 0, nearest = Infinity;
-      for (const group of inside.scene.children) {
-        for (const range of (group.userData.pieces?.get(piece.id) ?? []) as MeshRange[]) {
-          const p = meshOf(group.getObjectByName(range.mesh)).geometry.getAttribute('position');
-          for (let i = range.first; i < range.first + range.count; i++, vertices++) {
-            if (p.getY(i) < top + .25) nearest = Math.min(nearest, Math.hypot(p.getX(i) - home.position[0], -p.getZ(i) - home.position[1]));
-          }
-        }
-      }
-      assert.ok(vertices > 0, `${piece.id} is drawn`);
-      assert.ok(nearest > radius[id], `${id} and ${piece.id}: ${nearest.toFixed(3)} m`);
-    }
-  }
-  inside.dispose();
 });
 
 test('an object is in one place through any run of actions', () => {

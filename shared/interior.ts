@@ -90,7 +90,7 @@ const overlaps = (x: Rect, y: Rect) => x.a[0] < y.a[1] - EPS && y.a[0] < x.a[1] 
 const within = (f: Rect, r: Rect) => f.a[0] >= r.a[0] - EPS && f.a[1] <= r.a[1] + EPS && f.d[0] >= r.d[0] - EPS && f.d[1] <= r.d[1] + EPS;
 const holds = (f: Rect, [a, d]: readonly number[]) => a >= f.a[0] - EPS && a <= f.a[1] + EPS && d >= f.d[0] - EPS && d <= f.d[1] + EPS;
 // Whether the rectangle meets the quarter disc the open leaf swings through: radius door.width about the hinge, on the doorway's side of it.
-function inSweep(I: InteriorPlan, f: Rect) {
+export function inSweep(I: InteriorPlan, f: Rect) {
   const hinge = I.doorLeaf.a, r = I.door.width, side = Math.sign(I.door.a - hinge);
   const a = side > 0 ? [Math.max(f.a[0], hinge), f.a[1]] : [f.a[0], Math.min(f.a[1], hinge)], d = [Math.max(f.d[0], 0), f.d[1]];
   if (a[0] >= a[1] || d[0] >= d[1]) return false;

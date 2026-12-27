@@ -151,6 +151,8 @@ export const oakRooms = freeze<OakRoom[]>([
   room('17', [-3.5, 3.5, 5.5, 10], {south: gap(0)}),
 ]);
 
+/** The hall table's top above the hall floor, in metres. */
+export const TABLE_HEIGHT = .76;
 // Footprints as centre, width and depth, in metres.
 export const oakFittings = freeze({
   table: [4.12, -1.56, 1.56, 1.1], chair: [-5.1, -.65, .65, .65], shelves: [-6.7, -1.3, .48, 2.4],
