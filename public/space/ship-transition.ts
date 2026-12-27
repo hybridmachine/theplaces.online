@@ -184,10 +184,11 @@ export function drawShip(view: SpaceView,frame: ShipFrame) {
   return ids;
 }
 
-// A saved visit waits for the cabin's rooms, or a clear view of the bottle if that comes first. A journey to the ship waits
-// for its fade to end. The visitor asked for that one, so they are told if it can't be boarded.
+// A saved visit waits for the cabin's rooms, or a clear view of the bottle if that comes first, and for a journey being made
+// ready, which may never set out. A journey to the ship waits for its fade to end. The visitor asked for that one, so they
+// are told if it can't be boarded.
 export function resumeVisit(view: SpaceView) {
-  if(view.resumeShip && view.shown && !view.passage?.busy && (!view.inside?.pending.length || view.canPreviewShip)) {
+  if(view.resumeShip && view.shown && !view.passage?.busy && view.travel?.state !== 'preparing' && (!view.inside?.pending.length || view.canPreviewShip)) {
     const saved=view.resumeShip;
     view.resumeShip=null;
     view.bottleCheck=null;

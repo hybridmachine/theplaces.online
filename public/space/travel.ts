@@ -14,12 +14,14 @@ import {plain, shipHome, type ViewPose} from './place-memory.ts';
 export type Journey = 'preparing' | 'leaving' | 'boarding';
 export type Destination = Omit<ViewPose, 'position'> & {position: readonly number[]};
 
+interface Fade {readonly over: boolean; divert(pose: Pose): boolean}
+
 /** The part of SpaceView it uses. */
 export interface TravelHost {
   state: ViewPose;
   readonly space: Yard;
   /** Null without a cabin, when there is no fade either. */
-  readonly passage: {readonly busy: boolean; send(pose: Pose, options?: {afterFirstDraw?: boolean}): void; divert(pose: Pose): boolean} | null;
+  readonly passage: {readonly busy: boolean; send(pose: Pose, options?: {afterFirstDraw?: boolean}): Fade} | null;
   readonly keys: {input(): {forward: number; strafe: number}};
   readonly route?: object | null;
   readonly glideFrom: Pose | null;
@@ -53,6 +55,8 @@ interface Trip {
   from: ViewPose;
   /** By the bottle, where someone bound for the ship from elsewhere is set down first. */
   landing: ViewPose | null;
+  /** Its own, once it has set out. Another may have begun by the time this one is seen to be over. */
+  fade: Fade | null;
   waited: number;
   last: number;
 }
@@ -100,15 +104,16 @@ export class Travel {
 
   go(destination: Destination) {
     const view = this.#view;
+    this.#settle();
     if (this.#trip || this.#engaged()) return;
     this.#failed = !this.canGo(destination);
     if (this.#failed) return;
     view.clearMotion();
-    view.resumeShip = null;   // a saved visit not yet taken up: they have chosen otherwise
-    this.#trip = {state: 'preparing', to: copy(destination), from: view.state, landing: null, waited: 0, last: this.#clock()};
+    this.#trip = {state: 'preparing', to: copy(destination), from: view.state, landing: null, fade: null, waited: 0, last: this.#clock()};
   }
   /** Stays here, or lets a fade already begun finish without boarding the ship after it. */
   cancel() {
+    this.#settle();
     const view = this.#view, trip = this.#trip;
     if (!trip) return;
     if (trip.state !== 'preparing') view.resumeShip = null;
@@ -121,10 +126,25 @@ export class Travel {
   }
   /** Once a step, before anything else moves. */
   frame() {
+    this.#settle();
     const trip = this.#trip;
     if (trip?.state === 'preparing') this.#prepare(trip);
-    else if (trip?.state === 'leaving') this.#cross(trip);
-    if (trip?.state === 'boarding' && !this.#view.openingShip && !this.#view.resumeShip) this.#trip = null;   // aboard, or left in the Sky Room
+    else if (trip?.state === 'leaving') this.#turnBack(trip);
+  }
+  // Catches up with a fade, or a boarding, that has ended since. Everything that acts on a journey asks this first: a press can
+  // come between the step in which the fade ends and the next.
+  #settle() {
+    const view = this.#view, trip = this.#trip;
+    if (trip?.state === 'leaving' && trip.fade?.over) {
+      const {to, from} = trip;
+      if (from.place === 'ship' && view.state.place !== 'ship') view.flushPlace();   // as on any return from the ship
+      if (trip.landing) trip.state = 'boarding';
+      else {
+        this.#trip = null;
+        this.#failed = to.place !== 'ship' && placeOf(view.state) !== placeOf(to) && !this.canGo(to);   // it failed as they arrived, and put them out
+      }
+    }
+    if (trip?.state === 'boarding' && !view.openingShip && !view.resumeShip) this.#trip = null;   // aboard, or left in the Sky Room
   }
   // In the middle of something that has the visitor or the view.
   #engaged() {
@@ -162,20 +182,13 @@ export class Travel {
     if (!view.passage) { view.state = plain(to); this.#trip = null; return; }
     if (to.place === 'ship' && !view.shipPreview) trip.landing = this.#byTheBottle();
     trip.state = 'leaving';
-    view.passage.send(trip.landing ?? to, {afterFirstDraw: true});
-    if (trip.landing) view.resumeShip = to;
+    trip.fade = view.passage.send(trip.landing ?? to, {afterFirstDraw: true});
+    view.resumeShip = trip.landing && to;   // a saved visit still waiting is given up: they have chosen otherwise
   }
-  #cross(trip: Trip) {
-    const view = this.#view, {to, from, landing} = trip;
-    if (view.passage?.busy) {
-      // The place, or the ship under them, may be lost before they have moved. The fade then ends where they stand.
-      const sunk = to.place === 'ship' && !landing && !view.shipPreview;
-      if ((sunk || !this.canGo(to)) && view.passage.divert(view.state)) { view.resumeShip = null; this.#trip = null; this.#failed = !sunk; }
-      return;
-    }
-    if (from.place === 'ship' && view.state.place !== 'ship') view.flushPlace();   // as on any return from the ship
-    if (landing) { trip.state = 'boarding'; return; }
-    this.#trip = null;
-    this.#failed = to.place !== 'ship' && placeOf(view.state) !== placeOf(to);   // it failed as they arrived, and put them out
+  // The place, or the ship under them, may be lost before they have moved. The fade then ends where they stand.
+  #turnBack({to, landing, fade}: Trip) {
+    const view = this.#view, sunk = to.place === 'ship' && !landing && !view.shipPreview;
+    if (!sunk && this.canGo(to) || !fade?.divert(view.state)) return;
+    view.resumeShip = null; this.#trip = null; this.#failed = !sunk;
   }
 }

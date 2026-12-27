@@ -171,6 +171,56 @@ test('Return: a journey preparing gives way, a fade finishes first, and boarding
   assert.equal(boarding.view.aboard, false); boarding.frames(40); assert.equal(boarding.view.state.place, 'yard'); assert.equal(boarding.view.travel.state, null); assert.equal(boarding.view.shipError, false);
 });
 
+// The moment the fade has ended and the next step has not begun, when a press on the page is handled.
+const landed = (trip: ReturnType<typeof setUp>, to: ViewPose, at = to) => {
+  trip.frame(); trip.view.travel.go(to);
+  trip.until(() => !trip.view.passage.busy && JSON.stringify(standing(trip.view.state)) === JSON.stringify(standing(at)));
+};
+const ARRIVAL: ViewPose = {place: 'yard', ...S.arrival, position: [...S.arrival.position]};
+for (const motion of [true, false]) {
+  const how = motion ? '' : ', without motion';
+  test(`Return just as a fade ends is its own fade${how}`, t => {
+    for (const [name, to, at] of [['the rope aboard', LOOKOUT, LOOKOUT], ['the cabin', HEARTH, HEARTH], ['the oak', FORK, FORK], ['the ship', LOOKOUT, HOME]] as const) {
+      const trip = setUp(t, {motion}), {view} = trip; if (name === 'the rope aboard') trip.board();
+      landed(trip, to, at); view.returnToArrival(); trip.frames(40);
+      assert.deepEqual(standing(view.state), standing(ARRIVAL), name); assert.equal(view.travel.failed, false, name); assert.equal(view.travel.state, null, name);
+      assert.equal(view.aboard, false, name); assert.equal(view.shipError, false, name); assert.equal(trip.canvas.style.opacity, '1', name);
+      t.mock.restoreAll();
+    }
+  });
+  test(`cancelling just as a fade ends calls off boarding, and otherwise changes nothing${how}`, t => {
+    const ship = setUp(t, {motion}); landed(ship, LOOKOUT, HOME); assert.ok(ship.view.openingShip, 'already opening'); ship.view.travel.cancel();
+    assert.equal(ship.view.aboard, false); assert.equal(ship.view.travel.state, null); ship.frames(40); assert.deepEqual(standing(ship.view.state), standing(HOME)); assert.equal(ship.view.resumeShip, null); t.mock.restoreAll();
+    const cabin = setUp(t, {motion}); landed(cabin, HEARTH); cabin.view.travel.cancel(); assert.equal(cabin.view.travel.state, null); cabin.frames(5); assert.deepEqual(standing(cabin.view.state), standing(HEARTH)); assert.equal(cabin.view.travel.failed, false);
+  });
+  test(`a door just as a fade ends has the visitor${how}`, t => {
+    const trip = setUp(t, {motion}), {view} = trip; landed(trip, WATER); view.passage.send(HEARTH); trip.frame();
+    assert.equal(view.travel.state, null, 'the journey is over'); trip.frames(40);
+    assert.deepEqual(standing(view.state), standing(HEARTH)); assert.equal(view.travel.failed, false); t.mock.restoreAll();
+    // Even one whose own place is lost meanwhile.
+    const lost = setUp(t, {motion}); landed(lost, FORK); lost.view.passage.send(WATER); lost.view.oakFailed = true; lost.frames(40);
+    assert.deepEqual(standing(lost.view.state), standing(WATER));
+  });
+  test(`another journey can begin just as one ends${how}`, t => {
+    const trip = setUp(t, {motion}), {view} = trip; landed(trip, HEARTH); view.travel.go(WATER); assert.equal(view.travel.state, 'preparing'); trip.settle();
+    assert.deepEqual(standing(view.state), standing(WATER)); assert.equal(view.travel.failed, false); t.mock.restoreAll();
+    const ship = setUp(t, {motion}); landed(ship, LOOKOUT, HOME); ship.view.travel.go(WATER); ship.frame(); assert.equal(ship.view.travel.state, 'boarding', 'but not under one that is boarding'); assert.ok(ship.view.openingShip);
+  });
+}
+
+test('a waiting saved visit is held while a journey prepares, and taken up if it never sets out', t => {
+  const waiting = () => {
+    const trip = setUp(t, {place: HOME}), {view} = trip, {oakInside} = view; view.inside.pending = ['study']; view.resumeShip = {...LOOKOUT, home: HOME};
+    view.oakInside = null; view.loadOak = () => {}; view.bottle = false; trip.frame(); view.travel.go(FORK); trip.frames(2); view.bottle = true; view.inside.pending = []; trip.frames(3);
+    assert.equal(view.travel.state, 'preparing'); assert.deepEqual(trip.boarded, [], 'not underneath the journey'); assert.ok(view.resumeShip);
+    return {...trip, build: () => { view.oakInside = oakInside; }};
+  };
+  const cancelled = waiting(); cancelled.view.travel.cancel(); cancelled.frame(); assert.equal(cancelled.boarded.length, 1); assert.ok(cancelled.view.openingShip); t.mock.restoreAll();
+  const failed = waiting(); failed.view.oakFailed = true; failed.frame(); assert.equal(failed.view.travel.takeFailure(), true); assert.equal(failed.boarded.length, 1); t.mock.restoreAll();
+  const gone = waiting(); gone.build(); gone.frame(); assert.equal(gone.view.resumeShip, null, 'given up as they set out'); gone.settle(); gone.frames(5);
+  assert.deepEqual(standing(gone.view.state), standing(FORK)); assert.deepEqual(gone.boarded, []);
+});
+
 test('the ship\'s own way back ends a journey still preparing, and waits for a fade under way', t => {
   const preparing = setUp(t); preparing.board(); const {oakInside} = preparing.view; preparing.view.oakInside = null; preparing.view.loadOak = () => {}; preparing.frame(); preparing.view.travel.go(FORK); preparing.frames(3);
   preparing.view.leaveShip(); preparing.wait(3000); preparing.frames(3);

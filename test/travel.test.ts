@@ -215,9 +215,9 @@ test('leaving the ship saves the new place when the fade ends, as leaving by the
   assert.equal(calls.filter(c => c === 'flushPlace').length, 1);
 });
 
-test('a saved visit to the ship gives way to a journey', () => {
-  const {travel, view, frames, moves} = setOut({resumeShip: {...LOOKOUT, position: [...LOOKOUT.position]}});
-  travel.go(WATER); assert.equal(view.resumeShip, null); frames(30); assert.deepEqual(moves, [WATER]);
+test('a saved visit to the ship gives way to a journey as it sets out, and not before', () => {
+  const {travel, view, frame, frames, moves} = setOut({resumeShip: {...LOOKOUT, position: [...LOOKOUT.position]}});
+  travel.go(FORK); assert.ok(view.resumeShip); travel.cancel(); assert.ok(view.resumeShip); travel.go(WATER); frame(); assert.equal(view.resumeShip, null); frames(30); assert.deepEqual(moves, [WATER]);
 });
 
 test('every home can be reached, and none in a place switched off, failed or without its bottle', () => {

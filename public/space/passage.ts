@@ -26,22 +26,30 @@ function oakApproach(state: Pose) {
   return {offset:dy*u - dx*v, depth:dx*u + dy*v, heading:yawIn, entering:true};
 }
 
+// `lit` is when the fade in began: as the visitor is moved, or the frame after.
+interface Crossing {to: Pose; start: number | null; moved: boolean; lit: number | null; afterFirstDraw: boolean}
+
 export function createPassage({space, dressing, interior, motion}: {space: Yard; dressing: Dressing; interior: InteriorPlan; motion: () => boolean}) {
   let door = 0, oakDoor = 0, last: number | null = null;
-  // `lit` is when the fade in began: as the visitor is moved, or the frame after.
-  let crossing: {to: Pose; start: number | null; moved: boolean; lit: number | null; afterFirstDraw: boolean} | null = null;
+  let crossing: Crossing | null = null;
   const wanted = (state: Pose) => state.place === 'cabin'
     ? state.floor === 0 && Math.hypot(state.position[0] - interior.entry.position[0], state.position[1] - interior.entry.position[1]) <= NEAR_ENTRY
     : state.place !== 'treehouse' && state.place !== 'ship' && doorWanted(space, dressing, state);
   const passage = {
     get busy() { return crossing !== null; },
     // The first view of a place can take longer to draw than the fade in lasts. With afterFirstDraw the fade in waits for it.
-    send(pose: Pose, {afterFirstDraw = false} = {}) { crossing = {to: copy(pose), start: null, moved: false, lit: null, afterFirstDraw}; },
-    // Changes where a crossing ends, the fade going on as it was. False once it has moved the visitor.
-    divert(pose: Pose) {
-      if (!crossing || crossing.moved) return false;
-      crossing.to = copy(pose);
-      return true;
+    // Returns a hold on this one fade, and on no other that comes after it.
+    send(pose: Pose, {afterFirstDraw = false} = {}) {
+      const mine: Crossing = crossing = {to: copy(pose), start: null, moved: false, lit: null, afterFirstDraw};
+      return {
+        get over() { return crossing !== mine; },
+        // Changes where it ends, the fade going on as it was. False once it has moved the visitor.
+        divert(pose: Pose) {
+          if (crossing !== mine || mine.moved) return false;
+          mine.to = copy(pose);
+          return true;
+        }
+      };
     },
     frame(state: Pose, input: WalkInput, seconds: number, {ready, oakReady = false}: {ready: boolean; oakReady?: boolean}) {
       const dt = last === null ? 0 : Math.max(0, seconds - last);

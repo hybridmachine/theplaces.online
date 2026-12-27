@@ -71,14 +71,14 @@ test('a position aboard never opens the cottage door', () => {
   assert.equal(required(last, 'last').door, 0); assert.deepEqual(moves, []);
 });
 test('a crossing can be sent back to where it began, until it has moved the visitor', () => {
-  const p = make(), here = yard(5); p.send(insidePose(I));
+  const p = make(), here = yard(5), fade = p.send(insidePose(I));
   run(p, here, {forward: 0}, 0, .1);
-  assert.equal(p.divert(here), true);
+  assert.equal(fade.divert(here), true); assert.equal(fade.over, false);
   assert.deepEqual(run(p, here, {forward: 0}, .1 + 1 / 30, 1).moves, [here]); assert.ok(!p.busy);
-  assert.equal(p.divert(here), false, 'nothing under way');
-  p.send(insidePose(I));
+  assert.equal(fade.over, true); assert.equal(fade.divert(here), false, 'it has ended');
+  const next = p.send(insidePose(I)); assert.equal(fade.over, true); assert.equal(fade.divert(here), false, 'and the next is not its own');
   const {moves} = run(p, here, {forward: 0}, 2, 2 + T.fadeSeconds / 2 + .05);
-  assert.equal(moves.length, 1); assert.equal(p.divert(here), false, 'too late');
+  assert.equal(moves.length, 1); assert.equal(next.divert(here), false, 'too late');
 });
 // The veil of each frame from the one that moves the visitor on, when that frame takes `slow` seconds to draw.
 const arriving = (p: ReturnType<typeof createPassage>, slow: number) => {
@@ -107,9 +107,9 @@ test('a door fades as it always has, however slow the first view', () => {
   }
 });
 test('a journey can still be turned back, and is still a cut without motion, even turned off while it is dark', () => {
-  const p = make(); p.send(insidePose(I), {afterFirstDraw: true}); run(p, yard(5), {forward: 0}, 0, .1);
-  assert.equal(p.divert(yard(5)), true); const {moves} = run(p, yard(5), {forward: 0}, .1 + 1 / 30, .1 + T.fadeSeconds / 2);
-  assert.deepEqual(moves, [yard(5)]); assert.equal(p.divert(insidePose(I)), false, 'too late, though the fade in has not begun');
+  const p = make(), fade = p.send(insidePose(I), {afterFirstDraw: true}); run(p, yard(5), {forward: 0}, 0, .1);
+  assert.equal(fade.divert(yard(5)), true); const {moves} = run(p, yard(5), {forward: 0}, .1 + 1 / 30, .1 + T.fadeSeconds / 2);
+  assert.deepEqual(moves, [yard(5)]); assert.equal(fade.divert(insidePose(I)), false, 'too late, though the fade in has not begun');
   const cut = make(false); cut.send(insidePose(I), {afterFirstDraw: true});
   assert.deepEqual(cut.frame(yard(5), {forward: 0}, 0, {ready: true}), {door: 0, oakDoor: 0, veil: 0, move: insidePose(I)}); assert.ok(!cut.busy);
   let motion = true; const q = createPassage({space: S, dressing: D, interior: I, motion: () => motion}); q.send(insidePose(I), {afterFirstDraw: true});
