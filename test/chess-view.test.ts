@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
-import {Board, START, square, type Kind} from '../shared/chess/board.ts';
+import {Board, START, parseMove, square, type Kind} from '../shared/chess/board.ts';
 import {BOX, HOME, centreOf, clampNest, groundAt, moveNest, nestEye, onScreen, slotOf, type Eye, type Nest} from '../public/space/chess/camera.ts';
-import {piecesAt} from '../public/space/chess/motion.ts';
+import {animate, piecesAt, renumbered} from '../public/space/chess/motion.ts';
 import {PLAIN} from '../public/space/chess/finish.ts';
 import {HEIGHTS, createPieces} from '../public/space/chess/pieces.ts';
 import {BoardView} from '../public/space/chess/view.ts';
@@ -90,6 +90,22 @@ test('the box keeps clear of what is written above and below it', () => {
   const v = view(PHONE), clear = {top: 90, bottom: 120}; v.resize(PHONE[0], 500, 0, clear); const board = Board.fromFen(START), corner = v.pointOf(0, 0), far = v.pointOf(63, 0);
   assert.ok(corner.y < 380 && far.y > 90); assert.equal(v.squareAt(corner), 0); assert.equal(v.squareAt(far), 63); assert.equal(v.pieceAt({x: corner.x, y: corner.y - 12}, board), 0);
   assert.deepEqual(v.eye(0), nestEye(HOME, 390 / 290));
+});
+
+test('the box keeps clear of what is written beside it', () => {
+  const v = view(); v.resize(1280, 800, 0, {top: 20, right: 390, bottom: 80}); const corners = ['a1', 'h1', 'a8', 'h8'].map(name => v.pointOf(square(name), 0)); assert.ok(corners.every(({x, y}) => x > 0 && x < 890 && y > 20 && y < 720), JSON.stringify(corners));
+  assert.deepEqual(v.eye(0), nestEye(HOME, 890 / 700)); assert.equal(v.squareAt(corners[1]), 7); v.resize(1280, 800, 0, {left: 390}); assert.equal(v.squareAt(v.pointOf(0, 0)), 0); assert.ok(v.pointOf(0, 0).x > 390);
+});
+
+test('a piece that takes one hidden from the lens stays in sight', () => {
+  // The number of the square it comes to belonged, a moment ago, to a pawn too close to be drawn.
+  const before = Board.fromFen('rnbqkbnr/ppp1pppp/8/3p4/4P3/2N5/PPPP1PPP/R1BQKBNR b KQkq - 0 1'), move = parseMove('d5e4'), after = before.clone(); after.make(move);
+  const v = view(); v.dive(square('e1'), 6, 0); v.turn(400, 0, 3000); let now = 3000; const show = (pieces: ReturnType<typeof piecesAt>) => new Map(v.fade(pieces, now).map(piece => [piece.id, piece.opacity]));
+  for (; now < 6000; now += 16) show(piecesAt(before, [[], []], null, now)); const was = show(piecesAt(before, [[], []], null, now)); assert.equal(was.get(square('e4')), 0); assert.equal(was.get(square('d5')), 1);
+  v.renumber(renumbered(before, move, 0)); const moving = animate(before, move, now, false); now += 16; const is = show(piecesAt(after, [[1], []], moving, now)); assert.ok((is.get(square('e4')) ?? 0) > .9, 'the one that takes it'); assert.ok((is.get(64) ?? 1) < .2, 'the one that is taken');
+  // And one that was hidden itself comes into sight no faster for having moved.
+  const other = view(); other.dive(square('e1'), 6, 0); other.turn(400, 0, 3000); for (now = 3000; now < 6000; now += 16) other.fade(piecesAt(before, [[], []], null, now), now);
+  other.renumber([[square('e4'), square('e5')]]); const [pawn] = other.fade([{id: square('e5'), side: 0, kind: 1, at: centreOf(square('e8')), lift: 0, opacity: 1}], now); assert.ok(pawn.opacity > 0 && pawn.opacity < .2, `${pawn.opacity}`);
 });
 
 // Between one frame and the next, the most the camera turns, in degrees.

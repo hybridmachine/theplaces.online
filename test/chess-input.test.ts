@@ -8,7 +8,7 @@ import {BoardKeys} from '../public/space/chess/keys.ts';
 class Page {
   readonly view = new EventTarget();
   readonly document = Object.assign(new EventTarget(), {hidden: false, defaultView: this.view});
-  readonly element = Object.assign(new EventTarget(), {ownerDocument: this.document, style: {cursor: ''}, setPointerCapture() {}, getBoundingClientRect: () => ({left: 0, top: 0})});
+  readonly element = Object.assign(new EventTarget(), {ownerDocument: this.document, style: {cursor: ''}, setPointerCapture() {}, released: [] as number[], releasePointerCapture(id: number) { this.released.push(id); }, getBoundingClientRect: () => ({left: 0, top: 0})});
   send(type: string, fields: object = {}, at?: number) {
     const event = Object.assign(new Event(type, {cancelable: true}), fields); let stopped = false;
     if (at !== undefined) Object.defineProperty(event, 'timeStamp', {value: at});
@@ -167,4 +167,10 @@ test('keys turn and zoom the view, and look round from beside a piece', () => {
   const h = typing(); h.press('ArrowLeft', {shiftKey: true}); assert.match(h.calls[0], /^turn -?\d/); h.press('+'); assert.match(h.calls[1], /^zoom 1\.\d+ null/); h.press('0'); assert.equal(h.calls[2], 'zoom 0 null');
   h.look.diving = true; h.press('ArrowLeft'); assert.match(h.calls[3], /^turn/); assert.deepEqual(h.spoken, []);
   h.keys.dispose(); h.press('Enter'); assert.equal(h.calls.length, 4);
+});
+
+test('putting everything down lets go of the fingers too', t => {
+  // Kept, they would go on sending the board what belongs to the next thing they touch.
+  const h = hand(t, 'touch'); h.down(at('e2'), 1); h.move(at('e4'), 1); h.input.cancel(); assert.deepEqual(h.page.element.released, [1]); h.up(at('e4'), 1); assert.deepEqual(h.calls, ['lift e2', 'drag', 'cancel']);
+  h.down(at('e5'), 2); h.down(at('d5'), 3); h.input.dispose(); assert.deepEqual(h.page.element.released, [1, 2, 3]);
 });

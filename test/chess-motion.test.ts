@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Board, moveText, parseMove, square, type Kind, type Move} from '../shared/chess/board.ts';
 import {boardOf, lost, newGame, play, type Game} from '../shared/chess/game.ts';
 import {centreOf, slotOf} from '../public/space/chess/camera.ts';
-import {animate, piecesAt, settle, type Moving, type Placed} from '../public/space/chess/motion.ts';
+import {animate, piecesAt, renumbered, settle, type Moving, type Placed} from '../public/space/chess/motion.ts';
 
 const after = (line: string): Game => line.split(' ').filter(Boolean).reduce((game, move) => play(game, parseMove(move)), newGame());
 const losses = (game: Game): [Kind[], Kind[]] => [lost(game, 0), lost(game, 1)];
@@ -73,4 +73,12 @@ test('a piece let go by hand goes on from the hand', () => {
 test('any position can be drawn, whatever has been lost', () => {
   const board = Board.fromFen('4k3/8/8/8/8/8/8/4K3 w - - 0 1'), fifteen: Kind[] = [1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 3, 3, 4, 4, 5];
   const pieces = piecesAt(board, [fifteen, fifteen], null, 0); assert.equal(pieces.length, 32); assert.equal(new Set(pieces.map(p => String(p.at))).size, 32); assert.equal(moveText(parseMove('e1e2')), 'e1e2');
+});
+
+test('every piece can be followed to its new number', () => {
+  for (const [name, [line, text]] of Object.entries(GAMES)) {
+    const game = after(line), before = boardOf(game), move = parseMove(text), next = play(game, move), side = before.turn ? 0 : 1, numbers = new Map(renumbered(before, move, lost(next, side).length - 1));
+    const men = (of: Game) => piecesAt(boardOf(of), losses(of), null, 0).map(({id, side: whose, kind}) => ({id, side: whose, kind: move.promotion && id % 64 === move[of === game ? 'from' : 'to'] ? 0 : kind}));
+    assert.deepEqual(men(game).map(man => ({...man, id: numbers.get(man.id) ?? man.id})).sort((a, b) => a.id - b.id), men(next).sort((a, b) => a.id - b.id), name);
+  }
 });

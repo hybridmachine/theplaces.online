@@ -25,6 +25,7 @@ export interface BoardElement extends EventTarget {
   readonly ownerDocument: EventTarget & {readonly hidden: boolean; readonly defaultView: EventTarget | null};
   readonly style: {cursor: string};
   setPointerCapture(id: number): void;
+  releasePointerCapture(id: number): void;
   getBoundingClientRect(): {left: number; top: number};
 }
 
@@ -65,7 +66,11 @@ export class BoardInput {
   }
 
   /** Puts back what is held, and pays no more attention to any finger until it has been lifted and pressed again. */
-  cancel() { this.#fingers.clear(); this.#tapped = null; this.#stop(); }
+  cancel() {
+    const fingers = [...this.#fingers.keys()]; this.#fingers.clear(); this.#tapped = null; this.#stop();
+    // Forgotten first, since letting go may be answered at once.
+    for (const id of fingers) try { this.#element.releasePointerCapture(id); } catch {}   // it has already gone
+  }
   dispose() { this.cancel(); this.#listening.abort(); }
 
   #point(event: {clientX: number; clientY: number}): Point {

@@ -25,8 +25,8 @@ export class BoardView {
   #nest: Nest = HOME;
   #dive: Dive | null = null;
   #journey: Journey | null = null;
-  // The part of the screen the box is fitted to, below whatever is written along the top. The picture goes on beyond it.
-  #width = 1; #height = 1; #top = 0;
+  // The part of the screen the box is fitted to, beside and between whatever is written there. The picture goes on beyond it.
+  #width = 1; #height = 1; #top = 0; #left = 0;
   readonly #shown = new Map<number, number>(); #faded = 0;
 
   constructor({reduced}: {reduced: boolean}) { this.reduced = reduced; }
@@ -72,11 +72,11 @@ export class BoardView {
   #scale() { return this.#height / Math.tan(nestEye({...this.#nest, zoom: 1, at: [0, 0]}, this.#aspect).fov * Math.PI / 360); }
   /**
    * Refits the box. Close to, the squares stay as large as they were: a phone laid on its side would otherwise come much closer still.
-   * `clear` is how much of the top and bottom to keep the box out of, in px.
+   * `clear` is how much of each edge to keep the box out of, in px.
    */
-  resize(width: number, height: number, now: number, clear = {top: 0, bottom: 0}) {
+  resize(width: number, height: number, now: number, {top = 0, right = 0, bottom = 0, left = 0}: {top?: number; right?: number; bottom?: number; left?: number} = {}) {
     const change = () => {
-      const before = this.#scale(); this.#width = Math.max(1, width); this.#height = Math.max(1, height - clear.top - clear.bottom); this.#top = clear.top;
+      const before = this.#scale(); this.#width = Math.max(1, width - left - right); this.#height = Math.max(1, height - top - bottom); this.#top = top; this.#left = left;
       if (this.#nest.zoom > 1) this.#nest = clampNest({...this.#nest, zoom: this.#nest.zoom * before / this.#scale()});
     }, journey = this.travelling(now) ? this.#journey : null;
     if (journey) this.#travel(journey.since + journey.ms - now, now, change); else change();
@@ -100,9 +100,9 @@ export class BoardView {
     const next = moveNest(this.#nest, this.#aspect, 1, to, [x, y]); this.#travel(STEP, now, () => { this.#nest = next; });
   }
 
-  #spot({x, y}: Point): [number, number] { return [x / this.#width * 2 - 1, 1 - (y - this.#top) / this.#height * 2]; }
+  #spot({x, y}: Point): [number, number] { return [(x - this.#left) / this.#width * 2 - 1, 1 - (y - this.#top) / this.#height * 2]; }
   /** Where on the screen a square's middle is, in px. */
-  pointOf(square: Square, now: number): Point { const [x, y] = onScreen(this.#at(now), this.#aspect, centreOf(square)); return {x: (x + 1) / 2 * this.#width, y: this.#top + (1 - y) / 2 * this.#height}; }
+  pointOf(square: Square, now: number): Point { const [x, y] = onScreen(this.#at(now), this.#aspect, centreOf(square)); return {x: this.#left + (x + 1) / 2 * this.#width, y: this.#top + (1 - y) / 2 * this.#height}; }
   /** The [x, z] under a point of the screen. */
   ground(point: Point, now = 0) { return groundAt(this.#at(now), this.#aspect, this.#spot(point)); }
   squareAt(point: Point, now = 0): Square | null {
@@ -110,26 +110,34 @@ export class BoardView {
     const file = Math.floor(at[0] + 4), rank = Math.floor(4 - at[1]);
     return file >= 0 && file < 8 && rank >= 0 && rank < 8 ? rank * 8 + file : null;
   }
+  /** The square of the piece seen there, whose head may well be in front of another square. */
+  pieceAt(point: Point, board: Board, now = 0): Square | null { return this.piecesUnder(point, board, now)[0] ?? null; }
   /**
-   * The square of the piece seen there, whose head may well be in front of another square. The room round a thin top
-   * gives way to a head behind it: that may be all there is to see of the other piece, and this one can be touched lower down.
+   * The squares of every piece under that point, the one in front first. The room round a thin top gives way to a head
+   * behind it: that may be all there is to see of the other piece, and this one can be touched lower down.
    */
-  pieceAt(point: Point, board: Board, now = 0): Square | null {
-    const eye = this.#at(now), [dx, dy, dz] = wayThrough(eye, this.#aspect, this.#spot(point)), flat = dx * dx + dz * dz; let nearest = Infinity, found: Square | null = null, thin = Infinity, thinly: Square | null = null;
+  piecesUnder(point: Point, board: Board, now = 0): Square[] {
+    const eye = this.#at(now), [dx, dy, dz] = wayThrough(eye, this.#aspect, this.#spot(point)), flat = dx * dx + dz * dz, solid: {square: Square; far: number}[] = [], thin: typeof solid = [];
     for (let square = 0; square < 64; square++) {
       const piece = board.at(square), at = centreOf(square); if (!piece || fillsLens(eye, at, piece.kind)) continue;
-      const x = eye.position[0] - at[0], z = eye.position[2] - at[2], b = x * dx + z * dz, high = HEIGHTS[piece.kind], shoulder = high * (SHOULDER.get(piece.kind) ?? 1);
+      let near = Infinity, nearThin = Infinity; const x = eye.position[0] - at[0], z = eye.position[2] - at[2], b = x * dx + z * dz, high = HEIGHTS[piece.kind], shoulder = high * (SHOULDER.get(piece.kind) ?? 1);
       for (const [wide, low, top] of [[FOOT.wide, 0, FOOT.high], [BODY, FOOT.high, shoulder], [TOP, shoulder, high]] as const) {
         // An upright cylinder: the way in is through its side, or else through its top.
         const inside = b * b - flat * (x * x + z * z - wide * wide); if (inside < 0 || low === top) continue;
         const root = Math.sqrt(inside), ends = [(low - eye.position[1]) / dy, (top - eye.position[1]) / dy], hit = Math.max((-b - root) / flat, Math.min(...ends));
         if (hit <= 0 || hit > Math.min((-b + root) / flat, Math.max(...ends))) continue;
-        if (wide === TOP && x * x + z * z - b * b / flat > STEM * STEM) { if (hit < thin) { thin = hit; thinly = square; } } else if (hit < nearest) { nearest = hit; found = square; }
+        if (wide === TOP && x * x + z * z - b * b / flat > STEM * STEM) nearThin = Math.min(nearThin, hit); else near = Math.min(near, hit);
       }
+      if (near < Infinity) solid.push({square, far: near}); else if (nearThin < Infinity) thin.push({square, far: nearThin});
     }
-    return found ?? thinly;
+    return [solid, thin].flatMap(found => found.sort((a, b) => a.far - b.far).map(({square}) => square));
   }
 
+  /** Carries what has faded so far over to each piece's new number, given as [old, new], when a move gives it one. */
+  renumber(pairs: readonly (readonly [number, number])[]) {
+    const shown = pairs.map(([old]) => this.#shown.get(old)); for (const pair of pairs) for (const id of pair) this.#shown.delete(id);
+    for (const [index, [, id]] of pairs.entries()) { const was = shown[index]; if (was !== undefined) this.#shown.set(id, was); }
+  }
   /** The same pieces, faded as far as they are in the way of the lens. On a journey they are out of the way before it gets to them. */
   fade(pieces: readonly Placed[], now: number): Placed[] {
     const soon = this.#journey ? [0, FADE / 2, FADE].map(ahead => this.#at(now + ahead)) : [this.#at(now)], step = Math.min(SLOWEST, Math.max(0, now - this.#faded)) / FADE, seen = new Set<number>();

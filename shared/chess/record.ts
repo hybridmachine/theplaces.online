@@ -1,6 +1,6 @@
 import {LIGHT, DARK, moveText, parseMove} from './board.ts';
 import type {Side} from './board.ts';
-import {newGame, play, resign, runOut, boardOf, canEverWin} from './game.ts';
+import {playAll, resign, runOut, boardOf, canEverWin} from './game.ts';
 import type {Game} from './game.ts';
 import {MINUTES} from './clock.ts';
 import {OPPONENTS} from './opponents.ts';
@@ -49,7 +49,7 @@ export const pack = ({opponent, minutes, warnings, game, left, seed, intro}: Kep
 
 // Every move is played again, so this throws at the first one that isn't legal or that follows the end.
 const replay = (moves: string, over: unknown, by: unknown): Game | null => {
-  const game = (moves ? moves.split(' ') : []).reduce((so, move) => play(so, parseMove(move)), newGame());
+  const game = playAll((moves ? moves.split(' ') : []).map(parseMove));
   if (over === null) return by === null ? game : null;
   if (by !== LIGHT && by !== DARK) return null;
   if (over === 'resigned') return resign(game, by);

@@ -1,0 +1,59 @@
+// A game of chess with everything round it made up: the clock, the opponent and the browser's storage.
+import {Board, moveText, parseMove, square, type Move} from '../shared/chess/board.ts';
+import {newGame, play as playMove} from '../shared/chess/game.ts';
+import {pack, unpack, type Kept} from '../shared/chess/record.ts';
+import {OPPONENTS, chooseMove} from '../shared/chess/opponents.ts';
+import {required} from '../shared/guards.ts';
+import {Cancelled, type Engine} from '../public/space/chess/engine.ts';
+import {CHESS_KEY, ChessMemory} from '../public/space/chess/memory.ts';
+import {ChessPlay, type PlayOptions} from '../public/space/chess/play.ts';
+
+export const played = (moves: string) => moves.split(' ').filter(Boolean).reduce((game, move) => playMove(game, parseMove(move)), newGame());
+export const kept = (moves: string, over: Partial<Kept> = {}): Kept => ({opponent: 'cook', minutes: 0, warnings: false, game: played(moves), left: null, seed: 1234, intro: false, ...over});
+export const browser = (game?: Kept, rev = 1) => {
+  const texts = new Map<string, string>(); if (game) texts.set(CHESS_KEY, JSON.stringify(pack(game, rev)));
+  return {texts, getItem: (key: string) => texts.get(key) ?? null, setItem: (key: string, text: string) => { texts.set(key, text); }, removeItem: (key: string) => { texts.delete(key); }};
+};
+export const stored = (storage: Pick<Storage, 'getItem'> | null | undefined) => required(unpack(JSON.parse(required(storage?.getItem(CHESS_KEY), 'a record'))), 'a game').kept;
+export const text = (moves: readonly Move[]) => moves.map(moveText).join(' ');
+
+export type Question = {fen: string; opponent: string; seed: number; history: string[]};
+/** Answers when told to: from a list, or as the real opponent would. */
+export function opponent(replies = '') {
+  const list = replies.split(' ').filter(Boolean), asked: Question[] = [];
+  let waiting: {question: Question; resolve(move: Move): void; reject(error: unknown): void} | null = null, cancelled = 0, disposed = 0;
+  const cancel = () => { const was = waiting; waiting = null; if (was) { cancelled++; was.reject(new Cancelled()); } };
+  const engine: Engine = {
+    chooseMove: (fen, opponent, seed, history) => new Promise((resolve, reject) => { cancel(); const question = {fen, opponent, seed, history}; asked.push(question); waiting = {question, resolve, reject}; }),
+    lines: () => Promise.resolve([]), cancel, dispose() { disposed++; cancel(); }
+  };
+  return {
+    engine, asked, get waiting() { return waiting !== null; }, get cancelled() { return cancelled; }, get disposed() { return disposed; },
+    fail(error: unknown) { const was = waiting; waiting = null; was?.reject(error); },
+    answer(move = list.shift()) {
+      const was = waiting; if (!was) return; waiting = null;
+      const {fen, seed, history} = was.question; was.resolve(move ? parseMove(move) : chooseMove(Board.fromFen(fen), OPPONENTS[0], seed, history));
+    }
+  };
+}
+export const settled = () => new Promise<void>(resolve => { setImmediate(resolve); });
+
+export function table({storage = browser(), replies = '', slow = false, ...over}: {storage?: ConstructorParameters<typeof ChessMemory>[0]['storage']; replies?: string; slow?: boolean} & Partial<PlayOptions> = {}) {
+  const crew = opponent(replies), said: string[] = [], cues: string[] = [], phases: string[] = [], failures: unknown[] = []; let time = 5000, changes = 0;
+  const play: ChessPlay = new ChessPlay({
+    engine: crew.engine, memory: new ChessMemory({storage}), now: () => time, random: () => .5, announce: line => { said.push(line); }, cue: name => { cues.push(name); }, failed: error => { failures.push(error); },
+    changed: () => { changes++; if (phases.at(-1) !== play.phase) phases.push(play.phase); }, ...over
+  });
+  return {
+    play, crew, said, cues, phases, failures, storage, get time() { return time; }, get changes() { return changes; },
+    /** Lets this much time go by, a frame at a time. */
+    async wait(ms: number, each = (_time: number) => {}) {
+      for (const end = time + ms; time < end;) { time = Math.min(end, time + 50); if (crew.waiting && !slow) crew.answer(); await settled(); play.frame(time); each(time); }
+    },
+    /** The device sleeps, or the page is hidden: time goes by and no frame is drawn. */
+    sleep(ms: number) { time += ms; },
+    tap(...names: (string | null)[]) { for (const name of names) play.tap(name === null ? null : square(name)); },
+    move(way: string) { play.tryMove(square(way.slice(0, 2)), square(way.slice(2, 4))); },
+    get moves() { return text(play.moves); }
+  };
+}

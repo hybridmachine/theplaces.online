@@ -1,0 +1,164 @@
+// What is written beside the board, and the buttons there. On the right of a wide window, at the foot of a narrow one, and never over a square:
+// chess.css sets aside a room for the box, which `room` measures. What is said to a screen reader comes from `ChessPlay`, so nothing here is live.
+import {BISHOP, KNIGHT, LIGHT, QUEEN, ROOK, type Kind} from '../../../shared/chess/board.ts';
+import {MINUTES, clockText} from '../../../shared/chess/clock.ts';
+import {PIECE_NAMES, describeEnding} from '../../../shared/chess/notation.ts';
+import {OPPONENTS} from '../../../shared/chess/opponents.ts';
+import type {Setup} from '../../../shared/chess/record.ts';
+import {bounds, type TableElement} from '../jigsaw/dom.ts';
+import {inPassing, nameOfOpponent, type ChessPlay} from './play.ts';
+
+export interface PanelActions {
+  leave(): void; dive(): void; rise(): void;
+  /** Gives the keyboard back to the board. */
+  board(): void;
+  readonly dived: 'above' | 'choosing' | 'beside';
+}
+type View = 'form' | 'waiting' | 'playing' | 'promoting' | 'over' | 'putAway' | 'anchor';
+/** What the panel has been asked for, over whatever the game is doing. */
+type Asking = 'form' | 'putAway' | 'anchor' | null;
+
+const write = (node: TableElement, text: string) => { if (node.textContent !== text) node.textContent = text; };
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
+
+export function chessPanel(root: TableElement, play: ChessPlay, actions: PanelActions) {
+  const page = root.ownerDocument;
+  const make = (tag: string, props: object = {}, attributes: Record<string, string> = {}) => {
+    const node = Object.assign(page.createElement(tag), props); for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+    return node;
+  };
+  // The buttons change places as the game goes on, so the second click of a double click must not press whatever has come under it.
+  let pressed: TableElement | null = null;
+  const button = (textContent: string, act: () => void, className = '') => {
+    const node = make('button', {type: 'button', textContent, className});
+    node.addEventListener('click', event => { if ('detail' in event && Number(event.detail) > 1 && pressed !== node) return; pressed = node; act(); });
+    // Enter held down on the board would otherwise press the button that has just taken the focus.
+    node.addEventListener('keydown', event => { if ('repeat' in event && event.repeat && 'key' in event && (event.key === 'Enter' || event.key === ' ')) event.preventDefault(); });
+    return node;
+  };
+  let asking: Asking = null, view: View | null = null, listing = false, choice: Setup = play.suggested;
+  const ask = (next: Asking) => { asking = next; update(); };
+
+  // ——— The parts ———
+
+  const room = make('div', {className: 'chess-room'}, {'aria-hidden': 'true'});
+  const yourTime = make('b'), theirTime = make('b'), yours = make('span'), theirs = make('span'), clocks = make('div', {className: 'chess-clocks'}, {role: 'group', 'aria-label': 'Clocks'});
+  yours.append(make('span', {textContent: 'You '}), yourTime); theirs.append(make('span', {textContent: 'Dark '}), theirTime); clocks.append(yours, theirs);
+  const dive = button('Dive', () => actions.dive()), rise = button('Rise', () => actions.rise()), fold = button('Fold the box', () => actions.leave()), pills = make('div', {className: 'chess-pills'});
+  const eyebrow = make('p', {className: 'chess-eyebrow'}), title = make('h2', {id: 'chess-title'}), last = make('p'), hint = make('p', {className: 'chess-hint'}), notice = make('p', {className: 'chess-notice'});
+  const said = make('div', {className: 'chess-said'}), buttons = make('div', {className: 'chess-buttons'}), card = make('div', {className: 'chess-card'}, {role: 'group', 'aria-labelledby': 'chess-title'});
+  const list = make('ol', {className: 'chess-moves', tabIndex: 0}, {'aria-label': 'The moves so far'}), opener = button('Moves so far', () => { listing = !listing; update(); }, 'chess-opener');
+
+  // The form. Radio buttons, so that the arrow keys and screen readers work as they do anywhere.
+  const radios: {input: TableElement & {checked?: boolean}; on(): boolean}[] = [];
+  const group = <T extends string | number>(legend: string, name: string, options: readonly {value: T; text: string; small?: string}[], pick: (value: T) => void, on: (value: T) => boolean) => {
+    const set = make('fieldset', {className: `chess-${name}`}); set.append(make('legend', {textContent: legend}));
+    for (const {value, text, small} of options) {
+      const label = make('label'), words = make('span', {textContent: text}), input: TableElement & {checked?: boolean} = make('input', {type: 'radio', name: `chess-${name}`, value: String(value)});
+      input.addEventListener('change', () => pick(value)); label.append(input, words); if (small) label.append(make('small', {textContent: small}));
+      radios.push({input, on: () => on(value)}); set.append(label);
+    }
+    return set;
+  };
+  const form = make('div', {className: 'chess-form'});
+  form.append(
+    group('Who will you play?', 'opponent', OPPONENTS.map(({id, name, label}) => ({value: id, text: name, small: label})), opponent => { choice = {...choice, opponent}; }, id => id === choice.opponent),
+    group('How long does each side have?', 'minutes', MINUTES.map(minutes => ({value: minutes, text: minutes ? `${minutes} min` : 'No clock'})), minutes => { choice = {...choice, minutes}; }, minutes => minutes === choice.minutes)
+  );
+
+  const begin = button('Begin', () => { asking = null; play.begin(choice); update(); }, 'main'), notNow = button('Not now', () => ask(null));
+  const carryOn = button('Carry on', () => play.carryOn(), 'main'), fresh = button('New game', () => ask(play.unfinished ? 'putAway' : 'form')), again = button('Set up again', () => ask('form'), 'main');
+  const takeBack = button('Take back', () => play.takeBack()), anchor = button('Lower your anchor', () => ask('anchor'));
+  const keep = button('Keep it', () => ask(null), 'main'), putAway = button('Put it away', () => ask('form'));
+  const playOn = button('Play on', () => ask(null), 'main'), lower = button('Lower your anchor', () => { asking = null; play.resign(); update(); });
+  const kinds: readonly Kind[] = [QUEEN, ROOK, BISHOP, KNIGHT], become = kinds.map(kind => button(capital(PIECE_NAMES[kind]), () => play.promote(kind)));
+
+  // ——— What is shown ———
+
+  const shown = new Map<TableElement, readonly TableElement[]>();
+  /** Puts these in, and nothing else. What isn't shown isn't in the page at all. Left alone if it is so already, or the focus would be lost. */
+  const fill = (node: TableElement, parts: (TableElement | false)[]) => {
+    const next = parts.filter(part => part !== false), was = shown.get(node); if (was?.length === next.length && next.every((part, i) => part === was[i])) return;
+    shown.set(node, next); node.replaceChildren(...next);
+  };
+  const current = (): View => {
+    const {phase} = play, under = phase === 'yours' || phase === 'thinking', {unfinished} = play;
+    if (phase === 'promoting' || asking === 'anchor' && !under || asking === 'putAway' && !unfinished) asking = null;
+    if (asking) return asking;
+    return phase === 'promoting' ? 'promoting' : phase === 'over' ? 'over' : phase !== 'setup' ? 'playing' : unfinished ? 'waiting' : 'form';
+  };
+  const headings = (rival: string): Record<View, [eyebrow: string, title: string]> => {
+    const against = `Against ${inPassing(rival)}`, check = play.board.inCheck();
+    return {
+      form: ['The captain\'s chess set', 'Set up a game'], waiting: ['Your game is waiting', against], promoting: [against, 'What will your pawn become?'], over: [against, 'The game is over'],
+      playing: [against, play.phase === 'thinking' ? `${rival} is thinking…` : check ? 'Check' : 'Your move'], putAway: [against, 'Put this game away for good?'], anchor: [against, 'Lower your anchor?']
+    };
+  };
+  const lines = (rival: string): [last: string, hint: string] => {
+    const {kept, told, moves, selected, phase} = play, latest = told.at(-1), piece = selected === null ? null : play.board.at(selected);
+    const lately = latest ? `${moves.length % 2 ? 'You' : rival}: ${latest.words}` : 'You play the light pieces. Tap one, or drag it.';
+    if (view === 'form') return ['You play the light pieces, and move first.', ''];
+    if (view === 'putAway') return ['A new game takes its place.', ''];
+    if (view === 'anchor') return ['That gives up the game, and can\'t be taken back.', ''];
+    if (view === 'promoting') return ['', ''];
+    if (view === 'over') return [kept?.game.ending ? describeEnding(kept.game) : '', actions.dived === 'choosing' ? DIVING : ''];
+    return [lately, actions.dived === 'choosing' ? DIVING : phase === 'yours' && actions.dived === 'beside' ? 'Rise to play.'
+      : phase === 'yours' && play.board.inCheck() && !piece ? 'Your king is attacked.' : piece && !play.ways(selected).length ? `That ${PIECE_NAMES[piece.kind]} can't move just now.` : ''];
+  };
+  const rows: {row: TableElement; words: string}[] = [];
+  const tellMoves = () => {
+    const {told} = play; let same = 0; while (same < rows.length && same < told.length && rows[same].words === told[same].words) same++;
+    if (same === rows.length && same === told.length) return;
+    rows.length = same;
+    for (const [i, {words, notation}] of told.entries()) if (i >= same) {
+      const row = make('li', {className: i % 2 ? 'dark' : 'light'}), who = make('span', {className: 'chess-who'}); who.append(make('span', {className: 'sr-only', textContent: i % 2 ? 'Dark: ' : 'You: '}));
+      row.append(make('span', {className: 'chess-number', textContent: i % 2 ? '' : `${i / 2 + 1}.`}), who, make('span', {textContent: words}), make('span', {className: 'chess-notation', textContent: notation}));
+      rows.push({row, words});
+    }
+    list.replaceChildren(...rows.map(({row}) => row));
+    if ('scrollTop' in list && 'scrollHeight' in list) Object.assign(list, {scrollTop: list.scrollHeight});
+  };
+
+  function update() {
+    const active = page.activeElement, inside = active !== null && root.contains(active), {kept, phase} = play, was = view; view = current();
+    if (view === 'form' && was !== 'form') { choice = play.suggested; for (const {input, on} of radios) input.checked = on(); }
+    const rival = kept ? nameOfOpponent(kept.opponent) : '', [over, heading] = headings(rival)[view], [lately, tip] = lines(rival), {left = null} = kept ?? {}, playing = view === 'playing', ended = view === 'over';
+    write(eyebrow, over); write(title, heading); write(last, lately); write(hint, tip); write(notice, play.notice ?? '');
+    card.className = `chess-card ${view}${playing && phase === 'yours' && play.board.inCheck() ? ' check' : ''}`;
+    if (left) { write(yourTime, clockText(left[LIGHT])); write(theirTime, clockText(left[1])); yours.className = phase === 'yours' || phase === 'promoting' ? 'running' : ''; theirs.className = phase === 'thinking' ? 'running' : ''; }
+    const {dived} = actions, mayDive = dived !== 'beside' && (phase === 'yours' || phase === 'thinking' || phase === 'over');
+    dive.setAttribute('aria-pressed', String(dived === 'choosing'));
+    const history = playing || ended; if (history && listing) tellMoves();
+    Object.assign(opener, {disabled: !play.told.length});
+    opener.setAttribute('aria-expanded', String(listing));
+    Object.assign(takeBack, {disabled: !play.canTakeBack});
+    fill(pills, [left !== null && phase !== 'setup' && clocks, mayDive && dive, dived === 'beside' && rise, fold]);
+    fill(said, [eyebrow, title, last, !!tip && hint, play.notice !== null && notice]);
+    fill(buttons, view === 'form' ? [begin, (phase !== 'setup' || play.unfinished) && notNow] : view === 'waiting' ? [carryOn, fresh] : view === 'putAway' ? [keep, putAway] : view === 'anchor' ? [playOn, lower]
+      : view === 'promoting' ? become : ended ? [again, play.canTakeBack && takeBack] : [kept?.minutes === 0 && takeBack, anchor, fresh]);
+    fill(card, [said, view === 'form' && form, history && opener, history && listing && play.told.length > 0 && list, buttons]);
+    // Whoever is using the keyboard is taken to the question, and afterwards back to the board.
+    const asked = view === 'promoting' && was !== 'promoting' && active?.matches?.(':focus-visible');
+    if (asked || inside && active && !root.contains(active)) {
+      if (view === 'playing') actions.board(); else (view === 'form' ? radios.find(({on}) => on())?.input : shown.get(buttons)?.[0])?.focus({preventScroll: true});
+    }
+    if (listing && history && was !== view && 'scrollTop' in list && 'scrollHeight' in list) Object.assign(list, {scrollTop: list.scrollHeight});
+  }
+
+  root.replaceChildren(room, pills, card); root.hidden = false; update();
+  return {
+    update,
+    /** Closes whatever is topmost here. False if nothing was open. */
+    back(): boolean {
+      if (play.phase === 'promoting') play.tap(null);
+      else if (asking) ask(null);
+      else if (listing && play.told.length && (view === 'playing' || view === 'over')) { listing = false; update(); }
+      else return false;
+      return true;
+    },
+    /** Where the box may be drawn, in CSS px of the page. */
+    room: () => bounds(room),
+    dispose() { root.replaceChildren(); root.hidden = true; }
+  };
+}
+const DIVING = 'Tap a piece to dive down beside it.';

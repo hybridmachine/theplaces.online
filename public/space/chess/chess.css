@@ -1,0 +1,78 @@
+/* Chess. Only the page that has opened the box asks for this file. JavaScript writes what the panel says (panel.ts) and fits the box into
+   .chess-room, which nothing here may cover: a square under the panel could not be played. */
+#chess-board{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;outline:none}
+#chess-board:focus-visible{box-shadow:inset 0 0 0 3px #ffd98a}
+
+#chess-panel{position:fixed;inset:0;z-index:2;pointer-events:none;color:#2a2f3d;font:14px/1.5 'DM Sans',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.chess-room{position:fixed;inset:14px 390px 78px 8px;visibility:hidden}
+.chess-pills{position:absolute;left:max(22px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center}
+.chess-card{position:absolute;right:max(22px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;width:352px;min-height:256px;max-height:calc(100dvh - 44px);padding:24px;overflow:auto;overscroll-behavior:contain;pointer-events:auto;border:1px solid #e7c98a;border-radius:12px;background:#f7efdc;box-shadow:0 18px 60px #04203199}
+
+#chess-panel button,.chess-clocks{min-height:44px;padding:0 17px;border:1px solid #b9a477;border-radius:22px;background:transparent;color:inherit;font:inherit;white-space:nowrap}
+#chess-panel button{cursor:pointer;pointer-events:auto;touch-action:manipulation}
+#chess-panel :is(button,label){-webkit-tap-highlight-color:transparent}
+#chess-panel .main{border-color:#1b2b57;background:#1b2b57;color:#fff}
+#chess-panel button:disabled{cursor:default;opacity:.45}
+#chess-panel :is(button,ol):focus-visible,.chess-form label:has(:focus-visible){outline:3px solid #1c4fa8;outline-offset:2px}
+#chess-panel .chess-pills>*{border-color:#ffffff4d;background:#0d1c3bd9;color:#f6f2e7}
+#chess-panel .chess-pills>[aria-pressed=true]{background:#f6f2e7;color:#16233f}
+#chess-panel .chess-pills>button:focus-visible{outline-color:#ffd98a}
+.chess-clocks{display:flex;gap:14px;align-items:center;font-variant-numeric:tabular-nums}
+.chess-clocks>span{opacity:.72}.chess-clocks>.running{opacity:1}.chess-clocks b{font-weight:600}
+@media(hover:hover){#chess-panel button:not(:disabled):hover{background:#1b2b571a}#chess-panel .main:hover{background:#2a407c}#chess-panel .chess-pills>button:hover{background:#1f3a6e;color:#f6f2e7}}
+
+.chess-said,.chess-form{flex:none}
+.chess-said{min-height:112px;overflow-wrap:break-word}
+.chess-card p{margin:0}.chess-card p+p{margin-top:6px}
+.chess-card .chess-eyebrow{color:#7d5a1d;font-size:12px;font-weight:600}
+.chess-card h2{margin:4px 0 8px;color:#1b2b57;font:400 24px/1.25 Georgia,serif;letter-spacing:0;text-wrap:balance}
+.check h2{color:#a3271c}
+.chess-hint{color:#7d2f14}
+.chess-notice{padding-top:6px;border-top:1px solid #dcc79a;color:#5b5a55;font-size:13px}
+.chess-buttons{display:flex;flex-wrap:wrap;flex:none;gap:8px;margin-top:auto;padding-top:16px}
+#chess-panel .promoting .chess-buttons button{flex:1;padding-inline:4px}
+#chess-panel .chess-opener{flex:none;align-self:flex-start;margin-left:-6px;padding:0 6px;border:0;border-radius:8px;color:#1b2b57}
+.chess-opener::after{content:'';display:inline-block;width:7px;height:7px;margin:0 0 3px 9px;border:solid;border-width:0 1.5px 1.5px 0;rotate:45deg}
+.chess-opener[aria-expanded=true]::after{rotate:225deg;margin-bottom:-2px}
+
+.chess-moves{flex:1 1 auto;min-height:88px;max-height:300px;margin:0;padding:4px 0;overflow:auto;overscroll-behavior:contain;border-block:1px solid #dcc79a;list-style:none}
+.chess-moves li{display:grid;grid-template-columns:30px 18px 1fr auto;gap:0 4px;align-items:baseline;padding:3px 4px 3px 0}
+.chess-number{color:#6d6552;font-variant-numeric:tabular-nums}
+.chess-who::before{content:'';display:inline-block;width:10px;height:10px;border:1px solid #6b5322;border-radius:50%;background:#e8c88a}
+.dark .chess-who::before{border-color:#262a5c;background:#262a5c}
+.chess-notation{color:#1b2b57;font-weight:600}
+
+.chess-form fieldset{display:grid;gap:6px;min-width:0;margin:0 0 14px;padding:0;border:0}
+.chess-form legend{padding:0 0 6px;color:#1b2b57;font:400 17px/1.3 Georgia,serif}
+.chess-form label{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 10px;min-height:44px;padding:4px 14px;border:1px solid #b9a477;border-radius:10px;cursor:pointer}
+.chess-form label:has(:checked){border-color:#1b2b57;background:#1b2b57;color:#fff}
+.chess-form input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.chess-form small{color:#6d6552;font-size:12px}.chess-form :checked~small{color:#dfe5f3}
+.chess-minutes{grid-template-columns:repeat(4,1fr)}.chess-minutes legend{grid-column:1/-1}
+.chess-form .chess-minutes label{justify-content:center;padding-inline:4px;white-space:nowrap}
+.form .chess-said{min-height:0;margin-bottom:12px}.form .chess-buttons{padding-top:4px}
+
+/* A narrow window: the buttons above the board and the words below it. The box is .6 as high as it is wide, and keeps its place whatever is said. */
+@media(max-width:800px) and (min-height:520px){
+  #chess-panel{--top:calc(max(10px,env(safe-area-inset-top)) + 52px);--box:min(62vw,46dvh)}
+  .chess-room{inset:var(--top) 4px auto;height:var(--box)}
+  .chess-pills{left:10px;top:max(10px,env(safe-area-inset-top));bottom:auto;gap:6px}
+  #chess-panel .chess-pills>*{padding-inline:13px;font-size:13px}.chess-clocks{gap:10px}
+  .chess-card{inset:auto 8px max(8px,env(safe-area-inset-bottom));width:auto;max-width:520px;min-height:0;max-height:calc(100dvh - var(--top) - var(--box) - 16px);margin-inline:auto;padding:14px 16px;transform:none}
+  .chess-card h2{margin:2px 0 6px;font-size:21px}
+  .chess-said{min-height:92px}
+  .chess-buttons{padding-top:12px}
+  .chess-opponent{grid-template-columns:1fr 1fr}.chess-opponent legend{grid-column:1/-1}
+  .chess-form legend{font-size:15px}.chess-form fieldset{margin-bottom:10px}
+  .chess-opponent label{flex-direction:column;align-items:flex-start;justify-content:center}
+}
+/* A phone on its side: everything in a column on the right. */
+@media(max-height:519px){
+  #chess-panel{inset:0 0 0 auto;display:flex;flex-direction:column;gap:8px;width:calc(300px + env(safe-area-inset-right));padding:8px max(8px,env(safe-area-inset-right)) 8px 0}
+  .chess-room{inset:6px calc(306px + env(safe-area-inset-right)) 6px max(6px,env(safe-area-inset-left))}
+  .chess-pills{position:static;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+  #chess-panel .chess-pills>*{padding-inline:13px;font-size:13px}
+  .chess-card{position:static;flex:0 1 auto;width:auto;min-height:0;max-height:none;margin-top:auto;padding:12px 14px;transform:none}
+  .chess-card h2{margin:0 0 4px;font-size:19px}.chess-said{min-height:0}.chess-buttons{gap:6px;padding-top:10px}
+  #chess-panel .chess-card button{padding-inline:13px}
+}

@@ -53,6 +53,12 @@ const unfinished = (game: Game) => {
   if (game.ending) throw new RangeError('the game is over');
 };
 
+const legal = (board: Board, move: Move): Move => {
+  const found = board.moves().find(way => way.from === move.from && way.to === move.to && way.promotion === move.promotion);
+  if (!found) throw new RangeError(`not a legal move: ${moveText(move)}`);
+  return found;
+};
+
 /** @throws RangeError when the move is not legal or the game is over. */
 export const play = (game: Game, move: Move): Game => {
   unfinished(game);
@@ -61,11 +67,28 @@ export const play = (game: Game, move: Move): Game => {
     board.make(made);
     stood.push(board.hash);
   }
-  const found = board.moves().find(legal => legal.from === move.from && legal.to === move.to && legal.promotion === move.promotion);
-  if (!found) throw new RangeError(`not a legal move: ${moveText(move)}`);
+  const found = legal(board, move);
   board.make(found);
   const times = 1 + stood.filter(hash => hash === board.hash).length;
   return {moves: [...game.moves, found], ending: endingOf(board, times)};
+};
+
+/**
+ * A whole game at once, as `play` would make it move by move. It goes through the game a single time, where `play` starts over for each.
+ * @throws RangeError at the first move that is not legal or that follows the end.
+ */
+export const playAll = (moves: readonly Move[]): Game => {
+  const board = Board.fromFen(START), stood = [board.hash], made: Move[] = [];
+  let ending: Ending | null = null;
+  for (const move of moves) {
+    unfinished({moves: made, ending});
+    const found = legal(board, move);
+    board.make(found);
+    stood.push(board.hash);
+    made.push(found);
+    ending = endingOf(board, stood.filter(hash => hash === board.hash).length);
+  }
+  return {moves: made, ending};
 };
 
 /** False before any move, and once the game was resigned or a clock ran out. */

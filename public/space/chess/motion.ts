@@ -26,20 +26,33 @@ const OVER = 2.5, HOP = 1.75, SKIM = .06;
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t)), ease = (t: number) => { const k = clamp01(t); return k * k * (3 - 2 * k); };
 const mix = (a: Point, b: Point, k: number): [number, number, number] => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
+// Taken in passing, a pawn stands beside where the other started.
+const prizeAt = (before: Board, {from, to}: Move): Square => before.at(to) ? to : (from & 56) | (to & 7);
+// A castling king's rook, from one square to the other.
+const rookOf = ({from, to}: Move): [Square, Square] => to > from ? [from + 3, to - 1] : [from - 4, to + 1];
+const castles = (before: Board, {from, to}: Move) => before.at(from)?.kind === KING && Math.abs(to - from) === 2;
+
+/** The numbers that change with `move`, as [old, new]. `slot` is where among its side's lost pieces the one taken goes. */
+export const renumbered = (before: Board, move: Move, slot: number): [number, number][] => {
+  const pairs: [number, number][] = [[move.from, move.to]];
+  if (castles(before, move)) pairs.push(rookOf(move));
+  if (taken(before, move)) pairs.push([prizeAt(before, move), 64 + (before.turn ? 0 : 1) * 16 + slot]);
+  return pairs;
+};
+
 /** Sets `move` going. `before` is the board it is made on. With `held`, the piece goes on from the hand instead of from its square. */
 export const animate = (before: Board, move: Move, now: number, reduced: boolean, held?: Held): Moving => {
   const {from, to, promotion} = move, piece = before.at(from), prize = taken(before, move), tracks: Track[] = [];
   const leaps = piece?.kind === KNIGHT, ms = reduced ? FADE : held ? SET_DOWN : leaps ? LEAP : GLIDE;
   tracks.push({square: to, from: held?.at ?? centreOf(from), lift: held?.lift ?? 0, hop: held ? 0 : leaps ? HOP : SKIM, ms, was: promotion && piece ? piece.kind : null});
-  if (piece?.kind === KING && Math.abs(to - from) === 2) {
+  if (castles(before, move)) {
     // The rook goes over the king, as it would in a hand.
-    const short = to > from; tracks.push({square: short ? to - 1 : to + 1, from: centreOf(short ? from + 3 : from - 4), lift: 0, hop: HOP, ms: reduced ? FADE : GLIDE, was: null});
+    const [corner, beside] = rookOf(move); tracks.push({square: beside, from: centreOf(corner), lift: 0, hop: HOP, ms: reduced ? FADE : GLIDE, was: null});
   }
-  // Taken in passing, a pawn stands beside where the other started.
-  const prizeAt = before.at(to) ? to : (from & 56) | (to & 7), longest = Math.max(...tracks.map(track => track.ms));
+  const longest = Math.max(...tracks.map(track => track.ms));
   return {
     since: now, reduced, tracks, until: now + (reduced ? FADE : Math.max(longest + (promotion ? BECOME : 0), prize ? TAKE : 0)),
-    taken: prize && piece ? {side: piece.side ? 0 : 1, from: centreOf(prizeAt)} : null
+    taken: prize && piece ? {side: piece.side ? 0 : 1, from: centreOf(prizeAt(before, move))} : null
   };
 };
 /** Sends a piece that was let go where it can't stand back to `square`. */

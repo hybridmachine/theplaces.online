@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Board, START, LIGHT, DARK, PAWN, KNIGHT, QUEEN, square, parseMove, moveText} from '../shared/chess/board.ts';
-import {newGame, boardOf, play, takeBack, canTakeBack, resign, runOut, canEverWin, lost, whyNot} from '../shared/chess/game.ts';
+import {newGame, boardOf, play, playAll, takeBack, canTakeBack, resign, runOut, canEverWin, lost, whyNot} from '../shared/chess/game.ts';
 import type {Game, Why} from '../shared/chess/game.ts';
 import {PIECE_NAMES, inNotation, inWords, describeSquare, describeEnding} from '../shared/chess/notation.ts';
 
@@ -228,4 +228,14 @@ test('squares and endings are told in plain words', () => {
     assert.doesNotMatch(told, /white|black/i);
   }
   assert.throws(() => describeEnding(newGame()), RangeError);
+});
+
+test('a whole game at once is the same as move by move', () => {
+  const repeated = 'g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8', games = ['', 'e2e4', MATE_ON_THE_HUNDREDTH, FIFTY_EACH, BARE_KINGS, repeated];
+  for (const text of games) {
+    const moves = (text ? text.split(' ') : []).map(parseMove);
+    assert.deepEqual(playAll(moves), moves.reduce(play, newGame()));
+  }
+  assert.throws(() => playAll(['e2e4', 'e2e4'].map(parseMove)), /not a legal move: e2e4/);
+  assert.throws(() => playAll(`${repeated} e2e4`.split(' ').map(parseMove)), /the game is over/);
 });
