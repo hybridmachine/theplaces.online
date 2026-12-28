@@ -354,8 +354,7 @@ function modelOf(id: MementoId) {
   return model;
 }
 
-/** Whether its model has been made. That takes a few milliseconds and is done once; to lay it somewhere then takes a tenth of one. */
-export const isShaped = (id: MementoId) => built.has(id);
+/** Makes its model, if there is none yet. That takes a few milliseconds and is done once; to lay it somewhere then takes a tenth of one. */
 export function shapeMemento(id: MementoId) { modelOf(id); }
 
 /** Raises an object off its floor by this much more, `t` of the way to its being gone, leaving its shadow and its light behind to fade. */
