@@ -7,7 +7,7 @@ import {MEMENTOS} from '../shared/lakeside-mementos.ts';
 import {MEMENTO_IDS, type MementoId, type Spot} from '../shared/mementos.ts';
 import type {Pose} from '../shared/walker.ts';
 import {DECKS} from './carry-ship-browser.ts';
-import {BOTTLE, BY_OAK, IN_FORK, ON_BRIDGE, ON_CROWN, OPEN, boardHere, carrying, facing, intoCottage, intoOak, spot, stand, yard} from './carry-visitor.ts';
+import {BOTTLE, BY_OAK, IN_FORK, ON_BRIDGE, ON_CROWN, OPEN, boardHere, carrying, facing, intoCottage, intoOak, lying, spot, stand, yard} from './carry-visitor.ts';
 import {lit, wait, type VisitPage} from './puzzle-visitor.ts';
 import type {TravelCheck} from './travel-browser.ts';
 
@@ -69,7 +69,7 @@ export async function homeChecks(tools: TravelCheck & {dir: string}) {
     await page.evaluate(() => { const [sheet] = document.styleSheets; sheet.insertRule('body.bare :is(.chrome, .topbar, .scene-footer, #ship-actions, #toast) { visibility: hidden !important; }', sheet.cssRules.length); });
     for (const place of PLACES) for (const [i, {id, at}] of looks.filter(look => look.at.place === place).entries()) {
       if (i) await stand(page, at); else if (place === 'cabin') await intoCottage(page, at); else if (place === 'treehouse') await intoOak(page, at); else if (place === 'ship') { await stand(page, BOTTLE); await boardHere(page); }
-      await stand(page, at); await page.waitForFunction(id => window.__space.mementos?.offer?.id === id, id, {timeout: 30000}); await wait(500);
+      await stand(page, at); await page.waitForFunction(id => window.__space.mementos?.offer?.id === id, id, {timeout: 30000}); await lying(page); await wait(500);
       await page.evaluate(() => { document.body.classList.add('bare'); });
       for (const light of LIGHTS) {
         await lit(page, light); await wait(700); await holds(page); const found = await seen(page, id), key = `${id} ${light}`, {width, height} = page.viewportSize() ?? {width: 0, height: 0};

@@ -9,7 +9,7 @@ import {AREAS} from '../shared/explored.ts';
 import {MEMENTOS} from '../shared/lakeside-mementos.ts';
 import {canRest, inReach} from '../shared/resting.ts';
 import {OAK_PANES} from '../shared/window-views.ts';
-import {BOTTLE, BY_GLASS, BY_OAK, BY_STONE, GO, HALL, IN_FORK, ON_BRIDGE, ON_CROWN, ON_STEPS, OPEN, PHONES, TAKE, arrival, at, boardHere, button, carrying, facing, inSight, intoOak, kept, looking, lost, oak, offer, offered,
+import {BOTTLE, BY_GLASS, BY_OAK, BY_STONE, GO, HALL, IN_FORK, ON_BRIDGE, ON_CROWN, ON_STEPS, OPEN, PHONES, TAKE, arrival, at, boardHere, button, carrying, facing, inSight, intoOak, kept, looking, lost, oak, offer, lying, offered,
   open, overSun, rows, said, settled, spot, stand, things, turn, yard, type CarryVisit, type Part} from './carry-visitor.ts';
 import {aboardLooks, lookAboard, shipChecks} from './carry-ship-browser.ts';
 import {arrive, focused, inRoom, lit, press, wait, type VisitPage} from './puzzle-visitor.ts';
@@ -149,7 +149,7 @@ export async function carryChecks(tools: TravelCheck & {browser: Browser; base: 
   async function inCottage() {
     const dim: unknown[] = [];
     await Promise.all(Object.entries(indoors).map(([name, {at, where, says}]) => side(async () => {
-      const page = await start({place: at, where}); await page.waitForFunction(() => { const inside = window.spaceFeature('inside'); return inside && !inside.pending.length; }, null, {timeout: 60000}); await offered(page, says);
+      const page = await start({place: at, where}); await page.waitForFunction(() => { const inside = window.spaceFeature('inside'); return inside && !inside.pending.length; }, null, {timeout: 60000}); await offered(page, says); await lying(page);
       const seen: Awaited<ReturnType<typeof things>>[] = [];
       for (const [light, on] of [['day', 0], ['night', 1], ['night', 0]] as const) {
         await page.evaluate(on => { window.__space.fixture = {lamps: Array.from({length: 18}, () => on), hearth: {fire: on, embers: 0}}; }, on); await lit(page, light); await wait(900); await shot(page, `carry-cabin-${name}-${light}-${on ? 'lamps' : 'dark'}`);
@@ -266,7 +266,7 @@ export async function carryChecks(tools: TravelCheck & {browser: Browser; base: 
     // A dot or two may differ when they are still, since the daylight behind them moves on.
     const sparks: unknown[] = [], IN_YARD = arrival('stone');
     await Promise.all([true, false].flatMap(moves => Object.entries({yard: {place: IN_YARD, says: TAKE}, cabin: {place: indoors.candlestick.at, says: indoors.candlestick.says}}).map(([name, {place, says}]) => side(async () => {
-      const page = await start({place, tier: 'plain', still: !moves, width: 1000, height: 660}); await offered(page, says); await wait(1500);
+      const page = await start({place, tier: 'plain', still: !moves, width: 1000, height: 660}); await offered(page, says); await lying(page); await wait(1500);
       const seen = await page.evaluate(async () => {
         const s = window.__space, renderer = window.spaceFeature('renderer'), gl = renderer.getContext(), {width, height} = gl.canvas, indoors = s.state.place === 'cabin';
         const glows: Part[] = []; for (const from of indoors ? [window.spaceFeature('inside').scene, window.spaceFeature('inside').overlay] : [s.scene]) from.traverse(o => { if (o.name === 'memento-glow') glows.push(o); });

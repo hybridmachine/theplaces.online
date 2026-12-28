@@ -33,6 +33,8 @@ export interface CarryVisit extends VisitOptions {where?: Record<string, unknown
 export const button = (page: Page, id: string) => page.locator(`#${id}`);
 export const offer = (page: Page) => page.evaluate(() => ['offer-go', 'offer-take', 'bag-button'].map(id => document.getElementById(id)).filter(b => b?.checkVisibility({visibilityProperty: true})).map(b => b?.textContent.trim()).join('|'));
 export const offered = (page: Page, text: string) => page.waitForFunction(text => ['offer-go', 'offer-take', 'bag-button'].map(id => document.getElementById(id)).filter(b => b?.checkVisibility({visibilityProperty: true})).map(b => b?.textContent.trim()).join('|') === text, text, {timeout: 30000});
+/** Until what is in reach is drawn too. It is offered some frames before, while the rooms are built and each thing waits for its turn. */
+export const lying = (page: Page) => page.waitForFunction(() => !!window.__space.mementos?.describe(), null, {timeout: 30000});
 export const settled = () => wait(500);   // until a button that has just come up may be pressed
 export const said = (page: Page) => page.evaluate(() => ({toast: document.querySelector('#toast.show')?.textContent ?? '', aloud: document.querySelector('#visit-said')?.textContent ?? ''}));
 export const kept = (page: Page) => page.evaluate(key => localStorage.getItem(key), MEMENTOS_KEY);

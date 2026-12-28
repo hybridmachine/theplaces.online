@@ -9,7 +9,7 @@ import type {MementoId} from '../shared/mementos.ts';
 import {EXPLORED_KEY} from '../public/space/map/explorer.ts';
 import {MEMENTOS_KEY} from '../public/space/mementos/visit.ts';
 import {DECKS, WHEEL, aboard, board, record} from './carry-ship-browser.ts';
-import {BOTTLE, BY_OAK, BY_STONE, GO, HALL, OPEN, TAKE, at, boardHere, button, carrying, facing, intoOak, kept, offer, offered, open, rows, said, settled, spot, stand, things, type CarryVisit} from './carry-visitor.ts';
+import {BOTTLE, BY_OAK, BY_STONE, GO, HALL, OPEN, TAKE, at, boardHere, button, carrying, facing, intoOak, kept, offer, lying, offered, open, rows, said, settled, spot, stand, things, type CarryVisit} from './carry-visitor.ts';
 import {inRoom, press, wait, type VisitPage} from './puzzle-visitor.ts';
 import type {TravelCheck} from './travel-browser.ts';
 
@@ -254,7 +254,7 @@ export async function faultChecks(tools: TravelCheck) {
       const {below} = m; if (!below) continue; const {place, floor = 0, surface, position: [x, y]} = below, from = {position: m.arrive.position}, far = Math.hypot(from.position[0] - x, from.position[1] - y), k = Math.min(1, 1.1 / far);
       const near = [x + (from.position[0] - x) * k, y + (from.position[1] - y) * k], pose = place === 'cabin' ? facing(floor, near, [x, y]) : {place, surface, position: near, yaw: Math.atan2(x - near[0], y - near[1]), pitch: -.8};
       if (place === 'treehouse' && (await at(page)).place !== 'treehouse') await intoOak(page, pose); else await stand(page, pose);
-      await offered(page, taking(m.id)).catch(() => {}); await wait(300); const [says, told, lies] = await page.evaluate(id => { const v = window.__space.mementos; return ['', v?.describe(), v?.lying(id)] as const; }, m.id);
+      await offered(page, taking(m.id)).then(() => lying(page)).catch(() => {}); await wait(300); const [says, told, lies] = await page.evaluate(id => { const v = window.__space.mementos; return ['', v?.describe(), v?.lying(id)] as const; }, m.id);
       is(`${m.id} is offered`, (says || await offer(page)) === taking(m.id), await offer(page)); is(`${m.id} is on the floor`, lies && !lies.on && lies.position.every((v, i) => v === below.position[i]), lies); is(`${m.id} is drawn`, told?.includes(m.name), told);
       if (options.query) await shot(page, `faults-below-${m.id}`);
     }
