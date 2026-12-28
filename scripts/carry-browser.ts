@@ -291,12 +291,13 @@ export async function carryChecks(tools: TravelCheck & {browser: Browser; base: 
 
   // ——— Offered before it is there ———
   async function notBefore() {
-    // Someone who comes back into a cottage that has yet to be built, and to something they left in the yard by its door.
+    // Someone who comes back into a cottage that has yet to be built, and to something they left in the yard by its door: the rope,
+    // since it is the last of all to be drawn. What the page is told to offer counts as well as the button, which may come up later.
     const early: unknown[] = [], [x, y] = doorPosition(LAKESIDE_SPACE, LAKESIDE_DRESSING), [east, north] = doorOutward(LAKESIDE_SPACE), DOOR = {...yard([x + east * 2, y + north * 2], Math.atan2(east, north) - .8)};
-    const seen = Object.fromEntries(await Promise.all(Object.entries({cottage: {place: indoors.candlestick.at, where: {}, says: indoors.candlestick.says}, yard: {place: DOOR, where: {stone: spot(DOOR)}, says: `${GO}|${TAKE}|Bag`}}).map(([name, {place, where, says}]) => side(async () => {
+    const seen = Object.fromEntries(await Promise.all(Object.entries({cottage: {place: indoors.candlestick.at, where: {}, says: indoors.candlestick.says}, yard: {place: DOOR, where: {rope: spot(DOOR)}, says: 'Go to the Celestial|Pick up the knotted rope|Bag'}}).map(([name, {place, where, says}]) => side(async () => {
       const page = await start({place, where, before: page => page.addInitScript(() => {
         const watch = () => {
-          const at = performance.now(), take = document.querySelector('#offer-take'); if (take?.checkVisibility()) window.offeredAt ??= at; if (window.__space?.mementos?.describe()) window.drawnAt ??= at;
+          const at = performance.now(), take = document.querySelector('#offer-take'); if (take?.checkVisibility() || window.__space?.mementos?.offer) window.offeredAt ??= at; if (window.__space?.mementos?.describe()) window.drawnAt ??= at;
           if (!window.offeredAt || !window.drawnAt) requestAnimationFrame(watch);
         };
         requestAnimationFrame(watch);

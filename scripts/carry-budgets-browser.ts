@@ -14,7 +14,7 @@ import type {TravelCheck} from './travel-browser.ts';
 
 /** `ms` is what is done for them before the picture, and `drawing` the rest of that frame. */
 interface Frame {place: string; ms: number; added: number; built: boolean; compiled: number; drawing: number}
-declare global {interface Window {lookedAt?: Frame[]; pressedAt?: number; fadedAt?: number}}
+declare global {interface Window {lookedAt?: Frame[]; pressedAt?: number; fadedAt?: number; longest?: number}}
 
 const homes = MEMENTOS.map(m => m.home), CARRIED = Object.fromEntries(MEMENTOS.map(m => [m.id, 'bag']));
 /** Room for all twelve, spread out before someone who stands there: nearest first. */
@@ -162,6 +162,18 @@ export async function budgetChecks(tools: TravelCheck) {
     measured.going = waits; console.log('going', JSON.stringify(waits)); check(99, 'The way to a place that is there already begins to fade within 100 ms of the press', Object.values(waits).length === 3 && Object.values(waits).flat().every(ms => ms <= 100), waits); await done(traveller);
   }
 
-  for (const run of [sent, pictures, phone, adding, going]) await attempt(run);
+  // ——— The longest frames there are, with the objects and without ———
+  async function longest() {
+    loads.longest = load(); const long: Record<string, Record<string, number[]>> = {with: {yard: [], oak: []}, without: {yard: [], oak: []}};
+    for (let n = 0; n < 3; n++) for (const [name, query] of [['with', ''], ['without', '&mementos=0']] as const) {
+      const page = await start({place: OPEN, where: {}, query, before: page => page.addInitScript(() => {
+        window.longest = 0; let last = 0; const watch = (now: number) => { if (last && window.shownAt) window.longest = Math.max(window.longest ?? 0, now - last); last = now; requestAnimationFrame(watch); }; requestAnimationFrame(watch);
+      })}), took = () => page.evaluate(() => { const ms = Math.round(window.longest ?? 0); window.longest = 0; return ms; });
+      await page.waitForFunction(() => window.shownAt); await wait(3000); long[name].yard.push(await took()); await intoOak(page, IN_FORK); await wait(2000); long[name].oak.push(await took()); await done(page);
+    }
+    measured.longest = long; console.log('longest', JSON.stringify(long));
+  }
+
+  for (const run of [sent, pictures, phone, adding, going, longest]) await attempt(run);
   measured.load = loads; console.log('load', JSON.stringify(loads)); check(100, 'No errors while any of it is measured', !errors.length, errors);
 }

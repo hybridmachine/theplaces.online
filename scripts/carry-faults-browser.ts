@@ -39,17 +39,23 @@ const drawn = (page: Page) => page.evaluate(() => {
   return found.size;
 });
 const shown = (page: Page, id: string) => page.evaluate(id => document.getElementById(id)?.checkVisibility({visibilityProperty: true}) === true, id);
-/** Waits for the painting in the 3D view's place, and says what is there: `id` of what fills the window, and how many shades the picture has.
- * Without any WebGL it is the plate that is painted over. */
+/** Waits for the painting in the 3D view's place, and says what is there: `id` of what fills the window, and how many shades it has by
+ * itself, with all that lies over it left out, since the page's own words have over a hundred. `blank` is how many there would be without
+ * it. Without any WebGL it is the plate that is painted over. */
 const painting = async (page: Page, id = 'painting') => {
   const there = await page.waitForFunction(id => {
     const node = document.querySelector<HTMLElement>(id === 'painting' ? '#painting.ready' : `#${id}`), box = node?.getBoundingClientRect();
     return !!box && node?.checkVisibility({opacityProperty: true, visibilityProperty: true}) && box.width >= innerWidth && box.height >= innerHeight && !document.querySelector('#space')?.checkVisibility();
   }, id, {timeout: 30000}).then(() => true, () => false);
-  await wait(300); const {data} = await sharp(await page.screenshot()).greyscale().raw().toBuffer({resolveWithObject: true});
-  return {there, shades: new Set(data).size};
+  await wait(300);
+  const count = async (style = '') => {
+    // A sheet of its own, which the page's rules on what may be added let through.
+    await page.evaluate(text => { const sheet = new CSSStyleSheet(); sheet.replaceSync(text); document.adoptedStyleSheets = [sheet]; }, `body * {visibility: hidden !important} #${id} {visibility: visible !important; ${style}}`);
+    await wait(100); const {data} = await sharp(await page.screenshot()).greyscale().raw().toBuffer({resolveWithObject: true}); await page.evaluate(() => { document.adoptedStyleSheets = []; }); return new Set(data).size;
+  };
+  return {there, shades: await count(), blank: await count('filter: brightness(0) !important;')};
 };
-const isPainting = (is: (what: string, passed: unknown, detail?: unknown) => void, seen: Awaited<ReturnType<typeof painting>>) => is('there is the painting', seen.there && seen.shades > 60, seen);
+const isPainting = (is: (what: string, passed: unknown, detail?: unknown) => void, seen: Awaited<ReturnType<typeof painting>>) => is('there is the painting', seen.there && seen.shades > 60 && seen.blank < 5, seen);
 /** The map opens on a page of it, says what `lists` it has, and closes. */
 const mapOpens = async (page: VisitPage) => {
   await page.waitForSelector(`#map-button:not([hidden])`, {timeout: 60000}); await settled(); await press(page, button(page, 'map-button')); await page.waitForSelector('#map-picture svg', {timeout: 30000});
