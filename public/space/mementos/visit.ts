@@ -24,6 +24,9 @@ export interface Shelf {
   ready?(spot: Lying): boolean;
   /** The floor as that place draws it, where that isn't just where its walkers stand. */
   seat?(spot: Spot): {height: number; normal: readonly number[]};
+  /** How far, from 0 to 1, that place lays patches of sun on what is there by day, as bright as the light round a thing: see `edge` in
+   * sparks.ts. Left out where it lays none. It is the same for all twelve. */
+  sunlit?(spot: Spot): number;
   /** Whether what lies here is offered only once its turn to be drawn has come. */
   waits?: boolean;
   dispose?(): void;
@@ -280,7 +283,7 @@ export class MementoVisit {
     this.#drawn.set(id, thing);
     try {
       const {height, normal} = spot.on ? {height: restHeight(spot) + (spot.height ?? 0), normal: [0, 0, 1]} : shelf.seat?.(spot) ?? {height: restHeight(spot), normal: restTilt(spot)};
-      const baked = bakeMemento(this.#three, id, spot, height, normal, lightReach(spot, SPARKS.radius, SPARKS.ways));
+      const baked = bakeMemento(this.#three, id, spot, height, normal, lightReach(spot, SPARKS.radius, SPARKS.ways), shelf.sunlit?.(spot));
       thing.remove = shelf.add(baked, spot, this.sparks.material); thing.baked = baked;
     } catch (error) {
       if (!this.#warned) console.warn('Something that lies here could not be drawn.', error);

@@ -1,7 +1,8 @@
 import {required} from '../../shared/guards.ts';
 // The twelve objects on a plain floor, each seen from standing height at the size a visitor sees it in a window this big.
-// The form's fields can be given in the address: ?id=bell&light=lamp&floor=shore&far=1.6&zoom=3&sparks=0&held=1&at=3&slope=1&spin=1&turn=90,
-// and &bare=1 hides the form for a capture. <html data-drawn> is set once everything has loaded and been drawn.
+// The form's fields can be given in the address: ?id=bell&light=lamp&floor=shore&far=1.6&zoom=3&sparks=0&edge=1&held=1&at=3&slope=1&spin=1&turn=90,
+// and &bare=1 hides the form for a capture. `edge` is what the sparks have by day where the Old Oak lays patches of sun, and nowhere else.
+// <html data-drawn> is set once everything has loaded and been drawn.
 import * as THREE from '../assets/vendor/three-0.170.0.module.js';
 import {MEMENTO_IDS, type MementoId} from '/shared/mementos.js';
 import {LAKESIDE_SPACE} from '/shared/lakeside-space.js';
@@ -39,8 +40,9 @@ const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12).rotateX(-Math.PI / 
 
 const body = new THREE.MeshLambertMaterial({vertexColors: true});
 const sparks = createSparks(THREE);
+// Each is made as for a sunlit deck, and has its edge or not by how much sun it is told there is.
 const models = MEMENTO_IDS.map(id => {
-  const {body: solid, glow} = bakeMemento(THREE, id, {place: 'yard', position: [0, 0], yaw: 0}, 0, [0, 0, 1]), group = new THREE.Group(), motes = new THREE.Mesh(glow, sparks.material);
+  const {body: solid, glow} = bakeMemento(THREE, id, {place: 'yard', position: [0, 0], yaw: 0}, 0, [0, 0, 1], undefined, 1), group = new THREE.Group(), motes = new THREE.Mesh(glow, sparks.material);
   group.add(new THREE.Mesh(solid, body), motes); scene.add(group);
   return {id, group, motes};
 });
@@ -66,7 +68,7 @@ function frame() {
   requestAnimationFrame(frame);
   if (now === shown) return;
   shown = now;
-  sparks.time(seconds);
+  sparks.time(seconds, !dark && ticked('edge') ? 1 : 0);
   day.visible = sun.visible = !dark; night.visible = lamp.visible = dark;
   lamp.position.set(-.9, 1.3, .3);
   floor.material = required(grounds.get(field('floor').value), 'floor');

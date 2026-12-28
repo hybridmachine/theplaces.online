@@ -20,6 +20,7 @@ import {MEMENTO_IDS, type MementoId, type Spot} from '../shared/mementos.ts';
 import {canRest, lightReach} from '../shared/resting.ts';
 import {viewOpenings} from '../shared/window-views.ts';
 import {store} from './jigsaw-page.ts';
+import {edgesIn} from './spark-edge.ts';
 import {stubArt} from './stub-art.ts';
 
 const UP = [0, 0, 1], HERE: Spot = {place: 'yard', position: [20, 15], yaw: 1};
@@ -138,8 +139,8 @@ test('only the sun puts the deeper edge round them: at night, under cloud and be
   fresh.time(3, .7); assert.equal(sun.value, .7); fresh.time(4); assert.equal(sun.value, 0); fresh.time(3, 9); assert.equal(sun.value, 1); fresh.time(3, NaN); assert.equal(sun.value, 0); fresh.dispose();
   const clear = {cloud: .1}; assert.equal(sunshine({light: 1}, clear), 1); assert.deepEqual([sunshine({light: 0}, clear), sunshine({light: .5}, clear), sunshine({light: 1}, {cloud: .95})], [0, 0, 0]);
   let last = 0; for (let light = .5; light <= 1; light += .05) { const now = sunshine({light}, clear); assert.ok(now >= last && now - last < .11); last = now; }
-  // Whatever it is, it lies under the light: with no sun nothing of it is left.
-  assert.match(own.vertexShader, /vEdge = sun \* /); assert.match(own.fragmentShader, /under \*= vEdge \* \( 1\. - cover \);/);
+  // Whatever it is, it lies under the light: with no sun, or in a place that gives it none, nothing of it is left.
+  assert.match(own.vertexShader, /vEdge = sun \* drift\.z \* /); assert.match(own.fragmentShader, /under \*= vEdge \* \( 1\. - cover \);/);
 });
 
 // ── in the yard ──
@@ -162,6 +163,12 @@ test('the yard’s programs are made ready in a frame of their own, by the visit
   drawn({}); assert.equal(warming(scene).length, 2, 'a picture of another make'); drawn(null, [new THREE.Plane()]); assert.equal(warming(scene).length, 2, 'one through a window');
   drawn({isXRRenderTarget: true}); assert.equal(warming(scene).length, 0, 'the painterly pass’s'); look(3); assert.equal(warming(scene).length, 0, 'once');
   view.mementos.dispose(); const early = standing(); early.look(); early.view.mementos.dispose(); assert.deepEqual(meshes(early.view.scene), []);
+});
+
+test('in the yard none of the twelve has the daytime edge, by whatever light', () => {
+  const spots: Spot[] = []; for (let x = 0; x < 9 && spots.length < 12; x += 1) for (let y = -2; y < 3 && spots.length < 12; y += 1) { const spot: Spot = {place: 'yard', position: [x, y], yaw: x + y}; if (canRest(spot)) spots.push(spot); }
+  const storage = store(); storage.setItem(MEMENTOS_KEY, JSON.stringify({version: 1, found: MEMENTO_IDS, where: Object.fromEntries(MEMENTO_IDS.map((id, i) => [id, spots[i]]))}));
+  const {view, look} = standing(storage); look(16); assert.deepEqual(edgesIn(view.scene), Array(12).fill(0)); view.mementos.dispose();
 });
 
 test('they wait for a cabin that is being built, and nothing lies in the yard before they are ready', () => {

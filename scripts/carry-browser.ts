@@ -53,15 +53,15 @@ const things = (page: Page) => page.evaluate(() => {
   return {lum: Math.round(sum / Math.max(count, 1)), count, draws, sparks};
 });
 /** What the sparks alone do to the sunlit ground they are over, in the picture as it is shown, with the object there in both: how many dots
- * of it they make plainly lighter or darker, and how many darker. Light alone is one more patch of sun. */
+ * of it they make plainly lighter or darker, and how many a deeper gold, with less blue. Light alone is one more patch of sun. */
 const overSun = async (page: Page) => {
   const picture = async (shown: boolean) => {
     await page.evaluate(shown => { const s = window.__space, tree = s.state.place === 'treehouse' ? window.spaceFeature('oakInside') : null; for (const from of tree ? [tree.scene, tree.overlay] : [s.scene]) from.traverse(o => { if (o.name === 'memento-glow') o.layers.mask = shown ? 1 : 0; }); }, shown);
     await wait(300); return sharp(await page.locator('#space').screenshot()).removeAlpha().raw().toBuffer();
   };
-  const without = await picture(false), whole = await picture(true), lightness = (p: Buffer, i: number) => .2126 * p[i] + .7152 * p[i + 1] + .0722 * p[i + 2]; let changed = 0, darker = 0;
-  for (let i = 0; i < whole.length; i += 3) { const ground = lightness(without, i), by = lightness(whole, i) - ground; if (ground > 130 && Math.abs(by) > 12) { changed++; if (by < 0) darker++; } }
-  return {changed, darker};
+  const without = await picture(false), whole = await picture(true), lightness = (p: Buffer, i: number) => .2126 * p[i] + .7152 * p[i + 1] + .0722 * p[i + 2]; let changed = 0, deeper = 0;
+  for (let i = 0; i < whole.length; i += 3) { const ground = lightness(without, i); if (ground <= 130) continue; if (Math.abs(lightness(whole, i) - ground) > 12) changed++; if (without[i + 2] - whole[i + 2] > 6) deeper++; }
+  return {changed, deeper};
 };
 /** How much of the stone, and of the light round it, can be seen, clear of the page. */
 const inSight = (page: Page) => page.evaluate(() => {
@@ -321,18 +321,20 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
   check(62, 'Setting a thing down compiles nothing, not even after the last of its kind was picked up, and takes a moment, in the cottage and in the Old Oak', cost.length === 8 && cost.every(put => put.ok && !put.added && put.ms < 24) && !costly.errors.length, [cost, costly.errors]); await leave(costly);
 
   // ——— The sparks, as the picture with them differs from the one without ———
-  // Out in the sun the light round a thing is the colour of the patches it lies among, so its edge and the motes' have to tell it from them.
+  // In the oak the light round a thing is the colour of the patches of sun it lies among, and has to be a deeper gold than they are to be
+  // told from them. In the yard it reads without that, and is to stay as it was.
   const lostInSun: unknown[] = [], acorn = MEMENTOS.find(m => m.id === 'acorn')?.home.position ?? [0, 0], lies = (place: string, surface: string | undefined, position: number[]) => ({stone: {place, surface, position, yaw: .4}});
-  const SUNNY = {stair: {at: {...oak('28', [-10, .6], acorn), pitch: -.4}, where: {}, least: 40}, crown: {at: oak('28', [-8.2, -2.6], [-8.2, -1]), where: lies('treehouse', '28', [-8.2, -1]), least: 150}, bridge: {at: oak('24', [-6.4, 9], [-5, 9.1]), where: lies('treehouse', '24', [-5, 9.1]), least: 800},
-    path: {at: yard([1.2, .3], Math.PI / 2, -.31), where: lies('yard', undefined, [6.2, .3]), least: 60}};
-  await Promise.all(Object.entries(SUNNY).map(async ([name, {at, where, least}]) => {
+  const SUNNY = {stair: {at: {...oak('28', [-10, .6], acorn), pitch: -.4}, where: {}, least: 40}, crown: {at: oak('28', [-8.2, -2.6], [-8.2, -1]), where: lies('treehouse', '28', [-8.2, -1]), least: 200}, bridge: {at: oak('24', [-6.4, 9], [-5, 9.1]), where: lies('treehouse', '24', [-5, 9.1]), least: 1200},
+    hall: {at: oak('02', [4.4, 2.6], [4.5, 5.2]), where: lies('treehouse', '02', [4.5, 5.2]), least: 800}, path: {at: yard([1.2, .3], Math.PI / 2, -.31), where: lies('yard', undefined, [6.2, .3]), least: 0, most: 130}};
+  await Promise.all(Object.entries(SUNNY).map(async ([name, {at, where, least, ...rest}]) => {
     const page = await start({place: at, where, still: true, tier: 'full'}); await lit(page, 'day'); await wait(5000); const seen = [];
     // The leaves' shadows and the motes, at three moments.
     for (const moment of [400, 1234, 2017]) { await page.evaluate(moment => { window.__space.frozenMotion = moment; }, moment); await wait(300); seen.push(await overSun(page)); }
     measured[`sun ${name}`] = seen; console.log(`sun ${name}`, JSON.stringify(seen)); await shot(page, `carry-sun-${name}`);
-    if (seen.some(({darker}) => darker < least) || page.errors.length) lostInSun.push([name, seen, page.errors]); await leave(page);
+    const most = 'most' in rest ? rest.most : Infinity;
+    if (seen.some(({changed, deeper}) => changed < 150 || deeper < least || deeper > most) || page.errors.length) lostInSun.push([name, seen, page.errors]); await leave(page);
   }));
-  check(70, 'By day in the sun the light and the motes, without the thing itself, stand out from the ground they are over: on the Crown from its stair and close by, on the bridge, and five metres off on the path', !lostInSun.length, lostInSun);
+  check(70, 'By day the light and the motes, without the thing itself, are a deeper gold than the patches of sun on the Crown, from its stair and close by, on the bridge and in the hall, and five metres off on the path are light alone', !lostInSun.length, lostInSun);
 
   // A dot or two may differ when they are still, since the daylight behind them moves on.
   const sparks: unknown[] = [], IN_YARD = arrival('stone');

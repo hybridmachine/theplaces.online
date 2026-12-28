@@ -17,16 +17,18 @@ import {LAKESIDE_DRESSING} from '../shared/lakeside-dressing.ts';
 import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.ts';
 import {MEMENTOS} from '../shared/lakeside-mementos.ts';
 import {LAKESIDE_SPACE as S} from '../shared/lakeside-space.ts';
-import type {MementoId, Spot} from '../shared/mementos.ts';
+import {MEMENTO_IDS, type MementoId, type Spot} from '../shared/mementos.ts';
 import {niches, spiralPoint} from '../shared/oak-heartwood.ts';
 import {canopyRooms, crownRooms, oakEye, oakRooms, upperRooms, validOakPose} from '../shared/oak-rooms.ts';
 import {canRest, inReach, restHeight, restTilt} from '../shared/resting.ts';
 import {store} from './jigsaw-page.ts';
 import {litShader} from './light-shader.ts';
+import {edgesIn} from './spark-edge.ts';
 import {stubArt} from './stub-art.ts';
 
 type Tree = ReturnType<typeof buildOakRooms>;
 const sparks = createSparks(THREE).material, HOMES = ['bell', 'feather', 'boat', 'acorn', 'lantern'] as const;
+const SUNLIT = ['02', '21', '23', '24', '28'];
 const build = (options: Parameters<typeof buildOakRooms>[1] = {}) => buildOakRooms(THREE, {art: stubArt(), ...options});
 const memento = (id: string) => required(MEMENTOS.find(m => m.id === id), id);
 const on = (surface: string, x: number, y: number): Spot => ({place: 'treehouse', surface, position: [x, y], yaw: 0});
@@ -110,6 +112,24 @@ test('nothing within reach on the way down the Heartwood lies in a room that is 
     enter(tree, pose); for (const surface of reached) { near++; if (!tree.visible(surface) || !tree.built.has(surface)) lost.add(`${surface} from ${pose.surface}`); }
   }
   assert.ok(near > 300, `${near}`); assert.deepEqual([...lost], []); tree.dispose();
+});
+
+test('the daytime edge is only where the oak draws patches of sun as yellow as the light, and is the place’s alone', () => {
+  const tree = build(), at: Record<string, Spot> = {}, edge = (ids: readonly MementoId[], spot: Spot & {on?: string}) => ids.map(id => {
+    const storage = store(); storage.setItem(MEMENTOS_KEY, JSON.stringify({version: 1, found: HOMES, where: {...Object.fromEntries(HOMES.map(other => [other, 'bag'])), [id]: spot.on ? 'home' : spot}}));
+    const {view, look} = standing({tree, storage}), [x, y] = spot.position; view.state = {place: 'treehouse', surface: spot.surface, position: [x, y], yaw: 0, pitch: 0}; look(5);
+    const [one, ...more] = edgesIn(tree.scene); assert.deepEqual(more, [], id); view.mementos.dispose(); return one;
+  });
+  for (const {id, bounds: [w, e, s, n]} of [...oakRooms, ...upperRooms, ...canopyRooms, ...crownRooms]) for (let x = w + .3; x < e && !at[id]; x += .3) for (let y = s + .3; y < n && !at[id]; y += .3) if (canRest(on(id, x, y))) at[id] = on(id, x, y);
+  assert.ok(Object.keys(at).length > 20);
+  const edged = Object.entries(at).filter(([, spot]) => { const [stone, bell, glasses] = edge(['stone', 'bell', 'glasses'], spot); assert.ok(stone === bell && bell === glasses && (stone === 0 || stone === 1)); return stone; }).map(([id]) => id).sort();
+  assert.deepEqual(edged, SUNLIT);
+  // The floors there are drawn by the shaders that lay the patches. The entrance and the hall are one, with no room of its own.
+  const dappled = new Set(tree.scene.children.filter((o): o is THREE.Mesh => o instanceof THREE.Mesh && o.name === 'oak-floor' && /great-fork|high-deck/.test(finishOf(o).customProgramCacheKey())).map(o => o.userData.room ?? '02'));
+  for (const id of SUNLIT) assert.ok(dappled.has(id), id);
+  assert.deepEqual([...new Set(edge(MEMENTO_IDS, at['28']))], [1]); assert.deepEqual([...new Set(edge(MEMENTO_IDS, at['08']))], [0]);
+  assert.equal(edge(['bell'], {...memento('bell').home})[0], 1, 'on the table in the hall'); assert.equal(edge(['stone'], memento('lantern').home)[0], 0, 'at the foot of the shaft');
+  tree.dispose();
 });
 
 test('the beam over the lantern in 16 is weighed before its lamp is lit, and what hangs from it after', () => {

@@ -16,6 +16,9 @@ type Tree = Pick<ReturnType<typeof buildOakRooms>, 'attach' | 'finishes' | 'buil
 export interface OakHost {readonly oakInside: Tree | null; readonly state: {readonly place?: string | undefined}}
 
 const HOMES = MEMENTOS.flatMap(({home}) => home.place === 'treehouse' && home.on ? [home.on] : []);
+// Where by day the leaves let through patches of sun of the light's own yellow: the hall, its high gallery, the garden, the bridge and the
+// Crown. Those by the entrance are paler than the light, and those in the Nest Hide redder and on dark boards, so it is seen there without.
+const SUNLIT: ReadonlySet<string> = new Set(['02', '21', '23', '24', '28']);
 // After the gallery's glass floor, which lets light through as they do.
 const ORDER = 3;
 
@@ -27,6 +30,7 @@ export function oakShelf(three: typeof THREE, {tree, sparks}: {tree: Tree; spark
   return {
     // With the edge of the Crown's compass rose within its light a thing lies as high as that, as it does by a rug.
     seat: spot => ({height: restHeight(spot, SPARKS.radius), normal: restTilt(spot)}),
+    sunlit: ({surface = ''}) => SUNLIT.has(surface) ? 1 : 0,
     // Its room may take a frame or two to come after the visitor does.
     waits: true,
     ready: ({surface = ''}) => warmed && tree.built.has(surface),

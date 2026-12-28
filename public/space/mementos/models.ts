@@ -363,8 +363,9 @@ export function liftMemento({body, glow}: Baked, by: number, t: number) { body.t
 
 const ALL_ROUND: readonly number[] = Array.from({length: SPARKS.ways}, () => SPARKS.radius);
 /** The object as it lies at `spot`: `height` metres up on whatever is there, whose `normal` is [x, y, up]. It is turned about that
- * normal. `reach` is how far its light spreads each way there, as lightReach in shared/resting.ts tells it. */
-export function bakeMemento(three: typeof THREE, id: MementoId, spot: Spot, height: number, normal: readonly number[], reach = ALL_ROUND): Baked {
+ * normal. `reach` is how far its light spreads each way there, as lightReach in shared/resting.ts tells it, and `sunlit` is the place's
+ * own number: see `Shelf` in visit.ts. */
+export function bakeMemento(three: typeof THREE, id: MementoId, spot: Spot, height: number, normal: readonly number[], reach = ALL_ROUND, sunlit = 0): Baked {
   const model = modelOf(id), {position, normal: normals, color, uv, index} = model.body;
   const up = new three.Vector3(...toThree([0, 0, 1])), lean = new three.Quaternion().setFromUnitVectors(up, new three.Vector3(...toThree(normal)));
   const turn = lean.multiply(new three.Quaternion().setFromAxisAngle(up, -spot.yaw));
@@ -377,5 +378,5 @@ export function bakeMemento(three: typeof THREE, id: MementoId, spot: Spot, heig
   const rim = reach.map((far, i) => { const a = i / reach.length * 2 * Math.PI; return on(far * Math.sin(a), far * Math.cos(a)); });
   const box = new three.Box3().setFromPoints(shade), pool = {middle: on(0, 0), rim};
   if (body.boundingBox) box.union(body.boundingBox);
-  return {body, glow: sparkle(three, spot, {shade: shade.map(p => p.toArray()), ...pool}), box, metal: METAL.includes(id), pool};
+  return {body, glow: sparkle(three, spot, {shade: shade.map(p => p.toArray()), ...pool, sunlit}), box, metal: METAL.includes(id), pool};
 }

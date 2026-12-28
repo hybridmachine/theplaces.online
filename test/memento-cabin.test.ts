@@ -25,6 +25,7 @@ import {canRest, lightReach, restHeight} from '../shared/resting.ts';
 import {viewOpenings} from '../shared/window-views.ts';
 import {store} from './jigsaw-page.ts';
 import {litShader} from './light-shader.ts';
+import {edgesIn} from './spark-edge.ts';
 import {stubArt, stubInteriorArt} from './stub-art.ts';
 
 const openings = viewOpenings(I, LAKESIDE_SPACE, LAKESIDE_DRESSING), sparks = createSparks(THREE).material;
@@ -53,6 +54,12 @@ function standing({inside = null, storage = store(), at = memento('candlestick')
   const lying = () => view.inside ? meshes(view.inside.scene).filter(m => m.name === 'memento').length : 0;
   return {view, visit, look, lying, storage};
 }
+
+test('in the cabin none has the daytime edge, on furniture or on the floor, upstairs or down', () => {
+  const inside = build(), storage = store(), where = {stone: floor([9.4, 4.4]), bell: floor([5.45, 9.45], 1)}; assert.ok(Object.values(where).every(canRest));
+  storage.setItem(MEMENTOS_KEY, JSON.stringify({version: 1, found: Object.keys(where), where})); inside.buildRest(); const {view, look} = standing({inside, storage}); look(12);
+  assert.deepEqual(edgesIn(inside.overlay), Array(5).fill(0)); view.mementos.dispose(); inside.dispose();
+});
 
 test('an object in the cabin carries light weights for its spot', () => {
   const inside = build(), pantry = required(I.rooms.find(r => r.id === 'pantry'), 'pantry');
