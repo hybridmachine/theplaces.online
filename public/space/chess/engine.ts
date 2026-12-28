@@ -1,6 +1,7 @@
 // Asks the worker what to play. A worker that dies is replaced once and asked again.
-import type {Board, Move} from '../../../shared/chess/board.ts';
+import type {Board, Move, Square} from '../../../shared/chess/board.ts';
 import {taken} from '../../../shared/chess/game.ts';
+import type {Hint, Threat} from '../../../shared/chess/guide.ts';
 import type {OpponentId} from '../../../shared/chess/opponents.ts';
 import type {Limits, Line} from '../../../shared/chess/search.ts';
 import {isRecord, safeInteger} from '../../../shared/guards.ts';
@@ -11,6 +12,9 @@ export interface Engine {
   /** `history` holds the `placement()` of every earlier position of the game. */
   chooseMove(fen: string, opponent: OpponentId, seed: number, history: string[]): Promise<Move>;
   lines(fen: string, limits: Limits): Promise<Line[]>;
+  /** What to say about the best move after these, from the start of the game, and about the worst the other side could do. */
+  hint(moves: readonly Move[]): Promise<Hint>;
+  threat(moves: readonly Move[]): Promise<Threat>;
   cancel(): void;
   dispose(): void;
 }
@@ -19,9 +23,18 @@ export class Cancelled extends Error { constructor() { super('the question was w
 /** What the engine needs of a worker. */
 export interface EngineWorker extends EventTarget {postMessage(message: unknown): void; terminate(): void}
 
-const isMove = (value: unknown): value is Move => isRecord(value) && [value.from, value.to].every(at => safeInteger(at) && at >= 0 && at < 64) && [0, 2, 3, 4, 5].some(kind => kind === value.promotion);
+const isSquare = (value: unknown): value is Square => safeInteger(value) && value >= 0 && value < 64, isText = (value: unknown): value is string => typeof value === 'string';
+const isMove = (value: unknown): value is Move => isRecord(value) && isSquare(value.from) && isSquare(value.to) && [0, 2, 3, 4, 5].some(kind => kind === value.promotion);
 const isLine = (value: unknown): value is Line => isRecord(value) && Array.isArray(value.moves) && value.moves.every(isMove) && typeof value.score === 'number' && (value.mate === null || typeof value.mate === 'number');
 const areLines = (value: unknown): value is Line[] => Array.isArray(value) && value.every(isLine);
+const areSquares = (value: unknown): value is Square[] => Array.isArray(value) && value.every(isSquare);
+const isThreat = (value: unknown): value is Threat => isRecord(value) && isText(value.text) && areSquares(value.squares);
+const isHint = (value: unknown): value is Hint => {
+  if (!isRecord(value) || !isRecord(value.look) || !isRecord(value.move)) return false;
+  const {nudge, look, move} = value;
+  return isText(nudge) && isSquare(look.square) && areSquares(look.reach) && isText(look.text)
+    && isMove(move.move) && isText(move.reason) && (move.caution === null || isText(move.caution)) && Array.isArray(move.next) && move.next.every(isText);
+};
 
 interface Asked {id: number; question: Question; tries: number; settle(data: Record<string, unknown>): boolean; reject(error: unknown): void}
 
@@ -62,6 +75,8 @@ export function createEngine(spawn: () => EngineWorker = startWorker): Engine {
   return {
     chooseMove: (fen, opponent, seed, history) => ask({ask: 'move', fen, opponent, seed, history}, ({move}) => isMove(move) ? move : null),
     lines: (fen, limits) => ask({ask: 'lines', fen, limits}, ({lines}) => areLines(lines) ? lines : null),
+    hint: moves => ask({ask: 'hint', moves}, ({hint}) => isHint(hint) ? hint : null),
+    threat: moves => ask({ask: 'threat', moves}, ({threat}) => isThreat(threat) ? threat : null),
     cancel, dispose() { closed = true; cancel(); stop(); }
   };
 }

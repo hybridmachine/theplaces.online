@@ -1,8 +1,10 @@
 // A game of chess with everything round it made up: the clock, the opponent and the browser's storage.
-import {Board, moveText, parseMove, square, type Move} from '../shared/chess/board.ts';
+import {Board, START, moveText, parseMove, square, type Move} from '../shared/chess/board.ts';
 import {newGame, play as playMove} from '../shared/chess/game.ts';
+import {hintFrom, threatFrom} from '../shared/chess/guide.ts';
 import {pack, unpack, type Kept} from '../shared/chess/record.ts';
 import {OPPONENTS, chooseMove} from '../shared/chess/opponents.ts';
+import {search} from '../shared/chess/search.ts';
 import {required} from '../shared/guards.ts';
 import {Cancelled, type Engine} from '../public/space/chess/engine.ts';
 import {CHESS_KEY, ChessMemory} from '../public/space/chess/memory.ts';
@@ -18,18 +20,32 @@ export const stored = (storage: Pick<Storage, 'getItem'> | null | undefined) => 
 export const text = (moves: readonly Move[]) => moves.map(moveText).join(' ');
 
 export type Question = {fen: string; opponent: string; seed: number; history: string[]};
+/** Something the swallow was asked: which, and after which moves. */
+export interface Wonder {what: 'hint' | 'threat'; moves: string}
 /** Answers when told to: from a list, or as the real opponent would. */
 export function opponent(replies = '') {
-  const list = replies.split(' ').filter(Boolean), asked: Question[] = [];
+  const list = replies.split(' ').filter(Boolean), asked: Question[] = [], wondered: Wonder[] = [];
   let waiting: {question: Question; resolve(move: Move): void; reject(error: unknown): void} | null = null, cancelled = 0, disposed = 0;
-  const cancel = () => { const was = waiting; waiting = null; if (was) { cancelled++; was.reject(new Cancelled()); } };
+  // A question from the swallow. Without words of the test's own, it is answered as the worker would, only sooner.
+  let wondering: {tell(found?: unknown): void; reject(error: unknown): void} | null = null;
+  const cancel = () => { const was = waiting ?? wondering; waiting = wondering = null; if (was) { cancelled++; was.reject(new Cancelled()); } };
+  const wonder = <T>(what: 'hint' | 'threat', moves: readonly Move[], think: (board: Board) => T) => new Promise<T>((resolve, reject) => {
+    cancel(); wondered.push({what, moves: text(moves)}); const board = Board.fromFen(START); for (const move of moves) board.make(move);
+    wondering = {tell: found => { resolve(found === undefined ? think(board) : found as T); }, reject};
+  });
+  const best = (board: Board) => search(board, {nodes: 2000, lines: 1}).lines;
   const engine: Engine = {
     chooseMove: (fen, opponent, seed, history) => new Promise((resolve, reject) => { cancel(); const question = {fen, opponent, seed, history}; asked.push(question); waiting = {question, resolve, reject}; }),
+    hint: moves => wonder('hint', moves, board => hintFrom(board, best(board))),
+    threat: moves => wonder('threat', moves, board => { const passed = board.clone(); if (board.inCheck()) return threatFrom(board, []); passed.pass(); return threatFrom(board, best(passed)); }),
     lines: () => Promise.resolve([]), cancel, dispose() { disposed++; cancel(); }
   };
   return {
-    engine, asked, get waiting() { return waiting !== null; }, get cancelled() { return cancelled; }, get disposed() { return disposed; },
-    fail(error: unknown) { const was = waiting; waiting = null; was?.reject(error); },
+    engine, asked, wondered, get wondering() { return wondering !== null; },
+    /** The swallow's answer comes. */
+    async tell(found?: unknown) { const was = wondering; wondering = null; was?.tell(found); await settled(); },
+    get waiting() { return waiting !== null; }, get cancelled() { return cancelled; }, get disposed() { return disposed; },
+    fail(error: unknown) { const was = waiting ?? wondering; waiting = wondering = null; was?.reject(error); },
     answer(move = list.shift()) {
       const was = waiting; if (!was) return; waiting = null;
       const {fen, seed, history} = was.question; was.resolve(move ? parseMove(move) : chooseMove(Board.fromFen(fen), OPPONENTS[0], seed, history));

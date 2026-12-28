@@ -9,6 +9,7 @@ import {chessPanel} from './panel.ts';
 import type {createPieces} from './pieces.ts';
 import type {ChessPlay} from './play.ts';
 import type {createIsland, Marks} from './scene.ts';
+import type {Swallow} from './swallow.ts';
 import type {BoardView} from './view.ts';
 
 type Three = typeof import('three');
@@ -45,6 +46,8 @@ export function rising(pieces: readonly Placed[], risen: number): readonly Place
 export interface TableOptions {
   play: ChessPlay; view: BoardView; surface: HandElement & {focus(options?: FocusOptions): void}; panel: Parameters<typeof chessPanel>[0];
   island: ReturnType<typeof createIsland>; pieces: ReturnType<typeof createPieces>;
+  /** Without one, the swallow's words still work. */
+  swallow?: Swallow | null;
   now(): number; say(text: string): void;
   /** The box is to be folded. */
   leave(): void;
@@ -55,10 +58,15 @@ export interface TableOptions {
   changed?(): void;
 }
 
-export function chessTable(THREE: Three, {play, view, surface, panel: root, island, pieces, now, say, leave, shown = play, marks = own => own, room = () => null, changed = () => {}}: TableOptions) {
+export function chessTable(THREE: Three, {play, view, surface, panel: root, island, pieces, swallow = null, now, say, leave, shown = play, marks = own => own, room = () => null, changed = () => {}}: TableOptions) {
   const camera = new THREE.PerspectiveCamera(42, 1, .05, 600), toBoard = () => surface.focus({preventScroll: true});
   let width = 1, height = 1, within: Room = {left: 0, top: 0, right: 1, bottom: 1};
-  const refresh = () => { island.mark(marks(hand.marks())); panel.update(); changed(); };
+  /** What the swallow speaks of. An empty square has a small mark, since a piece would hide it. */
+  const spoken = (): Pick<Marks, 'told' | 'reach'> => {
+    const {saying, board} = play; if (!saying) return {};
+    const {ring, squares} = saying; return {told: [...ring === null ? [] : [ring], ...squares.filter(at => board.at(at))], reach: squares.filter(at => !board.at(at))};
+  };
+  const refresh = () => { island.mark(marks({...hand.marks(), ...spoken()})); panel.update(); changed(); };
   /** Whatever is open goes first, then a piece is let go of, and then a dive is over. False if there was nothing to step back from. */
   const back = () => panel.back() || hand.back();
   const hand: ChessHand = new ChessHand(surface, {play: shown, view, meets: pieces.meets, now, changed: refresh, speak: say, escape: () => { if (!back()) leave(); }});
@@ -76,9 +84,10 @@ export function chessTable(THREE: Three, {play, view, surface, panel: root, isla
       view.resize(width, height, now(), {left: within.left, top: within.top, right: width - within.right, bottom: height - within.bottom});
     },
     draw(renderer: Pick<WebGLRenderer, 'render'>, seconds: number, shot?: Shot) {
-      const time = now(); play.frame(time);
-      lookThrough(camera, shot ?? view.eye(time), within, width, height);
+      const time = now(); play.frame(time); const eye = shot ?? view.eye(time);
+      lookThrough(camera, eye, within, width, height);
       pieces.place(rising(hand.frame(time), shot?.risen ?? 1)); island.update(seconds);
+      swallow?.frame(play.saying, {eye, now: time, seconds, reduced: view.reduced, risen: shot?.risen ?? 1, stands: at => play.board.at(at) !== null});
       renderer.render(island.scene, camera);
     },
     camera,

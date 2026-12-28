@@ -25,7 +25,7 @@ export const lead = (board: Board, side: Side) => {
 };
 
 // The square of the piece a move takes, or -1.
-const victim = (board: Board, {from, to}: Move): Square => {
+export const victim = (board: Board, {from, to}: Move): Square => {
   if (board.at(to)) return to;
   return board.at(from)?.kind === PAWN && (from - to) % 8 ? (from & 56) + (to & 7) : -1;
 };
@@ -61,7 +61,7 @@ const sure = (board: Board, depth: number, low: number, high: number, claimant: 
 };
 
 /** Whether making `move` leaves the mover at least `gain` better off than now, whatever is played for `depth` half-moves after it. */
-const gains = (board: Board, move: Move, gain: number, depth: number) => {
+export const gains = (board: Board, move: Move, gain: number, depth: number) => {
   const wanted = lead(board, board.turn) + gain;
   board.make(move);
   const answer = -sure(board, depth, -wanted, 1 - wanted, other(board.turn));
@@ -69,7 +69,7 @@ const gains = (board: Board, move: Move, gain: number, depth: number) => {
   return answer >= wanted;
 };
 
-const mates = (board: Board, move: Move) => {
+export const mates = (board: Board, move: Move) => {
   board.make(move);
   const mate = board.inCheck() && !board.moves().length;
   board.unmake();
@@ -84,14 +84,14 @@ const checks = (board: Board, move: Move) => {
 
 // Whether the side to move can force mate within so many of its own moves. Far off, only checks are tried, which can
 // miss a mate but never invent one.
-const canMate = (board: Board, within: number): boolean => {
+export const canMate = (board: Board, within: number): boolean => {
   const moves = board.moves();
   if (within < 1) return false;
   if (moves.some(move => mates(board, move))) return true;
   return within > 1 && moves.some(move => (within === 2 || checks(board, move)) && mustFall(board, move, within - 1));
 };
 // Whether every reply to `move` allows mate within so many more moves.
-const mustFall = (board: Board, move: Move, within: number) => {
+export const mustFall = (board: Board, move: Move, within: number) => {
   board.make(move);
   const replies = board.moves();
   let falls = replies.length > 0 || board.inCheck();
@@ -110,15 +110,15 @@ const sameMove = (one: Move, two: Move) => one.from === two.from && one.to === t
 const profits = (board: Board, at: Square, depth: number) =>
   board.moves().filter(move => victim(board, move) === at && gains(board, move, 1, depth));
 // Whether one of those wins the piece itself. A swap for something as valuable, with the gain made elsewhere, does not.
-const isPrize = (board: Board, at: Square, depth: number) => profits(board, at, depth).some(move => {
+export const isPrize = (board: Board, at: Square, depth: number) => profits(board, at, depth).some(move => {
   const worth = VALUE[board.at(at)?.kind ?? PAWN];
   return isNoSwap(board, move, worth) || gains(board, move, worth, depth);
 });
-const isNoSwap = (board: Board, move: Move, worth: number) =>
+export const isNoSwap = (board: Board, move: Move, worth: number) =>
   VALUE[board.at(move.from)?.kind ?? PAWN] < worth || tried(board, move, () => !board.moves().some(back => victim(board, back) === move.to));
 
 /** Asks `question` of the position with the turn given away, or answers false when in check, where that means nothing. */
-const ifPassed = (board: Board, question: () => boolean) => {
+export const ifPassed = (board: Board, question: () => boolean) => {
   if (board.inCheck()) return false;
   board.pass();
   const answer = question();
@@ -142,9 +142,9 @@ const slides = (board: Board, at: Square, towards: Square) => {
 };
 
 /** What is on the board before the move and after it, and whose move it is. */
-interface Scene {board: Board; after: Board; move: Move; answer: Move | undefined; me: Side; them: Side; depth: number}
+export interface Scene {board: Board; after: Board; move: Move; answer: Move | undefined; me: Side; them: Side; depth: number}
 
-const sceneOf = (board: Board, [move, answer]: readonly Move[], depth: number): Scene => {
+export const sceneOf = (board: Board, [move, answer]: readonly Move[], depth: number): Scene => {
   assertLegal(board, move);
   const after = board.clone();
   after.make(move);
@@ -154,19 +154,19 @@ const assertLegal = (board: Board, move: Move) => {
   if (!board.moves().some(legal => sameMove(legal, move))) throw new Error(`the line opens with an illegal move in ${board.fen()}`);
 };
 
-const isThere = (board: Board, at: Square, side: Side, kind?: Kind) => {
+export const isThere = (board: Board, at: Square, side: Side, kind?: Kind) => {
   const piece = board.at(at);
   return piece?.side === side && (kind === undefined || piece.kind === kind);
 };
-const bears = (board: Board, by: Square, on: Square) => {
+export const bears = (board: Board, by: Square, on: Square) => {
   const piece = board.at(by);
   return Boolean(piece && board.attackers(on, piece.side).includes(by));
 };
 
 // They could have won the piece on `at` had the mover done nothing.
-const wasThreatened = ({board, depth}: Scene, at: Square) => ifPassed(board, () => isPrize(board, at, depth));
+export const wasThreatened = ({board, depth}: Scene, at: Square) => ifPassed(board, () => isPrize(board, at, depth));
 // Now they can't, and that isn't only because they have a check to answer first.
-const isSafe = ({after, them, depth}: Scene, at: Square) => {
+export const isSafe = ({after, them, depth}: Scene, at: Square) => {
   const captures = after.moves().filter(reply => victim(after, reply) === at);
   return !profits(after, at, depth).length && (!after.inCheck() || after.attackers(at, them).every(by => captures.some(({from}) => from === by)));
 };
@@ -188,7 +188,7 @@ const heldInFront = ({board, after, me, depth}: Scene, by: Square, front: Square
   });
 };
 
-const passes = (board: Board, at: Square, side: Side) => {
+export const passes = (board: Board, at: Square, side: Side) => {
   for (let square = 0; square < 64; square++) {
     const ahead = side ? (square >> 3) < (at >> 3) : (square >> 3) > (at >> 3);
     if (ahead && Math.abs((square & 7) - (at & 7)) < 2 && isThere(board, square, other(side), PAWN)) return false;
@@ -197,7 +197,7 @@ const passes = (board: Board, at: Square, side: Side) => {
 };
 
 // Whether every move lets the other side force mate within so many moves of its own.
-const isLost = (board: Board, within: number) => board.moves().every(move => {
+export const isLost = (board: Board, within: number) => board.moves().every(move => {
   board.make(move);
   const mate = canMate(board, within);
   board.unmake();
@@ -303,17 +303,17 @@ const holdsAim = (scene: Scene, line: Line, fact: Aim): boolean => {
 };
 
 // How many squares the piece could move to or take on, whatever that did to its king.
-const reach = (board: Board, at: Square, side: Side) =>
+export const reach = (board: Board, at: Square, side: Side) =>
   Array.from({length: 64}, (_, to) => to).filter(to => bears(board, at, to) && board.at(to)?.side !== side).length;
 
-const NAMES: Record<string, Kind> = {pawn: PAWN, knight: KNIGHT, bishop: BISHOP, rook: ROOK, queen: QUEEN, king: KING};
-const COUNTS = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
+export const NAMES: Record<string, Kind> = {pawn: PAWN, knight: KNIGHT, bishop: BISHOP, rook: ROOK, queen: QUEEN, king: KING};
+export const COUNTS = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
 
 const named = (board: Board, side: Side, piece: string, on: string) => isThere(board, square(on), side, NAMES[piece]);
 const isMoved = ({after, me, move}: Scene, piece: string) => isThere(after, move.to, me, NAMES[piece]);
 const takesOn = ({board, move, them}: Scene, piece: string, on: string) =>
   named(board, them, piece, on) && victim(board, move) === square(on);
-const tried = <T>(board: Board, move: Move, question: () => T): T => {
+export const tried = <T>(board: Board, move: Move, question: () => T): T => {
   board.make(move);
   const answer = question();
   board.unmake();
@@ -361,7 +361,7 @@ const hasLost = ({board, me}: Scene) => {
 };
 // The scene looked at from far enough ahead to call a swap even or a piece safe. Nearer than this, too many turn out not to be.
 // It is slow, so only the sentences that say so ask for it, and `holds` doesn't.
-const further = (scene: Scene): Scene => ({...scene, depth: Math.max(scene.depth, 5)});
+export const further = (scene: Scene): Scene => ({...scene, depth: Math.max(scene.depth, 5)});
 
 // Whether their piece on `at` can be won after this reply, wherever it has gone, by a capture that is itself the gain.
 const isLostAfter = (scene: Scene, reply: Move, at: Square, gain: number) => tried(scene.after, reply, () => {
@@ -371,22 +371,22 @@ const isLostAfter = (scene: Scene, reply: Move, at: Square, gain: number) => tri
   return after.moves().some(take => victim(after, take) === now && prize(after, take) >= need && gains(after, take, Math.max(1, need), depth)
     && (isNoSwap(after, take, worth) || gains(after, take, worth, depth)));
 });
-const cannotSaveAll = (scene: Scene, targets: readonly Square[]) => {
+export const cannotSaveAll = (scene: Scene, targets: readonly Square[]) => {
   const replies = scene.after.moves();
   return replies.length > 0 && replies.every(reply => targets.some(at => isLostAfter(scene, reply, at, 1)));
 };
-const isDoomed = (scene: Scene, at: Square) => {
+export const isDoomed = (scene: Scene, at: Square) => {
   const replies = scene.after.moves(), gain = realGain(scene);
   return victim(scene.board, scene.move) < 0 && replies.length > 0 && replies.every(reply => isLostAfter(scene, reply, at, gain));
 };
 // Whether the mover's pawn on `at` can become a queen after any reply, and be worth it.
-const isCrowned = (scene: Scene, at: Square) => {
+export const isCrowned = (scene: Scene, at: Square) => {
   const {board, after, me, depth} = scene, replies = after.moves(), wanted = lead(board, me) + realGain(scene);
   return isThere(after, at, me, PAWN) && replies.length > 0 && replies.every(reply => tried(after, reply, () =>
     after.moves().some(move => move.from === at && move.promotion === QUEEN && gains(after, move, Math.max(1, wanted - lead(after, me)), depth))));
 };
 // Whether the move takes something worth just as much as the piece that takes it, and can be taken for it.
-const isSwap = ({board, after, move}: Scene) => {
+export const isSwap = ({board, after, move}: Scene) => {
   const mover = board.at(move.from), taken = board.at(victim(board, move));
   return mover !== null && taken !== null && !move.promotion && VALUE[mover.kind] === VALUE[taken.kind]
     && after.moves().some(reply => victim(after, reply) === move.to);
@@ -395,7 +395,7 @@ const isSwap = ({board, after, move}: Scene) => {
 const isEven = (scene: Scene) => isSwap(scene) && gains(scene.board, scene.move, 0, scene.depth) && !gains(scene.board, scene.move, 1, scene.depth);
 
 // The gain is there, whatever takes the piece that made it is taken in turn, and so is whatever the line has taken next.
-const costsNothing = ({board, after, move, answer, depth}: Scene, gain: number) => {
+export const costsNothing = ({board, after, move, answer, depth}: Scene, gain: number) => {
   const repaid = (reply: Move) => tried(after, reply, () => after.moves().some(back => victim(after, back) === reply.to));
   return gains(board, move, gain, depth)
     && after.moves().filter(reply => victim(after, reply) === move.to || (answer && sameMove(reply, answer) && victim(after, reply) >= 0)).every(repaid);
@@ -419,7 +419,7 @@ const holdsInFront = (scene: Scene, piece: string, front: string, on: string, be
 
 const castled = ({board, move}: Scene) => board.at(move.from)?.kind === KING && Math.abs(move.to - move.from) === 2;
 // Whether the mover's piece on `at` got there on its last turn by taking something worth no less than itself.
-const hasPaid = ({board, me}: Scene, at: Square) => {
+export const hasPaid = ({board, me}: Scene, at: Square) => {
   const past = board.clone(), piece = board.at(at);
   try { past.unmake(); past.unmake(); } catch { return false; }
   return piece !== null && past.moves().some(move => {
@@ -434,7 +434,7 @@ const shelter = ({after, me}: Scene) => {
   const king = after.kingOf(me), ahead = me ? -8 : 8;
   return [-1, 0, 1].filter(side => [king + ahead, king + 2 * ahead].some(at => isThere(after, at + side, me, PAWN))).length;
 };
-const pawnsOn = (board: Board, file: number, side: Side) =>
+export const pawnsOn = (board: Board, file: number, side: Side) =>
   Array.from({length: 8}, (_, rank) => file + rank * 8).filter(at => isThere(board, at, side, PAWN)).length;
 // The file the mover's rook has gone to, castling included.
 const rookFile = ({after, me, move}: Scene) => {
@@ -597,12 +597,14 @@ const PIECE = '(pawn|knight|bishop|rook|queen|king)', SQUARE = '([a-h][1-8])', O
 const TOKENS: Record<string, string> = {piece: PIECE, square: SQUARE, count: '(\\w+)', step: '(steps?)', file: '([a-h])',
   list: `(${ONE}(?:, ${ONE})*(?: and ${ONE})?)`};
 
+/** What stands in the text for each word in braces, in order, or null when the text says something else. */
+export const read = (words: string, text: string): string[] | null => {
+  const pattern = words.replace(/[.?]/g, '\\$&').replace(/\{(\w+)\}/g, (_, token: string) => TOKENS[token]);
+  return new RegExp(`^${pattern}$`).exec(text)?.slice(1) ?? null;
+};
+
 /** Whether everything the sentence says is so, judged from its words, the board and the line's first move. */
 export const isTrue = (board: Board, line: Line, text: string, depth = DEPTH): boolean => {
   const scene = sceneOf(board, line.moves, depth);
-  return CLAIMS.some(([words, isSo]) => {
-    const pattern = words.replace(/[.?]/g, '\\$&').replace(/\{(\w+)\}/g, (_, token: string) => TOKENS[token]);
-    const found = new RegExp(`^${pattern}$`).exec(text);
-    return found !== null && isSo(scene, ...found.slice(1));
-  });
+  return CLAIMS.some(([words, isSo]) => { const found = read(words, text); return found !== null && isSo(scene, ...found); });
 };

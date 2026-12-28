@@ -283,3 +283,20 @@ test('a king in the way gives way to the pawn behind it', async t => {
   // Once the king can move, it is the king that is meant. And what can be taken is taken, whatever stands behind it.
   const c = board(t, {moves: 'd2d4 d7d5'}); await c.start(); const {x, y} = {x: spot[0], y: spot[1]}; assert.equal(c.view.piecesUnder({x, y}, c.play.board, c.it.time)[0], square('e1')); await c.tap(spot); assert.equal(c.play.selected, square('e1'));
 });
+
+test('a drag that isn\'t allowed can be asked about, and one that goes nowhere can\'t', async t => {
+  const b = board(t, {moves: 'e2e4 e7e5'}); await b.start(); const carry = async (from: string, to: Spot) => { b.down(b.head(from)); b.drag(to); await b.wait(200); b.up(to); await b.wait(400); };
+  await carry('d1', b.at('d5')); assert.equal(b.play.moves.length, 2); assert.deepEqual(b.play.refused, [square('d1'), square('d5')]); assert.equal(b.play.selected, null); assert.equal(b.play.saying, null);
+  await carry('a1', b.at('b1')); assert.deepEqual(b.play.refused, [square('a1'), square('b1')], 'or onto one\'s own'); await carry('g1', SEA); assert.equal(b.play.refused, null); await carry('d1', b.at('d1')); assert.equal(b.play.refused, null);
+});
+
+test('the piece asked about is the one that was touched, from above or beside another', async t => {
+  // Behind the king, which can't move, a tap would otherwise choose the pawn.
+  const b = board(t, {moves: 'e2e4 e7e5'}); await b.start(); b.play.point(); await b.tap('e1'); assert.match(b.play.saying?.title ?? '', /king/); assert.equal(b.play.selected, null); b.play.point(); await b.tap('d8'); assert.match(b.play.saying?.title ?? '', /Their queen/);
+  b.play.hush(); await b.wait(500); await b.tap('d1'); await b.wait(50); await b.tap('d1'); await b.wait(3000); assert.ok(b.view.diving); b.play.point(); 
+  await b.tap([b.size[0] / 2, b.size[1] / 2]); assert.match(b.play.saying?.title ?? '', /Your queen/); assert.ok(b.view.diving);
+});
+
+test('a capture that waits is not played after the swallow\'s move', async t => {
+  const b = board(t, {moves: 'e2e4 d7d5'}); await b.start(); void b.play.ask('hint'); await b.it.crew.tell(); b.play.nextStep(); b.play.nextStep(); await b.tap('e4'); await b.tap('d5'); b.play.playHint(); const {length} = b.play.moves; assert.equal(length, 3); await b.wait(3000); assert.equal(b.play.moves.length, 3);
+});

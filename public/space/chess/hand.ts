@@ -13,7 +13,7 @@ import type {Marks} from './scene.ts';
 import type {BoardView} from './view.ts';
 
 /** What the hand needs of the game. */
-export type Playable = Pick<ChessPlay, 'phase' | 'selected' | 'board' | 'moves' | 'lost' | 'promoting' | 'ways' | 'tap' | 'tryMove'> & {readonly kept: {readonly seed: number} | null};
+export type Playable = Pick<ChessPlay, 'phase' | 'selected' | 'board' | 'moves' | 'lost' | 'promoting' | 'ways' | 'tap' | 'tryMove' | 'refuse' | 'pointing'> & {readonly kept: {readonly seed: number} | null};
 export interface HandElement extends BoardElement {matches(selector: string): boolean}
 export interface HandOptions {
   play: Playable; view: BoardView;
@@ -156,7 +156,7 @@ export class ChessHand {
     if (held && !held.over) return !this.#legal(held.square, floor) && front !== held.square && front !== undefined && this.#legal(held.square, front) ? front : floor;
     if (front === undefined) return floor;
     // From above, the king's anchor stands before the pawn that most often moves first. What can't move gives way to what can.
-    const through = this.#yours && !this.#choosing && !this.#legal(play.selected, front) && !play.ways(front).length && behind !== undefined && play.ways(behind).length > 0;
+    const through = this.#yours && !this.#choosing && !play.pointing && !this.#legal(play.selected, front) && !play.ways(front).length && behind !== undefined && play.ways(behind).length > 0;
     if (through) this.#front = {chosen: behind, seen: front}; else if (this.#front?.chosen === front) this.#front = null;
     return through ? behind : front;
   }
@@ -202,9 +202,9 @@ export class ChessHand {
     if (this.#held && !this.#held.over) return;
     if (this.#choosing) { if (at !== null && play.board.at(at)) this.#dive(at, now()); else this.dive(); return; }
     if (play.phase === 'promoting') { play.tap(null); return; }
-    if (view.diving) return;
+    if (view.diving && !play.pointing) return;
     // What is chosen before a piece has come to rest stays chosen. It can't be sent anywhere until then.
-    if (this.#gliding && play.phase === 'yours') { if (this.#mine(at) && at !== play.selected) play.tap(at); return; }
+    if (this.#gliding && play.phase === 'yours' && !play.pointing) { if (this.#mine(at) && at !== play.selected) play.tap(at); return; }
     const from = play.selected;
     if (from === null || at === null || !this.#legal(from, at)) { play.tap(at); return; }
     // On a piece, this may be the first tap of two, and a double tap only dives. The square answers at once and the move waits to see.
@@ -242,7 +242,9 @@ export class ChessHand {
     const {square: from} = held;
     // Asked again here, for much can happen while a piece is held.
     if (at === null || view.diving || !this.#legal(from, at)) {
-      this.#settle(held); if (at !== from && play.phase === 'yours') play.tap(null); else this.#options.changed();   // put down where it was, it stays chosen, as after a tap
+      this.#settle(held);
+      // Put down where it was, it stays chosen, as after a tap. Anywhere else, why it can't stay there may be asked.
+      if (at !== from && play.phase === 'yours') { play.tap(null); if (at !== null) play.refuse(from, at); } else this.#options.changed();
       return;
     }
     this.#held = this.#aim = null; this.#letGo = {from, to: at, at: held.at, lift: held.lift}; play.tryMove(from, at);
@@ -270,7 +272,7 @@ export class ChessHand {
   #hover(event: Event) {
     if (!isPointer(event) || event.pointerType !== 'mouse' || event.buttons) return;
     const {left, top} = this.#element.getBoundingClientRect(), point = {x: event.clientX - left, y: event.clientY - top}, seen = this.#yours ? this.#pick(point) : null, at = this.#onMark(point, seen) ?? seen;
-    this.#element.style.cursor = this.#legal(this.#options.play.selected, at) ? 'pointer' : this.#mine(at) ? 'grab' : '';
+    this.#element.style.cursor = this.#options.play.pointing ? 'help' : this.#legal(this.#options.play.selected, at) ? 'pointer' : this.#mine(at) ? 'grab' : '';
   }
 
   // ——— What the game does ———

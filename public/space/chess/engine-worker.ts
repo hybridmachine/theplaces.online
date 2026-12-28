@@ -1,15 +1,27 @@
 // Thinks off the page's own thread, so that the sea keeps moving. It answers one question after another and remembers nothing between them.
-import {Board, type Move} from '../../../shared/chess/board.ts';
+import {Board, START, type Move} from '../../../shared/chess/board.ts';
+import {HINT_NODES, hintFrom, threatFrom, type Hint, type Threat} from '../../../shared/chess/guide.ts';
 import {OPPONENTS, chooseMove, type OpponentId} from '../../../shared/chess/opponents.ts';
 import {search, type Limits, type Line} from '../../../shared/chess/search.ts';
 
-export type Question = {ask: 'move'; fen: string; opponent: OpponentId; seed: number; history: string[]} | {ask: 'lines'; fen: string; limits: Limits};
+/** What the swallow says is worked out here too, from the moves of the game: only they tell taking back from taking for nothing. */
+export type Question = {ask: 'move'; fen: string; opponent: OpponentId; seed: number; history: string[]} | {ask: 'lines'; fen: string; limits: Limits} | {ask: 'hint'; moves: readonly Move[]} | {ask: 'threat'; moves: readonly Move[]};
 /** `error` is for a question that has no answer. */
-export type Answer = {id: number} & ({move: Move} | {lines: Line[]} | {error: string});
+export type Answer = {id: number} & ({move: Move} | {lines: Line[]} | {hint: Hint} | {threat: Threat} | {error: string});
+
+const guide = (ask: 'hint' | 'threat', moves: readonly Move[]) => {
+  const board = Board.fromFen(START), history: string[] = [], best = (from: Board) => search(from, {nodes: HINT_NODES, lines: 1, history}).lines;
+  for (const move of moves) { history.push(board.placement()); board.make(move); }
+  if (ask === 'hint') return {hint: hintFrom(board, best(board))};
+  if (board.inCheck()) return {threat: threatFrom(board, [])};
+  // What dark would do if light did nothing.
+  const passed = board.clone(); passed.pass(); return {threat: threatFrom(board, best(passed))};
+};
 
 export const answer = (question: Question & {id: number}): Answer => {
   const {id} = question;
   try {
+    if (question.ask === 'hint' || question.ask === 'threat') return {id, ...guide(question.ask, question.moves)};
     const board = Board.fromFen(question.fen);
     if (question.ask === 'lines') return {id, lines: search(board, question.limits).lines};
     const opponent = OPPONENTS.find(one => one.id === question.opponent); if (!opponent) throw new RangeError(`nobody called ${question.opponent}`);

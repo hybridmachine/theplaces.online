@@ -19,7 +19,7 @@
 #chess-panel .chess-pills>button:focus-visible{outline-color:#ffd98a}
 .chess-clocks{display:flex;gap:14px;align-items:center;font-variant-numeric:tabular-nums}
 .chess-clocks>span{opacity:.72}.chess-clocks>.running{opacity:1}.chess-clocks b{font-weight:600}
-@media(hover:hover){#chess-panel button:not(:disabled):hover{background:#1b2b571a}#chess-panel .main:hover{background:#2a407c}#chess-panel .chess-pills>button:hover{background:#1f3a6e;color:#f6f2e7}}
+@media(hover:hover){#chess-panel button:not(:disabled):hover{background:#1b2b571a}#chess-panel .main:not(:disabled):hover{background:#2a407c}#chess-panel .chess-pills>button:hover{background:#1f3a6e;color:#f6f2e7}}
 
 .chess-said,.chess-form{flex:none}
 .chess-said{min-height:112px;overflow-wrap:break-word}

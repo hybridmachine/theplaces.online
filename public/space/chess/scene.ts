@@ -9,8 +9,8 @@ import {toTheEnd} from './steps.ts';
 
 type Three = typeof import('three');
 
-/** What is pointed out on the board. */
-export interface Marks {from: Square | null; quiet: Square[]; captures: Square[]; last: [Square, Square] | null; check: Square | null; cursor: Square | null}
+/** What is pointed out on the board. The swallow has marks of its own: `told` is round what it speaks of, and `reach` on the empty squares. */
+export interface Marks {from: Square | null; quiet: Square[]; captures: Square[]; last: [Square, Square] | null; check: Square | null; cursor: Square | null; told?: Square[]; reach?: Square[]}
 
 const MAHOGANY: Paint = {colour: BOX_COLOURS.mahogany, grain: .85, rough: .42}, BRASS: Paint = {colour: BOX_COLOURS.brass, metal: .75, rough: .32}, VELVET: Paint = {colour: BOX_COLOURS.velvet, rough: 1},
   HONEY: Paint = {colour: BOX_COLOURS.honey, grain: .75, rough: .5}, SEA_GREEN: Paint = {colour: BOX_COLOURS.seaGreen, grain: .75, rough: .5};
@@ -66,9 +66,9 @@ function buildLetters(THREE: Three, map: Texture) {
 
 // ——— Marks ———
 
-const MARK = {from: 1, quiet: 2, capture: 4, last: 8, check: 16, cursor: 32};
+const MARK = {from: 1, quiet: 2, capture: 4, last: 8, check: 16, cursor: 32, told: 64, reach: 128};
 // All of them on one sheet over the board, drawn from an 8 × 8 picture of which square has which. Each has a shape of its own, so none rests on
-// its colour: a ring, a dot, a broken ring, a wash with a line round it, a glow, and four corners.
+// its colour: a ring, a dot, a broken ring, a wash with a line round it, a glow, four corners, and for the swallow a large diamond and a small one.
 function buildMarks(THREE: Three) {
   const data = new Uint8Array(64 * 4), squares = Object.assign(new THREE.DataTexture(data, 8, 8), {name: 'chess-marks', needsUpdate: true});
   const material = new THREE.ShaderMaterial({
@@ -89,16 +89,19 @@ void main() {
   if ( ( bits & ${MARK.from} ) != 0 ) { lay( amber, .3 * within( side, .49 ) ); lay( ink0, .5 * band( d, .43, .045 ) ); lay( vec3( 1., .66, .12 ), band( d, .43, .028 ) ); }
   if ( ( bits & ${MARK.quiet} ) != 0 ) { lay( ink0, .75 * within( d, ${MARKS.dot} ) ); lay( cream, within( d, .115 ) ); }
   if ( ( bits & ${MARK.capture} ) != 0 ) { float gap = smoothstep( ${MARKS.gap}, ${MARKS.gap} + blur * 3., min( abs( q.x ), abs( q.y ) ) ); lay( ink0, .55 * band( d, ${MARKS.ring}, ${MARKS.band} ) * gap ); lay( coral, band( d, ${MARKS.ring}, .042 ) * gap ); }
+  float lozenge = abs( q.x ) + abs( q.y );
+  if ( ( bits & ${MARK.told} ) != 0 ) { lay( amber, .3 * within( lozenge, .47 ) ); lay( ink0, .8 * band( lozenge, .47, .068 ) ); lay( vec3( 1., .72, .16 ), band( lozenge, .47, .04 ) ); }
+  if ( ( bits & ${MARK.reach} ) != 0 ) { lay( ink0, .8 * band( lozenge, .3, .075 ) ); lay( vec3( 1., .72, .16 ), band( lozenge, .3, .042 ) ); }
   if ( ( bits & ${MARK.cursor} ) != 0 ) { float corner = smoothstep( .24, .24 + blur * 2., min( abs( q.x ), abs( q.y ) ) ); lay( ink0, .8 * band( side, .455, .042 ) * corner ); lay( vec3( 1. ), band( side, .455, .024 ) * corner ); }
   gl_FragColor = ink;
   #include <colorspace_fragment>
 }`
   });
   const mesh = Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(8, 8).rotateX(-Math.PI / 2).translate(0, .003, 0), material), {name: 'marks', visible: false, renderOrder: 2});
-  const set = ({from, quiet, captures, last, check, cursor}: Marks) => {
+  const set = ({from, quiet, captures, last, check, cursor, told = [], reach = []}: Marks) => {
     data.fill(0);
     const put = (squares: readonly (Square | null)[], bit: number) => { for (const at of squares) if (at !== null) data[at * 4] |= bit; };
-    put([from], MARK.from); put(quiet, MARK.quiet); put(captures, MARK.capture); put(last ?? [], MARK.last); put([check], MARK.check); put([cursor], MARK.cursor);
+    put([from], MARK.from); put(quiet, MARK.quiet); put(captures, MARK.capture); put(last ?? [], MARK.last); put([check], MARK.check); put([cursor], MARK.cursor); put(told, MARK.told); put(reach, MARK.reach);
     squares.needsUpdate = true; mesh.visible = data.some(Boolean);
   };
   return {mesh, set, dispose() { squares.dispose(); }};
@@ -183,7 +186,7 @@ void main() {
 // ——— Far shores and passing ships ———
 
 // A sheet over a grid of points. A thin one, such as a sail, is given a back as well.
-function loft(THREE: Three, across: number, along: number, point: (u: number, v: number) => readonly [number, number, number], back = false) {
+export function loft(THREE: Three, across: number, along: number, point: (u: number, v: number) => readonly [number, number, number], back = false) {
   const position: number[] = [], index: number[] = [];
   for (let face = 0; face < (back ? 2 : 1); face++) {
     const base = position.length / 3;

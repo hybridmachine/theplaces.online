@@ -1,55 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type {Kept} from '../shared/chess/record.ts';
-import {chessPanel} from '../public/space/chess/panel.ts';
 import {required} from '../shared/guards.ts';
-import {StubElement} from './jigsaw-page.ts';
-import {browser, kept, table} from './chess-table.ts';
+import {open} from './chess-page.ts';
+import {kept} from './chess-table.ts';
 
-type Page = Omit<StubElement['ownerDocument'], 'createElement'> & {createElement(tag: string): PanelElement};
-/** As in a browser, what is taken out of the page loses the focus, even to be put straight back, and so does what is disabled. What isn't in the page can't be scrolled. */
-class PanelElement extends StubElement {
-  declare ownerDocument: Page;
-  #disabled = false; #scrolled = 0;
-  #blur() { const {activeElement} = this.ownerDocument; if (activeElement && this.contains(activeElement)) this.ownerDocument.activeElement = null; }
-  get disabled() { return this.#disabled; } set disabled(disabled: boolean) { this.#disabled = disabled; if (disabled) this.#blur(); }
-  get #high() { const inPage = (node: StubElement): boolean => node.id === 'chess-panel' || !!node.parentNode && inPage(node.parentNode); return inPage(this) ? this.children.length * 27 : 0; }
-  get scrollHeight() { return this.#high; } get scrollTop() { return this.#scrolled; } set scrollTop(top: number) { this.#scrolled = Math.max(0, Math.min(top, this.#high - 135)); }
-  remove() { this.#blur(); this.#scrolled = 0; const from = this.parentNode?.children; from?.splice(from.indexOf(this), 1); Reflect.deleteProperty(this, 'parentNode'); }
-  append(...nodes: StubElement[]) { for (const node of nodes) if (node instanceof PanelElement && node.parentNode) node.remove(); super.append(...nodes); }
-  before(...nodes: StubElement[]) { for (const node of nodes) { if (node instanceof PanelElement && node.parentNode) node.remove(); const {children} = this.parentNode; node.parentNode = this.parentNode; children.splice(children.indexOf(this), 0, node); } }
-  replaceChildren(...nodes: StubElement[]) { for (const child of [...this.children]) if (child instanceof PanelElement) child.remove(); super.replaceChildren(...nodes); }
-}
-/** Everything that is in the page, as text. */
-const markup = (node: StubElement): string => [node.className ?? '', node.textContent ?? '', ...Object.values(node.attributes), ...node.children.map(markup)].join(' ');
-function open(game?: Kept, replies = '') {
-  const page: Page = Object.assign(new EventTarget(), {hidden: false, activeElement: null, createElement: (tag: string) => new PanelElement(tag, page), elementFromPoint: () => null, defaultView: Object.assign(new EventTarget(), {devicePixelRatio: 1})});
-  const root = new PanelElement('section', page), surface = new PanelElement('div', page), acts: string[] = []; root.hidden = true; root.id = 'chess-panel';
-  let dived: 'above' | 'choosing' | 'beside' = 'above', changed = false;
-  const it = table({slow: true, replies, storage: browser(game), changed: () => panel.update()});
-  const act = (name: string) => () => { acts.push(name); };
-  const panel = chessPanel(root, it.play, {leave: act('leave'), dive: act('dive'), rise: act('rise'), whole: act('whole'), get changed() { return changed; }, board() { surface.focus(); acts.push('board'); }, get dived() { return dived; }});
-  const walk = (node: StubElement): StubElement[] => [node, ...node.children.flatMap(walk)], all = (test: (node: StubElement) => boolean) => walk(root).filter(test);
-  const buttons = () => all(node => node.tag === 'button').map(node => node.textContent).filter(name => name !== 'Moves so far');
-  const find = (name: string) => required(all(node => node.tag === 'button' && node.textContent === name)[0], name);
-  return {it, play: it.play, panel, root, page, surface, acts, all, buttons, find, press: (name: string, detail = 1) => find(name).click(detail), text: () => markup(root),
-    title: () => all(node => node.tag === 'h2')[0]?.textContent, dive(to: typeof dived) { dived = to; panel.update(); }, turn(on: boolean) { changed = on; panel.update(); }};
-}
 const TIMED: Pick<Kept, 'minutes' | 'left'> = {minutes: 10, left: [600_000, 480_500]};
 const PAWN = 'a2a4 b7b5 a4b5 a7a6 b5a6 c8b7 a6b7 g7g6', MATE = 'e2e4 e7e5 d1h5 b8c6 f1c4 g8f6 h5f7';
 
 test('each phase has its own buttons', async () => {
-  const p = open(); assert.equal(p.root.hidden, false); assert.deepEqual(p.buttons(), ['Fold the box', 'Begin']);
-  p.press('Begin'); assert.equal(p.play.phase, 'yours'); assert.deepEqual(p.buttons(), ['Dive', 'Fold the box', 'Take back', 'Lower your anchor', 'New game']); assert.equal(Reflect.get(p.find('Take back'), 'disabled'), true, 'there is nothing to take back yet');
-  p.it.move('e2e4'); assert.equal(p.play.phase, 'thinking'); assert.deepEqual(p.buttons(), ['Dive', 'Fold the box', 'Take back', 'Lower your anchor', 'New game']); assert.equal(Reflect.get(p.find('Take back'), 'disabled'), false);
+  const p = open(); assert.equal(p.root.hidden, false); assert.deepEqual(p.buttons(), ['Fold the box', 'Begin', 'I\'m new to chess']);
+  p.press('Begin'); assert.equal(p.play.phase, 'yours'); assert.deepEqual(p.buttons(), ['Dive', 'Fold the box', 'Ask the swallow', 'Take back', 'Lower your anchor', 'New game']); assert.equal(Reflect.get(p.find('Take back'), 'disabled'), true, 'there is nothing to take back yet');
+  p.it.move('e2e4'); assert.equal(p.play.phase, 'thinking'); assert.deepEqual(p.buttons(), ['Dive', 'Fold the box', 'Ask the swallow', 'Take back', 'Lower your anchor', 'New game']); assert.equal(Reflect.get(p.find('Take back'), 'disabled'), false);
   p.dive('beside'); assert.deepEqual(p.buttons().slice(0, 2), ['Rise', 'Fold the box']); p.press('Rise'); p.dive('above'); p.press('Dive'); p.press('Fold the box'); assert.deepEqual(p.acts, ['rise', 'dive', 'leave']);
 
   const waiting = open(kept('e2e4 e7e5')); assert.deepEqual(waiting.buttons(), ['Fold the box', 'Carry on', 'New game']); waiting.press('Carry on'); assert.equal(waiting.play.phase, 'yours');
-  const timed = open(kept('e2e4 e7e5', TIMED)); timed.press('Carry on'); assert.deepEqual(timed.buttons(), ['Dive', 'Fold the box', 'Lower your anchor', 'New game']);
+  const timed = open(kept('e2e4 e7e5', TIMED)); timed.press('Carry on'); assert.deepEqual(timed.buttons(), ['Dive', 'Fold the box', 'Ask the swallow', 'Lower your anchor', 'New game']);
   const pawn = open(kept(PAWN)); pawn.press('Carry on'); pawn.it.move('b7a8'); assert.deepEqual(pawn.buttons(), ['Fold the box', 'Queen', 'Rook', 'Bishop', 'Knight']); pawn.press('Knight'); assert.equal(pawn.play.told.at(-1)?.notation, 'bxa8=N');
-  const over = open(kept(MATE)); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Set up again', 'Take back']); over.press('Take back'); assert.equal(over.play.phase, 'yours');
-  over.press('Lower your anchor'); over.press('Lower your anchor'); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Set up again']); over.press('Set up again'); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Begin', 'Not now']);
-  for (const unbuilt of [/new to chess/, /Look back/, /swallow/, /warn/i, /score|rating|streak|wins?:/i]) assert.doesNotMatch(p.text() + over.text() + open().text(), unbuilt);
+  const over = open(kept(MATE)); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Set up again', 'Take back', 'Ask the swallow']); over.press('Take back'); assert.equal(over.play.phase, 'yours');
+  over.press('Lower your anchor'); over.press('Lower your anchor'); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Set up again', 'Ask the swallow']); over.press('Set up again'); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Begin', 'I\'m new to chess', 'Not now']);
+  for (const unbuilt of [/Look back/, /warn/i, /speak up/, /score|rating|streak|wins?:/i]) assert.doesNotMatch(p.text() + over.text() + open().text(), unbuilt);
 });
 
 test('the whole board is offered only once the view has been changed', () => {

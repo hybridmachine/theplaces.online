@@ -152,18 +152,19 @@ export const takersOf = (board: Board, at: Square) => board.moves().filter(move 
 // be some other piece, and to say that this one was won would mislead.
 const isMore = (board: Board, take: Move) => POINTS[board.codes[take.from] & 7] < POINTS[taken(board, take) ?? PAWN]
   || once(board, take, () => !takersOf(board, take.to).length);
-// Whether the capture wins at least `gain` pawns, and the piece it takes. `lasts` asks it at `LONGER` too.
-const isWin = (board: Board, take: Move, gain = 1, lasts = false) => {
-  const least = isMore(board, take) ? gain : Math.max(gain, POINTS[taken(board, take) ?? PAWN]);
-  return nets(board, take, least) && (!lasts || surely(() => netsAt(board, take, least, LONGER)));
-};
+/** The same as `nets`, asked at `LONGER` too. */
+export const lasts = (board: Board, move: Move, gain: number) => nets(board, move, gain) && surely(() => netsAt(board, move, gain, LONGER));
+// Whether the capture wins at least `gain` pawns, and the piece it takes, by the measure of `nets` or `lasts`.
+const isWin = (board: Board, take: Move, gain: number, by: typeof nets) =>
+  by(board, take, isMore(board, take) ? gain : Math.max(gain, POINTS[taken(board, take) ?? PAWN]));
 // Whether the side to move could win the piece on `at`.
-const canWin = (board: Board, at: Square, lasts = false) => takersOf(board, at).some(move => isWin(board, move, 1, lasts));
+const canWin = (board: Board, at: Square, by = nets) => takersOf(board, at).some(move => isWin(board, move, 1, by));
 /** The capture by which the side to move would win the most valuable piece it can, if any leaves it more than `owed` pawns better off. */
 export const greatestWin = (board: Board, owed = 0): Move | null => {
   const worth = (move: Move) => POINTS[taken(board, move) ?? KING];
-  const takes = board.moves().filter(move => worth(move)).sort((a, b) => worth(b) - worth(a) || POINTS[board.codes[a.from] & 7] - POINTS[board.codes[b.from] & 7]);
-  return takes.find(take => isWin(board, take, owed + 1, true)) ?? null;
+  // By the least piece that can, and a pawn that lands on the last row as a queen.
+  const cost = ({from, promotion}: Move) => POINTS[board.codes[from] & 7] * 10 - promotion;
+  return board.moves().filter(worth).sort((a, b) => worth(b) - worth(a) || cost(a) - cost(b)).find(take => isWin(board, take, owed + 1, lasts)) ?? null;
 };
 // Whether taking it might leave that side better off in any way at all.
 const mayWin = (board: Board, at: Square) => takersOf(board, at).some(move => mayNet(board, move, 1));
@@ -336,7 +337,7 @@ export const factsOf = (board: Board, line: Line): Fact[] => {
   if (checked) {
     if (comesOut(0) && !isCostly(after, answer)) rescues.push({fact: {kind: 'saves', piece: KING, from: before.kingOf(me)}, worth: 0});
   } else if (kept > -BEYOND) {
-    const threatened = (at: Square) => ifPassed(before, false, () => canWin(before, at, true));
+    const threatened = (at: Square) => ifPassed(before, false, () => canWin(before, at, lasts));
     if (mover.kind !== KING && threatened(from) && isSafe(to)) {
       rescues.push({fact: {kind: 'saves', piece: mover.kind, from}, worth: POINTS[mover.kind]});
     }

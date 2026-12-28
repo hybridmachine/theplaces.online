@@ -5,6 +5,7 @@ import {Board, KNIGHT, QUEEN, START, square, type Kind, type Side} from '../shar
 import {HOME, blocking, centreOf, diveEye, nestEye, slotOf, type Eye} from '../public/space/chess/camera.ts';
 import {HEIGHTS, carveInSteps, createPieces, type PieceAt} from '../public/space/chess/pieces.ts';
 import {createIsland, islandInSteps} from '../public/space/chess/scene.ts';
+import {createSwallow} from '../public/space/chess/swallow.ts';
 import {PLAIN, paintInSteps, paintTextures} from '../public/space/chess/finish.ts';
 
 const KINDS: Kind[] = [1, 2, 3, 4, 5, 6], SIDES: Side[] = [0, 1];
@@ -124,8 +125,8 @@ test('each carving stands on the board, inside its square, at its own height, fa
 });
 
 test('the budget holds', t => {
-  const island = createIsland(THREE, {tier: 'full', textures: PLAIN}), pieces = createPieces(THREE, {textures: PLAIN});
-  pieces.place(standing(Board.fromFen(START))); island.scene.add(pieces.group);
+  const island = createIsland(THREE, {tier: 'full', textures: PLAIN}), pieces = createPieces(THREE, {textures: PLAIN}), swallow = createSwallow(THREE, {textures: PLAIN});
+  pieces.place(standing(Board.fromFen(START))); island.scene.add(pieces.group, swallow.group);
   // The full tier draws whatever casts a shadow twice. Far hills and ships are counted although the nest doesn't see them.
   let calls = 0, faces = 0, carved = 0;
   for (const mesh of meshes(island.scene)) { const passes = mesh.castShadow ? 2 : 1; calls += passes; faces += triangles(mesh) * passes; }
@@ -133,7 +134,9 @@ test('the budget holds', t => {
   t.diagnostic(`${calls} draw calls and ${faces} triangles with shadows; the pieces alone are ${pieces.triangles}`);
   assert.equal(pieces.triangles, carved);
   assert.ok(calls <= 80, `${calls} draw calls`); assert.ok(faces <= 200000, `${faces} triangles`);
-  pieces.dispose(); island.dispose();
+  const [bird, arrow] = ['swallow', 'arrow'].map(name => { const mesh = swallow.group.getObjectByName(name); assert.ok(mesh instanceof THREE.Mesh); return triangles(mesh); });
+  t.diagnostic(`the swallow is ${bird} triangles and its arrow ${arrow}`); assert.ok(bird * 2 <= 2500, `${bird} triangles, drawn twice`); assert.ok(arrow <= 500); assert.equal(swallow.triangles, bird + arrow);
+  swallow.dispose(); pieces.dispose(); island.dispose();
 });
 
 test('the sides differ without colour', () => {

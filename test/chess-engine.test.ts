@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {isRecord} from '../shared/guards.ts';
-import {Board, START, moveText, parseMove} from '../shared/chess/board.ts';
+import {Board, START, moveText, parseMove, square} from '../shared/chess/board.ts';
 import {Cancelled, createEngine, pauseFor, type EngineWorker} from '../public/space/chess/engine.ts';
 import {answer} from '../public/space/chess/engine-worker.ts';
 
@@ -67,4 +67,25 @@ test('a reply waits as someone thinking would, less when there is little to thin
   const back = Board.fromFen('rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2'), forced = Board.fromFen('7k/8/8/8/8/8/8/K5R1 b - - 0 1'), took = parseMove('e4d5');
   for (const lot of [0, .999]) for (const quick of [pauseFor(back, took, parseMove('d8d5'), lot), pauseFor(forced, null, parseMove('h8h7'), lot)]) assert.ok(quick >= 1000 && quick < 1500, String(quick));
   assert.ok(pauseFor(back, took, parseMove('g8f6'), .999) > 2000); assert.ok(pauseFor(start, took, D4, .999) > 2000, 'going to the same square takes nothing if nothing is there');
+});
+
+const game = (moves: string) => moves.split(' ').map(parseMove);
+test('the worker thinks of a hint and of a threat, and knows how the game got there', () => {
+  // Without the moves, taking back can't be told from taking for nothing.
+  const hint = answer({id: 7, ask: 'hint', moves: game('e2e4 d7d5 a2a3 d5e4')}); assert.ok('hint' in hint, JSON.stringify(hint)); assert.equal(hint.id, 7);
+  assert.doesNotMatch(hint.hint.nudge + hint.hint.move.reason, /for free/);
+  const back = answer({id: 8, ask: 'hint', moves: game('e2e4 e7e5 g1f3 b8c6 b1c3 f8b4 a2a3 b4c3')}); assert.ok('hint' in back); assert.equal(back.hint.move.reason, 'They have just taken your knight on c3, and this takes back.');
+  assert.equal(back.hint.nudge, 'They have just taken your knight. Is there something you can take in return?');
+  const threat = answer({id: 9, ask: 'threat', moves: game('e2e4 e7e5 d1h5 g8f6')}); assert.deepEqual(threat, {id: 9, threat: {text: 'Their knight on f6 could take your queen on h5.', squares: [square('f6'), square('h5')]}});
+  const checked = answer({id: 10, ask: 'threat', moves: game('e2e4 e7e5 f2f4 d8h4')}); assert.ok('threat' in checked); assert.match(checked.threat.text, /^Your king is attacked by their queen on h4\./);
+  assert.deepEqual(answer({id: 11, ask: 'hint', moves: game('f2f3 e7e5 g2g4 d8h4')}), {id: 11, error: 'nothing to suggest'});
+});
+
+test('a hint or a threat that makes no sense is not passed on', async () => {
+  const hint = {nudge: 'Look.', look: {square: 12, reach: [20, 28], text: 'Look at your pawn on e2.'}, move: {move: E4, reason: 'It is a pawn.', caution: null, next: []}}, threat = {text: 'Nothing.', squares: []};
+  const says = (data: object) => (q: Record<string, unknown>, w: FakeWorker) => w.say({id: q.id, ...data});
+  const {engine, made} = crew((q, w) => says(q.ask === 'hint' ? {hint} : {threat})(q, w)); assert.deepEqual(await engine.hint([D4]), hint); assert.deepEqual(await engine.threat([D4]), threat); assert.deepEqual(made[0].heard.map(({ask, moves}) => [ask, moves]), [['hint', [D4]], ['threat', [D4]]]);
+  for (const wrong of [{...hint, nudge: 3}, {...hint, look: {...hint.look, square: 64}}, {...hint, look: {...hint.look, reach: ['e4']}}, {...hint, move: {...hint.move, move: 'e2e4'}}, {...hint, move: {...hint.move, caution: 1}}, {...hint, move: {...hint.move, next: [4]}}, {nudge: 'Look.'}, null])
+    await assert.rejects(crew(says({hint: wrong}), says({hint: wrong})).engine.hint([]), /made no sense/);
+  for (const wrong of [{text: 'Boo.'}, {text: 'Boo.', squares: [-1]}, {squares: []}]) await assert.rejects(crew(says({threat: wrong}), says({threat: wrong})).engine.threat([]), /made no sense/);
 });

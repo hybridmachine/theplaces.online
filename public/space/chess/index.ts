@@ -12,6 +12,7 @@ import {CHESS_KEY, ChessMemory} from './memory.ts';
 import {carveInSteps} from './pieces.ts';
 import {ChessPlay} from './play.ts';
 import {islandInSteps, type Marks} from './scene.ts';
+import {swallowInSteps, type Swallow} from './swallow.ts';
 import {chessTable, type Shot} from './table.ts';
 import {BoardView} from './view.ts';
 
@@ -42,7 +43,7 @@ const UNABLE = 'The computer can\'t go on just now. Your game is kept.';
 // The sea is timed from here and not from the start of the world, or its waves would move in jerks: a shader counts only so finely.
 const START = 40;
 // Every kind of mark at once, for the warm-up. The first piece picked up would otherwise wait for them.
-const MARKS: Marks = {from: 0, quiet: [1], captures: [2], last: [3, 4], check: 5, cursor: 6};
+const MARKS: Marks = {from: 0, quiet: [1], captures: [2], last: [3, 4], check: 5, cursor: 6, told: [7], reach: [8]};
 
 /** Throws if there could be no game: with nobody to think for the opponent, or a game kept by a later version, which must be left alone. */
 export function canOpenChess(memory: Pick<ChessMemory, 'locked'>) {
@@ -89,10 +90,13 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
       const textures = yield* paintInSteps(THREE); made.push(textures);
       const island = yield* islandInSteps(THREE, {tier, textures}); made.push(island);
       const pieces = yield* carveInSteps(THREE, {textures}); made.push(pieces); island.scene.add(pieces.group);
-      return {textures, island, pieces};
+      // The swallow's words need no bird.
+      let swallow: Swallow | null = null;
+      try { swallow = yield* swallowInSteps(THREE, {textures}); made.push(swallow); island.scene.add(swallow.group); } catch (error) { console.warn('The swallow could not be carved.', error); }
+      return {textures, island, pieces, swallow};
     }(), live, metrics);
     check(); if (!parts) throw new Error('The chess set was not finished.');
-    const {textures, island, pieces} = parts, uploads: number[] = metrics.uploads = [];
+    const {textures, island, pieces, swallow} = parts, uploads: number[] = metrics.uploads = [];
     for (const texture of [textures.wood, textures.water, textures.letters]) if (texture) { const since = performance.now(); renderer.initTexture(texture); uploads.push(performance.now() - since); await breath(); check(); }
 
     // ——— The board, not yet to be seen ———
@@ -110,7 +114,7 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
       failed(error) { console.warn('The chess engine stopped.', error); host.chess?.leave(new Stopped(UNABLE)); }
     });
     made.push(play);
-    const table = chessTable(THREE, {play, view, surface, panel: root, island, pieces, now, say, leave: () => host.chess?.leave(), changed: () => host.shipChanged?.()}); made.push(table);
+    const table = chessTable(THREE, {play, view, surface, panel: root, island, pieces, swallow, now, say, leave: () => host.chess?.leave(), changed: () => host.shipChanged?.()}); made.push(table);
     const hidden = () => play.hold('hidden', document.hidden);
     document.addEventListener('visibilitychange', hidden, on); addEventListener('pageshow', hidden, on); hidden();
     // Kept whole for the Back button, the page only stops its clocks, which saves the game as well.
@@ -137,9 +141,10 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
     return {
       play, metrics, get warming() { return warming; }, get eye() { return view.eye(now()); }, draw, resize,
       warm(frame) {
-        const since = now(), some = cold.shift(), others = some ? shapes.filter(({material}) => !some.includes(material)) : []; island.mark(MARKS);
+        const since = now(), some = cold.shift(), others = some ? shapes.filter(({material}) => !some.includes(material)) : []; island.mark(MARKS); if (swallow) swallow.warming = true;
         // Out of the camera's sight and not hidden, since drawing decides for itself which pieces and marks are there to be seen.
         try { for (const {layers} of others) layers.disableAll(); draw(frame); } finally { for (const {layers} of others) layers.enable(0); }
+        if (swallow) swallow.warming = false;
         if (!some) { warming = false; table.refresh(); }
         metrics.warmed = Math.max(metrics.warmed ?? 0, now() - since); metrics.ready = now() - (metrics.started ?? since);
       },

@@ -1,0 +1,224 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {Board, START, nameOf, parseMove, square} from '../shared/chess/board.ts';
+import type {Square} from '../shared/chess/board.ts';
+
+import {whyNot} from '../shared/chess/game.ts';
+import {GENTLE_START, TERMS, explainPiece, explainRefusal, hintFrom, termsIn, threatFrom} from '../shared/chess/guide.ts';
+import {inWords} from '../shared/chess/notation.ts';
+import {cautionFor, reasonFor} from '../shared/chess/reasons.ts';
+import {search} from '../shared/chess/search.ts';
+import type {Line} from '../shared/chess/search.ts';
+import {isTrue} from './chess-oracle.ts';
+import {canMateNow, isTrueNudge, isTruePiece, isTrueRefusal, isTrueThreat, threatened} from './chess-guide-oracle.ts';
+import {FOUND, lineOf, played, sampled, told} from './chess-positions.ts';
+
+const boardOf = (from: string | Board) => typeof from === 'string' ? Board.fromFen(from) : from;
+// What dark would do if light passed.
+const askDark = (board: Board) => {
+  const {lines} = board.inCheck() ? {lines: []} : (() => { const passed = board.clone(); passed.pass(); return search(passed, {nodes: 3000, lines: 1}); })();
+  return threatFrom(board, lines);
+};
+const heard = new Set<string>();
+const hear = <T extends string | null>(text: T): T => { if (text) heard.add(text); return text; };
+
+// The same kinds of fact in the same order as the reasons. Each is as true, but gives nothing away.
+const NUDGES: Record<string, string | RegExp> = {
+  'stops-mate': 'They are ready to give checkmate on their next move. Find the piece that would do it, and stop it.',
+  promotes: 'One of your pawns is one step from the far side of the board, where it becomes a stronger piece.',
+  fork: 'One of your moves attacks more than one of their pieces at once, and they can\'t save everything.',
+  skewer: 'Two of their pieces stand in line, one behind the other. Look for a way to attack the one in front.',
+  pin: 'Two of their pieces stand in line, one behind the other. Look for a way to attack the one in front.',
+  discovers: 'Something of your own stands in the way of your rook on e1. What could it attack without that?',
+  threatens: 'One of your moves would threaten to win something of theirs. What could you attack?',
+  castles: 'Your king and one of your rooks are still where they started. There is something they can do together.',
+  'trades-ahead': 'You are ahead, so an even swap helps you. Can you find one?',
+  'passed-pawn': 'Look at your pawns. One of them can get to where no enemy pawn stands in its way.',
+  centre: 'One of your pawns could stand in the middle of the board. Which one?',
+  develops: 'Your knight on b1, your bishop on c1, your bishop on f1 and your knight on g1 are still on their starting squares. Which could do more elsewhere?',
+  'open-file': 'One of your rooks shares its column with a pawn of your own. Is there a column without one?',
+  'loses-anyway': 'You lose something whatever you play. What matters most to you?',
+  'swaps-well': 'There is a swap here that leaves you better off. Count what each side would take.',
+  swaps: 'You can make an even swap here: something of yours for something of theirs worth the same.',
+  'wins-soon': 'You can make sure of winning something on your next move. Which of theirs has nowhere safe to go?',
+  'queens-soon': 'You can make sure that a pawn becomes a queen on your next move. What does it need first?',
+  frees: 'Your bishop on f1 has nowhere to go yet. What is in its way?',
+  'king-walks': 'With so few pieces left, your king can come out and help. Where is it needed?',
+  mate: /^You can give checkmate (right now|within (two|four) moves, however they answer)\. /, falls: /^Whatever you play, they can give checkmate /, only: /^(You have only one move|Be careful) here/,
+  wins: /^Something of theirs can be taken, and /, takes: /^(Something of theirs can be taken, and |They have just taken your )/, saves: /^(They are (threatening|ready) to |Your king is attacked)/, 'stops-loss': /^They are (threatening|ready) to .* How could you look after it\?$/
+};
+const givesAway = (board: Board, {moves: [move]}: Line, nudge: string) =>
+  nudge.includes(nameOf(move.to)) || nudge.includes(inWords(board, move)) || nudge.includes(nameOf(move.from)) && !/ are still on their starting squares/.test(nudge);
+
+test('a nudge has words for every kind of fact, and gives nothing away', () => {
+  const seen = new Set<string>();
+  const more: typeof FOUND = [['loses-anyway', 'r5b1/1Q3k2/8/p7/8/P7/1PPP2PP/R1B3K1 b - - 0 28', 'f7g6 b7a8 g6g7 d2d3', ''],
+    ['wins-soon', '8/6k1/R5P1/8/4P3/6K1/7p/8 w - - 0 41', 'g3g2 h2h1q g2h1 g7h6 h1g2', '']];
+  for (const [kind, from, moves, , mate = null] of [...FOUND, ...more]) {
+    const board = boardOf(from), line = lineOf(moves, {mate}), {fact} = reasonFor(board, line); assert.ok(fact);
+    const {nudge} = hintFrom(board, [line]), wanted = NUDGES[fact.kind]; hear(nudge); seen.add(fact.kind);
+    if (typeof wanted === 'string') assert.equal(nudge, wanted, `${kind}: ${told(board, line)}`); else assert.match(nudge, wanted, fact.kind);
+    assert.ok(!givesAway(board, line, nudge), `${told(board, line)}: ${nudge}`);
+    assert.ok(isTrueNudge(board, line, fact, nudge, 2), `${told(board, line)}: ${nudge}`);
+  }
+  // Each kind that can be the first thing said, and so has a nudge that can be heard.
+  for (const kind of Object.keys(NUDGES)) assert.ok(seen.has(kind), `${kind} was never first`);
+});
+
+test('a nudge doesn\'t point at the only piece left at home', () => {
+  const board = boardOf('4k3/pppppppp/8/8/8/8/PPPPPPPP/4K1N1 w - - 0 1'), {nudge} = hintFrom(board, [lineOf('g1f3')]);
+  assert.equal(hear(nudge), 'You still have a knight on its starting square. Where could it do more?');
+});
+
+test('a whole hint is true, step by step', () => {
+  const wrong: string[] = []; let light = 0;
+  for (const board of sampled(150, 311)) {
+    const {lines} = search(board, {nodes: 3000, lines: 1}), [line] = lines, before = `${board.fen()} ${board.hash}`, {nudge, look, move} = hintFrom(board, lines);
+    assert.equal(`${board.fen()} ${board.hash}`, before, 'the board is left alone');
+    const {fact, text} = reasonFor(board, line), [made] = line.moves, name = told(board, line), goals = new Set(board.moves().filter(({from}) => from === made.from).map(({to}) => to));
+    if (!isTrueNudge(board, line, fact, nudge, 2) || givesAway(board, line, nudge)) wrong.push(`${name} | ${nudge}`);
+    assert.equal(look.square, made.from); assert.deepEqual(new Set(look.reach), goals); assert.equal(look.reach.length, goals.size, 'each square once');
+    assert.ok(look.text.includes(board.kingOf(board.turn) === made.from ? 'your king.' : nameOf(made.from))); for (const on of look.text.match(/\b[a-h][1-8]\b/g) ?? []) assert.ok(square(on) === made.from || goals.has(square(on)), look.text);
+    assert.deepEqual(move.move, made); assert.equal(move.reason, text); assert.equal(move.caution, cautionFor(board, line)); if (fact && !isTrue(board, line, move.reason)) wrong.push(`${name} | ${move.reason}`);
+    // What follows is only offered as what they might do, but every move of it is one that can be made.
+    const after = board.clone(); after.make(made); assert.ok(move.next.length <= 4 && move.next.length === Math.min(4, line.moves.length - 1));
+    for (const [i, next] of move.next.entries()) {
+      assert.ok(next.startsWith(i % 2 ? 'You ' : 'They '), next); const words = inWords(after, line.moves[i + 1]); assert.ok(next.toLowerCase().includes(words.replace(/^Castles/, 'castle').toLowerCase()), `${next} for ${words}`); after.make(line.moves[i + 1]);
+    }
+    for (const said of [nudge, look.text, move.caution, ...move.next]) hear(said); light++;
+  }
+  assert.deepEqual(wrong, []); assert.equal(light, 150);
+});
+
+test('without a reason the first step says so, and still leads on', () => {
+  const {nudge, look, move} = hintFrom(Board.fromFen(START), [lineOf('a2a3 e7e5 b2b3 d7d5 c2c3 g8f6')]);
+  assert.equal(hear(nudge), 'I have no simple idea to give you here. I can show you which piece I would move.');
+  assert.equal(look.text, 'Look at your pawn on a2. It can go to a3 or a4.'); assert.match(move.reason, /can't give you a simple reason/);
+  assert.deepEqual(move.next, ['They play pawn to e5.', 'You play pawn to b3.', 'They play pawn to d5.', 'You play pawn to c3.']);
+  const castling = hintFrom(boardOf('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1'), [lineOf('h1g1 e8c8')]); assert.deepEqual(castling.move.next, ['They castle, queen side.']);
+  assert.throws(() => hintFrom(Board.fromFen(START), []), RangeError);
+});
+
+test('threats are real', () => {
+  const wrong: string[] = []; let named = 0, quiet = 0, checks = 0;
+  for (const board of [...sampled(330, 99)].filter(({turn}) => !turn).slice(0, 200).concat(...sampled(60, 5).filter(({turn}) => !turn))) {
+    const before = `${board.fen()} ${board.hash}`, {text, squares} = askDark(board); hear(text); assert.equal(`${board.fen()} ${board.hash}`, before);
+    if (text === 'I can\'t see anything they\'re threatening just now.') {
+      quiet++; assert.deepEqual(squares, []); if (canMateNow(board) || threatened(board).length) wrong.push(`${board.fen()} | nothing, but ${threatened(board).map(nameOf).join()}`);
+      continue;
+    }
+    if (board.inCheck()) checks++; else named++;
+    if (!isTrueThreat(board, text)) wrong.push(`${board.fen()} | ${text}`);
+    assert.ok(squares.length > 1 && squares.every(at => at >= 0 && at < 64)); for (const on of text.match(/\b[a-h][1-8]\b/g) ?? []) assert.ok(squares.includes(square(on)), `${text} leaves out ${on}`);
+  }
+  assert.deepEqual(wrong, []); assert.ok(named > 40 && quiet > 40 && checks > 3, `${named} named, ${quiet} quiet, ${checks} checks`);
+});
+
+test('the most serious threat is the one named', () => {
+  const says: [from: string, text: string, squares: string, line?: string, mate?: number][] = [
+    [START, 'I can\'t see anything they\'re threatening just now.', ''],
+    ['r3k3/8/8/8/8/8/N6P/4K3 w - - 0 1', 'Their rook on a8 could take your knight on a2.', 'a8 a2'],
+    ['6k1/8/8/8/8/r7/5PPP/6K1 w - - 0 1', 'Their rook on a3 is ready to give checkmate on a1.', 'a3 a1'],
+    ['4k3/8/8/8/8/2p5/8/1N1QK3 w - - 0 1', 'I can\'t see anything they\'re threatening just now.', ''],
+    ['4k3/8/8/8/8/8/1p6/R3K3 w - - 0 1', 'Their pawn on b2 could take your rook on a1 and become a queen.', 'b2 a1'],
+    ['4k3/8/8/8/8/8/p7/4K3 w - - 0 1', 'Their pawn on a2 could go to a1 and become a queen.', 'a2 a1', 'a2a1q'],
+    ['4k3/2p5/3r4/8/8/8/3Q4/3RK3 w - - 0 1', 'Their rook on d6 could take your queen on d2. You could take back, but you would still lose by it.', 'd6 d2'],
+    ['4k3/8/8/8/1n6/8/8/R3K3 w Q - 0 1', 'Their knight on b4 could go to c2 and attack your king and your rook on a1 at once. You couldn\'t save everything.', 'b4 c2 e1 a1', 'b4c2 e1d2 c2a1'],
+    ['k7/8/8/8/8/1r6/r7/5K2 w - - 0 1', 'Their rook on b3 is ready to give checkmate on b1.', 'b3 b1'],
+    ['4k3/8/8/8/7b/8/8/4K2R w - - 0 1', 'Your king is attacked by their bishop on h4. That comes before anything else.', 'h4 e1'],
+    ['4k3/8/8/8/7b/5n2/8/4K2R w - - 0 1', 'Your king is attacked by their knight on f3 and their bishop on h4. Only the king can get out of that, by moving.', 'f3 h4 e1']
+  ];
+  for (const [from, text, squares, moves] of says) {
+    const board = Board.fromFen(from), passed = board.clone(); if (!board.inCheck()) passed.pass();
+    const found = threatFrom(board, moves ? [lineOf(moves)] : board.inCheck() ? [] : search(passed, {nodes: 3000, lines: 1}).lines);
+    assert.equal(hear(found.text), text, from); assert.equal(found.squares.map(nameOf).join(' '), squares, from);
+  }
+  // Four half-moves on it seems a pawn is lost, and one later it is won back. That is no threat.
+  const fen = '3r4/pp3pk1/7p/2p2R2/6P1/PPP5/6K1/4r3 b - - 0 1', turned = Board.fromFen(fen.split(' ')[0].split('/').reverse().join('/').replace(/[a-z]/gi, letter => letter === letter.toLowerCase() ? letter.toUpperCase() : letter.toLowerCase()) + ' w - - 0 1');
+  assert.doesNotMatch(askDark(turned).text, /c4/);
+});
+
+test('every refusal has its own sentence', () => {
+  const REFUSED: [why: string, from: string, way: string, text: string][] = [
+    ['not-yours', START, 'e4e5', 'There is nothing on e4 to move.'],
+    ['not-yours', START, 'e7e5', 'That is their pawn. You move the light pieces.'],
+    ['blocked', START, 'a1a4', 'Your pawn on a2 is in the way. Only a knight can jump over others.'],
+    ['blocked', '4k3/8/8/8/4p3/8/8/4R1K1 w - - 0 1', 'e1e6', 'Their pawn on e4 is in the way. Only a knight can jump over others.'],
+    ['blocked', START, 'g1e2', 'Your pawn on e2 is already there.'],
+    ['blocked', '4k3/8/8/4p3/4P3/8/8/4K3 w - - 0 1', 'e4e5', 'Their pawn on e5 is in the way. A pawn can\'t take straight ahead, only diagonally.'],
+    ['blocked', '4k3/8/8/8/8/4P3/4P3/4K3 w - - 0 1', 'e2e4', 'Your pawn on e3 is in the way.'],
+    ['not-how-it-moves', START, 'e2d3', 'A pawn goes diagonally only to take something, and there is nothing to take on d3.'],
+    ['not-how-it-moves', '4k3/8/8/8/8/4P3/8/4K3 w - - 0 1', 'e3e5', 'A pawn can go two squares only from where it starts.'],
+    ['not-how-it-moves', START, 'b1b3', 'That isn\'t how it moves. A knight jumps two squares one way and one to the side, over anything in between.'],
+    ['in-check', '4k3/8/8/8/7b/8/P7/4K3 w - - 0 1', 'a2a3', 'Your king is attacked by their bishop on h4, and this wouldn\'t stop it.'],
+    ['in-check', '4k3/8/8/8/7b/8/P7/4K3 w - - 0 1', 'e1f2', 'Your king would be attacked there, by their bishop on h4.'],
+    ['exposes-king', '4k3/8/8/8/7b/8/5P2/4K3 w - - 0 1', 'f2f4', 'That would leave your king open to their bishop on h4.'],
+    ['exposes-king', '3rk3/8/8/8/8/8/8/4K3 w - - 0 1', 'e1d1', 'Your king would be attacked there, by their rook on d8.'],
+    ['castle-moved', '4k3/8/8/8/8/8/8/4K2R w - - 0 1', 'e1g1', 'To castle, the king and that rook must have stayed on their starting squares all game. One of them hasn\'t.'],
+    ['castle-blocked', START, 'e1g1', 'To castle, the squares between the king and that rook must be empty. Your bishop on f1 is in the way.'],
+    ['castle-blocked', '4k3/8/8/8/8/8/8/Rn2K3 w Q - 0 1', 'e1c1', 'To castle, the squares between the king and that rook must be empty. Their knight on b1 is in the way.'],
+    ['castle-in-check', '4k3/8/8/8/7b/8/8/4K2R w K - 0 1', 'e1g1', 'You can\'t castle while your king is attacked. Their bishop on h4 is attacking it.'],
+    ['castle-through-check', '4kr2/8/8/8/8/8/8/4K2R w K - 0 1', 'e1g1', 'When you castle, your king can\'t pass over an attacked square. Their rook on f8 attacks f1.'],
+    ['exposes-king', '4k1r1/8/8/8/8/8/8/4K2R w K - 0 1', 'e1g1', 'Your king would be attacked there, by their rook on g8.']
+  ], seen = new Set<string>();
+  for (const [why, from, way, text] of REFUSED) {
+    const board = Board.fromFen(from), {from: a, to: b} = parseMove(way), fen = board.fen(); assert.equal(whyNot(board, a, b), why, `${from} ${way}`); seen.add(why);
+    assert.equal(hear(explainRefusal(board, a, b)), text); assert.ok(isTrueRefusal(board, a, b, text), text); assert.equal(board.fen(), fen);
+  }
+  assert.equal(seen.size, 9);
+  // A rook that was taken on its corner hasn't moved, and nor has the king.
+  const gone = played('g2g3 b7b6 f1h3 c8b7 g1f3 b7f3 a2a3 f3h1 a3a4 h1b7'); assert.equal(whyNot(gone, 4, 6), 'castle-moved'); assert.ok(isTrueRefusal(gone, 4, 6, explainRefusal(gone, 4, 6)));
+  assert.equal(explainRefusal(Board.fromFen(START), square('e2'), square('e4')), 'It can go there.');
+});
+
+test('every refused move is explained truly', () => {
+  const wrong: string[] = []; let count = 0;
+  for (const board of sampled(90, 12).filter(({turn}) => !turn)) for (let from = 0; from < 64; from++) for (let to = from % 3; to < 64; to += 3) {
+    if (!whyNot(board, from, to) || from === to) continue;
+    const text = hear(explainRefusal(board, from, to)); count++; if (!isTrueRefusal(board, from, to, text)) wrong.push(`${board.fen()} ${nameOf(from)}${nameOf(to)} ${whyNot(board, from, to)}: ${text}`);
+  }
+  assert.deepEqual(wrong.slice(0, 20), []); assert.ok(count > 5000, `${count}`);
+});
+
+test('what a piece does is told of either side\'s, as it stands', () => {
+  const at = (board: Board, name: string) => hear(explainPiece(board, square(name))), start = Board.fromFen(START);
+  assert.equal(at(start, 'b1'), 'A knight jumps two squares one way and one to the side, over anything in between. Yours can go to a3 or c3 just now.');
+  assert.equal(at(start, 'a1'), 'A rook goes any distance along a row or a column, until something is in its way. Yours can\'t move just now.');
+  assert.equal(at(start, 'd8'), 'A queen goes any distance in a straight line, diagonals too, until something is in its way. This one is theirs. It attacks nothing of yours just now.');
+  assert.equal(at(played('e2e4 d7d5'), 'd5'), 'A pawn goes one square straight ahead, or two from where it starts, and takes one square diagonally ahead. This one is theirs, and it attacks your pawn on e4.');
+  assert.equal(at(boardOf('4k3/8/8/8/7b/8/5R2/4K3 w - - 0 1'), 'f2'), 'A rook goes any distance along a row or a column, until something is in its way. Yours can\'t move just now: your king would be open to attack.');
+  assert.equal(explainPiece(start, square('e4')), 'There is nothing on e4.');
+  const wrong: string[] = [];
+  for (const board of sampled(60, 77)) if (!board.turn) for (let square: Square = 0; square < 64; square++) if (board.at(square)) { const text = hear(explainPiece(board, square)); if (!isTruePiece(board, square, text)) wrong.push(`${board.fen()} ${nameOf(square)}: ${text}`); }
+  assert.deepEqual(wrong, []);
+});
+
+test('words come up when they mean something here', () => {
+  const after = (moves: string) => { const board = played(moves), list = moves.split(' '); return termsIn(board, parseMove(list[list.length - 1])); };
+  assert.deepEqual(termsIn(Board.fromFen(START), null), []);
+  assert.deepEqual(after('e2e4 d7d5 f1b5'), ['check']); assert.deepEqual(after('f2f3 e7e5 g2g4 d8h4'), ['checkmate', 'check']);
+  assert.deepEqual(after('e2e4 e7e5 g1f3 b8c6 f1c4 g8f6'), ['castling'], 'it can be done now'); assert.ok(after('e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 e1g1 a7a6').every(term => term !== 'castling')); assert.deepEqual(after('e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 e1g1'), ['castling']);
+  assert.deepEqual(after('e2e4 a7a6 e4e5 d7d5'), ['en-passant']); assert.deepEqual(after('e2e4 a7a6 e4e5 d7d5 e5d6'), ['en-passant']); assert.deepEqual(after('e2e4 a7a6 e4e5 d7d5 e5e6'), []);
+  assert.deepEqual(termsIn(boardOf('7k/5Q2/8/8/8/8/8/K7 b - - 0 1'), null), ['stalemate']);
+  assert.deepEqual(termsIn(boardOf('k7/4P3/8/8/8/8/8/4K3 w - - 0 1'), null), ['promotion']); assert.deepEqual(termsIn(boardOf('8/k3P3/8/8/8/8/8/K7 b - - 0 1'), null), []);
+  assert.deepEqual(termsIn(boardOf('4k3/8/2n5/1B6/8/8/8/4K3 w - - 0 1'), null), ['pin']); assert.deepEqual(termsIn(boardOf('4k3/3p4/2n5/1B6/8/8/8/4K3 w - - 0 1'), null), []);
+  assert.deepEqual(termsIn(boardOf('4k3/8/8/8/7b/8/5R2/4K3 w - - 0 1'), null), ['pin']);
+});
+
+test('the gentle start goes in the order it was given', () => {
+  assert.equal(GENTLE_START.length, 4);
+  for (const [i, about] of [/king.*checkmate/s, /light.*first/s, /[Tt]ap .*where it can go/s, /[Aa]sk me/].entries()) assert.match(GENTLE_START[i], about);
+  // Nothing warns anybody yet.
+  assert.doesNotMatch(GENTLE_START.join(' '), /warn/i);
+});
+
+test('the swallow\'s words are plain', () => {
+  const told = [...heard, ...Object.values(TERMS), ...GENTLE_START]; assert.ok(told.length > 150, 'it follows the other tests');
+  for (const text of told) {
+    for (const each of text.split(/(?<=[.?!]) /)) assert.ok(each.split(' ').length <= 26, each);
+    assert.ok(text.split(' ').length <= 42, text);
+    assert.doesNotMatch(text, /undefined|null|NaN|\s\s|\byour king on\b/); assert.match(text, /^[A-Z].*[.?]$/);
+    assert.doesNotMatch(text, /\b(fork|skewer|develop|discovered|best|good|bad|great|well done|mistake|blunder|score|engine|material|tempo|easy|simply|just)\b(?! (now|taken))/i);
+  }
+  for (const [term, text] of Object.entries(TERMS)) assert.match(text, new RegExp(term.replace('-', ' ').replace(/^pin$/, 'pinned').replace(/^promotion$/, 'far side'), 'i'));
+});

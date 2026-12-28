@@ -1,5 +1,6 @@
 // What is written beside the board, and the buttons there. On the right of a wide window, at the foot of a narrow one, and never over a square:
-// chess.css sets aside a room for the box, which `room` measures. What is said to a screen reader comes from `ChessPlay`, so nothing here is live.
+// chess.css sets aside a room for the box, which `room` measures. What is said to a screen reader comes from `ChessPlay`, so nothing here is live
+// but the swallow's words (swallow-panel.ts).
 import {BISHOP, KNIGHT, LIGHT, QUEEN, ROOK, type Kind} from '../../../shared/chess/board.ts';
 import {MINUTES, clockText} from '../../../shared/chess/clock.ts';
 import {PIECE_NAMES, describeEnding} from '../../../shared/chess/notation.ts';
@@ -7,6 +8,7 @@ import {OPPONENTS} from '../../../shared/chess/opponents.ts';
 import type {Setup} from '../../../shared/chess/record.ts';
 import {bounds, type TableDocument, type TableElement} from '../jigsaw/dom.ts';
 import {inPassing, nameOfOpponent, type ChessPlay} from './play.ts';
+import {swallowPanel} from './swallow-panel.ts';
 
 export interface PanelActions {
   leave(): void; dive(): void; rise(): void;
@@ -19,13 +21,15 @@ export interface PanelActions {
   readonly changed: boolean;
 }
 /** What can be put in beside another, and taken out alone. */
-interface Part extends TableElement {readonly disabled?: boolean; before(...nodes: (TableElement | Node | string)[]): void; remove(): void}
+export interface Part extends TableElement {readonly disabled?: boolean; before(...nodes: (TableElement | Node | string)[]): void; remove(): void}
 type PanelRoot = Omit<TableElement, 'ownerDocument'> & {readonly ownerDocument: Omit<TableDocument, 'createElement'> & {createElement(tag: string): Part}};
-type View = 'form' | 'waiting' | 'playing' | 'promoting' | 'over' | 'putAway' | 'anchor';
+type View = 'form' | 'waiting' | 'playing' | 'swallow' | 'promoting' | 'over' | 'putAway' | 'anchor';
 /** What the panel has been asked for, over whatever the game is doing. */
 type Asking = 'form' | 'putAway' | 'anchor' | null;
 
 const write = (node: TableElement, text: string) => { if (node.textContent !== text) node.textContent = text; };
+/** For somebody who has never played: the gentlest opponent, no hurry, and warnings once there are any. */
+const NEWCOMER: Setup = {opponent: 'boy', minutes: 0, warnings: true};
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActions) {
@@ -73,7 +77,7 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
     group('How long does each side have?', 'minutes', MINUTES.map(minutes => ({value: minutes, text: minutes ? `${minutes} min` : 'No clock'})), minutes => { choice = {...choice, minutes}; }, minutes => minutes === choice.minutes)
   );
 
-  const begin = button('Begin', () => { asking = null; play.begin(choice); update(); }, 'main'), notNow = button('Not now', () => ask(null));
+  const begin = button('Begin', () => { asking = null; play.begin(choice); update(); }, 'main'), newcomer = button('I\'m new to chess', () => { asking = null; play.begin(NEWCOMER, {gentle: true}); update(); }), notNow = button('Not now', () => ask(null));
   const carryOn = button('Carry on', () => play.carryOn(), 'main'), fresh = button('New game', () => ask(play.unfinished ? 'putAway' : 'form')), again = button('Set up again', () => ask('form'), 'main');
   const takeBack = button('Take back', () => play.takeBack()), anchor = button('Lower your anchor', () => ask('anchor'));
   const keep = button('Keep it', () => ask(null), 'main'), putAway = button('Put it away', () => ask('form'));
@@ -97,13 +101,15 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
     const {phase} = play, under = phase === 'yours' || phase === 'thinking', {unfinished} = play;
     if (phase === 'promoting' || asking === 'anchor' && !under || asking === 'putAway' && !unfinished) asking = null;
     if (asking) return asking;
-    return phase === 'promoting' ? 'promoting' : phase === 'over' ? 'over' : phase !== 'setup' ? 'playing' : unfinished ? 'waiting' : 'form';
+    if (swallow.speaking && (under || phase === 'over')) return 'swallow';
+    return phase === 'promoting' ? 'promoting' : phase === 'over' ? 'over' : phase !== 'setup' ? 'playing' : play.waiting ? 'waiting' : 'form';
   };
+  const swallow = swallowPanel({play, actions, make, button, fill, changed: () => update()});
   const headings = (rival: string): Record<View, [eyebrow: string, title: string]> => {
     const against = `Against ${inPassing(rival)}`, check = play.board.inCheck();
     return {
       form: ['The captain\'s chess set', 'Set up a game'], waiting: ['Your game is waiting', against], promoting: [against, 'What will your pawn become?'], over: [against, 'The game is over'],
-      playing: [against, play.phase === 'thinking' ? `${rival} is thinking…` : check ? 'Check' : 'Your move'], putAway: [against, 'Put this game away for good?'], anchor: [against, 'Lower your anchor?']
+      playing: [against, play.phase === 'thinking' ? `${rival} is thinking…` : check ? 'Check' : 'Your move'], swallow: ['', ''], putAway: [against, 'Put this game away for good?'], anchor: [against, 'Lower your anchor?']
     };
   };
   const lines = (rival: string): [last: string, hint: string] => {
@@ -112,10 +118,10 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
     if (view === 'form') return ['You play the light pieces, and move first.', ''];
     if (view === 'putAway') return ['A new game takes its place.', ''];
     if (view === 'anchor') return ['That gives up the game, and can\'t be taken back.', ''];
-    if (view === 'promoting') return ['', ''];
+    if (view === 'promoting' || view === 'swallow') return ['', ''];
     if (view === 'over') return [kept?.game.ending ? describeEnding(kept.game) : '', actions.dived === 'choosing' ? DIVING : ''];
     return [lately, actions.dived === 'choosing' ? DIVING : phase === 'yours' && actions.dived === 'beside' ? 'Rise to play.'
-      : phase === 'yours' && play.board.inCheck() && !piece ? 'Your king is attacked.' : piece && !play.ways(selected).length ? `That ${PIECE_NAMES[piece.kind]} can't move just now.` : ''];
+      : phase === 'yours' && play.refused ? 'It can\'t go there.' : phase === 'yours' && play.board.inCheck() && !piece ? 'Your king is attacked.' : piece && !play.ways(selected).length ? `That ${PIECE_NAMES[piece.kind]} can't move just now.` : ''];
   };
   const rows: {row: TableElement; words: string}[] = [];
   /** True if there was anything new to tell. */
@@ -140,19 +146,21 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
     if (left) { write(yourTime, clockText(left[LIGHT])); write(theirTime, clockText(left[1])); yours.className = phase === 'yours' || phase === 'promoting' ? 'running' : ''; theirs.className = phase === 'thinking' ? 'running' : ''; }
     const {dived} = actions, mayDive = dived !== 'beside' && (phase === 'yours' || phase === 'thinking' || phase === 'over');
     dive.setAttribute('aria-pressed', String(dived === 'choosing'));
-    const history = playing || ended, listed = root.contains(list), news = history && listing && tellMoves();
+    const history = playing || ended, speaking = view === 'swallow', answers = swallow.update(speaking), listed = root.contains(list), news = history && listing && tellMoves();
     Object.assign(opener, {disabled: !play.told.length});
     opener.setAttribute('aria-expanded', String(listing));
     Object.assign(takeBack, {disabled: !play.canTakeBack});
     fill(pills, [left !== null && phase !== 'setup' && clocks, mayDive && dive, dived === 'beside' && rise, actions.changed && whole, fold]);
     fill(said, [eyebrow, title, last, !!tip && hint, play.notice !== null && notice]);
-    fill(buttons, view === 'form' ? [begin, (phase !== 'setup' || play.unfinished) && notNow] : view === 'waiting' ? [carryOn, fresh] : view === 'putAway' ? [keep, putAway] : view === 'anchor' ? [playOn, lower]
-      : view === 'promoting' ? become : ended ? [again, play.canTakeBack && takeBack] : [kept?.minutes === 0 && takeBack, anchor, fresh]);
-    fill(card, [said, view === 'form' && form, history && opener, history && listing && play.told.length > 0 && list, buttons]);
+    fill(buttons, view === 'form' ? [begin, newcomer, (phase !== 'setup' || play.waiting) && notNow] : view === 'waiting' ? [carryOn, fresh] : view === 'putAway' ? [keep, putAway] : view === 'anchor' ? [playOn, lower]
+      : view === 'promoting' ? become : speaking ? answers : ended ? [again, play.canTakeBack && takeBack, play.terms.length > 0 && swallow.ask]
+      : [play.refused !== null && phase === 'yours' && swallow.why, swallow.ask, kept?.minutes === 0 && takeBack, anchor, fresh]);
+    card.setAttribute('aria-labelledby', speaking ? 'swallow-title' : 'chess-title');
+    fill(card, [swallow.words, !speaking && said, view === 'form' && form, history && opener, history && listing && play.told.length > 0 && list, buttons]);
     // Whoever is using the keyboard is taken to the question, and afterwards back to the board. What they were on may have gone, or be of no use now.
     const asked = view === 'promoting' && was !== 'promoting' && active?.matches?.(':focus-visible');
     if (asked || inside && active && (!root.contains(active) || 'disabled' in active && active.disabled)) {
-      if (view === 'playing') actions.board(); else (view === 'form' ? radios.find(({on}) => on())?.input : shown.get(buttons)?.[0])?.focus({preventScroll: true});
+      if (view === 'playing') actions.board(); else (speaking ? swallow.first : view === 'form' ? radios.find(({on}) => on())?.input : shown.get(buttons)?.[0])?.focus({preventScroll: true});
     }
     // It can be scrolled only once it is in the page.
     if ((news || !listed) && root.contains(list) && 'scrollTop' in list && 'scrollHeight' in list) Object.assign(list, {scrollTop: list.scrollHeight});
@@ -165,6 +173,7 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
     back(): boolean {
       if (play.phase === 'promoting') play.tap(null);
       else if (asking) ask(null);
+      else if (swallow.back()) update();
       else if (listing && play.told.length && (view === 'playing' || view === 'over')) { listing = false; update(); }
       else return false;
       return true;

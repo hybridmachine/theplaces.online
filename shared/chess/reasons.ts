@@ -7,8 +7,9 @@ import type {Fact} from './facts.ts';
 import {PIECE_NAMES} from './notation.ts';
 import type {Line} from './search.ts';
 
-const NONE = 'This is the move I\'d choose, but I can\'t give you a simple reason.';
-const COUNTS = ['no', 'one', 'two', 'three', 'four'];
+/** Said when nothing about the move could be proved. */
+export const NO_REASON = 'This is the move I\'d choose, but I can\'t give you a simple reason.';
+export const COUNTS = ['no', 'one', 'two', 'three', 'four'];
 
 const pieceOn = (board: Board, at: Square) => {
   const piece = board.at(at);
@@ -16,9 +17,9 @@ const pieceOn = (board: Board, at: Square) => {
   return PIECE_NAMES[piece.kind];
 };
 // "their knight on f6". There is only one king, so it needs no square.
-const named = (board: Board, at: Square, whose: 'your' | 'their') =>
+export const named = (board: Board, at: Square, whose: 'your' | 'their') =>
   `${whose} ${pieceOn(board, at)}${board.at(at)?.kind === KING ? '' : ` on ${nameOf(at)}`}`;
-const listed = (names: readonly string[]) =>
+export const listed = (names: readonly string[]) =>
   names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
 /** The fact in plain words, said to the side to move. It must be one that `factsOf` gave for the same board and line. */
@@ -101,7 +102,7 @@ export const sentence = (board: Board, line: Line, fact: Fact): string => {
 const dangerTo = (board: Board, at: Square) => hasPaid(board, at) ? `They were ready to take ${named(board, at, 'your')} in return for what it took`
   : `They were threatening to win ${named(board, at, 'your')}`;
 const worthOn = (board: Board, at: Square) => POINTS[board.at(at)?.kind ?? KING];
-const sayFirst = (text: string) => text[0].toUpperCase() + text.slice(1);
+export const sayFirst = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 // At least two of the files at and beside the castled king have one of its own pawns on the first two squares ahead.
 const isSheltered = (board: Board, king: Square) => {
@@ -115,7 +116,7 @@ const isSheltered = (board: Board, king: Square) => {
 /** The best reason for the line's first move, or an honest admission that there is none. */
 export const reasonFor = (board: Board, line: Line): {fact: Fact | null; text: string} => {
   const [fact] = factsOf(board, line);
-  return fact ? {fact, text: sentence(board, line, fact)} : {fact: null, text: NONE};
+  return fact ? {fact, text: sentence(board, line, fact)} : {fact: null, text: NO_REASON};
 };
 
 /**
