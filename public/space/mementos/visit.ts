@@ -76,6 +76,7 @@ export class MementoVisit {
   #busy = false;
   #shaped = new Set<MementoId>();
   shape = shapeMemento;
+  bake = bakeMemento;
   #record: KeptRecord<Belongings>;
   /** One for all of them, wherever they lie. */
   readonly sparks: Sparks;
@@ -283,7 +284,7 @@ export class MementoVisit {
     this.#drawn.set(id, thing);
     try {
       const {height, normal} = spot.on ? {height: restHeight(spot) + (spot.height ?? 0), normal: [0, 0, 1]} : shelf.seat?.(spot) ?? {height: restHeight(spot), normal: restTilt(spot)};
-      const baked = bakeMemento(this.#three, id, spot, height, normal, lightReach(spot, SPARKS.radius, SPARKS.ways), shelf.sunlit?.(spot));
+      const baked = this.bake(this.#three, id, spot, height, normal, lightReach(spot, SPARKS.radius, SPARKS.ways), shelf.sunlit?.(spot));
       thing.remove = shelf.add(baked, spot, this.sparks.material); thing.baked = baked;
     } catch (error) {
       if (!this.#warned) console.warn('Something that lies here could not be drawn.', error);

@@ -7,6 +7,7 @@ interface GhostCanvas {width:number; style:{opacity:string}; gone?:boolean; remo
 import {required} from '../shared/guards.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {mementoFault} from '../public/space/view-settings.ts';
 import {SpaceView, hidingSwitch, interiorSwitch, lightLevels, puzzleSwitch, PUZZLE_KEY, verticalFov} from '../public/space/space-view.ts';
 import {SHIP_PLAN} from '../public/space/place-memory.ts';
 import {LAKESIDE_SPACE as S} from '../shared/lakeside-space.ts';
@@ -1282,6 +1283,10 @@ const deskRig = async (t: import('node:test').TestContext, {state = AT_DESK, kep
   const record = () => unpack(JSON.parse(required(storage.getItem(`${JIGSAW_KEY}:cottage`), 'getItem result')), 'cottage');
   return {...made, root, document, storage, place, walking, tick, settle, sitDown, record};
 };
+
+test('a visitor can’t have a part of the objects or the map fail from the address: that is only with ?check', () => {
+  assert.equal(mementoFault('?mementoFail=load'), null); assert.equal(mementoFault('?check'), null); assert.equal(mementoFault('?check&mementoFail=load'), 'load');
+});
 
 test('the desk can be sat at from its chair side, in a furnished study and nowhere else', async t => {
   const {view} = await deskRig(t), {DESK_REACH} = view.desk;

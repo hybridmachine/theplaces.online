@@ -4,6 +4,7 @@ import {required} from '../shared/guards.ts';
 import type {MapPage, MapSource} from './map-page.ts';
 import type {SpaceView} from './space/space-view.ts';
 import type {Travel} from './space/travel.ts';
+import {mementoFault} from './space/view-settings.ts';
 
 /** The part of the view it uses. The painting has none of it. */
 export type MapView = Partial<Pick<SpaceView, 'explorer' | 'state' | 'atLarge' | 'tellExplorer' | 'tellMementos'>> & {travel?: Pick<Travel, 'cancel'> | null};
@@ -16,6 +17,7 @@ export class MapButton {
   #button: HTMLElement;
   #page: MapPage | null = null;
   #opening = false;
+  #fault = mementoFault() === 'map';
 
   constructor({root = document, view, toast, open}: {root?: Document; view: () => MapView; toast: (text: string) => void; open: (id: string) => void}) {
     this.#root = root; this.#view = view; this.#toast = toast; this.#open = open;
@@ -55,6 +57,7 @@ export class MapButton {
     if (this.#opening) return;
     this.#opening = true;
     try {
+      if (this.#fault) { this.#fault = false; throw new Error('Asked to fail.'); }   // the first time only
       this.#page ??= new (await import('./map-page.ts')).MapPage({root: this.#root, source: () => this.#source(), open: this.#open});
       await this.#page.show();
     } catch (error) { this.#fail(error); }   // the next press tries again

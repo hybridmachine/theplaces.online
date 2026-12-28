@@ -84,6 +84,11 @@ export function hidingSwitch(search = typeof location !== 'undefined' ? location
 }
 // ?puzzle=0 leaves the study desk an ordinary desk: no button and nothing asked for.
 export const puzzleSwitch = (search = typeof location !== 'undefined' ? location.search : '') => new URLSearchParams(search).get('puzzle') !== '0';
+// With ?check, &mementoFail=load|model|draw|map has that part of the objects or the map fail, to see what is left; ignored without ?check.
+export function mementoFault(search = typeof location !== 'undefined' ? location.search : '') {
+  const params = new URLSearchParams(search);
+  return params.has('check') ? params.get('mementoFail') : null;
+}
 export const PHONE_CANVAS = 760;   // px: a canvas no wider than this the short way has a use for only half the desk's detail
 // Something is kept here once a box has been opened. memory.js has the same name, but a new visitor does not load it.
 export const PUZZLE_KEY = 'a-view:jigsaw:lakeside-cottage';

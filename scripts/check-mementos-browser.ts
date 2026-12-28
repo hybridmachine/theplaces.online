@@ -2,6 +2,10 @@
 //   --map      the visitor's map
 //   --travel   between every two places, with ?mementos=1
 //   --carry    the objects in the yard, the cottage, the Old Oak and the Celestial: finding, carrying, setting down and using them, with ?mementos=1
+//   --faults   when a part of either fails, is switched off or can't be kept
+//   --tabs     the same visitor with two pages open
+//   --budgets  what the objects cost, by themselves on a quiet machine
+//   --homes    contact sheets of the twelve at home and away, in four lights on three tiers
 // Visits that measure nothing run side by side. The timings run last and alone, so keep the machine quiet for them.
 import {mkdir, writeFile} from 'node:fs/promises';
 import {cpus} from 'node:os';
@@ -12,6 +16,10 @@ import {mapPlan} from '../shared/map-plan.ts';
 import {EXPLORED_KEY} from '../public/space/map/explorer.ts';
 import {arrive, focused, inRoom, pose, spread, wait, walkIn, type VisitOptions, type VisitPage} from './puzzle-visitor.ts';
 import {carryChecks} from './carry-browser.ts';
+import {budgetChecks} from './carry-budgets-browser.ts';
+import {faultChecks} from './carry-faults-browser.ts';
+import {homeChecks} from './carry-homes-browser.ts';
+import {tabChecks} from './carry-tabs-browser.ts';
 import {travelChecks, type TravelCheck} from './travel-browser.ts';
 
 declare global {interface Window {shownAt?: number; pitches?: number[]; pitchedAt?: number}}
@@ -23,7 +31,7 @@ const check = (number: number, name: string, passed: unknown, detail: unknown = 
   results.push({number, name, passed: !!passed, detail});
   console.log(`${passed ? 'PASS' : 'FAIL'} ${number} ${name}${passed ? '' : ` ${JSON.stringify(detail)}`}`);
 };
-const GROUPS = ['--map', '--travel', '--carry'];
+const GROUPS = ['--map', '--travel', '--carry', '--faults', '--tabs', '--budgets', '--homes'];
 if (!args.length || args.some(a => !GROUPS.includes(a))) { console.error(`Name a group: ${GROUPS.join(', ')}`); process.exit(2); }
 await mkdir(dir, {recursive: true});
 const browser: Browser = await chromium.launch({headless: true, args: ['--use-gl=angle', ...process.env.SKY_GPU === 'metal' ? ['--use-angle=metal'] : []],
@@ -302,6 +310,10 @@ if (args.includes('--map')) {
 const tools: TravelCheck = {visit, leave, check, shot: async (page, name) => { await page.screenshot({path: `${dir}/${name}.jpg`, type: 'jpeg', quality: 86}); }, measured, attempt, side};
 if (args.includes('--travel')) await attempt(async function travel() { await travelChecks(tools); });
 if (args.includes('--carry')) await attempt(async function carry() { await carryChecks({...tools, browser, base}); });
+if (args.includes('--faults')) await attempt(async function faults() { await faultChecks(tools); });
+if (args.includes('--tabs')) await attempt(async function tabs() { await tabChecks(tools); });
+if (args.includes('--homes')) await attempt(async function homes() { await homeChecks({...tools, dir}); });
+if (args.includes('--budgets')) await attempt(async function budgets() { await budgetChecks(tools); });
 const version = browser.version(); await browser.close();
 results.sort((a, b) => a.number - b.number); const failed = results.filter(r => !r.passed), seconds = Math.round((Date.now() - started) / 1000);
 await writeFile(`${dir}/browser-results.json`, `${JSON.stringify({at: new Date(started).toISOString(), seconds, browser: version, machine: `${cpus()[0].model}, ${cpus().length} cores`, groups: args, measured, results, stopped}, null, 2)}\n`);
