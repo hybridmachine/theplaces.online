@@ -225,10 +225,11 @@ async function withoutIt() {
     const page = await visit({query, explored: saved});
     if (query === '&map=0') await inRoom(page); else await page.waitForSelector('#painting.ready', {timeout: 60000});
     await wait(1200);
-    const out = {button: await page.locator('#map-button').isVisible(), asked: page.asked.filter(path => /\/map|explore[dr]\.js/.test(path)), same: await kept(page) === saved, errors: page.errors}; await leave(page); return out;
+    const out = {button: await page.locator('#map-button').isVisible(), asked: page.asked.filter(path => /\/map|explore[dr]\.js/.test(path)), same: await kept(page) === saved, errors: page.errors, notes: ''}; await page.locator('#notes-button').click(); out.notes = await page.innerText('#visit-storage'); await leave(page); return out;
   }));
   check(16, '?map=0 has no button, asks for nothing of the map and leaves the record alone', !off.button && !off.asked.length && off.same && !off.errors.length, off);
   check(17, 'So does the painting', !painted.button && !painted.asked.length && painted.same && !painted.errors.length, painted);
+  check(107, 'Field notes speak of no map in either', [off, painted].every(({notes}) => / Puzzles are kept separately\.$/.test(notes)), [off.notes, painted.notes]);
 }
 async function wontLoad() {
   const page = await visit(); await offered(page); let refusing = true;
