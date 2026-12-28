@@ -25,7 +25,7 @@ export function visitor({storage = store(), state = BY_STONE}: {storage?: Return
   const travel = {state: null as Journey | null, closed: false, failed: false,
     canGo: () => !travel.closed, go() { asked.push('go'); if (travel.state) return false; travel.state = 'preparing'; return true; },
     cancel() { asked.push('cancel'); travel.state = null; }, takeFailure() { const {failed} = travel; travel.failed = false; return failed; }};
-  const visit = new MementoVisit({three: THREE, storage, travel, atlas: new THREE.Texture(), motion: () => false});
+  const visit = new MementoVisit({three: THREE, storage, travel, motion: () => false});
   visit.shelf('yard', {add: () => () => {}});
   const view: Open<Omit<Required<BagView>, 'state' | 'travel'>> & {state: typeof BY_STONE; travel: typeof travel | null} = {state, atLarge: true, travel, mementos: visit,
     tellMementos(tell) { try { if (view.mementos) tell(view.mementos); } catch { view.mementos = null; } }};
@@ -49,7 +49,7 @@ export function visitor({storage = store(), state = BY_STONE}: {storage?: Return
 }
 /** Another tab with the same storage, as far as the objects go. */
 export function otherTab(storage: ReturnType<typeof store>) {
-  const visit = new MementoVisit({three: THREE, storage, travel: {canGo: () => true, go: () => true, cancel() {}}, atlas: new THREE.Texture()});
+  const visit = new MementoVisit({three: THREE, storage, travel: {canGo: () => true, go: () => true, cancel() {}}});
   visit.shelf('yard', {add: () => () => {}});
   const standing = (state: typeof BY_STONE) => { visit.look(state); return visit; };
   return {visit, standing};

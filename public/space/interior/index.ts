@@ -599,6 +599,7 @@ export function buildInterior(THREE: typeof import('three'), {interior: I, art, 
   // `dark` is the joinery's tint.
   const attachments = createAttachments(THREE, {scene, interior: I, metal: hasReal ? METAL : {}, light: () => light, shell: () => flatMaterials ?? made, flatOf, sees: room => shown(shownFrom, room, shownPlanes),
     tools: () => { const lit = litBy(field.weigh); return {THREE, kit: createKit(THREE, {face, lit}), face, lit, dark, interior: I}; }});
+  overlay.add(attachments.overlay);
   const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
   // Which of the flat light's materials each of the shell's lit meshes takes when the lit surfaces are given up.
   const FLAT: Record<string,string> = {
@@ -626,12 +627,12 @@ export function buildInterior(THREE: typeof import('three'), {interior: I, art, 
   };
   const overlayNeed = (camera: PerspectiveCamera, views: Views) => {
     camera.updateMatrixWorld(); frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    need = 0; cam = camera; rects = views; fittings.eachShown(judge); fireplace.eachShown(judge); cam = rects = null;
+    need = 0; cam = camera; rects = views; fittings.eachShown(judge); fireplace.eachShown(judge); attachments.eachShown(judge); cam = rects = null;
     return need;
   };
   // Whether the overlay's parts are drawn with the rooms (true: in their scene, as nothing lies over them) or after the views (false).
   let withRooms = false;
-  const overlayWithRooms = (on: boolean) => { if (on === withRooms) return; withRooms = on; (on ? scene : overlay).add(fittings.overlay, fireplace.overlay); };
+  const overlayWithRooms = (on: boolean) => { if (on === withRooms) return; withRooms = on; (on ? scene : overlay).add(fittings.overlay, fireplace.overlay, attachments.overlay); };
   return {scene, overlay, overlayNeed, overlayWithRooms, field, get lit() { return !!light; },
     // Whether furniture was built and drawn (false for a blueprint with none, as when it failed), its vertex and mesh counts (or null), and for tests a piece's box in the interior frame.
     furnished: !!firstSet && (I.furniture ?? []).length > 0,

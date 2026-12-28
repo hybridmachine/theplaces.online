@@ -1,10 +1,11 @@
 // Makes a visit's objects for a view: what they lead with, and what draws them in each place it has.
 import type * as THREE from 'three';
+import {isRecord} from '../../../shared/guards.ts';
 import type {BrowserStorage} from '../../visit-memory.ts';
 import type {Travel} from '../travel.ts';
 import {tendCabin, type CabinHost} from './cabin.ts';
 import {MementoVisit} from './visit.ts';
-import {yardShelf} from './yard.ts';
+import {tendYard, yardShelf} from './yard.ts';
 
 /** The part of SpaceView it uses. */
 export interface MementoHost extends CabinHost {
@@ -13,14 +14,28 @@ export interface MementoHost extends CabinHost {
   /** Null until it has loaded, and once it has failed: then nothing leads anywhere. */
   readonly travel: Travel | null;
   readonly scene: THREE.Scene;
+  readonly renderer: THREE.WebGLRenderer | null;
   readonly yard: {parts: {terrain: THREE.Mesh; cover: THREE.Object3D}} | null;
 }
 
+// three draws nothing with a program that could not be made, and says so only there. What it was for would still be offered and told of,
+// so all of them go.
+function checkPrograms(renderer: THREE.WebGLRenderer | null) {
+  for (const p of renderer?.info?.programs ?? []) {
+    if ('diagnostics' in p && isRecord(p.diagnostics) && p.diagnostics.runnable === false && String(p.cacheKey).includes('memento-')) throw new Error(`${p.name} cannot be drawn`);
+  }
+}
+
 export function openMementos(three: typeof THREE, view: MementoHost): MementoVisit {
-  const visit: MementoVisit = new MementoVisit({three, storage: view.storage, motion: () => view.motion, tend: () => cabin(),
+  const visit: MementoVisit = new MementoVisit({three, storage: view.storage, motion: () => view.motion, tend: () => {
+    checkPrograms(view.renderer);
+    const building = [yard(), cabin()];
+    return building.includes(true);
+  },
     travel: {canGo: to => !!view.travel?.canGo(to), go: to => !!view.travel?.go(to), cancel: () => view.travel?.cancel()}});
   // The yard is there from the start; the cabin is built, and may be again, as the visitor nears it.
-  const cabin = tendCabin(three, visit, view);
-  if (view.yard) visit.shelf('yard', yardShelf(three, {scene: view.scene, terrain: view.yard.parts.terrain, cover: view.yard.parts.cover}));
+  const cabin = tendCabin(three, visit, view), shelf = view.yard && yardShelf(three, {scene: view.scene, terrain: view.yard.parts.terrain, cover: view.yard.parts.cover});
+  const yard = tendYard(shelf, visit.sparks.material);
+  if (shelf) visit.shelf('yard', shelf);
   return visit;
 }

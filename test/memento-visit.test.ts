@@ -34,7 +34,7 @@ function setUp({storage = store(), motion = false, closed = () => false, begins 
   motion?: boolean; begins?: () => boolean; closed?: (to: Destination) => boolean; shelves?: Partial<Record<Spot['place'], ReturnType<typeof counter>>>} = {}) {
   let clock = 0;
   const went: Destination[] = [], cancelled: number[] = [];
-  const visit = new MementoVisit({three: THREE, storage, atlas: new THREE.Texture(), motion: () => motion, clock: () => clock,
+  const visit = new MementoVisit({three: THREE, storage, motion: () => motion, clock: () => clock,
     travel: {canGo: to => !closed(to), go: to => { went.push(to); return begins(); }, cancel: () => { cancelled.push(clock); }}});
   for (const place of PLACES) { const shelf = shelves[place]; if (shelf) visit.shelf(place, shelf); }
   const look = (at: Facing | null, frames = 1) => { for (let i = 0; i < frames; i++) { clock += 33; visit.look(at); } };
@@ -87,7 +87,7 @@ test('a thing rises for a third of a second as it is taken, for the eye alone', 
   assert.deepEqual(saved(kit), visit.belongings, 'saved before it has moved');
   let last = from;
   for (let i = 0; i < 8; i++) { kit.look(before('stone')); assert.ok(low() > last, 'up'); last = low(); assert.equal(yard.on.length, 3); }
-  assert.ok(last - from > .25 && last - from < .4); assert.equal(baked.paper.drawRange.start, 6, 'its shadow is left out');
+  assert.ok(last - from > .25 && last - from < .4);
   kit.look(before('stone'), 2); assert.equal(yard.on.length, 2);
   // Set down again while it still rises, it lies there and the other goes.
   kit.look(before('brush')); visit.take('brush'); assert.ok(visit.setDown('brush', OPEN)); assert.equal(yard.on.length, 3); kit.look(OPEN, 12); assert.equal(yard.on.length, 2);
@@ -129,22 +129,6 @@ test('set down near home, it goes back to its exact spot', () => {
   assert.ok(visit.setDown('stone', near));
   assert.equal(visit.belongings.where.stone, 'home'); assert.ok(kit.shelves.yard?.on.some(put => put.spot === memento('stone').home));
   assert.deepEqual(visit.belongings.found, ['stone'], 'still found');
-});
-
-test('a tag lies on its usual side at home, and turns from a wall when set down', () => {
-  const kit = setUp(), {visit} = kit, yard = required(kit.shelves.yard, 'yard');
-  // How far to the right of a thing its paper reaches, less how far to the left.
-  const leans = (spot: Spot) => {
-    const {baked} = required(yard.on.find(put => JSON.stringify(put.spot) === JSON.stringify(spot)), 'drawn'), p = baked.paper.getAttribute('position');
-    const [x, y] = spot.position, across = Array.from({length: p.count}, (_, i) => (p.getX(i) - x) * Math.cos(spot.yaw) - (-p.getZ(i) - y) * Math.sin(spot.yaw));
-    return Math.sign(Math.max(...across) + Math.min(...across));
-  };
-  assert.deepEqual(['stone', 'seeds'].map(id => leans(required(MEMENTOS.find(m => m.id === id), id).home)), [1, -1]);
-  const wall: Spot = {place: 'yard', position: [-13.6, -10], yaw: Math.PI}, open: Spot = {place: 'yard', position: [20, 15], yaw: 1};
-  for (const [spot, side] of [[open, 1], [wall, -1]] as const) {
-    kit.storage?.setItem(MEMENTOS_KEY, JSON.stringify({version: 1, found: ['stone'], where: {stone: spot}}));
-    visit.storageChanged(MEMENTOS_KEY); kit.look(null, 2); assert.equal(leans(spot), side);
-  }
 });
 
 test('something set down keeps clear of the others, and of the homes of those that are away', () => {
@@ -252,11 +236,12 @@ test('one model that throws leaves the others, and that one can still be taken',
   assert.ok(visit.setDown('stone', OPEN)); assert.equal(kit.on()[0], 2);
 });
 
-test('the words name what is drawn and near', () => {
-  const kit = setUp(), {visit} = kit;
-  kit.look(before('stone')); assert.equal(visit.describe(), 'A lake stone lies here, tagged The water\'s edge.');
+test('the words name what is drawn and near, with its sparks as they are', () => {
+  const kit = setUp({motion: true}), {visit} = kit;
+  kit.look(before('stone')); assert.equal(visit.describe(), 'A lake stone lies here, with sparks drifting round it.');
   kit.look(OPEN); assert.equal(visit.describe(), ''); kit.look(null); assert.equal(visit.describe(), '');
-  kit.look(before('glasses')); assert.equal(visit.describe(), 'A pair of reading glasses lies here, tagged The cottage library.');
+  kit.look(before('glasses')); assert.equal(visit.describe(), 'A pair of reading glasses lies here, with sparks drifting round it.');
+  const still = setUp(); still.look(before('stone')); assert.equal(still.visit.describe(), 'A lake stone lies here, with sparks round it.');
 });
 
 test('a tap on a thing on furniture leads to where it is reached from', () => {
@@ -357,7 +342,7 @@ test('what lies on a thing that isn’t there yet is neither drawn nor offered, 
 
 test('nothing is made in a frame that has made something else', () => {
   const yard = counter(); let busy = true, tended = 0;
-  const visit: MementoVisit = new MementoVisit({three: THREE, atlas: new THREE.Texture(), travel: {canGo: () => true, go: () => true, cancel() {}}, tend: () => { tended++; return busy; }});
+  const visit: MementoVisit = new MementoVisit({three: THREE, travel: {canGo: () => true, go: () => true, cancel() {}}, tend: () => { tended++; return busy; }});
   visit.shelf('yard', yard); visit.look(null); visit.look(null); assert.deepEqual([yard.on.length, tended], [0, 2]);
   visit.look(before('stone')); assert.equal(visit.offer?.id, 'stone', 'it can be reached all the same'); assert.ok(visit.take('stone'));
   assert.ok(visit.setDown('stone', OPEN)); assert.equal(yard.on.length, 0); visit.look(OPEN); assert.equal(yard.on.length, 0);

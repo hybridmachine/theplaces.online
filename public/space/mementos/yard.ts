@@ -4,19 +4,23 @@ import type * as THREE from 'three';
 import type {Spot} from '../../../shared/mementos.ts';
 import {toThree, V} from '../geometry.ts';
 import {drawnGround} from '../scene/ground.ts';
+import {warmUp} from '../warming.ts';
 import {clearing} from './clearing.ts';
 import {finish} from './finish.ts';
 import {catchLight} from './night.ts';
+import {SPARKS} from './sparks.ts';
 import type {Shelf} from './visit.ts';
 
-// Bare for as far as a tag reaches, and lower for a little way round. From where a thing is picked up all of it shows over the grass,
+// Bare a little further than the light goes, and lower for a little way round. From where a thing is picked up all of it shows over the grass,
 // and from five metres off nearly always more than half: with a clearing alone, a quarter of the yard would hide most of it.
 const LIE = {bare: .3, from: .1, rise: .45};
-// None is drawn from further off than this: a tag is then two or three dots.
+// None is drawn from further off than this: it is then two or three dots, and its sparks have faded.
 const FAR = 40;
-// The ground is felt for this far round a spot, about as far as a tag reaches. A tag lies 4 mm up at its lowest, so less of a
-// hump than that can stay under it.
-const SPAN = .2, HUMP = .003;
+// The ground is felt for as far round a spot as its light goes. That lies 2 mm up, and is drawn a little nearer than it is, so so
+// much of a hump can stay under it.
+const SPAN = SPARKS.radius, HUMP = .002;
+// After all else that lets light through but is not in the air: lamps' halos, and the pools of light under them.
+const ORDER = 5;
 
 /** The parts of the yard they lie among. */
 export interface Ground {scene: THREE.Object3D; terrain: THREE.Mesh; cover: THREE.Object3D}
@@ -35,20 +39,19 @@ function seat(terrain: THREE.Mesh, [x, y]: Spot['position']) {
   return {height: height + Math.max(0, hump - HUMP), normal: V.norm([-east, -north, 1])};
 }
 
-export function yardShelf(three: typeof THREE, {scene, terrain, cover}: Ground): Shelf {
+export function yardShelf(three: typeof THREE, {scene, terrain, cover}: Ground): Shelf & {warm(sparks: THREE.Material): void} {
   const solid = catchLight(new three.MeshLambertMaterial({vertexColors: true})), clear = clearing(three, cover, LIE);
-  let paper: THREE.MeshLambertMaterial | null = null;
+  let cool = () => {};
   return {
     seat: spot => seat(terrain, spot.position),
-    add(baked, spot, atlas) {
-      paper ??= catchLight(new three.MeshLambertMaterial({map: atlas, vertexColors: true, transparent: true, depthWrite: false, side: three.DoubleSide, forceSinglePass: true,
-        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1}));
+    warm(sparks) { cool(); cool = warmUp(three, scene, [solid, sparks]); },
+    add(baked, spot, sparks) {
       // Each eye that draws the yard, a window's too, leaves out what is far from it.
       const object = new three.LOD(), near = new three.Group(), [x, y] = spot.position, at = toThree([x, y, drawnGround(terrain, spot.position).height]);
-      for (const [name, geometry, material] of [['memento', baked.body, solid], ['memento-paper', baked.paper, paper]] as const) {
+      for (const [name, geometry, material, order] of [['memento', baked.body, solid, 0], ['memento-glow', baked.glow, sparks, ORDER]] as const) {
         const mesh = new three.Mesh(geometry, material);
         // A tap goes through to the ground it lies on.
-        mesh.name = name; mesh.raycast = () => {};
+        mesh.name = name; mesh.renderOrder = order; mesh.raycast = () => {};
         near.add(mesh);
       }
       object.position.set(...at); near.position.set(...at).negate();
@@ -58,6 +61,16 @@ export function yardShelf(three: typeof THREE, {scene, terrain, cover}: Ground):
       try { scene.add(object); } catch (error) { remove(); throw error; }
       return remove;
     },
-    dispose() { solid.dispose(); paper?.dispose(); },
+    dispose() { cool(); solid.dispose(); },
+  };
+}
+
+/** Makes the yard's programs ready in the first frame: true then, since that leaves no time for an object. */
+export function tendYard(shelf: ReturnType<typeof yardShelf> | null, sparks: THREE.Material): () => boolean {
+  let cold = !!shelf;
+  return () => {
+    if (!cold) return false;
+    cold = false; shelf?.warm(sparks);
+    return true;
   };
 }

@@ -10,7 +10,7 @@ import {MEMENTOS} from './lakeside-mementos.ts';
 import {LAKESIDE_SPACE} from './lakeside-space.ts';
 import {MEMENTO_IDS, type Belongings, type MementoId, type Spot, type Where} from './mementos.ts';
 import {HEART, heartBlocks, heartNext, isHeart, validHeart} from './oak-heartwood.ts';
-import {canopyRooms, crownRooms, entrance, highBridgeHeight, oakEye, oakFlights, oakNames, oakNext, oakRooms, outdoors, upperRooms, validOakPose,
+import {canopyRooms, crownRooms, entrance, highBridgeHeight, oakEye, oakFittings, oakFlights, oakNames, oakNext, oakRooms, outdoors, upperRooms, validOakPose,
   type Gaps, type OakRoom} from './oak-rooms.ts';
 import {DECKS, FLIGHTS, OBSTACLES, OPENINGS, STEPS, deckHeight, type ShipOpening} from './ship-plan.ts';
 import {validShipPose} from './ship-walk.ts';
@@ -80,6 +80,7 @@ const isFloor = (floor: unknown): floor is 0 | 1 => floor === 0 || floor === 1;
 const {fireplace, door} = I;
 // The raised stone before the fire. Its edge would show half of anything laid across it.
 const hearth: Box = [fireplace.breast.depth, fireplace.breast.depth + fireplace.slab, fireplace.d - fireplace.breast.width / 2, fireplace.d + fireplace.breast.width / 2];
+const stairBox: Box = [I.stair.a[0], I.stair.a[1], I.stair.d[0], I.stair.d[1]];
 const cottageDoors = [...I.openings.map(o => ({floor: o.floor, axis: o.line === 'a' ? 0 : 1, at: o.at, span: o.span})),
   {floor: 0, axis: 1, at: 0, span: [door.a - door.width / 2, door.a + door.width / 2]}];
 const cottageWalls = [0, 1].map(floor => wallSegments(I, floor).filter(w => w.solid));
@@ -95,7 +96,7 @@ function restsInCottage(floor: 0 | 1, p: Point) {
   if (!floorArea(I, floor, p, r)) return false;
   if (cottageDoors.some(o => o.floor === floor && Math.abs(p[o.axis] - o.at) < REST.doorway && p[1 - o.axis] > o.span[0] - r && p[1 - o.axis] < o.span[1] + r)) return false;
   // The walker may stand against the first step; an object would lie across it.
-  if (inBox(p, [I.stair.a[0], I.stair.a[1], I.stair.d[0], I.stair.d[1]], r)) return false;
+  if (inBox(p, stairBox, r)) return false;
   return floor === 1 || !(inBox(p, hearth, r) || inSweep(I, {a: [p[0] - r, p[0] + r], d: [p[1] - r, p[1] + r]}));
 }
 
@@ -282,26 +283,55 @@ function wallBetween(at: Facing, spot: Spot) {
 }
 const within = (at: Facing, spot: Spot, most: number) => onOneFloor(at, spot) && distance(at.position, spot.position) <= most && !wallBetween(at, spot);
 
-/** Which side of a thing set down there its tag lies on: its usual one, unless the tag would go into a wall or over an edge there
- * and not on the other. `reach` is how far it goes on each side, and toward the visitor. The spot alone decides, so that it is
- * the same after a reload and in another tab. */
-export function tagSide(spot: Spot, usual: 'left' | 'right', reach: Record<'left' | 'right', {aside: number; near: number}>): 'left' | 'right' {
-  const other = usual === 'left' ? 'right' : 'left', {position: [x, y], yaw} = spot, s = Math.sin(yaw), c = Math.cos(yaw);
-  const clear = (side: 'left' | 'right') => {
-    const {aside, near} = reach[side], across = side === 'right' ? aside : -aside;
-    return [0, near].every(back => holdsTag(spot, [x + across * c - back * s, y - across * s - back * c]));
-  };
-  return !clear(usual) && clear(other) ? other : usual;
+// The trunk's two straps stand a little above its lid, this far either side of its middle. No top is drawn quite out to its size.
+const STRAPS = .223, LIP = .025;
+// The top of a piece that something lies on at home: its middle, half its length and depth, and how far it is turned (anticlockwise).
+function topOf(on: string): {middle: Point; half: Point; turn: number} | null {
+  const bed = S.beds.find(b => b.id === on), piece = I.furniture.find(e => e.id === on);
+  if (bed) return {middle: bed.center, half: [bed.size[0] / 2, bed.size[1] / 2], turn: Math.PI / 2 - bed.yaw};
+  if (on === 'table') { const [x, y, w, d] = oakFittings.table; return {middle: [x, y], half: [w / 2, d / 2], turn: 0}; }
+  if (!piece?.at) return null;
+  const [w, d] = piece.size ?? KINDS[piece.kind].size;
+  return {middle: piece.at, half: [piece.kind === 'explorer-trunk' ? STRAPS + LIP : w / 2, d / 2], turn: piece.turn ?? 0};
 }
-// Whether there is floor as far as that for paper to lie on, clear of what is drawn standing out from the walls.
-function holdsTag(spot: Spot, end: Point) {
-  const position = [...spot.position], ground = groundAt({...spot, position, pitch: 0}, end);
-  if (!ground) return false;
+
+/** How far a light round a thing lying there spreads over what it lies on, up to `most` metres, in each of so many `ways`: clockwise
+ * from north, evenly apart. It stops before a wall, a piece of furniture, a step or an edge, and draws in gently to either side of one. */
+export function lightReach(spot: Spot & {on?: string}, most: number, ways: number): number[] {
+  const top = spot.on ? topOf(spot.on) : null, {position: [x, y]} = spot;
+  // Of all there is in the cottage only what stands about the spot, and the newel that says the gallery is railed: it is asked for each
+  // step of each way.
+  const about = most + SLIM + .01, near = spot.place !== 'cabin' ? I : {...I, furniture: I.furniture.filter(({kind}) => kind === 'landing-newel'),
+    obstacles: I.obstacles?.filter(({floor, a, d}) => floor === spot.floor && inBox(spot.position, [a[0], a[1], d[0], d[1]], about))};
+  const all = Array.from({length: ways}, (_, i) => {
+    const s = Math.sin(i / ways * 2 * Math.PI), c = Math.cos(i / ways * 2 * Math.PI);
+    if (top) {
+      const cos = Math.cos(top.turn), sin = Math.sin(top.turn), along = ([a, b]: Point) => [a * cos + b * sin, b * cos - a * sin];
+      const at = along([x - top.middle[0], y - top.middle[1]]), way = along([s, c]);
+      return Math.max(0, Math.min(most, ...[0, 1].map(k => (top.half[k] - LIP - Math.sign(way[k]) * at[k]) / Math.max(Math.abs(way[k]), 1e-9))));
+    }
+    // Out a step at a time, each from the last, and then shorter ones up to whatever is in the way.
+    let far = 0, from: Facing = {...spot, position: [x, y], pitch: 0};
+    for (let step = STEP; far < most && step > .004;) {
+      const next = Math.min(most, far + step), position = [x + next * s, y + next * c], ground = lightGround(near, from, position);
+      if (ground) { far = next; from = {...from, ...ground, position}; } else step /= 2;
+    }
+    return far;
+  });
+  const beside = (list: number[], i: number) => [-1, 0, 1].map(k => list[(i + k + ways) % ways]), least = all.map((_, i) => Math.min(...beside(all, i)));
+  return all.map((_, i) => beside(least, i).reduce((sum, far) => sum + far, 0) / 3);
+}
+// The floor there for light to lie on, clear of what is drawn standing out from the walls, or null.
+function lightGround(cottage: typeof I, from: Facing, end: Point): {surface?: string | undefined} | null {
+  const {floor} = from;
+  if (from.place === 'cabin') return isFloor(floor) && floorArea(cottage, floor, end, SLIM) && (floor === 1 || !(inBox(end, hearth) || inBox(end, stairBox))) ? {} : null;
+  const ground = groundAt(from, end);
+  if (!ground) return null;
   const {place, surface = ''} = ground;
-  if (place === 'yard') return wallDistance(S, end) >= WALL_HALF && !pastShrub(end, end);
-  if (place === 'cabin') return ground.floor === 1 || !inBox(end, hearth);
-  if (place === 'ship') return validShipPose(shipPose(surface, end), RIBS) && !onDeckSteps(surface, end[0]);
-  return !onEntranceSteps(surface, end[1]) && validOakPose({place, surface, position: [...end], yaw: 0, pitch: 0}, [], POSTS);
+  const clear = place === 'yard' ? wallDistance(S, end) >= WALL_HALF && !pastShrub(end, end)
+    : place === 'ship' ? validShipPose(shipPose(surface, end), RIBS) && !onDeckSteps(surface, end[0])
+      : !onEntranceSteps(surface, end[1]) && validOakPose({place, surface, position: [...end], yaw: 0, pitch: 0}, [], POSTS);
+  return clear ? {surface: ground.surface} : null;
 }
 
 /** Whether an object set down from here goes back to its own place instead. */

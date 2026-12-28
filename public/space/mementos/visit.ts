@@ -5,20 +5,20 @@
 import type * as THREE from 'three';
 import {MEMENTOS, type Memento} from '../../../shared/lakeside-mementos.ts';
 import {MEMENTO_IDS, leads, pickUp, putBack, readBelongings, setDown, untouched, writeBelongings, type Belongings, type MementoId, type Spot} from '../../../shared/mementos.ts';
-import {inReach, nearHome, restHeight, restTilt, restingPlace, settle, tagSide, type Facing} from '../../../shared/resting.ts';
+import {inReach, lightReach, nearHome, restHeight, restTilt, restingPlace, settle, type Facing} from '../../../shared/resting.ts';
 import {KeptRecord} from '../../kept-record.ts';
 import type {BrowserStorage} from '../../visit-memory.ts';
 import type {Destination} from '../tap-walk.ts';
 import type {Travel} from '../travel.ts';
 import {finish} from './finish.ts';
-import {bakeMemento, liftMemento, shapeMemento, tagReach, type Baked} from './models.ts';
-import {tagAtlas, usualSide} from './tags.ts';
+import {bakeMemento, liftMemento, shapeMemento, type Baked} from './models.ts';
+import {SPARKS, createSparks, type Sparks} from './sparks.ts';
 
 export const MEMENTOS_KEY = 'a-view:mementos:lakeside-cottage';
 
 /** One for each place: it draws what is added to it and returns what takes that away again. The geometry stays the visit's, to dispose of. */
 export interface Shelf {
-  add(baked: Baked, spot: Spot, atlas: THREE.Texture): () => void;
+  add(baked: Baked, spot: Spot, sparks: THREE.Material): () => void;
   /** False while what it would lie on is still to come: until then it is neither drawn nor offered. */
   ready?(spot: Lying): boolean;
   /** The floor as that place draws it, where that isn't just where its walkers stand. */
@@ -51,8 +51,8 @@ export class MementoVisit {
   #shaped = new Set<MementoId>();
   shape = shapeMemento;
   #record: KeptRecord<Belongings>;
-  #atlas: THREE.Texture;
-  #ownAtlas: boolean;
+  /** One for all of them, wherever they lie. */
+  readonly sparks: Sparks;
   #belongings = untouched;
   #absent = false;
   /** Whether the last change is on the record. */
@@ -66,16 +66,15 @@ export class MementoVisit {
   /** What the last journey was begun from. */
   #going: MementoId | null = null;
 
-  constructor({three, storage, travel, atlas, motion = () => true, clock = () => performance.now(), tend = () => false}: {three: typeof THREE; storage?: BrowserStorage | null;
-    travel: Pick<Travel, 'canGo' | 'go' | 'cancel'>; atlas?: THREE.Texture; motion?: () => boolean; clock?: () => number;
+  constructor({three, storage, travel, motion = () => true, clock = () => performance.now(), tend = () => false}: {three: typeof THREE; storage?: BrowserStorage | null;
+    travel: Pick<Travel, 'canGo' | 'go' | 'cancel'>; motion?: () => boolean; clock?: () => number;
     /** Brings the shelves up to date, first in every frame. True if this one has built part of a place, and so has no time for an object too. */
     tend?: () => boolean}) {
     this.#three = three; this.#travel = travel; this.#motion = motion; this.#clock = clock; this.#tend = tend;
-    this.#atlas = atlas ?? tagAtlas(three); this.#ownAtlas = !atlas;
+    this.sparks = createSparks(three);
     this.#record = new KeptRecord({storage, key: MEMENTOS_KEY, version: 1, read: readBelongings, write: writeBelongings});
     this.#read();
   }
-  get atlas() { return this.#atlas; }
   get belongings() { return this.#belongings; }
   get everFound() { return this.#belongings.found.length > 0; }
   /** A later version of this code keeps the record: there are no objects in this visit, and nothing is written. */
@@ -94,6 +93,8 @@ export class MementoVisit {
     if (shelf) this.#shelves.set(place, {shelf, missing}); else this.#shelves.delete(place);
     finish([...gone, () => this.#tidy(), () => this.#choose()]);
   }
+  /** Once a frame: the seconds that all which moves in the picture goes by. */
+  time(seconds: number) { this.sparks.time(seconds); }
   /** Once a frame, from wherever the visitor stands; null while nothing may be offered. */
   look(at: Facing | null) {
     this.#busy = this.#tend();
@@ -145,7 +146,7 @@ export class MementoVisit {
   describe() {
     const at = this.#at;
     return [...this.#drawn].filter(([id, {spot, baked}]) => baked && at && inReach(at, [{id, spot}]))
-      .map(([id]) => `${id === 'glasses' ? 'A pair of' : 'A'} ${the(id).name} lies here, tagged ${the(id).tag}.`).join(' ');
+      .map(([id]) => `${id === 'glasses' ? 'A pair of' : 'A'} ${the(id).name} lies here, with sparks ${this.#motion() ? 'drifting ' : ''}round it.`).join(' ');
   }
   /** Where to stand for the thing on furniture that a ray meets, if nothing solid is in the way: `solid` says how far off that is. */
   tapped(ray: THREE.Ray, solid: () => number): Destination | null {
@@ -153,9 +154,7 @@ export class MementoVisit {
     const box = new this.#three.Box3(), point = new this.#three.Vector3();
     for (const [id, {spot, baked}] of this.#drawn) {
       if (!baked || !spot.on || spot.place !== this.#at?.place) continue;
-      baked.body.computeBoundingBox(); baked.paper.computeBoundingBox();
-      if (!baked.body.boundingBox || !baked.paper.boundingBox) continue;
-      const far = ray.intersectBox(box.copy(baked.body.boundingBox).union(baked.paper.boundingBox).expandByScalar(FINGER), point)?.distanceTo(ray.origin) ?? Infinity;
+      const far = ray.intersectBox(box.copy(baked.box).expandByScalar(FINGER), point)?.distanceTo(ray.origin) ?? Infinity;
       if (far < nearest) { nearest = far; found = id; }
     }
     if (!found || solid() < nearest - UNDER) return null;
@@ -164,7 +163,7 @@ export class MementoVisit {
   }
   dispose() {
     this.#at = null;
-    finish([...[...this.#shelves.keys()].map(place => () => this.shelf(place, null)), () => { if (this.#ownAtlas) this.#atlas.dispose(); }]);
+    finish([...[...this.#shelves.keys()].map(place => () => this.shelf(place, null)), () => this.sparks.dispose()]);
   }
 
   // ── the record ──
@@ -237,10 +236,9 @@ export class MementoVisit {
     const thing: Drawn = {spot, baked: null, remove() {}};
     this.#drawn.set(id, thing);
     try {
-      const usual = usualSide(id), side = this.#belongings.where[id] === 'home' ? usual : tagSide(spot, usual, {left: tagReach(id, 'left'), right: tagReach(id, 'right')});
       const {height, normal} = spot.on ? {height: restHeight(spot) + (spot.height ?? 0), normal: [0, 0, 1]} : shelf.seat?.(spot) ?? {height: restHeight(spot), normal: restTilt(spot)};
-      const baked = bakeMemento(this.#three, id, spot, height, normal, side);
-      thing.remove = shelf.add(baked, spot, this.#atlas); thing.baked = baked;
+      const baked = bakeMemento(this.#three, id, spot, height, normal, lightReach(spot, SPARKS.radius, SPARKS.ways));
+      thing.remove = shelf.add(baked, spot, this.sparks.material); thing.baked = baked;
     } catch (error) {
       if (!this.#warned) console.warn('Something that lies here could not be drawn.', error);
       this.#warned = true;
@@ -262,7 +260,7 @@ export class MementoVisit {
     if (thing) this.#drop(thing);
   }
   #drop({baked, remove}: Drawn) {
-    finish([remove, () => baked?.body.dispose(), () => baked?.paper.dispose()]);
+    finish([remove, () => baked?.body.dispose(), () => baked?.glow.dispose()]);
   }
   #raise() {
     const rising = this.#rising;
@@ -271,7 +269,7 @@ export class MementoVisit {
       const t = (this.#clock() - thing.since) / 1000 / LIFT.seconds, height = LIFT.height * t * (2 - t);
       if (!(t < 1)) { this.#drop(thing); return; }
       this.#rising.push(thing);
-      liftMemento(thing.baked, height - thing.height); thing.height = height;
+      liftMemento(thing.baked, height - thing.height, t); thing.height = height;
     }));
   }
 }

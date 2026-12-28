@@ -10,6 +10,8 @@
 
 **Spec:** [Mementos and the map](../specs/2026-12-27-mementos-and-map-design.md). Read it with this plan. The spec wins on behaviour.
 
+**Sparks, not tags.** On 2026-12-27 the owner replaced the paper tags with [a soft light and drifting motes](../specs/2026-12-27-mementos-and-map-design.md#finding-one), so wherever Tasks 9 and 12–16 or the design notes below speak of a tag, `tags.ts`, `tagAtlas`, `paper` or `side`, read `sparks.ts` and its one shared material.
+
 **Two releases.** Tasks 1–5 are the map and end ready to release. Tasks 6–16 are the objects, off unless `?mementos=1` until Task 16.
 
 ## Global Constraints

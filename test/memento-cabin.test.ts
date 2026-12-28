@@ -8,6 +8,7 @@ import {TUCK} from '../public/space/interior/furniture-kit.ts';
 import {METAL} from '../public/space/interior/light.ts';
 import {cabinShelf} from '../public/space/mementos/cabin.ts';
 import {openMementos} from '../public/space/mementos/host.ts';
+import {SPARKS, createSparks} from '../public/space/mementos/sparks.ts';
 import {leastSum} from '../public/space/mementos/night.ts';
 import {MEMENTOS_KEY, type MementoVisit} from '../public/space/mementos/visit.ts';
 import {bakeMemento} from '../public/space/mementos/models.ts';
@@ -20,13 +21,13 @@ import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.ts';
 import {MEMENTOS} from '../shared/lakeside-mementos.ts';
 import {LAKESIDE_SPACE} from '../shared/lakeside-space.ts';
 import type {MementoId, Spot} from '../shared/mementos.ts';
-import {canRest, restHeight} from '../shared/resting.ts';
+import {canRest, lightReach, restHeight} from '../shared/resting.ts';
 import {viewOpenings} from '../shared/window-views.ts';
 import {store} from './jigsaw-page.ts';
 import {litShader} from './light-shader.ts';
 import {stubArt, stubInteriorArt} from './stub-art.ts';
 
-const openings = viewOpenings(I, LAKESIDE_SPACE, LAKESIDE_DRESSING), atlas = new THREE.Texture();
+const openings = viewOpenings(I, LAKESIDE_SPACE, LAKESIDE_DRESSING), sparks = createSparks(THREE).material;
 type Build = Partial<Parameters<typeof buildInterior>[1]>;
 const build = (options: Build = {}) => buildInterior(THREE, {interior: I, art: stubArt(), interiorArt: stubInteriorArt(), openings, ...options});
 const memento = (id: string) => required(MEMENTOS.find(m => m.id === id), id);
@@ -35,8 +36,8 @@ const quiet = (t: TestContext) => { const warnings: unknown[] = []; t.mock.metho
 const meshes = (scene: THREE.Object3D) => { const found: THREE.Mesh[] = []; scene.traverse(o => { if (o instanceof THREE.Mesh && o.name.startsWith('memento')) found.push(o); }); return found; };
 const shelves = new WeakMap<object, ReturnType<typeof cabinShelf>>();
 const put = (inside: ReturnType<typeof build>, id: MementoId, spot: Spot) => {
-  const shelf = shelves.get(inside) ?? cabinShelf(THREE, {inside, interior: I, atlas}); shelves.set(inside, shelf);
-  const baked = bakeMemento(THREE, id, spot, restHeight(spot), [0, 0, 1]), remove = shelf.add(baked, spot, atlas);
+  const shelf = shelves.get(inside) ?? cabinShelf(THREE, {inside, interior: I, sparks}); shelves.set(inside, shelf);
+  const baked = bakeMemento(THREE, id, spot, restHeight(spot), [0, 0, 1]), remove = shelf.add(baked, spot, sparks);
   return {baked, remove};
 };
 const mean = (g: THREE.BufferGeometry, k: number) => { const a = g.getAttribute('light'); let sum = 0; for (let i = 0; i < a.count; i++) sum += a.array[i * a.itemSize + k]; return sum / a.count; };
@@ -56,19 +57,18 @@ function standing({inside = null, storage = store(), at = memento('candlestick')
 test('an object in the cabin carries light weights for its spot', () => {
   const inside = build(), pantry = required(I.rooms.find(r => r.id === 'pantry'), 'pantry');
   const near = put(inside, 'stone', floor([3.2, 3.6])), far = put(inside, 'bell', floor([(pantry.a[0] + pantry.a[1]) / 2, (pantry.d[0] + pantry.d[1]) / 2]));
-  for (const {body, paper} of [near.baked, far.baked]) for (const g of [body, paper]) for (const [name, n] of [['light', 4], ['spill', 2]] as const) { assert.equal(g.getAttribute(name).itemSize, n); assert.equal(g.getAttribute(name).count, g.getAttribute('position').count); }
+  for (const {body: g} of [near.baked, far.baked]) for (const [name, n] of [['light', 4], ['spill', 2]] as const) { assert.equal(g.getAttribute(name).itemSize, n); assert.equal(g.getAttribute(name).count, g.getAttribute('position').count); }
   assert.ok(mean(near.baked.body, 2) > mean(far.baked.body, 2) + .1, 'the hearth warms the one by it');
-  assert.equal(mean(near.baked.body, 3), I.rooms.findIndex(r => r.id === 'living')); assert.equal(mean(far.baked.paper, 3), I.rooms.indexOf(pantry));
+  assert.equal(mean(near.baked.body, 3), I.rooms.findIndex(r => r.id === 'living')); assert.equal(mean(far.baked.body, 3), I.rooms.indexOf(pantry));
   inside.dispose();
 });
 
 test('brass shines as the cabin’s own does, nothing else does, and each is seen in the dark', () => {
-  const inside = build(), plain = put(inside, 'stone', floor([3.2, 3.6])), key = (g: THREE.BufferGeometry) => { const m = required(meshes(inside.scene).find(m => m.geometry === g), 'mesh').material; assert.ok(m instanceof THREE.Material); return m; };
+  const inside = build(), plain = put(inside, 'stone', floor([3.2, 3.6])), key = (g: THREE.BufferGeometry) => { const m = required([inside.scene, inside.overlay].flatMap(meshes).find(m => m.geometry === g), 'mesh').material; assert.ok(m instanceof THREE.Material); return m; };
   const sheen = `-sheen-${METAL.sheen.toFixed(3)}-${METAL.gloss.toFixed(1)}-${METAL.metallic.toFixed(2)}`;
-  for (const {id} of MEMENTOS) { const {baked} = put(inside, id, floor([3.2, 3.6])); assert.equal(key(baked.body).customProgramCacheKey().includes(sheen), ['candlestick', 'compass', 'bell', 'lantern'].includes(id), id); assert.ok(!key(baked.paper).customProgramCacheKey().includes('sheen'), `${id}’s tag`); }
+  for (const {id} of MEMENTOS) { const {baked} = put(inside, id, floor([3.2, 3.6])); assert.equal(key(baked.body).customProgramCacheKey().includes(sheen), ['candlestick', 'compass', 'bell', 'lantern'].includes(id), id); assert.equal(key(baked.glow), sparks); }
   assert.ok(required(inside.scene.getObjectByName('furniture-metal'), 'metal') instanceof THREE.Mesh);
-  for (const g of [plain.baked.body, plain.baked.paper]) assert.ok(litShader(key(g)).vertexShader.includes('vLight *= max( 1.0'));
-  const paper = key(plain.baked.paper); assert.deepEqual([paper.transparent, paper.depthWrite, paper.side, paper.polygonOffset, paper.polygonOffsetFactor, paper.polygonOffsetUnits, paper.forceSinglePass], [true, false, THREE.DoubleSide, true, -1, -1, true]);
+  assert.ok(litShader(key(plain.baked.body)).vertexShader.includes('vLight *= max( 1.0'));
   inside.dispose();
   // With the yard's art in place of the cabin's own, its brass is dull too.
   const poor = build({interiorArt: null}); put(poor, 'bell', floor([3.2, 3.6])); for (const m of meshes(poor.scene)) assert.ok(m.material instanceof THREE.Material && !m.material.customProgramCacheKey().includes('sheen')); poor.dispose();
@@ -95,34 +95,49 @@ test('its undersides are as dark as the furniture’s, and its top is as bright 
 });
 
 const finishOf = (m: THREE.Mesh) => { assert.ok(m.material instanceof THREE.Material); return m.material; };
-const lies = (scene: THREE.Object3D) => new Map(meshes(scene).filter(m => m.parent?.name === 'memento-group').map(m => [m.geometry, finishOf(m)]));
+const lies = (scene: THREE.Object3D) => new Map(meshes(scene).filter(m => m.name === 'memento').map(m => [m.geometry, finishOf(m)]));
+/** The sparks, which are drawn with the lamps' halos. */
+const glows = (inside: ReturnType<typeof build>) => [inside.scene, inside.overlay].flatMap(meshes).filter(m => m.name === 'memento-glow');
 /** What waits to be drawn once, so that its program is there. */
 const cold = (scene: THREE.Object3D) => { const found: THREE.Mesh[] = []; scene.getObjectByName('warming')?.traverse(o => { if (o instanceof THREE.Mesh) found.push(o); }); return found; };
-const drawn = (scene: THREE.Object3D, target: unknown = null) => { for (const m of cold(scene)) Reflect.apply(m.onAfterRender, m, [{getRenderTarget: () => target}]); };
+const drawn = (scene: THREE.Object3D, target: unknown = null) => { for (const m of cold(scene)) Reflect.apply(m.onAfterRender, m, [{getRenderTarget: () => target, clippingPlanes: []}]); };
 
-test('all of them share three materials, which stay when the last is taken and are freed with the shelf', () => {
-  const inside = build(), spot = floor([3.2, 3.6]), freed: string[] = [], shelf = cabinShelf(THREE, {inside, interior: I, atlas});
-  const lay = (id: MementoId) => { const baked = bakeMemento(THREE, id, spot, 0, [0, 0, 1]), remove = shelf.add(baked, spot, atlas), all = lies(inside.scene); return {baked, remove, body: required(all.get(baked.body), 'body'), paper: required(all.get(baked.paper), 'paper')}; };
+test('all of them share three materials, which stay when the last is taken, and the shelf frees its own two', () => {
+  const inside = build(), spot = floor([3.2, 3.6]), freed: string[] = [], shelf = cabinShelf(THREE, {inside, interior: I, sparks});
+  const lay = (id: MementoId) => { const baked = bakeMemento(THREE, id, spot, 0, [0, 0, 1]), remove = shelf.add(baked, spot, sparks); return {baked, remove, body: required(lies(inside.scene).get(baked.body), 'body')}; };
   const stone = lay('stone'), boat = lay('boat'), bell = lay('bell'), compass = lay('compass');
   assert.equal(boat.body, stone.body); assert.equal(compass.body, bell.body); assert.notEqual(bell.body, stone.body);
-  assert.equal(new Set([stone, boat, bell, compass].map(put => put.paper)).size, 1);
-  for (const [name, m] of [['plain', stone.body], ['metal', bell.body], ['paper', stone.paper]] as const) m.addEventListener('dispose', () => freed.push(name));
-  let gone = 0; stone.baked.body.addEventListener('dispose', () => gone++); stone.baked.paper.addEventListener('dispose', () => gone++);
-  for (const put of [stone, boat, bell, compass]) put.remove(); assert.equal(meshes(inside.scene).length, 0); assert.deepEqual([freed, gone], [[], 2]); assert.doesNotThrow(stone.remove);
-  const again = lay('stone'), brass = lay('candlestick'); assert.equal(again.body, stone.body); assert.equal(again.paper, stone.paper); assert.equal(brass.body, bell.body);
-  again.remove(); brass.remove(); required(shelf.dispose, 'dispose')(); assert.deepEqual(freed.sort(), ['metal', 'paper', 'plain']);
+  for (const [name, m] of [['plain', stone.body], ['metal', bell.body], ['sparks', sparks]] as const) m.addEventListener('dispose', () => freed.push(name));
+  let gone = 0; stone.baked.body.addEventListener('dispose', () => gone++); stone.baked.glow.addEventListener('dispose', () => gone++);
+  assert.equal(glows(inside).length, 4);
+  for (const put of [stone, boat, bell, compass]) put.remove(); assert.equal(meshes(inside.scene).length + glows(inside).length, 0); assert.deepEqual([freed, gone], [[], 2]); assert.doesNotThrow(stone.remove);
+  const again = lay('stone'), brass = lay('candlestick'); assert.equal(again.body, stone.body); assert.equal(brass.body, bell.body);
+  again.remove(); brass.remove(); required(shelf.dispose, 'dispose')(); assert.deepEqual(freed.sort(), ['metal', 'plain']);
   // The cabin going first frees them too, whether or not anything lies there.
-  const other = build(), late = cabinShelf(THREE, {inside: other, interior: I, atlas}), {remove} = {remove: late.add(bakeMemento(THREE, 'stone', spot, 0, [0, 0, 1]), spot, atlas)}, [m] = lies(other.scene).values(); let once = 0; m.addEventListener('dispose', () => { once = 1; });
+  const other = build(), late = cabinShelf(THREE, {inside: other, interior: I, sparks}), remove = late.add(bakeMemento(THREE, 'stone', spot, 0, [0, 0, 1]), spot, sparks), [m] = lies(other.scene).values(); let once = 0; m.addEventListener('dispose', () => { once = 1; });
   remove(); other.dispose(); assert.equal(once, 1); assert.doesNotThrow(() => late.dispose?.()); inside.dispose();
 });
 
-test('all go flat with the cabin, those that lie there and those that come later', () => {
+test('all go flat with the cabin, those that lie there and those that come later, and keep their sparks', () => {
   const inside = build(), first = put(inside, 'stone', floor([3.2, 3.6])), lit = [...lies(inside.scene).values()], freed: unknown[] = []; for (const m of lit) m.addEventListener('dispose', () => freed.push(m));
-  assert.ok(lit.every(m => !(m instanceof THREE.MeshLambertMaterial))); inside.fallBack(); assert.deepEqual(new Set(freed), new Set(lit));
-  const flat = [...lies(inside.scene).values()], paper = flat[1]; assert.ok(flat.every(m => m instanceof THREE.MeshLambertMaterial));
-  assert.ok(paper instanceof THREE.MeshLambertMaterial); assert.deepEqual([paper.map, paper.transparent, paper.depthWrite, paper.side], [atlas, true, false, THREE.DoubleSide]);
-  first.remove(); const later = put(inside, 'boat', floor([3.2, 5.2])); assert.deepEqual([...lies(inside.scene).values()], flat, 'the same two');
+  assert.ok(lit.every(m => !(m instanceof THREE.MeshLambertMaterial))); inside.fallBack(); assert.deepEqual(new Set(freed), new Set(lit)); assert.deepEqual(glows(inside).map(finishOf), [sparks]);
+  const flat = [...lies(inside.scene).values()]; assert.ok(flat.every(m => m instanceof THREE.MeshLambertMaterial));
+  first.remove(); const later = put(inside, 'boat', floor([3.2, 5.2])); assert.deepEqual([...lies(inside.scene).values()], flat, 'the same one'); assert.deepEqual(glows(inside).map(finishOf), [sparks]);
   later.remove(); const brass = put(inside, 'bell', floor([3.2, 5.2])); assert.ok([...lies(inside.scene).values()].every(m => m instanceof THREE.MeshLambertMaterial)); brass.remove(); inside.dispose();
+});
+
+test('the sparks are drawn over a live window, hidden with their room, and gone with the thing', () => {
+  const inside = build(), spot = floor([5.4, 11], 1), {remove, baked} = put(inside, 'stone', spot), [glow] = glows(inside), camera = new THREE.PerspectiveCamera(60, 1, .05, 60), all = {rect: [0, 0, 1, 1]};
+  const [x, y] = spot.position; camera.position.set(...toThree([x, y - 1.6, restHeight(spot) + 1.6])); camera.lookAt(...toThree([x, y, restHeight(spot) + .2])); camera.updateMatrixWorld();
+  for (const name of ['halos', 'flames', 'fire-glow']) required(inside.overlay.getObjectByName(name), name).visible = false;
+  assert.equal(inside.overlayNeed(camera, [all]), 2, 'before a pane they are drawn after its view'); assert.equal(inside.overlayNeed(camera, []), 1);
+  const within = (o: THREE.Object3D, scene: THREE.Object3D) => { for (let up: THREE.Object3D | null = o; up; up = up.parent) if (up === scene) return true; return false; };
+  inside.overlayWithRooms(true); assert.ok(within(glow, inside.scene)); inside.overlayWithRooms(false); assert.ok(within(glow, inside.overlay));
+  assert.ok(glow.renderOrder > required(inside.scene.getObjectByName('casement-leaf') ?? inside.scene.children.find(o => o.renderOrder === 2), 'casement').renderOrder);
+  // All that is ever drawn of them lies within what was judged.
+  const {boundingSphere} = baked.glow; assert.ok(boundingSphere && boundingSphere.containsPoint(new THREE.Vector3(...toThree([x, y, restHeight(spot) + .5]))));
+  inside.showFrom('bedroom-2'); assert.equal(glow.visible, false); assert.equal(inside.overlayNeed(camera, [all]), 0); inside.showFrom('sky-room'); assert.equal(glow.visible, true);
+  remove(); assert.equal(glows(inside).length, 0); assert.equal(inside.overlayNeed(camera, [all]), 0); inside.dispose(); inside.fallBack();
 });
 
 test('their programs are made ready in a frame that builds nothing, before any is added', () => {
@@ -134,13 +149,13 @@ test('their programs are made ready in a frame that builds nothing, before any i
     assert.deepEqual(Object.entries(m.geometry.attributes).map(([name, a]) => [name, a.itemSize]).sort(), Object.entries(baked.body.attributes).map(([name, a]) => [name, a.itemSize]).sort());
     assert.equal(m.frustumCulled, false); assert.ok(m.visible); m.geometry.computeBoundingSphere(); assert.equal(m.geometry.boundingSphere?.radius, 0); assert.ok(!m.geometry.index && m.geometry.getAttribute('position').count === 3);
   }
-  look(4); assert.equal(lying(), 4); const used = new Set([...lies(inside.scene).values()]), ready = new Set(waiting.map(finishOf)); shelves.delete(inside);
+  look(4); assert.equal(lying(), 4); const used = new Set([...lies(inside.scene).values(), ...glows(inside).map(finishOf)]), ready = new Set(waiting.map(finishOf)); shelves.delete(inside);
   assert.equal([...used].filter(m => ready.has(m)).length, 3, 'the three that the visit’s own use');
   // A picture that is not the visitor's, as the ship's is, needs programs of its own.
   drawn(inside.scene, {}); assert.equal(cold(inside.scene).length, 3); drawn(inside.scene); assert.equal(inside.scene.getObjectByName('warming'), undefined);
   look(3); assert.equal(cold(inside.scene).length, 0, 'once');
   // The flat ones have programs too.
-  inside.fallBack(); assert.ok(cold(inside.scene).length === 3 && cold(inside.scene).every(m => m.material instanceof THREE.MeshLambertMaterial)); drawn(inside.scene);
+  inside.fallBack(); assert.deepEqual(cold(inside.scene).map(m => m.material instanceof THREE.MeshLambertMaterial), [true, true, false]); drawn(inside.scene);
   view.mementos.dispose(); inside.dispose();
   const gone = build(); gone.buildRest(); const other = standing({inside: gone}); other.look(2); assert.equal(cold(gone.scene).length, 3); other.view.mementos.dispose(); assert.equal(cold(gone.scene).length, 0); gone.dispose();
 });
@@ -178,7 +193,7 @@ test('an object before the bottle does not stop boarding', () => {
   const hit = () => view.bottleHit(group, knot.clone().project(camera)); assert.ok(hit());
   // On the floor, and then held up in the very line of sight.
   const middle: Spot = floor([(a + stand[0]) / 2, (d + stand[1]) / 2], 1), {baked} = put(inside, 'boat', middle); assert.ok(hit());
-  const between = camera.position.clone().lerp(knot, .5); for (const g of [baked.body, baked.paper]) { g.computeBoundingSphere(); const by = between.clone().sub(required(g.boundingSphere, 'sphere').center); g.translate(by.x, by.y, by.z); }
+  const between = camera.position.clone().lerp(knot, .5); for (const g of [baked.body, baked.glow]) { g.computeBoundingSphere(); const by = between.clone().sub(required(g.boundingSphere, 'sphere').center); g.translate(by.x, by.y, by.z); }
   inside.scene.updateMatrixWorld(true); assert.ok(hit());
   const ray = new THREE.Raycaster(camera.position, between.sub(camera.position).normalize()); assert.ok(ray.intersectObjects(inside.scene.children).every(({object}) => !object.name.startsWith('memento')));
   inside.dispose();
@@ -233,20 +248,60 @@ test('a cabin that can’t be built keeps what is recorded there', t => {
   const again = standing({inside: build(), storage}); again.view.state = {place: 'cabin', floor: 0, position: [3.2, 4.4], yaw: Math.PI, pitch: 0}; again.look(6); assert.equal(again.visit().offer?.id, 'stone'); again.view.inside.dispose();
 });
 
-test('at home each lies flat on its furniture with its tag, clear of all else that is there', () => {
+const down = new THREE.Vector3(0, -1, 0);
+/** How high the cabin is drawn there, from a little above. */
+const drawnAt = (scene: THREE.Object3D, x: number, y: number, z: number) => required(new THREE.Raycaster(new THREE.Vector3(x, y, z), down).intersectObjects(scene.children).find(({object}) => object.name !== 'grounding'), 'something').point.y;
+/** The points round the edge of its light, and halfway there. */
+const lightOf = (g: THREE.BufferGeometry) => {
+  const p = g.getAttribute('position'), shape = g.getAttribute('shape'), points = Array.from({length: p.count}, (_, i) => i).filter(i => shape.getZ(i) === 1).map(i => new THREE.Vector3().fromBufferAttribute(p, i)), [middle, ...rim] = points;
+  return {middle, rim, all: rim.flatMap(at => [at, at.clone().lerp(middle, .5), at.clone().lerp(middle, .1)])};
+};
+
+test('at home its light lies on what it lies on, and stops where that does', () => {
   const inside = build(); inside.buildRest(); inside.scene.updateMatrixWorld(true);
-  const ray = new THREE.Raycaster(), below = (x: number, y: number, z: number) => { ray.set(new THREE.Vector3(x, y, z), new THREE.Vector3(0, -1, 0)); return required(ray.intersectObjects(inside.scene.children).find(({object}) => object.name !== 'grounding'), 'something').point.y; };
   for (const id of ['candlestick', 'glasses', 'compass'] as const) {
-    const {home} = memento(id), at = restHeight(home) + required(home.height, 'height'), {paper} = bakeMemento(THREE, id, home, at, [0, 0, 1]), p = paper.getAttribute('position');
-    // From just above the tag, past the shadow's corners.
-    for (let i = 4; i < p.count; i++) assert.ok(Math.abs(below(p.getX(i), at + .08, p.getZ(i)) - at) < .002, `${id} at ${i}`);
+    const {home} = memento(id), at = restHeight(home) + required(home.height, 'height'), {glow} = bakeMemento(THREE, id, home, at, [0, 0, 1], lightReach(home, SPARKS.radius, SPARKS.ways)), {all, middle, rim} = lightOf(glow);
+    // Nothing but what stands there, a pot or a book, is higher, and nothing at all is lower.
+    for (const p of all) assert.ok(drawnAt(inside.scene, p.x, at + .6, p.z) > at - .002 && drawnAt(inside.scene, p.x, at + .0035, p.z) > at - .002, `${id} at ${p.x}, ${p.z}`);
+    const reach = rim.map(p => p.distanceTo(middle)); assert.ok(Math.max(...reach) > .15 && Math.min(...reach) > .04, id);
   }
   inside.dispose();
 });
 
-test('beside a rug’s edge it lies as high as the rug, so that neither it nor its tag goes under', () => {
+/** What is drawn just over a floor, cut along it: the segments where anything crosses `y`, by the square metre they are in. */
+function cutAt(scene: THREE.Object3D, y: number) {
+  const found = new Map<string, number[][]>(), v = [0, 1, 2].map(() => new THREE.Vector3());
+  const all: THREE.Mesh[] = []; scene.traverse(o => { if (o instanceof THREE.Mesh && o.name !== 'grounding' && o.geometry.getAttribute('position')) all.push(o); }); assert.ok(all.length > 20);
+  for (const m of all) {
+    const p = m.geometry.getAttribute('position'), {index} = m.geometry, n = index ? index.count : p.count;
+    for (let i = 0; i < n; i += 3) {
+      v.forEach((c, k) => c.fromBufferAttribute(p, index ? index.getX(i + k) : i + k).applyMatrix4(m.matrixWorld));
+      if (v.every(c => c.y > y) || v.every(c => c.y <= y)) continue;
+      const ends = [[0, 1], [1, 2], [2, 0]].flatMap(([j, k]) => { const [a, b] = [v[j], v[k]]; if ((a.y > y) === (b.y > y)) return []; const t = (y - a.y) / (b.y - a.y); return [a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t]; });
+      for (let gx = Math.floor(Math.min(ends[0], ends[2])); gx <= Math.max(ends[0], ends[2]); gx++) for (let gz = Math.floor(Math.min(ends[1], ends[3])); gz <= Math.max(ends[1], ends[3]); gz++) { const key = `${gx},${gz}`; found.set(key, [...found.get(key) ?? [], ends]); }
+    }
+  }
+  return found;
+}
+const side = (ax: number, az: number, bx: number, bz: number, x: number, z: number) => (bx - ax) * (z - az) - (bz - az) * (x - ax);
+
+test('on the floor its light runs into no wall, rug or furniture', () => {
+  const inside = build(); inside.buildRest(); inside.scene.updateMatrixWorld(true); let tried = 0;
+  const shelf = cabinShelf(THREE, {inside, interior: I, sparks}), wrong: string[] = [], cuts = new Map<number, ReturnType<typeof cutAt>>();
+  for (const on of [0, 1] as const) for (let x = .3; x < 16; x += .29) for (let y = .3; y < 13; y += .29) {
+    const spot = floor([x, y], on); if (!canRest(spot)) continue;
+    const {height} = required(shelf.seat, 'seat')(spot), level = +(height + .0045).toFixed(4), cut = cuts.get(level) ?? cutAt(inside.scene, level); cuts.set(level, cut); tried++;
+    const {middle, rim} = lightOf(bakeMemento(THREE, 'stone', spot, height, [0, 0, 1], lightReach(spot, SPARKS.radius, SPARKS.ways)).glow);
+    // Not quite to the rim, where there is no light left to see.
+    if (rim.map(p => p.lerp(middle, .03)).some(p => [...new Set([`${Math.floor(p.x)},${Math.floor(p.z)}`, `${Math.floor(middle.x)},${Math.floor(middle.z)}`])].some(key => cut.get(key)?.some(([ax, az, bx, bz]) =>
+      side(ax, az, bx, bz, middle.x, middle.z) * side(ax, az, bx, bz, p.x, p.z) < 0 && side(middle.x, middle.z, p.x, p.z, ax, az) * side(middle.x, middle.z, p.x, p.z, bx, bz) < 0)))) wrong.push(`${on}: ${x.toFixed(2)}, ${y.toFixed(2)}`);
+  }
+  assert.ok(tried > 300); assert.ok([...cuts.values()].every(cut => cut.size > 20)); assert.deepEqual(wrong, []); inside.dispose();
+});
+
+test('beside a rug’s edge it lies as high as the rug, so that neither it nor its light goes under', () => {
   const inside = build(), runner = required(I.furniture.find(p => p.id === 'runner'), 'runner'), [a] = required(runner.at, 'at');
-  const shelf = cabinShelf(THREE, {inside, interior: I, atlas}), seat = (x: number) => required(shelf.seat?.(floor([x, 3.9])), 'seat').height, on = restHeight(floor([a, 3.9]));
+  const shelf = cabinShelf(THREE, {inside, interior: I, sparks}), seat = (x: number) => required(shelf.seat?.(floor([x, 3.9])), 'seat').height, on = restHeight(floor([a, 3.9]));
   assert.ok(on > 0); assert.equal(seat(a), on); const edge = Array.from({length: 200}, (_, i) => a + i * .01).find(x => restHeight(floor([x, 3.9])) === 0); assert.ok(edge);
   assert.equal(seat(edge + .1), on); assert.equal(seat(edge + .3), 0); inside.dispose();
 });

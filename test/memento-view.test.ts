@@ -93,8 +93,8 @@ test('they are asked for only with their flag, and after the first view', async 
   const off = make(false); off.loadMementos(); assert.equal(off.mementosRequest, undefined);
   const on = make(true); on.loadMementos(); assert.equal(on.mementos, null); await on.mementosRequest; assert.ok(on.mementos);
   const gone = make(true), blank = make(true); gone.loadMementos(); gone.disposed = true; await gone.mementosRequest; assert.equal(gone.mementos, null); assert.equal(warnings.length, 0);
-  // A canvas that can't be drawn on would leave every tag blank: then there are none.
-  Object.defineProperty(globalThis, 'document', {configurable: true, value: {createElement: () => ({getContext: () => null})}}); t.after(() => Reflect.deleteProperty(globalThis, 'document'));
+  // Without its sparks nothing would mark an object: then there are none.
+  Object.defineProperty(THREE.ShaderMaterial.prototype, 'customProgramCacheKey', {configurable: true, set() { throw new Error('no sparks'); }}); t.after(() => Reflect.deleteProperty(THREE.ShaderMaterial.prototype, 'customProgramCacheKey'));
   blank.loadMementos(); await blank.mementosRequest; assert.equal(blank.mementos, null); assert.equal(warnings.length, 1);
 });
 

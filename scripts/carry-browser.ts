@@ -20,6 +20,8 @@ const spot = (at: Pose, others: string[] = []) => { const found = restingPlace(a
 const GO = 'Go to the water\'s edge', TAKE = 'Pick up the lake stone';
 const PHONES = {portrait: {width: 390, height: 844, touch: true, density: 2}, landscape: {width: 844, height: 390, touch: true, density: 2}};
 
+// Left out of a picture by its layer: whether it is visible is set anew in every one, with its room.
+interface Part {layers: {mask: number}}
 interface CarryVisit extends VisitOptions {where?: Record<string, unknown>; areas?: string[]}
 const button = (page: Page, id: string) => page.locator(`#${id}`);
 const offer = (page: Page) => page.evaluate(() => ['offer-go', 'offer-take', 'bag-button'].map(id => document.getElementById(id)).filter(b => b?.checkVisibility({visibilityProperty: true})).map(b => b?.textContent.trim()).join('|'));
@@ -164,10 +166,12 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
       await page.evaluate(on => { window.__space.fixture = {lamps: Array.from({length: 18}, () => on), hearth: {fire: on, embers: 0}}; }, on); await lit(page, light); await wait(900); await shot(page, `carry-cabin-${name}-${light}-${on ? 'lamps' : 'dark'}`);
       // The things themselves, as the picture with them differs from the one without.
       seen.push(await page.evaluate(() => {
-        const s = window.__space, renderer = window.spaceFeature('renderer'), gl = renderer.getContext(), {width, height} = gl.canvas, things: {visible: boolean}[][] = [];
-        window.spaceFeature('inside').scene.traverse(o => { if (o.name === 'memento-group') things.push(o.children); });
+        const s = window.__space, renderer = window.spaceFeature('renderer'), gl = renderer.getContext(), {width, height} = gl.canvas, things: Part[][] = [];
+        // Each thing's sparks are drawn with the lamps' halos, in the order the things were laid.
+        const inside = window.spaceFeature('inside'), glows = new Set<Part>(); for (const from of [inside.scene, inside.overlay]) from.traverse(o => { if (o.name === 'memento-group') things.push([...o.children]); if (o.name === 'memento-glow') glows.add(o); });
+        [...glows].forEach((glow, i) => things[i].push(glow));
         const {info} = renderer, reset = info.autoReset; info.autoReset = false;
-        const draw = (hidden: {visible: boolean}[]) => { for (const part of hidden) part.visible = false; info.reset(); s.drawIndoors(); const pixels = new Uint8Array(width * height * 4); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels); for (const part of hidden) part.visible = true; return {pixels, calls: info.render.calls}; };
+        const draw = (hidden: Part[]) => { for (const part of hidden) part.layers.mask = 0; info.reset(); s.drawIndoors(); const pixels = new Uint8Array(width * height * 4); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels); for (const part of hidden) part.layers.mask = 1; return {pixels, calls: info.render.calls}; };
         const without = draw(things.map(parts => parts[0])), whole = draw([]), draws = Math.max(...things.map(parts => whole.calls - draw(parts).calls)); info.autoReset = reset; let sum = 0, count = 0;
         for (let i = 0; i < whole.pixels.length; i += 4) { const [a, b] = [whole, without].map(({pixels: p}) => .2126 * p[i] + .7152 * p[i + 1] + .0722 * p[i + 2]); if (Math.abs(a - b) > 6) { sum += a; count++; } }
         return {lum: Math.round(sum / Math.max(count, 1)), count, draws};
@@ -215,4 +219,23 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
   // The limit is 8 ms, and it takes 2 to 5 here. Three times the limit leaves room for a machine busy with something else.
   measured['setting down'] = cost; console.log(JSON.stringify(cost));
   check(62, 'Setting a thing down compiles nothing, not even after the last of its kind was picked up, and takes a moment', cost.every(put => put.ok && !put.added && put.ms < 24) && !costly.errors.length, [cost, costly.errors]); await leave(costly);
+
+  // ——— The sparks, as the picture with them differs from the one without ———
+  // A dot or two may differ when they are still, since the daylight behind them moves on.
+  const sparks: unknown[] = [], IN_YARD = arrival('stone');
+  await Promise.all([true, false].flatMap(moves => Object.entries({yard: {place: IN_YARD, says: TAKE}, cabin: {place: indoors.candlestick.at, says: indoors.candlestick.says}}).map(async ([name, {place, says}]) => {
+    const page = await start({place, tier: 'plain', still: !moves, width: 1000, height: 660}); await offered(page, says); await wait(1500);
+    const seen = await page.evaluate(async () => {
+      const s = window.__space, renderer = window.spaceFeature('renderer'), gl = renderer.getContext(), {width, height} = gl.canvas, indoors = s.state.place === 'cabin';
+      const glows: Part[] = []; for (const from of indoors ? [window.spaceFeature('inside').scene, window.spaceFeature('inside').overlay] : [s.scene]) from.traverse(o => { if (o.name === 'memento-glow') glows.push(o); });
+      const draw = (visible: boolean) => { for (const glow of glows) glow.layers.mask = visible ? 1 : 0; if (indoors) s.drawIndoors(); else renderer.render(s.scene, s.camera); const pixels = new Uint8Array(width * height * 4); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels); return pixels; };
+      const lit = () => { const without = draw(false), whole = draw(true); return Uint8Array.from({length: width * height}, (_, i) => [0, 1, 2].some(k => Math.abs(whole[i * 4 + k] - without[i * 4 + k]) > 12) ? 1 : 0); };
+      const first = lit(); await new Promise(done => setTimeout(done, 1000)); const later = lit();
+      return {first: first.reduce((sum, on) => sum + on, 0), later: later.reduce((sum, on) => sum + on, 0), changed: first.reduce((sum, on, i) => sum + (on === later[i] ? 0 : 1), 0)};
+    });
+    const key = `sparks ${name} ${moves ? 'moving' : 'still'}`; measured[key] = seen; console.log(key, JSON.stringify(seen)); await shot(page, key.replaceAll(' ', '-'));
+    if (Math.min(seen.first, seen.later) < 300 || (moves ? seen.changed < 200 : seen.changed > 20) || page.errors.length) sparks.push([key, seen, page.errors]);
+    await leave(page);
+  })));
+  check(63, 'The sparks drift from one second to the next, and with reduced motion hang where they are, still there', !sparks.length, sparks);
 }

@@ -75,20 +75,20 @@ and tilted, stacked floors (shows how places connect, but is the busiest and har
 
 **The owner decided** on about a dozen, and saw this list. Sizes are a little larger than life where the real thing would be lost on a floor.
 
-| Id | Object | Leads to | Tag reads | Lies at home |
-| --- | --- | --- | --- | --- |
-| `brush` | Paintbrush, 26 cm | The painting's viewpoint | The painting's view | On a flat stone beside the path at the arrival spot |
-| `stone` | Smooth lake stone, 18 cm | Water's edge | The water's edge | On the bank among the reeds, clear of the water |
-| `seeds` | Seed packet, 14 cm | Kitchen garden | The kitchen garden | On the board edge of the raised bed nearest the path |
-| `candlestick` | Brass candlestick, 24 cm | Living room hearth | The hearth | On the living room's low table |
-| `glasses` | Reading glasses, 15 cm | Study | The cottage library | On the study cabinet, away from the jigsaw desk |
-| `compass` | Pocket compass, 11 cm | Sky Room | The Sky Room | On the trunk |
-| `bell` | Handbell, 15 cm | Great Fork | The Great Fork | On the hall table |
-| `feather` | Fallen feather, 28 cm | Nest Hide | The Nest Hide | On the floor below the viewing slot |
-| `boat` | Toy boat, 24 cm | Water Porch | The Water Porch | On the boards beside the settle |
-| `lantern` | Small copper lantern, 20 cm | Foot of the Heartwood | The roots | On the Root Landing floor |
-| `acorn` | Carved oak acorn, 14 cm | The Crown | The Crown | On the deck beside the bench |
-| `rope` | Knotted rope, 16 cm | The Celestial's lookout | The Celestial | On the lookout's boards |
+| Id | Object | Leads to | Lies at home |
+| --- | --- | --- | --- |
+| `brush` | Paintbrush, 26 cm | The painting's viewpoint | On a flat stone beside the path at the arrival spot |
+| `stone` | Smooth lake stone, 18 cm | Water's edge | On the bank among the reeds, clear of the water |
+| `seeds` | Seed packet, 14 cm | Kitchen garden | On the board edge of the raised bed nearest the path |
+| `candlestick` | Brass candlestick, 24 cm | Living room hearth | On the living room's low table |
+| `glasses` | Reading glasses, 15 cm | Study | On the study cabinet, away from the jigsaw desk |
+| `compass` | Pocket compass, 11 cm | Sky Room | On the trunk |
+| `bell` | Handbell, 15 cm | Great Fork | On the hall table |
+| `feather` | Fallen feather, 28 cm | Nest Hide | On the floor below the viewing slot |
+| `boat` | Toy boat, 24 cm | Water Porch | On the boards beside the settle |
+| `lantern` | Small copper lantern, 20 cm | Foot of the Heartwood | On the Root Landing floor |
+| `acorn` | Carved oak acorn, 14 cm | The Crown | On the deck beside the bench |
+| `rope` | Knotted rope, 16 cm | The Celestial's lookout | On the lookout's boards |
 
 The compass, stone and rope need shapes that differ from the instruments, shore stones and rigging already near them.
 
@@ -103,20 +103,33 @@ The painting's viewpoint uses the existing arrival pose.
 
 ### Finding one
 
-An object at home looks like part of the place, with one thing that sets it apart: a paper tag. **The owner decided** on it from these three.
+An object looks like part of the place it lies in, with one thing that sets it apart: a soft light on the ground round it and a few golden
+motes that drift up from it. **The owner decided** on it from these three.
 
 ![Three cues on a stone by the lake and an acorn on the Crown: a paper tag, a glint, and a soft light with motes](2026-12-27-mementos-cues.jpg)
 
 Left to right:
 
-1. **A paper tag on red string. Chosen.** Every one of the twelve wears one, and nothing else in the world does. It carries the name of
-   the place, so it also says where the object leads. It needs no movement or glow, so it works by day, under reduced motion and in a
-   captured picture.
+1. **A paper tag on red string.** It carried the name of the place, so it also said where the object leads. It was chosen first and built, and
+   replaced once it had been tried.
 2. **A glint** that comes and goes every few seconds. It is easier to notice from across a room, but it says nothing, and can be missed.
-3. **A soft light with drifting motes.** The most magical and the easiest to see at night. It is also the most like a game, and competes
-   with the lanterns and fireflies.
+3. **A soft light with drifting motes. Chosen.** On 2026-12-27, having seen the tags, the owner said: "I think the magic sparks around objects
+   would be better than the label though, let's go with that." It is the most magical, and the easiest to see at night.
 
-The tag is the same whether the object is at home or set down elsewhere.
+What is lost with the tag is the name of the place. An object no longer says where it leads by looking at it: its row in the **Bag** does, and so
+does the **Go to …** button when it lies away from home. Nothing else was added to make up for that.
+
+The sparks are the same warm gold for all twelve, at home and when set down elsewhere, and nothing else in the world has them. They don't show
+which object it is, whether it has been found, or how many are left.
+
+- **The light** is a pool about 25 cm round the object, strongest beside it and gone at its rim. It is smaller on small furniture and beside a
+  wall, so it is never cut off in a line and never hangs past an edge.
+- **Eight motes** rise from round the object to between 35 and 50 cm, swaying a little. Each fades in low and out high and takes four to seven
+  seconds.
+- They read against sunlit grass at noon and pale boards indoors, and at night are no brighter than a lit path light in the same place.
+- From across the yard they fade away before the object is no longer drawn.
+- With reduced motion, or while the view is paused, the motes hang where they are, spread over their height, and the light stays.
+- When the object is picked up the light goes first and the motes rise with it. With reduced motion all of it goes at once.
 
 ### Picking up
 
@@ -148,7 +161,7 @@ An object does nothing while it is in the bag. It has to be set down before it c
 If the first spot fails, try nearer and to each side, then beside the visitor's feet. If nothing fits, the button is disabled with the reason
 beside it: "There's no room to set anything down here." On a stair it reads "Find level ground first."
 
-Objects don't block walking. In long grass an object must still show at least half of itself and its tag from standing height.
+Objects don't block walking. In long grass an object must still show at least half of itself from standing height, and its light and motes.
 
 Set down within 1.6 m of its own home, as far as it can be picked up from, the button reads **Put it back**, and the object returns to its exact home spot. At home it can be picked
 up but offers no travel, as it would lead nowhere.
@@ -251,7 +264,7 @@ Two records in this browser, following the existing `a-view:` naming. Nothing is
 
 ## Light and drawing
 
-Each object is one small mesh group: the object, its tag and a soft contact shadow. It is added to the scene of the place it lies in and hidden
+Each object is one small mesh group: the object, and its soft contact shadow, light and motes as one more. It is added to the scene of the place it lies in and hidden
 with its room by that place's existing rules.
 
 | Place | Light |
@@ -262,11 +275,13 @@ with its room by that place's existing rules.
 | The Celestial | The ship's lighting, with the weights of the deck and room. Needs the same |
 
 - An object must read clearly in the darkest place it can be left at night. Set a floor on its brightness there, no brighter than a lamp-lit wall.
-- When a place falls back to flat light, its objects do too.
+- When a place falls back to flat light, its objects do too. They keep their sparks, which take no light from the place.
+- If the sparks can't be drawn there are no objects: without them nothing would set one apart.
 - They appear wherever that scene is seen: through windows, from the ship looking out at the Sky Room, and in **Keep this view**.
-- The accessible description names an object only when it is drawn and near: "A lake stone lies here, tagged The water's edge."
+- The accessible description names an object only when it is drawn and near: "A lake stone lies here, with sparks
+  drifting round it." With reduced motion it says "with sparks round it."
 
-**Sound.** A soft tap for setting down and a light rustle for picking up, made in code like the rest and silent unless sound is on. Travel uses no
+**Sound.** A soft tap for setting down and a quiet lift for picking up, made in code like the rest and silent unless sound is on. Travel uses no
 sound of its own.
 
 ## How it fits the code
@@ -276,9 +291,9 @@ Names are suggestions. The boundaries matter more.
 | Part | Responsibility |
 | --- | --- |
 | `shared/mementos.ts` | Pure rules: the state of each object, picking up, setting down, using, and checking saved records |
-| `shared/lakeside-mementos.ts` | Authored data: the twelve, their names, tags, home spots and arrival poses |
+| `shared/lakeside-mementos.ts` | Authored data: the twelve, their names, home spots and arrival poses |
 | `shared/explored.ts` | Which room, stair and map page a pose belongs to, for every place |
-| `public/space/mementos/` | Loaded after the first view is up: models, light per place, reach, and saving |
+| `public/space/mementos/` | Loaded after the first view is up: models, sparks, light per place, reach, and saving |
 | `public/space/map/` | Loaded when the map is first opened: the pages and the panel |
 | `SpaceView` | What is in reach, travel, and handing objects to the current scene |
 | `app.ts`, `index.html`, `style.css` | The buttons, panels, focus and Escape |
@@ -389,12 +404,12 @@ New in this document, and approved with it:
 5. **Existing visitors start with an empty map.**
 6. **The acorn is a carved one,** about the size of a fist. A real one would be invisible on the Crown's deck.
 7. **The map isn't an object you find.** It is there from the first visit.
-8. **The study is called "the cottage library"** on its tag, buttons and map page.
+8. **The study is called "the cottage library"** on its buttons and map page.
 9. **The map comes out first,** and all twelve objects together later.
 
 ## Left to the builder
 
-Exact spots and poses within the table above; the models, materials and tag lettering; how light is worked out in the oak and on the ship; the
+Exact spots and poses within the table above; the models and materials; how light is worked out in the oak and on the ship; the
 reach and view angles, tuned by feel around the figures given; how an object stays visible in grass; the line quality and labels of the map; the
 shape of the saved records; and timings. Change the behaviour described above only with the owner's agreement.
 

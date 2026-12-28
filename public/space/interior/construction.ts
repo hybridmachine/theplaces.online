@@ -1,4 +1,4 @@
-import type {BufferGeometry, Material, Object3D, MeshBasicMaterial, MeshLambertMaterial} from 'three';
+import type {BufferGeometry, Material, Object3D, MeshBasicMaterial, MeshLambertMaterial, Sphere} from 'three';
 import type {InteriorPlan} from '../../../shared/interior-plan.ts';
 import type {CabinPane} from '../../../shared/window-views.ts';
 import type {doorBoxes, seenFrom} from '../../../shared/sight.ts';
@@ -23,5 +23,8 @@ export type Furniture = ReturnType<typeof import('./furniture.ts').buildFurnitur
 export interface Attachment {
   THREE: typeof import('three'); kit: FurnitureKit; face: Face; lit: Lit;
   material(options: Finish | string): Material; dark: Colour; interior: InteriorPlan;
+  /** Adds what gives light of its own, all of it inside `sphere`: drawn over whatever is seen through the windows, which would else be
+   * drawn over it. It comes, goes and is hidden with the thing. Its materials are the caller's own, and its renderOrder above the panes'. */
+  over(object: Object3D, sphere: Sphere): void;
 }
 export type Attach = (context: Attachment) => Object3D;

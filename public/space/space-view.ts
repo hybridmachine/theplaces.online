@@ -1322,6 +1322,7 @@ export class SpaceView {
     if (!this.motion && this.frozenMotion === null) this.frozenMotion = realSeconds;
     const motionSeconds = this.motion ? realSeconds : this.frozenMotion ?? realSeconds;
     this.lastMotion = motionSeconds;
+    this.tellMementos(visit => visit.time(motionSeconds));
     const cabin=this.state.place==='ship' ? this.state.home ?? this.state : this.state;
     const indoors = cabin.place === 'cabin' && !!this.inside && !!this.interior;
     if (this.state.place === 'treehouse') {

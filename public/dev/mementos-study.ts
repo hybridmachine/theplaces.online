@@ -1,13 +1,13 @@
 import {required} from '../../shared/guards.ts';
 // The twelve objects on a plain floor, each seen from standing height at the size a visitor sees it in a window this big.
-// The form's fields can be given in the address: ?id=bell&light=lamp&floor=shore&far=1.6&zoom=3&tags=0&side=other&slope=1&spin=1&turn=90,
+// The form's fields can be given in the address: ?id=bell&light=lamp&floor=shore&far=1.6&zoom=3&sparks=0&held=1&at=3&slope=1&spin=1&turn=90,
 // and &bare=1 hides the form for a capture. <html data-drawn> is set once everything has loaded and been drawn.
 import * as THREE from '../assets/vendor/three-0.170.0.module.js';
 import {MEMENTO_IDS, type MementoId} from '/shared/mementos.js';
 import {LAKESIDE_SPACE} from '/shared/lakeside-space.js';
 import {MEMENTOS} from '/shared/lakeside-mementos.js';
 import {bakeMemento} from '../space/mementos/models.ts';
-import {tagAtlas, usualSide} from '../space/mementos/tags.ts';
+import {LOOP, createSparks} from '../space/mementos/sparks.ts';
 import {verticalFov} from '../space/view-settings.ts';
 
 const asked = new URLSearchParams(location.search);
@@ -38,12 +38,11 @@ const grounds = new Map(await Promise.all(Object.entries(FLOORS).map(async ([nam
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12).rotateX(-Math.PI / 2)); scene.add(floor);
 
 const body = new THREE.MeshLambertMaterial({vertexColors: true});
-const paper = new THREE.MeshLambertMaterial({map: tagAtlas(THREE), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1});
+const sparks = createSparks(THREE);
 const models = MEMENTO_IDS.map(id => {
-  const usual = usualSide(id), bake = (side = usual) => bakeMemento(THREE, id, {place: 'yard', position: [0, 0], yaw: 0}, 0, [0, 0, 1], side);
-  const {body: solid, paper: tag} = bake(), group = new THREE.Group(), papers = [tag, bake(usual === 'left' ? 'right' : 'left').paper].map(g => new THREE.Mesh(g, paper));
-  group.add(new THREE.Mesh(solid, body), ...papers); scene.add(group);
-  return {id, group, papers};
+  const {body: solid, glow} = bakeMemento(THREE, id, {place: 'yard', position: [0, 0], yaw: 0}, 0, [0, 0, 1]), group = new THREE.Group(), motes = new THREE.Mesh(glow, sparks.material);
+  group.add(new THREE.Mesh(solid, body), motes); scene.add(group);
+  return {id, group, motes};
 });
 
 function draw(id: MementoId, [x, y, w, h]: readonly number[]) {
@@ -57,22 +56,25 @@ function draw(id: MementoId, [x, y, w, h]: readonly number[]) {
   renderer.render(scene, camera);
 }
 
+field('at').setAttribute('max', String(LOOP));
 const started = performance.now();
 let shown = '';
 function frame() {
   const only = MEMENTO_IDS.find(id => id === field('id').value), dark = field('light').value === 'lamp', spin = ticked('spin') ? (performance.now() - started) / 4000 : 0;
-  const now = [innerWidth, innerHeight, spin, ...[...form.elements].map(e => e instanceof HTMLInputElement ? `${e.value}${e.checked}` : e instanceof HTMLSelectElement ? e.value : '')].join();
+  const seconds = ticked('held') ? Number(field('at').value) : (performance.now() - started) / 1000;
+  const now = [innerWidth, innerHeight, spin, seconds, ...[...form.elements].map(e => e instanceof HTMLInputElement ? `${e.value}${e.checked}` : e instanceof HTMLSelectElement ? e.value : '')].join();
   requestAnimationFrame(frame);
   if (now === shown) return;
   shown = now;
+  sparks.time(seconds);
   day.visible = sun.visible = !dark; night.visible = lamp.visible = dark;
   lamp.position.set(-.9, 1.3, .3);
   floor.material = required(grounds.get(field('floor').value), 'floor');
   const slope = new THREE.Euler(.17, 0, .12), tilt = ticked('slope') ? slope : new THREE.Euler();
   floor.rotation.copy(tilt);
-  for (const {group, papers} of models) {
+  for (const {group, motes} of models) {
     group.rotation.copy(tilt); group.rotateY(Number(field('turn').value) * Math.PI / 180 + spin);
-    papers.forEach((tag, i) => { tag.visible = ticked('tags') && i === (field('side').value ? 1 : 0); });
+    motes.visible = ticked('sparks');
   }
   renderer.setSize(innerWidth, innerHeight, false);
   const columns = innerWidth > innerHeight ? 4 : 3, rows = 12 / columns, w = innerWidth / columns, h = innerHeight / rows;

@@ -18,11 +18,10 @@ test('there are twelve, each with every word filled in and a tag of at most 20 l
   assert.deepEqual(MEMENTOS.map(m => m.id), [...IDS]);
   assert.deepEqual([...MEMENTO_IDS], [...IDS]);
   for (const m of MEMENTOS) {
-    for (const word of [m.name, m.tag, m.goTo, m.at]) {
+    for (const word of [m.name, m.goTo, m.at]) {
       assert.ok(word.trim().length > 0, m.id);
       assert.doesNotMatch(word, /memento|keepsake/i);
     }
-    assert.ok(m.tag.length <= 20, m.tag);
   }
   assert.ok(frozen(MEMENTOS));
 });

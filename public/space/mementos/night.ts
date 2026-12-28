@@ -1,5 +1,6 @@
 // The least light an object is seen by, measured in the yard. On the darkest night, with rain and no moon, the sky gives a thing about a
-// third of what is needed to make it out; a pale tag then catches a little more than its share, and less than a lamp would give.
+// third of what is needed to make it out. It catches that much and no more, less than a lamp would give, since the sparks round it light the
+// ground and not the thing.
 import type * as THREE from 'three';
 
 /** Light falling on a surface that faces up, and on one that faces down, as a linear brightness: the sky's own by day is 1 or so. */

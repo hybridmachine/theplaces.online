@@ -68,7 +68,7 @@ test('a thing lies on the ground as it is drawn, on the bank as on the flat', ()
   assert.ok(spots.length > 200);
   for (const spot of spots) {
     const {height, normal} = required(shelf.seat, 'seat')(spot), [x, y] = spot.position;
-    for (let k = 0; k < 8; k++) for (const r of [0, .1, .2]) {
+    for (let k = 0; k < 8; k++) for (const r of [0, .1, .25]) {
       const dx = r * Math.sin(k * Math.PI / 4), dy = r * Math.cos(k * Math.PI / 4), over = height - (normal[0] * dx + normal[1] * dy) / normal[2] - drawnGround(terrain, [x + dx, y + dy]).height;
       assert.ok(over > -.0035 && over < .02, `${over} at ${x}, ${y}`);
     }
@@ -81,8 +81,8 @@ test('it is part of the yard, out of the way of a tap, and leaves nothing behind
   const cards = cover.children.filter(o => o instanceof THREE.InstancedMesh), copies = cards.map(c => c.instanceMatrix.array.slice());
   // One yes or no: a list of what differs among so many numbers would take minutes to write.
   const asBefore = () => cards.every((c, i) => c.instanceMatrix.array.every((v, k) => v === copies[i][k]));
-  const {height, normal} = required(shelf.seat, 'seat')(home), baked = bakeMemento(THREE, 'stone', home, height, normal), atlas = new THREE.Texture();
-  const remove = shelf.add(baked, home, atlas);
+  const {height, normal} = required(shelf.seat, 'seat')(home), baked = bakeMemento(THREE, 'stone', home, height, normal), sparks = new THREE.MeshBasicMaterial();
+  const remove = shelf.add(baked, home, sparks);
   assert.equal(asBefore(), false);
   const meshes: THREE.Mesh[] = []; scene.traverse(o => { if (o instanceof THREE.Mesh) meshes.push(o); });
   assert.equal(meshes.length, 2); scene.updateMatrixWorld(true);
@@ -94,8 +94,8 @@ test('it is part of the yard, out of the way of a tap, and leaves nothing behind
   const seen = (far: number) => { eye.position.set(x + far, 1.6, -y); eye.updateMatrixWorld(); lod.update(eye); return lod.levels[0].object.visible; };
   assert.deepEqual([seen(1), seen(35), seen(45), seen(2)], [true, true, false, true]);
   remove(); assert.equal(scene.children.length, 0); assert.ok(asBefore());
-  let freed = 0; for (const m of meshes) [m.material].flat()[0].addEventListener('dispose', () => { freed++; });
-  required(shelf.dispose, 'dispose')(); assert.equal(freed, 2);
+  const freed: string[] = []; for (const m of meshes) [m.material].flat()[0].addEventListener('dispose', () => { freed.push(m.name); });
+  required(shelf.dispose, 'dispose')(); assert.deepEqual(freed, ['memento'], 'the sparks are not the yard’s to free');
 });
 
 test('grass that could not all be cut is left as it was', () => {
@@ -109,7 +109,7 @@ test('grass that could not all be cut is left as it was', () => {
   const cut = mine.all(); assert.notDeepEqual(cut, before);
   scene.add = () => { throw new Error('no room'); };
   const shelf = yardShelf(THREE, {scene, terrain, cover: mine.group}), {height, normal} = required(shelf.seat, 'seat')(home);
-  assert.throws(() => shelf.add(bakeMemento(THREE, 'stone', home, height, normal), home, new THREE.Texture()), /no room/); assert.deepEqual(mine.all(), cut);
+  assert.throws(() => shelf.add(bakeMemento(THREE, 'stone', home, height, normal), home, new THREE.MeshBasicMaterial()), /no room/); assert.deepEqual(mine.all(), cut);
 });
 
 // How much light falls on something in the yard that faces so far up (0 down, 1 up), from the sky alone.
@@ -133,16 +133,16 @@ test('there is a least light on a thing, which only the dark ever calls for', ()
   assert.deepEqual([leastLight(0), leastLight(1)], [LEAST.below, LEAST.above]);
 });
 
-test('body and paper in the yard both have it, and nothing else of theirs is changed', () => {
+test('the body has it in the yard, and nothing else of its is changed', () => {
   const scene = new THREE.Scene(), shelf = yardShelf(THREE, {scene, terrain, cover}), {home} = required(MEMENTOS.find(m => m.id === 'stone'), 'stone'), {height, normal} = required(shelf.seat, 'seat')(home);
-  const remove = shelf.add(bakeMemento(THREE, 'stone', home, height, normal), home, new THREE.Texture()), fragments: string[] = [];
+  const remove = shelf.add(bakeMemento(THREE, 'stone', home, height, normal), home, new THREE.MeshBasicMaterial()), fragments: string[] = [];
   scene.traverse(o => {
     if (!(o instanceof THREE.Mesh) || !(o.material instanceof THREE.MeshLambertMaterial)) return;
     const {vertexShader, fragmentShader, uniforms} = THREE.ShaderLib.lambert, shader = {vertexShader, fragmentShader, uniforms}, plain = new THREE.MeshLambertMaterial();
     Reflect.apply(o.material.onBeforeCompile, o.material, [shader, null]); fragments.push(shader.fragmentShader);
     assert.equal(shader.vertexShader, vertexShader); assert.notEqual(o.material.customProgramCacheKey(), plain.customProgramCacheKey(), 'compiled apart from the rest of the yard');
   });
-  assert.equal(fragments.length, 2);
+  assert.equal(fragments.length, 1);
   for (const text of fragments) {
     assert.ok(text.includes(LEAST.above.toFixed(3)) && text.includes(LEAST.below.toFixed(3)));
     assert.ok(text.indexOf(LEAST.above.toFixed(3)) < text.indexOf('#include <opaque_fragment>') && text.indexOf('#include <fog_fragment>') > 0, 'under the fog, as all else is');

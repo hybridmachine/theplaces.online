@@ -14,7 +14,7 @@ import {terrainHeight} from './space.ts';
 import type {MementoId, Spot} from './mementos.ts';
 
 export interface Memento {
-  id: MementoId; name: string; tag: string; goTo: string; at: string;
+  id: MementoId; name: string; goTo: string; at: string;
   /** `on` names what it lies on, `height` that top above its floor. */
   home: Spot & {on?: string; height?: number};
   /** The nearest free floor, where it lies if that piece is missing. */
@@ -75,7 +75,7 @@ const cornEnd = corn.size[0] / 2, cornSide = corn.size[1] / 2, CORNER = .07;
 // The boards' top is level and the ground under them is not, so their height is taken where the packet lies.
 const boardTop = required(gardenPlan(LAKESIDE_SPACE, LAKESIDE_DRESSING).beds.find(b => b.id === corn.id), 'corn bed').top + LAKESIDE_DRESSING.garden.lip;
 
-function memento(id: MementoId, words: Pick<Memento, 'name' | 'tag' | 'goTo' | 'at'>, arrive: Memento['arrive'],
+function memento(id: MementoId, words: Pick<Memento, 'name' | 'goTo' | 'at'>, arrive: Memento['arrive'],
   place: Pick<Memento, 'home' | 'below' | 'stand'>): Memento {
   return {id, ...words, ...place, arrive};
 }
@@ -85,7 +85,7 @@ function onGround(id: MementoId, words: Words, arrive: Memento['arrive'], positi
   return memento(id, words, arrive, {home, ...(stand && {stand: turnedTo(arrive, home)})});
 }
 // `below` is a point of the plan; `x` and `y` are on the piece.
-// Clear of what else stands on the piece, for a tag too: right of the thing, as it is seen from `arrive`.
+// Clear of what else stands on the piece, with room for some light round it.
 function onFurniture(id: MementoId, words: Words, arrive: Memento['arrive'], on: string, [x, y]: Point, below: Point, stand = false) {
   const home = lying(arrive, onPiece(on, x, y));
   return memento(id, words, arrive, {home: {...home, on, height: KINDS[piece(on).kind].height}, below: lying(arrive, below), ...(stand && {stand: turnedTo(arrive, home)})});
@@ -102,31 +102,31 @@ const aloft: Ground = {place: 'ship', surface: lookout.surface};
 const ropeArrival: Memento['arrive'] = {...aloft, position: point(lookout.position), yaw: lookout.yaw, pitch: lookout.pitch};
 
 export const MEMENTOS: readonly Memento[] = freezeCopy([
-  onGround('brush', {name: 'paintbrush', tag: 'The painting\'s view', goTo: 'the painting\'s view', at: 'At the painting\'s view'},
+  onGround('brush', {name: 'paintbrush', goTo: 'the painting\'s view', at: 'At the painting\'s view'},
     {...yard, position: point(LAKESIDE_SPACE.arrival.position), yaw: LAKESIDE_SPACE.arrival.yaw, pitch: LAKESIDE_SPACE.arrival.pitch},
     [.9, .8]),
-  onGround('stone', {name: 'lake stone', tag: 'The water\'s edge', goTo: 'the water\'s edge', at: 'At the water\'s edge'},
+  onGround('stone', {name: 'lake stone', goTo: 'the water\'s edge', at: 'At the water\'s edge'},
     arriving(yard, [2.6, -5.9], shore([2.6, -5.9]), -.2), [3, -7]),
-  memento('seeds', {name: 'seed packet', tag: 'The kitchen garden', goTo: 'the kitchen garden', at: 'In the kitchen garden'},
+  memento('seeds', {name: 'seed packet', goTo: 'the kitchen garden', at: 'In the kitchen garden'},
     cornArrival, {home: {...seedHome, on: corn.id, height: boardTop - terrainHeight(LAKESIDE_SPACE, ...seedHome.position)}}),
-  onFurniture('candlestick', {name: 'brass candlestick', tag: 'The hearth', goTo: 'the hearth', at: 'By the hearth'},
+  onFurniture('candlestick', {name: 'brass candlestick', goTo: 'the hearth', at: 'By the hearth'},
     arriving(downstairs, [3.5, 4], fire, -.2), 'low-table', [-.2, -.18], [2.65, 4.3]),
-  onFurniture('glasses', {name: 'reading glasses', tag: 'The cottage library', goTo: 'the cottage library', at: 'In the cottage library'},
+  onFurniture('glasses', {name: 'reading glasses', goTo: 'the cottage library', at: 'In the cottage library'},
     arriving(downstairs, [14.4, 2.71], pieceAt('bookshelf-study-2'), -.15), 'study-cabinet', [-.15, -.09], [13.67, 3.35], true),
-  onFurniture('compass', {name: 'pocket compass', tag: 'The Sky Room', goTo: 'the Sky Room', at: 'In the Sky Room'},
+  onFurniture('compass', {name: 'pocket compass', goTo: 'the Sky Room', at: 'In the Sky Room'},
     arriving(upstairs, [6.11, 10.55], pieceAt('telescope'), -.1), 'sky-trunk', [-.11, -.14], [5.4, 11], true),
-  memento('bell', {name: 'handbell', tag: 'The Great Fork', goTo: 'the Great Fork', at: 'In the Great Fork'},
+  memento('bell', {name: 'handbell', goTo: 'the Great Fork', at: 'In the Great Fork'},
     bellArrival, {home: {...bellHome, on: 'table', height: TABLE_HEIGHT}, below: lying(bellArrival, [3.05, -2])}),
-  onGround('feather', {name: 'fallen feather', tag: 'The Nest Hide', goTo: 'the Nest Hide', at: 'In the Nest Hide'},
+  onGround('feather', {name: 'fallen feather', goTo: 'the Nest Hide', at: 'In the Nest Hide'},
     arriving(oak('08'), [17.5, -4.5], opening('08', 'south', 'nest'), -.12), [17, -5.5]),
-  onGround('boat', {name: 'toy boat', tag: 'The Water Porch', goTo: 'the Water Porch', at: 'On the Water Porch'},
+  onGround('boat', {name: 'toy boat', goTo: 'the Water Porch', at: 'On the Water Porch'},
     arriving(oak('11'), [4, -17], opening('11', 'south', 'water'), -.2), [3.5, -18]),
   // The carved door stands in the middle of the Root Landing's south wall.
-  onGround('lantern', {name: 'copper lantern', tag: 'The roots', goTo: 'the foot of the Heartwood', at: 'At the foot of the Heartwood'},
+  onGround('lantern', {name: 'copper lantern', goTo: 'the foot of the Heartwood', at: 'At the foot of the Heartwood'},
     arriving(oak('31'), [0, -3.2], [0, -HEART.far], -.1), [1, -4]),
   // South from the Crown: the open lake.
-  onGround('acorn', {name: 'carved acorn', tag: 'The Crown', goTo: 'the Crown', at: 'On the Crown'},
+  onGround('acorn', {name: 'carved acorn', goTo: 'the Crown', at: 'On the Crown'},
     arriving(oak('28'), [-12.5, -1.5], [-12.5, -6], -.15), [-13.4, -.6], true),
-  onGround('rope', {name: 'knotted rope', tag: 'The Celestial', goTo: 'the Celestial', at: 'Aboard the Celestial'},
+  onGround('rope', {name: 'knotted rope', goTo: 'the Celestial', at: 'Aboard the Celestial'},
     ropeArrival, [16.3, .4], true),
 ]);

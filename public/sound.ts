@@ -48,10 +48,10 @@ const puzzleSounds: Record<string, Strike[]> = {
     .flatMap(([delay,hz,gain]): Strike[] =>[[delay,1.02,hz,hz*.999,gain,.035],[delay,.5,hz*2,hz*1.998,gain*.2,.03]])
 };
 
-// The bag. Something is lifted, its tag brushing after it. Or it meets the floor, and the tag falls beside it.
+// The bag. Something is lifted, or it meets the floor.
 const bagSounds: Record<'take' | 'set', Strike[]> = {
-  take:[[0,.09,248,318,.022,.02],[.03,.12,1900,.8,.028,.045,'noise'],[.13,.07,2600,1,.014,.02,'noise']],
-  set:[[0,.11,172,104,.04,.004],[0,.03,820,.8,.026,.002,'noise'],[.1,.08,2300,.9,.014,.02,'noise']]
+  take:[[0,.09,248,318,.022,.02]],
+  set:[[0,.11,172,104,.04,.004],[0,.03,820,.8,.026,.002,'noise']]
 };
 
 // Even noise, two seconds of it, for the envelopes of both to shape.
