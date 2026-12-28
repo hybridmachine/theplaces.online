@@ -282,7 +282,7 @@ Two records in this browser, following the existing `a-view:` naming. Nothing is
   both tabs have the same reset number. Otherwise the higher number wins, so an old tab can't bring back a map that was cleared.
 - **No storage:** everything works for the visit. The map says that this browser isn't keeping it.
 - **Forget visit memory** in Field notes touches neither, and says so, as it does for puzzles. It speaks of the bag only once something has been
-  found.
+  found, and of the map only where there is one: not in the painting, nor with `?map=0`.
 - Someone who has visited before starts with an empty map, plus the room they are standing in.
 
 ## Light and drawing
@@ -346,9 +346,11 @@ share no data.
 
 | Failure | What the visitor sees |
 | --- | --- |
-| The memento code won't load, or fails while running | No objects, bag or buttons for this visit. Saved records are untouched. The map still works |
+| A request for the memento code fails | No objects, bag or buttons until it comes. It is asked for again after 2, 4, 8 and 16 seconds, and they then appear without a reload |
+| The memento code never comes, or fails as it starts or while running | No objects, bag or buttons for this visit. Saved records are untouched. The map still works |
 | One object can't be drawn | The others are. That one can still be seen in the bag or the list, and picked up |
-| The map won't load | "The map won't open just now." They can try again |
+| A request for the map's record fails | No **Map** button until it comes. It is asked for again in the same way, and the map then has where they have been meanwhile |
+| The map's panel won't load | "The map won't open just now." They can try again |
 | The 3D view is lost | The painting, as today, with no Map or Bag buttons |
 | The furniture an object lies on at home is missing (`&bare=1`, or a skipped piece) | It lies on the floor at an authored spot below |
 
@@ -457,7 +459,7 @@ a page and puts it into words, and `names.ts` finds each name a place. The panel
 | --- | --- | --- |
 | Nothing requested before the first view | The record's three small files after it, and the rest at the first press | Yes |
 | At most 30 KB compressed | 29.7 KB with the two lists, counting every file a visit without a map doesn't load | Yes, by 259 bytes |
-| Opens within 200 ms after its first load | Lower rooms 18 and 19 ms, Heartwood 36 and 40 ms (median, then worst of nine) | Yes |
+| Opens within 200 ms after its first load | Lower rooms 18 and 20 ms, Heartwood 35 and 40 ms (median, then worst of nine) | Yes |
 
 The first press took 87 and 113 ms from a server on the same machine. All of it was measured on an Apple M1 laptop on mains power, in Chrome 159
 without a window, with `node scripts/check-mementos-browser.ts --map`. Files are compressed one by one with gzip, and a KB is 1,024 bytes.
@@ -495,13 +497,13 @@ The bag and the two buttons are `public/bag-page.ts`.
 | Nothing requested before the first view | None of their own files. A few small ones that they share with the rooms do come earlier: see the end of the list below | Yes |
 | At most 60 KB compressed | 56.3 KB, counting every file a visit without them doesn't load | Yes |
 | At most two more draws for each object in view, none for a place without | 24 for twelve. None left over | Yes |
-| All twelve in one place: at most 1 ms more a frame, and no tier lost on a phone | Yard 0.38, cottage 0.45, Old Oak 0.23, ship 0.53 ms. `full` with and without on an emulated phone | Yes |
-| Adding a place's objects under 8 ms, never in a frame that builds a room | At worst 7.4 ms of any one frame. They come one a frame, so all of a place's can take longer together | Yes, narrowly |
-| **Go** to a place already built fades within 100 ms | 60 to 71 ms | Yes |
+| All twelve in one place: at most 1 ms more a frame, and no tier lost on a phone | Yard 0.34, cottage 0.41, Old Oak 0.05, ship 0.54 ms. `full` with and without on an emulated phone | Yes |
+| Adding a place's objects under 8 ms, never in a frame that builds a room | At worst 7.5 ms of any one frame. They come one a frame, so all of a place's can take longer together | Yes, narrowly |
+| **Go** to a place already built fades within 100 ms | 62 to 85 ms | Yes |
 | **Go** to the oak or the cabin from cold within 3 s | At most 1.8 s, to the end of the fade. To the ship, at most 2.0 | Yes |
 | The map opens within 200 ms after its first load | 40 ms at worst | Yes |
 
-Measured on 28 December 2026 on an Apple M1 laptop, in one run of all 105 checks in `scripts/check-mementos-browser.ts`, which passed. The
+Measured on 28 December 2026 on an Apple M1 laptop, in one run of all 107 checks in `scripts/check-mementos-browser.ts`, which passed. The
 [review](../../mementos-validation/README.md) gives the machine's load with each figure and says what each check tries.
 [Every number](../../mementos-validation/browser-results.json) is kept.
 
@@ -526,8 +528,11 @@ What changed from the design, each time with the reason:
   the thing. One whose drawing failed is still offered, as the [table of failures](#how-it-fits-the-code) says.
 - **Until something is found, nothing on the page hints that there is anything.** The map's question, what it says once cleared, and Field notes all
   wait for what brings the **Bag** button. The design had the longer question for everybody.
-- **The code for the ways between places** is asked for again if its request fails: whenever something comes to be offered or is picked up, one
-  request at a time, and never in between. **Go to …** then comes without a reload.
+- **One dropped request doesn't cost a visitor their map or their bag.** The first [table of failures](#how-it-fits-the-code) had the objects gone for
+  the visit, which looks like lost things. `SpaceView.askFor` asks for the map's record, the objects and the ways between places, and all three
+  recover. The first two are asked for again after 2, 4, 8 and 16 seconds and then no more, and not at all once the view has gone or the painting has
+  taken over. The ways between places are asked for when something comes to be offered or is picked up, never in between. What throws as it starts
+  or while it runs isn't asked for again. Until the map comes, the view keeps where the visitor walks, a spot for every half metre, and hands it over.
 - **A first journey to a place** is made behind the visitor's back while the button reads **Cancel**. The fade in waits until the new place has been
   drawn once. Without that a first arrival appeared all at once.
 - **The rope** goes by the Sky Room, as designed, and the visitor sees it for a moment. The programs that draw the objects aboard are made in the
@@ -539,6 +544,24 @@ What changed from the design, each time with the reason:
   built, all with the 3D view itself and so before it is up: `interior/attachments.js` (1.5 KB compressed), `warming.js` (0.8) and `view-words.js`
   (1.3). The Old Oak brings `oak-lighting.js` (1.8). The objects share the first two and the last with the rooms. Most of what they hold was in
   larger files before. The map asks for `ship-plan.js` (5.3) after the first view, on every visit that has a map.
+
+### Merging with the captain's chess set
+
+For whoever merges second. The reviewer read both branches. Nothing has been built or tried with the two together. What is said of the code here has
+been checked, and what is said of the chess branch is the reviewer's.
+
+- **A journey being made ready can set out under the game.** `Travel.#engaged()` in `public/space/travel.ts` says whether the visitor is in the middle
+  of something. It must also ask for chess's `chessStage`, and `TravelHost` there must name it. Git won't show a conflict.
+- **The chess set may stay open when the visitor leaves the ship.** The bodies of `leaveShip` and `finishShip` have moved from `space-view.ts` to
+  `public/space/ship-transition.ts`, and what is left calls them. Taking this branch's side in `space-view.ts` drops chess's `closeChess()` calls, so
+  put them in the moved functions.
+- **`this.drawShip` is gone.** It is the function `drawShip(view, frame)` in `ship-transition.ts` now. Chess's `drawAboard` calls the old method.
+- **Three files are near their line limits,** and both branches add to them: `space-view.ts` has 1,323 lines of 1,340, `ship/decks.ts` 738 of 740 and
+  `app.ts` 487 of 500.
+- **Two tests to add:** opening the chess box ends a journey still being made ready, and leaving the ship by a journey closes the chess set. A journey
+  leaves her through `SpaceView.arriveAt`, which calls `finishShip`.
+- **Look at `SpaceView.atLarge` too.** It says when the **Map** and **Bag** buttons and what lies near are offered, and knows a station aboard only by
+  `controls.state.mode`. If the game leaves that at `walking`, they stay up over it.
 
 ### Not done yet
 
