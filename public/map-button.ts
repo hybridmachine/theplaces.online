@@ -3,9 +3,10 @@
 import {required} from '../shared/guards.ts';
 import type {MapPage, MapSource} from './map-page.ts';
 import type {SpaceView} from './space/space-view.ts';
+import type {Travel} from './space/travel.ts';
 
 /** The part of the view it uses. The painting has none of it. */
-export type MapView = Partial<Pick<SpaceView, 'explorer' | 'state' | 'atLarge' | 'tellExplorer'>>;
+export type MapView = Partial<Pick<SpaceView, 'explorer' | 'state' | 'atLarge' | 'tellExplorer' | 'tellMementos'>> & {travel?: Pick<Travel, 'cancel'> | null};
 
 export class MapButton {
   #root: Document;
@@ -26,8 +27,14 @@ export class MapButton {
   get #shown() { const {explorer, atLarge} = this.#view(); return !!explorer && !!atLarge; }
   #source(): MapSource | null {
     const view = this.#view(), {explorer, state} = view;
-    return explorer && state && this.#shown ? {explorer, at: state, left: () => null, bag: () => null,
-      restart: () => view.tellExplorer?.(map => map.clear(state))} : null;
+    if (!explorer || !state || !this.#shown) return null;
+    let bag: MapSource['bag'] = null, left: MapSource['left'] = null;
+    view.tellMementos?.(visit => { if (!visit.absent) ({bag, left} = visit.found()); });
+    return {explorer, at: state, bag, left, restart: () => {
+      view.travel?.cancel();   // by something that is about to go home
+      view.tellExplorer?.(map => map.clear(state));
+      view.tellMementos?.(visit => visit.restart());
+    }};
   }
 
   /** Once a frame, after it is drawn. */

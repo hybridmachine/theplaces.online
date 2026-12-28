@@ -371,8 +371,10 @@ export class SpaceView {
     this.mementos = null; console.warn('The things to find are unavailable.', error);
     try { lost?.dispose(); } catch {}
   }
-  // On their feet with nothing else in hand: not crossing, seated, at the telescope or at one of the ship's stations.
-  get atLarge() { return this.captureKind !== null && !this.observing && (this.shipPreview?.controls.state.mode ?? 'walking') === 'walking'; }
+  // On their feet with nothing else in hand: not crossing or being carried off, seated, at the telescope or at one of the ship's stations.
+  get atLarge() {
+    return this.captureKind !== null && !this.observing && (this.shipPreview?.controls.state.mode ?? 'walking') === 'walking' && (this.travel?.state ?? 'preparing') === 'preparing';
+  }
   // The yard is drawn from its art bundle; without it the painting is shown instead. The renderer is published (and
   // frames drawn) only once the scene exists. False if the art is missing or the view was disposed meanwhile.
   async build(renderer: THREE.WebGLRenderer) {

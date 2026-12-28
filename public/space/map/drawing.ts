@@ -1,11 +1,11 @@
 // Draws a page of the visitor's map as one SVG, and says the same in words. Ink on the site's paper, with a wash where
 // the visitor has been. Everything is a presentation attribute, since the site's policy allows no inline styles.
-import {areaAt, type Standing} from '../../../shared/explored.ts';
+import {areaAt, type Explored, type Standing} from '../../../shared/explored.ts';
 import type {MapPlan, Point} from '../../../shared/map-plan.ts';
 import {writeNames, wide, type Box, type Written} from './names.ts';
 
-/** `note` says which turn of the Heartwood stair a marker is on. */
-export interface Marker {at: Point; kind: 'you' | 'left'; yaw?: number; id?: string; label: string; note?: string}
+/** `note` says which turn of the Heartwood stair a marker is on. `home` is an object that was found, and is back in its place. */
+export interface Marker {at: Point; kind: 'you' | 'left'; yaw?: number; id?: string; label: string; note?: string; home?: boolean; ringed?: boolean}
 
 const INK = '#2f4038', PAPER = '#f3f0e6', WASH = '#ebd9b5', STAIR = '#e3cda2', TREAD = '#b89f73', TRUNK = '#b8996a';
 const LEADER = '#857552', ROOF = '#cfae83';
@@ -104,9 +104,9 @@ export function pageSvg(plan: MapPlan, markers: readonly Marker[], width = 340):
     note ? `<text x="${round(well[0])}" y="${round(well[1])}" text-anchor="middle" ${SERIF} font-style="italic" font-size="${size}" fill="${RED}">${escape(note)}</text>` : '',
     ...markers.map((marker, i) => {
       const id = marker.id === undefined ? '' : ` data-id="${escape(marker.id)}"`, [x, y] = dots[i].map(round);
-      const drawn = marker.kind === 'left' ? `<circle r="5" fill="${GOLD}" stroke="${INK}" stroke-width="1"/>`
+      const drawn = marker.kind === 'left' ? `<circle r="5" fill="${GOLD}" stroke="${INK}" stroke-width="1"/>${marker.ringed ? `<circle r="10.5" fill="none" stroke="${RED}" stroke-width="2"/>` : ''}`
         : `<g transform="rotate(${round((marker.yaw ?? 0) * 180 / Math.PI)})"><path d="M0-15.5L5-7H-5Z" fill="${RED}" stroke="${PAPER}" stroke-width="1"/><circle r="5.5" fill="${RED}" stroke="${PAPER}" stroke-width="2"/></g>`;
-      return `<g data-kind="${marker.kind}"${id} transform="translate(${x} ${y})"><title>${escape(marker.label)}</title>${drawn}</g>`;
+      return `<g data-kind="${marker.kind}"${id}${marker.ringed ? ' data-ringed=""' : ''} transform="translate(${x} ${y})"><title>${escape(marker.label)}</title>${drawn}</g>`;
     }),
   ];
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" aria-hidden="true" focusable="false">${parts.join('')}</svg>`;
@@ -117,8 +117,9 @@ export function pageWords(plan: MapPlan, markers: readonly Marker[]): string {
   const names = plan.areas.flatMap(a => a.name ?? []), said: string[] = [];
   if (plan.page === 'yard') said.push(`In sight from the start: ${plan.ground.flatMap(g => g.name ?? []).join(', ')}.`);
   else if (plan.areas.length) said.push(`Explored here: ${names.join(', ') || 'a way through, with no name'}.`);
-  const left = markers.filter(m => m.kind === 'left').map(m => m.label), you = markers.find(m => m.kind === 'you');
-  if (left.length) said.push(`Left here: ${left.join(', ')}.`);
+  const things = (home: boolean) => markers.filter(m => m.kind === 'left' && !!m.home === home).map(m => m.label).join(', '), you = markers.find(m => m.kind === 'you');
+  if (things(false)) said.push(`Left here: ${things(false)}.`);
+  if (things(true)) said.push(`Back in place: ${things(true)}.`);
   if (you) said.push(`You are ${you.label}.`);
   return said.join(' ');
 }
@@ -141,4 +142,12 @@ export function standingWords(at: Standing): string {
   const where = /lookout|crown|shelves/i.test(name) ? 'at' : /deck|bridge|landing|crossing|walk/i.test(name) ? 'on' : 'in';
   const down = at.place === 'treehouse' && Object.hasOwn(DOWN, at.surface ?? '') ? `, ${DOWN[at.surface ?? '']}` : '';
   return `${where} the ${name}${down}`;
+}
+
+const UP = /^(cottage-up|oak-canopy|oak-crown)$/, UNDER = /^(oak-heartwood|ship-hold)$/;
+/** Where something was left, to follow its name. Null if the visitor's map doesn't have the place, which is then not to be named. */
+export function leftWords(at: Standing, {areas}: Explored): string | null {
+  const area = areaAt(at), page = area?.pages[0] ?? '';
+  if (!area || area.id !== 'yard' && !areas.has(area.id)) return null;
+  return `${UP.test(page) || area.id === 'ship:lookout' ? 'up ' : UNDER.test(page) ? 'down ' : ''}${standingWords(at)}`;
 }

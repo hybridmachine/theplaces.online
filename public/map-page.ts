@@ -3,15 +3,15 @@
 import {required} from '../shared/guards.ts';
 import {PAGES, pageAt, type Explored, type PageId, type Standing} from '../shared/explored.ts';
 import {mapPlan, onPage, pagesReached} from '../shared/map-plan.ts';
-import {pageSvg, pageWords, sheet, standingWords, turnWords, type Marker} from './space/map/drawing.ts';
+import {leftWords, pageSvg, pageWords, sheet, standingWords, turnWords, type Marker} from './space/map/drawing.ts';
 import type {Explorer} from './space/map/explorer.ts';
 
-/** `left` and `bag` are null in a visit without objects. */
+/** Both lists are null in a visit without objects. */
 export interface MapSource {
   explorer: Explorer;
   at: Standing & {yaw: number};
-  left(): {id: string; name: string; leadsTo: string; at: Standing}[] | null;
-  bag(): {name: string; leadsTo: string}[] | null;
+  left: readonly {id: string; name: string; leadsTo: string; home: boolean; at: Standing}[] | null;
+  bag: readonly {name: string; leadsTo: string}[] | null;
   restart(): void;
 }
 
@@ -20,7 +20,10 @@ export class MapPage {
   #source: () => MapSource | null;
   #open: (id: string) => void;
   #page: PageId = 'yard';
-  #drawn: Explored | null = null;   // what the panel shows, so that a change made elsewhere is noticed
+  #ringed: string | null = null;    // the object chosen from the list
+  // What the panel shows, so that a change made elsewhere is noticed.
+  #drawn: Explored | null = null;
+  #things = '';
   #dialog: HTMLDialogElement;
 
   constructor({root = document, source, open}: {root?: Document; source: () => MapSource | null; open: (id: string) => void}) {
@@ -39,13 +42,17 @@ export class MapPage {
   sync(shown: boolean) {
     if (!this.#dialog.open) return;
     if (!shown) this.#dialog.close();
-    else if (this.#source()?.explorer.explored !== this.#drawn) this.#draw();
+    else {
+      const source = this.#source();
+      if (source?.explorer.explored !== this.#drawn || JSON.stringify([source?.left, source?.bag]) !== this.#things) this.#draw();
+    }
   }
 
   async show() {
     const source = this.#source();
-    if (!source || this.#dialog.open) return;
-    this.#page = pageAt(source.at);
+    // Another panel may have been opened while this one was loading.
+    if (!source || this.#root.querySelector('dialog[open]')) return;
+    this.#page = pageAt(source.at); this.#ringed = null; this.#$('said').textContent = '';
     this.#ask(false, false);
     this.#open('#map-dialog');
     this.#draw();   // once it is open and has a width
@@ -58,23 +65,47 @@ export class MapPage {
   #draw() {
     const source = this.#source();
     if (!source) return;
-    const {explorer, at} = source, {explored} = explorer, pages = pagesReached(explored, at);
+    const {explorer, at, bag} = source, {explored} = explorer, pages = pagesReached(explored, at);
     if (!pages.includes(this.#page)) this.#page = pageAt(at);
-    const plan = mapPlan(this.#page, explored), here = onPage(this.#page, at), left = source.left() ?? [];
-    const markers: Marker[] = left.flatMap(({id, name, at}) => { const p = onPage(this.#page, at); return p ? [{at: p, kind: 'left' as const, id, label: name}] : []; });
+    const plan = mapPlan(this.#page, explored), here = onPage(this.#page, at);
+    // Something may lie where this map has not been, if the two records were kept apart. It has no place on it then.
+    const things = (source.left ?? []).map(thing => ({...thing, where: leftWords(thing.at, explored)})), left = things.filter(t => !t.home), mapped = things.filter(t => t.where);
+    const markers: Marker[] = mapped.flatMap(({id, name, home, at}) => { const p = onPage(this.#page, at); return p ? [{at: p, kind: 'left' as const, id, label: name, home, ringed: id === this.#ringed}] : []; });
     if (here) markers.push({at: here, kind: 'you', yaw: at.yaw, label: standingWords(at), note: turnWords(at)});
 
-    this.#drawTabs(pages, page => !!onPage(page, at));
+    this.#drawTabs(pages, page => !!onPage(page, at), page => mapped.some(t => !t.home && pageAt(t.at) === page));
     const picture = this.#$('picture'), {width, height} = sheet(plan, picture.clientWidth, this.#root.defaultView?.innerHeight ?? 0);
     picture.style.minHeight = `${height}px`;
     picture.innerHTML = pageSvg(plan, markers, width);
     this.#$('words').textContent = pageWords(plan, markers);
     this.#$('where').textContent = here ? `You are ${standingWords(at)}.` : '';
     this.#$('kept').hidden = explorer.kept;
-    this.#drawn = explored;
+    this.#drawLists(left, bag ?? []);
+    this.#$('question').textContent = source.left ? 'Clear your map and put everything back where you found it?' : 'Clear your map?';
+    this.#drawn = explored; this.#things = JSON.stringify([source.left, bag]);
   }
 
-  #drawTabs(pages: readonly PageId[], here: (page: PageId) => boolean) {
+  // A list with nothing in it isn't there.
+  #drawLists(left: readonly {id: string; name: string; leadsTo: string; where: string | null; at: Standing}[], bag: NonNullable<MapSource['bag']>) {
+    const line = (name: string, where: string | null, leadsTo: string) => `${name.charAt(0).toUpperCase()}${name.slice(1)}${where ? `, ${where}` : ''}. Goes to ${leadsTo}.`;
+    const fill = (id: string, items: HTMLElement[]) => {
+      const list = this.#$(id), box = required(list.parentElement, id), focused = list.contains(this.#root.activeElement) ? this.#root.activeElement?.id : null;
+      list.replaceChildren(...items); box.hidden = !items.length;
+      if (focused) (this.#root.querySelector<HTMLElement>(`#${focused}`) ?? this.#tab())?.focus({preventScroll: true});
+    };
+    const item = () => this.#root.createElement('li');
+    fill('bag', bag.map(({name, leadsTo}) => Object.assign(item(), {textContent: line(name, null, leadsTo)})));
+    fill('left', left.map(({id, name, where, leadsTo, at}) => {
+      const li = item(), text = line(name, where, leadsTo);
+      if (!where) { li.textContent = text; return li; }
+      const button = Object.assign(this.#root.createElement('button'), {id: `map-left-${id}`, className: 'map-line', textContent: text});
+      button.addEventListener('click', () => this.#turn(pageAt(at), id));
+      li.append(button);
+      return li;
+    }));
+  }
+
+  #drawTabs(pages: readonly PageId[], here: (page: PageId) => boolean, holds: (page: PageId) => boolean) {
     const tabs = this.#$('tabs'), focused = tabs.contains(this.#root.activeElement);
     const make = (tag: string, className: string, text = '') => Object.assign(this.#root.createElement(tag), {className, textContent: text});
     const groups = new Map<string, HTMLElement>();
@@ -92,6 +123,7 @@ export class MapPage {
       tab.setAttribute('aria-selected', String(selected)); tab.tabIndex = selected ? 0 : -1;
       if (group !== name) tab.append(make('span', 'sr-only', `, ${group}`));
       if (here(id)) tab.append(make('span', 'map-here'), make('span', 'sr-only', ', you are here'));
+      if (holds(id)) tab.append(make('span', 'map-gold'), make('span', 'sr-only', ', something left here'));
       tab.addEventListener('click', () => this.#turn(id));
       box.append(tab);
     }
@@ -103,16 +135,16 @@ export class MapPage {
     if (tab) tabs.scrollLeft += tab.getBoundingClientRect().left - tabs.getBoundingClientRect().left - (tabs.clientWidth - tab.offsetWidth) / 2;
   }
 
-  // In a low window the page scrolls under the tabs. It opens where the visitor is.
+  // In a low window the page scrolls under the tabs. It opens where the visitor is, or what they have chosen.
   #find() {
-    const body = this.#$('picture').closest<HTMLElement>('.map-body'), you = this.#root.querySelector('#map-picture [data-kind=you]');
+    const body = this.#$('picture').closest<HTMLElement>('.map-body'), you = this.#root.querySelector(`#map-picture ${this.#ringed ? '[data-ringed]' : '[data-kind=you]'}`);
     if (!body) return;
     body.scrollTop = 0;
     const below = (you?.getBoundingClientRect().bottom ?? 0) + 24 - body.getBoundingClientRect().bottom;
     if (below > 0) body.scrollTop = below + body.clientHeight / 4;
   }
-  #turn(page: PageId) {
-    this.#page = page;
+  #turn(page: PageId, ringed: string | null = null) {
+    this.#page = page; this.#ringed = ringed;
     this.#draw();
     this.#find();
     this.#tab()?.focus({preventScroll: true});
@@ -128,14 +160,17 @@ export class MapPage {
   // The question takes the link's place, with Keep it where the link was, so that a second press there clears nothing.
   #ask(asking: boolean, focus = true) {
     this.#$('ask').hidden = !asking; this.#$('restart').hidden = asking;
+    if (asking) this.#$('said').textContent = '';
     if (focus) this.#$(asking ? 'keep' : 'restart').focus();
   }
   #restart() {
     const source = this.#source();
     source?.restart();
     if (source) this.#page = pageAt(source.at);
+    this.#ringed = null;
     this.#draw();
     this.#ask(false);
+    if (source) this.#$('said').textContent = this.#source()?.left ? 'Your map is clear, and everything is back where you found it.' : 'Your map is clear.';
   }
 
   // Back to the button, or to whatever stands in for it if the map has gone.

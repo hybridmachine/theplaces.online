@@ -52,6 +52,8 @@ test('nothing is offered during a crossing, at the telescope, desk, or a ship st
   during('boarding', {openingShip: {stage: 'opening'}});
   for (const mode of ['log', 'signal']) during(`at the ship’s ${mode}`, {shipPreview: {controls: {state: {mode}}}});
   during('before the first view', {shown: false});
+  for (const state of ['leaving', 'boarding']) during(`while ${state}`, {travel: {state, canGo: () => true}});
+  view.travel = {state: 'preparing', canGo: () => true}; assert.equal(tell()?.id, 'stone', 'while a place is only being made ready, nothing has changed here');
 });
 
 test('a pick through an object reaches the floor behind it', () => {

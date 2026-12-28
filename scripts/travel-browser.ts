@@ -1,4 +1,4 @@
-// Going from place to place, for check-mementos-browser.ts --travel. No button does this yet, so the visitor's press is stood in for by view.travel.
+// Going from place to place, for check-mementos-browser.ts --travel. The visitor's press is stood in for by view.travel; --carry presses the button.
 import type {Page} from 'playwright';
 import type {Pose} from '../shared/walker.ts';
 import {required} from '../shared/guards.ts';
@@ -128,13 +128,13 @@ export async function travelChecks({visit, leave, check, shot, measured}: Travel
 
   // ——— When something fails ———
   const oakless = await start(PLACES.downstairs, {before: page => page.route('**/space/oak-rooms.js', route => route.abort())}); await ready(oakless, PLACES.downstairs); await go(oakless, PLACES.oak);
-  const refused = await look(oakless), told = await oakless.evaluate(() => [window.__space.travel?.takeFailure(), window.__space.travel?.takeFailure()]);
-  check(39, 'An oak that won’t load leaves the visitor where they were, and says so once', same(refused.state, PLACES.downstairs) && refused.opacity !== '0' && told.join() === 'true,false', [refused, told]); await leave(oakless);
+  const refused = await look(oakless), told = await toast(oakless), again = await oakless.evaluate(() => window.__space.travel?.takeFailure());
+  check(39, 'An oak that won’t load leaves the visitor where they were, and says so once', same(refused.state, PLACES.downstairs) && refused.opacity === '1' && told === 'The way there is closed just now.' && again === false && !oakless.errors.length, [refused, told, again, oakless.errors]); await leave(oakless);
   const shipless = await start(PLACES.yard, {before: page => page.route('**/space/ship/index.js', route => route.abort())}); await ready(shipless, PLACES.yard); await go(shipless, PLACES.ship); await wait(150);
   const left = await look(shipless), said = await toast(shipless);
   check(40, 'A ship that won’t load leaves them in the Sky Room, with the ship’s own message', same(left.state, HOME) && said === 'The Celestial is unavailable.' && !left.failed && left.opacity === '1' && !left.page.aboard, [left, said]); await leave(shipless);
   const artless = await start(PLACES.yard, {before: page => page.route('**/assets/lakeside-interior-v1/**', route => route.abort())}); await ready(artless, PLACES.yard); await go(artless, PLACES.upstairs); await wait(100);
-  check(41, 'A cabin without its pictures can still be reached', same((await look(artless)).state, PLACES.upstairs), await look(artless)); await leave(artless);
+  const bare = await look(artless); check(41, 'A cabin without its pictures can still be reached, in full view', same(bare.state, PLACES.upstairs) && bare.opacity === '1' && !artless.errors.length, [bare, artless.errors]); await leave(artless);
 
   // ——— The ship's own comings and goings ———
   const resumed = await start(KNOT); await ready(resumed, KNOT); const idle = await look(resumed); await resumed.locator('#ship-button').focus();

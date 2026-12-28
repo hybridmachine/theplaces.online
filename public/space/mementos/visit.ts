@@ -87,7 +87,7 @@ export class MementoVisit {
     this.#at = at;
     this.#raise();
     // One in a frame: each is made when it is first wanted.
-    const next = this.#absent ? undefined : MEMENTO_IDS.find(id => !this.#drawn.has(id) && this.#shelfOf(this.#lying(id)));
+    const next = this.#absent ? undefined : MEMENTO_IDS.find(id => !this.#drawn.has(id) && this.#shelfOf(this.lying(id)));
     if (next) this.#draw(next);
     this.#choose();
   }
@@ -103,7 +103,7 @@ export class MementoVisit {
   place(at: Facing): Spot | 'stair' | 'full' {
     if (!this.#open(at)) return 'full';
     // The homes of those that are away are kept free for them.
-    return restingPlace(at, MEMENTO_IDS.flatMap(id => [this.#lying(id), this.#home(id)].filter(spot => spot !== null)));
+    return restingPlace(at, MEMENTO_IDS.flatMap(id => [this.lying(id), this.#home(id)].filter(spot => spot !== null)));
   }
   canPutBack(id: MementoId, at: Facing) { return this.#open(at) && this.#belongings.where[id] === 'bag' && nearHome(at, id); }
   /** Out of the bag: back to its own place if that is near, else on the floor. */
@@ -121,6 +121,11 @@ export class MementoVisit {
   }
   /** A null key is the whole of site storage cleared: there is nothing to read, and this visit goes on with what it has. */
   storageChanged(key: string | null) { if (key === MEMENTOS_KEY && !this.#absent) this.#read(); }
+  /** What has been found, in that order: what is carried, and what lies about or is back `home`. */
+  found() {
+    const {found, where} = this.#belongings, all = found.map(id => ({id, name: the(id).name, leadsTo: the(id).goTo, home: where[id] === 'home', at: this.lying(id)}));
+    return {bag: all.filter(m => !m.at), left: all.flatMap(({at, ...m}) => at ? [{...m, at}] : [])};
+  }
   /** What is drawn here, near and in view, in words. */
   describe() {
     const at = this.#at;
@@ -182,7 +187,8 @@ export class MementoVisit {
     if (!home.on || !this.#shelves.get(home.place)?.missing.includes(home.on)) return home;
     return below ?? {...home, on: undefined, height: undefined};
   }
-  #lying(id: MementoId): Lying | null {
+  /** Where one lies: null while it is carried. */
+  lying(id: MementoId): Lying | null {
     const where = this.#belongings.where[id];
     return where === 'bag' ? null : where === 'home' ? this.#home(id) : where;
   }
@@ -190,7 +196,7 @@ export class MementoVisit {
   #choose() {
     const at = this.#absent ? null : this.#at;
     // One that couldn't be drawn is offered all the same: it must never be lost.
-    const lying = at ? MEMENTO_IDS.flatMap(id => { const spot = this.#lying(id); return spot && this.#shelfOf(spot) ? [{id, spot}] : []; }) : [];
+    const lying = at ? MEMENTO_IDS.flatMap(id => { const spot = this.lying(id); return spot && this.#shelfOf(spot) ? [{id, spot}] : []; }) : [];
     const id = at && inReach(at, lying);
     if (!id) { this.#offer = null; return; }
     const {name, goTo, arrive} = the(id);
@@ -199,7 +205,7 @@ export class MementoVisit {
 
   // ── the drawing ──
   #draw(id: MementoId) {
-    const spot = this.#lying(id), shelf = this.#shelfOf(spot);
+    const spot = this.lying(id), shelf = this.#shelfOf(spot);
     if (!spot || !shelf) return;
     this.#clear(id);
     const thing: Drawn = {spot, baked: null, remove() {}};
@@ -217,7 +223,7 @@ export class MementoVisit {
   // Takes away the drawing of whatever no longer lies where it is drawn. The next frames draw what has come.
   #tidy(lifted?: MementoId) {
     finish([...this.#drawn].map(([id, thing]) => () => {
-      if (!this.#absent && same(thing.spot, this.#lying(id))) return;
+      if (!this.#absent && same(thing.spot, this.lying(id))) return;
       const {baked} = thing;
       if (id !== lifted || !baked || !this.#motion()) { this.#clear(id); return; }
       this.#drawn.delete(id);

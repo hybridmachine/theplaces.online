@@ -10,6 +10,7 @@ export interface Press {at?: number; detail?: number; x?: number; y?: number; ke
 const VOID = new Set(['meta', 'link', 'img', 'input', 'br', 'hr']);
 const plain = (text: string) => text.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&amp;', '&');
 
+let made = 0;
 export class StubNode {
   tagName: string;
   ownerDocument: StubDocument;
@@ -17,8 +18,8 @@ export class StubNode {
   childNodes: (StubNode | string)[] = [];
   attributes = new Map<string, string>();
   heard: Heard[] = [];
-  /** Where it lies on the page, when a test cares. */
-  box = {left: 0, top: 0, width: 0, height: 0};
+  /** Where it lies on the page: apart from everything else, unless a test puts it somewhere. */
+  box = {left: 100 * made++, top: 0, width: 0, height: 0};
   scrollTop = 0;
   scrollLeft = 0;
   style: Record<string, string> = {};
@@ -41,6 +42,7 @@ export class StubNode {
     return {contains: (name: string) => all().has(name), add: (name: string) => keep(all().add(name)), remove: (name: string) => { const set = all(); set.delete(name); keep(set); },
       toggle: (name: string, on = !all().has(name)) => { const set = all(); if (on) set.add(name); else set.delete(name); keep(set); return on; }};
   }
+  get parentElement() { return this.parentNode; }
   get children() { return this.childNodes.filter(n => n instanceof StubNode); }
   get textContent(): string { return this.childNodes.map(n => typeof n === 'string' ? n : n.textContent).join(''); }
   set textContent(text: string) { this.replaceChildren(text); }
@@ -89,7 +91,7 @@ export class StubNode {
 
   addEventListener(type: string, run: Listener, options?: boolean | {capture?: boolean}) { this.heard.push({type, run, capture: typeof options === 'boolean' ? options : !!options?.capture}); }
   /** As a browser does: down to it through whatever listens on the way, and back up. */
-  fire(type: string, {at = this.ownerDocument.time, detail = 0, x = 0, y = 0, key = '', repeat = false}: Press = {}) {
+  fire(type: string, {at = this.ownerDocument.time, detail = 0, x = this.box.left, y = this.box.top, key = '', repeat = false}: Press = {}) {
     const path: {heard: Heard[]}[] = []; let stopped = false, ended = false;
     const event = Object.assign(new Event(type, {cancelable: true}), {detail, clientX: x, clientY: y, key, repeat, ctrlKey: false, metaKey: false, altKey: false,
       stopPropagation() { ended = true; }, stopImmediatePropagation() { stopped = ended = true; }});

@@ -1,0 +1,139 @@
+// Finding, carrying, setting down and using the objects, for check-mementos-browser.ts --carry. Each visitor presses, taps or types, and is
+// asked only what they see, what is said to them and what is saved. They are stood here and there by the state, and walk the last steps.
+import {gzipSync} from 'node:zlib';
+import type {Browser, Page} from 'playwright';
+import type {Pose} from '../shared/walker.ts';
+import {AREAS} from '../shared/explored.ts';
+import {MEMENTOS} from '../shared/lakeside-mementos.ts';
+import {restingPlace} from '../shared/resting.ts';
+import {oakPoint} from '../shared/treehouse.ts';
+import {EXPLORED_KEY} from '../public/space/map/explorer.ts';
+import {MEMENTOS_KEY} from '../public/space/mementos/visit.ts';
+import {arrive, focused, inRoom, lit, press, wait, type VisitOptions, type VisitPage} from './puzzle-visitor.ts';
+import type {TravelCheck} from './travel-browser.ts';
+
+const yard = (position: number[], yaw: number, pitch = -.8) => ({version: 1, place: 'yard', position, yaw, pitch});
+const arrival = (id: string, pitch = -.6) => { const m = MEMENTOS.find(m => m.id === id); if (!m) throw new Error(id); const [x, y] = m.arrive.position; return yard([x, y], Math.atan2(m.home.position[0] - x, m.home.position[1] - y), pitch); };
+const BY_STONE = arrival('stone'), BY_OAK = yard([4.5, 2.6], 0), OPEN = yard([2.2, -1.2], 2.6, -.85);
+const spot = (at: Pose, others: string[] = []) => { const found = restingPlace(at, MEMENTOS.filter(m => !others.includes(m.id)).map(m => m.home)); if (typeof found === 'string') throw new Error(`Nothing can lie there: ${found}`); return found; };
+const GO = 'Go to the water\'s edge', TAKE = 'Pick up the lake stone';
+const PHONES = {portrait: {width: 390, height: 844, touch: true, density: 2}, landscape: {width: 844, height: 390, touch: true, density: 2}};
+
+interface CarryVisit extends VisitOptions {where?: Record<string, unknown>; areas?: string[]}
+const button = (page: Page, id: string) => page.locator(`#${id}`);
+const offer = (page: Page) => page.evaluate(() => ['offer-go', 'offer-take', 'bag-button'].map(id => document.getElementById(id)).filter(b => b?.checkVisibility({visibilityProperty: true})).map(b => b?.textContent.trim()).join('|'));
+const offered = (page: Page, text: string) => page.waitForFunction(text => ['offer-go', 'offer-take', 'bag-button'].map(id => document.getElementById(id)).filter(b => b?.checkVisibility({visibilityProperty: true})).map(b => b?.textContent.trim()).join('|') === text, text, {timeout: 30000});
+const settled = () => wait(500);   // until a button that has just come up may be pressed
+const said = (page: Page) => page.evaluate(() => ({toast: document.querySelector('#toast.show')?.textContent ?? '', aloud: document.querySelector('#visit-said')?.textContent ?? ''}));
+const kept = (page: Page) => page.evaluate(key => localStorage.getItem(key), MEMENTOS_KEY);
+const stand = async (page: Page, {place, position, yaw, pitch}: Pose) => { await page.evaluate(state => { window.__space.state = state; }, {place, position, yaw, pitch}); };
+const open = (page: Page, id: string) => page.evaluate(id => document.querySelector<HTMLDialogElement>(`#${id}`)?.open === true, id);
+const rows = (page: Page) => page.locator('#bag-list li').evaluateAll(all => all.map(row => [...row.querySelectorAll('h3, p:not([hidden]), button')].map(n => n.textContent).join(' / ')));
+const at = (page: Page) => page.evaluate(() => ({...window.__space.state}));
+const lost = async (page: Page) => !(await focused(page)).seen;
+
+export async function carryChecks({visit, leave, check, shot, measured, browser, base}: TravelCheck & {browser: Browser; base: string}) {
+  const start = async ({where, areas, before, ...options}: CarryVisit = {}) => {
+    const page = await visit({tier: 'full', query: '&mementos=1', place: BY_STONE, ...options, before: async (page, context) => {
+      const seeds = [...where ? [[MEMENTOS_KEY, JSON.stringify({version: 1, found: Object.keys(where), where})]] : [], ...areas ? [[EXPLORED_KEY, JSON.stringify({version: 1, reset: 0, areas})]] : []];
+      await page.addInitScript(seeds => { for (const [key, text] of seeds) if (localStorage.getItem(key) === null) localStorage.setItem(key, text); }, seeds);
+      await before?.(page, context);
+    }});
+    await inRoom(page); return page;
+  };
+  const errors: unknown[] = [], done = async (page: VisitPage, name: string) => { if (page.errors.length) errors.push([name, page.errors]); await leave(page); };
+
+  // ——— Found, carried, set down by the oak, left, come back to and used, by each kind of hand ———
+  const hands: Record<string, {options: CarryVisit; act: (page: VisitPage, id: string) => Promise<unknown>}> = {
+    mouse: {options: {}, act: (page, id) => button(page, id).click()},
+    touch: {options: PHONES.portrait, act: (page, id) => button(page, id).tap()},
+    // With Tab to where it is, as someone without a mouse gets there.
+    keys: {options: {}, act: async (page, id) => { for (let n = 0; n < 40 && await page.evaluate(() => document.activeElement?.id) !== id; n++) await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); }},
+  };
+  const walked = await Promise.all(Object.entries(hands).map(async ([hand, {options, act}]) => {
+    const page = await start(options), wrong: unknown[] = [], is = (what: string, passed: boolean, detail?: unknown) => { if (!passed) wrong.push([what, detail]); };
+    await offered(page, TAKE); await settled(); is('no bag before the first find', !await button(page, 'bag-button').isVisible());
+    await act(page, 'offer-take'); await offered(page, 'Bag'); is('taken', (await said(page)).toast === 'The lake stone is in your bag.', await said(page)); is('focus after taking', hand !== 'keys' || !await lost(page), await focused(page));
+    await wait(3300); await page.reload(); await inRoom(page); await offered(page, 'Bag'); await settled(); is('in the bag after a reload', /"stone":"bag"/.test(await kept(page) ?? ''));
+    await stand(page, BY_OAK); await wait(300); await act(page, 'bag-button'); is('one row', JSON.stringify(await rows(page)) === JSON.stringify(['Lake stone / Goes to the water\'s edge. / Set it down here']), await rows(page));
+    is('focus in the bag', (await focused(page)).name === 'Your bag', await focused(page)); await settled(); await act(page, 'bag-stone-does');
+    await offered(page, `${GO}|${TAKE}|Bag`); is('the bag closes', !await open(page, 'bag-dialog')); is('focus after setting down', !await lost(page), await focused(page)); is('said', (await said(page)).aloud === 'You set the lake stone down.', await said(page));
+    await shot(page, `carry-${hand}`);
+    // Off a few steps backwards, and back again.
+    await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); });
+    await page.keyboard.down('s'); await offered(page, 'Bag'); await wait(200); await page.keyboard.up('s'); await page.keyboard.down('w'); await offered(page, `${GO}|${TAKE}|Bag`); await page.keyboard.up('w'); await settled();
+    await wait(3300); await page.reload(); await inRoom(page); await offered(page, `${GO}|${TAKE}|Bag`); await settled();
+    await act(page, 'offer-go'); await page.waitForFunction(([x, y]) => Math.hypot(window.__space.state.position[0] - x, window.__space.state.position[1] - y) < .01 && !window.__space.travel?.state, [...BY_STONE.position], {timeout: 30000}); await wait(300);
+    is('there', (await said(page)).aloud === 'At the water\'s edge.', await said(page)); is('focus on arriving', !await lost(page) || hand !== 'keys', await focused(page));
+    is('left where it was', /"stone":\{"place":"yard"/.test(await kept(page) ?? '') && await offer(page) === 'Bag', [await kept(page), await offer(page)]);
+    await act(page, 'bag-button'); is('empty', await page.locator('#bag-empty').innerText() === 'Your bag is empty.' && !(await rows(page)).length); await page.keyboard.press('Escape');
+    await done(page, hand); return [hand, wrong] as const;
+  }));
+  for (const [i, [hand, wrong]] of walked.entries()) check(46 + i, `By ${hand} the stone is found, carried over a reload, set down by the oak, left, come back to and used`, !wrong.length, wrong);
+
+  // ——— Without the flag, and before the first view ———
+  const [flagged, plain] = await Promise.all([start(), start({query: ''})]); await offered(flagged, TAKE); await wait(1500);
+  const ours = (paths: string[]) => paths.filter(p => /bag|press-guard|\/mementos\//.test(p)), times = await flagged.evaluate(() => [window.shownAt ?? Infinity, performance.getEntriesByType('resource').filter(e => /bag|press-guard|\/mementos\//.test(e.name)).map(e => e.startTime)] as const);
+  const unseen = await plain.evaluate(() => ['offer', 'bag-button', 'bag-dialog', 'visit-said'].every(id => { const box = document.getElementById(id)?.getBoundingClientRect(); return !!box && (id === 'visit-said' ? box.width <= 1 : !box.width && !box.height); }));
+  check(49, 'Nothing is asked for before the first view. Without the flag nothing is asked for or shown at all', times[1].length > 0 && times[1].every(t => t >= times[0]) && !ours(plain.asked).length && unseen, [times, ours(plain.asked), unseen]);
+  const files = Object.fromEntries(await Promise.all([...new Set(ours(flagged.asked))].map(async path => [path, gzipSync(await (await flagged.request.get(base + path)).body()).length] as const)));
+  measured.bag = files; console.log(JSON.stringify(files)); await done(plain, 'without the flag');
+
+  // ——— Presses that were not meant ———
+  await button(flagged, 'offer-take').click({clickCount: 2, delay: 20}); await offered(flagged, 'Bag'); const twice = await open(flagged, 'bag-dialog'); await settled();
+  await stand(flagged, BY_OAK); await wait(200); await button(flagged, 'bag-button').click(); await settled(); await button(flagged, 'bag-stone-does').click();
+  await flagged.waitForSelector('#offer-take:not([hidden])'); await button(flagged, 'offer-take').click({noWaitAfter: true}); await wait(100); const tooSoon = await kept(flagged);
+  check(50, 'A second press in the same spot does nothing, nor does one on a button that has only just come up', !twice && /"stone":\{/.test(tooSoon ?? ''), [twice, tooSoon]); await done(flagged, 'presses');
+
+  // ——— Making a place ready: Cancel, and a way that turns out to be closed ———
+  const near = {bell: spot(OPEN)}; let release = () => {}; const held = new Promise<void>(go => { release = go; });
+  const slow = await start({place: OPEN, where: near, before: page => page.route('**/space/oak-rooms.js', async route => { await held; await route.continue().catch(() => {}); })});
+  await slow.waitForSelector('#offer-go:not([hidden])'); await settled(); await button(slow, 'offer-go').click(); await slow.waitForFunction(() => document.querySelector('#offer-go')?.textContent === 'Cancel'); await shot(slow, 'carry-cancel'); await settled();
+  await button(slow, 'offer-go').click(); await slow.waitForFunction(() => document.querySelector('#offer-go')?.textContent === 'Go to the Great Fork'); release(); await wait(1500); const stayed = await at(slow);
+  check(51, 'While a place is made ready the button reads Cancel, and that keeps the visitor where they are', Math.hypot(stayed.position[0] - OPEN.position[0], stayed.position[1] - OPEN.position[1]) < .01 && stayed.place === 'yard', stayed); await done(slow, 'cancel');
+  const closed = await start({place: OPEN, where: near, before: page => page.route('**/space/oak-rooms.js', route => route.abort())});
+  await closed.waitForSelector('#offer-go:not([hidden])'); await settled(); await button(closed, 'offer-go').click(); await closed.waitForFunction(() => /way there/.test(document.querySelector('#toast.show')?.textContent ?? '')); const told = await said(closed), now = await at(closed);
+  check(52, 'A way that turns out to be closed is said to be, and the visitor and the bell stay', told.toast === 'The way there is closed just now.' && now.place === 'yard' && /"bell":\{"place":"yard"/.test(await kept(closed) ?? ''), [told, now]); await leave(closed);
+
+  // ——— Where it can't be set down, and back in its place ———
+  const carrying = await start({where: {stone: 'bag', bell: 'bag'}}); await offered(carrying, 'Bag'); await settled(); await button(carrying, 'bag-button').click(); const home = await rows(carrying); await settled();
+  await shot(carrying, 'carry-put-back'); await button(carrying, 'bag-stone-does').click(); await offered(carrying, `${TAKE}|Bag`); const back = [await kept(carrying), (await said(carrying)).aloud];
+  await carrying.evaluate(state => { window.__space.state = state; }, {place: 'yard', surface: 'stair', position: [...oakPoint(6)], yaw: 0, pitch: -.4});
+  await wait(200); await button(carrying, 'bag-button').click(); const steps = await rows(carrying), reason = await carrying.evaluate(() => { const b = document.querySelector('#bag-bell-does'); return [b?.getAttribute('aria-disabled'), document.getElementById(b?.getAttribute('aria-describedby') ?? '')?.textContent]; });
+  check(53, 'By its own place the row says Put it back, and on steps the button is off and says why', home[0]?.endsWith('/ Put it back') && home[1]?.endsWith('/ Set it down here') && !/"stone"/.test(JSON.stringify(JSON.parse(back[0] ?? '{}').where)) && back[1] === 'You put the lake stone back.' && reason.join() === 'true,Find level ground first.', [home, back, steps, reason]);
+  await done(carrying, 'putting back');
+
+  // ——— Two tabs ———
+  const first = await start({where: {stone: 'bag'}}); await offered(first, 'Bag'); await stand(first, BY_OAK); await settled(); await button(first, 'bag-button').click();
+  const second = await arrive(browser, base, {place: null, ready: false, light: null, tier: 'full', query: '&mementos=1', context: first.context()}); await inRoom(second); await stand(second, BY_OAK); await offered(second, 'Bag'); await settled(); await button(second, 'bag-button').click(); await settled(); await button(second, 'bag-stone-does').click();
+  await first.waitForFunction(() => document.querySelector<HTMLElement>('#bag-empty')?.checkVisibility()); check(54, 'What another tab sets down leaves the open bag of this one', !(await rows(first)).length && await open(first, 'bag-dialog') && !await lost(first), await rows(first)); await done(first, 'two tabs');
+
+  // ——— The map's two lists ———
+  const mapped = await start({place: OPEN, where: {stone: {place: 'treehouse', surface: '28', position: [-14.5, -4.5], yaw: 0}, brush: 'bag', bell: spot(OPEN)}, areas: ['yard', 'oak:28']}); await mapped.waitForSelector('#bag-button:not([hidden])'); await mapped.waitForSelector('#map-button:not([hidden])'); await settled();
+  await button(mapped, 'map-button').click(); await mapped.waitForSelector('#map-picture svg');
+  const lists = await mapped.locator('#map-things section:not([hidden])').evaluateAll(all => all.map(s => [...s.querySelectorAll('h3, li')].map(n => n.textContent)));
+  await shot(mapped, 'carry-map'); await button(mapped, 'map-left-stone').click(); const ring = await mapped.evaluate(() => [document.querySelector('#map-tabs [aria-selected=true]')?.id, document.querySelector('#map-picture [data-ringed]')?.getAttribute('data-id'), window.__space.state.place]); await shot(mapped, 'carry-map-ringed');
+  check(55, 'The map lists what is carried and what was left where, and a line turns to its page and rings it', JSON.stringify(lists) === JSON.stringify([['In your bag', 'Paintbrush. Goes to the painting\'s view.'], ['Where you left things', 'Lake stone, up at the Crown. Goes to the water\'s edge.', 'Handbell, in the yard. Goes to the Great Fork.']]) && ring.join() === 'map-tab-oak-crown,stone,yard', [lists, ring]);
+  await button(mapped, 'map-restart').click(); const question = await mapped.innerText('#map-question'); await shot(mapped, 'carry-map-question'); await button(mapped, 'map-clear').click(); await wait(300);
+  const cleared = [await kept(mapped), await mapped.innerText('#map-said'), await mapped.locator('#map-things section:not([hidden])').count()]; await mapped.keyboard.press('Escape'); await settled();
+  check(56, 'Start the map again asks first, puts everything back, and the bag goes', question === 'Clear your map and put everything back where you found it?' && !/bag|28/.test(String(cleared[0])) && /everything is back/.test(String(cleared[1])) && cleared[2] === 0 && await offer(mapped) === '', [question, cleared, await offer(mapped)]); await done(mapped, 'the lists');
+
+  // ——— Laid out ———
+  const bad: unknown[] = [];
+  await Promise.all(Object.entries({laptop: {width: 1440, height: 810}, narrow: {width: 1280, height: 800}, tablet: {width: 1024, height: 768}, ...PHONES, small: {width: 320, height: 568, touch: true}}).map(async ([name, size]) => {
+    const page = await start({...size, tier: 'light', place: OPEN, where: Object.fromEntries(MEMENTOS.map(m => [m.id, m.id === 'stone' ? spot(OPEN) : 'bag'])), areas: [...AREAS.keys()]}); await offered(page, `${GO}|${TAKE}|Bag`); await settled(); await shot(page, `carry-offer-${name}`);
+    const boxes = await page.evaluate(() => { const box = (n: Element) => n.getBoundingClientRect(), all = [...document.querySelectorAll('.scene-footer button')].filter(b => b.checkVisibility({visibilityProperty: true})).map(b => ({id: b.id, box: box(b)})), wrong: string[] = [];
+      for (const [i, {id, box: a}] of all.entries()) { if (a.left < 0 || a.right > innerWidth || a.bottom > innerHeight || a.height < 43.5) wrong.push(`${id} ${Math.round(a.left)} ${Math.round(a.right)} ${Math.round(a.bottom)}`); for (const {id: other, box: b} of all.slice(i + 1)) if (a.left < b.right - .5 && b.left < a.right - .5 && a.top < b.bottom - .5 && b.top < a.bottom - .5) wrong.push(`${id} over ${other}`); }
+      const tops = new Set([...document.querySelectorAll('.tools button')].filter(b => b.checkVisibility()).map(b => Math.round(box(b).top))); if (tops.size > 1) wrong.push('the tools take two rows');
+      for (const label of document.querySelectorAll('.tools .tool-label')) if (label.checkVisibility() && box(label).height > 24) wrong.push(`${label.textContent} is on more than one line`);
+      const toast = document.querySelector('#toast'); if (toast) for (const {id, box: a} of all) { const b = box(toast); if (/^offer/.test(id) && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) wrong.push(`a message over ${id}`); } return wrong; });
+    await press(page, button(page, 'bag-button')); await settled(); await shot(page, `carry-bag-${name}`);
+    const list = await page.evaluate(() => { const body = document.querySelector('.bag-body'), last = document.querySelector('#bag-list li:last-child button'); if (!body || !last) return ['no list']; const wrong = [...body.querySelectorAll('h3, p, button')].filter(n => n.checkVisibility() && (n.scrollWidth > n.clientWidth + 1 || n.getBoundingClientRect().right > body.getBoundingClientRect().right)).map(n => n.id); last.scrollIntoView({block: 'end'}); if (last.getBoundingClientRect().bottom > Math.min(innerHeight, body.getBoundingClientRect().bottom) + 1) wrong.push('the end is out of reach'); return wrong; });
+    if (boxes.length || list.length) bad.push([name, boxes, list]); await done(page, `laid out ${name}`);
+  }));
+  check(57, 'On every screen the buttons and tools keep clear of each other, and a full bag can be read to its end', !bad.length, bad);
+
+  // ——— In every light, on every tier ———
+  for (const tier of ['full', 'light', 'plain']) await Promise.all(['day', 'dusk', 'night', 'rain'].map(async light => { const page = await start({tier, place: OPEN, where: {stone: spot(OPEN), acorn: 'bag'}}); await lit(page, light); await offered(page, `${GO}|${TAKE}|Bag`); await wait(1200); await shot(page, `carry-${tier}-${light}`); await done(page, `${tier} ${light}`); }));
+  check(58, 'The offer comes up in every light on every tier, and there are no errors on any visit', !errors.length, errors);
+}
