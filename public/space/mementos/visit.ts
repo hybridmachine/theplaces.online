@@ -27,8 +27,6 @@ export interface Shelf {
   /** How far, from 0 to 1, that place lays patches of sun on what is there by day, as bright as the light round a thing: see `edge` in
    * sparks.ts. Left out where it lays none. It is the same for all twelve. */
   sunlit?(spot: Spot): number;
-  /** Whether what lies here is offered only once its turn to be drawn has come. */
-  waits?: boolean;
   dispose?(): void;
 }
 /** Keeps a visit in step with one place of the view's. */
@@ -259,10 +257,11 @@ export class MementoVisit {
   }
   #choose() {
     const at = this.#absent ? null : this.#at;
-    // One that couldn't be drawn is offered all the same: it must never be lost.
+    // Only once its turn to be drawn has come, so that no button is there before what it is for. One whose drawing failed then is
+    // offered all the same: it must never be lost.
     const lying = at ? MEMENTO_IDS.flatMap(id => {
-      const spot = this.lying(id), shelf = this.#shelfOf(spot);
-      return spot && shelf && (!shelf.waits || this.#drawn.has(id)) ? [{id, spot}] : [];
+      const spot = this.lying(id);
+      return spot && this.#shelfOf(spot) && this.#drawn.has(id) ? [{id, spot}] : [];
     }) : [];
     const id = at && inReach(at, lying);
     this.#offer = id ? this.offerOf(id) : null;

@@ -26,7 +26,6 @@ export function oakShelf(three: typeof THREE, {tree, sparks}: {tree: Tree; spark
     seat: spot => ({height: restHeight(spot, SPARKS.radius), normal: restTilt(spot)}),
     sunlit: ({surface = ''}) => SUNLIT.has(surface) ? 1 : 0,
     // Its room may take a frame or two to come after the visitor does.
-    waits: true,
     ready: ({surface = ''}) => warmed && tree.built.has(surface),
     add(baked, {surface = '', position}) {
       const at: OakPoint = {surface, position: [...position]};

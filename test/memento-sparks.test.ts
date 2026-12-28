@@ -178,15 +178,16 @@ test('in the yard none of the twelve has the daytime edge, by whatever light', (
   const {view, look} = standing(storage); look(16); assert.deepEqual(edgesIn(view.scene), Array(12).fill(0)); view.mementos.dispose();
 });
 
-test('they wait for a cabin that is being built, and nothing lies in the yard before they are ready', () => {
-  const {view, look} = standing(), {scene} = view, objects = () => meshes(scene).filter(m => m.name === 'memento').length;
+test('they wait for a cabin that is being built, and nothing lies in the yard, or is offered, before they are ready', () => {
+  const storage = store(); storage.setItem(MEMENTOS_KEY, JSON.stringify({version: 1, found: ['brush'], where: {brush: 'bag'}}));
+  const {view, look} = standing(storage), {scene} = view, objects = () => meshes(scene).filter(m => m.name === 'memento').length;
   view.interior = LAKESIDE_INTERIOR; const inside = view.inside = buildInterior(THREE, {interior: LAKESIDE_INTERIOR, art: stubArt(), openings: viewOpenings(LAKESIDE_INTERIOR, S, D)});
   assert.ok(inside.pending.length > 2); look(); assert.deepEqual([warming(scene).length, objects()], [0, 0], 'the frame that began the cabin');
   while (inside.pending.length) { inside.buildNext(); look(); assert.deepEqual([warming(scene).length, warming(inside.scene).length, objects()], [0, 0, 0], `${inside.pending.length} rooms to come`); }
   // Something set down before then is kept, and drawn when it can be.
-  const visit: MementoVisit = view.mementos; assert.equal(visit.offer?.id, 'stone'); assert.ok(visit.take('stone') && visit.setDown('stone', view.state)); assert.equal(objects(), 0);
-  look(); assert.deepEqual([warming(scene).length, warming(inside.scene).length, objects()], [0, 3, 0], 'the cabin’s own first'); look(); assert.deepEqual([warming(scene).length, objects()], [2, 0], 'then the yard’s, in another');
-  look(); assert.equal(objects(), 1); look(3); assert.equal(objects(), 3); assert.equal(warming(scene).length, 2, 'once');
+  const visit: MementoVisit = view.mementos; assert.equal(visit.offer, null); assert.ok(visit.setDown('brush', view.state)); assert.deepEqual([objects(), visit.offer], [0, null]);
+  look(); assert.deepEqual([warming(scene).length, warming(inside.scene).length, objects()], [0, 3, 0], 'the cabin’s own first'); look(); assert.deepEqual([warming(scene).length, objects(), visit.offer], [2, 0, null], 'then the yard’s, in another');
+  look(); assert.equal(objects(), 1); look(3); assert.equal(objects(), 3); assert.ok(visit.offer); assert.equal(warming(scene).length, 2, 'once');
   view.mementos.dispose(); inside.dispose();
   // One with rooms still to come that builds none of them holds nothing up.
   const other = standing(); other.view.interior = LAKESIDE_INTERIOR; const idle = other.view.inside = buildInterior(THREE, {interior: LAKESIDE_INTERIOR, art: stubArt(), openings: viewOpenings(LAKESIDE_INTERIOR, S, D)});

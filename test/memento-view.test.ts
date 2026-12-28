@@ -36,12 +36,14 @@ const standing = (id: string, storage = store()) => {
   parts.terrain.parent?.updateMatrixWorld(true);
   view.mementos = openMementos(THREE, view);
   const tell = () => { view.tellMementos((visit: {look(at: unknown): void}) => visit.look(view.atLarge ? view.state : null)); return view.mementos?.offer ?? null; };
-  return {view, tell, state, far, storage};
+  /** Until all that lie in the yard are drawn, one in a frame. */
+  const drawn = () => { for (let i = 0; i < 5; i++) tell(); };
+  return {view, tell, drawn, state, far, storage};
 };
 
 test('nothing is offered during a crossing, at the telescope, desk, or a ship station', () => {
-  const {view, tell} = standing('stone');
-  assert.equal(tell()?.id, 'stone');
+  const {view, tell, drawn} = standing('stone');
+  assert.equal(tell(), null, 'not before it is drawn'); drawn(); assert.equal(tell()?.id, 'stone');
   const during = (name: string, change: Record<string, unknown>) => {
     const was = Object.fromEntries(Object.keys(change).map(key => [key, view[key]]));
     Object.assign(view, change); assert.equal(tell(), null, name); Object.assign(view, was); assert.equal(tell()?.id, 'stone', `after ${name}`);
@@ -68,7 +70,7 @@ test('a pick through an object reaches the floor behind it', () => {
 
 test('what is set down is looked down at through the view, at once while nothing may move, and from the ship’s own camera aboard', () => {
   const page = {width: 1200, height: 800, covered: []}, at = {yaw: 0, pitch: 0}, setUp = (motion: boolean) => {
-    const {view, tell} = standing('stone'); tell(); assert.ok(view.mementos.take('stone')); assert.ok(view.mementos.setDown('stone', view.state)); for (let i = 0; i < 4; i++) tell();
+    const {view, tell, drawn} = standing('stone'); drawn(); assert.ok(view.mementos.take('stone')); assert.ok(view.mementos.setDown('stone', view.state)); for (let i = 0; i < 4; i++) tell();
     Object.defineProperty(view, 'motion', {value: motion, configurable: true}); at.yaw = view.state.yaw; view.mementos.show('stone', page); assert.ok(view.turning); return view;
   };
   const still = setUp(false), whole = still.turning(at)[1]; assert.ok(whole < -.2); assert.equal(still.turning(at), null);
@@ -92,7 +94,7 @@ test('a tap on the seed packet walks to where it is reached from, and turns to i
 });
 
 test('one that throws is dropped whole with one warning, and what is saved stays', t => {
-  const warnings = quietWarnings(t), storage = store(), {view, tell} = standing('stone', storage); tell(); assert.ok(view.mementos.take('stone'));
+  const warnings = quietWarnings(t), storage = store(), {view, tell, drawn} = standing('stone', storage); drawn(); assert.ok(view.mementos.take('stone'));
   const kept = storage.getItem(MEMENTOS_KEY); assert.ok(kept); tell(); tell(); assert.ok(view.scene.children.length);
   view.turning = () => [0, 0]; view.mementos.look = () => { throw new Error('a broken thing'); };
   assert.equal(tell(), null); assert.equal(tell(), null);

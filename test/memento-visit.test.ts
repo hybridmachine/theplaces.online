@@ -344,11 +344,14 @@ test('what lies on a thing that isn’t there yet is neither drawn nor offered, 
 
 test('nothing is made in a frame that has made something else', () => {
   const yard = counter(); let busy = true, tended = 0;
-  const visit: MementoVisit = new MementoVisit({three: THREE, travel: {canGo: () => true, go: () => true, cancel() {}}, tend: () => { tended++; return busy; }});
+  const visit: MementoVisit = new MementoVisit({three: THREE, motion: () => false, travel: {canGo: () => true, go: () => true, cancel() {}}, tend: () => { tended++; return busy; }});
   visit.shelf('yard', yard); visit.look(null); visit.look(null); assert.deepEqual([yard.on.length, tended], [0, 2]);
-  visit.look(before('stone')); assert.equal(visit.offer?.id, 'stone', 'it can be reached all the same'); assert.ok(visit.take('stone'));
-  assert.ok(visit.setDown('stone', OPEN)); assert.equal(yard.on.length, 0); visit.look(OPEN); assert.equal(yard.on.length, 0);
-  busy = false; visit.look(null); assert.equal(yard.on.length, 1); visit.look(null); visit.look(null); assert.equal(yard.on.length, 3);
+  const at = before('stone'); visit.look(at); assert.deepEqual([visit.offer, visit.take('stone')], [null, false], 'nor is it offered before it is seen');
+  busy = false; for (let n = 0; n < 3 && !visit.offer; n++) { assert.ok(!yard.on.some(put => put.spot === memento('stone').home)); visit.look(at); }
+  assert.ok(yard.on.some(put => put.spot === memento('stone').home)); assert.equal(visit.offer?.id, 'stone', 'and then at once'); assert.ok(visit.take('stone'));
+  // Set down while something is being built, it comes with the next frame that has time.
+  busy = true; visit.look(OPEN); const on = yard.on.length; assert.ok(visit.setDown('stone', OPEN)); visit.look(OPEN); assert.deepEqual([yard.on.length, visit.offer], [on, null]);
+  busy = false; for (let n = 0; n < 3; n++) visit.look(OPEN); assert.equal(yard.on.length, 3); assert.equal(visit.offer?.id, 'stone');
 });
 
 // ——— Looking down at it ———
