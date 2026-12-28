@@ -18,8 +18,9 @@ import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.ts';
 import {MEMENTOS} from '../shared/lakeside-mementos.ts';
 import {LAKESIDE_SPACE as S} from '../shared/lakeside-space.ts';
 import type {MementoId, Spot} from '../shared/mementos.ts';
-import {canopyRooms, crownRooms, oakEye, oakRooms, upperRooms} from '../shared/oak-rooms.ts';
-import {canRest, restHeight, restTilt} from '../shared/resting.ts';
+import {niches, spiralPoint} from '../shared/oak-heartwood.ts';
+import {canopyRooms, crownRooms, oakEye, oakRooms, upperRooms, validOakPose} from '../shared/oak-rooms.ts';
+import {canRest, inReach, restHeight, restTilt} from '../shared/resting.ts';
 import {store} from './jigsaw-page.ts';
 import {litShader} from './light-shader.ts';
 import {stubArt} from './stub-art.ts';
@@ -82,6 +83,33 @@ test('it shows only with its room, on every surface that room is seen from', () 
   // The Entrance Hall and the Great Fork are drawn together.
   const step = put(tree, 'boat', on('01', 2.4, -10)).baked.body; enter(tree, on('02', 3, -4)); assert.ok(shown(required(bodies(tree).find(m => m.geometry === step), 'on the step')));
   tree.dispose();
+});
+
+test('what lies in an alcove shows from the turns beside it, and is there after a reload on the stair', () => {
+  const beside = {green: ['30:0', 8], listening: ['30:0', 16], knothole: ['30:1', 24], keeper: ['30:2', 48]} as const;
+  for (const {id, step} of niches) {
+    const tree = build(), [x, y] = spiralPoint(step, 3.2), spot = on(id, x, y); assert.ok(canRest(spot), id);
+    const storage = store(); storage.setItem(MEMENTOS_KEY, JSON.stringify({version: 1, found: ['stone', ...HOMES], where: {stone: spot, ...Object.fromEntries(HOMES.map(home => [home, 'bag']))}}));
+    const {view, visit, look} = standing({tree, storage}), [turn, at] = beside[id], from = spiralPoint(at + .4);
+    view.state = {place: 'treehouse', surface: turn, position: from, yaw: Math.atan2(x - from[0], y - from[1]), pitch: 0}; look(4);
+    assert.equal(visit().offer?.id, 'stone', id); assert.match(visit().describe(), /lake stone/); assert.equal(bodies(tree).filter(shown).length, 1, `${id} from ${turn}`);
+    view.state = {...view.state, surface: id, position: spiralPoint(step, 2.6)}; look(2); assert.equal(bodies(tree).filter(shown).length, 1); view.state = {...view.state, surface: turn, position: from}; look(2);
+    assert.equal(bodies(tree).filter(shown).length, 1, `${id}, back on ${turn}`); assert.equal(glows(tree).filter(shown).length, 1); view.mementos.dispose(); tree.dispose();
+  }
+});
+
+test('nothing within reach on the way down the Heartwood lies in a room that is hidden or still to come', () => {
+  const tree = build({bare: true}), spots: Spot[] = [], poses: Spot[] = []; let near = 0;
+  for (const surface of ['02', '29', 'green', 'listening', 'knothole', 'keeper', '31']) for (let x = -4.6; x < 4.7; x += .2) for (let y = -5.4; y < 4.7; y += .2) { const spot = on(surface, x, y); if (canRest(spot)) spots.push(spot); }
+  for (const surface of ['02', '29', '30:0', '30:1', '30:2', 'green', 'listening', 'knothole', 'keeper', '31']) for (let x = -4.6; x < 4.7; x += .3) for (let y = -5.4; y < 4.7; y += .3) if (validOakPose({place: 'treehouse', surface, position: [x, y], yaw: 0, pitch: 0})) poses.push(on(surface, x, y));
+  assert.deepEqual([...new Set(spots.map(s => s.surface))].length, 7);
+  const lost = new Set<string>();
+  for (const pose of poses) {
+    const reached = new Set(spots.filter(spot => Math.hypot(spot.position[0] - pose.position[0], spot.position[1] - pose.position[1]) < 1.7
+      && inReach({place: 'treehouse', surface: pose.surface, position: [...pose.position], pitch: 0, yaw: Math.atan2(spot.position[0] - pose.position[0], spot.position[1] - pose.position[1])}, [{id: 'stone', spot}])).map(spot => spot.surface ?? ''));
+    enter(tree, pose); for (const surface of reached) { near++; if (!tree.visible(surface) || !tree.built.has(surface)) lost.add(`${surface} from ${pose.surface}`); }
+  }
+  assert.ok(near > 300, `${near}`); assert.deepEqual([...lost], []); tree.dispose();
 });
 
 test('the beam over the lantern in 16 is weighed before its lamp is lit, and what hangs from it after', () => {

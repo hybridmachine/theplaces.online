@@ -54,7 +54,7 @@ export type ViewSnapshot = LifeSample['snapshot'] & {world: {cottage?: CottageSt
 type Interior = ReturnType<typeof buildInterior>;
 type OakInterior = ReturnType<typeof import('./oak-rooms.ts').buildOakRooms>;
 type Desk = typeof import('../../shared/lakeside-puzzles.ts');
-import {interiorSwitch, hidingSwitch, puzzleSwitch, PUZZLE_KEY, verticalFov, arrivalForAspect, lightLevels,
+import {interiorSwitch, hidingSwitch, puzzleSwitch, PUZZLE_KEY, verticalFov, arrivalForAspect, lightLevels, sunshine,
   PASS_SCALE, TIER_PASS, MAX_VERTICAL_FOV, FOG_DENSITY, LOOK_PER_PIXEL, STAIR_FLUSH_RADIUS, INTERIOR_PREFETCH_RADIUS,
   LIGHT, clamp01, LAMP_SEEN, FIRE_SEEN, EMBERS_SEEN, PHONE_CANVAS,
   type CanvasProbe, type ViewOptions, type IndoorFrame, type WindowDraw, type Overlay} from './view-settings.ts';
@@ -1332,7 +1332,7 @@ export class SpaceView {
     if (!this.motion && this.frozenMotion === null) this.frozenMotion = realSeconds;
     const motionSeconds = this.motion ? realSeconds : this.frozenMotion ?? realSeconds;
     this.lastMotion = motionSeconds;
-    this.tellMementos(visit => visit.time(motionSeconds));
+    this.tellMementos(visit => visit.time(motionSeconds, sunshine(c, w)));
     const cabin=this.state.place==='ship' ? this.state.home ?? this.state : this.state;
     const indoors = cabin.place === 'cabin' && !!this.inside && !!this.interior;
     if (this.state.place === 'treehouse') {

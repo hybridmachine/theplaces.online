@@ -117,8 +117,8 @@ export class MementoVisit {
     if (shelf) this.#shelves.set(place, {shelf, missing}); else this.#shelves.delete(place);
     finish([...gone, () => this.#tidy(), () => this.#choose()]);
   }
-  /** Once a frame: the seconds that all which moves in the picture goes by. */
-  time(seconds: number) { this.sparks.time(seconds); }
+  /** Once a frame: the seconds that all which moves in the picture goes by, and how much sun there is. */
+  time(seconds: number, sun = 0) { this.sparks.time(seconds, sun); }
   /** Once a frame, from wherever the visitor stands; null while nothing may be offered. */
   look(at: Facing | null) {
     this.#busy = this.#tend();

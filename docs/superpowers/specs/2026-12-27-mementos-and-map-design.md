@@ -129,6 +129,9 @@ which object it is, whether it has been found, or how many are left.
 - **Eight motes** rise from round the object to between 35 and 50 cm, swaying a little. Each fades in low and out high and takes four to seven
   seconds.
 - They read against sunlit grass at noon and pale boards indoors, and at night are no brighter than a lit path light in the same place.
+- The sun lies on the open decks of the Old Oak in patches of the same yellow, where more light can't be seen. So by day the light and each mote
+  have a soft amber edge, a little deeper from four metres off than from near to. It goes with the sun: at night, by lamplight after dark and
+  under full cloud there is none.
 - From across the yard they fade away before the object is no longer drawn.
 - With reduced motion, or while the view is paused, the motes hang where they are, spread over their height, and the light stays.
 - When the object is picked up the light goes first and the motes rise with it. With reduced motion all of it goes at once.

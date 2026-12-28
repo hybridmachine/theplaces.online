@@ -721,11 +721,12 @@ export function buildOakRooms(THREE: typeof import('three'), {art = undefined, i
     // vestibule can reach the hall from well below grade.
     visible = seenFrom(position, isHeart(surface) ? '02' : surface);
     if (isHeart(surface) || visible.has('02')) {
-      for (const id of ['29','green','knothole']) visible.add(id);
+      // The alcoves have no meshes of their own: the first three are drawn with 29 and the last with 30, and what lies there with them.
+      for (const id of ['29','green','listening','knothole']) visible.add(id);
       // From 01 the eye is at least 3.1 m south of the shaft. Even
       // grazing the arch floor, sight drops at most 1.6 m per 3.1 m.
       // The second turn is hidden. Build it on the way into the hall.
-      if(surface!=='01') visible.add('30');
+      if(surface!=='01') for (const id of ['30','keeper']) visible.add(id);
       if (surface === '30:2') visible.add('31');
     }
     visible.add(surface);

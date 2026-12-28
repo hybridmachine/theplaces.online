@@ -10,6 +10,7 @@ import {yardShelf} from '../public/space/mementos/yard.ts';
 import {buildInterior} from '../public/space/interior/index.ts';
 import {buildScene} from '../public/space/scene/index.ts';
 import {SpaceView} from '../public/space/space-view.ts';
+import {sunshine} from '../public/space/view-settings.ts';
 import {required} from '../shared/guards.ts';
 import {LAKESIDE_DRESSING as D} from '../shared/lakeside-dressing.ts';
 import {LAKESIDE_INTERIOR} from '../shared/lakeside-interior.ts';
@@ -129,7 +130,16 @@ test('they are gone before the object is no longer drawn, and all they reach is 
 test('it is one material for all, half covering what is behind it, clipped at a window, and never in a ray’s way', () => {
   assert.deepEqual([material.transparent, material.premultipliedAlpha, material.depthWrite, material.depthTest, material.clipping, material.fog], [true, true, false, true, true, false]);
   assert.ok(material.customProgramCacheKey().includes('memento-'));
-  assert.ok(material.fragmentShader.indexOf('#include <colorspace_fragment>') < material.fragmentShader.lastIndexOf('* strength, cover'), 'light is added as each target keeps its colours');
+  assert.ok(material.fragmentShader.indexOf('#include <colorspace_fragment>') < material.fragmentShader.lastIndexOf('* strength'), 'light is added as each target keeps its colours');
+});
+
+test('only the sun puts the deeper edge round them: at night, under cloud and before it is told, they are light alone', () => {
+  const fresh = createSparks(THREE), {material: own} = fresh; assert.ok(own instanceof THREE.ShaderMaterial); const {sun} = own.uniforms; assert.equal(sun.value, 0);
+  fresh.time(3, .7); assert.equal(sun.value, .7); fresh.time(4); assert.equal(sun.value, 0); fresh.time(3, 9); assert.equal(sun.value, 1); fresh.time(3, NaN); assert.equal(sun.value, 0); fresh.dispose();
+  const clear = {cloud: .1}; assert.equal(sunshine({light: 1}, clear), 1); assert.deepEqual([sunshine({light: 0}, clear), sunshine({light: .5}, clear), sunshine({light: 1}, {cloud: .95})], [0, 0, 0]);
+  let last = 0; for (let light = .5; light <= 1; light += .05) { const now = sunshine({light}, clear); assert.ok(now >= last && now - last < .11); last = now; }
+  // Whatever it is, it lies under the light: with no sun nothing of it is left.
+  assert.match(own.vertexShader, /vEdge = sun \* /); assert.match(own.fragmentShader, /under \*= vEdge \* \( 1\. - cover \);/);
 });
 
 // ── in the yard ──

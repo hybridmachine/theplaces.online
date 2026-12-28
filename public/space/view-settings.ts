@@ -105,3 +105,5 @@ export function lightLevels(calendar: Pick<Calendar, 'light'>, weather: Pick<Wea
   const handover = Math.min(1, Math.abs(blend - .5) / .15);
   return {blend, sun, hemisphere, direct: (sun ? day.direct : night.direct) * (1 - weather.cloud * CLOUD_SHADE) * handover};
 }
+/** How much of the sun there is, from none at dusk or under full cloud to 1. */
+export const sunshine = (calendar: Pick<Calendar, 'light'>, weather: Pick<Weather,'cloud'>) => Math.max(0, Math.min(1, 2 * calendar.light - 1)) * (1 - overcast(weather));
