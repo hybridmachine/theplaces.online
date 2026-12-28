@@ -32,7 +32,7 @@ interface RenderState {
 type RenderCall = ['render', THREE.Scene, THREE.Camera, RenderState];
 type Call = RenderCall | ['setTest' | 'setLocked', boolean] | ['setMask', number] | ['setOp' | 'setFunc', number, number, number];
 interface RenderMethods {
-  getContext?: () => {getContextAttributes(): {stencil:boolean}};
+  getContext?: () => {getContextAttributes(): {stencil:boolean}; depthRange?(near:number, far:number): void};
   setRenderTarget?: () => void;
   clearDepth?: () => void;
 }
@@ -403,4 +403,36 @@ test('walking straight in frames the lake past the table, with Heartwood left an
     if(y>-6) sight([4.05,-1.56,7.9],'bark');
     assert.ok(trunk<left && left<0 && right>0 && right<stair);
   }
+});
+
+test('the light round a thing in the oak is drawn once, over what is seen through live glass, and is hidden by what stands before it', () => {
+  const rig = recorder(), {yard, renderer} = rig, overlay = new THREE.Group(), glow = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()), inside = {scene: new THREE.Scene(), overlay};
+  overlay.add(glow); inside.scene.add(overlay); const done: unknown[] = [];
+  yard.setTreehouseShown = () => true; renderer.setRenderTarget = () => {}; renderer.clearDepth = () => { done.push('clear'); };
+  renderer.getContext = () => ({getContextAttributes: () => ({stencil: true}), depthRange: (from: number, to: number) => { done.push([from, to]); }});
+  const windows = createOakWindows(THREE, {...rig, inside, space: S}), main = visitor([4.5, 4.5, 5.68], 0), draw = renderer.render;
+  const holds = (scene: THREE.Object3D) => { let found = false; scene.traverse(o => { found ||= o === glow; }); return found; };
+  renderer.render = (scene, camera) => {
+    const panes: THREE.Mesh[] = []; scene.traverse(o => { if (o instanceof THREE.Mesh && o !== glow && o.visible) panes.push(o); });
+    done.push(scene === inside.scene ? `rooms${holds(scene) ? ' with it' : ''}` : scene === rig.yardScene ? 'yard' : holds(scene) ? `it ${renderer.autoClear} ${renderer.stencil.test}` : panes.map(m => m.material)); draw(scene, camera);
+  };
+  assert.deepEqual(windows.render(renderer, main, {surface: '02'}, 2), ['oak-lake']);
+  const [rooms, far, [first], near, yardDrawn, whole, [second], back, last] = [done[0], done[1], done[2] as THREE.Material[], done[3], done[4], done[5], done[6] as THREE.Material[], done[7], done[8]];
+  // The glass is taken as far off as can be while the yard is drawn through it, and put back where it is for what floats before it. The rooms' depth stays.
+  assert.deepEqual([rooms, far, near, yardDrawn, whole, back, last], ['rooms', [1, 1], [0, 1], 'yard', [0, 1], [0, 1], 'it false false']); assert.equal(done.length, 9); assert.equal(first, second);
+  assert.ok(!first.colorWrite && first.depthWrite && first.depthFunc === THREE.AlwaysDepth && first.stencilWrite && first.stencilFunc === THREE.EqualStencilFunc && first.stencilZPass === THREE.KeepStencilOp);
+  assert.equal(first.stencilRef, (inside.scene.getObjectByName('pane-oak-lake') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>).material.stencilRef); assert.equal(renderer.autoClear, true);
+  // With no glass live, or none of it to be seen, all is as it was.
+  done.length = 0; windows.render(renderer, main, {surface: '02'}, 0); assert.deepEqual(done, ['rooms with it']);
+  done.length = 0; glow.visible = false; windows.render(renderer, main, {surface: '02'}, 2); assert.deepEqual(done, ['rooms with it', 'clear', 'yard']);
+  done.length = 0; glow.visible = true; windows.render(renderer, main, {surface: '02'}, 2); assert.equal(done.length, 9); windows.dispose(); assert.equal(overlay.parent, null);
+});
+
+test('if the yard can’t be drawn through the glass the light round a thing is drawn with the rooms', t => {
+  const warnings = t.mock.method(console, 'warn', () => {}), rig = recorder(), {yard, renderer} = rig, overlay = new THREE.Group(), inside = {scene: new THREE.Scene(), overlay}, ranges: number[][] = [];
+  overlay.add(new THREE.Mesh()); inside.scene.add(overlay); yard.setTreehouseShown = () => true; renderer.setRenderTarget = () => {}; renderer.clearDepth = () => {};
+  renderer.getContext = () => ({getContextAttributes: () => ({stencil: true}), depthRange: (...range: number[]) => { ranges.push(range); }});
+  const windows = createOakWindows(THREE, {...rig, inside, space: S}), draw = renderer.render; let last = false;
+  renderer.render = (scene, camera) => { draw(scene, camera); if (scene === rig.yardScene) throw new Error('yard draw failed'); last = scene === inside.scene && overlay.parent === inside.scene; };
+  assert.deepEqual(windows.render(renderer, visitor([4.5, 4.5, 5.68], 0), {surface: '02'}, 2), []); assert.equal(last, true); assert.deepEqual(ranges.at(-1), [0, 1]); assert.equal(renderer.autoClear, true); assert.equal(warnings.mock.callCount(), 1); windows.dispose();
 });

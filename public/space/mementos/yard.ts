@@ -9,7 +9,7 @@ import {clearing} from './clearing.ts';
 import {finish} from './finish.ts';
 import {catchLight} from './night.ts';
 import {SPARKS} from './sparks.ts';
-import type {Shelf} from './visit.ts';
+import type {Shelf, Tended} from './visit.ts';
 
 // Bare a little further than the light goes, and lower for a little way round. From where a thing is picked up all of it shows over the grass,
 // and from five metres off nearly always more than half: with a clearing alone, a quarter of the yard would hide most of it.
@@ -65,13 +65,15 @@ export function yardShelf(three: typeof THREE, {scene, terrain, cover}: Ground):
   };
 }
 
-/** Makes the yard's programs ready the first time it is called, in a frame that has time for it: true then, since that leaves none for an
- * object. */
-export function tendYard(shelf: ReturnType<typeof yardShelf> | null, sparks: THREE.Material): () => boolean {
+/** The yard is there from the start, and only has its programs to make ready. */
+export function tendYard(shelf: ReturnType<typeof yardShelf> | null, sparks: THREE.Material): Tended {
   let cold = !!shelf;
-  return () => {
-    if (!cold) return false;
-    cold = false; shelf?.warm(sparks);
-    return true;
+  return {
+    built: () => false,
+    warm() {
+      if (!cold) return false;
+      cold = false; shelf?.warm(sparks);
+      return true;
+    },
   };
 }

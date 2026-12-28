@@ -10,7 +10,7 @@ import {MEMENTOS} from './lakeside-mementos.ts';
 import {LAKESIDE_SPACE} from './lakeside-space.ts';
 import {MEMENTO_IDS, type Belongings, type MementoId, type Spot, type Where} from './mementos.ts';
 import {HEART, heartBlocks, heartNext, isHeart, validHeart} from './oak-heartwood.ts';
-import {canopyRooms, crownRooms, entrance, highBridgeHeight, oakEye, oakFittings, oakFlights, oakNames, oakNext, oakRooms, outdoors, upperRooms, validOakPose,
+import {canopyRooms, crownRooms, crownRose, entrance, highBridgeHeight, oakEye, oakFittings, oakFlights, oakNames, oakNext, oakRooms, outdoors, upperRooms, validOakPose,
   type Gaps, type OakRoom} from './oak-rooms.ts';
 import {DECKS, FLIGHTS, OBSTACLES, OPENINGS, STEPS, deckHeight, type ShipOpening} from './ship-plan.ts';
 import {validShipPose} from './ship-walk.ts';
@@ -190,11 +190,18 @@ export function canRest({place, floor, surface, position, yaw}: Spot): boolean {
   return place === 'treehouse' ? restsInOak(surface, position) : place === 'ship' && restsInShip(surface, position);
 }
 
-/** Height of the floor there, on top of any rug no further off than `about`, unless it lies `on` a piece of furniture, which stands
- * through it. In the metres of that place: the yard's above the lake, and each other place's own. NaN where there is no floor. */
+// How far the highest of the Crown's compass rose stands above the boards, no further off than `about`.
+function onRose({place, surface, position}: Spot, about: number) {
+  if (place !== 'treehouse' || surface !== '28') return 0;
+  const {at, radius, bevel, points, star, peak} = crownRose, nearest = Math.max(0, distance(position, at) - about);
+  return nearest < radius ? Math.max(bevel, star + (peak - star) * (1 - nearest / points)) : 0;
+}
+
+/** Height of the floor there, on top of any rug, or the Crown's compass rose, no further off than `about`, unless it lies `on` a piece of
+ * furniture, which stands through it. In the metres of that place: the yard's above the lake, and each other place's own. NaN where there is no floor. */
 export function restHeight(spot: Spot & {on?: string}, about = 0): number {
   const onRug = !spot.on && spot.place === 'cabin' && finite(spot.position) && rugs.some(rug => rug.floor === spot.floor && inBox(spot.position, rug.box, about));
-  return level(spot) + (onRug ? RUG : 0);
+  return level(spot) + (onRug ? RUG : 0) + (finite(spot.position) ? onRose(spot, about) : 0);
 }
 
 /** Which way is up from the floor there, as a unit vector [x, y, up]. Only the yard and the High Bridge slope. */

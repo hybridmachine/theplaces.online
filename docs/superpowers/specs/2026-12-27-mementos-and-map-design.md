@@ -287,7 +287,7 @@ with its room by that place's existing rules.
 | --- | --- |
 | Yard | The yard's own scene lights and painterly pass, so it is painted like everything around it |
 | Cabin | The painted-in light, through the existing `attach` hook and its lit materials. Weights are worked out for the spot when the object is put there |
-| Old Oak | The oak's lit materials, with the weights of the room it is in. Needs an `attach` like the cabin's |
+| Old Oak | The oak's lit materials, with the weights of the room it is in, through an `attach` like the cabin's. Before a live window the sparks are drawn after the view through it |
 | The Celestial | The ship's lighting, with the weights of the deck and room. Needs the same |
 
 - An object must read clearly in the darkest place it can be left at night. Set a floor on its brightness there, no brighter than a lamp-lit wall.

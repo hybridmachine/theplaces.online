@@ -11,7 +11,7 @@ import type {buildInterior} from '../interior/index.ts';
 import {TUCK} from '../interior/furniture-kit.ts';
 import {leastSum} from './night.ts';
 import {SPARKS} from './sparks.ts';
-import type {MementoVisit, Shelf} from './visit.ts';
+import type {MementoVisit, Shelf, Tended} from './visit.ts';
 
 type Inside = Pick<ReturnType<typeof buildInterior>, 'attach' | 'finishes' | 'furnished' | 'pending' | 'skipped'>;
 /** The part of SpaceView it uses: `inside` is null until the cabin is built, and if it couldn't be. */
@@ -26,7 +26,7 @@ const ORDER = 3;
 
 // The room's light falls much alike on every side of so small a thing. What turns from the ceiling is darkened as the undersides of
 // the furniture are, so that it looks round, and stands on what is under it.
-function tuck(body: THREE.BufferGeometry) {
+export function tuck(body: THREE.BufferGeometry) {
   const colour = body.getAttribute('color'), normal = body.getAttribute('normal');
   for (let i = 0; i < colour.count; i++) {
     const k = TUCK + (1 - TUCK) * (.5 + .5 * normal.getY(i));
@@ -60,22 +60,26 @@ export function cabinShelf(three: typeof THREE, {inside, interior, sparks}: {ins
   };
 }
 
-/** Keeps a visit's cabin in step with the view's: called first in every frame, and true when it has no time for an object, since part of
- * the cabin has been built since the last or their materials are being made ready. */
-export function tendCabin(three: typeof THREE, visit: Pick<MementoVisit, 'shelf' | 'sparks'>, view: CabinHost): () => boolean {
+/** Keeps a visit's cabin in step with the view's. */
+export function tendCabin(three: typeof THREE, visit: Pick<MementoVisit, 'shelf' | 'sparks'>, view: CabinHost): Tended {
   let inside: Inside | null = null, shelf: ReturnType<typeof cabinShelf> | null = null, pending = 0, skipped: readonly string[] | null = null, cold = false;
-  return () => {
-    const now = view.interior && view.inside, left = now?.pending.length ?? 0, built = now !== inside || left !== pending;
-    pending = left;
-    if (now !== inside || now?.skipped !== skipped) {
-      if (now !== inside) { shelf = now && view.interior ? cabinShelf(three, {inside: now, interior: view.interior, sparks: visit.sparks.material}) : null; cold = !!shelf; }
-      inside = now; skipped = now?.skipped ?? null;
-      const there = new Set(now?.furnished ? view.interior?.furniture?.map(piece => piece.id) : []);
-      for (const id of skipped ?? []) there.delete(id);
-      visit.shelf('cabin', shelf, HOMES.filter(id => !there.has(id)));
-    }
-    if (built || !cold) return built;
-    cold = false; shelf?.warm();
-    return true;
+  return {
+    built() {
+      const now = view.interior && view.inside, left = now?.pending.length ?? 0, built = now !== inside || left !== pending;
+      pending = left;
+      if (now !== inside || now?.skipped !== skipped) {
+        if (now !== inside) { shelf = now && view.interior ? cabinShelf(three, {inside: now, interior: view.interior, sparks: visit.sparks.material}) : null; cold = !!shelf; }
+        inside = now; skipped = now?.skipped ?? null;
+        const there = new Set(now?.furnished ? view.interior?.furniture?.map(piece => piece.id) : []);
+        for (const id of skipped ?? []) there.delete(id);
+        visit.shelf('cabin', shelf, HOMES.filter(id => !there.has(id)));
+      }
+      return built;
+    },
+    warm() {
+      if (!cold) return false;
+      cold = false; shelf?.warm();
+      return true;
+    },
   };
 }

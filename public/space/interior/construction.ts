@@ -20,9 +20,12 @@ export interface SetStats {rooms: string[]; vertices: number; meshes: number; ms
 export type Furniture = ReturnType<typeof import('./furniture.ts').buildFurniture>;
 
 /** A room may own extra geometry which shares the cabin lighting and visibility. */
-export interface Attachment {
-  THREE: typeof import('three'); kit: FurnitureKit; face: Face; lit: Lit;
-  material(options: Finish | string): Material; dark: Colour; interior: InteriorPlan;
+export interface Attachment extends Attaching {
+  THREE: typeof import('three'); kit: FurnitureKit; face: Face; lit: Lit; dark: Colour; interior: InteriorPlan;
+}
+/** What every place with painted-in light gives for a thing that is put in it. */
+export interface Attaching {
+  material(options: Finish | string): Material;
   /** Adds what gives light of its own, all of it inside `sphere`: drawn over whatever is seen through the windows, which would else be
    * drawn over it. It comes, goes and is hidden with the thing. Its materials are the caller's own, and its renderOrder above the panes'. */
   over(object: Object3D, sphere: Sphere): void;

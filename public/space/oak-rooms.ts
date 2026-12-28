@@ -29,7 +29,8 @@ export interface OakLighting {
 }
 import {portraits} from './oak-portraits.ts';
 import {isHeart} from '../../shared/oak-heartwood.ts';
-import {buildHeartwood, forkCollar, heartLights} from './oak-heartwood.ts';
+import {buildHeartwood, forkCollar} from './oak-heartwood.ts';
+import {hallLamps, hallLight, heartLight, lightOf, weigh} from './oak-lighting.ts';
 import {overcast} from '../../shared/sky.ts';
 import {pathLightLevel} from '../../shared/path-lights.ts';
 import {createParticleLayer, lanternBreath, entranceArrival} from './oak-atmosphere.ts';
@@ -42,9 +43,10 @@ import {nightWeaving, loftCeilingStars} from './oak-lofts.ts';
 import {roomLamp, connectorLintel, acornFinial} from './oak-lamps.ts';
 import {straightStair, entranceSteps} from './oak-stairs.ts';
 import {OAK_PANES} from '../../shared/window-views.ts';
-import {outdoors, entrance, FORK, oakFittings, oakRooms, upperRooms, upperFittings, oakFlights, flightA, galleryVoid, canopyRooms, crownRooms, canopyFittings, crownFittings, CANOPY, CROWN} from '../../shared/oak-rooms.ts';
+import {outdoors, entrance, FORK, oakFittings, oakRooms, upperRooms, upperFittings, oakFlights, galleryVoid, canopyRooms, crownRooms, canopyFittings, crownFittings, CANOPY, CROWN} from '../../shared/oak-rooms.ts';
 import {mergeGeometries, sheet, tube} from './geometry.ts';
-import {createInteriorLight} from './interior/light.ts';
+import {createInteriorLight, METAL} from './interior/light.ts';
+import {createAttachments} from './interior/attachments.ts';
 
 const timber = [.74, .54, .39], pale = [1.18, 1.02, .82], dark = [.23, .17, .14];
 // Neighbouring rooms share a boundary. Keep the lining in front of flush
@@ -52,7 +54,6 @@ const timber = [.74, .54, .39], pale = [1.18, 1.02, .82], dark = [.23, .17, .14]
 const wallInset = .004;
 const apronLift = .004;
 const brass = [2.1, 1.31, .46], glass = [4, 2.7, 1.35];
-const lamps = [[entrance.x, -8.76, 6.82], [entrance.x, -5.2, 6.95], [0, -2.61, 6.59], [...oakFittings.table.slice(0,2), 7.12], [-5, .92, 6.48], [flightA.x, 3.75, 9.95], [0, 4.9, 6.54]];
 const scale = (rgb: readonly number[], n: number) => rgb.map(c => c * n);
 
 
@@ -101,8 +102,7 @@ export function pickOak(hit: OakHit | null | undefined) {
 // shader and shares the yard's textures. Nothing here owns the textures.
 export function buildOakRooms(THREE: typeof import('three'), {art = undefined, interiorArt = undefined, treeArt = undefined, bare = false}: OakOptions = {}) {
   const scene = new THREE.Scene(), batches = new Map<string, BufferGeometry[]>(), skipped = bare ? [...Object.keys(oakFittings), ...Object.keys(upperFittings), ...Object.keys(canopyFittings), ...Object.keys(crownFittings)] : [];
-  let lights = lamps, pane: typeof OAK_PANES[keyof typeof OAK_PANES] | null | undefined = null;
-  let dim = false, currentRoom: string | null = null;
+  let given = hallLight, currentRoom: string | null = null;   // the light of the room that is being built
   const pendingPrints = new Map<string, (() => void)[]>(), printRooms = new Map<OakRoom, typeof portraits[number]>();
   const animated: {mesh: Mesh; update: OakUpdate}[] = [];
   const particles: ReturnType<typeof createParticleLayer>[] = [];
@@ -110,64 +110,9 @@ export function buildOakRooms(THREE: typeof import('three'), {art = undefined, i
   let light: ReturnType<typeof createInteriorLight> | null;
   try { light = createInteriorLight(THREE, {rooms: 2}); } catch { light = null; }
 
-  const transom = [entrance.x,-10,5.3];
   const forkSun = {value: 1}, breeze = forkBreeze(THREE);
-  function weigh(g: import('three').BufferGeometry, colour: readonly number[] | null) {
-    const {position: p, normal, color: colours} = g.attributes;
-    const heart = lights === heartLights, hall = lights === lamps;
-    const weights = new Float32Array(p.count * 4), spill = new Float32Array(p.count * 2);
-    const colors = colours ?? new THREE.BufferAttribute(new Float32Array(p.count * 3).fill(1), 3);
-    const tint = colour ?? [1,1,1];
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = -p.getZ(i), z = p.getY(i);
-      const nx=normal.getX(i), ny=-normal.getZ(i), nz=normal.getY(i);
-      // Most lamps are on another turn. Reject these by squared distance
-      // before normalising a direction or evaluating the falloff.
-      let warmth = 0;
-      for (let j=0; j<lights.length; j++) {
-        const lamp=lights[j], u=lamp[0]-x, v=lamp[1]-y, w=lamp[2]-z;
-        const dd=u*u+v*v+w*w;
-        if (heart && dd>=4.3*4.3) continue;
-        const d=Math.sqrt(dd), facing=Math.max(0,(u*nx+v*ny+w*nz)/(d||1));
-        if (heart) warmth+=(lamp[3]??1)*(.4+.6*facing)*(1-d/4.3)**2*(1.18+3/(1+9*dd))/(1+.45*dd);
-        else if (hall) warmth+=(.3+.7*facing)/(1+.62*dd);
-        else warmth+=(.52+.48*facing)/(1+.18*dd);
-      }
-      let shade=.84+.15*nz+.08*nx;
-      if (heart) {
-        weights[4*i]=Math.max(0,Math.min(.18,(z+.6)*.045));
-        weights[4*i+1]=.012+warmth;
-        weights[4*i+2]=Math.min(1,warmth*.24);
-        weights[4*i+3]=1;
-        shade*=.57+.43*Math.min(1,warmth*1.8);
-      } else {
-        const source=pane?.centre ?? (y < -5.5 ? transom : OAK_PANES.lake.centre);
-        const u=source[0]-x, v=source[1]-y, w=source[2]-z, dd=u*u+v*v+w*w;
-        const facing=Math.max(0,(u*nx+v*ny+w*nz)/(Math.sqrt(dd)||1));
-        if (hall) {
-          const up=Math.max(0,nz);
-          const roof=Math.max(0,1-Math.sqrt(x*x/25+y*y/16))*(.36+.64*up);
-          const sideLight=Math.max(0,(x-1)*.085,(y+1)*.072);
-          const sky=y < -5.5 ? .17 : .42+roof+sideLight+Math.max(0,z-7)*.09;
-          weights[4*i]=sky+1.28*(.3+.7*facing)/(1+.62*dd);
-          weights[4*i+1]=.045+warmth*1.6;
-          weights[4*i+2]=Math.min(1,warmth*.22);
-          shade*=.67+.33*Math.max(up,Math.min(1,Math.abs(z-FORK)*3));
-        } else {
-          weights[4*i]=(dim ? .16 : .48)+(.52+.48*facing)/(1+.18*dd);
-          weights[4*i+1]=(dim ? .12 : .27)+warmth;
-          weights[4*i+2]=Math.min(1,warmth*.22);
-        }
-      }
-      for (let j=0;j<3;j++) colors.array[i*3+j]*=shade*tint[j];
-      spill[2 * i + 1] = -1;
-    }
-    g.setAttribute('color', colors);
-    g.setAttribute('light', new THREE.BufferAttribute(weights, 4));
-    g.setAttribute('spill', new THREE.BufferAttribute(spill, 2));
-  }
   function lit(g: import('three').BufferGeometry, colour: readonly number[] | null, name = 'joinery') {
-    weigh(g, colour);
+    weigh(THREE, g, colour, given);
     if (!batches.has(name)) batches.set(name, []);
     batches.get(name)?.push(g);
   }
@@ -249,10 +194,10 @@ export function buildOakRooms(THREE: typeof import('three'), {art = undefined, i
         else {
           // A visitor can reach this bay before the image arrives. Keep
           // its lighting context so we can fit both frame and paper later.
-          const context = {lights, pane, dim};
+          const context = given;
           if (!pendingPrints.has(room.id)) pendingPrints.set(room.id, []);
           pendingPrints.get(room.id)?.push(() => {
-            ({lights, pane, dim} = context);
+            given = context;
             hang();
           });
         }
@@ -534,29 +479,18 @@ export function buildOakRooms(THREE: typeof import('three'), {art = undefined, i
     if (room.id === '21') room = {...room, top: CANOPY};
     const upward = room.connector ? undefined : flights.find(f => f.from === room.id);
     const downward = room.connector ? undefined : flights.find(f => f.to === room.id);
+    given = lightOf(room);
     if (outdoors(room)) {
-      dim = false;
-      pane = null;
-      lights = [];
       if (room.id === '16') {
         lanternBeam({box},room);
-        const z = room.base + 2.55;
-        lights = [[x,y,z]];
+        const [[,,z]] = given.lamps;
         rod([[x,y,z,.016],[x,y,room.top,.016]],dark);
         walkLantern({THREE,lit,rod,box},x,y,z,.96);
         lanternFrames({THREE,lit,box,rod},room);
       }
-    } else if (room.id === '21') {
-      lights = lamps;
-      pane = null;
-      dim = false;
-    } else if (room.id !== '01' && room.id !== '02') {
-      pane = Object.values(OAK_PANES).find(p => p.room === room.id);
-      dim = room.id === '08' || room.id === '09';
-      const z = Math.min(room.top - .2, room.base + 2.55);
-      const lx = upward?.ns ? w + .86 : x, ly = upward && !upward.ns ? s + .65 : y;
-      lights = room.connector ? [] : [[lx, ly, z]];
+    } else if (room.id !== '01' && room.id !== '02' && room.id !== '21') {
       if (!room.connector) {
+        const [[lx, ly, z]] = given.lamps;
         // Each branch rests on its own paired rafters and pegged knees.
         if (!upward) for (const offset of [-1, 1]) {
           const t = y + offset * (n - s) * .29;
@@ -649,7 +583,7 @@ export function buildOakRooms(THREE: typeof import('three'), {art = undefined, i
     box(x, y, h, .19, .29, .27, glass);
     for (const z of [h - .16, h + .16]) box(x, y, z, .27, .36, .05, brass);
   }
-  for (const [x, y, h] of lamps) {
+  for (const [x, y, h] of hallLamps) {
     const ceiling = x===oakFittings.table[0] ? 7.93 : x===0 && y<0 ? 6.99 : y < -5.5 ? 7.1 : h < 7 && (Math.abs(x) >= 4 || Math.abs(y) >= 3) ? 7.10 : CANOPY - .12;
     if (h > 9) box((x+stairBay.east)/2,y,ceiling,stairBay.east-x,.1,.1,dark);
     rod([[x, y, h, .018], [x, y, ceiling, .018]], dark);
@@ -693,6 +627,15 @@ export function buildOakRooms(THREE: typeof import('three'), {art = undefined, i
   const flat = (map: Texture | null) => new THREE.MeshBasicMaterial({map, vertexColors: true});
   const meshes: Mesh<BufferGeometry, MeshBasicMaterial>[] = [], built = new Set(['01', '02']);
   let visible = new Set(built);
+  const shows = (id: string | null) => id ? visible.has(id) : visible.has('01') || visible.has('02');
+  // What a visitor puts down here. The entrance and the hall are drawn together, and so is what lies in them. A surface may have
+  // several rooms, so a thing is weighed by the light of the one its spot is in.
+  const attachments = createAttachments(THREE, {scene, metal: METAL, light: () => light, shell: () => ({}), flatOf: () => flat(null), sees: surface => shows(surface === '01' || surface === '02' ? null : surface),
+    has: surface => isHeart(surface) || rooms.some(r => r.id === surface),
+    tools: () => ({THREE, lit(g: BufferGeometry, {surface, position}: OakPoint) {
+      const room = rooms.find(r => r.id === surface && contains(r, position));
+      weigh(THREE, g, null, room ? lightOf(room) : heartLight); return g;
+    }})});
   function makeMaterial(name: string, id: string | null) {
     const mask=name==='canopy-glass', walk=name==='walk-glass';
     const plain = mask || walk || ['glaze','bronze','oak-brass-floor','leaves','linen','canvas','flame','paper','cord'].includes(name);
@@ -709,7 +652,7 @@ export function buildOakRooms(THREE: typeof import('three'), {art = undefined, i
     return {material, mask, walk};
   }
   function animatedMesh(g: import('three').BufferGeometry, colour: readonly number[] | null, name: string, pivot: readonly number[], updateFn: OakUpdate) {
-    weigh(g, colour);
+    weigh(THREE, g, colour, given);
     const [px, py, pz] = pivot;
     g.translate(-px, -pz, py);
     const {material} = makeMaterial(name, currentRoom);
@@ -787,9 +730,7 @@ export function buildOakRooms(THREE: typeof import('three'), {art = undefined, i
       if (built.has(id)) continue;
       currentRoom = id;
       if (id === '29' || id === '30' || id === '31') {
-        lights = heartLights;
-        pane = null;
-        dim = true;
+        given = heartLight;
         const kit = {THREE, lit, rod, box, face, bare, animated: animatedMesh};
         if (id === '31') rootDoor(kit);
         else buildHeartwood(kit,id==='29');
@@ -822,9 +763,9 @@ export function buildOakRooms(THREE: typeof import('three'), {art = undefined, i
       built.add(id);
     }
     for (const mesh of meshes) {
-      const id = mesh.userData.room;
-      mesh.visible = id ? visible.has(id) : visible.has('01') || visible.has('02');
+      mesh.visible = shows(mesh.userData.room);
     }
+    attachments.show();
     syncDynamic();
   }
   const leaves = Array.from({length: 4}, (_, i) => {
@@ -846,8 +787,7 @@ export function buildOakRooms(THREE: typeof import('three'), {art = undefined, i
   let lastFrame: OakFrame & {sky: SkyColours | null; sun: number; dusk: number} = {calendar: {light: 1}, sky: null, weather: null, motionSeconds: 0, sun: 1, dusk: 0, rain: 0, wind: 0};
   function syncDynamic() {
     for (const item of animated) {
-      const id = item.mesh.userData.room;
-      const roomVisible = id ? visible.has(id) : visible.has('01') || visible.has('02');
+      const roomVisible = shows(item.mesh.userData.room);
       if (!light) {
         if (item.mesh.userData.hideInFallback) item.mesh.visible = false;
       } else if (roomVisible) {
@@ -855,7 +795,7 @@ export function buildOakRooms(THREE: typeof import('three'), {art = undefined, i
       }
     }
     for (const layer of particles) {
-      const baseVisible = layer.room ? visible.has(layer.room) : visible.has('01') || visible.has('02');
+      const baseVisible = shows(layer.room);
       layer.update({...lastFrame, wind: breeze.wind.value[0], lit: !!light, visible: baseVisible});
     }
   }
@@ -877,7 +817,15 @@ export function buildOakRooms(THREE: typeof import('three'), {art = undefined, i
     return light ? forkSun.value : 0;
   }
   setLight({calendar: {light: 1}});
-  return {scene, skipped, update, setTreeArt, printDescription, visible: (id: string) => visible.has(id),
+  return {scene, skipped, finishes: attachments.finishes, overlay: attachments.overlay,
+    /** The surfaces whose rooms are there. More come as they are first seen. */
+    get built(): ReadonlySet<string> { return built; },
+    attach(...thing: Parameters<typeof attachments.attach>) {
+      const remove = attachments.attach(...thing);
+      if (!attachments.overlay.parent) scene.add(attachments.overlay);
+      return remove;
+    },
+    update, setTreeArt, printDescription, visible: (id: string) => visible.has(id),
     get outdoors() { return visible.has('16') || visible.has('21') || [...highIds].some(id => visible.has(id)); }, get lit() { return !!light; }, setLight,
     setDoor,
     setSky({horizon}: {horizon: readonly number[]}) { required(meshes.find(m => m.name === 'round-glass'), 'round window').material.color.setRGB(horizon[0], horizon[1], horizon[2], THREE.SRGBColorSpace); },
@@ -892,9 +840,11 @@ export function buildOakRooms(THREE: typeof import('three'), {art = undefined, i
       }
       light.dispose();
       light = null;
+      attachments.fallBack({}, {});
       syncDynamic();
     },
     dispose() {
+      attachments.dispose();
       pendingPrints.clear();
       cube.dispose();
       for (const batch of batches.values()) for (const g of batch) g.dispose();

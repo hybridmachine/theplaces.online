@@ -5,11 +5,12 @@ import type {BrowserStorage} from '../../visit-memory.ts';
 import type {Travel} from '../travel.ts';
 import {tendCabin, type CabinHost} from './cabin.ts';
 import type {Turning} from './look-down.ts';
-import {MementoVisit} from './visit.ts';
+import {tendOak, type OakHost} from './oak.ts';
+import {MementoVisit, type Tended} from './visit.ts';
 import {tendYard, yardShelf} from './yard.ts';
 
 /** The part of SpaceView it uses. */
-export interface MementoHost extends CabinHost {
+export interface MementoHost extends CabinHost, OakHost {
   readonly storage?: BrowserStorage | null;
   readonly motion: boolean;
   /** Null until it has loaded, and once it has failed: then nothing leads anywhere. */
@@ -33,18 +34,21 @@ function checkPrograms(renderer: THREE.WebGLRenderer | null) {
   }
 }
 
+const warm = (place: Tended) => place.warm();
+
 export function openMementos(three: typeof THREE, view: MementoHost): MementoVisit {
   const visit: MementoVisit = new MementoVisit({three, storage: view.storage, motion: () => view.motion, tend: () => {
     checkPrograms(view.renderer);
-    // One of them in a frame, and the yard's wait for as long as the cabin is being built. Until then nothing is drawn in either.
-    return cabin() || yard();
+    let built = false;
+    for (const place of places) built = place.built() || built;
+    return built || places.some(warm);
   },
     gaze: {turn(turning) { view.turning = turning; }, still: () => !view.motion || !!view.shipPaused,
       sight() { const {position, fov} = (view.shipPreview ?? view).camera; return {eye: position.toArray(), fov}; }},
     travel: {canGo: to => !!view.travel?.canGo(to), go: to => !!view.travel?.go(to), cancel: () => view.travel?.cancel()}});
-  // The yard is there from the start; the cabin is built, and may be again, as the visitor nears it.
-  const cabin = tendCabin(three, visit, view), shelf = view.yard && yardShelf(three, {scene: view.scene, terrain: view.yard.parts.terrain, cover: view.yard.parts.cover});
-  const yard = tendYard(shelf, visit.sparks.material);
+  // The yard is there from the start; the cabin and the oak are built, and may be again, as the visitor nears them.
+  const shelf = view.yard && yardShelf(three, {scene: view.scene, terrain: view.yard.parts.terrain, cover: view.yard.parts.cover});
+  const places: readonly Tended[] = [tendCabin(three, visit, view), tendOak(three, visit, view), tendYard(shelf, visit.sparks.material)];
   if (shelf) visit.shelf('yard', shelf);
   return visit;
 }

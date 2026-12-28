@@ -1,4 +1,4 @@
-// Finding, carrying, setting down and using the objects in the yard and the cottage, for check-mementos-browser.ts --carry. Each visitor
+// Finding, carrying, setting down and using the objects in the yard, the cottage and the Old Oak, for check-mementos-browser.ts --carry. Each visitor
 // presses, taps or types, and is asked only what they see, what is said to them and what is saved. They are stood here and there by the
 // state, and walk the last steps.
 import {gzipSync} from 'node:zlib';
@@ -8,6 +8,7 @@ import {AREAS} from '../shared/explored.ts';
 import {MEMENTOS} from '../shared/lakeside-mementos.ts';
 import {canRest, inReach, restingPlace} from '../shared/resting.ts';
 import {oakPoint} from '../shared/treehouse.ts';
+import {OAK_PANES} from '../shared/window-views.ts';
 import {EXPLORED_KEY} from '../public/space/map/explorer.ts';
 import {MEMENTOS_KEY} from '../public/space/mementos/visit.ts';
 import {arrive, focused, inRoom, lit, press, wait, type VisitOptions, type VisitPage} from './puzzle-visitor.ts';
@@ -15,6 +16,10 @@ import type {TravelCheck} from './travel-browser.ts';
 
 const yard = (position: number[], yaw: number, pitch = -.8) => ({version: 1, place: 'yard', position, yaw, pitch});
 const arrival = (id: string, pitch = -.6) => { const m = MEMENTOS.find(m => m.id === id); if (!m) throw new Error(id); const [x, y] = m.arrive.position; return yard([x, y], Math.atan2(m.home.position[0] - x, m.home.position[1] - y), pitch); };
+// Within a room of the Old Oak, looking at a point there.
+const oak = (surface: string, [x, y]: readonly number[], [a, d]: readonly number[], rise = 0) => ({version: 3, place: 'treehouse' as const, surface, position: [x, y], yaw: Math.atan2(a - x, d - y), pitch: -Math.atan2(1.6 - rise, Math.hypot(a - x, d - y))});
+const IN_FORK = oak('02', [-3, -4.6], [-4, -3.4]), ON_CROWN = oak('28', [-8.2, -1.2], [-8.1, 0]), ON_BRIDGE = oak('24', [-6.5, 9], [-5.3, 9.1]), BY_GLASS = {...oak('02', [4.4, 4.3], [4.5, 5.4]), pitch: -.4};
+const ON_STEPS = {place: 'yard' as const, surface: 'stair', position: [...oakPoint(6)], yaw: 0, pitch: -.4};
 const BY_STONE = arrival('stone'), BY_OAK = yard([4.5, 2.6], 0), OPEN = yard([2.2, -1.2], 2.6, -.85);
 const spot = (at: Pose, others: string[] = []) => { const found = restingPlace(at, MEMENTOS.filter(m => !others.includes(m.id)).map(m => m.home)); if (typeof found === 'string') throw new Error(`Nothing can lie there: ${found}`); return found; };
 const GO = 'Go to the water\'s edge', TAKE = 'Pick up the lake stone';
@@ -29,10 +34,45 @@ const offered = (page: Page, text: string) => page.waitForFunction(text => ['off
 const settled = () => wait(500);   // until a button that has just come up may be pressed
 const said = (page: Page) => page.evaluate(() => ({toast: document.querySelector('#toast.show')?.textContent ?? '', aloud: document.querySelector('#visit-said')?.textContent ?? ''}));
 const kept = (page: Page) => page.evaluate(key => localStorage.getItem(key), MEMENTOS_KEY);
-const stand = async (page: Page, {place, position, yaw, pitch}: Pose) => { await page.evaluate(state => { window.__space.state = state; }, {place, position, yaw, pitch}); };
+const stand = async (page: Page, {place, surface, position, yaw, pitch}: Pose) => { await page.evaluate(state => { window.__space.state = state; }, {place, surface, position, yaw, pitch}); };
 const open = (page: Page, id: string) => page.evaluate(id => document.querySelector<HTMLDialogElement>(`#${id}`)?.open === true, id);
 const rows = (page: Page) => page.locator('#bag-list li').evaluateAll(all => all.map(row => [...row.querySelectorAll('h3, p:not([hidden]), button')].map(n => n.textContent).join(' / ')));
 const at = (page: Page) => page.evaluate(() => ({...window.__space.state}));
+/** The things that lie in the rooms in view, themselves, as the picture with them differs from the one without: how light, how large, and the
+ * most draws any takes. */
+const things = (page: Page) => page.evaluate(() => {
+  const s = window.__space, renderer = window.spaceFeature('renderer'), gl = renderer.getContext(), {width, height} = gl.canvas, things: Part[][] = [];
+  // Each thing's sparks are drawn with the lamps' halos, in the order the things were laid.
+  const tree = s.state.place === 'treehouse', inside = window.spaceFeature(tree ? 'oakInside' : 'inside'), windows = tree ? window.spaceFeature('oakWindows') : null, live = s.live.length, glows = new Set<Part>(); for (const from of [inside.scene, inside.overlay]) from.traverse(o => { if (o.name === 'memento-group') things.push([...o.children]); if (o.name === 'memento-glow') glows.add(o); });
+  [...glows].forEach((glow, i) => things[i].push(glow));
+  const {info} = renderer, reset = info.autoReset; info.autoReset = false;
+  const draw = (hidden: Part[]) => { for (const part of hidden) part.layers.mask = 0; info.reset(); if (windows) windows.render(renderer, s.camera, s.state, live); else s.drawIndoors(); const pixels = new Uint8Array(width * height * 4); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels); for (const part of hidden) part.layers.mask = 1; return {pixels, calls: info.render.calls}; };
+  const without = draw(things.map(parts => parts[0])), whole = draw([]), draws = Math.max(...things.map(parts => whole.calls - draw(parts).calls)); info.autoReset = reset; let sum = 0, count = 0;
+  for (let i = 0; i < whole.pixels.length; i += 4) { const [a, b] = [whole, without].map(({pixels: p}) => .2126 * p[i] + .7152 * p[i + 1] + .0722 * p[i + 2]); if (Math.abs(a - b) > 6) { sum += a; count++; } }
+  return {lum: Math.round(sum / Math.max(count, 1)), count, draws};
+});
+/** How much of the stone, and of the light round it, can be seen, clear of the page. */
+const inSight = (page: Page) => page.evaluate(() => {
+  const s = window.__space, {place} = s.state, inside = place === 'yard' ? null : window.spaceFeature(place === 'cabin' ? 'inside' : 'oakInside'), roots = inside ? [inside.scene, inside.overlay] : [s.scene], lies = window.requireValue(s.mementos?.lying('stone'), 'the stone').position, range = document.createRange();
+  const words = [...document.querySelectorAll('.eyebrow, .scene-footer h1, .conditions, #live-label')].filter(n => n.checkVisibility({visibilityProperty: true})).flatMap(n => { range.selectNodeContents(n); return [...range.getClientRects()]; });
+  const boxes = [...words, ...[...document.querySelectorAll('.scene-footer button, .topbar button')].filter(b => b.checkVisibility({visibilityProperty: true})).map(b => b.getBoundingClientRect())];
+  // How much of a mesh can be seen, by its corners. Of the sparks only what lies on the ground counts.
+  const clear = ({geometry}: import('three').Mesh) => {
+    const at = geometry.getAttribute('position'), kind = geometry.hasAttribute('shape') ? geometry.getAttribute('shape') : null, point = s.camera.position.clone(); let all = 0, seen = 0;
+    for (let i = 0; i < at.count; i++) {
+      if (kind && kind.getZ(i) !== 1) continue;
+      point.fromBufferAttribute(at, i).project(s.camera); const x = (point.x + 1) / 2 * innerWidth, y = (1 - point.y) / 2 * innerHeight; all++;
+      if (point.z < 1 && x > 0 && x < innerWidth && y > 0 && y < innerHeight && !boxes.some(b => x > b.left && x < b.right && y > b.top && y < b.bottom)) seen++;
+    }
+    return all ? seen / all : 0;
+  };
+  const nearest = (name: string) => {
+    const found: import('three').Mesh[] = []; for (const root of roots) root.traverse(o => { if (o.name === name && window.isReviewMesh(o)) found.push(o); });
+    const off = ({geometry}: import('three').Mesh) => { geometry.computeBoundingSphere(); const {x, z} = window.requireValue(geometry.boundingSphere, name).center; return Math.hypot(x - lies[0], -z - lies[1]); };
+    return window.requireValue(found.sort((a, b) => off(a) - off(b))[0], name);
+  };
+  return {body: clear(nearest('memento')), light: clear(nearest('memento-glow'))};
+});
 const lost = async (page: Page) => !(await focused(page)).seen;
 
 export async function carryChecks({visit, leave, check, shot, measured, browser, base}: TravelCheck & {browser: Browser; base: string}) {
@@ -115,7 +155,7 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
   // ——— Where it can't be set down, and back in its place ———
   const carrying = await start({where: {stone: 'bag', bell: 'bag'}}); await offered(carrying, 'Bag'); await settled(); await button(carrying, 'bag-button').click(); const home = await rows(carrying); await settled();
   await shot(carrying, 'carry-put-back'); await button(carrying, 'bag-stone-does').click(); await offered(carrying, `${TAKE}|Bag`); const back = [await kept(carrying), (await said(carrying)).aloud];
-  await carrying.evaluate(state => { window.__space.state = state; }, {place: 'yard', surface: 'stair', position: [...oakPoint(6)], yaw: 0, pitch: -.4});
+  await stand(carrying, ON_STEPS);
   await wait(200); await button(carrying, 'bag-button').click(); const steps = await rows(carrying), reason = await carrying.evaluate(() => { const b = document.querySelector('#bag-bell-does'); return [b?.getAttribute('aria-disabled'), document.getElementById(b?.getAttribute('aria-describedby') ?? '')?.textContent]; });
   check(53, 'By its own place the row says Put it back, and on steps the button is off and says why', home[0]?.endsWith('/ Put it back') && home[1]?.endsWith('/ Set it down here') && !/"stone"/.test(JSON.stringify(JSON.parse(back[0] ?? '{}').where)) && back[1] === 'You put the lake stone back.' && reason.join() === 'true,Find level ground first.', [home, back, steps, reason]);
   await done(carrying, 'putting back');
@@ -164,18 +204,7 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
     const seen: {lum: number; count: number; draws: number}[] = [];
     for (const [light, on] of [['day', 0], ['night', 1], ['night', 0]] as const) {
       await page.evaluate(on => { window.__space.fixture = {lamps: Array.from({length: 18}, () => on), hearth: {fire: on, embers: 0}}; }, on); await lit(page, light); await wait(900); await shot(page, `carry-cabin-${name}-${light}-${on ? 'lamps' : 'dark'}`);
-      // The things themselves, as the picture with them differs from the one without.
-      seen.push(await page.evaluate(() => {
-        const s = window.__space, renderer = window.spaceFeature('renderer'), gl = renderer.getContext(), {width, height} = gl.canvas, things: Part[][] = [];
-        // Each thing's sparks are drawn with the lamps' halos, in the order the things were laid.
-        const inside = window.spaceFeature('inside'), glows = new Set<Part>(); for (const from of [inside.scene, inside.overlay]) from.traverse(o => { if (o.name === 'memento-group') things.push([...o.children]); if (o.name === 'memento-glow') glows.add(o); });
-        [...glows].forEach((glow, i) => things[i].push(glow));
-        const {info} = renderer, reset = info.autoReset; info.autoReset = false;
-        const draw = (hidden: Part[]) => { for (const part of hidden) part.layers.mask = 0; info.reset(); s.drawIndoors(); const pixels = new Uint8Array(width * height * 4); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels); for (const part of hidden) part.layers.mask = 1; return {pixels, calls: info.render.calls}; };
-        const without = draw(things.map(parts => parts[0])), whole = draw([]), draws = Math.max(...things.map(parts => whole.calls - draw(parts).calls)); info.autoReset = reset; let sum = 0, count = 0;
-        for (let i = 0; i < whole.pixels.length; i += 4) { const [a, b] = [whole, without].map(({pixels: p}) => .2126 * p[i] + .7152 * p[i + 1] + .0722 * p[i + 2]); if (Math.abs(a - b) > 6) { sum += a; count++; } }
-        return {lum: Math.round(sum / Math.max(count, 1)), count, draws};
-      }));
+      seen.push(await things(page));
     }
     const [day, lamps, dark] = seen;
     if (Math.min(day.count, lamps.count, dark.count) < 300 || dark.lum < 12 || dark.lum >= lamps.lum || dark.lum >= day.lum || seen.some(s => s.draws > 2)) dim.push([name, seen]);
@@ -197,16 +226,70 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
   }));
   check(61, 'With a thing lying before the bottle the ship, the telescope and the thing are all offered, clear of each other, and the ship is still boarded', !bottled.length, bottled);
 
+  // ——— In the Old Oak: the five that belong there, by day and at night ———
+  const fork = MEMENTOS.filter(m => m.home.place === 'treehouse'), faint: unknown[] = [];
+  const fiveHomes = async () => {
+    const page = await start({place: oak('02', [4.12, -2.7], [4.5, -2], .8)}), seen: Record<string, Awaited<ReturnType<typeof things>>[]> = {};
+    for (const light of ['day', 'night']) {
+      await lit(page, light);
+      for (const {id, name, home, stand: from, arrive} of fork) {
+        await stand(page, oak(home.surface ?? '', (from ?? arrive).position, home.position, home.height)); await offered(page, `Pick up the ${name}`); await wait(400);
+        (seen[id] ??= []).push(await things(page)); await shot(page, `carry-oak-${id}-${light}`);
+      }
+    }
+    for (const [id, list] of Object.entries(seen)) { measured[`oak ${id}`] = list; console.log(id, JSON.stringify(list)); if (list.some(({lum, count, draws}) => count < 300 || lum < 12 || draws !== 2)) faint.push([id, list]); }
+    if (!await page.evaluate(() => window.spaceFeature('oakInside').lit)) faint.push('the oak has gone flat');
+    if (page.errors.length) faint.push(page.errors); await leave(page);
+  };
+
+  // ——— Back there from the yard, and then set down and picked up in the hall, on the open deck and on the bridge's slope ———
+  const wrongThere: unknown[] = [];
+  const thereAndDown = async () => {
+    const page = await start({place: OPEN, where: {bell: spot(OPEN), stone: 'bag'}}), home = MEMENTOS.find(m => m.id === 'bell')?.arrive; await offered(page, 'Go to the Great Fork|Pick up the handbell|Bag'); await settled();
+    await button(page, 'offer-go').click(); await page.waitForFunction(() => window.__space.state.place === 'treehouse' && !window.__space.travel?.state, null, {timeout: 60000}); await offered(page, 'Bag');
+    const came = await at(page), left = JSON.parse(await kept(page) ?? '{}');
+    if (came.surface !== '02' || !home || Math.hypot(came.position[0] - home.position[0], came.position[1] - home.position[1]) > .01 || left.where?.bell?.place !== 'yard') wrongThere.push(['the way there', came, left]);
+    for (const from of [IN_FORK, ON_CROWN, ON_BRIDGE]) {
+      await stand(page, from); await wait(900); const programs = () => page.evaluate(() => window.spaceFeature('renderer').info.programs?.length ?? 0), before = await programs();
+      await button(page, 'bag-button').click(); await settled(); await button(page, 'bag-stone-does').click(); await offered(page, `${GO}|${TAKE}|Bag`); await settled();
+      const lies = JSON.parse(await kept(page) ?? '{}').where?.stone, {body, light} = await inSight(page), added = await programs() - before, told = await page.evaluate(() => window.__space.mementos?.describe()); await shot(page, `carry-oak-down-${from.surface}`);
+      await button(page, 'offer-take').click(); await offered(page, 'Bag'); await settled();
+      if (lies?.place !== 'treehouse' || lies.surface !== from.surface || body < 1 || light < 1 || added || !told?.includes('A lake stone lies here') || !/"stone":"bag"/.test(await kept(page) ?? '')) wrongThere.push([from.surface, lies, body, light, added, told]);
+    }
+    // Before the lake glass, and seen from further off: how many places above the bars at the foot of it the sparks change, and the yard is drawn there too.
+    await stand(page, BY_GLASS); await wait(300); await button(page, 'bag-button').click(); await settled(); await button(page, 'bag-stone-does').click(); await page.waitForSelector('#offer-take:not([hidden])');
+    await stand(page, {...BY_GLASS, position: [4.4, .2], pitch: -.2}); await wait(900);
+    const [x, y, z] = OAK_PANES.lake.centre, glass = await page.evaluate(async sill => {
+      const s = window.__space, renderer = window.spaceFeature('renderer'), gl = renderer.getContext(), {width, height} = gl.canvas, {scene, overlay} = window.spaceFeature('oakInside'), live = s.live.filter(id => id !== 'oak-canopy').length, glows: Part[] = [];
+      for (const from of [scene, overlay]) from.traverse(o => { if (o.name === 'memento-glow') glows.push(o); });
+      const draw = (mask: number) => { for (const glow of glows) glow.layers.mask = mask; window.spaceFeature('oakWindows').render(renderer, s.camera, s.state, s.live.length); const pixels = new Uint8Array(width * height * 4); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels); return pixels; };
+      const above = Math.ceil((s.camera.position.clone().set(sill[0], sill[2], -sill[1]).project(s.camera).y + 1) / 2 * height); let count = 0;
+      // Few are so high up at once, so the most of several moments. It is 20 to 30 places, and none if the view is drawn over them.
+      for (let n = 0; n < 10; n++) {
+        const without = draw(0), whole = draw(1); let now = 0;
+        for (let i = above * width * 4; i < whole.length; i += 4) if ([0, 1, 2].some(k => Math.abs(whole[i + k] - without[i + k]) > 12)) now++;
+        count = Math.max(count, now); await new Promise(done => setTimeout(done, 300));
+      }
+      return {live, count};
+    }, [x, y, z - OAK_PANES.lake.half[1] + .1]);
+    measured['before live glass'] = glass; console.log('before live glass', JSON.stringify(glass)); await shot(page, 'carry-oak-glass'); if (!glass.live || glass.count < 5) wrongThere.push(['the sparks before live glass', glass]);
+    if (page.errors.length) wrongThere.push(page.errors); await leave(page);
+  };
+  const inTree = Promise.all([fiveHomes(), thereAndDown()]);
+
   // ——— In every light, on every tier ———
   for (const tier of ['full', 'light', 'plain']) await Promise.all(['day', 'dusk', 'night', 'rain'].map(async light => { const page = await start({tier, place: OPEN, where: {stone: spot(OPEN), acorn: 'bag'}}); await lit(page, light); await offered(page, `${GO}|${TAKE}|Bag`); await wait(1200); await shot(page, `carry-${tier}-${light}`); await done(page, `${tier} ${light}`); }));
+  await inTree;
+  check(68, 'In the Old Oak each can be made out by day and at night, and takes two draws', !faint.length, faint);
+  check(69, 'From the yard the bell leads to the Great Fork and stays behind. In the hall, on the Crown and on the slope of the High Bridge the stone is set down in sight and picked up again, and nothing is compiled. Before live glass its sparks show over the lake', !wrongThere.length, wrongThere);
   check(58, 'The offer comes up in every light on every tier, and there are no errors on any visit', !errors.length, errors);
 
   // ——— What setting down costs. Last and alone, since it is timed ———
-  // All that belong in the cottage are carried, so that none lying there has the materials in use.
-  const carried = Object.fromEntries(MEMENTOS.filter(m => m.home.place === 'cabin' || ['stone', 'bell'].includes(m.id)).map(m => [m.id, 'bag']));
+  // All that belong in the cottage and the Old Oak are carried, so that none lying there has the materials in use.
+  const carried = Object.fromEntries(MEMENTOS.filter(m => ['cabin', 'treehouse'].includes(m.home.place) || m.id === 'stone').map(m => [m.id, 'bag']));
   const costly = await start({place: {...HALL, pitch: -.8}, where: carried}); await offered(costly, 'Bag');
   await costly.waitForFunction(() => { const inside = window.spaceFeature('inside'); return !inside.pending.length && inside.scene.getObjectByName('warming') === undefined; }, null, {timeout: 60000}); await wait(1500);
-  const cost = await costly.evaluate(async () => {
+  const costs = () => costly.evaluate(async () => {
     const s = window.__space, visit = window.requireValue(s.mementos, 'mementos'), frames = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(done => requestAnimationFrame(done)); };
     const programs = () => window.spaceFeature('renderer').info.programs?.length ?? 0, puts: {id: string; ok: boolean; ms: number; added: number}[] = [];
     // The first of all, the first of brass, and each again after the last of its kind was taken.
@@ -216,9 +299,14 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
     }
     return puts;
   });
+  const cost = await costs();
+  // The tree is loaded by someone on its outside steps. Then up to the glass, since the light is drawn over what is seen through it.
+  await stand(costly, ON_STEPS); await costly.waitForFunction(() => window.__space.oakInside, null, {timeout: 60000}); await stand(costly, BY_GLASS);
+  await costly.waitForFunction(() => window.__space.oakInside?.finishes && window.__space.live.length && window.__space.oakInside.scene.getObjectByName('warming') === undefined, null, {timeout: 60000}); await wait(1500);
+  cost.push(...await costs());
   // The limit is 8 ms, and it takes 2 to 5 here. Three times the limit leaves room for a machine busy with something else.
   measured['setting down'] = cost; console.log(JSON.stringify(cost));
-  check(62, 'Setting a thing down compiles nothing, not even after the last of its kind was picked up, and takes a moment', cost.every(put => put.ok && !put.added && put.ms < 24) && !costly.errors.length, [cost, costly.errors]); await leave(costly);
+  check(62, 'Setting a thing down compiles nothing, not even after the last of its kind was picked up, and takes a moment, in the cottage and in the Old Oak', cost.length === 8 && cost.every(put => put.ok && !put.added && put.ms < 24) && !costly.errors.length, [cost, costly.errors]); await leave(costly);
 
   // ——— The sparks, as the picture with them differs from the one without ———
   // A dot or two may differ when they are still, since the daylight behind them moves on.
@@ -241,28 +329,7 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
 
   // ——— Looking down at it ———
   // From a level gaze, by the thing and the light round it as they are drawn, and by the page as it then is.
-  const level = (at: Pose) => ({...at, pitch: 0}), looks: Record<string, Pose> = {yard: level(OPEN), cabin: level(HALL), side: level(BOTTLE), back: level(BY_STONE), askew: {...level(BY_STONE), yaw: BY_STONE.yaw + .44}};
-  const inSight = (page: Page) => page.evaluate(() => {
-    const s = window.__space, inside = s.state.place === 'cabin' ? window.spaceFeature('inside') : null, roots = inside ? [inside.scene, inside.overlay] : [s.scene], lies = window.requireValue(s.mementos?.lying('stone'), 'the stone').position, range = document.createRange();
-    const words = [...document.querySelectorAll('.eyebrow, .scene-footer h1, .conditions, #live-label')].filter(n => n.checkVisibility({visibilityProperty: true})).flatMap(n => { range.selectNodeContents(n); return [...range.getClientRects()]; });
-    const boxes = [...words, ...[...document.querySelectorAll('.scene-footer button, .topbar button')].filter(b => b.checkVisibility({visibilityProperty: true})).map(b => b.getBoundingClientRect())];
-    // How much of a mesh can be seen, by its corners. Of the sparks only what lies on the ground counts.
-    const clear = ({geometry}: import('three').Mesh) => {
-      const at = geometry.getAttribute('position'), kind = geometry.hasAttribute('shape') ? geometry.getAttribute('shape') : null, point = s.camera.position.clone(); let all = 0, seen = 0;
-      for (let i = 0; i < at.count; i++) {
-        if (kind && kind.getZ(i) !== 1) continue;
-        point.fromBufferAttribute(at, i).project(s.camera); const x = (point.x + 1) / 2 * innerWidth, y = (1 - point.y) / 2 * innerHeight; all++;
-        if (point.z < 1 && x > 0 && x < innerWidth && y > 0 && y < innerHeight && !boxes.some(b => x > b.left && x < b.right && y > b.top && y < b.bottom)) seen++;
-      }
-      return all ? seen / all : 0;
-    };
-    const nearest = (name: string) => {
-      const found: import('three').Mesh[] = []; for (const root of roots) root.traverse(o => { if (o.name === name && window.isReviewMesh(o)) found.push(o); });
-      const off = ({geometry}: import('three').Mesh) => { geometry.computeBoundingSphere(); const {x, z} = window.requireValue(geometry.boundingSphere, name).center; return Math.hypot(x - lies[0], -z - lies[1]); };
-      return window.requireValue(found.sort((a, b) => off(a) - off(b))[0], name);
-    };
-    return {body: clear(nearest('memento')), light: clear(nearest('memento-glow'))};
-  });
+  const level = (at: Pose) => ({...at, pitch: 0}), looks: Record<string, Pose> = {yard: level(OPEN), cabin: level(HALL), side: level(BOTTLE), fork: level(IN_FORK), crown: level(ON_CROWN), back: level(BY_STONE), askew: {...level(BY_STONE), yaw: BY_STONE.yaw + .44}};
   /** Sets the stone down and keeps every pitch there is until the view has long come to rest. `shifted` is true if the caption has grown or
    * shrunk meanwhile: with the clock's digits a button may go to the next line. */
   const looking = async (page: Page, act?: () => Promise<unknown>) => {
@@ -276,8 +343,8 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
     await button(page, 'bag-stone-does').click({noWaitAfter: true}); await under; await page.waitForSelector('#offer-take:not([hidden])'); await wait(100); const top = () => page.locator('.eyebrow').evaluate(node => node.getBoundingClientRect().top), first = await top(); await wait(2400);
     return {shifted: await top() !== first, before, after: await at(page), pitches: await page.evaluate(() => window.pitches ?? [])};
   };
-  const wrongLooks: unknown[] = [], aside: unknown[] = [], turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
-  const ways = Object.entries(looks).flatMap(([name, place]) => Object.entries({laptop: {}, ...PHONES}).flatMap(([screen, size]) => [false, true].map(still => ({name, place, screen, size, still}))));
+  const wrongLooks: unknown[] = [], aside: unknown[] = [], inOak: unknown[] = [], turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
+  const ways = Object.entries(looks).flatMap(([name, place]) => Object.entries({laptop: {}, ...PHONES}).flatMap(([screen, size]) => (['fork', 'crown'].includes(name) && screen !== 'laptop' ? [false] : [false, true]).map(still => ({name, place, screen, size, still}))));
   // Straight ahead all of the thing and its light must be clear. To one side the light may be cut short, since that is no reason to turn. By
   // the pedestal the thing lies close to their feet, and on a phone on its side three buttons may fill the row it comes up behind. Then they
   // cannot look far enough down to lift all of it clear, and half of it is as good as it gets.
@@ -289,7 +356,7 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
     const seen = await inSight(page), says = await offer(page), key = `look ${name} ${screen}${still ? ' still' : ''}`, turned = turn(before.yaw, after.yaw); measured[key] = {...seen, pitch: +after.pitch.toFixed(3), turned: +turned.toFixed(3), pictures: pitches.length - 1}; console.log(key, JSON.stringify(measured[key]));
     const [body, light] = least(name, screen), right = seen.body >= body && seen.light >= light && Math.hypot(after.position[0] - before.position[0], after.position[1] - before.position[1]) < 1e-9 && says === (place.position === BY_STONE.position ? `${TAKE}|Bag` : `${GO}|${TAKE}|Bag`)
       && (still ? pitches.length === 2 : pitches.length > 4 && pitches.every((p, i) => !i || p <= pitches[i - 1])) && (name === 'side' ? turned > .1 : turned < 1e-6);
-    if (!right || page.errors.length) (['yard', 'cabin'].includes(name) ? wrongLooks : aside).push([key, measured[key], says, page.errors]);
+    if (!right || page.errors.length) (['fork', 'crown'].includes(name) ? inOak : ['yard', 'cabin'].includes(name) ? wrongLooks : aside).push([key, measured[key], says, page.errors]);
     else if (seen.body < 1 || seen.light < 1) short.push(`${key.slice(5)}, ${percent(seen.body)} of the thing and ${percent(seen.light)} of its light`);
     if (!still) await shot(page, key.replaceAll(' ', '-')); await leave(page);
   };
@@ -309,4 +376,6 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
     await leave(page);
   }
   check(66, 'A key or a press ends the movement where it has got to, and a reload finds the visitor looking there', !ended.length, ended);
+
+  check(67, 'In the Great Fork and up on the Crown what is set down from a level gaze comes into sight, clear of the page, and nobody is turned for it', !inOak.length, inOak);
 }

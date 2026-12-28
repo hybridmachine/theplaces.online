@@ -1,13 +1,13 @@
-// What a visitor has of their own in the cabin's rooms, lit, hidden and given up to the flat light as its furniture is.
+// What a visitor has of their own in the rooms of a place with painted-in light, the cabin or the Old Oak: lit, hidden and given up to
+// the flat light as what was built there is.
 import type {Material, Object3D, Scene, Sphere} from 'three';
-import type {InteriorPlan} from '../../../shared/interior-plan.ts';
-import type {Attach, Attachment, Finish} from './construction.ts';
+import type {Attaching, Finish} from './construction.ts';
 import type {InteriorLight, Materials, SphereVisitor} from './model.ts';
 import {warmUp} from '../warming.ts';
 
 /** Materials for things that are attached. They last until this is disposed of, however many things come and go. */
 export interface Finishes {
-  /** How the cabin's own brass, copper and iron take the light. */
+  /** How the place's own brass, copper and iron take the light. */
   readonly metal: Finish;
   /** One of the shell's own by name, or one from light.ts's options. The same options object always gives the same one: the lit one,
    * and once the light is given up the flat one. */
@@ -19,9 +19,11 @@ export interface Finishes {
 }
 interface Kept extends Finishes {fallBack(): Map<Material, Material>; rewarm(): void}
 interface Attached {object: Object3D; room: string; over: {object: Object3D; sphere: Sphere} | null}
-interface Host {
-  scene: Scene; interior: InteriorPlan; metal: Finish;
-  tools(): Omit<Attachment, 'material' | 'over'>;
+/** The place, and the `Tools` it gives for making a thing in it. */
+interface Host<Tools> {
+  scene: Scene; metal: Finish;
+  has(room: string): boolean;
+  tools(): Tools;
   light(): InteriorLight | null;
   /** The shell's materials as they are now. */
   shell(): Materials;
@@ -29,7 +31,7 @@ interface Host {
   sees(room: string): boolean;
 }
 
-export function createAttachments(THREE: typeof import('three'), {scene, interior, metal, tools, light, shell, flatOf, sees}: Host) {
+export function createAttachments<Tools extends object>(THREE: typeof import('three'), {scene, metal, has, tools, light, shell, flatOf, sees}: Host<Tools>) {
   const attached = new Set<Attached>(), all = new Set<Kept>();
   // What gives light of its own goes in with the lamps' halos and the flames, over the live windows.
   const overlay = new THREE.Group(); overlay.name = 'attached-light';
@@ -68,8 +70,8 @@ export function createAttachments(THREE: typeof import('three'), {scene, interio
     finishes: (): Finishes => finishes(),
     // `make` returns an Object3D, whose meshes may change their geometry later but keep the materials that `material` gave them. Those
     // last as long as the thing does, unless they come from `lasting`. Returns what takes it all away again. Whoever made a texture frees it.
-    attach(name: string, room: string, make: Attach, lasting?: Finishes) {
-      if (disposed || !interior.rooms.some(r => r.id === room)) throw new Error(`Nothing can be put in ${room}.`);
+    attach(name: string, room: string, make: (context: Tools & Attaching) => Object3D, lasting?: Finishes) {
+      if (disposed || !has(room)) throw new Error(`Nothing can be put in ${room}.`);
       const used = lasting ?? finishes(); let over: Attached['over'] = null;
       const object = make({...tools(), material: used.material, over: (object, sphere) => { over = {object, sphere}; }}), entry: Attached = {room, object, over};
       object.name = name; show(entry);

@@ -24,7 +24,18 @@ export interface Shelf {
   ready?(spot: Lying): boolean;
   /** The floor as that place draws it, where that isn't just where its walkers stand. */
   seat?(spot: Spot): {height: number; normal: readonly number[]};
+  /** Whether what lies here is offered only once its turn to be drawn has come. */
+  waits?: boolean;
   dispose?(): void;
+}
+/** Keeps a visit in step with one place of the view's. */
+export interface Tended {
+  /** Asked in every frame, of every place: gives the visit its shelf, or takes it away, and says whether any of the place has been built
+   * since the last frame. */
+  built(): boolean;
+  /** Has the programs its things are drawn with made ready, once for each time the place is built. True if this frame does it. Asked only
+   * when nothing has been built anywhere, and of one place after another until one has. */
+  warm(): boolean;
 }
 /** What can be done from here. `goTo` is null for an object at home, and for one whose way is closed. */
 export interface Offer {id: MementoId; name: string; goTo: string | null}
@@ -80,7 +91,8 @@ export class MementoVisit {
 
   constructor({three, storage, travel, motion = () => true, clock = () => performance.now(), tend = () => false, gaze = null}: {three: typeof THREE; storage?: BrowserStorage | null;
     travel: Pick<Travel, 'canGo' | 'go' | 'cancel'>; motion?: () => boolean; clock?: () => number; gaze?: Gaze | null;
-    /** Brings the shelves up to date, first in every frame. True if this one has built part of a place, and so has no time for an object too. */
+    /** Brings the shelves up to date, first in every frame. True if this one has built part of a place, or has programs to make, and so has
+     * no time for an object too. */
     tend?: () => boolean}) {
     this.#three = three; this.#travel = travel; this.#motion = motion; this.#clock = clock; this.#tend = tend; this.#gaze = gaze;
     this.sparks = createSparks(three);
@@ -143,7 +155,7 @@ export class MementoVisit {
     if (!this.#open(at) || this.#belongings.where[id] !== 'bag') return false;
     const spot = this.canPutBack(id, at) ? null : this.place(at);
     if (typeof spot === 'string' || !this.#keep(spot ? setDown(this.#belongings, id, spot) : putBack(this.#belongings, id))) return false;
-    if (!this.#busy) this.#draw(id);
+    if (!this.#busy) { this.#draw(id); this.#choose(); }
     return true;
   }
   /** What would be offered with this one in reach. */
@@ -244,7 +256,10 @@ export class MementoVisit {
   #choose() {
     const at = this.#absent ? null : this.#at;
     // One that couldn't be drawn is offered all the same: it must never be lost.
-    const lying = at ? MEMENTO_IDS.flatMap(id => { const spot = this.lying(id); return spot && this.#shelfOf(spot) ? [{id, spot}] : []; }) : [];
+    const lying = at ? MEMENTO_IDS.flatMap(id => {
+      const spot = this.lying(id), shelf = this.#shelfOf(spot);
+      return spot && shelf && (!shelf.waits || this.#drawn.has(id)) ? [{id, spot}] : [];
+    }) : [];
     const id = at && inReach(at, lying);
     this.#offer = id ? this.offerOf(id) : null;
   }

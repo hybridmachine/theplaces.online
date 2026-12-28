@@ -1321,7 +1321,7 @@ export class SpaceView {
     if (!this.renderer || !this.sky || !this.life || !this.yard || this.disposed || this.failed || !snapshot) return;
     // Lost but not yet told (the event is asynchronous): three would compile on a dead context.
     if (this.renderer.getContext().isContextLost()) return;
-    if (this.shown) { this.step(); this.tellMementos(visit => visit.look(this.atLarge ? this.state : null)); }
+    if (this.shown) this.step();
     const epoch = snapshot.world.epoch, conditions = viewConditions(epoch, now, study), {calendar: c, weather: w} = conditions;
     // A deliberate study selection may choose a new still sky in reduced motion.
     if (study !== this.celestialStudy) { this.frozenCelestial = null; this.celestialStudy = study; }
@@ -1339,6 +1339,8 @@ export class SpaceView {
       try { required(this.oakInside, 'oak rooms').update({...this.state, surface: required(this.state.surface, 'oak room')}); }
       catch (error) { this.dropOak(error); }
     }
+    // Only now is it known whether this frame has built a room.
+    if (this.shown) this.tellMementos(visit => visit.look(this.atLarge ? this.state : null));
     const tree = this.state.place === 'treehouse';
     const eye = tree ? roomEye({...this.state, surface:required(this.state.surface, 'oak room')}, this.space.eyeHeight) : indoors ? indoorEye(required(this.interior, 'cabin'), cabin, this.space.eyeHeight)
       : this.treehouse ? oakEye(this.space, this.state) : eyePosition(this.space, this.state);

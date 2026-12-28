@@ -597,7 +597,7 @@ export function buildInterior(THREE: typeof import('three'), {interior: I, art, 
   const flatOf = ({sheen, gloss, metallic, base: ground, fresnelAlpha, least, ...options}: Finish) =>
     new THREE.MeshLambertMaterial({...options, vertexColors: true, color: linear(hasReal ? REAL_WOOD_UNLIT.map((c, i) => c / REAL_WOOD[i]) : BOARDS.map((c, i) => c / LIT_BOARDS[i]))});
   // `dark` is the joinery's tint.
-  const attachments = createAttachments(THREE, {scene, interior: I, metal: hasReal ? METAL : {}, light: () => light, shell: () => flatMaterials ?? made, flatOf, sees: room => shown(shownFrom, room, shownPlanes),
+  const attachments = createAttachments(THREE, {scene, has: room => I.rooms.some(r => r.id === room), metal: hasReal ? METAL : {}, light: () => light, shell: () => flatMaterials ?? made, flatOf, sees: room => shown(shownFrom, room, shownPlanes),
     tools: () => { const lit = litBy(field.weigh); return {THREE, kit: createKit(THREE, {face, lit}), face, lit, dark, interior: I}; }});
   overlay.add(attachments.overlay);
   const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
