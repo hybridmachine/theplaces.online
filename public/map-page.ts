@@ -16,6 +16,9 @@ export interface MapSource {
   restart(): boolean;
 }
 
+/** Whether anything has been found. Until then the map doesn't speak of objects. */
+const found = (source: MapSource | null) => !!source?.left?.length || !!source?.bag?.length;
+
 export class MapPage {
   #root: Document;
   #source: () => MapSource | null;
@@ -82,7 +85,7 @@ export class MapPage {
     this.#$('where').textContent = here ? `You are ${standingWords(at)}.` : '';
     this.#$('kept').hidden = explorer.kept;
     this.#drawLists(left, bag ?? []);
-    this.#$('question').textContent = source.left ? 'Clear your map and put everything back where you found it?' : 'Clear your map?';
+    this.#$('question').textContent = found(source) ? 'Clear your map and put everything back where you found it?' : 'Clear your map?';
     this.#drawn = explored; this.#things = JSON.stringify([source.left, bag]);
   }
 
@@ -165,12 +168,12 @@ export class MapPage {
     if (focus) this.#$(asking ? 'keep' : 'restart').focus();
   }
   #restart() {
-    const kept = this.#source()?.restart(), source = this.#source();
+    const before = this.#source(), had = found(before), kept = before?.restart(), source = this.#source();
     if (source) this.#page = pageAt(source.at);
     this.#ringed = null;
     this.#draw();
     this.#ask(false);
-    const back = source?.left?.length === 0 && !source.bag?.length;
+    const back = had && source?.left && !found(source);
     if (source) this.#$('said').textContent = `Your map is clear${back ? ', and everything is back where you found it' : ''}.${kept ? '' : ' This browser isn\'t keeping that. It lasts for this visit.'}`;
   }
 

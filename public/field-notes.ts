@@ -78,6 +78,7 @@ export class FieldNotes {
   resetNotice: boolean;
   readHistory: NoteHistory | null;
   inYard: boolean;
+  /** Once something has been found, as for the Bag button. Before that the page doesn't speak of a bag. */
   hasBag: boolean;
   declare $;
   forgetPlace: typeof forgetStoredPlace;

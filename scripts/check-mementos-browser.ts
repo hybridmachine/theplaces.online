@@ -113,7 +113,7 @@ async function firstVisit() {
   await page.locator('#map-dialog .close-panel').click();
   await page.locator('#notes-button').click();
   const line = await page.innerText('#visit-storage'), was = await kept(page); await page.locator('#forget-visits').click();
-  check(5, 'Field notes says the map is kept separately, and forgetting visits leaves it', /Puzzles, your map and your bag are kept separately\.$/.test(line) && await kept(page) === was, line);
+  check(5, 'Field notes says the map is kept separately, and forgetting visits leaves it', /Puzzles and your map are kept separately\.$/.test(line) && await kept(page) === was, line);
   check(6, 'No errors on a first visit', !page.errors.length, page.errors); await leave(page);
 }
 
@@ -202,10 +202,10 @@ async function byKeys() {
   const record = await kept(page), found = await tabTo(/^Start the map again$/); await key('Enter');
   const asked = [await page.innerText('#map-question'), (await focused(page)).name]; await key('Escape'); const untouched = await kept(page) === record;
   await key('Enter'); await tabTo(/^Start the map again$/); await key('Enter'); await key('Enter'); const refused = await kept(page) === record && (await focused(page)).name === 'Start the map again';
-  check(13, 'Start the map again asks once, and neither Escape nor Keep it clears anything', found && asked.join() === 'Clear your map and put everything back where you found it?,Keep it' && untouched && refused, {asked, untouched, refused});
+  check(13, 'Start the map again asks once, and neither Escape nor Keep it clears anything', found && asked.join() === 'Clear your map?,Keep it' && untouched && refused, {asked, untouched, refused});
   await key('Enter'); await tabTo(/^Clear it$/); await key('Enter');
-  const cleared = {tabs: await tabs(page), names: await names(page), areas: await keptAreas(page), focus: (await focused(page)).name};
-  check(14, 'Cleared, it holds only where the visitor stands, and shows it at once', JSON.stringify(cleared) === JSON.stringify({tabs: ['Yard', 'Lower rooms'], names: ['Great Fork'], areas: ['oak:02'], focus: 'Start the map again'}) && !page.errors.length, {cleared, errors: page.errors});
+  const cleared = {tabs: await tabs(page), names: await names(page), areas: await keptAreas(page), focus: (await focused(page)).name, said: await page.innerText('#map-said')};
+  check(14, 'Cleared, it holds only where the visitor stands, and shows it at once', JSON.stringify(cleared) === JSON.stringify({tabs: ['Yard', 'Lower rooms'], names: ['Great Fork'], areas: ['oak:02'], focus: 'Start the map again', said: 'Your map is clear.'}) && !page.errors.length, {cleared, errors: page.errors});
   await leave(page);
 }
 

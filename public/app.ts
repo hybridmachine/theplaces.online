@@ -300,7 +300,7 @@ function showTree(x?: number, y?: number) {
   return true;
 }
 $('#about-button').onclick=()=>openPanel('#about-dialog');
-$('#notes-button').onclick=()=>{fieldNotes.hasBag=!!painter.mementos&&!painter.mementos.absent;openPanel('#notes-dialog');fieldNotes.open();};
+$('#notes-button').onclick=()=>{fieldNotes.hasBag=!!painter.mementos?.everFound;openPanel('#notes-dialog');fieldNotes.open();};
 document.querySelectorAll('dialog').forEach(dialog=>{
   required(dialog.querySelector<HTMLElement>('.close-panel'), 'panel close button').onclick=()=>dialog.close();dialog.addEventListener('close',wake);
   dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});

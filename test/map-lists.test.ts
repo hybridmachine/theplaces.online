@@ -5,7 +5,7 @@ import {BagPage} from '../public/bag-page.ts';
 import {MapButton} from '../public/map-button.ts';
 import {Explorer, EXPLORED_KEY} from '../public/space/map/explorer.ts';
 import {MEMENTOS_KEY} from '../public/space/mementos/visit.ts';
-import type {Where} from '../shared/mementos.ts';
+import {untouched, type Where} from '../shared/mementos.ts';
 import {store} from './jigsaw-page.ts';
 import {settled} from './page-stub.ts';
 import {OPEN, visitor} from './bag-stub.ts';
@@ -72,6 +72,18 @@ test('Start the map again puts everything back, and says so', async () => {
   assert.equal(it.$('map-said').textContent, 'Your map is clear, and everything is back where you found it.'); assert.equal(it.focus(), 'map-restart');
   it.$('map-dialog').close(); it.frame(500); assert.deepEqual(it.shown(), [], 'and there is no bag until the next find');
 });
+test('until something is found, it says nothing of things to put back, before or after', async () => {
+  const it = await withMap({areas: ['yard', 'oak:28']}), record = it.storage.getItem(MEMENTOS_KEY); assert.ok(!it.visit.absent);
+  assert.equal(restart(it), 'Clear your map?'); assert.equal(it.$('map-said').textContent, 'Your map is clear.'); assert.deepEqual([...it.explorer.explored.areas], ['yard']);
+  assert.equal(it.$('map-question').textContent, 'Clear your map?'); assert.deepEqual(it.visit.belongings, untouched); assert.ok(record);
+  const full = await withMap(); full.storage.setItem = () => { throw new Error('full'); }; restart(full);
+  assert.equal(full.$('map-said').textContent, 'Your map is clear. This browser isn\'t keeping that. It lasts for this visit.');
+});
+test('one found and put back at home is enough for the longer question, and clearing makes it the short one again', async () => {
+  const it = await withMap({found: ['stone'], where: {}});
+  assert.equal(restart(it), 'Clear your map and put everything back where you found it?'); assert.equal(it.$('map-said').textContent, 'Your map is clear, and everything is back where you found it.');
+  assert.equal(restart(it), 'Clear your map?'); assert.equal(it.$('map-said').textContent, 'Your map is clear.');
+});
 test('without the objects it clears the map alone', async () => {
   const it = await withMap({where: {stone: ON_CROWN}, areas: ['yard', 'oak:28'], objects: false}), record = it.storage.getItem(MEMENTOS_KEY);
   assert.equal(restart(it), 'Clear your map?'); assert.equal(it.storage.getItem(MEMENTOS_KEY), record); assert.deepEqual([...it.explorer.explored.areas], ['yard']); assert.equal(it.$('map-said').textContent, 'Your map is clear.');
@@ -79,6 +91,9 @@ test('without the objects it clears the map alone', async () => {
 test('the question changes with what it would do', async () => {
   const it = await withMap({where: {stone: 'bag'}}); it.$('map-restart').press(); assert.match(it.$('map-question').textContent, /everything back/);
   it.view.mementos = null; it.map.sync(); assert.equal(it.$('map-question').textContent, 'Clear your map?');
+  // The first find, in another tab, while the question is there.
+  const other = await withMap(); other.$('map-restart').press(); assert.equal(other.$('map-question').textContent, 'Clear your map?');
+  other.storage.setItem(MEMENTOS_KEY, JSON.stringify({version: 1, found: ['stone'], where: {stone: 'bag'}})); other.visit.storageChanged(MEMENTOS_KEY); other.map.sync(); assert.match(other.$('map-question').textContent, /everything back/);
 });
 
 test('it doesn’t come up over a panel opened meanwhile', async () => {

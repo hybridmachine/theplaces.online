@@ -102,7 +102,8 @@ export class MementoVisit {
     this.#read();
   }
   get belongings() { return this.#belongings; }
-  get everFound() { return this.#belongings.found.length > 0; }
+  /** Whether the visitor has found anything: until then nothing on the page speaks of objects. */
+  get everFound() { return !this.#absent && this.#belongings.found.length > 0; }
   /** A later version of this code keeps the record: there are no objects in this visit, and nothing is written. */
   get absent() { return this.#absent; }
   get offer() { return this.#offer; }
