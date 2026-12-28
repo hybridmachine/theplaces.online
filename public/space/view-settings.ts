@@ -84,6 +84,11 @@ export function hidingSwitch(search = typeof location !== 'undefined' ? location
 }
 // ?puzzle=0 leaves the study desk an ordinary desk: no button and nothing asked for.
 export const puzzleSwitch = (search = typeof location !== 'undefined' ? location.search : '') => new URLSearchParams(search).get('puzzle') !== '0';
+// The captain's chess set is still being made, so it is aboard only with ?chess=1. It goes with the ship, which ?ship=0 turns off.
+export function chessSwitch(search = typeof location !== 'undefined' ? location.search : '') {
+  const params = new URLSearchParams(search);
+  return params.get('chess') === '1' && params.get('ship') !== '0';
+}
 export const PHONE_CANVAS = 760;   // px: a canvas no wider than this the short way has a use for only half the desk's detail
 // Something is kept here once a box has been opened. memory.js has the same name, but a new visitor does not load it.
 export const PUZZLE_KEY = 'a-view:jigsaw:lakeside-cottage';

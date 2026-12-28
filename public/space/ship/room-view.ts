@@ -3,6 +3,7 @@ import type {Box} from '../../../shared/sight.ts';
 import type {MeshRange} from '../interior/model.ts';
 import {required} from '../../../shared/guards.ts';
 import type * as THREE from 'three';
+import type {ChessBox} from './chess-box.ts';
 import type {DeckBatch, ShipArt} from './model.ts';
 import type {ShipState} from '../../../shared/ship-actions.ts';
 import type {WalkInput} from '../../../shared/walker.ts';
@@ -296,6 +297,8 @@ function* buildSkylight(THREE: typeof import('three'),view: RoofView): Generator
 export interface PreviewOptions {
   art: ShipArt;
   landmarks: ReturnType<typeof import('./landmarks.ts').createLandmarks>;
+  /** The module for the captain's chess box, when the chess set is switched on. */
+  chess?: typeof import('./chess-box.ts') | null;
   buffers?: DeckBatch[];
   studyBuffers?: ArrayBuffer;
 }
@@ -306,11 +309,23 @@ export interface PreviewFrame extends ShipFrame {
   observe?(pose: ShipPose, frame: ShipFrame): ShipState;
 }
 
-export function* buildShipPreview(THREE: typeof import('three'), view: ShipHost, saved: unknown, {art,landmarks,buffers,studyBuffers}: PreviewOptions) {
+// The rest of the cabin does without the box if it can't be made.
+function chessOnSeat(THREE: typeof import('three'),chess: typeof import('./chess-box.ts'),storage: ShipHost['storage'],art: ShipArt) {
+  try {
+    const box=chess.createChessBox(THREE,{art});
+    box.set({open:0,waiting:chess.waitingGame(storage)});
+    return box;
+  } catch(error) {
+    console.warn('The chess box is not on the window seat.',error);
+    return null;
+  }
+}
+
+export function* buildShipPreview(THREE: typeof import('three'), view: ShipHost, saved: unknown, {art,landmarks,chess,buffers,studyBuffers}: PreviewOptions) {
   const {renderer, inside} = view;
   const group = inside.scene.children.find(o => o.userData.pieces?.has('sky-ship-bottle'));
   const mask = withoutBottle(THREE, required(group, 'ship model'));
-  let decks,study,skylight,brackets,ranges;
+  let decks,study,skylight,brackets,ranges,chessBox: ChessBox | null=null;
   const scene=new THREE.Scene();
   let complete=false;
   try {
@@ -328,9 +343,15 @@ export function* buildShipPreview(THREE: typeof import('three'), view: ShipHost,
     scene.add(study.scene,decks.scene);
     yield;
     ranges=shipDrawRanges(THREE,scene);
+    // After the ranges, since the box keeps one of its own.
+    if(chess) {
+      yield;
+      chessBox=chessOnSeat(THREE,chess,view.storage,art);
+      if(chessBox) scene.add(chessBox.group);
+    }
     complete=true;
   } finally {
-    if(!complete) { decks?.dispose(); study?.dispose(); mask.dispose(); }
+    if(!complete) { decks?.dispose(); study?.dispose(); chessBox?.dispose(); mask.dispose(); }
   }
   const camera = new THREE.PerspectiveCamera(75,1,.04,120);
   const mapped = new THREE.PerspectiveCamera(75,1,.012,view.camera.far);
@@ -353,7 +374,7 @@ export function* buildShipPreview(THREE: typeof import('three'), view: ShipHost,
     inside.scene.traverseVisible(o=>{ if(o instanceof THREE.Mesh && o.material?.map) maps.add(o.material.map); });
   } finally { view.updateSight(); }
   const preview = {
-    maps,camera, mapped, study, decks, scene, nav, pose:start,
+    maps,camera, mapped, study, decks, chessBox, scene, nav, pose:start,
     controls: undefined as {state: {mode: string}} | undefined,
     get target() { return glass?.target ?? null; },
     get name() { return locationName(this.pose); },
@@ -402,6 +423,7 @@ export function* buildShipPreview(THREE: typeof import('three'), view: ShipHost,
         study.scene.visible=!enclosed || decks.visible.includes('sky');
         if(study.scene.visible) study.update(frame);
         ranges(camera,allVisible);
+        chessBox?.update(frame,allVisible || decks.visible.includes('05'));
         if(frame.timing) frame.timing.update=performance.now()-start;
         renderer.autoClear = true;
         if (frame.tier !== 'full') { glass?.dispose(); glass = null; }
@@ -436,6 +458,7 @@ export function* buildShipPreview(THREE: typeof import('three'), view: ShipHost,
         renderer.render(scene,camera);
         view.checkLight(decks);
         view.checkLight(study);
+        if(chessBox) view.checkLight(chessBox);
         return ids;
       } finally {
         stencil.setLocked(false); stencil.setTest(false);
@@ -447,7 +470,7 @@ export function* buildShipPreview(THREE: typeof import('three'), view: ShipHost,
         view.sky?.centreOn(view.camera.position); view.life.aim(view.camera);
       }
     },
-    dispose() { mask.dispose(); glass?.dispose(); study.dispose(); decks.dispose(); scene.clear(); }
+    dispose() { mask.dispose(); glass?.dispose(); study.dispose(); decks.dispose(); chessBox?.dispose(); scene.clear(); }
   };
   function dropGlass(error: unknown) {
     direct = true;

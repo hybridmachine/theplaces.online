@@ -6,6 +6,7 @@ import type {ShipHost, OpeningShip, ShipMetrics, ShipFrame} from '../ship-transi
 import {cabinEyeToShip} from '../../../shared/lakeside-ship.ts';
 import {validShipPose,restoreShipPose,shipEye} from '../../../shared/ship-walk.ts';
 import {toThree} from '../geometry.ts';
+import {chessSwitch} from '../view-settings.ts';
 import {buildShipPreview} from './room-view.ts';
 import {loadDecks} from './deck-archive.ts';
 import {loadStudy} from './study-archive.ts';
@@ -157,6 +158,10 @@ export async function loadShip(THREE: typeof import('three'),view: ShipHost,requ
   // Reuse only immutable CPU data. The view clears it on downgrade or disposal.
   const template=view.tier==='full' && view.shipDeckTemplate;
   const decks=template || prepareDecks(request);
+  const box=chessSwitch() ? import('./chess-box.ts').catch(error=>{
+    console.warn('The chess box could not be loaded.',error);
+    return null;
+  }) : null;
   const art=await loadShipArt(THREE,view.tier,metrics);
   metrics.art=performance.now()-start;
   // Upstairs reloads may still be decoding the real storm painting.
@@ -176,6 +181,7 @@ export async function loadShip(THREE: typeof import('three'),view: ShipHost,requ
   if(!template) metrics.archives=[data,study].map(item=>({
     ...item?.timing,bytes:item?.bytes??0,fetch:item?.fetchMs??0,inflate:item?.inflateMs??0,decode:item?.ms??0
   }));
+  const chess=await box;
   metrics.prepared=performance.now()-start;
   if(!live()) { art.dispose(); return null; }
   let partial: BasePreview | undefined;
@@ -187,9 +193,10 @@ export async function loadShip(THREE: typeof import('three'),view: ShipHost,requ
   function* build() {
     const path=passage(THREE,view,request);
     const landmarks=guides=createLandmarks(THREE,request.group);
-    const preview=partial=yield* buildShipPreview(THREE,view,request.saved,{art,landmarks,buffers,studyBuffers:study?.buffers});
+    const preview=partial=yield* buildShipPreview(THREE,view,request.saved,{art,landmarks,chess,buffers,studyBuffers:study?.buffers});
     yield;
     const controls=panel=createShipActions(THREE,preview.scene,preview.camera,view.canvas,{
+      chess:preview.chessBox && chess?.chessTarget,
       storm:landmarks.storm, skipped:view.skippedPieces, saved:view.shipControls,
       studyLamp:view.shipStudy ? request.group.userData.celestial.lamp>0 : undefined,
       cancel:()=>view.clearMotion(),home:()=>{view.shipCue?.('home');view.leaveShip();},cue:name=>view.shipCue?.(name),

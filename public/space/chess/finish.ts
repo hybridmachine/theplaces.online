@@ -1,6 +1,7 @@
 // What everything in the chess world is made of. One material draws wood, brass, rope, velvet and lamps, told apart by each vertex, so a whole
 // carving is one draw call. The textures are painted here from fixed seeds. The daylight every shader reads is here too.
 import type {BufferGeometry, IUniform, Matrix4, MeshDepthMaterial, MeshStandardMaterial, Texture} from 'three';
+import {roseRim} from '../../../shared/lakeside-chess.ts';
 import {mergeGeometries} from '../geometry.ts';
 import {clamp01, hash, smoothstep, stream} from '../scene/noise.ts';
 
@@ -204,7 +205,7 @@ export class Carver {
 
 /** An eight-pointed star facing z, long points and short by turns. Each point is cut to a ridge, so it has a bright side and a dark one. */
 export function compassRose(THREE: Three, outer: number, inner: number, ridge: number) {
-  const rim = Array.from({length: 17}, (_, i) => { const a = i / 8 * Math.PI, r = i % 2 ? inner : i % 4 ? outer * .68 : outer; return [Math.sin(a) * r, Math.cos(a) * r, 0]; }), position: number[] = [];
+  const rim = roseRim(outer, inner).map(([x, y]) => [x, y, 0]), position: number[] = [];
   for (let i = 0; i < 16; i++) position.push(0, 0, ridge, ...rim[i + 1], ...rim[i], 0, 0, -ridge, ...rim[i], ...rim[i + 1]);
   const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); geometry.computeVertexNormals();
   return geometry;

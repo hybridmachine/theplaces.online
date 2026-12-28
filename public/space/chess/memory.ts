@@ -1,9 +1,11 @@
 import {isRecord} from '../../../shared/guards.ts';
+import {CHESS_KEY} from '../../../shared/lakeside-chess.ts';
 import {isAhead, pack, unpack} from '../../../shared/chess/record.ts';
 import type {Kept} from '../../../shared/chess/record.ts';
 import type {BrowserStorage} from '../../visit-memory.ts';
 
-export const CHESS_KEY = 'a-view:chess:celestial';
+// The cabin reads this key too, to tell whether a game waits.
+export {CHESS_KEY};
 
 const parse = (text: string | null | undefined): unknown => { try { return text == null ? null : JSON.parse(text); } catch { return null; } };
 // What makes it the game it is. The clocks and settings may differ without it being another one.

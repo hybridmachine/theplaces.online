@@ -1,6 +1,7 @@
 // Where the eye stands in the chess world. Pure: numbers in, numbers out, so the same poses serve drawing, picking and the tests.
 // One square is 1 unit. The board's centre is the origin, y is up and light sits at +z, so a1 is at [-3.5, 0, 3.5]. The hinge is z = 0.
-import {KING, type Board, type Kind, type Side, type Square} from '../../../shared/chess/board.ts';
+import {KING, type Board, type Kind, type Square} from '../../../shared/chess/board.ts';
+import {BOX, slotOf} from '../../../shared/lakeside-chess.ts';
 import {HEIGHTS} from './pieces.ts';
 
 type Point = [number, number, number];
@@ -8,10 +9,7 @@ export interface Eye {position: Point; target: Point; fov: number}
 /** tilt is the eye's height as an angle, up to straight down. `at` is how far, as [x, z], the view has slid from the board's centre. */
 export interface Nest {turn: number; tilt: number; zoom: number; at?: readonly [number, number]}
 
-/** The opened box: half its width and length, its lip, its underside and the sea it floats in. The scene is built to these. */
-export const BOX = {x: 5.52, z: 4.64, lip: .07, bottom: -.74, sea: -.5, velvet: -.2,
-  // Where the velvet begins and ends: across, from the board outwards, and along, from the hinge to the pillow end.
-  edge: 4.29, wall: 5.46, hinge: .05, pillow: 4.22};
+export {BOX, slotOf};
 
 const add = (a: Point, b: Point, k = 1): Point => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const dot = (a: Point, b: Point) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -23,16 +21,6 @@ const beside = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 /** The marks for where a piece may go, from the middle of a square: a dot, and a ring broken at its four sides. The scene draws them and the hand feels for them. */
 export const MARKS = {dot: .15, ring: .445, band: .058, gap: .1};
 export const centreOf = (square: Square): Point => [(square & 7) - 3.5, 0, 3.5 - (square >> 3)];
-
-// Eight slots to each leaf, so none lies across the hinge, in two staggered columns as far apart as the velvet lets a queen stand. Even two
-// lost queens side by side don't touch.
-const QUEENS_FOOT = .345;
-const SLOT = {near: BOX.edge + QUEENS_FOOT, far: BOX.wall - QUEENS_FOOT, first: BOX.pillow - QUEENS_FOOT, last: BOX.hinge + QUEENS_FOOT};
-export const slotOf = (side: Side, index: number): Point => {
-  const along = SLOT.first - (index & 7) * (SLOT.first - SLOT.last) / 7, z = index < 8 ? along : along - SLOT.first - SLOT.last;
-  const x = (index + (index >> 3)) % 2 ? SLOT.far : SLOT.near;
-  return [side ? -x : x, BOX.velvet, z];
-};
 
 /**
  * Tuned with HEIGHTS so that every head shows (see chess-scene.test.ts). Lower, and a tall piece hides the one behind it; higher, and the

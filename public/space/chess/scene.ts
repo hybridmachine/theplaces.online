@@ -1,6 +1,7 @@
 // The opened box afloat as an island, with the sea, sky and far shores round it. The pieces are not here (see pieces.ts).
 import type {BufferGeometry, Texture} from 'three';
 import type {Square} from '../../../shared/chess/board.ts';
+import {BOX_COLOURS, ROSE, TILE, leafPlanks, type Plank} from '../../../shared/lakeside-chess.ts';
 import {hash, stream} from '../scene/noise.ts';
 import {BOX, MARKS, centreOf, slotOf} from './camera.ts';
 import {Carver, DAYLIGHT, LETTERS, SKY, carvedMaterial, compassRose, skyUniforms, type ChessTextures, type Paint} from './finish.ts';
@@ -10,8 +11,9 @@ type Three = typeof import('three');
 /** What is pointed out on the board. */
 export interface Marks {from: Square | null; quiet: Square[]; captures: Square[]; last: [Square, Square] | null; check: Square | null; cursor: Square | null}
 
-const MAHOGANY: Paint = {colour: 0x8a4029, grain: .85, rough: .42}, BRASS: Paint = {colour: 0xe8b04a, metal: .75, rough: .32}, VELVET: Paint = {colour: 0x988450, rough: 1},
-  HONEY: Paint = {colour: 0xe6bf85, grain: .75, rough: .5}, SEA_GREEN: Paint = {colour: 0x5a8a8c, grain: .75, rough: .5};
+const MAHOGANY: Paint = {colour: BOX_COLOURS.mahogany, grain: .85, rough: .42}, BRASS: Paint = {colour: BOX_COLOURS.brass, metal: .75, rough: .32}, VELVET: Paint = {colour: BOX_COLOURS.velvet, rough: 1},
+  HONEY: Paint = {colour: BOX_COLOURS.honey, grain: .75, rough: .5}, SEA_GREEN: Paint = {colour: BOX_COLOURS.seaGreen, grain: .75, rough: .5};
+const PAINTS: Record<Plank['of'], Paint> = {mahogany: MAHOGANY, brass: BRASS, velvet: VELVET};
 
 /** How the boards of the box lie: each is a plank with its grain along one axis. */
 class Joiner {
@@ -26,32 +28,13 @@ class Joiner {
   }
 }
 
-// Half a square, short of the join.
-const TILE = .492;
-
 function buildBox(THREE: Three) {
   const joiner = new Joiner(THREE), {carver} = joiner, both = (each: (side: number) => void) => { each(-1); each(1); };
-  const span = (side: number, a: number, b: number): readonly [number, number] => side > 0 ? [a, b] : [-b, -a];
-  // Two leaves, with a hair's breadth between them at the hinge.
-  both(s => {
-    const leaf = (a: number, b: number) => span(s, a, b), {x, z, lip, bottom, velvet, edge, wall, hinge, pillow} = BOX, floor = velvet - .02;
-    joiner.plank([-x, x], [bottom, floor], leaf(.008, z), MAHOGANY, 'x');
-    joiner.plank([-edge, edge], [floor, -.03], leaf(.008, z - .1), MAHOGANY, 'x');
-    joiner.plank([-x, x], [floor, lip], leaf(z - .1, z), MAHOGANY, 'x');
-    both(side => {
-      joiner.plank(span(side, wall, x), [floor, lip], leaf(.008, z - .1), MAHOGANY, 'z');
-      joiner.plank(span(side, edge, wall), [floor, -.03], leaf(pillow, z - .1), MAHOGANY, 'x');
-      joiner.plank(span(side, edge, wall), [floor, -.03], leaf(.008, hinge), MAHOGANY, 'x');
-      joiner.plank(span(side, edge, wall), [floor, velvet], leaf(hinge, pillow), VELVET, 'z');
-      // Brass: a hinge plate on each leaf inside and out, a cap on the outer corner and a star beside it.
-      joiner.plank(span(side, 4.04, 4.27), [-.03, -.012], leaf(.02, .27), BRASS, 'x');
-      joiner.plank(span(side, wall - .012, x + .012), [lip, lip + .012], leaf(.02, .4), BRASS, 'z');
-      joiner.plank(span(side, x - .34, x + .014), [bottom + .16, lip + .014], leaf(z - .012, z + .014), BRASS, 'x');
-      joiner.plank(span(side, x - .012, x + .014), [bottom + .16, lip + .014], leaf(z - .34, z), BRASS, 'x');
-      // Eight points, let into the corner of the rim.
-      carver.add(compassRose(THREE, .15, .045, .02).rotateX(-Math.PI / 2).translate(side * (edge + wall) / 2, -.03, s * (pillow + z - .1) / 2), BRASS);
-    });
-  });
+  // The leaves are cut as the box in the great cabin is, so the one can take the other's place.
+  for (const leaf of [-1, 1] as const) {
+    for (const {x, y, z, of, along} of leafPlanks(leaf)) joiner.plank(x, y, z, PAINTS[of], along);
+    both(side => { const [x, y, z] = ROSE.at; carver.add(compassRose(THREE, ROSE.outer, ROSE.inner, ROSE.ridge).rotateX(-Math.PI / 2).translate(side * x, y, leaf * z), BRASS); });
+  }
   both(side => carver.add(new THREE.CylinderGeometry(.03, .03, .23, 8).rotateZ(Math.PI / 2).translate(side * 4.155, -.004, 0), BRASS));
   // A pressed hollow in the velvet for each lost piece.
   for (const side of [0, 1] as const) for (let i = 0; i < 16; i++) {
