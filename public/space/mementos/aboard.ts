@@ -5,10 +5,8 @@ import type * as THREE from 'three';
 import {roomAt} from '../../../shared/ship-plan.ts';
 import {restHeight} from '../../../shared/resting.ts';
 import {createAttachments} from '../interior/attachments.ts';
-import type {Finish} from '../interior/construction.ts';
 import type {createDecks} from '../ship/decks.ts';
-import {tuck} from './cabin.ts';
-import {leastSum} from './night.ts';
+import {pieces} from './piece.ts';
 import {SPARKS} from './sparks.ts';
 import type {MementoVisit, Shelf, Tended} from './visit.ts';
 
@@ -20,9 +18,6 @@ export interface AboardHost {
   readonly openingShip?: {readonly stage: string; readonly preview?: Preview; readonly metrics?: {readonly build?: number}} | null;
 }
 type Light = readonly [day: number, lamp: number];
-
-// After the glass of the stern windows, the glints and the sea, which are drawn with the ship and would else lie over the sparks.
-const ORDER = 3;
 
 /** The light the boards show at a point of a deck: `day` and `lamp`, as deck-batches.ts gave them to the corners of what is walked on there.
  * Those corners may be four metres apart and one of them twice as light as the middle, so it is taken from between them. */
@@ -62,23 +57,14 @@ export function aboardShelf(three: typeof THREE, {decks, sparks}: {decks: Decks;
     sees: room => decks.visible.includes(room)});
   decks.scene.add(attached.overlay);
   const guest = {show: () => attached.show(), fallBack: () => attached.fallBack({}, {})}; decks.guest = guest;
-  // One of each for all of them, kept while there is a shelf, as in the cabin.
-  const finishes = attached.finishes(), plain: Finish = {least: leastSum}, brass: Finish = {...finishes.metal, least: leastSum};
-  for (const finish of [plain, brass]) finishes.material(finish);
+  const finishes = attached.finishes(), piece = pieces(three, finishes, sparks);
   let warmed = false;
   return {
     // With the edge of the great cabin's carpet within its light a thing lies as high as that, as it does by a rug.
     seat: spot => ({height: restHeight(spot, SPARKS.radius), normal: [0, 0, 1]}),
     ready: () => warmed,
     add(baked, {surface = '', position}) {
-      return attached.attach('memento-group', roomAt(surface, position) ?? '', ({lit, material, over}) => {
-        const group = new three.Group();
-        const part = (name: string, geometry: THREE.BufferGeometry, m: THREE.Material) => Object.assign(new three.Mesh(geometry, m), {name, raycast() {}});   // never in the way of a tap or a look
-        group.add(part('memento', lit(tuck(baked.body), surface, position), material(baked.metal ? brass : plain)));
-        const glow = part('memento-glow', baked.glow, sparks), {boundingSphere} = baked.glow; glow.renderOrder = ORDER;
-        if (boundingSphere) over(glow, boundingSphere);
-        return group;
-      }, finishes);
+      return attached.attach('memento-group', roomAt(surface, position) ?? '', context => piece(baked, context, body => context.lit(body, surface, position)), finishes);
     },
     warm() { warmed = true; finishes.warm([sparks]); },
     dispose() { finishes.dispose(); attached.overlay.removeFromParent(); attached.dispose(); if (decks.guest === guest) decks.guest = null; },

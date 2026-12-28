@@ -4,10 +4,8 @@ import type * as THREE from 'three';
 import {MEMENTOS} from '../../../shared/lakeside-mementos.ts';
 import type {OakPoint} from '../../../shared/oak-rooms.ts';
 import {restHeight, restTilt} from '../../../shared/resting.ts';
-import type {Finish} from '../interior/construction.ts';
 import type {buildOakRooms} from '../oak-rooms.ts';
-import {tuck} from './cabin.ts';
-import {leastSum} from './night.ts';
+import {pieces} from './piece.ts';
 import {SPARKS} from './sparks.ts';
 import type {MementoVisit, Shelf, Tended} from './visit.ts';
 
@@ -19,13 +17,9 @@ const HOMES = MEMENTOS.flatMap(({home}) => home.place === 'treehouse' && home.on
 // Where by day the leaves let through patches of sun of the light's own yellow: the hall, its high gallery, the garden, the bridge and the
 // Crown. Those by the entrance are paler than the light, and those in the Nest Hide redder and on dark boards, so it is seen there without.
 const SUNLIT: ReadonlySet<string> = new Set(['02', '21', '23', '24', '28']);
-// After the gallery's glass floor, which lets light through as they do.
-const ORDER = 3;
 
 export function oakShelf(three: typeof THREE, {tree, sparks}: {tree: Tree; sparks: THREE.Material}): Shelf & {warm(): void} {
-  // One of each for all of them, kept while there is a shelf, as in the cabin.
-  const finishes = tree.finishes(), plain: Finish = {least: leastSum}, brass: Finish = {...finishes.metal, least: leastSum};
-  for (const finish of [plain, brass]) finishes.material(finish);
+  const finishes = tree.finishes(), piece = pieces(three, finishes, sparks);
   let warmed = false;
   return {
     // With the edge of the Crown's compass rose within its light a thing lies as high as that, as it does by a rug.
@@ -36,14 +30,7 @@ export function oakShelf(three: typeof THREE, {tree, sparks}: {tree: Tree; spark
     ready: ({surface = ''}) => warmed && tree.built.has(surface),
     add(baked, {surface = '', position}) {
       const at: OakPoint = {surface, position: [...position]};
-      return tree.attach('memento-group', surface, ({lit, material, over}) => {
-        const group = new three.Group();
-        const part = (name: string, geometry: THREE.BufferGeometry, m: THREE.Material) => Object.assign(new three.Mesh(geometry, m), {name, raycast() {}});   // never in the way of a tap or a look
-        group.add(part('memento', lit(tuck(baked.body), at), material(baked.metal ? brass : plain)));
-        const glow = part('memento-glow', baked.glow, sparks), {boundingSphere} = baked.glow; glow.renderOrder = ORDER;
-        if (boundingSphere) over(glow, boundingSphere);
-        return group;
-      }, finishes);
+      return tree.attach('memento-group', surface, context => piece(baked, context, body => context.lit(body, at)), finishes);
     },
     warm() { warmed = true; finishes.warm([sparks]); },
     dispose: () => finishes.dispose(),
