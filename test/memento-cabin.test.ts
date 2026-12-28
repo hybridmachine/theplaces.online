@@ -1,0 +1,200 @@
+// The objects that lie in the cabin: lit, hidden and given up to the flat light as its furniture is.
+import test, {type TestContext} from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
+import {toThree} from '../public/space/geometry.ts';
+import {buildInterior} from '../public/space/interior/index.ts';
+import {TUCK} from '../public/space/interior/furniture-kit.ts';
+import {METAL} from '../public/space/interior/light.ts';
+import {cabinShelf} from '../public/space/mementos/cabin.ts';
+import {openMementos} from '../public/space/mementos/host.ts';
+import {leastSum} from '../public/space/mementos/night.ts';
+import {MEMENTOS_KEY, type MementoVisit} from '../public/space/mementos/visit.ts';
+import {bakeMemento} from '../public/space/mementos/models.ts';
+import {SpaceView} from '../public/space/space-view.ts';
+import {required} from '../shared/guards.ts';
+import {createLightField, interiorDials, lightAt} from '../shared/interior-light.ts';
+import {roomAt} from '../shared/interior.ts';
+import {LAKESIDE_DRESSING} from '../shared/lakeside-dressing.ts';
+import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.ts';
+import {MEMENTOS} from '../shared/lakeside-mementos.ts';
+import {LAKESIDE_SPACE} from '../shared/lakeside-space.ts';
+import type {MementoId, Spot} from '../shared/mementos.ts';
+import {canRest, restHeight} from '../shared/resting.ts';
+import {viewOpenings} from '../shared/window-views.ts';
+import {store} from './jigsaw-page.ts';
+import {litShader} from './light-shader.ts';
+import {stubArt, stubInteriorArt} from './stub-art.ts';
+
+const openings = viewOpenings(I, LAKESIDE_SPACE, LAKESIDE_DRESSING), atlas = new THREE.Texture();
+type Build = Partial<Parameters<typeof buildInterior>[1]>;
+const build = (options: Build = {}) => buildInterior(THREE, {interior: I, art: stubArt(), interiorArt: stubInteriorArt(), openings, ...options});
+const memento = (id: string) => required(MEMENTOS.find(m => m.id === id), id);
+const floor = (position: readonly [number, number], on: 0 | 1 = 0): Spot => ({place: 'cabin', floor: on, position, yaw: 0});
+const quiet = (t: TestContext) => { const warnings: unknown[] = []; t.mock.method(console, 'warn', (text: unknown) => { warnings.push(text); }); return warnings; };
+const meshes = (scene: THREE.Object3D) => { const found: THREE.Mesh[] = []; scene.traverse(o => { if (o instanceof THREE.Mesh && o.name.startsWith('memento')) found.push(o); }); return found; };
+const put = (inside: ReturnType<typeof build>, id: MementoId, spot: Spot) => {
+  const baked = bakeMemento(THREE, id, spot, restHeight(spot), [0, 0, 1]), remove = cabinShelf({inside, interior: I}).add(baked, spot, atlas);
+  return {baked, remove};
+};
+const mean = (g: THREE.BufferGeometry, k: number) => { const a = g.getAttribute('light'); let sum = 0; for (let i = 0; i < a.count; i++) sum += a.array[i * a.itemSize + k]; return sum / a.count; };
+/** A view with its cabin built, or still to be, and nothing drawn. */
+function standing({inside = null, storage = store(), at = memento('candlestick')}: {inside?: ReturnType<typeof build> | null; storage?: ReturnType<typeof store>; at?: ReturnType<typeof memento>} = {}) {
+  const {arrive, home} = at, state = {...arrive, position: [...arrive.position], yaw: Math.atan2(home.position[0] - arrive.position[0], home.position[1] - arrive.position[1])};
+  const view = Object.assign(Object.create(SpaceView.prototype), {space: LAKESIDE_SPACE, dressing: LAKESIDE_DRESSING, interior: I, state, shown: true, camera: new THREE.PerspectiveCamera(60, 1, .05, 60),
+    scene: new THREE.Scene(), yard: null, storage, travel: null, inside, insideFailed: false, art: stubArt(), interiorArt: null, arrival: {place: 'yard', position: [0, 0], yaw: 0, pitch: 0}, canvas: {}, renderer: null});
+  Object.defineProperty(view, 'motion', {value: false}); view.loadWallArt = () => {};
+  view.mementos = openMementos(THREE, view);
+  const visit = (): MementoVisit => required(view.mementos, 'visit');
+  const look = (frames = 1) => { for (let i = 0; i < frames; i++) view.tellMementos((v: MementoVisit) => v.look(view.state)); };
+  const lying = () => view.inside ? meshes(view.inside.scene).filter(m => m.name === 'memento').length : 0;
+  return {view, visit, look, lying, storage};
+}
+
+test('an object in the cabin carries light weights for its spot', () => {
+  const inside = build(), pantry = required(I.rooms.find(r => r.id === 'pantry'), 'pantry');
+  const near = put(inside, 'stone', floor([3.2, 3.6])), far = put(inside, 'bell', floor([(pantry.a[0] + pantry.a[1]) / 2, (pantry.d[0] + pantry.d[1]) / 2]));
+  for (const {body, paper} of [near.baked, far.baked]) for (const g of [body, paper]) for (const [name, n] of [['light', 4], ['spill', 2]] as const) { assert.equal(g.getAttribute(name).itemSize, n); assert.equal(g.getAttribute(name).count, g.getAttribute('position').count); }
+  assert.ok(mean(near.baked.body, 2) > mean(far.baked.body, 2) + .1, 'the hearth warms the one by it');
+  assert.equal(mean(near.baked.body, 3), I.rooms.findIndex(r => r.id === 'living')); assert.equal(mean(far.baked.paper, 3), I.rooms.indexOf(pantry));
+  inside.dispose();
+});
+
+test('brass shines as the cabin’s own does, nothing else does, and each is seen in the dark', () => {
+  const inside = build(), plain = put(inside, 'stone', floor([3.2, 3.6])), key = (g: THREE.BufferGeometry) => { const m = required(meshes(inside.scene).find(m => m.geometry === g), 'mesh').material; assert.ok(m instanceof THREE.Material); return m; };
+  const sheen = `-sheen-${METAL.sheen.toFixed(3)}-${METAL.gloss.toFixed(1)}-${METAL.metallic.toFixed(2)}`;
+  for (const {id} of MEMENTOS) { const {baked} = put(inside, id, floor([3.2, 3.6])); assert.equal(key(baked.body).customProgramCacheKey().includes(sheen), ['candlestick', 'compass', 'bell', 'lantern'].includes(id), id); assert.ok(!key(baked.paper).customProgramCacheKey().includes('sheen'), `${id}’s tag`); }
+  assert.ok(required(inside.scene.getObjectByName('furniture-metal'), 'metal') instanceof THREE.Mesh);
+  for (const g of [plain.baked.body, plain.baked.paper]) assert.ok(litShader(key(g)).vertexShader.includes('vLight *= max( 1.0'));
+  const paper = key(plain.baked.paper); assert.deepEqual([paper.transparent, paper.depthWrite, paper.side, paper.polygonOffset, paper.polygonOffsetFactor, paper.polygonOffsetUnits, paper.forceSinglePass], [true, false, THREE.DoubleSide, true, -1, -1, true]);
+  inside.dispose();
+  // With the yard's art in place of the cabin's own, its brass is dull too.
+  const poor = build({interiorArt: null}); put(poor, 'bell', floor([3.2, 3.6])); for (const m of meshes(poor.scene)) assert.ok(m.material instanceof THREE.Material && !m.material.customProgramCacheKey().includes('sheen')); poor.dispose();
+});
+
+test('the least light is more than a night with the lamps out gives, and less than a lamp-lit wall or any daylight', () => {
+  const field = createLightField(I, openings), luminance = ([r, g, b]: number[]) => .2126 * r + .7152 * g + .0722 * b;
+  const night = {interior: I, calendar: {light: 0, elevation: -1, hour: 0}, sky: {zenith: [0, 0, .1], horizon: [0, 0, .1]}, now: 0, seconds: 0, motion: false};
+  const dark = interiorDials({...night, study: undefined}), lit = {...dark, lamps: I.rooms.map(() => 1.1)}, day = interiorDials({...night, calendar: {light: 1, elevation: 1, hour: 12}, weather: {cloud: 1}, sky: {zenith: [.6, .7, .8], horizon: [.8, .8, .75]}});
+  for (const r of I.rooms) {
+    const middle = [(r.a[0] + r.a[1]) / 2, (r.d[0] + r.d[1]) / 2], z = r.floor * I.floorRise, up = (dials: typeof dark) => luminance(lightAt(field, dials, r.floor, [...middle, z], [0, 0, 1]));
+    assert.ok(up(dark) < leastSum.above, `${r.id} by night`);
+    assert.ok(up(day) > leastSum.above, `${r.id} by day`);
+    if (!I.fittings.some(f => f.room === r.id)) continue;
+    assert.ok(up(lit) > leastSum.above, `${r.id} with its lamp lit: nothing is changed there`);
+    assert.ok(luminance(lightAt(field, lit, r.floor, [r.a[0] + I.wall / 2, middle[1], z + 1.5], [1, 0, 0])) > leastSum.above, `${r.id}’s wall`);
+  }
+});
+
+test('its undersides are as dark as the furniture’s, and its top is as bright as it was made', () => {
+  const inside = build(), spot = floor([3.2, 3.6]), {baked: {body}} = put(inside, 'stone', spot), made = bakeMemento(THREE, 'stone', spot, restHeight(spot), [0, 0, 1]).body;
+  const normal = body.getAttribute('normal'), k = (i: number) => body.getAttribute('color').getX(i) / made.getAttribute('color').getX(i), ups = Array.from({length: normal.count}, (_, i) => i).sort((a, b) => normal.getY(a) - normal.getY(b));
+  assert.ok(k(ups[0]) < TUCK + .1); assert.ok(k(required(ups.at(-1), 'top')) > .97); inside.dispose();
+});
+
+test('it goes flat with the room, and is freed when taken', () => {
+  const inside = build(), {baked, remove} = put(inside, 'stone', floor([3.2, 3.6])), freed: string[] = [], [body, paper] = meshes(inside.scene);
+  const flat = () => meshes(inside.scene).every(m => m.material instanceof THREE.MeshLambertMaterial);
+  assert.equal(flat(), false);
+  inside.fallBack(); assert.ok(flat());
+  assert.ok(paper.material instanceof THREE.MeshLambertMaterial); assert.deepEqual([paper.material.map, paper.material.transparent, paper.material.depthWrite, paper.material.side], [atlas, true, false, THREE.DoubleSide]);
+  // One put there afterwards is flat from the first.
+  const later = put(inside, 'bell', floor([3.2, 5.2])); assert.ok(flat()); later.remove();
+  for (const [name, thing] of [['body', baked.body], ['paper', baked.paper]] as const) thing.addEventListener('dispose', () => freed.push(name));
+  for (const m of [body, paper]) { assert.ok(m.material instanceof THREE.Material); m.material.addEventListener('dispose', () => freed.push(`${m.name}’s material`)); }
+  remove(); assert.equal(meshes(inside.scene).length, 0); assert.deepEqual(freed.sort(), ['body', 'memento-paper’s material', 'memento’s material', 'paper']);
+  assert.doesNotThrow(remove); inside.dispose();
+});
+
+test('it is hidden with its room', () => {
+  const inside = build(); put(inside, 'stone', floor([5.4, 11], 1));
+  const seen = () => { for (let o: THREE.Object3D | null = meshes(inside.scene)[0]; o; o = o.parent) if (!o.visible) return false; return true; };
+  assert.equal(roomAt(I, 1, [5.4, 11])?.id, 'sky-room');
+  inside.showFrom('sky-room'); assert.equal(seen(), true); inside.showFrom('bedroom-2'); assert.equal(seen(), false); inside.showFrom(null); assert.equal(seen(), true);
+  inside.dispose();
+});
+
+test('an object before the bottle does not stop boarding', () => {
+  const inside = build(); inside.buildRest(); inside.scene.updateMatrixWorld(true);
+  const {view} = standing({inside}), stand = required(I.furniture.find(p => p.id === 'sky-pedestal')?.at, 'pedestal'), [a, d] = [1.93, 10.32], {camera} = view;
+  const group = required(view.bottleGroup, 'the bottle'), knot = new THREE.Vector3(...toThree(group.userData.celestial.knot));
+  camera.position.set(...toThree([a, d, I.floorRise + LAKESIDE_SPACE.eyeHeight])); camera.lookAt(knot); camera.updateMatrixWorld();
+  const hit = () => view.bottleHit(group, knot.clone().project(camera)); assert.ok(hit());
+  // On the floor, and then held up in the very line of sight.
+  const middle: Spot = floor([(a + stand[0]) / 2, (d + stand[1]) / 2], 1), {baked} = put(inside, 'boat', middle); assert.ok(hit());
+  const between = camera.position.clone().lerp(knot, .5); for (const g of [baked.body, baked.paper]) { g.computeBoundingSphere(); const by = between.clone().sub(required(g.boundingSphere, 'sphere').center); g.translate(by.x, by.y, by.z); }
+  inside.scene.updateMatrixWorld(true); assert.ok(hit());
+  const ray = new THREE.Raycaster(camera.position, between.sub(camera.position).normalize()); assert.ok(ray.intersectObjects(inside.scene.children).every(({object}) => !object.name.startsWith('memento')));
+  inside.dispose();
+});
+
+test('each waits for its room, and none is added in a frame that builds one', () => {
+  const {view, visit, look, lying} = standing(), indoors = view.state, turnedTo = (id: string) => { const {stand} = memento(id); view.state = {...required(stand, 'stand'), pitch: 0}; };
+  look(3); assert.equal(visit().offer, null, 'there is no cabin yet');
+  // Built from the yard, room by room.
+  view.state = {place: 'yard', position: [0, 0], yaw: 0, pitch: 0}; view.buildInside(); view.state = indoors;
+  look(); assert.equal(lying(), 0, 'not in the frame that built it'); look(2); assert.equal(lying(), 1, 'the hearth is furnished from the start'); assert.equal(visit().offer?.id, 'candlestick');
+  for (const [id, waiting] of [['glasses', 1], ['compass', 2]] as const) {
+    const {home} = memento(id), room = required(roomAt(I, home.floor ?? 0, home.position), id).id; turnedTo(id); look(2);
+    assert.ok(view.inside.pending.includes(room)); assert.deepEqual([lying(), visit().offer], [waiting, null], `${id} has nothing to lie on`);
+    while (view.inside.pending.includes(room)) { view.inside.buildNext(); look(); assert.equal(lying(), waiting); }
+    look(); assert.equal(lying(), waiting + 1); assert.equal(visit().offer?.id, id);
+  }
+  // Nor is one set down between two rooms' builds drawn before there is time.
+  view.state = indoors; look(); assert.ok(visit().take('candlestick')); view.inside.buildNext(); look(); assert.ok(visit().setDown('candlestick', indoors)); assert.equal(lying(), 2); look(); assert.equal(lying(), 3);
+  view.inside.dispose();
+});
+
+test('without its furniture it lies on the floor below', t => {
+  const warnings = quiet(t), broken = () => { throw new Error('a broken table'); };
+  const inside = build({recipes: new Proxy({}, {get: () => broken, has: () => true}) as Build['recipes']}); inside.buildRest();
+  const {visit, look, lying} = standing({inside}); assert.ok(inside.skipped.includes('low-table')); look(6); assert.equal(lying(), 3); assert.equal(visit().lying('candlestick'), memento('candlestick').below); inside.dispose();
+  // Nothing at all was furnished.
+  const bare = build({interior: {...I, furniture: []}}), empty = standing({inside: bare}); empty.look(6); assert.equal(empty.lying(), 3); for (const id of ['candlestick', 'glasses', 'compass'] as const) assert.equal(empty.visit().lying(id), memento(id).below, id); bare.dispose();
+  // Passed over only after the thing was drawn on it.
+  const late = build(); late.buildRest(); let skipped: readonly string[] = late.skipped;
+  const kit = standing({inside: Object.create(late, {skipped: {get: () => skipped}})}); kit.look(6); assert.equal(kit.visit().lying('candlestick'), memento('candlestick').home);
+  skipped = ['low-table']; kit.look(2); assert.equal(kit.lying(), 3); assert.equal(kit.visit().lying('candlestick'), memento('candlestick').below);
+  const low = required(meshes(late.scene).filter(m => m.name === 'memento').map(m => { m.geometry.computeBoundingBox(); return required(m.geometry.boundingBox, 'box').min.y; }).sort((p, q) => p - q)[0], 'lowest'); assert.ok(low < .02);
+  late.dispose(); assert.ok(warnings.length);
+});
+
+test('a cabin torn down takes them with it, and has them again when it is built again', () => {
+  const inside = build(); inside.buildRest(); const {view, visit, look, lying, storage} = standing({inside}); look(6); assert.equal(lying(), 3);
+  assert.ok(visit().take('candlestick')); assert.ok(visit().setDown('candlestick', {place: 'cabin', floor: 0, position: [3.6, 5.6], yaw: 0, pitch: 0})); look(2); const kept = storage.getItem(MEMENTOS_KEY); assert.ok(kept);
+  view.tellMementos((v: MementoVisit) => v.shelf('cabin', null)); assert.equal(meshes(inside.scene).length, 0); assert.equal(visit().offer, null);
+  inside.dispose(); view.inside = null; look(3); assert.equal(storage.getItem(MEMENTOS_KEY), kept);
+  view.inside = build(); look(); assert.equal(lying(), 0); view.inside.buildRest(); look(6); assert.equal(lying(), 3); assert.equal(storage.getItem(MEMENTOS_KEY), kept);
+  // One that simply goes is no different.
+  view.inside = null; look(2); assert.equal(visit().offer, null); view.mementos.dispose();
+});
+
+test('a cabin that can’t be built keeps what is recorded there', t => {
+  const warnings = quiet(t), spot = floor([3.2, 3.6]); assert.ok(canRest(spot));
+  const record = JSON.stringify({version: 1, found: ['stone'], where: {stone: spot}}), storage = store(); storage.setItem(MEMENTOS_KEY, record);
+  const {view, visit, look} = standing({storage}); view.art = null; view.buildInside(); assert.equal(view.insideFailed, true); assert.equal(warnings.length, 1);
+  look(5); assert.deepEqual([visit().offer, storage.getItem(MEMENTOS_KEY), visit().belongings.where.stone], [null, record, spot]);
+  const again = standing({inside: build(), storage}); again.view.state = {place: 'cabin', floor: 0, position: [3.2, 4.4], yaw: Math.PI, pitch: 0}; again.look(6); assert.equal(again.visit().offer?.id, 'stone'); again.view.inside.dispose();
+});
+
+test('at home each lies flat on its furniture with its tag, clear of all else that is there', () => {
+  const inside = build(); inside.buildRest(); inside.scene.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster(), below = (x: number, y: number, z: number) => { ray.set(new THREE.Vector3(x, y, z), new THREE.Vector3(0, -1, 0)); return required(ray.intersectObjects(inside.scene.children).find(({object}) => object.name !== 'grounding'), 'something').point.y; };
+  for (const id of ['candlestick', 'glasses', 'compass'] as const) {
+    const {home} = memento(id), at = restHeight(home) + required(home.height, 'height'), {paper} = bakeMemento(THREE, id, home, at, [0, 0, 1]), p = paper.getAttribute('position');
+    // From just above the tag, past the shadow's corners.
+    for (let i = 4; i < p.count; i++) assert.ok(Math.abs(below(p.getX(i), at + .08, p.getZ(i)) - at) < .002, `${id} at ${i}`);
+  }
+  inside.dispose();
+});
+
+test('beside a rug’s edge it lies as high as the rug, so that neither it nor its tag goes under', () => {
+  const inside = build(), runner = required(I.furniture.find(p => p.id === 'runner'), 'runner'), [a] = required(runner.at, 'at');
+  const shelf = cabinShelf({inside, interior: I}), seat = (x: number) => required(shelf.seat?.(floor([x, 3.9])), 'seat').height, on = restHeight(floor([a, 3.9]));
+  assert.ok(on > 0); assert.equal(seat(a), on); const edge = Array.from({length: 200}, (_, i) => a + i * .01).find(x => restHeight(floor([x, 3.9])) === 0); assert.ok(edge);
+  assert.equal(seat(edge + .1), on); assert.equal(seat(edge + .3), 0); inside.dispose();
+});
+
+test('without the interior there is no cabin to put them in', () => {
+  const {view, visit, look} = standing(); view.interior = null; look(4); assert.equal(visit().offer, null); assert.equal(visit().place({place: 'cabin', floor: 0, position: [3.6, 5.6], yaw: 0, pitch: 0}), 'full');
+});

@@ -1,4 +1,4 @@
-// The least light an object of the yard is seen by. On the darkest night, with rain and no moon, the sky gives a thing about a
+// The least light an object is seen by, measured in the yard. On the darkest night, with rain and no moon, the sky gives a thing about a
 // third of what is needed to make it out; a pale tag then catches a little more than its share, and less than a lamp would give.
 import type * as THREE from 'three';
 
@@ -6,6 +6,8 @@ import type * as THREE from 'three';
 export const LEAST = {above: .4, below: .1};
 /** The same for a surface facing so far up, from 0 (down) to 1 (up). */
 export const leastLight = (up: number) => LEAST.below + (LEAST.above - LEAST.below) * up;
+/** `LEAST` for a material whose light multiplies its colour as it is, as the cabin's does: Lambert's divides it by pi. */
+export const leastSum = {above: LEAST.above / Math.PI, below: LEAST.below / Math.PI};
 
 const AT = '#include <opaque_fragment>';
 /** Gives a Lambert material that least light. Where the scene gives as much, which it does all day, nothing is changed; below that

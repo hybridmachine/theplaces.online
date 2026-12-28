@@ -19,6 +19,8 @@ export const MEMENTOS_KEY = 'a-view:mementos:lakeside-cottage';
 /** One for each place: it draws what is added to it and returns what takes that away again. The geometry stays the visit's, to dispose of. */
 export interface Shelf {
   add(baked: Baked, spot: Spot, atlas: THREE.Texture): () => void;
+  /** False while what it would lie on is still to come: until then it is neither drawn nor offered. */
+  ready?(spot: Lying): boolean;
   /** The floor as that place draws it, where that isn't just where its walkers stand. */
   seat?(spot: Spot): {height: number; normal: readonly number[]};
   dispose?(): void;
@@ -43,6 +45,9 @@ export class MementoVisit {
   #travel: Pick<Travel, 'canGo' | 'go' | 'cancel'>;
   #motion: () => boolean;
   #clock: () => number;
+  #tend: () => boolean;
+  /** Whether the last frame had no time to draw one. */
+  #busy = false;
   #record: KeptRecord<Belongings>;
   #atlas: THREE.Texture;
   #ownAtlas: boolean;
@@ -59,9 +64,11 @@ export class MementoVisit {
   /** What the last journey was begun from. */
   #going: MementoId | null = null;
 
-  constructor({three, storage, travel, atlas, motion = () => true, clock = () => performance.now()}: {three: typeof THREE; storage?: BrowserStorage | null;
-    travel: Pick<Travel, 'canGo' | 'go' | 'cancel'>; atlas?: THREE.Texture; motion?: () => boolean; clock?: () => number}) {
-    this.#three = three; this.#travel = travel; this.#motion = motion; this.#clock = clock;
+  constructor({three, storage, travel, atlas, motion = () => true, clock = () => performance.now(), tend = () => false}: {three: typeof THREE; storage?: BrowserStorage | null;
+    travel: Pick<Travel, 'canGo' | 'go' | 'cancel'>; atlas?: THREE.Texture; motion?: () => boolean; clock?: () => number;
+    /** Brings the shelves up to date, first in every frame. True if this one has built part of a place, and so has no time for an object too. */
+    tend?: () => boolean}) {
+    this.#three = three; this.#travel = travel; this.#motion = motion; this.#clock = clock; this.#tend = tend;
     this.#atlas = atlas ?? tagAtlas(three); this.#ownAtlas = !atlas;
     this.#record = new KeptRecord({storage, key: MEMENTOS_KEY, version: 1, read: readBelongings, write: writeBelongings});
     this.#read();
@@ -86,10 +93,11 @@ export class MementoVisit {
   }
   /** Once a frame, from wherever the visitor stands; null while nothing may be offered. */
   look(at: Facing | null) {
+    this.#busy = this.#tend();
     this.#at = at;
     this.#raise();
     // One in a frame: each is made when it is first wanted.
-    const next = this.#absent ? undefined : MEMENTO_IDS.find(id => !this.#drawn.has(id) && this.#shelfOf(this.lying(id)));
+    const next = this.#busy || this.#absent ? undefined : MEMENTO_IDS.find(id => !this.#drawn.has(id) && this.#shelfOf(this.lying(id)));
     if (next) this.#draw(next);
     this.#choose();
   }
@@ -113,7 +121,7 @@ export class MementoVisit {
     if (!this.#open(at) || this.#belongings.where[id] !== 'bag') return false;
     const spot = this.canPutBack(id, at) ? null : this.place(at);
     if (typeof spot === 'string' || !this.#keep(spot ? setDown(this.#belongings, id, spot) : putBack(this.#belongings, id))) return false;
-    this.#draw(id);
+    if (!this.#busy) this.#draw(id);
     return true;
   }
   /** As if nothing had been found. False if that is only for this visit, since the record couldn't be changed. */
@@ -195,7 +203,10 @@ export class MementoVisit {
     const where = this.#belongings.where[id];
     return where === 'bag' ? null : where === 'home' ? this.#home(id) : where;
   }
-  #shelfOf(spot: Lying | null) { return spot && this.#shelves.get(spot.place)?.shelf; }
+  #shelfOf(spot: Lying | null) {
+    const shelf = spot && this.#shelves.get(spot.place)?.shelf;
+    return shelf && (shelf.ready?.(spot) ?? true) ? shelf : null;
+  }
   #choose() {
     const at = this.#absent ? null : this.#at;
     // One that couldn't be drawn is offered all the same: it must never be lost.

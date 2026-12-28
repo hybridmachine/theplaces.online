@@ -12,8 +12,10 @@ import {V, basis, toThree} from '../geometry.ts';
 import {lin} from '../scene/noise.ts';
 import {SHADOW_CELL, STRING_CELL, TAG, tagCell, usualSide, type Side} from './tags.ts';
 
-/** In the space of the place it lies in, with position, normal, color and uv. A body's uv is metres. */
-export interface Baked {body: THREE.BufferGeometry; paper: THREE.BufferGeometry}
+/** In the space of the place it lies in, with position, normal, color and uv. A body's uv is metres.
+ * `metal` is true of the brass and copper ones, whose bodies shine. */
+export interface Baked {body: THREE.BufferGeometry; paper: THREE.BufferGeometry; metal: boolean}
+const METAL: readonly MementoId[] = ['candlestick', 'compass', 'bell', 'lantern'];
 
 // ── solids ──
 // Models are built in metres as the visitor sees them: x to the right, y away, z up from the floor.
@@ -429,5 +431,5 @@ export function bakeMemento(three: typeof THREE, id: MementoId, spot: Spot, heig
     g.setIndex(index);
     return g.applyMatrix4(place);
   };
-  return {body: bake(model.body), paper: bake(model[side])};
+  return {body: bake(model.body), paper: bake(model[side]), metal: METAL.includes(id)};
 }

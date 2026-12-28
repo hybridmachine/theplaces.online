@@ -342,3 +342,24 @@ test('one that cannot be taken away does not keep the rest', () => {
   const rising = setUp({motion: true, shelves: {yard: stuck()}}); rising.look(before('brush')); rising.visit.take('brush');
   assert.throws(() => rising.visit.shelf('yard', null), /stuck/); assert.deepEqual([rising.shelves.yard?.on.length, rising.shelves.yard?.gone], [0, 1]);
 });
+
+test('what lies on a thing that isn’t there yet is neither drawn nor offered, and then it is', () => {
+  let ready = false;
+  const cabin = Object.assign(counter(), {ready: (spot: Spot & {on?: string}) => !spot.on || ready}), kit = setUp({shelves: {yard: counter(), cabin}}), {visit} = kit;
+  kit.look(before('candlestick'), 5); assert.deepEqual([cabin.on.length, visit.offer, visit.take('candlestick'), visit.describe()], [0, null, false, '']);
+  kit.carry('stone'); assert.ok(visit.setDown('stone', before('glasses'))); kit.look(before('glasses')); assert.equal(cabin.on.length, 1, 'the floor is there');
+  ready = true; kit.look(before('candlestick'), 3); assert.equal(cabin.on.length, 4); assert.equal(visit.offer?.id, 'candlestick');
+  // It turns out that the table is not there after all.
+  visit.shelf('cabin', cabin, ['low-table']); kit.look(before('candlestick'));
+  assert.ok(cabin.on.some(put => put.spot === memento('candlestick').below)); assert.equal(cabin.on.length, 4); assert.equal(cabin.gone, 0);
+  kit.look(toward(memento('candlestick').arrive, required(memento('candlestick').below, 'below'))); assert.equal(visit.offer?.id, 'candlestick');
+});
+
+test('nothing is made in a frame that has made something else', () => {
+  const yard = counter(); let busy = true, tended = 0;
+  const visit: MementoVisit = new MementoVisit({three: THREE, atlas: new THREE.Texture(), travel: {canGo: () => true, go: () => true, cancel() {}}, tend: () => { tended++; return busy; }});
+  visit.shelf('yard', yard); visit.look(null); visit.look(null); assert.deepEqual([yard.on.length, tended], [0, 2]);
+  visit.look(before('stone')); assert.equal(visit.offer?.id, 'stone', 'it can be reached all the same'); assert.ok(visit.take('stone'));
+  assert.ok(visit.setDown('stone', OPEN)); assert.equal(yard.on.length, 0); visit.look(OPEN); assert.equal(yard.on.length, 0);
+  busy = false; visit.look(null); assert.equal(yard.on.length, 1); visit.look(null); visit.look(null); assert.equal(yard.on.length, 3);
+});

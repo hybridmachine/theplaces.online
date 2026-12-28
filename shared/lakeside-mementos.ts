@@ -85,6 +85,7 @@ function onGround(id: MementoId, words: Words, arrive: Memento['arrive'], positi
   return memento(id, words, arrive, {home, ...(stand && {stand: turnedTo(arrive, home)})});
 }
 // `below` is a point of the plan; `x` and `y` are on the piece.
+// Clear of what else stands on the piece, for a tag too: right of the thing, as it is seen from `arrive`.
 function onFurniture(id: MementoId, words: Words, arrive: Memento['arrive'], on: string, [x, y]: Point, below: Point, stand = false) {
   const home = lying(arrive, onPiece(on, x, y));
   return memento(id, words, arrive, {home: {...home, on, height: KINDS[piece(on).kind].height}, below: lying(arrive, below), ...(stand && {stand: turnedTo(arrive, home)})});
@@ -109,11 +110,11 @@ export const MEMENTOS: readonly Memento[] = freezeCopy([
   memento('seeds', {name: 'seed packet', tag: 'The kitchen garden', goTo: 'the kitchen garden', at: 'In the kitchen garden'},
     cornArrival, {home: {...seedHome, on: corn.id, height: boardTop - terrainHeight(LAKESIDE_SPACE, ...seedHome.position)}}),
   onFurniture('candlestick', {name: 'brass candlestick', tag: 'The hearth', goTo: 'the hearth', at: 'By the hearth'},
-    arriving(downstairs, [3.5, 4], fire, -.2), 'low-table', [0, -.14], [2.65, 4.3]),
+    arriving(downstairs, [3.5, 4], fire, -.2), 'low-table', [-.2, -.18], [2.65, 4.3]),
   onFurniture('glasses', {name: 'reading glasses', tag: 'The cottage library', goTo: 'the cottage library', at: 'In the cottage library'},
-    arriving(downstairs, [14.4, 2.71], pieceAt('bookshelf-study-2'), -.15), 'study-cabinet', [-.13, .04], [13.67, 3.35], true),
+    arriving(downstairs, [14.4, 2.71], pieceAt('bookshelf-study-2'), -.15), 'study-cabinet', [-.15, -.09], [13.67, 3.35], true),
   onFurniture('compass', {name: 'pocket compass', tag: 'The Sky Room', goTo: 'the Sky Room', at: 'In the Sky Room'},
-    arriving(upstairs, [6.11, 10.55], pieceAt('telescope'), -.1), 'sky-trunk', [-.04, -.12], [5.4, 11], true),
+    arriving(upstairs, [6.11, 10.55], pieceAt('telescope'), -.1), 'sky-trunk', [-.11, -.14], [5.4, 11], true),
   memento('bell', {name: 'handbell', tag: 'The Great Fork', goTo: 'the Great Fork', at: 'In the Great Fork'},
     bellArrival, {home: {...bellHome, on: 'table', height: TABLE_HEIGHT}, below: lying(bellArrival, [3.05, -2])}),
   onGround('feather', {name: 'fallen feather', tag: 'The Nest Hide', goTo: 'the Nest Hide', at: 'In the Nest Hide'},

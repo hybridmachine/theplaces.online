@@ -15,7 +15,7 @@ import {WALLPAPER_MESHES, WALLPAPER_SLOTS, wallFinishOf} from '../../../shared/l
 import {mergeGeometries, sheet, V} from '../geometry.ts';
 import {noise} from '../scene/noise.ts';
 import {CASEMENT} from '../../../shared/lakeside-dressing.ts';
-import {CLEAR_GLASS, createInteriorLight} from './light.ts';
+import {CLEAR_GLASS, METAL, createInteriorLight} from './light.ts';
 import {buildFireplace} from './fireplace.ts';
 import {buildFittings} from './fittings.ts';
 import {buildFurniture} from './furniture.ts';
@@ -132,7 +132,7 @@ export function buildInterior(THREE: typeof import('three'), {interior: I, art, 
     const cloth = light.material({...withMap('fabric'), side: THREE.DoubleSide});
     const rug = light.material({...withMap('rug')});
     const porcelain = light.material({...withMap('porcelain', 'stone'), ...(hasReal ? {sheen: .38, gloss: 48} : {})});
-    const metal = light.material({...withMap('metal'), ...(hasReal ? {sheen: .28, gloss: 24, metallic: .65} : {})});
+    const metal = light.material({...withMap('metal'), ...(hasReal ? METAL : {})});
     const wicker = light.material({...withMap('wicker')});
     const hearthstone = light.material({...withMap('hearthstone', 'stone')});
     const clearGlass = light.material(hasReal ? CLEAR_GLASS.real : CLEAR_GLASS.legacy);
@@ -595,8 +595,9 @@ export function buildInterior(THREE: typeof import('three'), {interior: I, art, 
   };
   // A visitor's own objects in one room, lit, hidden and given up to the flat light as its furniture is. `make` returns an Object3D,
   // whose meshes may change their geometry later but keep the materials that `material` gave them: one of the shell's own by name, or
-  // a new one from light.js's options. `dark` is the joinery's tint. Returns what takes it all away again. Whoever made a texture frees it.
-  const flatOf = ({sheen, gloss, metallic, base: ground, fresnelAlpha, ...options}: Finish) =>
+  // a new one from light.js's options. `dark` is the joinery's tint and `metal` how the cabin's own takes the light. Returns what takes
+  // it all away again. Whoever made a texture frees it.
+  const flatOf = ({sheen, gloss, metallic, base: ground, fresnelAlpha, least, ...options}: Finish) =>
     new THREE.MeshLambertMaterial({...options, vertexColors: true, color: linear(hasReal ? REAL_WOOD_UNLIT.map((c, i) => c / REAL_WOOD[i]) : BOARDS.map((c, i) => c / LIT_BOARDS[i]))});
   const attach = (name: string, roomId: string, make: Attach) => {
     if (disposed || !roomOf(roomId)) throw new Error(`Nothing can be put in ${roomId}.`);
@@ -606,7 +607,7 @@ export function buildInterior(THREE: typeof import('three'), {interior: I, art, 
       const m = light ? light.material(want) : flatOf(want);
       own.set(m, want); return m;
     };
-    const object = make({THREE, kit: createKit(THREE, {face, lit}), face, lit, material, dark, interior: I}), entry: Attached = {room: roomId, object};
+    const object = make({THREE, kit: createKit(THREE, {face, lit}), face, lit, material, dark, metal: hasReal ? METAL : {}, interior: I}), entry: Attached = {room: roomId, object};
     entry.fallBack = flat => {
       const swapped = new Map([...own].map(([m, want]) => [m, flatOf(required(want, 'surface finish'))]));
       object.traverse(o => {

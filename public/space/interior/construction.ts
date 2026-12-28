@@ -22,7 +22,7 @@ export type Furniture = ReturnType<typeof import('./furniture.ts').buildFurnitur
 /** A room may own extra geometry which shares the cabin lighting and visibility. */
 export interface Attachment {
   THREE: typeof import('three'); kit: FurnitureKit; face: Face; lit: Lit;
-  material(options: Finish | string): Material; dark: Colour; interior: InteriorPlan;
+  material(options: Finish | string): Material; dark: Colour; metal: Finish; interior: InteriorPlan;
 }
 export type Attach = (context: Attachment) => Object3D;
 export interface Attached {object: Object3D; room: string; fallBack?: (materials: Materials) => void}

@@ -189,9 +189,10 @@ export function canRest({place, floor, surface, position, yaw}: Spot): boolean {
   return place === 'treehouse' ? restsInOak(surface, position) : place === 'ship' && restsInShip(surface, position);
 }
 
-/** Height of the floor there, on top of any rug, in the metres of that place: the yard's above the lake, and each other place's own. NaN where there is no floor. */
-export function restHeight(spot: Spot): number {
-  const onRug = spot.place === 'cabin' && finite(spot.position) && rugs.some(rug => rug.floor === spot.floor && inBox(spot.position, rug.box));
+/** Height of the floor there, on top of any rug no further off than `about`, unless it lies `on` a piece of furniture, which stands
+ * through it. In the metres of that place: the yard's above the lake, and each other place's own. NaN where there is no floor. */
+export function restHeight(spot: Spot & {on?: string}, about = 0): number {
+  const onRug = !spot.on && spot.place === 'cabin' && finite(spot.position) && rugs.some(rug => rug.floor === spot.floor && inBox(spot.position, rug.box, about));
   return level(spot) + (onRug ? RUG : 0);
 }
 

@@ -1,11 +1,12 @@
-// Finding, carrying, setting down and using the objects, for check-mementos-browser.ts --carry. Each visitor presses, taps or types, and is
-// asked only what they see, what is said to them and what is saved. They are stood here and there by the state, and walk the last steps.
+// Finding, carrying, setting down and using the objects in the yard and the cottage, for check-mementos-browser.ts --carry. Each visitor
+// presses, taps or types, and is asked only what they see, what is said to them and what is saved. They are stood here and there by the
+// state, and walk the last steps.
 import {gzipSync} from 'node:zlib';
 import type {Browser, Page} from 'playwright';
 import type {Pose} from '../shared/walker.ts';
 import {AREAS} from '../shared/explored.ts';
 import {MEMENTOS} from '../shared/lakeside-mementos.ts';
-import {restingPlace} from '../shared/resting.ts';
+import {canRest, inReach, restingPlace} from '../shared/resting.ts';
 import {oakPoint} from '../shared/treehouse.ts';
 import {EXPLORED_KEY} from '../public/space/map/explorer.ts';
 import {MEMENTOS_KEY} from '../public/space/mementos/visit.ts';
@@ -149,6 +150,48 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
 
   const [mended, never] = await parts;
   check(59, 'The Bag and Map buttons still come when their files fail at first, and one that never loads is asked for a few times only', mended.came && never.tries.length > 2 && never.tries.length <= 5, [mended, never]);
+
+  // ——— In the cottage: the three that belong there, and one set down in the hall and the Sky Room, by day, by lamplight and with every lamp out ———
+  const facing = (floor: number, [x, y]: readonly number[], [a, d]: readonly number[], rise = 0) => ({version: 2, place: 'cabin' as const, floor, position: [x, y], yaw: Math.atan2(a - x, d - y), pitch: -Math.atan2(1.6 - rise, Math.hypot(a - x, d - y))});
+  const HALL = facing(0, [9, 5], [9.4, 4.4]), SKY = facing(1, [4.8, 9.2], [5.45, 9.45]), BOTTLE = {...facing(1, [1.93, 10.32], [1, 10.6]), pitch: -.43};
+  const indoors = {...Object.fromEntries(MEMENTOS.filter(m => m.home.place === 'cabin').map(m => [m.id, {at: facing(m.arrive.floor ?? 0, (m.stand ?? m.arrive).position, m.home.position, m.home.height), where: {}, says: `Pick up the ${m.name}`}])),
+    ...Object.fromEntries(Object.entries({hall: HALL, sky: SKY}).map(([name, at]) => { const there = spot(at); return [name, {at: facing(at.floor, at.position, there.position), where: {stone: there}, says: `${GO}|${TAKE}|Bag`}]; }))};
+  const dim: unknown[] = [];
+  await Promise.all(Object.entries(indoors).map(async ([name, {at, where, says}]) => {
+    const page = await start({place: at, where}); await page.waitForFunction(() => { const inside = window.spaceFeature('inside'); return inside && !inside.pending.length; }, null, {timeout: 60000}); await offered(page, says);
+    const seen: {lum: number; count: number; draws: number}[] = [];
+    for (const [light, on] of [['day', 0], ['night', 1], ['night', 0]] as const) {
+      await page.evaluate(on => { window.__space.fixture = {lamps: Array.from({length: 18}, () => on), hearth: {fire: on, embers: 0}}; }, on); await lit(page, light); await wait(900); await shot(page, `carry-cabin-${name}-${light}-${on ? 'lamps' : 'dark'}`);
+      // The things themselves, as the picture with them differs from the one without.
+      seen.push(await page.evaluate(() => {
+        const s = window.__space, renderer = window.spaceFeature('renderer'), gl = renderer.getContext(), {width, height} = gl.canvas, things: {visible: boolean}[][] = [];
+        window.spaceFeature('inside').scene.traverse(o => { if (o.name === 'memento-group') things.push(o.children); });
+        const {info} = renderer, reset = info.autoReset; info.autoReset = false;
+        const draw = (hidden: {visible: boolean}[]) => { for (const part of hidden) part.visible = false; info.reset(); s.drawIndoors(); const pixels = new Uint8Array(width * height * 4); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels); for (const part of hidden) part.visible = true; return {pixels, calls: info.render.calls}; };
+        const without = draw(things.map(parts => parts[0])), whole = draw([]), draws = Math.max(...things.map(parts => whole.calls - draw(parts).calls)); info.autoReset = reset; let sum = 0, count = 0;
+        for (let i = 0; i < whole.pixels.length; i += 4) { const [a, b] = [whole, without].map(({pixels: p}) => .2126 * p[i] + .7152 * p[i + 1] + .0722 * p[i + 2]); if (Math.abs(a - b) > 6) { sum += a; count++; } }
+        return {lum: Math.round(sum / Math.max(count, 1)), count, draws};
+      }));
+    }
+    const [day, lamps, dark] = seen;
+    if (Math.min(day.count, lamps.count, dark.count) < 300 || dark.lum < 12 || dark.lum >= lamps.lum || dark.lum >= day.lum || seen.some(s => s.draws > 2)) dim.push([name, seen]);
+    measured[`cabin ${name}`] = seen; console.log(name, JSON.stringify(seen)); await done(page, `cabin ${name}`);
+  }));
+  check(60, 'In the cottage each can be made out by day, by lamplight and with every lamp out, is darkest with them out, and takes two draws at most', !dim.length, dim);
+
+  const bottled: unknown[] = [];
+  // On what floor there is to the side of the pedestal, still in view.
+  const beside = [.35, .5, .65, .8, 1].flatMap(far => [.4, -.4, .8, -.8].map(turn => { const yaw = BOTTLE.yaw + turn, [x, y] = BOTTLE.position; return {place: 'cabin' as const, floor: 1, position: [x + far * Math.sin(yaw), y + far * Math.cos(yaw)] as const, yaw}; }))
+    .find(there => canRest(there) && inReach(BOTTLE, [{id: 'boat', spot: there}]));
+  if (!beside) throw new Error('Nothing can lie by the bottle');
+  await Promise.all(Object.entries({laptop: {width: 1280, height: 800}, ...PHONES}).map(async ([name, size]) => {
+    const page = await start({...size, tier: 'light', place: BOTTLE, where: {boat: beside, stone: 'bag'}}); await offered(page, 'Go to the Water Porch|Pick up the toy boat|Bag'); await page.waitForSelector('#ship-button:not([hidden])', {timeout: 60000}); await page.waitForSelector('#scope-button:not([hidden])'); await settled(); await shot(page, `carry-bottle-${name}`);
+    const over = await page.evaluate(() => { const all = [...document.querySelectorAll('.scene-footer button, .topbar button')].filter(b => b.checkVisibility({visibilityProperty: true})).map(b => ({id: b.id, box: b.getBoundingClientRect()})); return all.flatMap(({id, box: a}, i) => [...a.left < 0 || a.right > innerWidth || a.top < 0 || a.bottom > innerHeight ? [id] : [], ...all.slice(i + 1).filter(({box: b}) => a.left < b.right - .5 && b.left < a.right - .5 && a.top < b.bottom - .5 && b.top < a.bottom - .5).map(b => `${id} over ${b.id}`)]); });
+    if (over.length) bottled.push([name, over]);
+    if (name === 'laptop') { await button(page, 'ship-button').click(); await page.waitForFunction(() => window.__space.shipStage === 'aboard', null, {timeout: 60000}).catch(() => bottled.push('not aboard')); await shot(page, 'carry-aboard'); const left = await offer(page); if (left !== 'Bag') bottled.push(left); }
+    await done(page, `bottle ${name}`);
+  }));
+  check(61, 'With a thing lying before the bottle the ship, the telescope and the thing are all offered, clear of each other, and the ship is still boarded', !bottled.length, bottled);
 
   // ——— In every light, on every tier ———
   for (const tier of ['full', 'light', 'plain']) await Promise.all(['day', 'dusk', 'night', 'rain'].map(async light => { const page = await start({tier, place: OPEN, where: {stone: spot(OPEN), acorn: 'bag'}}); await lit(page, light); await offered(page, `${GO}|${TAKE}|Bag`); await wait(1200); await shot(page, `carry-${tier}-${light}`); await done(page, `${tier} ${light}`); }));
