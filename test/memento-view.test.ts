@@ -107,9 +107,17 @@ test('they are asked for unless switched off, and after the first view', async t
   const off = make(false); off.loadMementos(); assert.equal(off.mementosRequest, undefined);
   const on = make(true); on.loadMementos(); assert.equal(on.mementos, null); await on.mementosRequest; assert.ok(on.mementos);
   const gone = make(true), blank = make(true); gone.loadMementos(); gone.disposed = true; await gone.mementosRequest; assert.equal(gone.mementos, null); assert.equal(warnings.length, 0);
-  // Without its sparks nothing would mark an object: then there are none.
+  // Without its sparks nothing would mark an object: then there are none, however often they are asked for.
   Object.defineProperty(THREE.ShaderMaterial.prototype, 'customProgramCacheKey', {configurable: true, set() { throw new Error('no sparks'); }}); t.after(() => Reflect.deleteProperty(THREE.ShaderMaterial.prototype, 'customProgramCacheKey'));
-  blank.loadMementos(); await blank.mementosRequest; assert.equal(blank.mementos, null); assert.equal(warnings.length, 1);
+  blank.loadMementos(); await blank.mementosRequest; blank.loadMementos(); await blank.mementosRequest; assert.equal(blank.mementos, null); assert.equal(warnings.length, 1);
+});
+
+test('objects that come late are there wherever the visitor is by then, and what threw while running is not asked for again', async t => {
+  const warnings = quietWarnings(t), storage = store(), {view, tell, drawn} = standing('stone', storage); view.mementos.dispose(); view.mementos = null; view.mementosOn = true;
+  const load = view.importMementos.bind(view); let down = true; view.importMementos = () => down ? Promise.reject(new Error('not sent')) : load();
+  view.loadMementos(); await view.mementosRequest; assert.equal(view.mementos, null); assert.equal(view.mementosRequest, undefined); assert.equal(storage.getItem(MEMENTOS_KEY), null);
+  down = false; view.loadMementos(); await view.mementosRequest; drawn(); assert.equal(tell()?.id, 'stone');
+  view.mementos.look = () => { throw new Error('a broken thing'); }; tell(); assert.equal(view.mementos, null); const was = view.mementosRequest; view.loadMementos(); assert.equal(view.mementosRequest, was); assert.equal(warnings.length, 2);
 });
 
 test('when the ways between places did not come, they are asked for by the next offer, and Go to is there without a reload', async () => {

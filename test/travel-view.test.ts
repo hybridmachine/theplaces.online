@@ -282,16 +282,19 @@ test('it is loaded unless switched off, with old links too, and not kept by a vi
   const gone = shownView(t, ''); gone.loadTravel(); gone.disposed = true; await request(gone); assert.equal(loaded(gone), null);
 });
 
-test('a request that failed is made again when it is asked for, one at a time, and one that throws while running is not', async t => {
+test('a request that failed is made again when it is asked for, one at a time, and one that throws is not', async t => {
   const warnings: unknown[] = []; t.mock.method(console, 'warn', (...args: unknown[]) => { warnings.push(args[0]); });
-  const view = shownView(t, ''); let made: Travel | null = null, broken = true;
-  // The view can't tell a module that won't come from one that won't start.
-  Object.defineProperty(view, 'travel', {configurable: true, get: () => made, set(travel: Travel | null) { if (broken && travel) throw new Error('not sent'); made = travel; }});
+  const cutOff = () => { const view = shownView(t, ''), load = view.importTravel.bind(view), net = {down: true, asked: 0}; view.importTravel = () => { net.asked++; return net.down ? Promise.reject(new Error('not sent')) : load(); }; return {view, net}; };
+  const {view, net} = cutOff();
   view.loadTravel(); const first = request(view); view.loadTravel(); assert.equal(request(view), first, 'not while one is on its way'); await first;
   assert.equal(loaded(view), null); assert.equal(warnings.length, 1); assert.equal(request(view), undefined);
-  broken = false; view.loadTravel(); assert.notEqual(request(view), first); await request(view); const travel = loaded(view); assert.ok(travel instanceof Travel);
+  view.loadTravel(); await request(view); assert.equal(warnings.length, 1, 'one warning for however many'); assert.equal(net.asked, 2);
+  net.down = false; view.loadTravel(); await request(view); const travel = loaded(view); assert.ok(travel instanceof Travel);
   view.loadTravel(); await request(view); assert.equal(loaded(view), travel, 'nor once it is there');
   travel.frame = () => { throw new Error('a broken way'); }; view.tendTravel(); assert.equal(loaded(view), null); view.loadTravel(); await request(view); assert.equal(loaded(view), null); assert.equal(warnings.length, 2);
+  // One that can't be made would fail again.
+  const {view: broken, net: up} = cutOff(); up.down = false; Object.defineProperty(broken, 'travel', {configurable: true, get: () => null, set(travel) { if (travel) throw new Error('a broken way'); }});
+  broken.loadTravel(); await request(broken); broken.loadTravel(); await request(broken); assert.equal(up.asked, 1); assert.equal(warnings.length, 3);
 });
 
 test('a saved visit resuming while it loads is not disturbed, nor taken for a journey', async t => {

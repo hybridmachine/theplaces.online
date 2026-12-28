@@ -10,6 +10,7 @@ import type {MementoId} from '../shared/mementos.ts';
 import {EXPLORED_KEY} from '../public/space/map/explorer.ts';
 import {MEMENTOS_KEY} from '../public/space/mementos/visit.ts';
 import {DECKS, WHEEL, aboard, board, record} from './carry-ship-browser.ts';
+import {comingLate, times, type Is} from './carry-late-browser.ts';
 import {BOTTLE, BY_OAK, BY_STONE, GO, HALL, OPEN, TAKE, at, boardHere, button, carrying, facing, intoOak, kept, offer, lying, offered, open, rows, said, settled, spot, stand, things, type CarryVisit} from './carry-visitor.ts';
 import {inRoom, press, wait, type VisitPage} from './puzzle-visitor.ts';
 import type {TravelCheck} from './travel-browser.ts';
@@ -61,6 +62,10 @@ const mapOpens = async (page: VisitPage) => {
   await page.waitForSelector(`#map-button:not([hidden])`, {timeout: 60000}); await settled(); await press(page, button(page, 'map-button')); await page.waitForSelector('#map-picture svg', {timeout: 30000});
   const lists = await page.locator('#map-things section:not([hidden]) li').count(); await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector<HTMLDialogElement>('#map-dialog')?.open); return lists;
 };
+/** How the sentence in Field notes on what is kept ends. */
+const notesSay = async (page: VisitPage) => {
+  await settled(); await press(page, button(page, 'notes-button')); await page.waitForSelector('#notes-dialog[open]'); const line = await page.innerText('#visit-storage'); await page.keyboard.press('Escape'); await settled(); return line.split('. ').at(-1);
+};
 const walks = async (page: Page) => {
   const before = await at(page); await page.keyboard.down('s'); await wait(500); await page.keyboard.up('s');
   const after = await at(page); return Math.hypot(after.position[0] - before.position[0], after.position[1] - before.position[1]) > .02;
@@ -79,15 +84,14 @@ export async function faultChecks(tools: TravelCheck) {
     })));
     check(number, name, !wrong.length, wrong);
   };
-  type Is = (what: string, passed: unknown, detail?: unknown) => void;
   const LEFT = {stone: spot(OPEN), bell: 'bag', acorn: {place: 'treehouse', surface: '28', position: [-14.5, -4.5], yaw: 0}};
   const begin = (options: CarryVisit = {}) => start({place: OPEN, where: LEFT, areas: EVERYWHERE, ...options});
   /** No objects, no bag and none of their buttons, while the visitor walks on and has a map with nothing listed on it. */
   const without = async (page: VisitPage, is: Is, was: unknown) => {
     // They have come, or failed to, before it means anything that they aren't there.
     if (!page.url().includes('mementos=0')) {
-      await page.waitForFunction(() => window.__space.mementosRequest, null, {timeout: 30000}); await page.evaluate(() => window.__space.mementosRequest);
-      await page.waitForFunction(() => !window.__space.mementos, null, {timeout: 30000}); const told = page.warnings.filter(text => text.startsWith('The things to find are unavailable.')).length; is('warned of once', told === 1, told);
+      const told = () => page.warnings.filter(text => text.startsWith('The things to find are unavailable.')).length; for (let i = 0; i < 300 && !told(); i++) await wait(100);
+      await page.waitForFunction(() => !window.__space.mementos, null, {timeout: 30000}); is('warned of once', told() === 1, told());
     }
     await wait(400);
     is('nothing is offered', await offer(page) === '', await offer(page)); is('nothing of theirs is drawn', await drawn(page) === 0, await drawn(page));
@@ -95,21 +99,24 @@ export async function faultChecks(tools: TravelCheck) {
     is('what was saved is as it was', JSON.stringify(await saved(page)) === JSON.stringify(was), [was, await saved(page)]); is('no errors', !others(page).length, others(page));
   };
 
-  const load = async (is: Is, options: CarryVisit) => {
-    const page = await begin(options), was = await saved(page); await page.waitForSelector('#map-button:not([hidden])', {timeout: 60000}); await wait(1500); await without(page, is, was); await leave(page);
+  const load = async (is: Is, options: CarryVisit, file = '/mementos/host.js') => {
+    const page = await begin(options), was = await saved(page); await page.waitForSelector('#map-button:not([hidden])', {timeout: 60000}); await wait(1500); await without(page, is, was);
+    if (options.before) { for (let i = 0; i < 400 && times(page, file) < 5; i++) await wait(100); await wait(4000); }
+    const asked = times(page, file); is(options.before ? 'five requests, and no more' : 'not asked for again', asked === (options.before ? 5 : 1), asked); is('and still none', await offer(page) === '', await offer(page));
+    is('what was saved is as it was to the end', JSON.stringify(await saved(page)) === JSON.stringify(was)); await leave(page);
   };
   const running = async (is: Is, fail: (page: VisitPage) => Promise<unknown>, options: CarryVisit = {}, says = `${GO}|${TAKE}|Bag`) => {
-    const page = await begin(options); await offered(page, says); const was = await saved(page); await fail(page); await without(page, is, was); await leave(page);
+    const page = await begin(options); await offered(page, says); const was = await saved(page); await fail(page); await without(page, is, was); await wait(2500); is('not asked for again', times(page, '/mementos/host.js') === 1, times(page, '/mementos/host.js')); await leave(page);
   };
   const throws = (page: Page) => page.evaluate(() => { const visit = window.requireValue(window.__space.mementos, 'mementos'); visit.look = () => { throw new Error('asked to fail'); }; });
 
   const parts: (() => Promise<unknown>)[] = [
-    () => cases(77, 'When what draws the objects won\'t load there are none in this visit, no bag and no buttons. The map works, and what was saved is untouched', {
+    () => cases(77, 'When what draws the objects never loads there are none in this visit, no bag and no buttons, and it is asked for five times in all. What fails as it starts is asked for once. The map works, and what was saved is untouched', {
       'asked to fail': is => load(is, {query: '&mementoFail=load'}),
       'not sent': is => load(is, {before: page => page.route('**/space/mementos/host.js', route => route.abort())}),
-      'a part not sent': is => load(is, {before: page => page.route('**/space/mementos/models.js', route => route.abort())}),
+      'a part not sent': is => load(is, {before: page => page.route('**/space/mementos/models.js', route => route.abort())}, '/mementos/models.js'),
     }),
-    () => cases(78, 'So it is when they fail while running, in the yard and in the cottage, with the bag open or shut. The cottage stays lit', {
+    () => cases(78, 'So it is when they fail while running, in the yard and in the cottage, with the bag open or shut, and they are not asked for again. The cottage stays lit', {
       'an error': is => running(is, throws),
       'an error with the bag open': is => running(is, async page => { await settled(); await press(page, button(page, 'bag-button')); await page.waitForSelector('#bag-dialog[open]'); await settled(); await throws(page); }),
       'the sparks, asked to fail': async is => { const page = await begin({query: '&mementoFail=draw'}); await without(page, is, await saved(page)); await leave(page); },
@@ -134,14 +141,20 @@ export async function faultChecks(tools: TravelCheck) {
     () => cases(80, 'When the map won\'t load they are told so and can try again, and the objects outlive it', {
       'asked to fail': async is => { await mapRetries(is, {query: '&mementoFail=map'}); },
       'not sent the first time': async is => { let once = true; await mapRetries(is, {before: page => page.route('**/map-page.js*', route => { const now = once; once = false; return now ? route.abort() : route.continue(); })}); },
-      'its record not sent': async is => {
-        const page = await begin({before: page => page.route('**/space/map/explorer.js', route => route.abort())}), was = await saved(page); await offered(page, `${GO}|${TAKE}|Bag`); await wait(500); is('no Map button', !await shown(page, 'map-button'));
+      'its record not sent the first time': async is => {
+        let once = true; const page = await begin({before: page => page.route('**/space/map/explorer.js', route => { const now = once; once = false; return now ? route.abort() : route.continue(); })}), was = await saved(page);
+        await page.waitForSelector('#map-button:not([hidden])', {timeout: 15000}).catch(() => is('the Map button comes without a reload', false)); is('asked for twice', times(page, '/map/explorer.js') === 2, times(page, '/map/explorer.js'));
+        is('the objects are there too', await offer(page) === `${GO}|${TAKE}|Bag`, await offer(page)); is('it opens with both lists', await mapOpens(page) === 3); is('saved as it was', JSON.stringify(await saved(page)) === JSON.stringify(was)); is('no errors', !page.errors.length, page.errors); await leave(page);
+      },
+      'its record never sent': async is => {
+        const page = await begin({before: page => page.route('**/space/map/explorer.js', route => route.abort())}), was = await saved(page); await offered(page, `${GO}|${TAKE}|Bag`); for (let i = 0; i < 400 && times(page, '/map/explorer.js') < 5; i++) await wait(100); await wait(4000);
+        is('five requests, and no more', times(page, '/map/explorer.js') === 5, times(page, '/map/explorer.js')); is('no Map button', !await shown(page, 'map-button')); is('Field notes don\'t speak of a map', await notesSay(page) === 'Puzzles and your bag are kept separately.', await notesSay(page));
         is('saved as it was', JSON.stringify(await saved(page)) === JSON.stringify(was)); await settled(); await press(page, button(page, 'offer-take')); await offered(page, 'Bag'); is('no errors', !page.errors.length, page.errors); await leave(page);
       },
       'an error while running': async is => {
         const page = await begin(); await offered(page, `${GO}|${TAKE}|Bag`); await page.waitForSelector('#map-button:not([hidden])'); const was = await saved(page);
         await page.evaluate(() => { const s = window.__space, map = window.requireValue(s.explorer, 'explorer'); s.tellExplorer(() => { throw new Error('asked to fail'); }); return map.kept; });
-        await page.waitForSelector('#map-button', {state: 'hidden'}); is('saved as it was', JSON.stringify(await saved(page)) === JSON.stringify(was)); await settled(); await press(page, button(page, 'offer-take')); await offered(page, 'Bag');
+        await page.waitForSelector('#map-button', {state: 'hidden'}); await wait(2500); is('not asked for again', times(page, '/map/explorer.js') === 1 && !await shown(page, 'map-button'), times(page, '/map/explorer.js')); is('saved as it was', JSON.stringify(await saved(page)) === JSON.stringify(was)); await settled(); await press(page, button(page, 'offer-take')); await offered(page, 'Bag');
         is('no errors', !page.errors.length, page.errors); await leave(page);
       },
     }),
@@ -267,6 +280,7 @@ export async function faultChecks(tools: TravelCheck) {
         await goes(page, is); is('never again', tries() === first + 4, tries() - first); await leave(page);
       },
     }),
+    () => cases(106, 'When the first requests for the map and the objects fail, both come without a reload, wherever the visitor is by then. The map has where they were meanwhile, and what was saved is untouched', comingLate(kit)),
   ];
 
   const WAYS = '**/space/travel.js', ABOARD = {stone: spot(DECKS.hold), bell: 'bag', acorn: spot(WHEEL)}, ON = MEMENTOS.filter(m => m.home.place === 'cabin' && m.below);
@@ -286,7 +300,7 @@ export async function faultChecks(tools: TravelCheck) {
     await page.waitForFunction(() => document.querySelector('#map-said')?.textContent); await page.keyboard.press('Escape');
   }
   async function paintingOnly(page: VisitPage, is: Is, was: unknown) {
-    isPainting(is, await painting(page)); await wait(600); is('no Map button', !await shown(page, 'map-button')); is('no Bag', await offer(page) === '', await offer(page)); is('no panel of theirs', !await open(page, 'bag-dialog') && !await open(page, 'map-dialog'));
+    isPainting(is, await painting(page)); await wait(600); is('no Map button', !await shown(page, 'map-button')); is('no Bag', await offer(page) === '', await offer(page)); is('Field notes speak of neither', await notesSay(page) === 'Puzzles are kept separately.', await notesSay(page)); is('no panel of theirs', !await open(page, 'bag-dialog') && !await open(page, 'map-dialog'));
     is('saved as it was', JSON.stringify(await saved(page)) === JSON.stringify(was)); is('no errors', !others(page).length, others(page)); await leave(page);
   }
   async function below(is: Is, options: CarryVisit, those: typeof MEMENTOS) {
@@ -314,5 +328,5 @@ export async function faultChecks(tools: TravelCheck) {
     await offered(page, `${GO}|${TAKE}|Bag`); is('the map opens', await mapOpens(page) >= 1); await settled(); await press(page, button(page, 'offer-go')); await page.waitForFunction(() => !window.__space.travel?.state, null, {timeout: 30000}); await wait(300);
     const {position} = await at(page), {arrive} = named('stone'); is('back by the water', Math.hypot(position[0] - arrive.position[0], position[1] - arrive.position[1]) < .5, position); is('no errors', !page.errors.length, page.errors);
   }
-  await Promise.all(parts.map((run, i) => attempt(async () => { await run(); }, `the faults of check ${i < 14 ? 77 + i : 90 + i}`)));
+  await Promise.all(parts.map((run, i) => attempt(async () => { await run(); }, `the faults of check ${[...Array.from({length: 14}, (_, n) => 77 + n), 104, 106][i]}`)));
 }

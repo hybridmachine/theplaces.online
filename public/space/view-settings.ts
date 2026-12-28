@@ -89,6 +89,8 @@ export function mementoFault(search = typeof location !== 'undefined' ? location
   const params = new URLSearchParams(search);
   return params.has('check') ? params.get('mementoFail') : null;
 }
+/** How long to wait, in ms, before asking again for a part whose request has failed this many times: 2, 4, 8 and 16 s, and then for ever. */
+export const askAgainAfter = (failures: number) => failures > 4 ? Infinity : 1000 * 2 ** failures;
 export const PHONE_CANVAS = 760;   // px: a canvas no wider than this the short way has a use for only half the desk's detail
 // Something is kept here once a box has been opened. memory.js has the same name, but a new visitor does not load it.
 export const PUZZLE_KEY = 'a-view:jigsaw:lakeside-cottage';

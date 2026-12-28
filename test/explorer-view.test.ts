@@ -121,6 +121,10 @@ test('an explorer arriving after the view is gone is not kept, and one that cann
   await gone.init(); gone.disposed = true;
   await request(gone);
   assert.equal(loaded(gone), null);
+  const lost = shownView(t);
+  await lost.init(); lost.failed = true;
+  await request(lost);
+  assert.equal(loaded(lost), null, 'nor after the painting has taken over');
   const broken = shownView(t);
   Object.defineProperty(broken, 'storage', {get() { throw new Error('no storage here'); }});
   assert.equal(await broken.init(), true);
@@ -128,4 +132,56 @@ test('an explorer arriving after the view is gone is not kept, and one that cann
   assert.equal(loaded(broken), null);
   // The objects have no storage or scene here either, and say so for themselves.
   assert.equal(warnings.filter(([text]) => text === 'The map is unavailable.').length, 1);
+  // Asking again would not help it.
+  const was = request(broken); assert.ok(was); broken.loadExplorer(); assert.equal(request(broken), was);
+});
+
+// ——— A request that fails ———
+
+/** A view just shown whose requests for one part fail while `down`, with a clock of its own. */
+const cutOff = async (t: import('node:test').TestContext, part: 'importExplorer' | 'importMementos') => {
+  const warnings = quietWarnings(t); let clock = 1000; t.mock.method(performance, 'now', () => clock);
+  const view = shownView(t), net = {down: true, asked: [] as number[]}, load = view[part].bind(view);
+  Object.assign(view, {[part]: () => { net.asked.push((clock - 1000) / 1000); return net.down ? Promise.reject(new Error('not sent')) : load(); }});
+  await view.init();
+  const pass = async (seconds: number) => { for (let i = 0; i < seconds * 10; i++) { clock += 100; view.tendLate(); await new Promise(done => setImmediate(done)); } };
+  await new Promise(done => setImmediate(done));
+  return {view, net, pass, warned: (says: string) => warnings.filter(([text]) => text === says).length};
+};
+const PARTS = [['importExplorer', 'explorerRequest', 'The map is unavailable.'], ['importMementos', 'mementosRequest', 'The things to find are unavailable.']] as const;
+
+for (const [part, key, says] of PARTS) test(`${part}: a request that failed is made again after 2, 4, 8 and 16 seconds, with one warning, and then no more`, async t => {
+  const {view, net, pass, warned} = await cutOff(t, part);
+  assert.deepEqual(net.asked, [0]); assert.equal(view[key], undefined);
+  await pass(60); assert.deepEqual(net.asked, [0, 2, 6, 14, 30]); assert.equal(warned(says), 1);
+  if (part === 'importExplorer') assert.equal(view.walked, null, 'nor is it kept where they walk any longer');
+});
+for (const [part,, says] of PARTS) test(`${part}: nothing more is asked for once the view has gone or fallen back`, async t => {
+  for (const end of ['disposed', 'failed'] as const) {
+    const {view, net, pass, warned} = await cutOff(t, part); view[end] = true; await pass(40); assert.deepEqual(net.asked, [0], end); assert.equal(warned(says), 1);
+  }
+});
+
+test('the map that comes at the second try has every place the visitor was in meanwhile', async t => {
+  const {view, net, pass} = await cutOff(t, 'importExplorer'), be = (state: Partial<SpaceView['state']>) => { view.state = {...view.state, yaw: 0, pitch: 0, ...state}; view.noteStanding(); };
+  be({place: 'yard', position: [2.2, -1.2]}); be({place: 'cabin', floor: 0, position: [9, 5]}); be({place: 'cabin', floor: 0, position: [14.4, 1.7]});
+  for (let i = 0; i < 1000; i++) be({place: 'treehouse', surface: '02', floor: undefined, position: [-3 + (i % 9) / 100, -4.6]});
+  net.down = false; await pass(3); assert.deepEqual(net.asked, [0, 2]);
+  assert.deepEqual([...loaded(view)?.explored.areas ?? []].sort(), ['cabin:hall', 'cabin:study', 'oak:02', 'yard']);
+  be({place: 'treehouse', surface: '28', position: [-12.5, -2]}); assert.ok(loaded(view)?.explored.areas.has('oak:28'));
+  assert.match(String(view.storage?.getItem('a-view:explored:lakeside-cottage')), /cabin:study/);
+});
+
+test('a map that throws once it has come is not asked for again', async t => {
+  const {view, net, pass, warned} = await cutOff(t, 'importExplorer'); net.down = false; await pass(3); assert.ok(loaded(view));
+  view.tellExplorer(() => { throw new Error('a broken map'); }); view.noteStanding(); await pass(60);
+  assert.equal(loaded(view), null); assert.deepEqual(net.asked, [0, 2]); assert.equal(warned('The map is unavailable.'), 2, 'one for the request, one for the map');
+});
+
+test('the view tends to it in every frame it is shown, and in none before', t => {
+  t.mock.method(performance, 'now', () => 1000); const view = shownView(t); let tended = 0;
+  // As much of a view as lets a frame begin.
+  Object.assign(view, {renderer: {getContext: () => ({isContextLost: () => false})}, sky: {}, life: {}, yard: {}, tendLate() { tended++; }, step() { throw new Error('far enough'); }});
+  const frame = () => { try { Reflect.apply(view.render, view, [{world: {}}, 0]); } catch {} };
+  frame(); assert.equal(tended, 0); view.shown = true; frame(); assert.equal(tended, 1); view.failed = true; frame(); assert.equal(tended, 1);
 });

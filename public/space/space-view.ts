@@ -54,9 +54,10 @@ export type ViewSnapshot = LifeSample['snapshot'] & {world: {cottage?: CottageSt
 type Interior = ReturnType<typeof buildInterior>;
 type OakInterior = ReturnType<typeof import('./oak-rooms.ts').buildOakRooms>;
 type Desk = typeof import('../../shared/lakeside-puzzles.ts');
+type LatePart = 'explorer' | 'travel' | 'mementos';
 import {interiorSwitch, hidingSwitch, puzzleSwitch, PUZZLE_KEY, verticalFov, arrivalForAspect, lightLevels, sunshine,
   PASS_SCALE, TIER_PASS, MAX_VERTICAL_FOV, FOG_DENSITY, LOOK_PER_PIXEL, STAIR_FLUSH_RADIUS, INTERIOR_PREFETCH_RADIUS,
-  LIGHT, clamp01, LAMP_SEEN, FIRE_SEEN, EMBERS_SEEN, PHONE_CANVAS,
+  LIGHT, clamp01, LAMP_SEEN, FIRE_SEEN, EMBERS_SEEN, PHONE_CANVAS, askAgainAfter,
   type CanvasProbe, type ViewOptions, type IndoorFrame, type WindowDraw, type Overlay} from './view-settings.ts';
 export {interiorSwitch, hidingSwitch, puzzleSwitch, PUZZLE_KEY, verticalFov, lightLevels};
 
@@ -92,6 +93,10 @@ export class SpaceView {
   declare travelRequest: Promise<void> | undefined;
   declare mementos: import('./mementos/visit.ts').MementoVisit | null;
   declare mementosRequest: Promise<void> | undefined;
+  /** The requests for those three that failed: how many, and when the next may be made. */
+  declare late: Partial<Record<LatePart, {failures: number; next: number}>> | undefined;
+  /** Where the visitor has been, while the map is still to come. */
+  declare walked: Map<string, ViewPose> | null;
   inside: Interior | null;
   insideFailed: boolean;
   scope: import('./telescope.ts').Telescope | null;
@@ -227,7 +232,7 @@ export class SpaceView {
     const flags = new URLSearchParams(location.search);
     this.shipEnabled = !!interior && flags.get('ship') !== '0';
     // The map's memory of where the visitor has stood, loaded once the view is shown.
-    this.mapped = flags.get('map') !== '0'; this.explorer = null;
+    this.mapped = flags.get('map') !== '0'; this.explorer = null; this.walked = this.mapped ? new Map() : null;
     // The objects that lead from place to place, and what carries the visitor, loaded then too.
     this.mementosOn = flags.get('mementos') !== '0'; this.travel = this.mementos = null;
     this.resumeShip = null;
@@ -336,35 +341,56 @@ export class SpaceView {
     this.releaseScene(renderer); gl.getExtension('WEBGL_lose_context')?.loseContext();
     return false;
   }
-  // Not awaited: nothing of the map may delay the view, or fail it.
+  importExplorer() { return import('./map/explorer.ts'); }
+  importTravel() { return import('./travel.ts'); }
+  importMementos() { return import('./mementos/host.ts'); }
+  // How each of those is asked for, once the view is up. Not awaited: none may delay the view, or fail it. A request that fails can be
+  // made again, at the same address, as for the parts of the page. What throws as it is made or while it runs is not asked for again.
+  askFor<M>(part: LatePart, load: () => Promise<M>, make: (module: M) => void, lost: (error: unknown) => void) {
+    const request = `${part}Request` as const;
+    if (this[request] || this.disposed || this.failed) return;
+    this[request] = load().then(module => {
+      if (!this.disposed && !this.failed) try { make(module); } catch (error) { lost(error); }
+    }, error => {
+      const failures = (this.late?.[part]?.failures ?? 0) + 1;
+      this.late = {...this.late, [part]: {failures, next: performance.now() + askAgainAfter(failures)}}; this[request] = undefined;
+      if (failures === 1) lost(error);
+    });
+  }
+  // The map and the objects are asked for again by themselves. For the ways between places see loadTravel.
+  tendLate() {
+    const now = performance.now(), {explorer, mementos} = this.late ?? {};
+    if (explorer && now >= explorer.next) this.loadExplorer();
+    if (explorer?.next === Infinity) this.walked = null;   // it won't come now
+    if (mementos && now >= mementos.next) this.loadMementos();
+  }
   loadExplorer() {
-    if (!this.mapped) return;
-    this.explorerRequest = import('./map/explorer.ts').then(({Explorer}) => {
-      if (!this.disposed) this.explorer = new Explorer({storage: this.storage});
-    }).catch(error => console.warn('The map is unavailable.', error));
+    if (this.mapped) this.askFor('explorer', () => this.importExplorer(), ({Explorer}) => {
+      const {walked} = this; this.walked = null;
+      const explorer = new Explorer({storage: this.storage}); for (const at of walked?.values() ?? []) explorer.note(at);
+      this.explorer = explorer;
+    }, error => console.warn('The map is unavailable.', error));
+  }
+  // Where the visitor stands, for the map. Until it has come one spot is kept for it out of every half metre.
+  noteStanding() {
+    if (this.walked) { const {place, floor, surface, position: [x, y]} = this.state; this.walked.set([place, floor, surface, Math.round(x * 2), Math.round(y * 2)].join(), pose(this.state)); }
+    else this.tellExplorer(explorer => explorer.note(this.state));
   }
   // Whatever the map is told, one that throws is dropped, with one warning, and the visit goes on without it.
   tellExplorer(tell: (explorer: import('./map/explorer.ts').Explorer) => void) {
     try { if (this.explorer) tell(this.explorer); }
     catch (error) { this.explorer = null; console.warn('The map is unavailable.', error); }
   }
-  // Asked for once the view is up, and again after a request that failed whenever something is offered or picked up. The same
-  // address will do, as for the parts of the page. One that has thrown while running is not asked for again.
+  // Asked for again when something is offered or picked up, since only then is it wanted.
   loadTravel() {
-    if (!this.mementosOn || this.travelRequest) return;
-    this.travelRequest = import('./travel.ts').then(({Travel}) => {
-      if (!this.disposed) this.travel = new Travel(this);
-    }).catch(error => { this.travelRequest = undefined; console.warn('The ways between places are unavailable.', error); });
+    if (this.mementosOn) this.askFor('travel', () => this.importTravel(), ({Travel}) => { this.travel = new Travel(this); }, error => console.warn('The ways between places are unavailable.', error));
   }
   tendTravel() {
     try { this.travel?.frame(); }
     catch (error) { this.travel = null; console.warn('The ways between places are unavailable.', error); }
   }
   loadMementos() {
-    if (!this.mementosOn) return;
-    this.mementosRequest = import('./mementos/host.ts').then(({openMementos}) => {
-      if (!this.disposed && !this.failed) this.mementos = openMementos(THREE, this);
-    }).catch(error => this.dropMementos(error));
+    if (this.mementosOn) this.askFor('mementos', () => this.importMementos(), ({openMementos}) => { this.mementos = openMementos(THREE, this); }, error => this.dropMementos(error));
   }
   // As for the map: one that throws goes whole, with one warning, and leaves what is saved alone.
   tellMementos(tell: (visit: import('./mementos/visit.ts').MementoVisit) => void) {
@@ -1232,7 +1258,7 @@ export class SpaceView {
         this.shipPreview.step({...keys,look},dt);
         this.state={place:'ship',...this.shipPreview.pose,home:this.state.home};
         this.memory.note(this.state,walking||this.looked||this.shipPreview.nav.walking);
-        this.tellExplorer(explorer => explorer.note(this.state));
+        this.noteStanding();
       }
       this.look = [0,0]; this.looked = false;
       return;
@@ -1316,14 +1342,14 @@ export class SpaceView {
     }
     if (!this.passage?.busy) {
       if (this.hasPlaceToSave) this.memory.note(this.state, walking || looked || moved || this.glideFrom !== null);
-      this.tellExplorer(explorer => explorer.note(this.state));
+      this.noteStanding();
     }
   }
   render(snapshot: ViewSnapshot | null, now: number, study: string | null = null) {
     if (!this.renderer || !this.sky || !this.life || !this.yard || this.disposed || this.failed || !snapshot) return;
     // Lost but not yet told (the event is asynchronous): three would compile on a dead context.
     if (this.renderer.getContext().isContextLost()) return;
-    if (this.shown) this.step();
+    if (this.shown) { this.tendLate(); this.step(); }
     const epoch = snapshot.world.epoch, conditions = viewConditions(epoch, now, study), {calendar: c, weather: w} = conditions;
     // A deliberate study selection may choose a new still sky in reduced motion.
     if (study !== this.celestialStudy) { this.frozenCelestial = null; this.celestialStudy = study; }
