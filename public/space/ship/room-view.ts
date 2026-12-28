@@ -310,9 +310,9 @@ export interface PreviewFrame extends ShipFrame {
 }
 
 // The rest of the cabin does without the box if it can't be made.
-function chessOnSeat(THREE: typeof import('three'),chess: typeof import('./chess-box.ts'),storage: ShipHost['storage'],art: ShipArt) {
+function* chessOnSeat(THREE: typeof import('three'),chess: typeof import('./chess-box.ts'),storage: ShipHost['storage'],art: ShipArt) {
   try {
-    const box=chess.createChessBox(THREE,{art});
+    const box=yield* chess.buildChessBox(THREE,{art});
     box.set({open:0,waiting:chess.waitingGame(storage)});
     return box;
   } catch(error) {
@@ -346,7 +346,7 @@ export function* buildShipPreview(THREE: typeof import('three'), view: ShipHost,
     // After the ranges, since the box keeps one of its own.
     if(chess) {
       yield;
-      chessBox=chessOnSeat(THREE,chess,view.storage,art);
+      chessBox=yield* chessOnSeat(THREE,chess,view.storage,art);
       if(chessBox) scene.add(chessBox.group);
     }
     complete=true;

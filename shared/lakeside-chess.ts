@@ -69,7 +69,7 @@ export const boxToShip = ([x, y, z]: readonly [number, number, number]): [number
 // ——— The game that waits ———
 
 export const CHESS_KEY = 'a-view:chess:celestial';
-/** The version of the record the cabin can read. It is the same as in chess/record.ts, which the cabin doesn't load. */
+/** The version of the record under that key. chess/record.ts, which the cabin doesn't load, writes and reads it by this number. */
 export const CHESS_VERSION = 1;
 /** Whether what is kept under `CHESS_KEY` is a game still to be finished. Anything missing, broken or from a later version is not. */
 export function gameWaits(text: string | null | undefined) {

@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type {BrowserStorage} from '../../visit-memory.ts';
+import type {InteriorLight} from '../interior/model.ts';
 import type {DeckFrame,ShipArt} from './model.ts';
 // The captain's chess box on the window seat. Asked for only while the chess
 // set is switched on, and it never asks for the game itself. The leaves come
@@ -13,12 +14,23 @@ type Point=[number,number,number];
 type Span=readonly [number,number];
 type Wood='x' | 'z' | null;
 
-// The tray and box, down to the foot of its apron. The brass and the pawn's
-// head stand out no more than a finger's breadth beyond the wood.
-export const chessTarget={surface:'living',at:[.58,-.25,-1.814],half:[.262,.33,.076],reach:CHESS_BOX.reach};
-
 // The lid turns just above the lips, so the brass on the two leaves never quite meets.
 const PIVOT=BOX.lip+.015, AJAR=4/180;
+// A bed tray, level over the domed cushion. The ends stand up a little and
+// carry the handles. An apron hides the hollow beneath, with a foot at each
+// corner pressed into the cushion.
+const TRAY={top:BOX.bottom-.004,under:-1.004,x:5.89,z:4.88,wall:.17,lip:-.5,apron:-1.42,foot:-2.72,handle:.11};
+
+// What can be pressed: tray and box, from the foot of the apron to the lid's
+// near edge when it rests ajar, and a hair over, so that the surfaces lie inside.
+function pressed() {
+  const {centre:[s,p],scale,reach}=CHESS_BOX, slack=.05, tilt=AJAR*Math.PI;
+  const top=PIVOT+(PIVOT-BOX.bottom)*Math.cos(tilt)+BOX.z*Math.sin(tilt), middle=(top+TRAY.apron)/2;
+  const half=[TRAY.z,TRAY.x+TRAY.handle,(top-TRAY.apron)/2].map(v=>(v+slack)*scale);
+  return {surface:'living',at:[s,p,boxToShip([0,middle,0])[2]],half,reach};
+}
+export const chessTarget=pressed();
+
 // Teak boards on the ship's sheet: how many, and their mean colour, which is taken back out of whatever wears them.
 const BOARDS=8, TEAK=[.528,.46,.39];
 // How much light gets under the lid when it is down, and how far it has lifted, of half a turn, when all of it does.
@@ -107,19 +119,25 @@ function carver(THREE: typeof import('three'),mapped: boolean,poses: readonly ((
   return {
     face,plank,turn,rose,
     get count(){return index.length;},
-    /** One geometry, measured from `y`, the height of whatever it turns about. */
-    build(y=0) {
-      const g=new THREE.BufferGeometry(), put=(name: string,values: number[],n: number)=>g.setAttribute(name,new THREE.Float32BufferAttribute(values,n));
-      put('position',position.map((v,i)=>i%3===1?v-y:v),3);put('normal',normal,3);put('color',color,3);put('uv',uv,2);put('light',light,4);
+    /** Fills in the geometry, measured from `y`, the height of whatever it turns about. */
+    *build(g: THREE.BufferGeometry,y=0) {
+      const put=(name: string,values: number[],n: number)=>g.setAttribute(name,new THREE.Float32BufferAttribute(values,n));
+      put('position',position.map((v,i)=>i%3===1?v-y:v),3);put('normal',normal,3);put('color',color,3);
+      yield;
+      put('uv',uv,2);put('light',light,4);
       put('spill',new Array<number>(position.length/3*2).fill(0),2);
-      return g.setIndex(index);
+      g.setIndex(index);
+      yield;
     }
   };
 }
 type Carver=ReturnType<typeof carver>;
 
-function leaf(kit: Carver,side: 1 | -1) {
+// Boarding is put together between frames. Each of these stops often enough
+// that no part of the box holds one up.
+function* leaf(kit: Carver,side: 1 | -1) {
   for(const {x,y,z,of,along} of leafPlanks(side)) kit.plank(x,y,z,BOX_COLOURS[of],of==='mahogany'?along:null);
+  yield;
   for(const across of [-1,1]) kit.rose([across*ROSE.at[0],ROSE.at[1],side*ROSE.at[2]],ROSE);
   for(const half of [0,1] as const) for(let i=0;i<16;i++) {
     const [x,y,z]=slotOf(half,i);
@@ -127,38 +145,39 @@ function leaf(kit: Carver,side: 1 | -1) {
     // Lost pieces lie in hollows pressed into the velvet.
     const rim=Array.from({length:17},(_,j): Point=>[x+.29*Math.cos(j/8*Math.PI),y+.003,z-.29*Math.sin(j/8*Math.PI)]);
     for(let j=0;j<16;j++) kit.face([[x,y+.003,z],rim[j],rim[j+1]],BOX_COLOURS.velvet,{shade:[.88,.66,.66]});
+    if(i%4===3) yield;
   }
   for(let at=0;at<32;at++) {
     const file=at&7,rank=(at>>3)+(side>0?0:4), x=file-3.5,z=3.5-rank, pale=(file+rank)%2===1;
     kit.plank([x-TILE,x+TILE],[-.03,0],[z-TILE,z+TILE],pale?BOX_COLOURS.honey:BOX_COLOURS.seaGreen,pale?'z':'x','tlrnf');
+    if((at&7)===7) yield;
   }
 }
 
 // What shows when it is shut: the compass of the rims, larger, in a band of the squares inside.
-function lidInlay(kit: Carver) {
+function* lidInlay(kit: Carver) {
   const {honey,seaGreen}=BOX_COLOURS, y=BOX.bottom-.006, middle=-BOX.z/2, size=.4, half=size/2-.008;
   kit.rose([0,BOX.bottom,middle],{outer:.95,inner:.28,ridge:.014},-1);
   const across=23,deep=9;
-  for(let i=0;i<across;i++) for(let j=0;j<deep;j++) {
-    if(i && j && i<across-1 && j<deep-1) continue;
-    const x=(i-(across-1)/2)*size,z=middle+(j-(deep-1)/2)*size, pale=(i+j)%2===0;
-    kit.plank([x-half,x+half],[y,BOX.bottom],[z-half,z+half],pale?honey:seaGreen,pale?'z':'x','u');
+  for(let i=0;i<across;i++) {
+    for(let j=0;j<deep;j++) {
+      if(i && j && i<across-1 && j<deep-1) continue;
+      const x=(i-(across-1)/2)*size,z=middle+(j-(deep-1)/2)*size, pale=(i+j)%2===0;
+      kit.plank([x-half,x+half],[y,BOX.bottom],[z-half,z+half],pale?honey:seaGreen,pale?'z':'x','u');
+    }
+    if(i%8===7) yield;
   }
 }
 
-// A bed tray, level over the domed cushion. The ends stand up a little and
-// carry the handles. An apron hides the hollow beneath, with a foot at each
-// corner pressed into the cushion.
-const TRAY={top:BOX.bottom-.004,under:-1.004,x:5.89,z:4.88,wall:.17,lip:-.5,apron:-1.42,foot:-2.72};
 function tray(kit: Carver) {
-  const {top,under,x,z,wall,lip,apron,foot}=TRAY, wood=BOX_COLOURS.mahogany, shade=.5;
+  const {top,under,x,z,wall,lip,apron,foot,handle}=TRAY, wood=BOX_COLOURS.mahogany, shade=.5;
   kit.plank([-x+wall,x-wall],[under,top],[-z,z],wood,'x','tunf',shade);
   for(const side of [-1,1]) {
     const end: Span=side>0?[x-wall,x]:[-x,-x+wall];
     kit.plank(end,[under,lip],[-z,z],wood,'z','tulrnf',shade);
     kit.plank(end,[foot,under],[-z+.3,z-.3],wood,'z','lrnf',shade*.75);
     // Brass bails, flat against the ends.
-    const out=side*(x+.05), bar=(a: Span,b: Span)=>kit.plank(side>0?[x,out+.06]:[out-.06,-x],a,b,BOX_COLOURS.brass);
+    const out: Span=side>0?[x,x+handle]:[-x-handle,-x], bar=(a: Span,b: Span)=>kit.plank(out,a,b,BOX_COLOURS.brass);
     bar([-.72,-.62],[-1.1,-1]);bar([-.72,-.62],[1,1.1]);bar([-.82,-.74],[-1.1,1.1]);
     for(const near of [-1,1]) {
       const at=near*(z-.17), leg: Span=side>0?[x-.95,x-wall]:[-x+wall,-x+.95];
@@ -198,22 +217,59 @@ function underLid({attributes:{position,normal,light}}: THREE.BufferGeometry,y=0
 }
 
 export type ChessBox=ReturnType<typeof createChessBox>;
-export function createChessBox(THREE: typeof import('three'),{art}: {art?: Pick<ShipArt,'surfaces'> | null}) {
+/** The whole box at once, for whoever has no frames to keep up. */
+export function createChessBox(...args: Parameters<typeof buildChessBox>) {
+  const build=buildChessBox(...args);
+  let result;
+  do result=build.next(); while(!result.done);
+  return result.value;
+}
+
+/** The box, a little at a time. Stopped part way, it leaves nothing behind. */
+export function* buildChessBox(THREE: typeof import('three'),{art}: {art?: Pick<ShipArt,'surfaces'> | null}) {
   const map=art?.surfaces??null;
   const still=(p: Point)=>p, shut=([x,y,z]: Point): Point=>[x,2*PIVOT-y,-z];
   const near=carver(THREE,!!map,[still]), far=carver(THREE,!!map,[still,shut]);
-  leaf(near,1);tray(near);
+  yield* leaf(near,1);
+  tray(near);
+  yield;
   // The hinge pins, a hair shorter than the plates they join.
   const {brass}=BOX_COLOURS;
   for(const side of [-1,1]) near.turn([side*4.155-.113,-.004,0],[[0,0,brass],[.03,0,brass],[.03,.226,brass],[0,.226,brass]],8,{axis:'x'});
   const pawnless=near.count;
   pawn(near);
-  leaf(far,-1);
-  lidInlay(far);
-  const light=createInteriorLight(THREE,{rooms:1}), receivers=shipLighting();
+  yield;
+  yield* leaf(far,-1);
+  yield* lidInlay(far);
+  const light=createInteriorLight(THREE,{rooms:1}), shapes: THREE.BufferGeometry[]=[];
+  let box;
+  try {
+    const shape=()=>{ const g=new THREE.BufferGeometry(); shapes.push(g); return g; };
+    const base=shape(), lid=shape();
+    yield* near.build(base);
+    yield* far.build(lid,PIVOT);
+    const nearShadow=underLid(base);
+    yield;
+    const shadows=[nearShadow,underLid(lid,PIVOT)];
+    yield;
+    box=assembled(THREE,{base,lid,map,light,pawnless,shadows});
+    return box;
+  } finally {
+    if(!box) { for(const g of shapes) g.dispose(); light.dispose(); }
+  }
+}
+
+interface BoxParts {
+  base: THREE.BufferGeometry; lid: THREE.BufferGeometry; map: THREE.Texture | null; light: InteriorLight;
+  /** How much of the base is drawn when no game waits. */
+  pawnless: number;
+  shadows: readonly ((share: number) => void)[];
+}
+function assembled(THREE: typeof import('three'),{base:nearShape,lid:farShape,map,light,pawnless,shadows}: BoxParts) {
+  const receivers=shipLighting();
   let material: THREE.MeshBasicMaterial=light.material({map,sheen:.12,gloss:45}),flat=false;
   receivers.shade(material);
-  const base=new THREE.Mesh(near.build(),material), lid=new THREE.Mesh(far.build(PIVOT),material), group=new THREE.Group();
+  const base=new THREE.Mesh(nearShape,material), lid=new THREE.Mesh(farShape,material), group=new THREE.Group();
   base.name='ship/chess-box';lid.name='ship/chess-lid';group.name='chess-box';
   lid.position.y=PIVOT;
   group.add(base,lid);
@@ -222,9 +278,8 @@ export function createChessBox(THREE: typeof import('three'),{art}: {art?: Pick<
   group.rotation.y=Math.PI/2;
   group.scale.setScalar(CHESS_BOX.scale);
 
-  const shadows=[underLid(base.geometry),underLid(lid.geometry,PIVOT)];
   function set({open,waiting}: {open: number; waiting: boolean}) {
-    const t=Math.min(1,Math.max(0,open)), rest=waiting?AJAR:0, lifted=rest+(1-rest)*t;
+    const t=Number.isFinite(open)?Math.min(1,Math.max(0,open)):0, rest=waiting?AJAR:0, lifted=rest+(1-rest)*t;
     lid.rotation.x=Math.PI*(1-lifted);
     // Opened out, it is the island's twin, where that pawn is back in his place.
     base.geometry.setDrawRange(0,waiting && t<1?Infinity:pawnless);

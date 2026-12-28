@@ -14,7 +14,7 @@ import {PLAIN} from '../public/space/chess/finish.ts';
 import {createIsland} from '../public/space/chess/scene.ts';
 import {toThree} from '../public/space/geometry.ts';
 import {createShipActions} from '../public/space/ship/actions.ts';
-import {chessTarget, createChessBox, waitingGame} from '../public/space/ship/chess-box.ts';
+import {buildChessBox, chessTarget, createChessBox, waitingGame} from '../public/space/ship/chess-box.ts';
 import {createDecks} from '../public/space/ship/decks.ts';
 import {chessSwitch} from '../public/space/view-settings.ts';
 import {scanSurfaces} from '../scripts/mesh-overlap.ts';
@@ -153,6 +153,38 @@ test('only a game that waits leaves it ajar', () => {
   for (const text of [null, undefined, '', '{', 'null', '[]', '7', '"waiting"', with_({waiting: 'true'}), with_({waiting: 1}), with_({waiting: undefined}), with_({version: VERSION + 1}), with_({version: '1'}), with_({version: undefined}), with_({version: 0})]) assert.equal(gameWaits(text), false, String(text));
   const asked: string[] = []; assert.equal(waitingGame({getItem: key => { asked.push(key); return waiting; }}), true); assert.deepEqual(asked, [CHESS_KEY]); assert.equal(CHESS_KEY, 'a-view:chess:celestial');
   assert.equal(waitingGame(null), false); assert.equal(waitingGame({getItem() { throw new Error('blocked'); }}), false);
+});
+
+test('it is built in many short steps, and gives back whatever was made if it is stopped or fails', () => {
+  // Counts what is made and thrown away of everything the graphics card would hold, and can fail at the nth.
+  const counted = (failAt = Infinity) => {
+    const live = new Set<object>(); let made = 0; const make = (thing: object) => { if (made + 1 === failAt) throw new Error('No more room'); live.add(thing); made++; };
+    class Shape<A extends THREE.NormalOrGLBufferAttributes = THREE.NormalBufferAttributes> extends THREE.BufferGeometry<A> { constructor() { super(); make(this); } override dispose() { live.delete(this); super.dispose(); } }
+    class Paint extends THREE.MeshBasicMaterial { constructor(options?: THREE.MeshBasicMaterialParameters) { super(options); make(this); } override dispose() { live.delete(this); super.dispose(); } }
+    return {three: {...THREE, BufferGeometry: Shape, MeshBasicMaterial: Paint}, live, get made() { return made; }};
+  };
+  const whole = counted(), steps = buildChessBox(whole.three, {art: null}); let count = 0, next = steps.next(); while (!next.done) { count++; next = steps.next(); }
+  assert.ok(count >= 20, `${count} steps`); assert.equal(whole.live.size, 3); next.value.dispose(); assert.equal(whole.live.size, 0);
+  let begun = 0;
+  for (let stop = 0; stop <= count; stop++) {
+    const some = counted(), building = buildChessBox(some.three, {art: null}); for (let i = 0; i < stop; i++) building.next();
+    building.return(next.value); if (some.made) begun++; assert.equal(some.live.size, 0, `stopped after ${stop}`);
+  }
+  assert.ok(begun > 3, 'some were stopped with things made');
+  for (const failAt of [1, 2, 3]) { const short = counted(failAt); assert.throws(() => createChessBox(short.three, {art: null}), /No more room/); assert.equal(short.made, failAt - 1); assert.equal(short.live.size, 0); }
+});
+
+test('what is no number leaves it shut', t => {
+  const box = boxed(t), lid = required(box.group.getObjectByName('ship/chess-lid'), 'lid'); box.set({open: 0, waiting: false}); const shut = lid.rotation.x;
+  for (const open of [NaN, Infinity, -Infinity]) { box.set({open: 1, waiting: false}); box.set({open, waiting: false}); assert.equal(lid.rotation.x, shut, String(open)); }
+  for (const mesh of meshes(box.group)) assert.ok([...mesh.geometry.getAttribute('light').array].every(Number.isFinite));
+});
+
+test('what can be pressed is what is drawn, down to the foot of the apron', t => {
+  const box = boxed(t), around = new THREE.Box3();
+  for (const waiting of [false, true]) { box.set({open: 0, waiting}); for (const mesh of meshes(box.group)) for (const [s, p, h] of [...drawn(mesh)].flat()) if (h > boxToShip([0, -1.43, 0])[2]) around.expandByPoint(new THREE.Vector3(s, p, h)); }
+  const low = chessTarget.at.map((v, i) => v - chessTarget.half[i]), high = chessTarget.at.map((v, i) => v + chessTarget.half[i]);
+  around.min.toArray().forEach((v, i) => assert.ok(v > low[i] && v < low[i] + .01, `${i}: ${v}, ${low[i]}`)); around.max.toArray().forEach((v, i) => assert.ok(v < high[i] && v > high[i] - .01, `${i}: ${v}, ${high[i]}`));
 });
 
 test('it is lit as the cabin is, falls back whole, and is gone after a visit', t => {

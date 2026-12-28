@@ -6,12 +6,13 @@ import {MINUTES} from './clock.ts';
 import {OPPONENTS} from './opponents.ts';
 import type {OpponentId} from './opponents.ts';
 import {isRecord, safeInteger} from '../guards.ts';
+import {CHESS_VERSION} from '../lakeside-chess.ts';
 
 export interface Setup {opponent: OpponentId; minutes: 0 | 10 | 15 | 30; warnings: boolean}
 /** A game as it is kept. `left` is null when untimed, and `intro` is true while the gentle start isn't finished. */
 export interface Kept extends Setup {game: Game; left: [number, number] | null; seed: number; intro: boolean}
 
-export const VERSION = 1;
+export const VERSION = CHESS_VERSION;
 
 /** Whether something saved comes from a later version of this code. It isn't damaged, only not for us to read or touch. */
 export const isAhead = (value: unknown) => isRecord(value) && typeof value.version === 'number' && value.version > VERSION;
