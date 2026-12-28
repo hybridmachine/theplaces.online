@@ -165,6 +165,13 @@ test('the yard’s programs are made ready in a frame of their own, by the visit
   view.mementos.dispose(); const early = standing(); early.look(); early.view.mementos.dispose(); assert.deepEqual(meshes(early.view.scene), []);
 });
 
+test('nothing is put in the yard to make its programs ready until the visitor is out there', () => {
+  // Whoever begins indoors sees the yard through the windows only, and what was put there would be drawn in each until they went out.
+  const {view, look} = standing(), {scene} = view, out = view.state; view.state = {place: 'cabin', floor: 0, position: [9, 5], yaw: 0, pitch: 0}; look(4);
+  assert.equal(warming(scene).length, 0); assert.equal(meshes(scene).filter(m => m.name === 'memento').length, MEMENTOS.filter(m => m.home.place === 'yard').length, 'what lies there can be seen from indoors');
+  view.state = out; look(); assert.equal(warming(scene).length, 2); view.mementos.dispose();
+});
+
 test('in the yard none of the twelve has the daytime edge, by whatever light', () => {
   const spots: Spot[] = []; for (let x = 0; x < 9 && spots.length < 12; x += 1) for (let y = -2; y < 3 && spots.length < 12; y += 1) { const spot: Spot = {place: 'yard', position: [x, y], yaw: x + y}; if (canRest(spot)) spots.push(spot); }
   const storage = store(); storage.setItem(MEMENTOS_KEY, JSON.stringify({version: 1, found: MEMENTO_IDS, where: Object.fromEntries(MEMENTO_IDS.map((id, i) => [id, spots[i]]))}));

@@ -65,13 +65,14 @@ export function yardShelf(three: typeof THREE, {scene, terrain, cover}: Ground):
   };
 }
 
-/** The yard is there from the start, and only has its programs to make ready. */
-export function tendYard(shelf: ReturnType<typeof yardShelf> | null, sparks: THREE.Material): Tended {
+/** The yard is there from the start, and only has its programs to make ready: once the visitor is out in it, since no picture but their own
+ * of it makes them. Until then what is put there for that would be drawn through every window. */
+export function tendYard(shelf: ReturnType<typeof yardShelf> | null, sparks: THREE.Material, view: {readonly state: {readonly place?: string | undefined}}): Tended {
   let cold = !!shelf;
   return {
     built: () => false,
     warm() {
-      if (!cold) return false;
+      if (!cold || (view.state.place ?? 'yard') !== 'yard') return false;
       cold = false; shelf?.warm(sparks);
       return true;
     },

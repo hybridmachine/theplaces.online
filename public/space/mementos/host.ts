@@ -49,7 +49,7 @@ export function openMementos(three: typeof THREE, view: MementoHost): MementoVis
     travel: {canGo: to => !!view.travel?.canGo(to), go: to => !!view.travel?.go(to), cancel: () => view.travel?.cancel()}});
   // The yard is there from the start; the cabin and the oak are built, and may be again, as the visitor nears them, and the ship on every boarding.
   const shelf = view.yard && yardShelf(three, {scene: view.scene, terrain: view.yard.parts.terrain, cover: view.yard.parts.cover});
-  const places: readonly Tended[] = [tendCabin(three, visit, view), tendOak(three, visit, view), tendShip(three, visit, view), tendYard(shelf, visit.sparks.material)];
+  const places: readonly Tended[] = [tendCabin(three, visit, view), tendOak(three, visit, view), tendShip(three, visit, view), tendYard(shelf, visit.sparks.material, view)];
   if (shelf) visit.shelf('yard', shelf);
   return visit;
 }
