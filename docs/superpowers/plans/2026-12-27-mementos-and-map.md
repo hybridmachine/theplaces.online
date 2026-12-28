@@ -575,7 +575,7 @@ test('the two sounds are silent when sound is off')
 - [ ] **Step 2: Run** the three files. Expected: the new tests FAIL.
 - [ ] **Step 3: Implement `BagPage`,** the lists on the map and the two cues. Choosing a line in **Where you left things** turns to its page and rings the marker. It does not travel. A found object back at home is drawn there. **Start the map again** uses the longer question and calls `restart()`; with `mementos` null it keeps the short one and clears the map alone.
 - [ ] **Step 4: Lay it out.** At 390×844 and 844×390, **Go**, **Pick up** and one existing button fit without covering the tools.
-- [ ] **Step 5: Announce** `at` once after arriving. The Field notes line becomes "Puzzles, your map and your bag are kept separately." when the visit has objects.
+- [ ] **Step 5: Announce** `at` once after arriving. The Field notes line becomes "Puzzles, your map and your bag are kept separately." once something has been found.
 - [ ] **Step 6: Run** `npm test` and `npm run check`. Expected: PASS, no errors.
 - [ ] **Step 7: Add `--carry`** to the browser checks: find the stone, take it, set it down by the oak, walk off, come back and use it, by mouse, touch and keyboard, then reload with it in the bag and on the ground. Expected: pass, with captures by day, dusk, night and rain on all three tiers.
 - [ ] **Step 8: Commit** `feat: a bag, and buttons for the objects in reach`
