@@ -14,7 +14,7 @@ import {arrive, focused, inRoom, pose, spread, wait, walkIn, type VisitOptions, 
 import {carryChecks} from './carry-browser.ts';
 import {travelChecks, type TravelCheck} from './travel-browser.ts';
 
-declare global {interface Window {shownAt?: number; pitches?: number[]}}
+declare global {interface Window {shownAt?: number; pitches?: number[]; pitchedAt?: number}}
 
 const base = process.env.SKY_PREVIEW_URL ?? 'http://127.0.0.1:4190', dir = process.env.MEMENTOS_VALIDATION_DIR ?? 'docs/mementos-validation';
 const args = process.argv.slice(2), started = Date.now();
@@ -55,10 +55,18 @@ async function visit({explored, before, ...options}: MapVisit = {}) {
         Object.defineProperty(view, 'shown', {configurable: true, get: () => shown, set(value: boolean) { if (value) window.shownAt ??= performance.now(); shown = value; }});
       }});
     });
+    // Somebody is there. After twelve seconds without a movement the page's buttons fade and let a press through to the view.
+    await page.addInitScript(() => { setInterval(() => dispatchEvent(new PointerEvent('pointermove')), 5000); });
     await before?.(page, context);
   }});
 }
 const leave = (page: Page) => page.context().close();
+// Eight cores draw this many pages at once with nobody waiting on a frame.
+const turns = {free: 6, waiting: [] as (() => void)[]};
+async function side<T>(run: () => Promise<T>) {
+  if (turns.free) turns.free--; else await new Promise<void>(go => turns.waiting.push(go));
+  try { return await run(); } finally { const next = turns.waiting.shift(); if (next) next(); else turns.free++; }
+}
 const offered = (page: Page) => page.waitForSelector('#map-button:not([hidden])', {timeout: 60000});
 const isOpen = (page: Page) => page.evaluate(() => document.querySelector<HTMLDialogElement>('#map-dialog')?.open === true);
 const openMap = async (page: VisitPage) => { await offered(page); await page.locator('#map-button')[page.touch ? 'tap' : 'click'](); await page.waitForSelector('#map-picture svg'); };
@@ -291,7 +299,7 @@ if (args.includes('--map')) {
   await Promise.all([pages, aboard].map(attempt));
   await attempt(timings);
 }
-const tools: TravelCheck = {visit, leave, check, shot: async (page, name) => { await page.screenshot({path: `${dir}/${name}.jpg`, type: 'jpeg', quality: 86}); }, measured};
+const tools: TravelCheck = {visit, leave, check, shot: async (page, name) => { await page.screenshot({path: `${dir}/${name}.jpg`, type: 'jpeg', quality: 86}); }, measured, attempt, side};
 if (args.includes('--travel')) await attempt(async function travel() { await travelChecks(tools); });
 if (args.includes('--carry')) await attempt(async function carry() { await carryChecks({...tools, browser, base}); });
 const version = browser.version(); await browser.close();

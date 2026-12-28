@@ -12,6 +12,10 @@ export interface TravelCheck {
   check(number: number, name: string, passed: unknown, detail?: unknown): void;
   shot(page: Page, name: string): Promise<void>;
   measured: Record<string, unknown>;
+  /** Runs one part. If it stops, that is counted, and the rest go on. */
+  attempt(run: () => Promise<void>): Promise<void>;
+  /** Waits for its turn: only a few pages are open at once. */
+  side<T>(run: () => Promise<T>): Promise<T>;
 }
 interface Seen {place?: string; floor?: number; opacity: number; at: number}
 interface Trip {ms: number; seen: Seen[]; stages: string[]; keeping: boolean}
