@@ -1,4 +1,4 @@
-// What a visitor has of their own in the rooms of a place with painted-in light, the cabin or the Old Oak: lit, hidden and given up to
+// What a visitor has of their own in a place with painted-in light, the cabin, the Old Oak or the Celestial: lit, hidden and given up to
 // the flat light as what was built there is.
 import type {Material, Object3D, Sphere} from 'three';
 import type {Attaching, Finish} from './construction.ts';

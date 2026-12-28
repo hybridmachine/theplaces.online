@@ -12,6 +12,7 @@ import {createSparks} from '../public/space/mementos/sparks.ts';
 import {MEMENTOS_KEY, type MementoVisit} from '../public/space/mementos/visit.ts';
 import {createDecks, deckBuffers, hullHalfWidth} from '../public/space/ship/decks.ts';
 import {litBy} from '../public/space/ship/deck-batches.ts';
+import {shipDrawRanges} from '../public/space/ship/draw-ranges.ts';
 import {buildShipStudy} from '../public/space/ship/study.ts';
 import {SpaceView} from '../public/space/space-view.ts';
 import {required} from '../shared/guards.ts';
@@ -89,6 +90,14 @@ test('there is a deck beneath every place where something may lie', t => {
   let places = 0;
   for (const {id: surface, s0, s1} of Object.values(DECKS)) for (let s = s0; s < s1; s += .43) for (let p = -5.5; p < 5.5; p += .43) if (canRest(on(surface, s, p))) { places++; assert.doesNotThrow(() => lightOn(THREE, decks.scene, surface, [s, p]), `${surface} ${s} ${p}`); }
   assert.ok(places > 600, `${places}`);
+});
+
+// The light is read from the corners of the boards. A large mesh of hers keeps only the corners in sight, where a point might have none.
+test('the boards keep all their corners, whatever is in sight', t => {
+  const decks = createDecks(THREE); t.after(() => decks.dispose());
+  const floors = decks.scene.children.filter(o => o instanceof THREE.Mesh).filter(o => o.userData.shipSurface), corners = floors.map(o => o.geometry.index?.array);
+  assert.ok(floors.length > 5); shipDrawRanges(THREE, decks.scene);
+  for (const [i, o] of floors.entries()) assert.equal(o.geometry.index?.array, corners[i], `${o.name}, ${corners[i]?.length} corners, is now one of those thinned out by draw-ranges.ts: lightOn in aboard.ts has to read it some other way`);
 });
 
 test('it is drawn only when its room is in sight', t => {

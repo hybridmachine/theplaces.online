@@ -85,7 +85,9 @@ export function tendShip(three: typeof THREE, visit: Pick<MementoVisit, 'shelf' 
       // She is put together between one frame and the next, and then drawn whole behind the visitor's view.
       return built || opening?.stage === 'preparing' && opening.metrics?.build !== undefined;
     },
-    // In the crossing, which looks at the bottle first: what lies on deck is there when she comes into view.
+    // Asked once she has been drawn whole out of sight. The view is still closing in on the bottle then, so what lies on deck is laid there
+    // unseen, and the programs are made with the first picture of her, halfway through the crossing. After a cut she is
+    // in sight already, and the things come within a few frames.
     warm() {
       if (!cold) return false;
       cold = false; shelf?.warm();
