@@ -143,6 +143,18 @@ test('objects return on every boarding', t => {
   assert.deepEqual(buffers, before, 'the shared deck template is not changed');
 });
 
+test('a crossing cut short takes them down before the decks, and leaves the record alone', t => {
+  const lying = {stone: on('living', 4.4, 1.9), rope: 'bag'}, {view, visit, frames} = visiting(lying), text = view.storage.getItem(MEMENTOS_KEY), {state: home} = view;
+  t.mock.method(console, 'warn', (text: unknown) => { assert.fail(String(text)); });
+  for (const laid of [0, 1]) {
+    const decks = createDecks(THREE), left: number[] = [], {dispose} = decks; decks.dispose = () => { left.push(bodies(decks).length); dispose.call(decks); };
+    view.openingShip = {stage: 'shrinking', metrics: {build: 0}, home, preview: aboard(decks)}; frames(1 + laid * 3);
+    assert.equal(bodies(decks).length, laid, 'with nothing laid out yet, and with the stone there');
+    view.finishShip(); assert.deepEqual(left, [0]); assert.equal(decks.guest, null); assert.equal(view.openingShip, null); assert.equal(view.state.place, 'cabin');
+    frames(3); assert.equal(visit().offer, null); assert.equal(view.storage.getItem(MEMENTOS_KEY), text);
+  }
+});
+
 test('it goes flat with the decks, and one that can’t be lit goes alone', t => {
   const decks = createDecks(THREE), {baked, shelf} = put(decks, 'stone', on('living', 4.4, 1.9)); put(decks, 'bell', on('living', 3, 0), shelf);
   const lit = bodies(decks).map(finishOf); assert.equal(new Set(lit).size, 2);
