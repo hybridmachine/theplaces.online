@@ -66,7 +66,7 @@ const men: Kind[] = [1, 1, 3, 2, 4, 5, 3, 2, 1, 4, 1, 1, 1, 1, 1], picture: Play
 };
 const shown: Playable = study ? picture : play;
 const toBoard = () => surface.focus({preventScroll: true});
-const hand: ChessHand = new ChessHand(surface, {play: shown, view, now, changed: () => refresh(), speak: say, escape: () => { if (!hand.back()) panel.back(); }});
+const hand: ChessHand = new ChessHand(surface, {play: shown, view, meets: pieces.meets, now, changed: () => refresh(), speak: say, escape: () => { if (!hand.back()) panel.back(); }});
 const panel = chessPanel(find<HTMLElement>('#chess-panel'), play, {
   leave() { view.rise(now()); play.leave(); }, dive() { hand.dive(); toBoard(); }, rise() { hand.rise(); toBoard(); }, board: toBoard, get dived() { return hand.dived; }
 });

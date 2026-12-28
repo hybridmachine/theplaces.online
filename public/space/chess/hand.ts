@@ -7,7 +7,7 @@ import {MARKS, centreOf} from './camera.ts';
 import {BoardInput, type BoardElement, type Intentions, type Point} from './input.ts';
 import {BoardKeys} from './keys.ts';
 import {animate, piecesAt, renumbered, settle, type Held, type Moving, type Placed} from './motion.ts';
-import {HEIGHTS} from './pieces.ts';
+import {HEIGHTS, type createPieces} from './pieces.ts';
 import type {ChessPlay} from './play.ts';
 import type {Marks} from './scene.ts';
 import type {BoardView} from './view.ts';
@@ -17,6 +17,8 @@ export type Playable = Pick<ChessPlay, 'phase' | 'selected' | 'board' | 'moves' 
 export interface HandElement extends BoardElement {matches(selector: string): boolean}
 export interface HandOptions {
   play: Playable; view: BoardView;
+  /** How far along a line a piece's carving is first met, or null. */
+  meets: ReturnType<typeof createPieces>['meets'];
   /** Steadily rising, in ms. */
   now(): number;
   /** The marks or the view have changed. */
@@ -50,7 +52,7 @@ export class ChessHand {
   readonly #raised = new Map<Square, number>();
   // A capture by a tap, which a second tap would turn into a dive. `due` is null while a press is down that may yet be that one.
   #waiting: {from: Square; to: Square; due: number | null} | null = null;
-  // The mark under the last press, if there was one, and the piece that stood before it.
+  // Where the last press was on a mark, what a tap there means, and what was picked there.
   #marked: {to: Square; seen: Square | null} | null = null;
   #sent: {to: Square; seen: Square | null; at: number} | null = null; #pressed = 0;
   #front: {chosen: Square; seen: Square} | null = null;
@@ -158,14 +160,26 @@ export class ChessHand {
   }
 
   /**
-   * The mark under a point. A tap on one goes there, though the room round a piece may cover it and lifting or diving still mean that piece.
-   * One that can be taken keeps its own: her crown may hide the dot behind a queen.
+   * What a tap means on a mark, or null where there is none. The mark is meant wherever it shows, even in the room that `#pick` gives round a
+   * piece. Where a carving covers it, whoever that is has been tapped. So it is with the rest of an empty square that can be moved to, as a
+   * spoke of the king's wheel may reach out of his room. `picked` is what `#pick` said of the same point.
    */
-  #markAt(point: Point): Square | null {
+  #onMark(point: Point, picked: Square | null): Square | null {
     const {play, view, now} = this.#options, time = now(), from = play.selected, at = view.squareAt(point, time), under = view.ground(point, time); if (!this.#yours || this.#choosing || at === null || !under || !this.#legal(from, at)) return null;
-    const [front] = view.piecesUnder(point, play.board, time); if (front !== undefined && front !== at && this.#legal(from, front)) return null;
     const [x, , z] = centreOf(at), across = Math.abs(under[0] - x), along = Math.abs(under[1] - z), far = Math.hypot(across, along);
-    return (this.#takes(from, at) ? Math.abs(far - MARKS.ring) <= MARKS.band && Math.min(across, along) >= MARKS.gap : far <= MARKS.dot) ? at : null;
+    const marked = this.#takes(from, at) ? Math.abs(far - MARKS.ring) <= MARKS.band && Math.min(across, along) >= MARKS.gap : far <= MARKS.dot; if (!marked && (picked !== at || play.board.at(at))) return null;
+    const over = this.#carvingAt(point, time); if (over === null) return marked ? at : null;
+    // A king that can't move still gives way to the pawn behind it.
+    return this.#front?.seen === over && this.#front.chosen === picked ? picked : over;
+  }
+  /** The piece whose carving is what shows at a point, to a hair. It is only worth asking where the chosen piece could go. */
+  #carvingAt(point: Point, time: number): Square | null {
+    const {play, view, meets} = this.#options, {from, way} = view.sight(point, time); let over: Square | null = null, near = Infinity;
+    for (let square = 0; square < 64; square++) {
+      const piece = play.board.at(square), far = piece && meets({...piece, at: centreOf(square), lift: this.#raised.get(square) ?? 0}, from, way);
+      if (far !== null && far < near) { near = far; over = square; }
+    }
+    return over;
   }
 
   // ——— What the player does ———
@@ -237,7 +251,7 @@ export class ChessHand {
   #press(event: Event) {
     const {changed, now} = this.#options; if (!isPointer(event)) return;
     this.#marker = this.#early = false; this.#touch = event.pointerType !== 'mouse'; this.#pressed = now();
-    const {left, top} = this.#element.getBoundingClientRect(), point = {x: event.clientX - left, y: event.clientY - top}, seen = this.#pick(point), to = this.#markAt(point), at = to ?? seen; if (at !== null) this.#keys.square = at;
+    const {left, top} = this.#element.getBoundingClientRect(), point = {x: event.clientX - left, y: event.clientY - top}, seen = this.#pick(point), to = this.#onMark(point, seen), at = to ?? seen; if (at !== null) this.#keys.square = at;
     this.#marked = to === null ? null : {to, seen};
     // A capture that is waiting for a second tap waits for this press to show what it is, however slow. If it was neither that nor anything else, on it goes.
     if (this.#waiting) this.#waiting.due = null;
@@ -245,7 +259,7 @@ export class ChessHand {
   }
   #hover(event: Event) {
     if (!isPointer(event) || event.pointerType !== 'mouse' || event.buttons) return;
-    const {left, top} = this.#element.getBoundingClientRect(), point = {x: event.clientX - left, y: event.clientY - top}, at = this.#yours ? this.#markAt(point) ?? this.#pick(point) : null;
+    const {left, top} = this.#element.getBoundingClientRect(), point = {x: event.clientX - left, y: event.clientY - top}, seen = this.#yours ? this.#pick(point) : null, at = this.#onMark(point, seen) ?? seen;
     this.#element.style.cursor = this.#legal(this.#options.play.selected, at) ? 'pointer' : this.#mine(at) ? 'grab' : '';
   }
 

@@ -105,6 +105,8 @@ export class BoardView {
   pointOf(square: Square, now: number): Point { const [x, y] = onScreen(this.#at(now), this.#aspect, centreOf(square)); return {x: this.#left + (x + 1) / 2 * this.#width, y: this.#top + (1 - y) / 2 * this.#height}; }
   /** The [x, z] under a point of the screen. */
   ground(point: Point, now = 0) { return groundAt(this.#at(now), this.#aspect, this.#spot(point)); }
+  /** The line of sight through a point of the screen. */
+  sight(point: Point, now = 0) { const eye = this.#at(now); return {from: eye.position, way: wayThrough(eye, this.#aspect, this.#spot(point))}; }
   squareAt(point: Point, now = 0): Square | null {
     const at = this.ground(point, now); if (!at) return null;
     const file = Math.floor(at[0] + 4), rank = Math.floor(4 - at[1]);

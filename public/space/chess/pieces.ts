@@ -238,7 +238,7 @@ export function createPieces(THREE: Three, {textures}: {textures: ChessTextures}
     group.add(mesh);
     return {mesh, fade, faces: (geometry.index?.count ?? 0) / 3};
   }));
-  const contactFade = contact.geometry.getAttribute('fade');
+  const contactFade = contact.geometry.getAttribute('fade'), ray = new THREE.Raycaster(), alone = new THREE.Mesh(sets[0].mesh.geometry, material);
   group.add(contact); contact.count = 0;
   return {
     group,
@@ -256,6 +256,12 @@ export function createPieces(THREE: Three, {textures}: {textures: ChessTextures}
       }
       for (const {mesh, fade} of sets) { mesh.visible = mesh.count > 0; mesh.instanceMatrix.needsUpdate = fade.needsUpdate = true; mesh.boundingSphere = null; }
       contact.instanceMatrix.needsUpdate = contactFade.needsUpdate = true;
+    },
+    /** How far along a line a carving is first met, as it is drawn, or null if it isn't. Asking all 32 takes well under a millisecond. */
+    meets({side, kind, at: [x, y, z], lift}: Omit<PieceAt, 'opacity'>, from: readonly [number, number, number], way: readonly [number, number, number]): number | null {
+      alone.geometry = sets[side * KINDS.length + kind - 1].mesh.geometry; alone.position.set(x, y + lift, z); alone.updateMatrixWorld();
+      ray.ray.origin.set(...from); ray.ray.direction.set(...way).normalize();
+      return ray.intersectObject(alone)[0]?.distance ?? null;
     },
     /** How many triangles the pieces now placed are made of, once each. */
     get triangles() { return sets.reduce((sum, {mesh, faces}) => sum + mesh.count * faces, contact.count * 2); },
