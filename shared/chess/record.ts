@@ -26,18 +26,25 @@ const stopped = (game: Game): {over: 'resigned' | 'time' | null; by: Side | null
   return {over: null, by: null};
 };
 
-/** What the browser keeps: the moves as text, such as 'e2e4 e7e5'. `waiting` is only for the cabin: begun and not over. */
-export const pack = ({opponent, minutes, warnings, game, left, seed, intro}: Kept, rev: number): unknown => ({
-  version: VERSION, rev, opponent, minutes, warnings, moves: game.moves.map(moveText).join(' '),
-  left: minutes && left ? [left[0], left[1]] : null, seed, intro, ...stopped(game), waiting: game.moves.length > 0 && !game.ending,
-});
-
 const time = (ms: unknown): ms is number => typeof ms === 'number' && Number.isFinite(ms) && ms >= 0;
 const clocksOf = (left: unknown, minutes: number): {left: [number, number] | null} | null => {
   if (!minutes) return left === null ? {left: null} : null;
   if (!Array.isArray(left) || left.length !== 2) return null;
   const [light, dark]: unknown[] = left;
   return time(light) && time(dark) ? {left: [light, dark]} : null;
+};
+
+/**
+ * What the browser keeps: the moves as text, such as 'e2e4 e7e5'. `waiting` is only for the cabin: begun and not over.
+ * @throws RangeError for clocks or a seed that `unpack` would refuse, which only a mistake here could hand it.
+ */
+export const pack = ({opponent, minutes, warnings, game, left, seed, intro}: Kept, rev: number): unknown => {
+  const clocks = clocksOf(minutes ? left : null, minutes);
+  if (!clocks || !safeInteger(seed)) throw new RangeError('not a game that could be read back');
+  return {
+    version: VERSION, rev, opponent, minutes, warnings, moves: game.moves.map(moveText).join(' '),
+    left: clocks.left, seed, intro, ...stopped(game), waiting: game.moves.length > 0 && !game.ending,
+  };
 };
 
 // Every move is played again, so this throws at the first one that isn't legal or that follows the end.

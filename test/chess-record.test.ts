@@ -52,6 +52,26 @@ test('the record holds what it says it does', () => {
   assert.deepEqual(picked(runOut(played('e2e4'), LIGHT)), ['time', 0, false]);
 });
 
+test('a game that could not be read back is not packed', () => {
+  const game = played('e2e4');
+  const wrong: Record<string, Kept> = {
+    'no clocks in a timed game': kept(game, {minutes: 10}),
+    'endless time': timed(game, [Infinity, 1]),
+    'negative time': timed(game, [1, -1]),
+    'no number': timed(game, [NaN, 1]),
+    'a fractional seed': kept(game, {seed: 1.5}),
+  };
+  for (const [name, value] of Object.entries(wrong)) assert.throws(() => pack(value, 1), RangeError, name);
+});
+
+test('an untimed game is packed whatever clock it is handed', () => {
+  for (const left of [null, [Infinity, Infinity], [-1, NaN]] as const) {
+    const record = pack(kept(played('e2e4'), {left: left && [left[0], left[1]]}), 1);
+    assert.ok(isRecord(record));
+    assert.equal(record.left, null);
+  }
+});
+
 test('waiting is not read', () => {
   const record = Object.assign({}, pack(kept(played('e2e4')), 2), {waiting: 'no'});
   assert.equal(required(unpack(record), 'record').kept.game.moves.length, 1);

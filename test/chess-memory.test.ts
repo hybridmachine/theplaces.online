@@ -146,6 +146,85 @@ test('a game hidden by a failed read is not written over', () => {
   assert.equal(storage.getItem(CHESS_KEY), theirs);
 });
 
+test('a held game outlasts a failed read, whether it is loaded or saved again', () => {
+  for (const then of ['load', 'save'] as const) {
+    const storage = browser(), memory = new ChessMemory({storage}), read = storage.getItem, longer = kept('e2e4 e7e5 g1f3');
+    memory.save(kept('e2e4'));
+    storage.getItem = () => { throw new Error('busy'); };
+    assert.equal(memory.save(longer), 'unavailable');
+    assert.deepEqual(memory.load(), longer);
+    storage.getItem = read;
+    if (then === 'save') assert.equal(memory.save(longer), 'saved');
+    assert.deepEqual(memory.load(), longer, then);
+  }
+});
+
+test('a game another tab took further while reads failed still wins over the held one', () => {
+  const storage = browser(), memory = new ChessMemory({storage}), read = storage.getItem, theirs = kept('e2e4 c7c5');
+  memory.save(kept('e2e4'));
+  storage.getItem = () => { throw new Error('busy'); };
+  memory.save(kept('e2e4 e7e5 g1f3')); memory.load();
+  storage.setItem(CHESS_KEY, text(theirs, 2));
+  storage.getItem = read;
+  assert.equal(memory.save(kept('e2e4 e7e5 g1f3')), 'newer');
+  assert.deepEqual(memory.load(), theirs);
+});
+
+const clocked = (left: [number, number], over: Partial<Kept> = {}) => kept('e2e4', {minutes: 10, left, ...over});
+const inStorage = (storage: ReturnType<typeof browser>) => required(unpack(JSON.parse(required(storage.getItem(CHESS_KEY), 'record'))), 'saved game');
+
+test('the same game saved again never gains time', () => {
+  for (const [first, second] of [[[60000, 500000], [600000, 400000]], [[600000, 400000], [60000, 500000]]] as [number, number][][]) {
+    const storage = browser(), one = new ChessMemory({storage}), two = new ChessMemory({storage});
+    one.save(clocked([600000, 600000])); two.load();
+    assert.equal(one.save(clocked(first)), 'saved');
+    assert.equal(two.save(clocked(second)), 'saved');
+    assert.deepEqual(inStorage(storage), {kept: clocked([60000, 400000]), rev: 1});
+    assert.equal(one.save(clocked(first)), 'saved');
+    assert.deepEqual(inStorage(storage).kept.left, [60000, 400000]);
+  }
+});
+
+test('a setting this tab never changed is left as stored, and one it changed is written', () => {
+  for (const name of ['warnings', 'intro'] as const) {
+    const storage = browser(), one = new ChessMemory({storage}), two = new ChessMemory({storage}), start = clocked([600000, 600000]);
+    const flipped = {...start, [name]: !start[name]};
+    one.save(start); two.load();
+    one.save(flipped);
+    // The other tab only looked, however often it saves.
+    two.save(start); two.save(start);
+    assert.equal(inStorage(storage).kept[name], flipped[name], name);
+    // The one that made the change goes on passing it in, then changes it back.
+    one.save(flipped);
+    assert.equal(inStorage(storage).kept[name], flipped[name], name);
+    one.save(start);
+    assert.equal(inStorage(storage).kept[name], start[name], name);
+    two.save(flipped);
+    assert.equal(inStorage(storage).kept[name], flipped[name], name);
+    assert.equal(inStorage(storage).rev, 1);
+  }
+});
+
+test('a setting changed while the game could not be read is written when it can be', () => {
+  const storage = browser(), memory = new ChessMemory({storage}), read = storage.getItem;
+  memory.save(kept('e2e4'));
+  storage.getItem = () => { throw new Error('busy'); };
+  assert.equal(memory.save(kept('e2e4', {warnings: false})), 'unavailable');
+  storage.getItem = read;
+  assert.equal(memory.save(kept('e2e4', {warnings: false})), 'saved');
+  assert.equal(inStorage(storage).kept.warnings, false);
+});
+
+test('a game that could not be read back is refused, and nothing is written', () => {
+  const storage = browser(), memory = new ChessMemory({storage});
+  memory.save(clocked([1000, 2000]));
+  const before = [...storage.texts];
+  for (const wrong of [clocked([Infinity, 2000]), clocked([1000, -1]), kept('e2e4', {minutes: 10}), kept('e2e4', {seed: 0.5})]) {
+    assert.throws(() => memory.save(wrong), RangeError);
+  }
+  assert.deepEqual([...storage.texts], before);
+});
+
 test('a record that could not be moved aside is not written over', () => {
   const storage = {...browser({[CHESS_KEY]: 'spoilt'}), setItem: () => { throw new Error('full'); }};
   const memory = new ChessMemory({storage});
