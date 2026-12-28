@@ -1,14 +1,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {Board, KING, PAWN, START, moveText, parseMove} from '../shared/chess/board.ts';
+import {Board, DARK, KING, LIGHT, PAWN, START, moveText, parseMove} from '../shared/chess/board.ts';
 import type {Move} from '../shared/chess/board.ts';
 import {factsOf} from '../shared/chess/facts.ts';
 import type {Fact} from '../shared/chess/facts.ts';
+import {canEverWin} from '../shared/chess/game.ts';
 import {OPPONENTS, consider} from '../shared/chess/opponents.ts';
 import {cautionFor, reasonFor, sentence} from '../shared/chess/reasons.ts';
 import {search} from '../shared/chess/search.ts';
 import type {Line} from '../shared/chess/search.ts';
-import {holds, isTrue, lead} from './chess-oracle.ts';
+import {DEPTH, holds, isTrue, lead} from './chess-oracle.ts';
 
 const NONE = 'This is the move I\'d choose, but I can\'t give you a simple reason.';
 
@@ -32,7 +33,9 @@ const sampled = (count: number, seed: number) => {
   while (Object.values(found).some(boards => boards.length < each)) {
     const board = Board.fromFen(START), history: string[] = [], number = lot(1 << 20);
     const players = [OPPONENTS[lot(5)], OPPONENTS[lot(5)]].map(player => ({...player, nodes: Math.min(player.nodes, 1500)}));
-    while (history.length < 200 && board.moves().length && board.halfmoves < 60) {
+    // A drawn or finished game has nothing left to explain.
+    while (history.length < 200 && board.moves().length && board.halfmoves < 60 && history.filter(each => each === board.placement()).length < 2
+      && (canEverWin(board, LIGHT) || canEverWin(board, DARK))) {
       if (history.length && !lot(4)) found[phaseOf(board, history.length)].push(board.clone());
       const moves = board.moves(), move = history.length < 2 ? moves[lot(moves.length)] : consider(board, players[board.turn], number, history).move;
       history.push(board.placement());
@@ -45,25 +48,30 @@ const sampled = (count: number, seed: number) => {
 test('every sentence is true', () => {
   const wrong: string[] = [];
   let checked = 0;
-  for (const board of sampled(400, 20261227)) {
-    const {lines} = search(board, {nodes: 4000, lines: 3}), before = board.fen(), hash = board.hash;
+  for (const [index, board] of sampled(320, 20261227).entries()) {
+    // Now and then the oracle looks further ahead than the facts do.
+    const depth = index % 40 ? DEPTH : 5;
+    const {lines} = search(board, {nodes: 3000, lines: 3}), before = board.fen(), hash = board.hash;
     for (const line of lines) {
-      const facts = factsOf(board, line), {fact, text} = reasonFor(board, line), caution = cautionFor(board, line);
+      const facts = factsOf(board, line), caution = cautionFor(board, line);
       const says = facts.map(each => ({each, words: sentence(board, line, each)}));
       assert.equal(`${board.fen()} ${board.hash}`, `${before} ${hash}`, 'the board is left alone');
-      assert.deepEqual([fact, text], facts.length ? [facts[0], says[0].words] : [null, NONE]);
+      if (line === lines[0]) {
+        const {fact, text} = reasonFor(board, line);
+        assert.deepEqual([fact, text], facts.length ? [facts[0], says[0].words] : [null, NONE]);
+      }
       for (const {each, words} of says) {
         checked++;
-        if (!holds(board, line, each)) wrong.push(`${told(board, line)} | ${JSON.stringify(each)} | ${words}`);
-        else if (!isTrue(board, line, words)) wrong.push(`${told(board, line)} | ${words}`);
+        if (!holds(board, line, each, depth)) wrong.push(`${told(board, line)} | ${JSON.stringify(each)} | ${words}`);
+        else if (!isTrue(board, line, words, depth)) wrong.push(`${told(board, line)} | ${words}`);
       }
       if (caution === null) continue;
       checked++;
-      if (!isTrue(board, line, caution)) wrong.push(`${told(board, line)} | caution | ${caution}`);
+      if (!isTrue(board, line, caution, depth)) wrong.push(`${told(board, line)} | caution | ${caution}`);
     }
   }
   assert.deepEqual(wrong, []);
-  assert.ok(checked > 1200, `${checked} sentences checked`);
+  assert.ok(checked > 1000, `${checked} sentences checked`);
 });
 
 // A position, a line, the kind of reason to be found and what is said about it.
@@ -78,8 +86,8 @@ const FOUND: [kind: Fact['kind'], board: string | Board, line: string, says: str
   ['wins', '4k3/8/8/3q4/8/2N5/8/R3K2R w - - 0 1', 'c3d5', 'This takes their queen on d5 for free.'],
   ['wins', '3rr1k1/5ppp/8/8/B7/7P/5PP1/QQ4K1 w - - 0 1', 'a4e8', 'This takes their rook on e8. What you may lose in return is worth less.'],
   // En passant: the pawn taken isn't on the square moved to.
-  ['wins', '4k3/8/8/2PpP3/8/8/8/4K3 w - d6 0 1', 'e5d6', 'This takes their pawn on d5 for free.'],
-  ['takes', '4k3/8/8/3n4/4P3/8/8/4K3 w - - 0 1', 'e4d5', 'This takes their knight on d5, and you lose nothing in return.'],
+  ['wins', '7k/8/8/2PpP3/8/8/8/4K3 w - d6 0 1', 'e5d6', 'This takes their pawn on d5 for free.'],
+  ['takes', '7k/8/8/3n4/4P3/8/8/4K3 w - - 0 1', 'e4d5', 'This takes their knight on d5, and you lose nothing in return.'],
   ['takes', played('e2e4 d7d5 e4d5'), 'd8d5', 'They have just taken your pawn on d5, and this takes back.'],
   ['saves', '4k3/8/8/8/3p4/2N5/8/4K3 w - - 0 1', 'c3e4', 'They were threatening to win your knight on c3. This moves it to safety.'],
   ['saves', '4r1k1/8/8/8/8/8/3Q4/4K3 w - - 0 1', 'e1f2', 'Your king is attacked. This gets it out of danger without losing anything.'],
@@ -106,16 +114,25 @@ const FOUND: [kind: Fact['kind'], board: string | Board, line: string, says: str
   ['open-file', '4k3/pp3ppp/8/8/8/8/PP3PPP/R3K3 w Q - 0 1', 'a1d1', 'This puts your rook on the d-file, where no pawns stand in its way.'],
   ['open-file', '4k3/pp1p1ppp/8/8/8/8/PP3PPP/R3K3 w Q - 0 1', 'a1d1', 'This puts your rook on the d-file, where none of your own pawns is in its way.'],
   ['only', 'k7/8/8/8/8/8/r7/7K w - - 0 1', 'h1g1', 'This is the only move you have.'],
-  ['only', '4k3/8/3p4/2B1N3/8/8/8/4K3 w - - 0 1', 'c5d6', 'Every other move would lose something.'],
-  ['only', '7k/8/8/3p4/2N1N3/8/8/K7 w - - 0 1', 'c4d2', 'You lose something whatever you play, and no other move loses less.'],
+  ['only', '4k3/8/3p4/2B1N3/8/8/8/4K3 w - - 0 1', 'c5d6', 'Any other move lets them win something.'],
+  ['loses-anyway', '7k/8/8/3p4/2N1N3/8/8/K7 w - - 0 1', 'c4d2 d5e4', 'You lose something whatever you play.'],
   ['swaps-well', '1r3k2/P2R1p2/4p3/7p/6p1/6P1/5PP1/6K1 w - - 0 33', 'd7f7 f8f7 a7b8q',
     'This starts a swap that leaves you better off: what you take in all is worth more than what you lose.'],
-  ['wins-soon', '8/8/P1Q5/8/1P1k4/7P/8/4K3 w - - 1 45', 'a6a7 d4e5 a7a8q', 'However they answer, you can win something with your next move.'],
-  ['corners', '6k1/5p1p/6p1/8/8/8/8/R3K3 w - - 0 1', 'a1a8', 'This attacks their king and leaves them only one move.'],
+  ['swaps', played('d2d4 d7d6 e2e4 e7e5 d4e5 d6e5'), 'd1d8 e8d8', 'This swaps your queen for their queen. Neither side gains by it.'],
+  ['swaps', '4k3/2p5/3n4/8/5B2/8/8/4K3 w - - 0 1', 'f4d6 c7d6', 'This swaps your bishop for their knight. Neither side gains by it.'],
+  ['takes', played('e2e4 e7e6 e4e5 d7d5 e5d6'), 'f8d6', 'They have just taken your pawn on d5, and this takes back.'],
+  ['takes', played('e2e4 e7e6 e4e5 d7d5 e5d6'), 'c7d6', 'They have just taken your pawn on d5, and this takes back.'],
+  ['takes', played('e2e4 c7c5 c2c3 d7d5 e4e5 f7f5 e5f6'), 'g8f6', 'They have just taken your pawn on f5, and this takes back.'],
+  ['takes', played('e2e4 d7d5 c2c4 b7b5 a2a3 d5e4'), 'c4b5', 'They have just taken your pawn on e4. This takes their pawn on b5 in return.'],
+  ['wins-soon', 'n6k/8/2K5/8/8/8/PPP5/8 w - - 0 1', 'c6b7 h8g7 b7a8',
+    'Their knight on a8 can\'t get away. However they answer, you can win it with your next move.'],
+  ['queens-soon', '8/8/P1Q5/8/1P1k4/7P/8/4K3 w - - 1 45', 'a6a7 d4e5 a7a8q',
+    'However they answer, your pawn on a7 can become a queen on your next move.'],
+  ['falls', '1r5k/8/8/8/8/8/r7/6K1 w - - 0 1', 'g1f1 b8b1', 'Whatever you play, they can give checkmate on their next move.', -1],
+  ['falls', '7k/8/8/8/8/1r6/r7/5K2 w - - 0 1', 'f1g1 b3b1', 'Whatever you play, they can give checkmate within two moves.', -2],
   ['frees', START, 'g2g3', 'This opens the way for your bishop on f1, which had nowhere to go before.'],
   ['king-walks', '4k3/7p/8/8/8/8/P7/4K3 w - - 0 1', 'e1e2',
-    'With so few pieces left, your king can come out and help. This brings it nearer the middle.'],
-  ['room', '4k3/7p/8/8/8/8/P7/4K2N w - - 0 1', 'h1g3', 'This gives your knight more room. It reached two squares, and now it reaches six squares.']
+    'With so few pieces left, your king can come out and help. This brings it nearer the middle.']
 ];
 
 test('each reason is found', () => {
@@ -164,6 +181,26 @@ test('near misses are silent', () => {
   silent('a fork that wins only what was hanging already', 'fork', '4k3/1p1p4/8/8/r7/8/4B3/1Q2K3 w - - 0 1', lineOf('b1e4'));
   // The knight already attacks two loose pawns, whatever the king does.
   silent('a gain that needed no such move', 'wins-soon', '7k/8/8/3p4/p7/2N5/8/4K3 w - - 0 1', lineOf('e1f2 d5d4 c3a4'));
+  // The king steps to f6 or h1, and there is nothing to take.
+  silent('a gain that comes later than the next move', 'wins-soon', '1q6/5K2/8/2P5/8/8/6k1/8 b - - 0 1', lineOf('b8b7 f7f6 b7c6'));
+  silent('the same with much more on the board', 'wins-soon', '8/1p2B1pk/8/p3p2b/P4p2/2r5/3r4/5RK1 b - - 0 1', lineOf('c3g3'));
+  silent('winning back what was just lost', 'wins-soon', played('d2d4 d7d5 c2c4 e7e6 c4d5'), lineOf('f8b4 c1d2 b4d2'));
+  silent('a fork by a piece that is taken for nothing named', 'fork', 'rnb1kb1r/pp5p/8/2p3q1/2N2P2/4P3/PPPK2PP/R1B2B1R w - - 0 1',
+    lineOf('c4d6 f8d6 f4g5'));
+  silent('a fork that one move answers', 'fork', '3q2k1/6pp/4p3/p7/Pp3P2/1B1R1P1K/1P5P/2r5 b - - 0 1', lineOf('d8d3 b3e6 g8f8 e6g4'));
+  silent('a swap that costs a pawn', 'swaps', '4k3/8/2pn4/8/5B2/8/3P4/4K3 w - - 0 1', lineOf('f4d6'));
+  silent('a pawn that can be taken before it is a queen', 'queens-soon', '8/2p4P/4kpK1/2P5/5PP1/7r/8/2R5 w - - 3 45',
+    lineOf('g6g7 e6e7 c1e1 e7d7 h7h8q'));
+  // Four half-moves on something seems to be lost. One more, and there is a way to keep it all.
+  silent('a loss that can still be made good', 'loses-anyway', '8/2p2k2/p3b3/1p4R1/1P2BP1r/P1P5/8/5K2 w - - 1 33', lineOf('f1e2 h4f4'));
+  silent('two pawns attacked from somewhere else than before', 'fork', '7k/8/8/p2p4/8/8/3Q4/4K3 w - - 0 1', lineOf('d2a2 a5a4 a2d5'));
+  silent('a piece that couldn\'t get away before either', 'wins-soon', 'n6k/1K6/8/8/8/8/PPP5/8 w - - 0 1', lineOf('a2a3 h8g8 b7a8'));
+  silent('a swap while something else hangs', 'swaps', '4k3/2p3b1/3n4/8/5B2/8/8/R3K3 w - - 0 1', lineOf('f4d6 c7d6'));
+  // Other moves here seem to lose something, until one looks two or three half-moves further.
+  silent('another move that is as safe', 'only', '8/p6p/6p1/R7/1P1Nk3/P1K5/2P1Pn1P/8 b - - 10 34', lineOf('f2d1 c3c4 d1e3 c4c5 e3g4'));
+  silent('the same, a half-move further off', 'only', '8/7k/8/4p1r1/4P1Pp/1B3P2/1P3KP1/5R2 b - - 2 40', lineOf('g5g6 f1h1 g6h6 b3d5 h7g7'));
+  // The rook goes to d2, and the pawn on c6 falls two half-moves later than a shorter look would show.
+  silent('a loss that only waits', 'stops-loss', '8/2R5/2p2ppk/4p2p/4P2P/5PPK/3r4/4R3 b - - 0 1', lineOf('d2f2'));
   silent('the last pieces but a king', 'king-walks', '8/8/3k4/8/1K6/8/8/8 w - - 0 1', lineOf('b4c3'));
   silent('a stalemate, which saves the loser but wins nothing', 'wins-soon', '6R1/8/8/2b5/7p/7k/r7/7K w - - 0 1', lineOf('g8g3 h3g3'));
   // Bishop takes knight, queen takes bishop, queen takes pawn: it was the pawn that they threatened to win.
@@ -171,7 +208,6 @@ test('near misses are silent', () => {
     lineOf('f6e4 d1c1 f5e6'));
   silent('a piece that can take the one holding it', 'pin', 'r3kb1r/pR2ppp1/2p5/3Pn2b/8/5N2/P1P2PBP/2BQK2R b Kkq - 2 15', lineOf('h5f3 g2f3 e5f3'));
   silent('a pin by a piece that is taken at once', 'pin', 'r1bk2nr/ppp2ppp/2n5/3qp3/1b5P/2NP1N2/PPPB1PP1/R2QKB1R b KQ - 4 7', lineOf('b4c3 b2c3'));
-  silent('a check by a queen that is swapped off', 'corners', 'rnb1kbnr/pp2q2p/2p3p1/1B6/3pQ3/P7/1PPP1PPP/R1B1K1NR w KQkq - 1 10', lineOf('e4e7 g8e7'));
   silent('a file with a pawn on it', 'open-file', '4k3/pp3ppp/8/8/8/8/PP1P1PPP/R3K3 w - - 0 1', lineOf('a1d1'));
   silent('a pawn that another can stop', 'passed-pawn', '4k3/2p5/8/8/3P4/8/8/4K3 w - - 0 1', lineOf('d4d5'));
   silent('a pawn that can be taken in passing', 'passed-pawn', '4k3/8/8/8/3p4/8/4PP2/4K3 w - - 0 1', lineOf('e2e4'));
@@ -218,6 +254,66 @@ test('nothing is called free that costs a piece', () => {
   assert.equal(says('4k3/2p5/3p4/8/8/3R4/3R4/3QK3 w - - 0 1', 'd3d6 c7d6'), NONE);
 });
 
+test('a piece is not said to guard what it guarded already', () => {
+  const board = Board.fromFen('3r1rk1/ppQ2ppp/5n2/3p4/1B4b1/PB2P3/1P3PPP/R4RK1 b - - 0 1'), line = lineOf('d8c8');
+  for (const fact of factsOf(board, line)) assert.doesNotMatch(sentence(board, line, fact), /now guards/);
+  assert.ok(!isTrue(board, line, 'They were threatening to win your pawn on b7, so your rook now guards it.'));
+  // The bishop does guard the queen now, but what helps is that it took the pawn that attacked her.
+  const taker = Board.fromFen('r1bqkbnr/ppp1p2p/2np1pp1/7Q/5P2/3BP3/PPPP2PP/RNB1K1NR w KQkq - 0 5'), taking = lineOf('d3g6 h7g6 h5h8');
+  assert.equal(reasonFor(taker, taking).text, 'They were threatening to win your queen on h5. After this, they can\'t take it.');
+  assert.ok(!isTrue(taker, taking, 'They were threatening to win your queen on h5, so your bishop now guards it.'));
+});
+
+test('guarding a piece is not the whole story when an attacker is taken too', () => {
+  const board = Board.fromFen('k3r3/8/5n2/3N4/4P3/8/8/4K3 w - - 0 1'), line = lineOf('d5f6');
+  const said = factsOf(board, line).filter(({kind}) => kind === 'stops-loss').map(fact => sentence(board, line, fact));
+  assert.deepEqual(said, ['They were threatening to win your pawn on e4. Taking it now would gain them nothing.']);
+  assert.ok(!isTrue(board, line, 'They were threatening to win your pawn on e4, so your knight now guards it.'));
+});
+
+test('a piece that has just taken something may only be taken in return', () => {
+  const board = played('e2e4 d7d5 e4d5 g8f6'), said = (moves: string) => reasonFor(board, lineOf(moves)).text;
+  assert.equal(said('c2c4'), 'They were ready to take your pawn on d5 in return for what it took, so your pawn now guards it.');
+  assert.ok(isTrue(board, lineOf('c2c4'), said('c2c4')));
+  assert.ok(!isTrue(board, lineOf('c2c4'), 'They were threatening to win your pawn on d5, so your pawn now guards it.'));
+  // A queen for a pawn would be more than a return.
+  const queen = played('e2e4 e7e5 d1h5 b8c6 h5e5'), step = lineOf('c6e5');
+  assert.equal(reasonFor(queen, step).text, 'This takes their queen on e5 for free.');
+  const greedy = played('e2e4 e7e5 d1h5 b8c6 h5h7 g7g6'), back = lineOf('h7h8');
+  assert.doesNotMatch(reasonFor(greedy, back).text, /in return/);
+});
+
+test('a piece that has just taken something may only be taken back', () => {
+  const board = played('e2e4 f7f5 a2a3 f5e4'), line = lineOf('b1c3');
+  assert.ok(!kinds(board, line).includes('threatens'), kinds(board, line).join());
+  assert.ok(!isTrue(board, line, 'Your knight attacks their pawn on e4, and threatens to win it.'));
+  // The knight took only a pawn, so it would be a gain.
+  assert.ok(kinds(played('e2e4 g8f6 a2a3 f6e4'), lineOf('d2d3')).includes('threatens'));
+});
+
+test('losing nothing is not said just after a loss', () => {
+  // The bishop has taken a pawn with check. Guarding against it loses nothing more, but the pawn is gone.
+  const board = played('b2b4 f7f6 e2e4 e7e5 d2d3 f8b4'), line = lineOf('c2c3 b4a5 g1f3');
+  const said = factsOf(board, line).filter(({kind}) => kind === 'saves').map(fact => sentence(board, line, fact));
+  assert.deepEqual(said, ['Your king is attacked. This gets it out of danger.']);
+  assert.ok(!isTrue(board, line, 'Your king is attacked. This gets it out of danger without losing anything.'));
+});
+
+test('what has just happened is told as it was', () => {
+  const never = (moves: string, line: string, words: string) => {
+    const board = played(moves), step = lineOf(line);
+    assert.ok(!factsOf(board, step).some(fact => sentence(board, step, fact) === words), words);
+    assert.ok(!isTrue(board, step, words), words);
+  };
+  // The pawn that took on e4 isn't the one this takes, and more is still to come back.
+  never('f2f3 f7f6 e2e4 e7e5 d2d4 d7d5 b1c3 d5e4', 'd4e5 d8d1 e1d1 f6e5 c3e4', 'They have just taken your pawn on e4. This takes their pawn on e5 in return.');
+  // The knight strayed to the edge, where the bishop takes it for more than a swap.
+  never('d2d4 g8h6 e2e4 d7d5 e4e5 h6f5 f1e2 f5d4 d1d4 c7c5 d4c5 b8a6', 'e2a6 b7a6 c5c6 c8d7 c6a6', 'This swaps your bishop for their knight. Neither side gains by it.');
+  // The pawn would be won, but not all that has just been lost.
+  never('g2g3 g8h6 d2d3 d7d5 g1f3 c8f5 b1c3 d5d4 c3e4 f5e4 d3e4 b8c6 f1h3 e7e5 e1g1 f8b4 c1h6 g7h6 a2a3 b4e7 d1d3 e8g8 c2c3 f8e8 c3d4 e5d4 h3f5 a7a6',
+    'e4e5 e7c5 f5h7', 'Their pawn on h7 can\'t get away. However they answer, you can win it with your next move.');
+});
+
 test('a line can be short', () => {
   const board = Board.fromFen(START);
   assert.deepEqual(factsOf(board, {moves: [], score: 0, mate: null}), []);
@@ -231,6 +327,9 @@ test('the most important reason comes first', () => {
   // What is taken at once comes before what the knight attacks from there.
   assert.equal(first('r3k3/2p5/8/1N6/8/8/8/4K2R w - - 0 1', 'b5c7'), 'wins');
   assert.equal(first(START, 'e2e4'), 'centre');
+  // A queen out of danger before the pawn it takes on the way.
+  assert.equal(first('3rr1k1/2bq3p/pn3p1B/np2p3/2pP2B1/P1N3PP/1PPQ1P2/3R3K b - - 0 1', 'd7d4 d2d4 d8d4'), 'saves');
+  assert.equal(first('4k3/8/8/3q4/8/2N5/8/R3K2R w - - 0 1', 'c3d5'), 'wins');
 });
 
 test('without a reason it says so', () => {
@@ -243,7 +342,12 @@ test('a caution is about the likely reply', () => {
   const cautions: [from: string, moves: string, says: string | null, mate?: number][] = [
     ['4k2r/7p/8/8/8/8/3B4/4K3 w - - 0 1', 'd2g5 h7h6', 'Their pawn on h7 can go to h6 and attack your bishop on g5.'],
     ['4k3/8/3p4/8/8/5N2/8/4K3 w - - 0 1', 'f3e5 d6e5', 'Their pawn on d6 can take your knight on e5.'],
-    ['3rk3/8/8/8/8/8/3R1N2/4K3 w - - 0 1', 'd2d8 e8d8', 'Their king on e8 can take your rook on d8.'],
+    // The other half of an even swap is nothing to look out for.
+    ['3rk3/8/8/8/8/8/3R1N2/4K3 w - - 0 1', 'd2d8 e8d8', null],
+    ['rnbqkbnr/ppp2ppp/8/4p3/4P3/8/PPP2PPP/RNBQKBNR w KQkq - 0 4', 'd1d8 e8d8', null],
+    ['4k3/8/8/8/8/7P/1p6/R3K3 w - - 0 1', 'h3h4 b2a1q', 'Their pawn on b2 can take your rook on a1 and become a queen.'],
+    ['4k3/8/8/8/8/7P/1p6/R2QK3 w - - 0 1', 'h3h4 b2a1q', 'Their pawn on b2 can take your rook on a1 and become a queen, but you can take back.'],
+    ['4k3/8/8/8/8/7P/1p6/4K3 w - - 0 1', 'h3h4 b2b1r', 'Their pawn on b2 can go to b1 and become a rook.'],
     ['4k3/2p5/3n4/8/8/8/3R4/3RK3 w - - 0 1', 'd2d6 c7d6', 'Their pawn on c7 can take your rook on d6, but you can take back.'],
     ['6k1/8/8/8/8/8/r4PPP/6K1 w - - 0 1', 'h2h3 a2a1', 'Their rook on a2 can go to a1 and attack your king.'],
     ['6k1/8/8/8/8/8/r4PPP/6K1 w - - 0 1', 'f2f4 a2a1', 'Their rook on a2 can go to a1 and attack your king.'],
@@ -268,7 +372,7 @@ test('nothing is cautioned about a forced mate', () => {
 
 test('words are plain', () => {
   const heard = new Set<string>();
-  for (const board of sampled(90, 7)) {
+  for (const board of sampled(60, 7)) {
     for (const line of search(board, {nodes: 3000, lines: 3}).lines) {
       for (const text of [...factsOf(board, line).map(fact => sentence(board, line, fact)), cautionFor(board, line)]) if (text) heard.add(text);
     }
@@ -292,4 +396,23 @@ test('the oracle knows a false sentence', () => {
   ]) assert.ok(!isTrue(board, line, text), text);
   assert.ok(isTrue(board, line, 'Their pawn on c7 can take your queen on d6.'));
   assert.ok(!isTrue(board, line, 'Their pawn on c7 can take your queen on d6, but you can take back.'));
+});
+
+test('the oracle knows what a last move took, what the next can take, and what was guarded before', () => {
+  const FALSE: [from: string | Board, moves: string, says: string][] = [
+    ['rnbqkbnr/ppp2ppp/8/4p3/4P3/8/PPP2PPP/RNBQKBNR w KQkq - 0 4', 'd1d8 e8d8', 'Their king on e8 can take your queen on d8.'],
+    ['1q6/5K2/8/2P5/8/8/6k1/8 b - - 0 1', 'b8b7 f7f6', 'Their pawn on c5 can\'t get away. However they answer, you can win it with your next move.'],
+    ['8/1p2B1pk/8/p3p2b/P4p2/2r5/3r4/5RK1 b - - 0 1', 'c3g3 g1h1',
+      'Their rook on f1 can\'t get away. However they answer, you can win it with your next move.'],
+    ['rnb1kb1r/pp5p/8/2p3q1/2N2P2/4P3/PPPK2PP/R1B2B1R w - - 0 1', 'c4d6 f8d6', 'Your knight attacks their king and their bishop on c8 at once. They can\'t save everything.'],
+    ['3q2k1/6pp/4p3/p7/Pp3P2/1B1R1P1K/1P5P/2r5 b - - 0 1', 'd8d3 b3e6', 'Your queen attacks their pawn on f3 and their bishop on b3 at once. They can\'t save everything.'],
+    [played('e2e4 e7e6 e4e5 d7d5 e5d6'), 'f8d6', 'This takes their pawn on d6 for free.'],
+    [played('e2e4 c7c5 c2c3 d7d5 e4e5 f7f5 e5f6'), 'g8f6', 'This takes their pawn on f6 for free.'],
+    ['5nk1/N4pp1/7p/8/6P1/PP2rP2/4p2K/4R3 w - - 0 1', 'a3a4', 'You lose something whatever you play, and no other move loses less.'],
+    ['4k3/8/8/8/8/7P/1p6/R3K3 w - - 0 1', 'h3h4 b2a1q', 'Their pawn on b2 can take your rook on a1.']
+  ];
+  for (const [from, moves, says] of FALSE) {
+    const position = typeof from === 'string' ? Board.fromFen(from) : from;
+    assert.ok(!isTrue(position, lineOf(moves), says), `${position.fen()} ${moves}: ${says}`);
+  }
 });

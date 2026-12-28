@@ -1,15 +1,14 @@
-import {DARK, KING, LIGHT, PAWN, QUEEN, nameOf} from './board.ts';
+import {DARK, KING, LIGHT, PAWN, nameOf} from './board.ts';
 import type {Board, Square} from './board.ts';
 import {
-  FARTHEST, PATIENCE, POINTS, aimsOf, attacks, canTakeBack, factsOf, falls, isClear, isFree, isMate, justLost, matesIn, once, reachOf, takersOf,
-  victimOf
+  FARTHEST, PATIENCE, POINTS, aimsOf, attacks, canTakeBack, factsOf, falls, hasPaid, isClear, isFree, isMate, lastLoss, matesIn, once, takersOf, victimOf
 } from './facts.ts';
 import type {Fact} from './facts.ts';
 import {PIECE_NAMES} from './notation.ts';
 import type {Line} from './search.ts';
 
 const NONE = 'This is the move I\'d choose, but I can\'t give you a simple reason.';
-const COUNTS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen'];
+const COUNTS = ['no', 'one', 'two', 'three', 'four'];
 
 const pieceOn = (board: Board, at: Square) => {
   const piece = board.at(at);
@@ -37,17 +36,27 @@ export const sentence = (board: Board, line: Line, fact: Fact): string => {
     }
     case 'promotes': return `Your pawn reaches the far side of the board and becomes a ${PIECE_NAMES[fact.piece]}.`;
     case 'wins': case 'takes': {
-      const lost = fact.kind === 'takes' ? justLost(board, move) : null, prey = named(board, fact.on, 'their');
-      if (lost) return `They have just taken your ${PIECE_NAMES[lost]} on ${nameOf(move.to)}, and this takes back.`;
+      const {loss} = lastLoss(board), prey = named(board, fact.on, 'their');
+      if (fact.kind === 'takes' && loss) {
+        const gone = `They have just taken your ${PIECE_NAMES[loss.piece]} on ${nameOf(loss.on)}`;
+        return loss.by === fact.on ? `${gone}, and this takes back.` : `${gone}. This takes ${prey} in return.`;
+      }
       if (!isFree(before, line.moves, POINTS[fact.piece])) return `This takes ${prey}. What you may lose in return is worth less.`;
       return fact.kind === 'wins' ? `This takes ${prey} for free.` : `This takes ${prey}, and you lose nothing in return.`;
     }
     case 'swaps-well': return 'This starts a swap that leaves you better off: what you take in all is worth more than what you lose.';
-    case 'saves': return fact.piece === KING ? 'Your king is attacked. This gets it out of danger without losing anything.'
-      : `They were threatening to win ${named(board, fact.from, 'your')}. This moves it to safety.`;
-    case 'stops-loss': return `They were threatening to win ${named(board, fact.on, 'your')}` + (
-      attacks(after, move.to, fact.on) ? `, so your ${moved} now guards it.`
-      : takersOf(after, fact.on).length ? '. Taking it now would gain them nothing.' : '. After this, they can\'t take it.');
+    case 'swaps': return `This swaps your ${pieceOn(board, move.from)} for their ${PIECE_NAMES[fact.piece]}. Neither side gains by it.`;
+    case 'saves': return fact.piece === KING
+      // Just after a loss it would sound as if there had been none.
+      ? `Your king is attacked. This gets it out of danger${lastLoss(board).points ? '' : ' without losing anything'}.`
+      : `${dangerTo(board, fact.from)}. This moves it to safety.`;
+    case 'stops-loss': {
+      const {on} = fact, danger = dangerTo(board, on), them = after.turn;
+      if (!takersOf(after, on).length) return `${danger}. After this, they can't take it.`;
+      // Guarding it is what helps only if that is new and everything that attacked it still does.
+      const isGuard = attacks(after, move.to, on) && !attacks(before, move.from, on) && before.attackers(on, them).every(by => after.attackers(on, them).includes(by));
+      return danger + (isGuard ? `, so your ${moved} now guards it.` : '. Taking it now would gain them nothing.');
+    }
     case 'fork': return `Your ${moved} attacks ${listed(fact.targets.map(theirs))} at once. They can't save everything.`;
     case 'pin': case 'skewer': {
       const opening = `Your ${moved} attacks ${theirs(fact.front)}`;
@@ -61,13 +70,13 @@ export const sentence = (board: Board, line: Line, fact: Fact): string => {
       return `You are ahead, so swapping ${mine === other ? `${mine}s` : `your ${mine} for their ${other}`} makes your lead count for more.`;
     }
     case 'only': return fact.why === 'legal' ? 'This is the only move you have.'
-      : fact.why === 'safe' ? 'Every other move would lose something.' : 'You lose something whatever you play, and no other move loses less.';
-    case 'wins-soon': return 'However they answer, you can win something with your next move.';
-    case 'corners': return `This attacks their king and leaves them only ${COUNTS[fact.replies]} ${fact.replies === 1 ? 'move' : 'moves'}.`;
+      : 'Any other move lets them win something.';
+    case 'loses-anyway': return 'You lose something whatever you play.';
+    case 'falls': return `Whatever you play, they can give checkmate ${fact.in === 1 ? 'on their next move' : `within ${COUNTS[fact.in]} moves`}.`;
+    case 'wins-soon': return `${sayFirst(theirs(fact.on))} can't get away. However they answer, you can win it with your next move.`;
+    case 'queens-soon': return `However they answer, ${named(after, fact.on, 'your')} can become a queen on your next move.`;
     case 'frees': return `This opens the way for ${named(after, fact.on, 'your')}, which had nowhere to go before.`;
     case 'king-walks': return 'With so few pieces left, your king can come out and help. This brings it nearer the middle.';
-    case 'room': return `This gives your ${PIECE_NAMES[fact.piece]} more room. `
-      + `It reached ${squares(reachOf(board, move.from))}, and now it reaches ${squares(reachOf(after, move.to))}.`;
     case 'castles': return isSheltered(after, move.to) ? 'Castling tucks your king behind its pawns and brings your rook towards the middle.'
       : 'Castling takes your king away from the middle and brings your rook towards it.';
     case 'passed-pawn': {
@@ -85,7 +94,9 @@ export const sentence = (board: Board, line: Line, fact: Fact): string => {
   }
 };
 
-const squares = (count: number) => `${COUNTS[count]} ${count === 1 ? 'square' : 'squares'}`;
+const dangerTo = (board: Board, at: Square) => hasPaid(board, at) ? `They were ready to take ${named(board, at, 'your')} in return for what it took`
+  : `They were threatening to win ${named(board, at, 'your')}`;
+const worthOn = (board: Board, at: Square) => POINTS[board.at(at)?.kind ?? KING];
 const sayFirst = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 // At least two of the files at and beside the castled king have one of its own pawns on the first two squares ahead.
@@ -105,7 +116,8 @@ export const reasonFor = (board: Board, line: Line): {fact: Fact | null; text: s
 
 /**
  * One thing to keep in mind about the reply the line expects: a mate, a capture, a new queen or an attack. Null when the
- * line has no reply, when the reply does none of these, or when the mover is about to give mate anyway.
+ * line has no reply, when the reply does none of these or only completes an even swap, or when the mover is about to
+ * give mate anyway.
  */
 export const cautionFor = (board: Board, line: Line): string | null => {
   const [move, reply] = line.moves;
@@ -117,11 +129,14 @@ export const cautionFor = (board: Board, line: Line): string | null => {
   if (line.mate !== null && -line.mate <= FARTHEST && once(after, reply, () => falls(after, -(line.mate ?? 0) - 1, {count: PATIENCE}))) {
     return `${who} can go to ${to}, and then you can't stop checkmate.`;
   }
-  const victim = victimOf(after, reply);
+  const victim = victimOf(after, reply), crowned = reply.promotion ? ` and become a ${PIECE_NAMES[reply.promotion]}` : '';
   if (victim >= 0) {
-    return `${who} can take ${named(after, victim, 'your')}${canTakeBack(after, reply) ? ', but you can take back' : ''}.`;
+    // The other half of an even swap is no surprise, and told on its own it would sound like one.
+    const prey = victimOf(board, move), isEven = prey >= 0 && !move.promotion && worthOn(board, prey) === worthOn(board, move.from);
+    if (victim === move.to && isEven && !crowned) return null;
+    return `${who} can take ${named(after, victim, 'your')}${crowned}${canTakeBack(after, reply) ? ', but you can take back' : ''}.`;
   }
-  if (reply.promotion === QUEEN) return `${who} can go to ${to} and become a queen.`;
+  if (crowned) return `${who} can go to ${to}${crowned}.`;
   const seen = (at: Square) => attacks(after, reply.from, at), known = new Set(Array.from({length: 64}, (_, at) => at).filter(seen));
   return once(after, reply, () => {
     const targets = aimsOf(after, reply.to).filter(at => !known.has(at)).slice(0, 3).map(at => named(after, at, 'your'));
