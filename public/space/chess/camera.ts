@@ -20,6 +20,8 @@ const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(
 const ease = (t: number) => t * t * (3 - 2 * t);
 const beside = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
+/** The marks for where a piece may go, from the middle of a square: a dot, and a ring broken at its four sides. The scene draws them and the hand feels for them. */
+export const MARKS = {dot: .15, ring: .445, band: .058, gap: .1};
 export const centreOf = (square: Square): Point => [(square & 7) - 3.5, 0, 3.5 - (square >> 3)];
 
 // Eight slots to each leaf, so none lies across the hinge, in two staggered columns as far apart as the velvet lets a queen stand. Even two

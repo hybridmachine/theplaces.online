@@ -75,4 +75,7 @@
   .chess-card{position:static;flex:0 1 auto;width:auto;min-height:0;max-height:none;margin-top:auto;padding:12px 14px;transform:none}
   .chess-card h2{margin:0 0 4px;font-size:19px}.chess-said{min-height:0}.chess-buttons{gap:6px;padding-top:10px}
   #chess-panel .chess-card button{padding-inline:13px}
+  /* However little of the card there is room for, these can be pressed. */
+  .chess-card{scroll-padding-bottom:70px}.chess-moves{min-height:44px}
+  #chess-panel .chess-buttons{position:sticky;z-index:1;bottom:-12px;margin-bottom:-12px;padding-bottom:12px;background:#f7efdc}
 }

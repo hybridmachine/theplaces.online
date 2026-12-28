@@ -3,7 +3,7 @@
 import {DARK, LIGHT, type Board, type Kind, type Move, type Square} from '../../../shared/chess/board.ts';
 import {taken} from '../../../shared/chess/game.ts';
 import {describeSquare} from '../../../shared/chess/notation.ts';
-import {centreOf} from './camera.ts';
+import {MARKS, centreOf} from './camera.ts';
 import {BoardInput, type BoardElement, type Intentions, type Point} from './input.ts';
 import {BoardKeys} from './keys.ts';
 import {animate, piecesAt, renumbered, settle, type Held, type Moving, type Placed} from './motion.ts';
@@ -34,8 +34,10 @@ const GATHER = 110, SECOND = 350;
 // As far as a piece can be carried, over the lip of the box.
 const REACH = {x: 5.3, z: 4.6};
 
-/** `off` is how far the piece was from the pointer when picked up, which it makes good in the first moments. `over` is for a pawn that waits above its last square. */
-interface Carried {square: Square; at: [number, number, number]; lift: number; off: [number, number]; since: number; over: boolean}
+/** A piece's square, and where it was let go or waits. */
+interface Aim {readonly from: Square; readonly to: Square}
+/** `off` is how far the piece was from the pointer when picked up, which it makes good in the first moments. `over` is for a pawn that waits above its last square, which is `to`. */
+interface Carried {square: Square; at: [number, number, number]; lift: number; off: [number, number]; since: number; over: boolean; to?: Square}
 
 export class ChessHand {
   readonly #options: HandOptions;
@@ -43,12 +45,14 @@ export class ChessHand {
   readonly #input: BoardInput;
   readonly #keys: BoardKeys;
   readonly #listening = new AbortController();
-  #held: Carried | null = null; #aim: Square | null = null; #letGo: Held | null = null;
+  #held: Carried | null = null; #aim: Square | null = null; #letGo: (Held & Aim) | null = null;
   #moving: Moving | null = null;
   readonly #raised = new Map<Square, number>();
   // A capture by a tap, which a second tap would turn into a dive. `due` is null while a press is down that may yet be that one.
   #waiting: {from: Square; to: Square; due: number | null} | null = null;
-  #sent: {to: Square; at: number} | null = null; #pressed = 0;
+  // The mark under the last press, if there was one, and the piece that stood before it.
+  #marked: {to: Square; seen: Square | null} | null = null;
+  #sent: {to: Square; seen: Square | null; at: number} | null = null; #pressed = 0;
   #front: {chosen: Square; seen: Square} | null = null;
   #choosing = false; #marker = false; #touch = false; #early = false; #before: number;
   #seen: {board: Board; moves: readonly Move[]; seed: number | undefined};
@@ -56,7 +60,7 @@ export class ChessHand {
   constructor(element: HandElement, options: HandOptions) {
     this.#element = element; this.#options = options; this.#before = options.now(); this.#seen = this.#look();
     const {view, now, changed} = options, {signal} = this.#listening, on: Intentions = {
-      tap: at => this.#tap(at, false), dive: at => this.#dive(this.#front?.chosen === at ? this.#front.seen : at, this.#pressed),
+      tap: at => this.#tap(this.#marked?.to ?? at, false), dive: at => this.#dive(this.#front?.chosen === at ? this.#front.seen : at, this.#pressed),
       lift: at => this.#lift(at), drag: point => this.#drag(point), drop: at => this.#drop(at), cancel: () => this.#putBack(),
       turn: (dx, dy) => { if (!this.#early) this.#turn(dx, dy); },
       zoom: (factor, at, from) => { view.zoom(factor, at ?? view.pointOf(this.#keys.square, now()), from, now()); changed(); },
@@ -139,6 +143,7 @@ export class ChessHand {
   /** Whether a piece may be touched. */
   get #yours() { return this.#options.play.phase === 'yours' && !this.#gliding && !this.#options.view.diving && !this.#held; }
   #mine(at: Square | null) { return at !== null && this.#options.play.board.at(at)?.side === LIGHT; }
+  #takes(from: Square | null, at: Square) { const {play} = this.#options; return play.ways(from).some(move => move.to === at && taken(play.board, move) !== null); }
   #legal(from: Square | null, at: Square | null) { return at !== null && this.#options.play.ways(from).some(({to}) => to === at); }
 
   /** The square meant by a point. A piece is wherever it is seen. One in the hand goes to the square under it, or to the piece it is held against. */
@@ -150,6 +155,17 @@ export class ChessHand {
     const through = this.#yours && !this.#choosing && !this.#legal(play.selected, front) && !play.ways(front).length && behind !== undefined && play.ways(behind).length > 0;
     if (through) this.#front = {chosen: behind, seen: front}; else if (this.#front?.chosen === front) this.#front = null;
     return through ? behind : front;
+  }
+
+  /**
+   * The mark under a point. A tap on one goes there, though the room round a piece may cover it and lifting or diving still mean that piece.
+   * One that can be taken keeps its own: her crown may hide the dot behind a queen.
+   */
+  #markAt(point: Point): Square | null {
+    const {play, view, now} = this.#options, time = now(), from = play.selected, at = view.squareAt(point, time), under = view.ground(point, time); if (!this.#yours || this.#choosing || at === null || !under || !this.#legal(from, at)) return null;
+    const [front] = view.piecesUnder(point, play.board, time); if (front !== undefined && front !== at && this.#legal(from, front)) return null;
+    const [x, , z] = centreOf(at), across = Math.abs(under[0] - x), along = Math.abs(under[1] - z), far = Math.hypot(across, along);
+    return (this.#takes(from, at) ? Math.abs(far - MARKS.ring) <= MARKS.band && Math.min(across, along) >= MARKS.gap : far <= MARKS.dot) ? at : null;
   }
 
   // ——— What the player does ———
@@ -172,13 +188,13 @@ export class ChessHand {
   }
   #send({from, to}: {from: Square; to: Square}) {
     if (!this.#yours) return;
-    this.#sent = {to, at: this.#options.now()}; this.#options.play.tryMove(from, to);
+    this.#sent = {to, seen: this.#marked?.to === to ? this.#marked.seen : to, at: this.#options.now()}; this.#options.play.tryMove(from, to);
   }
   /** `pressed` is when the press began that asked for it. */
   #dive(at: Square, pressed: number) {
-    const {play, view, now, changed} = this.#options, piece = play.board.at(at), sent = this.#sent; this.#waiting = null;
+    const {play, view, now, changed} = this.#options, piece = play.board.at(at), sent = this.#sent, again = sent !== null && (sent.to === at || sent.seen === at) && pressed - sent.at < SECOND; this.#waiting = null;
     // Twice on the square a piece has just been sent to is one tap too many, not a wish to dive.
-    if (!piece || this.#held || play.phase === 'promoting' || sent?.to === at && pressed - sent.at < SECOND) { changed(); return; }
+    if (!piece || this.#held || play.phase === 'promoting' || again) { changed(); return; }
     this.#choosing = false; this.#rest(); view.dive(at, piece.kind, now()); changed();
   }
   #lift(at: Square): boolean {
@@ -205,7 +221,7 @@ export class ChessHand {
       this.#settle(held); if (at !== from && play.phase === 'yours') play.tap(null); else this.#options.changed();   // put down where it was, it stays chosen, as after a tap
       return;
     }
-    this.#held = this.#aim = null; this.#letGo = {at: held.at, lift: held.lift}; play.tryMove(from, at);
+    this.#held = this.#aim = null; this.#letGo = {from, to: at, at: held.at, lift: held.lift}; play.tryMove(from, at);
     // It was refused, as when the clock has just run out.
     if (this.#letGo) { this.#letGo = null; this.#settle(held); this.#options.changed(); }
   }
@@ -221,22 +237,24 @@ export class ChessHand {
   #press(event: Event) {
     const {changed, now} = this.#options; if (!isPointer(event)) return;
     this.#marker = this.#early = false; this.#touch = event.pointerType !== 'mouse'; this.#pressed = now();
-    const {left, top} = this.#element.getBoundingClientRect(), at = this.#pick({x: event.clientX - left, y: event.clientY - top}); if (at !== null) this.#keys.square = at;
+    const {left, top} = this.#element.getBoundingClientRect(), point = {x: event.clientX - left, y: event.clientY - top}, seen = this.#pick(point), to = this.#markAt(point), at = to ?? seen; if (at !== null) this.#keys.square = at;
+    this.#marked = to === null ? null : {to, seen};
     // A capture that is waiting for a second tap waits for this press to show what it is, however slow. If it was neither that nor anything else, on it goes.
     if (this.#waiting) this.#waiting.due = null;
     changed();
   }
   #hover(event: Event) {
     if (!isPointer(event) || event.pointerType !== 'mouse' || event.buttons) return;
-    const {left, top} = this.#element.getBoundingClientRect(), at = this.#yours ? this.#pick({x: event.clientX - left, y: event.clientY - top}) : null;
+    const {left, top} = this.#element.getBoundingClientRect(), point = {x: event.clientX - left, y: event.clientY - top}, at = this.#yours ? this.#markAt(point) ?? this.#pick(point) : null;
     this.#element.style.cursor = this.#legal(this.#options.play.selected, at) ? 'pointer' : this.#mine(at) ? 'grab' : '';
   }
 
   // ——— What the game does ———
 
   #glide(before: Board, move: Move) {
-    const {play, view, now} = this.#options, held = this.#held, from = this.#letGo ?? (held?.over ? {at: held.at, lift: held.lift} : undefined);
-    this.#letGo = null; if (held?.over) this.#held = null;
+    const {play, view, now} = this.#options, held = this.#held, own = this.#letGo ?? (held?.over ? {...held, from: held.square} : null);
+    // It sets out from the hand only if this is the move the hand made. Another tab may have made one instead.
+    const from = own?.from === move.from && own.to === move.to ? {at: own.at, lift: own.lift} : undefined; this.#letGo = null; if (held?.over) this.#held = null;
     this.#raised.set(move.to, from ? 0 : this.#raised.get(move.from) ?? 0); this.#raised.delete(move.from);
     view.renumber(renumbered(before, move, play.lost[before.turn === DARK ? LIGHT : DARK].length - 1));
     this.#moving = animate(before, move, now(), view.reduced, from);
@@ -244,7 +262,7 @@ export class ChessHand {
   /** The pawn waits above the square it is going to, while the player says what it is to become. */
   #offer({from, to}: {from: Square; to: Square}, board: Board) {
     const victim: Kind | undefined = board.at(to)?.kind, [x, , z] = centreOf(to), at = this.#letGo?.at ?? centreOf(from); this.#letGo = null;
-    this.#held = {square: from, at: [x, 0, z], lift: victim ? HEIGHTS[victim] + .04 : HAND.mouse, off: [at[0] - x, at[2] - z], since: this.#options.now(), over: true};
+    this.#held = {square: from, at: [x, 0, z], lift: victim ? HEIGHTS[victim] + .04 : HAND.mouse, off: [at[0] - x, at[2] - z], since: this.#options.now(), over: true, to};
   }
 }
 const same = (a: Move, b: Move | undefined) => a.from === b?.from && a.to === b.to && a.promotion === b.promotion;

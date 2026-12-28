@@ -53,9 +53,30 @@ test('slow hardware costs the computer nothing', async () => {
   const t = table({slow: true}); t.play.begin(TIMED); t.move('e2e4');
   // At no moment is it charged more, and so nothing saved on the way is either.
   let least = Infinity; await t.wait(29_000, () => { least = Math.min(least, left(t)?.[1] ?? 0); }); assert.equal(least, TEN - 4000);
-  t.play.hold('hidden', true); assert.deepEqual(stored(t.storage).left, [TEN, TEN - 4000]); t.play.hold('hidden', false);
-  await t.wait(1000); t.crew.answer('e7e5'); await t.wait(50); assert.equal(t.play.phase, 'yours'); assert.deepEqual(left(t), [TEN, TEN - 4000]);
+  t.play.hold('hidden', true); assert.deepEqual(stored(t.storage).left, [TEN, TEN]); t.play.hold('hidden', false); assert.equal(left(t)?.[1], TEN - 4000);
+  await t.wait(1000); t.crew.answer('e7e5'); await t.wait(50); assert.equal(t.play.phase, 'yours'); assert.deepEqual(left(t), [TEN, TEN - 4000]); assert.deepEqual(stored(t.storage).left, [TEN, TEN - 4000]);
   t.move('g1f3'); await t.wait(1500); assert.deepEqual(left(t), [TEN, TEN - 5500], 'the next reply is charged afresh');
+});
+
+test('a reply that is begun again costs the computer only once', async () => {
+  const storage = browser(); let t = table({storage, slow: true}); t.play.begin(TIMED); t.move('e2e4'); t.crew.answer('e7e5'); await t.wait(4000); assert.equal(t.play.phase, 'yours'); t.move('g1f3'); const [, dark] = stored(storage).left ?? []; assert.ok(dark && dark < TEN);
+  for (let i = 0; i < 20; i++) {
+    await t.wait(3000); if (i % 3 === 0) { t.play.leave(); assert.equal(left(t)?.[1], dark, 'nor does it show as spent while the game waits'); t.play.carryOn(); } else { if (i % 3 === 1) t.play.hold('hidden', true); t.play.dispose(); t = table({storage, slow: true}); t.play.carryOn(); }
+    assert.equal(t.play.phase, 'thinking'); assert.equal(stored(storage).left?.[1], dark); assert.equal(left(t)?.[1], dark);
+  }
+  t.crew.answer('b8c6'); await t.wait(4000); assert.equal(t.play.phase, 'yours'); const [, after = 0] = stored(storage).left ?? []; assert.ok(after < dark && after >= dark - 4000);
+  // Where nothing can be kept, folding the box is no different.
+  const u = table({storage: null, slow: true}); u.play.begin(TIMED); u.move('e2e4'); for (let i = 0; i < 5; i++) { await u.wait(3000); u.play.leave(); u.play.carryOn(); } assert.equal(left(u)?.[1], TEN);
+  // Its time can still run out, and a finished game is kept as it was seen to end.
+  const late = table({slow: true, storage: browser(kept('e2e4', {minutes: 10, left: [TEN, 900]}))}); late.play.carryOn(); await late.wait(2000); assert.equal(stored(late.storage).left?.[1], 0);
+});
+
+test('nothing is moved while the clock is held', async () => {
+  for (const setup of [TIMED, UNTIMED]) {
+    const t = table({slow: true}); t.play.begin(setup); t.play.hold('page', true); t.move('e2e4'); t.tap('d2', 'd4'); assert.equal(t.moves, ''); assert.equal(t.play.phase, 'yours');
+    t.play.hold('hidden', true); t.play.hold('page', false); t.move('e2e4'); assert.equal(t.moves, '', 'by anything at all'); t.play.hold('hidden', false); t.move('e2e4'); assert.equal(t.moves, 'e2e4');
+  }
+  const t = table({slow: true, storage: browser(kept('a2a4 b7b5 a4b5 a7a6 b5a6 c8b7 a6b7 g7g6'))}); t.play.carryOn(); t.move('b7a8'); t.play.hold('page', true); t.play.promote(5); assert.equal(t.play.phase, 'promoting'); assert.equal(t.play.moves.length, 8); t.play.hold('page', false); t.play.promote(5); assert.equal(t.play.moves.length, 9);
 });
 
 test('the clock runs for the game and stops for the page', async () => {
@@ -123,6 +144,21 @@ test('another tab\'s game is taken up', async () => {
   storage.removeItem(CHESS_KEY); here.play.lookAgain(); assert.equal(here.moves, there.moves); here.move('b5a4'); assert.equal(here.play.moves.length, 7); assert.equal(here.play.notice, null);
 });
 
+test('time that has run out here ends no game that went further elsewhere', async () => {
+  // Another tab has moved on, and this one hears of it only once its own clock has nothing left.
+  const further = () => pack(kept('e2e4 e7e5 g1f3', {minutes: 10, left: [TEN, TEN]}), 9), asleep = () => {
+    const storage = browser(kept('e2e4 e7e5', {minutes: 10, left: [50, TEN]})), t = table({storage, slow: true}); t.play.carryOn(); storage.setItem(CHESS_KEY, JSON.stringify(further())); t.sleep(60); return t;
+  };
+  for (const [name, act] of Object.entries<(t: ReturnType<typeof table>) => void>({
+    'it is told': t => t.play.lookAgain(), 'a frame': t => t.play.frame(t.time), 'a tap': t => t.tap('g1'), 'a move': t => t.move('d2d4'), 'Lower your anchor': t => t.play.resign(), 'New game': t => t.play.begin(TIMED),
+    'the page hidden': t => t.play.hold('hidden', true), 'the page shown': t => { t.play.hold('page', true); t.play.hold('page', false); }, 'the box folded': t => t.play.leave(), 'folded and opened': t => { t.play.leave(); t.play.carryOn(); }, 'the page closed': t => t.play.dispose()
+  })) {
+    const t = asleep(); act(t); const now = stored(t.storage); assert.equal(text(now.game.moves), 'e2e4 e7e5 g1f3', name); assert.equal(now.game.ending, null, name); assert.deepEqual(now.left, [TEN, TEN], name);
+    if (name !== 'the page closed') assert.equal(t.moves, 'e2e4 e7e5 g1f3', name); assert.deepEqual(t.said.filter(line => /ran out|resigned/.test(line)), [], name); assert.ok(t.said.filter(line => /another tab/.test(line)).length <= 1, name);
+  }
+  const t = asleep(); t.play.lookAgain(); assert.equal(t.play.phase, 'thinking'); t.crew.answer('b8c6'); await t.wait(4000); assert.equal(text(stored(t.storage).game.moves), 'e2e4 e7e5 g1f3 b8c6');
+});
+
 test('storage that fails to answer never costs a game', () => {
   // The other tab is known to have gone further, but what it wrote can't be read just then.
   const storage = browser(kept('e2e4 e7e5')); let reads = Infinity; const flaky = {...storage, getItem(key: string) { if (reads-- <= 0) throw new Error('busy'); return storage.getItem(key); }}, t = table({storage: flaky, slow: true}); t.play.carryOn();
@@ -177,7 +213,7 @@ test('what is shown is told of only when it changes', async () => {
 
 test('it lets go of everything, and saves first', async () => {
   const t = table({slow: true}); t.play.begin(TIMED); await t.wait(700); t.move('e2e4'); await t.wait(700); const changes = t.changes; t.play.dispose();
-  assert.equal(t.crew.disposed, 1); assert.equal(t.crew.waiting, false); assert.deepEqual(stored(t.storage).left, [TEN - 700, TEN - 700]);
+  assert.equal(t.crew.disposed, 1); assert.equal(t.crew.waiting, false); assert.deepEqual(stored(t.storage).left, [TEN - 700, TEN], 'and the reply that was not made costs nothing');
   t.crew.answer('e7e5'); await t.wait(5000); t.play.begin(UNTIMED); t.play.carryOn(); t.tap('e2'); t.play.takeBack(); t.play.resign(); t.play.hold('hidden', true); t.play.leave(); t.play.lookAgain(); t.play.dispose();
   assert.equal(t.changes, changes); assert.equal(t.moves, 'e2e4'); assert.equal(t.crew.disposed, 1); assert.deepEqual(t.failures, []);
 });

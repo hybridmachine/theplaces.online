@@ -48,7 +48,7 @@ export class ChessPlay {
   // Worked out from the moves once, as they are made: replaying a long game is too slow to do every frame.
   #board: Board = boardOf(newGame()); #legal: readonly Move[] | null = null;
   #lost: [Kind[], Kind[]] = [[], []]; #told: Told[] = []; #stood: string[] = [];
-  #clock: Clock = startClock(0, 0); #thought = 0;   // and how much of LONGEST this reply has used
+  #clock: Clock = startClock(0, 0); #thought = 0; #had = 0;   // how much of LONGEST this reply has used, and what dark had before it
   readonly #holds = new Set<string>();
   #selected: Square | null = null; #wanted: Square | null = null; #promoting: {from: Square; to: Square} | null = null;
   #asked = 0; #reply: {move: Move; ready: number} | null = null;
@@ -112,15 +112,15 @@ export class ChessPlay {
     if (from !== null && square !== null && this.ways(from).some(({to}) => to === square)) { this.tryMove(from, square); return; }
     this.#selected = this.#mine(square) && square !== from ? square : null; this.#done();
   }
-  /** Moves there if it is legal. A pawn that has reached the far side asks what to become first. */
+  /** Moves there if it is legal and nothing holds the clock, or there would be time to think for nothing. A pawn that has reached the far side asks what to become first. */
   tryMove(from: Square, to: Square) {
-    if (this.#late() || this.#phase !== 'yours') return;
+    if (this.#late() || this.#phase !== 'yours' || this.#holds.size) return;
     const [move, ...others] = this.ways(from).filter(way => way.to === to); if (!move) return;
     if (others.length) { this.#selected = null; this.#promoting = {from, to}; this.#to('promoting'); } else this.#make(move);
     this.#done();
   }
   promote(kind: Kind) {
-    if (this.#late() || this.#phase !== 'promoting') return;
+    if (this.#late() || this.#phase !== 'promoting' || this.#holds.size) return;
     const pawn = this.#promoting, move = this.#board.moves().find(({from, to, promotion}) => from === pawn?.from && to === pawn.to && promotion === kind);
     if (move) { this.#make(move); this.#done(); }
   }
@@ -141,11 +141,11 @@ export class ChessPlay {
 
   // ——— What happens round it ———
 
-  /** Stops the clocks, and holds back the reply, until every reason has gone: 'hidden', 'page' or 'away'. */
+  /** Stops the clocks and holds back every move, the reply too, until every reason has gone: 'hidden', 'page' or 'away'. */
   hold(reason: string, held: boolean) {
     if (this.#closed || held === this.#holds.has(reason)) return;
     this.#charge(); if (held) this.#holds.add(reason); else this.#holds.delete(reason);
-    this.#to(this.#phase); if (held && this.#under && this.#kept) this.#keep({...this.#kept, left: this.#left()});
+    this.#to(this.#phase); if (held && this.#under && this.#kept) this.#keep({...this.#kept, left: this.#unspent()});
     this.#done();
   }
   frame(now: number) {
@@ -158,19 +158,20 @@ export class ChessPlay {
   lookAgain() {
     if (this.#closed) return;
     const found = this.#options.memory.load(); if (!found || this.#kept && sameGame(found, this.#kept)) return;
-    this.#charge(); this.#adopt(found); this.#done();
+    // Nothing is charged first. If that ended this tab's game, it would be saved over the one just read.
+    this.#adopt(found); this.#done();
   }
   /** Saves the game and leaves it waiting. A finished one stays as it ended. */
   leave() {
     if (this.#closed) return;
     this.#charge(); this.#selected = this.#promoting = this.#wanted = null;
-    if (this.#under && this.#kept) { this.#stop(); this.#to('setup'); this.#keep({...this.#kept, left: this.#left()}); }
+    if (this.#under && this.#kept) { const left = this.#unspent(); this.#stop(); this.#to('setup'); if (left) this.#clock = {...this.#clock, left}; this.#keep({...this.#kept, left}); }
     this.#done();
   }
   /** Saves the game and ends the engine with it. */
   dispose() {
     if (this.#closed) return;
-    this.#charge(); if (this.#under && this.#kept) this.#options.memory.save({...this.#kept, left: this.#left()});
+    this.#charge(); if (this.#under && this.#kept) this.#options.memory.save({...this.#kept, left: this.#unspent()});
     this.#closed = true; this.#stop(); this.#options.engine.dispose();
   }
 
@@ -213,7 +214,7 @@ export class ChessPlay {
   #ended(game: Game) { this.#options.cue('bell'); this.#say(describeEnding(game)); }
   #think(last: Move | null) {
     const kept = this.#kept, board = this.#board, since = this.#options.now(); if (!kept) return;
-    this.#thought = 0; this.#to('thinking'); const asked = ++this.#asked;
+    this.#thought = 0; this.#had = this.#clock.left[DARK]; this.#to('thinking'); const asked = ++this.#asked;
     this.#options.engine.chooseMove(board.fen(), kept.opponent, kept.seed, [...this.#stood]).then(move => {
       if (asked !== this.#asked) return;
       const text = moveText(move); if (!board.moves().some(way => moveText(way) === text)) throw new RangeError(`the opponent can't play ${text}`);
@@ -227,6 +228,8 @@ export class ChessPlay {
   // ——— The clocks ———
 
   #left(): [number, number] | null { const [light, dark] = this.#clock.left; return this.#kept?.minutes ? [light, dark] : null; }
+  /** What to keep of the clocks in the middle of a turn. A reply that is given up is begun again from the start, so it has cost nothing yet. */
+  #unspent(): [number, number] | null { const left = this.#left(); return left && this.#phase === 'thinking' ? [left[LIGHT], this.#had] : left; }
   #side(): Side | null {
     if (!this.#kept?.minutes || this.#holds.size) return null;
     return this.#phase === 'thinking' ? DARK : this.#phase === 'yours' || this.#phase === 'promoting' || this.#phase === 'warned' ? LIGHT : null;

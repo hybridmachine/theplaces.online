@@ -5,7 +5,7 @@ import {MINUTES, clockText} from '../../../shared/chess/clock.ts';
 import {PIECE_NAMES, describeEnding} from '../../../shared/chess/notation.ts';
 import {OPPONENTS} from '../../../shared/chess/opponents.ts';
 import type {Setup} from '../../../shared/chess/record.ts';
-import {bounds, type TableElement} from '../jigsaw/dom.ts';
+import {bounds, type TableDocument, type TableElement} from '../jigsaw/dom.ts';
 import {inPassing, nameOfOpponent, type ChessPlay} from './play.ts';
 
 export interface PanelActions {
@@ -14,6 +14,9 @@ export interface PanelActions {
   board(): void;
   readonly dived: 'above' | 'choosing' | 'beside';
 }
+/** What can be put in beside another, and taken out alone. */
+interface Part extends TableElement {readonly disabled?: boolean; before(...nodes: (TableElement | Node | string)[]): void; remove(): void}
+type PanelRoot = Omit<TableElement, 'ownerDocument'> & {readonly ownerDocument: Omit<TableDocument, 'createElement'> & {createElement(tag: string): Part}};
 type View = 'form' | 'waiting' | 'playing' | 'promoting' | 'over' | 'putAway' | 'anchor';
 /** What the panel has been asked for, over whatever the game is doing. */
 type Asking = 'form' | 'putAway' | 'anchor' | null;
@@ -21,7 +24,7 @@ type Asking = 'form' | 'putAway' | 'anchor' | null;
 const write = (node: TableElement, text: string) => { if (node.textContent !== text) node.textContent = text; };
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 
-export function chessPanel(root: TableElement, play: ChessPlay, actions: PanelActions) {
+export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActions) {
   const page = root.ownerDocument;
   const make = (tag: string, props: object = {}, attributes: Record<string, string> = {}) => {
     const node = Object.assign(page.createElement(tag), props); for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
@@ -75,11 +78,16 @@ export function chessPanel(root: TableElement, play: ChessPlay, actions: PanelAc
 
   // ——— What is shown ———
 
-  const shown = new Map<TableElement, readonly TableElement[]>();
-  /** Puts these in, and nothing else. What isn't shown isn't in the page at all. Left alone if it is so already, or the focus would be lost. */
-  const fill = (node: TableElement, parts: (TableElement | false)[]) => {
-    const next = parts.filter(part => part !== false), was = shown.get(node); if (was?.length === next.length && next.every((part, i) => part === was[i])) return;
-    shown.set(node, next); node.replaceChildren(...next);
+  const shown = new Map<TableElement, readonly Part[]>();
+  /**
+   * Puts these in, and nothing else. What isn't shown isn't in the page at all. What stays is never touched, or a browser would take the focus
+   * from it. So whatever two lists share must be in the same order in both.
+   */
+  const fill = (node: TableElement, parts: (Part | false)[]) => {
+    const next = parts.filter(part => part !== false), was = shown.get(node) ?? []; shown.set(node, next);
+    for (const part of was) if (!next.includes(part)) part.remove();
+    let after: Part | null = null;
+    for (const part of [...next].reverse()) { if (!was.includes(part)) { if (after) after.before(part); else node.append(part); } after = part; }
   };
   const current = (): View => {
     const {phase} = play, under = phase === 'yours' || phase === 'thinking', {unfinished} = play;
@@ -106,17 +114,17 @@ export function chessPanel(root: TableElement, play: ChessPlay, actions: PanelAc
       : phase === 'yours' && play.board.inCheck() && !piece ? 'Your king is attacked.' : piece && !play.ways(selected).length ? `That ${PIECE_NAMES[piece.kind]} can't move just now.` : ''];
   };
   const rows: {row: TableElement; words: string}[] = [];
+  /** True if there was anything new to tell. */
   const tellMoves = () => {
     const {told} = play; let same = 0; while (same < rows.length && same < told.length && rows[same].words === told[same].words) same++;
-    if (same === rows.length && same === told.length) return;
+    if (same === rows.length && same === told.length) return false;
     rows.length = same;
     for (const [i, {words, notation}] of told.entries()) if (i >= same) {
       const row = make('li', {className: i % 2 ? 'dark' : 'light'}), who = make('span', {className: 'chess-who'}); who.append(make('span', {className: 'sr-only', textContent: i % 2 ? 'Dark: ' : 'You: '}));
       row.append(make('span', {className: 'chess-number', textContent: i % 2 ? '' : `${i / 2 + 1}.`}), who, make('span', {textContent: words}), make('span', {className: 'chess-notation', textContent: notation}));
       rows.push({row, words});
     }
-    list.replaceChildren(...rows.map(({row}) => row));
-    if ('scrollTop' in list && 'scrollHeight' in list) Object.assign(list, {scrollTop: list.scrollHeight});
+    list.replaceChildren(...rows.map(({row}) => row)); return true;
   };
 
   function update() {
@@ -128,7 +136,7 @@ export function chessPanel(root: TableElement, play: ChessPlay, actions: PanelAc
     if (left) { write(yourTime, clockText(left[LIGHT])); write(theirTime, clockText(left[1])); yours.className = phase === 'yours' || phase === 'promoting' ? 'running' : ''; theirs.className = phase === 'thinking' ? 'running' : ''; }
     const {dived} = actions, mayDive = dived !== 'beside' && (phase === 'yours' || phase === 'thinking' || phase === 'over');
     dive.setAttribute('aria-pressed', String(dived === 'choosing'));
-    const history = playing || ended; if (history && listing) tellMoves();
+    const history = playing || ended, listed = root.contains(list), news = history && listing && tellMoves();
     Object.assign(opener, {disabled: !play.told.length});
     opener.setAttribute('aria-expanded', String(listing));
     Object.assign(takeBack, {disabled: !play.canTakeBack});
@@ -137,12 +145,13 @@ export function chessPanel(root: TableElement, play: ChessPlay, actions: PanelAc
     fill(buttons, view === 'form' ? [begin, (phase !== 'setup' || play.unfinished) && notNow] : view === 'waiting' ? [carryOn, fresh] : view === 'putAway' ? [keep, putAway] : view === 'anchor' ? [playOn, lower]
       : view === 'promoting' ? become : ended ? [again, play.canTakeBack && takeBack] : [kept?.minutes === 0 && takeBack, anchor, fresh]);
     fill(card, [said, view === 'form' && form, history && opener, history && listing && play.told.length > 0 && list, buttons]);
-    // Whoever is using the keyboard is taken to the question, and afterwards back to the board.
+    // Whoever is using the keyboard is taken to the question, and afterwards back to the board. What they were on may have gone, or be of no use now.
     const asked = view === 'promoting' && was !== 'promoting' && active?.matches?.(':focus-visible');
-    if (asked || inside && active && !root.contains(active)) {
+    if (asked || inside && active && (!root.contains(active) || 'disabled' in active && active.disabled)) {
       if (view === 'playing') actions.board(); else (view === 'form' ? radios.find(({on}) => on())?.input : shown.get(buttons)?.[0])?.focus({preventScroll: true});
     }
-    if (listing && history && was !== view && 'scrollTop' in list && 'scrollHeight' in list) Object.assign(list, {scrollTop: list.scrollHeight});
+    // It can be scrolled only once it is in the page.
+    if ((news || !listed) && root.contains(list) && 'scrollTop' in list && 'scrollHeight' in list) Object.assign(list, {scrollTop: list.scrollHeight});
   }
 
   root.replaceChildren(room, pills, card); root.hidden = false; update();

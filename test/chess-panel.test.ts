@@ -6,16 +6,25 @@ import {required} from '../shared/guards.ts';
 import {StubElement} from './jigsaw-page.ts';
 import {browser, kept, table} from './chess-table.ts';
 
-type Page = StubElement['ownerDocument'];
-/** What is taken out of a page no longer belongs to it, and loses the focus with it. */
+type Page = Omit<StubElement['ownerDocument'], 'createElement'> & {createElement(tag: string): PanelElement};
+/** As in a browser, what is taken out of the page loses the focus, even to be put straight back, and so does what is disabled. What isn't in the page can't be scrolled. */
 class PanelElement extends StubElement {
-  replaceChildren(...nodes: StubElement[]) { for (const child of this.children) Reflect.deleteProperty(child, 'parentNode'); super.replaceChildren(...nodes); }
+  declare ownerDocument: Page;
+  #disabled = false; #scrolled = 0;
+  #blur() { const {activeElement} = this.ownerDocument; if (activeElement && this.contains(activeElement)) this.ownerDocument.activeElement = null; }
+  get disabled() { return this.#disabled; } set disabled(disabled: boolean) { this.#disabled = disabled; if (disabled) this.#blur(); }
+  get #high() { const inPage = (node: StubElement): boolean => node.id === 'chess-panel' || !!node.parentNode && inPage(node.parentNode); return inPage(this) ? this.children.length * 27 : 0; }
+  get scrollHeight() { return this.#high; } get scrollTop() { return this.#scrolled; } set scrollTop(top: number) { this.#scrolled = Math.max(0, Math.min(top, this.#high - 135)); }
+  remove() { this.#blur(); this.#scrolled = 0; const from = this.parentNode?.children; from?.splice(from.indexOf(this), 1); Reflect.deleteProperty(this, 'parentNode'); }
+  append(...nodes: StubElement[]) { for (const node of nodes) if (node instanceof PanelElement && node.parentNode) node.remove(); super.append(...nodes); }
+  before(...nodes: StubElement[]) { for (const node of nodes) { if (node instanceof PanelElement && node.parentNode) node.remove(); const {children} = this.parentNode; node.parentNode = this.parentNode; children.splice(children.indexOf(this), 0, node); } }
+  replaceChildren(...nodes: StubElement[]) { for (const child of [...this.children]) if (child instanceof PanelElement) child.remove(); super.replaceChildren(...nodes); }
 }
 /** Everything that is in the page, as text. */
 const markup = (node: StubElement): string => [node.className ?? '', node.textContent ?? '', ...Object.values(node.attributes), ...node.children.map(markup)].join(' ');
 function open(game?: Kept, replies = '') {
   const page: Page = Object.assign(new EventTarget(), {hidden: false, activeElement: null, createElement: (tag: string) => new PanelElement(tag, page), elementFromPoint: () => null, defaultView: Object.assign(new EventTarget(), {devicePixelRatio: 1})});
-  const root = new PanelElement('section', page), surface = new PanelElement('div', page), acts: string[] = []; root.hidden = true;
+  const root = new PanelElement('section', page), surface = new PanelElement('div', page), acts: string[] = []; root.hidden = true; root.id = 'chess-panel';
   let dived: 'above' | 'choosing' | 'beside' = 'above';
   const it = table({slow: true, replies, storage: browser(game), changed: () => panel.update()});
   const act = (name: string) => () => { acts.push(name); };
@@ -100,6 +109,26 @@ test('the keyboard goes to a question and back to the board', () => {
   // A finger or a mouse isn't sent anywhere.
   const q = open(kept(PAWN)); q.press('Carry on'); Object.assign(q.surface, {matches: () => false}); q.surface.focus(); q.it.move('b7a8'); assert.equal(q.page.activeElement, q.surface);
   q.press('Queen'); q.find('Lower your anchor').focus(); q.press('Lower your anchor'); assert.equal(q.page.activeElement, q.find('Play on'), 'never on the button that can\'t be undone');
+});
+
+test('whoever uses the keys is never left nowhere', async () => {
+  const at = (p: ReturnType<typeof open>) => p.page.activeElement === p.surface ? 'the board' : p.page.activeElement?.textContent, use = (p: ReturnType<typeof open>, name: string) => { p.find(name).focus(); p.press(name, 0); return at(p); };
+  // What stays keeps the focus.
+  const p = open(kept('e2e4 e7e5')); p.press('Carry on'); assert.equal(use(p, 'Moves so far'), 'Moves so far'); assert.equal(use(p, 'Moves so far'), 'Moves so far');
+  const mated = open(kept(MATE)); assert.equal(use(mated, 'Take back'), 'Take back'); assert.equal(mated.play.phase, 'yours'); const folds = open(kept('e2e4 e7e5')); folds.press('Carry on'); folds.find('Fold the box').focus(); folds.play.leave(); assert.equal(folds.title(), 'Against the cook'); assert.equal(at(folds), 'Fold the box');
+  const loses = open(kept('f2f3 e7e5'), 'd8h4'); loses.press('Carry on'); loses.it.move('g2g4'); loses.find('Take back').focus(); loses.it.crew.answer(); await loses.it.wait(4000); assert.equal(loses.play.phase, 'over'); assert.equal(at(loses), 'Take back');
+  // What goes, or can't be pressed any more, gives it to the board, or to what comes next.
+  assert.equal(use(p, 'Take back'), 'the board', 'no move is left'); assert.equal(Reflect.get(p.find('Moves so far'), 'disabled'), true);
+  const list = open(kept('e2e4 e7e5')); list.press('Carry on'); list.press('Moves so far'); const [moves] = list.all(node => node.tag === 'ol'); moves.focus(); assert.equal(list.panel.back(), true); assert.equal(at(list), 'the board');
+  const timed = open(kept('f2f3 e7e5', TIMED), 'd8h4'); timed.press('Carry on'); timed.it.move('g2g4'); timed.find('New game').focus(); timed.it.crew.answer(); await timed.it.wait(4000); assert.equal(timed.play.phase, 'over'); assert.equal(at(timed), 'Set up again');
+  // Somebody at the board stays there.
+  const q = open(kept('e2e4 e7e5')); q.press('Carry on'); q.surface.focus(); q.play.takeBack(); q.play.leave(); assert.equal(at(q), 'the board');
+});
+
+test('the list of moves opens at the latest', () => {
+  const p = open(kept('e2e3 e7e5 d2d4 b8c6 d4e5 c6e5 f2f4 f8b4 c2c3 b4c3 b1c3 d7d6')); p.press('Carry on'); p.press('Moves so far'); const [list] = p.all(node => node.tag === 'ol'), foot = () => Reflect.get(list, 'scrollHeight') - 135;
+  assert.ok(foot() > 0); assert.equal(Reflect.get(list, 'scrollTop'), foot()); p.it.move('f4e5'); assert.equal(Reflect.get(list, 'scrollTop'), foot(), 'and follows the game'); p.press('Moves so far'); p.press('Moves so far'); assert.equal(Reflect.get(list, 'scrollTop'), foot());
+  Reflect.set(list, 'scrollTop', 0); p.panel.update(); assert.equal(Reflect.get(list, 'scrollTop'), 0, 'but stays where it has been put while nothing is played');
 });
 
 test('it leaves nothing behind', () => {

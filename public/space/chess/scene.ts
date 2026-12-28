@@ -2,7 +2,7 @@
 import type {BufferGeometry, Texture} from 'three';
 import type {Square} from '../../../shared/chess/board.ts';
 import {hash, stream} from '../scene/noise.ts';
-import {BOX, centreOf, slotOf} from './camera.ts';
+import {BOX, MARKS, centreOf, slotOf} from './camera.ts';
 import {Carver, DAYLIGHT, LETTERS, SKY, carvedMaterial, compassRose, skyUniforms, type ChessTextures, type Paint} from './finish.ts';
 
 type Three = typeof import('three');
@@ -102,8 +102,8 @@ void main() {
   if ( ( bits & ${MARK.last} ) != 0 ) { lay( amber, .34 * within( side, .49 ) ); lay( amber, .8 * band( side, .455, .014 ) ); }
   if ( ( bits & ${MARK.check} ) != 0 ) lay( coral, within( side, .49 ) * mix( .35, .95, smoothstep( .15, .5, d ) ) );
   if ( ( bits & ${MARK.from} ) != 0 ) { lay( amber, .3 * within( side, .49 ) ); lay( ink0, .5 * band( d, .43, .045 ) ); lay( vec3( 1., .66, .12 ), band( d, .43, .028 ) ); }
-  if ( ( bits & ${MARK.quiet} ) != 0 ) { lay( ink0, .75 * within( d, .15 ) ); lay( cream, within( d, .115 ) ); }
-  if ( ( bits & ${MARK.capture} ) != 0 ) { float gap = smoothstep( .1, .1 + blur * 3., min( abs( q.x ), abs( q.y ) ) ); lay( ink0, .55 * band( d, .445, .058 ) * gap ); lay( coral, band( d, .445, .042 ) * gap ); }
+  if ( ( bits & ${MARK.quiet} ) != 0 ) { lay( ink0, .75 * within( d, ${MARKS.dot} ) ); lay( cream, within( d, .115 ) ); }
+  if ( ( bits & ${MARK.capture} ) != 0 ) { float gap = smoothstep( ${MARKS.gap}, ${MARKS.gap} + blur * 3., min( abs( q.x ), abs( q.y ) ) ); lay( ink0, .55 * band( d, ${MARKS.ring}, ${MARKS.band} ) * gap ); lay( coral, band( d, ${MARKS.ring}, .042 ) * gap ); }
   if ( ( bits & ${MARK.cursor} ) != 0 ) { float corner = smoothstep( .24, .24 + blur * 2., min( abs( q.x ), abs( q.y ) ) ); lay( ink0, .8 * band( side, .455, .042 ) * corner ); lay( vec3( 1. ), band( side, .455, .024 ) * corner ); }
   gl_FragColor = ink;
   #include <colorspace_fragment>

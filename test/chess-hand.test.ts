@@ -8,6 +8,8 @@ import {ChessHand} from '../public/space/chess/hand.ts';
 import type {Placed} from '../public/space/chess/motion.ts';
 import {HEIGHTS, createPieces} from '../public/space/chess/pieces.ts';
 import {BoardView} from '../public/space/chess/view.ts';
+import {pack} from '../shared/chess/record.ts';
+import {CHESS_KEY} from '../public/space/chess/memory.ts';
 import {browser, kept, table} from './chess-table.ts';
 
 const SIZE = [1280, 800] as const;
@@ -99,6 +101,45 @@ test('a press that began in one game means nothing in the next', async t => {
 test('a piece that takes one hidden from the lens stays in sight', async t => {
   const b = board(t, {moves: 'e2e4 d7d5', replies: 'd5e4'}); await b.start(); b.play.tryMove(square('b1'), square('c3')); await b.wait(800); b.view.dive(square('e1'), 6, b.it.time); await b.wait(3000); b.view.turn(400, 0, b.it.time); await b.wait(500); assert.equal(b.piece('e4')?.opacity, 0);
   b.it.crew.answer(); while (b.play.phase === 'thinking') await b.wait(50); assert.equal(b.piece('e4')?.side, 1); assert.ok((b.piece('e4')?.opacity ?? 0) > .7);
+});
+
+test('a tap on a mark goes there, whatever stands before it', async t => {
+  // The queen may go to c2, whose dot shows beside the bishop's spyglass.
+  const moves = 'e2e3 e7e5 d2d4 b8c6 d4e5 c6e5 f2f4 f8b4 c2c3 b4c3 b1c3 d7d6 f4e5 d6e5 f1d3 a7a6'; for (const touch of [true, false]) {
+    const b = board(t, {moves, touch}); await b.start(); b.play.tap(square('d1')); const eye = b.view.eye(b.it.time), camera = new THREE.PerspectiveCamera(eye.fov, SIZE[0] / SIZE[1], .05, 400), ray = new THREE.Raycaster(), carved = createPieces(THREE, {textures: PLAIN});
+    camera.position.set(...eye.position); camera.lookAt(...eye.target); camera.updateMatrixWorld(); carved.place(b.pieces); carved.group.updateMatrixWorld(true);
+    const [x, , z] = centreOf(square('c2')), spot = (dx: number, dz: number): Spot => { const {x: across, y: up} = new THREE.Vector3(x + dx, 0, z + dz).project(camera); return [(across + 1) / 2 * SIZE[0], (1 - up) / 2 * SIZE[1]]; };
+    const shows = ([px, py]: Spot) => { ray.setFromCamera(new THREE.Vector2(px / SIZE[0] * 2 - 1, 1 - py / SIZE[1] * 2), camera); return !ray.intersectObject(carved.group, true).length; }, behind = ([px, py]: Spot) => b.view.piecesUnder({x: px, y: py}, b.play.board, b.it.time)[0] === square('c1');
+    const again = async () => { b.play.takeBack(); await b.wait(500); b.play.tap(square('d1')); await b.wait(100); }; let covered = 0;
+    for (const [dx, dz] of [[0, 0], [.1, 0], [-.1, 0], [0, .1], [0, -.1], [.07, .07], [-.07, .07]]) { const at = spot(dx, dz); if (shows(at) && behind(at)) covered++; await b.tap(at); assert.equal(b.it.moves.slice(-4), 'd1c2', `${dx}, ${dz}`); await again(); }
+    assert.ok(covered >= 2, `${covered} of them show, in the bishop's room`);
+    // Outside the dot it is still the bishop.
+    const beside = [[0, .22], [.05, .22], [-.05, .22], [0, .3]].map(([dx, dz]) => spot(dx, dz)).filter(behind); assert.ok(beside.length > 1); for (const at of beside) { await b.tap(at); assert.equal(b.play.moves.length, 16); assert.equal(b.play.selected, square('c1')); b.play.tap(null); b.play.tap(square('d1')); await b.wait(400); }
+    // A drag from the dot lifts the bishop, and one tap too many is no wish to dive to him.
+    const middle = spot(0, 0); assert.ok(behind(middle)); b.down(middle); b.drag(b.at('b2')); assert.equal(b.play.selected, square('c1')); b.key('Escape'); b.up(b.at('b2')); await b.wait(500); b.play.tap(square('d1')); await b.wait(100);
+    await b.tap(middle); await b.wait(50); await b.tap(middle); await b.wait(100); assert.equal(b.it.moves.slice(-4), 'd1c2'); assert.equal(b.view.diving, false); await again(); b.play.tap(null); await b.wait(400);
+    // With nothing chosen there is no dot, and it is the bishop as ever.
+    await b.tap(middle); assert.equal(b.play.selected, square('c1')); await b.wait(50); await b.tap(middle); assert.equal(b.view.diving, true); carved.dispose();
+  }
+});
+
+test('a broken ring takes a tap too, and what can be taken is taken', async t => {
+  // The rook on e4 stands before the pawn on e5, which the bishop on b2 may take.
+  const b = board(t, {moves: 'b2b3 e7e5 c1b2 a7a6 a2a4 a6a5 a1a3 h7h6 a3a1 h6h5 a1a3 g7g6 b3b4 a5b4 a3d3 c7c6 d3d4 c6c5 d4e4 b7b6'}); await b.start(); assert.equal(b.play.phase, 'yours'); b.play.tap(square('b2')); assert.ok(b.hand.marks().captures.includes(square('e5')));
+  const ring: Spot[] = []; for (let turn = 0; turn < 60; turn++) { const a = turn * Math.PI / 30, dx = .445 * Math.cos(a), dz = .445 * Math.sin(a), {x, y} = b.view.pointOf(square('e5'), b.it.time), right = b.view.pointOf(square('f5'), b.it.time), foot = b.view.pointOf(square('e4'), b.it.time), at: Spot = [x + dx * (right.x - x), y + dz * (foot.y - y)]; if (Math.min(Math.abs(dx), Math.abs(dz)) > .13 && b.view.squareAt({x: at[0], y: at[1]}, b.it.time) === square('e5') && b.view.piecesUnder({x: at[0], y: at[1]}, b.play.board, b.it.time)[0] === square('e4')) ring.push(at); }
+  assert.ok(ring.length > 0); for (const at of ring) { await b.tap(at); assert.equal(b.play.selected, square('b2')); await b.wait(500); assert.equal(b.it.moves.slice(-4), 'b2e5'); b.play.takeBack(); await b.wait(500); b.play.tap(square('b2')); await b.wait(100); }
+  // A dark queen's crown hides the dot behind her. To touch the crown is to take her.
+  const c = board(t, {moves: 'e2e4 d7d5 e4d5 d8d5 b1c3 d5d4 d1e2 a7a6 e2c4 a6a5'}); await c.start(); c.play.tap(square('c4')); const {quiet, captures} = c.hand.marks(); assert.ok(quiet.includes(square('d5')) && captures.includes(square('d4')));
+  await c.tap(c.at('d5')); await c.wait(500); assert.equal(c.it.moves.slice(-4), 'c4d4');
+});
+
+test('a move from another tab does not set out from this hand', async t => {
+  const shared = (moves: string) => { const b = board(t, {moves}); return {b, further: () => b.it.storage?.setItem(CHESS_KEY, JSON.stringify(pack(kept(`${moves} g1f3`), 9)))}; };
+  const {b, further} = shared('e2e4 e7e5'); await b.start(); b.down(b.head('d2')); b.drag(b.at('d4')); await b.wait(300); further(); b.up(b.at('d4')); assert.equal(b.it.moves, 'e2e4 e7e5 g1f3'); await b.wait(50);
+  const knight = b.piece('f3'), [x = 0, , z = 0] = knight?.at ?? [], from = centreOf(square('g1')); assert.ok(Math.hypot(x - from[0], z - from[2]) < .6, `it sets out from g1, not from ${x}, ${z}`); await b.wait(2000); assert.deepEqual(b.piece('f3')?.at, centreOf(square('f3'))); assert.deepEqual(b.piece('d2')?.at, centreOf(square('d2')));
+  // Nor from where a pawn waited to be something else.
+  const line = 'a2a4 b7b5 a4b5 a7a6 b5a6 c8b7 a6b7 g7g6', p = shared(line); await p.b.start(); await p.b.tap('b7'); await p.b.tap('a8'); await p.b.wait(500); assert.equal(p.b.play.phase, 'promoting'); p.further(); p.b.play.lookAgain(); assert.equal(p.b.play.moves.length, 9); await p.b.wait(50);
+  const other = p.b.piece('f3')?.at ?? [0, 0, 0]; assert.ok(Math.hypot(other[0] - from[0], other[2] - from[2]) < .6, `${other}`); await p.b.wait(2000); assert.deepEqual(p.b.piece('b7')?.at, centreOf(square('b7')));
 });
 
 test('a glide holds back a move but not a choice', async t => {
