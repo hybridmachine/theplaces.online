@@ -1,7 +1,7 @@
 import {DARK, KING, LIGHT, PAWN, nameOf} from './board.ts';
 import type {Board, Square} from './board.ts';
 import {
-  FARTHEST, PATIENCE, POINTS, aimsOf, attacks, canTakeBack, factsOf, falls, hasPaid, isClear, isFree, isMate, lastLoss, matesIn, once, takersOf, victimOf
+  FARTHEST, PATIENCE, POINTS, aimsOf, attacks, canTakeBack, factsOf, falls, hasPaid, isClear, isFree, isMate, lastLoss, matesIn, nets, once, takersOf, victimOf
 } from './facts.ts';
 import type {Fact} from './facts.ts';
 import {PIECE_NAMES} from './notation.ts';
@@ -36,16 +36,19 @@ export const sentence = (board: Board, line: Line, fact: Fact): string => {
     }
     case 'promotes': return `Your pawn reaches the far side of the board and becomes a ${PIECE_NAMES[fact.piece]}.`;
     case 'wins': case 'takes': {
-      const {loss} = lastLoss(board), prey = named(board, fact.on, 'their');
+      const {points, loss} = lastLoss(board), prey = named(board, fact.on, 'their');
       if (fact.kind === 'takes' && loss) {
         const gone = `They have just taken your ${PIECE_NAMES[loss.piece]} on ${nameOf(loss.on)}`;
-        return loss.by === fact.on ? `${gone}, and this takes back.` : `${gone}. This takes ${prey} in return.`;
+        const back = loss.by === fact.on ? `${gone}, and this takes back.` : `${gone}. This takes ${prey} in return.`;
+        // A queen for a pawn is worth pointing out, if that much is kept.
+        if (POINTS[fact.piece] <= POINTS[loss.piece] || !nets(before, move, points + 1)) return back;
+        return `${back} Their ${PIECE_NAMES[fact.piece]} is worth more than your ${PIECE_NAMES[loss.piece]}.`;
       }
       if (!isFree(before, line.moves, POINTS[fact.piece])) return `This takes ${prey}. What you may lose in return is worth less.`;
       return fact.kind === 'wins' ? `This takes ${prey} for free.` : `This takes ${prey}, and you lose nothing in return.`;
     }
     case 'swaps-well': return 'This starts a swap that leaves you better off: what you take in all is worth more than what you lose.';
-    case 'swaps': return `This swaps your ${pieceOn(board, move.from)} for their ${PIECE_NAMES[fact.piece]}. Neither side gains by it.`;
+    case 'swaps': return `This swaps your ${pieceOn(board, move.from)} for their ${PIECE_NAMES[fact.piece]}, and each is worth the same.`;
     case 'saves': return fact.piece === KING
       // Just after a loss it would sound as if there had been none.
       ? `Your king is attacked. This gets it out of danger${lastLoss(board).points ? '' : ' without losing anything'}.`
@@ -55,7 +58,7 @@ export const sentence = (board: Board, line: Line, fact: Fact): string => {
       if (!takersOf(after, on).length) return `${danger}. After this, they can't take it.`;
       // Guarding it is what helps only if that is new and everything that attacked it still does.
       const isGuard = attacks(after, move.to, on) && !attacks(before, move.from, on) && before.attackers(on, them).every(by => after.attackers(on, them).includes(by));
-      return danger + (isGuard ? `, so your ${moved} now guards it.` : '. Taking it now would gain them nothing.');
+      return danger + (isGuard ? `, so your ${moved} now guards it.` : '. Taking it now would gain them nothing straight away.');
     }
     case 'fork': return `Your ${moved} attacks ${listed(fact.targets.map(theirs))} at once. They can't save everything.`;
     case 'pin': case 'skewer': {

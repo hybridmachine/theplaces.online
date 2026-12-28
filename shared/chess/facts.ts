@@ -8,8 +8,8 @@ import type {Line} from './search.ts';
  * Something proved about a move. Squares are those of the position after it, except for a piece that it takes or moves,
  * which is named where it stood.
  *
- * `takes` is a capture that does no more than win back what was just lost, so nobody should call it a gain. `swaps-well`
- * gains by all that follows it, but not by the piece it takes, and `swaps` gains nothing. `only` is a move with no equal:
+ * `takes` is a capture straight after a loss, or one that may do no more than win back what was lost, so nobody should
+ * call it free. `swaps-well` gains by all that follows it, but not by the piece it takes, and `swaps` gains nothing. `only` is a move with no equal:
  * the only legal one, or the only one that loses nothing. `loses-anyway` is about every move there is, and so is `falls`:
  * each of them lets the other side give mate within so many moves. `wins-soon` is a quiet move after which one piece can
  * be taken next whatever the reply, and `queens-soon` the same of a pawn's last step. `open-file` is a rook's move to a
@@ -33,6 +33,7 @@ const PLIES = [2, 3, 4], LONGER = 5;
 /** The longest mate looked for, in moves, and how many positions that may take. */
 export const FARTHEST = 4, PATIENCE = 20_000;
 const THOROUGH = 60_000;                      // positions that may be looked at before giving up on what every other move does
+const ENOUGH = 200_000;                       // the same for one swap, or one piece in danger
 const CROWDED = 8;                           // pieces, other than pawns and kings, below which the middle of the board is no aim
 const FEW = 4;                               // and the most with which a king is wanted in the middle
 const NEARING = 4;                           // and the most steps a pawn may still have to go to be worth it
@@ -68,8 +69,8 @@ const ifPassed = <T>(board: Board, otherwise: T, ask: () => T): T => {
 
 // The captures and promotions `settle` is weighing, each call's after its caller's.
 const weighed = new Int32Array(4096);
-// Positions looked at so far, for whoever wants to stop after so many.
-let looked = 0;
+// Positions looked at so far, for whoever wants to stop after so many, and the number at which `settle` gives up.
+let looked = 0, limit = Infinity;
 const gainOf = ({codes}: Board, move: Packed) => {
   const from = move & 63, to = move >> 6 & 63, promotion = move >> 12;
   // A pawn that changes file onto an empty square takes in passing.
@@ -86,6 +87,7 @@ const isBare = ({standing, turn}: Board) => {
 // captures and promotions, which either side may leave alone. `ours` is whether that side is the one a gain is claimed for:
 // a stalemate loses it whatever lead it had, but wins it nothing. `start` is where `weighed` is free.
 const settle = (board: Board, lead: number, plies: number, low: number, high: number, ours: boolean, start = 0): number => {
+  if (looked >= limit) return lead;
   looked++;
   const checked = board.inCheck(), stuck = ours ? Math.min(0, lead) : Math.max(0, lead);
   const isFull = plies > 0 || checked;
@@ -123,6 +125,14 @@ const netsAt = (board: Board, move: Move, gain: number, plies: number) => {
 export const nets = (board: Board, move: Move, gain: number) => PLIES.every(plies => netsAt(board, move, gain, plies));
 // Whether it seems to as far as any of the depths can tell. When this fails, the move surely gains no such thing.
 const mayNet = (board: Board, move: Move, gain: number) => PLIES.some(plies => netsAt(board, move, gain, plies));
+
+// Whether something asked at `LONGER` is so. If finding out takes too long, it isn't said.
+const surely = (ask: () => boolean) => {
+  limit = looked + ENOUGH;
+  const isSo = ask() && looked < limit;
+  limit = Infinity;
+  return isSo;
+};
 
 // The same question about the same number is worked out only once.
 const remembered = <T>(ask: (about: number) => T) => {
@@ -271,11 +281,11 @@ const HOMES: Partial<Record<Kind, readonly number[]>> = {[KNIGHT]: [1, 6], [BISH
 /**
  * What is true of the line's first move and worth saying, most important first. The board is left alone.
  *
- * Each gain is proved by trying every reply for two, three and four half-moves, and then all the captures. The line has to bear it
- * out too: played to its end, with whatever can still be taken there taken, it must leave the mover ahead by as much as
- * the fact says. So an idea such as a fork counts when it wins at least a pawn both ways, and an aim such as castling
- * when it costs nothing. A line that ends in the mover being mated has nothing to say for it but that no other move is
- * legal.
+ * Each gain is proved by trying every reply for two, three and four half-moves, and then all the captures. That a swap is
+ * even, or a piece out of danger, is tried for five as well. The line has to bear it out too: played to its end, with
+ * whatever can still be taken there taken, it must leave the mover ahead by as much as the fact says. So an idea such as
+ * a fork counts when it wins at least a pawn both ways, and an aim such as castling when it costs nothing. A line that
+ * ends in the mover being mated has nothing to say for it but that no other move is legal.
  */
 export const factsOf = (board: Board, line: Line): Fact[] => {
   const [move, answer] = line.moves, facts: Fact[] = [], before = board.clone();
@@ -307,9 +317,10 @@ export const factsOf = (board: Board, line: Line): Fact[] => {
   const {points: owed, loss} = lastLoss(before), gains: Fact[] = [], rescues: {fact: Fact; worth: number}[] = [];
   if (move.promotion && comesOut(1)) gains.push({kind: 'promotes', piece: move.promotion, on: to});
   if (prey && comesOut(1)) {
-    const isBack = !comesOut(owed + 1), isWon = isMore(before, move) || isFree(before, line.moves, POINTS[prey]);
-    if (isWon || isBack && loss?.by === victim) gains.push({kind: isBack ? 'takes' : 'wins', piece: prey, on: victim});
-    else if (!isBack && owes()) gains.push({kind: 'swaps-well'});
+    // Whatever more it wins, what follows a loss is a return for it.
+    const isAhead = comesOut(owed + 1), isWon = isMore(before, move) || isFree(before, line.moves, POINTS[prey]);
+    if (isWon || loss?.by === victim) gains.push({kind: isAhead && !loss ? 'wins' : 'takes', piece: prey, on: victim});
+    else if (isAhead && owes()) gains.push({kind: 'swaps-well'});
   }
 
   if (checked) {
@@ -327,8 +338,10 @@ export const factsOf = (board: Board, line: Line): Fact[] => {
       if (before.attackers(at, them).length && threatened(at) && isSafe(at)) worst = at;
     }
     const spared = worst < 0 ? null : before.at(worst);
-    // Giving up the moved piece instead would be no rescue.
-    if (spared && isSafe(to)) rescues.push({fact: {kind: 'stops-loss', piece: spared.kind, on: worst}, worth: POINTS[spared.kind]});
+    // Giving up the moved piece instead would be no rescue, nor is it one if the danger is only put off.
+    if (spared && isSafe(to) && surely(() => !takersOf(after, worst).some(take => netsAt(after, take, 1, LONGER)))) {
+      rescues.push({fact: {kind: 'stops-loss', piece: spared.kind, on: worst}, worth: POINTS[spared.kind]});
+    }
   }
   // What matters more is said first: a queen out of danger before the pawn it takes on the way.
   const prize = (prey ? POINTS[prey] : 0) + (move.promotion ? POINTS[move.promotion] - 1 : 0);
@@ -374,7 +387,9 @@ export const factsOf = (board: Board, line: Line): Fact[] => {
   if (mover.kind === KING && Math.abs(to - from) === 2) facts.push({kind: 'castles'});
   if (isSafe(to) && !isTaken) facts.push(...aimsAt(before, after, move, mover.kind, piece.kind));
   if (prey && !move.promotion && POINTS[prey] === POINTS[mover.kind] && comesOut(0) && !mayNet(before, move, 1)
-    && (answer ? isTaken : takersOf(after, to).length > 0)) facts.push({kind: 'swaps', piece: prey});
+    && (answer ? isTaken : takersOf(after, to).length > 0) && surely(() => netsAt(before, move, 0, LONGER) && !netsAt(before, move, 1, LONGER))) {
+    facts.push({kind: 'swaps', piece: prey});
+  }
   return facts;
 };
 
