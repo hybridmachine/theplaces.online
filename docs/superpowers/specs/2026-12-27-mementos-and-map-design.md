@@ -456,9 +456,9 @@ a page and puts it into words, and `names.ts` finds each name a place. The panel
 | --- | --- | --- |
 | Nothing requested before the first view | The record's three small files after it, and the rest at the first press | Yes |
 | At most 30 KB compressed | 29.7 KB with the two lists, counting every file a visit without a map doesn't load | Yes, by 347 bytes |
-| Opens within 200 ms after its first load | Lower rooms 19 and 23 ms, Heartwood 39 and 42 ms (median, then worst of nine) | Yes |
+| Opens within 200 ms after its first load | Lower rooms 18 and 19 ms, Heartwood 35 and 42 ms (median, then worst of nine) | Yes |
 
-The first press took 70 and 93 ms from a server on the same machine. All of it was measured on an Apple M1 laptop on mains power, in Chrome 159
+The first press took 85 and 112 ms from a server on the same machine. All of it was measured on an Apple M1 laptop on mains power, in Chrome 159
 without a window, with `node scripts/check-mementos-browser.ts --map`. Files are compressed one by one with gzip.
 
 Where it differs from the design, or settles what was left open:

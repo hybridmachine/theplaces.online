@@ -32,7 +32,7 @@ MEMENTOS_VALIDATION_DIR="$(mktemp -d)" node scripts/check-mementos-browser.ts --
 | `--budgets` | 94–100 | What is sent, draws and times. Run it alone on a quiet machine | 2 min |
 | `--homes` | 101, 102 | The twelve at home and away, in four lights on three tiers, as contact sheets to look at | 80 s |
 
-Visits that aren't timed run up to six at once, so run one group at a time on a machine with 8 GB. Two together filled its disk once. The script writes `browser-results.json` with the outcome and every number, and exits with an error if anything fails.
+Visits that aren't timed run up to six at once, so run one group at a time on a machine with 8 GB. Two together filled its disk once. The script writes `browser-results.json` with the outcome and every number, and exits with an error if anything fails. The [one kept here](browser-results.json) is from a run of all seven groups, which took ten minutes and passed all 102. The figures below are from it unless another run is named.
 
 With `?check`, `&mementoFail=` breaks one part of a page on purpose. It does nothing without `?check`.
 
@@ -67,23 +67,24 @@ On an Apple M1 laptop (8 cores, 8 GB) on mains power, in Chrome 159 without a wi
 | At most 60 KB compressed for the objects | 56.2 KB, counting every file a visit without them doesn't load | | Yes |
 | At most 30 KB compressed for the map | 29.7 KB | | Yes, by 347 bytes |
 | At most two more draws for each object in view, none where there are none | 24 for twelve, and none left over. Before live glass two more, however many there are | | Yes |
-| All twelve in one place: at most 1 ms more a frame | Yard 0.16, cottage 0.25, Old Oak 0.14, ship 0.24 | 3.1 | Yes |
-| They don't cost a phone a tier | `full` with and without. A frame every 15.2 ms with them and 15.8 without | 2.9 | Yes |
-| Adding a place's objects: under 8 ms of any frame, never one that builds a room | Worst in the yard 6.0, the cottage 5.8, the Old Oak 3.3 and boarding 4.7 | 3.2 | Yes |
-| **Go** to a place already built: fading within 100 ms | 62 to 72 | 2.8 | Yes |
-| The map opens within 200 ms after its first time | Lower rooms 23, Heartwood 41.5 at worst | 5 | Yes |
+| All twelve in one place: at most 1 ms more a frame | Yard 0.34, cottage 0.39, Old Oak none to be measured, ship 0.49 | 5.4 | Yes |
+| They don't cost a phone a tier | `full` with and without. A frame every 15.7 ms with them and 17.0 without | 3.6 | Yes |
+| Adding a place's objects: under 8 ms of any frame, never one that builds a room | Worst in the yard 7.1, the cottage 7.4, the Old Oak 3.4 and boarding 5.5 | 3.2 | Yes, narrowly |
+| **Go** to a place already built: fading within 100 ms | 60 to 68 | 2.6 | Yes |
+| **Go** to the Old Oak or the cottage from cold: within 3 s | 0.8 to 1.8 s. To the ship, at most 2.0 | about 5 | Yes |
+| The map opens within 200 ms after its first time | Lower rooms 19, Heartwood 42 at worst | 3.6 | Yes |
 
 **All twelve in one place** are drawn with and without, by turns, 400 times each way, to the last pixel. The figure is the middle one of the differences.
 
-**Adding** is what is done for the objects in a frame, one object at a time. The frame that makes ready the programs they are drawn with is counted apart, since it does nothing else for them. It takes 7 to 31 ms in the yard, and 5 to 7 in the cottage and the Old Oak. Aboard it comes with the ship's own first two pictures, up to 69 and 49 ms with everything in them, out of sight behind the crossing. In the first moments of a visit the yard draws one frame of about 250 ms with or without any objects, and now and then theirs falls in the same one.
+**Adding** is what is done for the objects in a frame, one object at a time. The frame that makes ready the programs they are drawn with is counted apart, since it does nothing else for them. It takes 7 to 31 ms in the yard, and 5 to 7 in the cottage and the Old Oak. Aboard it comes with the ship's own first two pictures, up to 69 and 50 ms with everything in them, out of sight behind the crossing. In the first moments of a visit the yard draws one frame of about 250 ms with or without any objects, and now and then theirs falls in the same one.
 
-The times depend on the machine being quiet. Earlier runs, at a load of 2.5 to 5.4, took up to 7.5 ms for adding and 0.51 for all twelve. At a load of 16, with another program on every core, adding took up to 9.6 ms and check 98 failed.
+The times depend on the machine being quiet. Three other runs on a quiet one took at worst 6.0, 7.3 and 7.5 ms for adding, and at most 0.51 for all twelve. At a load of 16, with another program on every core, adding took up to 9.6 ms and check 98 failed.
 
 ## Contact sheets
 
 `--homes` puts someone where they would stand to pick each object up, and looks at it. Away from home they stand as far off as when they have just set it down, which is the steepest view anyone gets. Each place has three that don't belong there, on different ground: grass, the path and beneath the oak; a rug, and boards on both floors; the hall, the bridge and the Crown; and the ship's three decks.
 
-All twelve could be told for what they are, and their light seen, in every picture, so none was moved or changed. The least any showed was 444 dots of the object, on average 55 of 255 from what lay behind it, and 3,888 dots of light. The bell in the hold and the lantern on the carpet are the least like themselves. From right above, one is a dome with a knob and the other mostly roof.
+All twelve could be told for what they are, and their light seen, in every picture, so none was moved or changed. The least any showed was 447 dots of the object, on average 52 of 255 from what lay behind it, and 3,912 dots of light. The bell in the hold and the lantern on the carpet are the least like themselves. From right above, one is a dome with a knob and the other mostly roof.
 
 ![The twelve where they belong, by day and at night](homes-by-day-and-night.jpg)
 
