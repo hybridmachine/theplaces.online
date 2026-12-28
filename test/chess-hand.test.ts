@@ -17,10 +17,10 @@ const carvings = createPieces(THREE, {textures: PLAIN}); after(() => carvings.di
 beforeEach(() => mock.timers.enable({apis: ['setTimeout']})); afterEach(() => mock.timers.reset());
 type Spot = readonly [number, number];
 /** The board as the page has it, with real presses and keys, and a game that has begun with these moves. */
-function board(t: TestContext, {moves = '', minutes = 0, reduced = false, touch = false, replies = ''}: {moves?: string; minutes?: 0 | 10; reduced?: boolean; touch?: boolean; replies?: string} = {}) {
+function board(t: TestContext, {moves = '', minutes = 0, reduced = false, touch = false, replies = '', size = SIZE}: {moves?: string; minutes?: 0 | 10; reduced?: boolean; touch?: boolean; replies?: string; size?: Spot} = {}) {
   const page = new EventTarget(), doc = Object.assign(new EventTarget(), {hidden: false, defaultView: page}), spoken: string[] = []; let escapes = 0;
   const element = Object.assign(new EventTarget(), {ownerDocument: doc, style: {cursor: ''}, setPointerCapture() {}, releasePointerCapture() {}, getBoundingClientRect: () => ({left: 0, top: 0}), matches: () => true});
-  const it = table({slow: true, replies, storage: browser(kept(moves, minutes ? {minutes, left: [600_000, 600_000]} : {})), changed: () => hand.follow()}), {play} = it, view = new BoardView({reduced}); view.resize(...SIZE, 0);
+  const it = table({slow: true, replies, storage: browser(kept(moves, minutes ? {minutes, left: [600_000, 600_000]} : {})), changed: () => hand.follow()}), {play} = it, view = new BoardView({reduced}); view.resize(...size, 0);
   const hand: ChessHand = new ChessHand(element, {play, view, meets: carvings.meets, now: () => it.time, changed() {}, speak: text => { spoken.push(text); }, escape: () => { if (!hand.back()) escapes++; }}); t.after(() => hand.dispose());
   let pieces: Placed[] = [];
   const send = (type: string, [clientX, clientY]: Spot, pointerId = 1) => element.dispatchEvent(Object.defineProperty(Object.assign(new Event(type, {cancelable: true}), {
@@ -33,7 +33,7 @@ function board(t: TestContext, {moves = '', minutes = 0, reduced = false, touch 
   const wait = async (ms: number) => { await it.wait(ms, time => { mock.timers.tick(50); pieces = hand.frame(time); }); };
   const tap = async (where: Spot | string, id = 1) => { const spot = typeof where === 'string' ? head(where) : where; send('pointerdown', spot, id); await wait(50); up(spot, id); };
   return {
-    it, play, view, hand, send, up, at, head, wait, tap, spoken, page, doc, get escapes() { return escapes; }, get pieces() { return pieces; },
+    it, play, view, hand, size, send, up, at, head, wait, tap, spoken, page, doc, get escapes() { return escapes; }, get pieces() { return pieces; },
     down: (where: Spot, id?: number) => send('pointerdown', where, id), drag: (where: Spot, id?: number) => send('pointermove', where, id),
     key: (key: string, more: object = {}) => element.dispatchEvent(Object.assign(new Event('keydown', {cancelable: true}), {key, ...more})),
     async start() { play.carryOn(); await wait(50); }, piece: (name: string) => pieces.find(({id}) => id === square(name))
@@ -106,15 +106,15 @@ test('a piece that takes one hidden from the lens stays in sight', async t => {
 
 /** What is drawn at a point: the square of the first carving there, or null where the board shows. */
 function drawn(b: ReturnType<typeof board>) {
-  const eye = b.view.eye(b.it.time), camera = new THREE.PerspectiveCamera(eye.fov, SIZE[0] / SIZE[1], .05, 400), ray = new THREE.Raycaster(), shown = createPieces(THREE, {textures: PLAIN});
+  const {size} = b, eye = b.view.eye(b.it.time), camera = new THREE.PerspectiveCamera(eye.fov, size[0] / size[1], .05, 400), ray = new THREE.Raycaster(), shown = createPieces(THREE, {textures: PLAIN});
   camera.position.set(...eye.position); camera.lookAt(...eye.target); camera.updateMatrixWorld();
   // Each stands alone, so that whatever is met says whose it is.
   const met = b.pieces.filter(({id}) => id < 64).map(piece => { shown.place([piece]); const solid = shown.group.children.find(child => child.visible && child instanceof THREE.InstancedMesh && child.name !== 'contact' && child.count > 0); assert.ok(solid instanceof THREE.InstancedMesh); return {id: piece.id, solid: new THREE.Mesh(solid.geometry), at: piece.at, lift: piece.lift}; });
   for (const {solid, at: [x, y, z], lift} of met) { solid.position.set(x, y + lift, z); solid.updateMatrixWorld(); }
   return {
-    at([x, y]: Spot) { ray.setFromCamera(new THREE.Vector2(x / SIZE[0] * 2 - 1, 1 - y / SIZE[1] * 2), camera); const hits = met.flatMap(({id, solid}) => ray.intersectObject(solid).slice(0, 1).map(({distance}) => ({id, distance}))).sort((p, q) => p.distance - q.distance); return hits[0]?.id ?? null; },
+    at([x, y]: Spot) { ray.setFromCamera(new THREE.Vector2(x / size[0] * 2 - 1, 1 - y / size[1] * 2), camera); const hits = met.flatMap(({id, solid}) => ray.intersectObject(solid).slice(0, 1).map(({distance}) => ({id, distance}))).sort((p, q) => p.distance - q.distance); return hits[0]?.id ?? null; },
     /** So far from the middle of a square, on the screen. */
-    spot(name: string, dx: number, dz: number): Spot { const [x, , z] = centreOf(square(name)), {x: across, y: up} = new THREE.Vector3(x + dx, 0, z + dz).project(camera); return [(across + 1) / 2 * SIZE[0], (1 - up) / 2 * SIZE[1]]; }
+    spot(name: string, dx: number, dz: number): Spot { const [x, , z] = centreOf(square(name)), {x: across, y: up} = new THREE.Vector3(x + dx, 0, z + dz).project(camera); return [(across + 1) / 2 * size[0], (1 - up) / 2 * size[1]]; }
   };
 }
 const DOT = [[0, 0], [.13, 0], [-.13, 0], [0, .13], [0, -.13], [.07, .07], [-.07, .07], [.07, -.07], [-.07, -.07]] as const, RING = Array.from({length: 24}, (_, i) => (i + .5) * Math.PI / 12).map(a => [.445 * Math.cos(a), .445 * Math.sin(a)] as const).filter(([x, z]) => Math.min(Math.abs(x), Math.abs(z)) > .12);
@@ -153,6 +153,51 @@ test('the dot behind the bishop goes to c2, and lifting or diving still mean the
     b.down(middle); b.drag(b.at('b2')); assert.equal(b.play.selected, square('c1')); b.key('Escape'); b.up(b.at('b2')); await b.wait(500);
     // With nothing chosen there is no dot.
     b.play.tap(null); await b.tap(middle); assert.equal(b.play.selected, square('c1')); await b.wait(50); await b.tap(middle); assert.equal(b.view.diving, true);
+  }
+});
+
+// As small as the board is beside its panel on a phone held upright.
+const PHONE = [382, 242] as const;
+
+test('a mark tapped soon after its piece is a move, on the smallest board', async t => {
+  const count = {near: 0, moves: 0};
+  for (const [moves, touch] of [['', true], ['', false], [BISHOP, true], [DARK_QUEEN, true]] as const) {
+    const b = board(t, {moves, touch, size: PHONE}), before = b.it.moves, looks = new Map<string, ReturnType<typeof drawn>>(); await b.start();
+    for (let from = 0; from < 64; from++) {
+      const ways = b.play.board.at(from)?.side === 0 ? [...new Set(b.play.ways(from).map(({to}) => to))] : [], first = b.head(nameOf(from));
+      for (const to of ways) for (const [i, soon] of [100, 150, 300].entries()) {
+        const taken = b.play.board.at(to) !== null, what = `${nameOf(from)}${nameOf(to)} after ${soon + 50} ms`; await b.tap(first); if (b.play.selected !== from) { b.play.tap(null); await b.wait(500); continue; }
+        // The chosen piece is still on its way up, and hides a little more as it rises.
+        await b.wait(soon); const look = `${from} ${soon}`, seen = looks.get(look) ?? drawn(b); looks.set(look, seen); const spot = (taken ? RING : DOT).map(([dx, dz]) => seen.spot(nameOf(to), dx, dz)).filter(at => seen.at(at) === null)[i];
+        if (spot) {
+          const gap = Math.hypot(spot[0] - first[0], spot[1] - first[1]); if (gap <= 15) count.near++; count.moves++;
+          await b.tap(spot); await b.wait(400); assert.equal(b.view.diving, false, what); assert.equal(b.it.moves.slice(before.length).trim(), nameOf(from) + nameOf(to), what); b.play.takeBack();
+        }
+        b.play.tap(null); await b.wait(500);
+      }
+    }
+  }
+  assert.ok(count.near > 20 && count.moves > 150, JSON.stringify(count)); t.diagnostic(JSON.stringify(count));
+});
+
+test('two presses on a piece dive and move nothing, wobble or not, on the smallest board', async t => {
+  // Its marks show between the two presses, and the second still belongs to the first wherever a mark isn't what was touched.
+  let wobbled = 0, onMark = 0;
+  for (const [moves, chosen, names] of [['', null, ['e2', 'd2', 'a2', 'b1', 'g1']], [DARK_QUEEN, null, ['c4', 'c3', 'g1']], ['e2e4 d7d5', 'e4', ['d5']], [DARK_QUEEN, 'c4', ['d4', 'f7']]] as const) for (const name of names) for (const [dx, dy] of [[0, 0], [4, 0], [-4, 2], [0, 5], [7, 3], [0, -9], [2, -13]] as const) {
+    const b = board(t, {moves, touch: true, size: PHONE}), plies = b.it.moves; await b.start(); if (chosen) { b.play.tap(square(chosen)); await b.wait(500); }
+    const first = b.head(name), next: Spot = [first[0] + dx, first[1] + dy]; await b.tap(first); await b.wait(100); const {quiet, captures} = b.hand.marks(), at = b.view.ground({x: next[0], y: next[1]}, b.it.time) ?? [0, 0];
+    const own = chosen === null, dot = own && quiet.some(to => { const [x, , z] = centreOf(to); return Math.hypot(at[0] - x, at[1] - z) <= .15; }), ring = own && captures.some(to => { const [x, , z] = centreOf(to); return Math.abs(Math.hypot(at[0] - x, at[1] - z) - .445) <= .06; });
+    const marked = (dot || ring) && drawn(b).at(next) === null; await b.tap(next); await b.wait(1000);
+    // The one unclear case: a wobble on to a mark, which is what was touched.
+    if (marked) { onMark++; assert.equal(b.view.diving, false, `${name}, ${dx}, ${dy}`); assert.notEqual(b.it.moves, plies, `${name}, ${dx}, ${dy}`); continue; }
+    if (dx || dy) wobbled++; assert.equal(b.view.diving, true, `${name}, ${dx}, ${dy}`); assert.equal(b.it.moves, plies, `${name}, ${dx}, ${dy}`);
+  }
+  assert.ok(wobbled > 40 && onMark > 1, `${wobbled}, ${onMark}`);
+});
+
+test('three quick taps on a small board move once and never dive', async t => {
+  for (const [from, to] of [['e2', 'e3'], ['d2', 'd3'], ['a2', 'a3']] as const) {
+    const b = board(t, {touch: true, size: PHONE}); await b.start(); await b.tap(from); await b.wait(100); const spot = b.at(to); await b.tap(spot); await b.wait(100); await b.tap(spot); await b.wait(1000); assert.equal(b.it.moves, from + to); assert.equal(b.view.diving, false, from);
   }
 });
 

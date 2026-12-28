@@ -45,6 +45,7 @@ interface Press {id: number; start: Point; last: Point; square: Square | null; t
 export class BoardInput {
   readonly #element: BoardElement;
   readonly #pick: (x: number, y: number) => Square | null;
+  readonly #alone: (point: Point, square: Square | null) => boolean;
   readonly #on: Intentions;
   readonly #listening = new AbortController();
   readonly #fingers = new Map<number, Point>();
@@ -52,8 +53,9 @@ export class BoardInput {
   #tapped: {square: Square; start: Point; time: number} | null = null;
   #slow: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(element: BoardElement, {pick, on}: {pick(x: number, y: number): Square | null; on: Intentions}) {
-    this.#element = element; this.#pick = pick; this.#on = on;
+  /** `alone` is asked of a press so soon and so close after another that it would make a double tap: does it mean something by itself instead? */
+  constructor(element: BoardElement, {pick, alone, on}: {pick(x: number, y: number): Square | null; alone(point: Point, square: Square | null): boolean; on: Intentions}) {
+    this.#element = element; this.#pick = pick; this.#alone = alone; this.#on = on;
     const {signal} = this.#listening, page = element.ownerDocument;
     const listen = (type: string, handle: (event: Pointer) => void) => element.addEventListener(type, event => { if (isPointer(event)) handle(event); }, {signal});
     listen('pointerdown', event => this.#down(event)); listen('pointermove', event => this.#move(event)); listen('pointerup', event => this.#up(event));
@@ -91,7 +93,7 @@ export class BoardInput {
     this.#fingers.set(id, point);
     if (this.#fingers.size === 2) { this.#tapped = null; this.#stop(); return; }
     const square = this.#pick(point.x, point.y), before = this.#tapped; this.#tapped = null;
-    const twice = before && time - before.time <= TWICE && (square === before.square || gap(point, before.start) <= slop * SAME) ? before.square : null;
+    const twice = before && time - before.time <= TWICE && (square === before.square || gap(point, before.start) <= slop * SAME) && !this.#alone(point, square) ? before.square : null;
     this.#press = {id, start: point, last: point, square, time, slop, twice, doing: 'pressing'};
     // Held still for long enough, a piece comes up under the finger.
     this.#slow = setTimeout(() => this.#begin(), TAP + 1);

@@ -56,6 +56,8 @@ export class ChessHand {
   #marked: {to: Square; seen: Square | null} | null = null;
   #sent: {to: Square; seen: Square | null; at: number} | null = null; #pressed = 0;
   #front: {chosen: Square; seen: Square} | null = null;
+  // What the last tap chose, if that is all it did.
+  #chose: Square | null = null;
   #choosing = false; #marker = false; #touch = false; #early = false; #before: number;
   #seen: {board: Board; moves: readonly Move[]; seed: number | undefined};
 
@@ -68,7 +70,7 @@ export class ChessHand {
       zoom: (factor, at, from) => { view.zoom(factor, at ?? view.pointOf(this.#keys.square, now()), from, now()); changed(); },
       cursor: at => { this.#marker = true; view.show(at, now()); changed(); }
     };
-    this.#input = new BoardInput(element, {pick: (x, y) => this.#pick({x, y}), on});
+    this.#input = new BoardInput(element, {pick: (x, y) => this.#pick({x, y}), alone: (point, picked) => this.#alone(point, picked), on});
     this.#keys = new BoardKeys(element, {
       on: {...on, tap: at => { this.#marker = true; this.#tap(at, true); }, dive: at => this.#dive(at, now()), turn: (dx, dy) => this.#turn(dx, dy), cancel: () => options.escape()},
       look: () => ({turn: view.turned, diving: view.diving}), speak: at => this.#speak(at)
@@ -162,16 +164,20 @@ export class ChessHand {
   /**
    * What a tap means on a mark, or null where there is none. The mark is meant wherever it shows, even in the room that `#pick` gives round a
    * piece. Where a carving covers it, whoever that is has been tapped. So it is with the rest of an empty square that can be moved to, as a
-   * spoke of the king's wheel may reach out of his room. `picked` is what `#pick` said of the same point.
+   * spoke of the king's wheel may reach out of his room. `picked` is what `#pick` said of the same point,
+   * and `shows` is whether the mark itself was touched.
    */
-  #onMark(point: Point, picked: Square | null): Square | null {
+  #markAt(point: Point, picked: Square | null): {meant: Square; shows: boolean} | null {
     const {play, view, now} = this.#options, time = now(), from = play.selected, at = view.squareAt(point, time), under = view.ground(point, time); if (!this.#yours || this.#choosing || at === null || !under || !this.#legal(from, at)) return null;
     const [x, , z] = centreOf(at), across = Math.abs(under[0] - x), along = Math.abs(under[1] - z), far = Math.hypot(across, along);
     const marked = this.#takes(from, at) ? Math.abs(far - MARKS.ring) <= MARKS.band && Math.min(across, along) >= MARKS.gap : far <= MARKS.dot; if (!marked && (picked !== at || play.board.at(at))) return null;
-    const over = this.#carvingAt(point, time); if (over === null) return marked ? at : null;
+    const over = this.#carvingAt(point, time); if (over === null) return marked ? {meant: at, shows: true} : null;
     // A king that can't move still gives way to the pawn behind it.
-    return this.#front?.seen === over && this.#front.chosen === picked ? picked : over;
+    return {meant: this.#front?.seen === over && this.#front.chosen === picked ? picked : over, shows: false};
   }
+  #onMark(point: Point, picked: Square | null): Square | null { return this.#markAt(point, picked)?.meant ?? null; }
+  /** Whether a press right after the one that chose a piece is on one of its marks, where the mark shows. Then it is a move, and not the second half of a double tap. */
+  #alone(point: Point, picked: Square | null) { return this.#chose !== null && this.#chose === this.#options.play.selected && this.#markAt(point, picked)?.shows === true; }
   /** The piece whose carving is what shows at a point, to a hair. It is only worth asking where the chosen piece could go. */
   #carvingAt(point: Point, time: number): Square | null {
     const {play, view, meets} = this.#options, {from, way} = view.sight(point, time); let over: Square | null = null, near = Infinity;
@@ -188,6 +194,10 @@ export class ChessHand {
   #rest() { this.#waiting = null; if (this.#held && !this.#held.over) return; this.#options.play.tap(null); }
   #forget() { if (this.#waiting) { this.#waiting = null; this.#options.changed(); } }
   #tap(at: Square | null, sure: boolean) {
+    const {play} = this.#options, was = play.selected; this.#chose = null; this.#touched(at, sure);
+    if (play.selected !== was) this.#chose = play.selected;
+  }
+  #touched(at: Square | null, sure: boolean) {
     const {play, view, now, changed} = this.#options; this.#waiting = null;
     if (this.#held && !this.#held.over) return;
     if (this.#choosing) { if (at !== null && play.board.at(at)) this.#dive(at, now()); else this.dive(); return; }

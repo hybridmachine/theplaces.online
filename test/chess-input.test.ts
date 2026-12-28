@@ -21,7 +21,7 @@ class Page {
 const pick = (x: number, y: number): Square | null => x < 0 || y < 0 || x >= 320 || y >= 320 ? null : Math.floor(x / 40) + 8 * (7 - Math.floor(y / 40));
 const at = (name: string): [number, number] => { const s = square(name); return [(s & 7) * 40 + 20, (7 - (s >> 3)) * 40 + 20]; };
 
-function hand(t: TestContext, type: 'mouse' | 'touch' = 'mouse') {
+function hand(t: TestContext, type: 'mouse' | 'touch' = 'mouse', alone: (point: Point, square: Square | null) => boolean = () => false) {
   mock.timers.enable({apis: ['setTimeout']}); t.after(() => mock.timers.reset());
   const page = new Page(), calls: string[] = [], name = (s: Square | null) => s === null ? '-' : nameOf(s), turned = {x: 0, y: 0}, zooms: {factor: number; at: Point | null; from?: Point}[] = [];
   let now = 1000;
@@ -31,7 +31,7 @@ function hand(t: TestContext, type: 'mouse' | 'touch' = 'mouse') {
     turn: (x, y) => { turned.x += x; turned.y += y; if (calls.at(-1) !== 'turn') calls.push('turn'); }, zoom: (factor, at, from) => { zooms.push({factor, at, from}); if (calls.at(-1) !== 'zoom') calls.push('zoom'); },
     cursor: s => calls.push(`cursor ${name(s)}`)
   };
-  const input = new BoardInput(page.element, {pick, on});
+  const input = new BoardInput(page.element, {pick, alone, on});
   const send = (event: string, [x, y]: readonly [number, number], pointerId = 1) => page.send(event, {pointerId, pointerType: type, clientX: x, clientY: y, button: event === 'pointermove' ? -1 : 0, buttons: event === 'pointerup' ? 0 : 1}, now);
   const wait = (ms: number) => { now += ms; mock.timers.tick(ms); };
   t.after(() => input.dispose());
@@ -83,6 +83,13 @@ test('a wobbling double tap only dives', t => {
   h.press(edge); h.wait(100); h.press(nudge(edge, 0, -4)); assert.deepEqual(h.calls, ['tap e2', 'dive e2']);
   h.wait(100); h.press(edge); assert.deepEqual(h.calls, ['tap e2', 'dive e2', 'tap e2'], 'a third press begins again');
   h.wait(400); h.press(edge); assert.deepEqual(h.calls.slice(3), ['tap e2'], 'two slow ones are two taps');
+});
+
+test('a press that means something by itself is a tap, however soon', t => {
+  // Whether it does is for the game to say, and it is asked only about a press that would otherwise be the second of two.
+  const asked: string[] = [], edge: [number, number] = [at('e2')[0], 242], h = hand(t, 'touch', (_point, square) => { asked.push(square === null ? '-' : nameOf(square)); return square === 20; });
+  h.press(edge); h.wait(100); h.press(nudge(edge, 0, -4)); assert.deepEqual(h.calls, ['tap e2', 'tap e3']); assert.deepEqual(asked, ['e3']);
+  h.wait(1000); h.press(edge); h.wait(100); h.press(edge); assert.deepEqual(h.calls.slice(2), ['tap e2', 'dive e2']); h.wait(1000); h.press(at('a4')); assert.deepEqual(asked, ['e3', 'e2']);
 });
 
 test('a second finger pinches', t => {
