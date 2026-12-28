@@ -80,7 +80,7 @@ test('the warm-up draws two materials to a frame, and then everything', async t 
   const last = required(it.drawn.pop(), 'a picture'), parts = it.drawn; assert.ok(last.materials.size > 4); assert.ok(last.meshes.filter(mesh => /^(light|dark)-\d$/.test(mesh.name)).length === 12, 'with every carving');
   for (const {materials, meshes} of parts) assert.ok(materials.size <= 2, `${materials.size}: ${meshes.map(({name}) => name).join(' ')}`);
   assert.deepEqual(new Set(parts.flatMap(({materials}) => [...materials])), last.materials, 'and each has had its turn');
-  world.draw(FRAME); assert.equal(it.drawn.at(-1)?.meshes.length, last.meshes.length - 2, 'all but the marks and the arrow, afterwards');
+  world.draw(FRAME); assert.equal(it.drawn.at(-1)?.meshes.length, last.meshes.length - 3, 'all but the marks, the arrow and the line of attack, afterwards');
 });
 
 test('whatever goes wrong in a picture, the renderer is left as it was found', async t => {

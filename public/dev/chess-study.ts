@@ -59,6 +59,7 @@ let storage: BrowserStorage | null = null; try { storage = wanted ? begun() : lo
 const say = (text: string) => { spoken.textContent = text; };
 const play = new ChessPlay({
   engine: createEngine(), memory: new ChessMemory({storage}), now, random: Math.random, changed: () => table.follow(), announce: say, cue: name => { surface.dataset.cue = name; },
+  unanswered(error) { console.error(error); },
   failed(error) { console.error(error); say('The computer can\'t go on just now. Your game is kept.'); }
 });
 // A position to look at stands in for a game: nothing in it can be moved.

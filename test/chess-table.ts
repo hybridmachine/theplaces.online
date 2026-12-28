@@ -55,13 +55,13 @@ export function opponent(replies = '') {
 export const settled = () => new Promise<void>(resolve => { setImmediate(resolve); });
 
 export function table({storage = browser(), replies = '', slow = false, ...over}: {storage?: ConstructorParameters<typeof ChessMemory>[0]['storage']; replies?: string; slow?: boolean} & Partial<PlayOptions> = {}) {
-  const crew = opponent(replies), said: string[] = [], cues: string[] = [], phases: string[] = [], failures: unknown[] = []; let time = 5000, changes = 0;
+  const crew = opponent(replies), said: string[] = [], cues: string[] = [], phases: string[] = [], failures: unknown[] = [], lost: unknown[] = []; let time = 5000, changes = 0;
   const play: ChessPlay = new ChessPlay({
-    engine: crew.engine, memory: new ChessMemory({storage}), now: () => time, random: () => .5, announce: line => { said.push(line); }, cue: name => { cues.push(name); }, failed: error => { failures.push(error); },
+    engine: crew.engine, memory: new ChessMemory({storage}), now: () => time, random: () => .5, announce: line => { said.push(line); }, cue: name => { cues.push(name); }, failed: error => { failures.push(error); }, unanswered: error => { lost.push(error); },
     changed: () => { changes++; if (phases.at(-1) !== play.phase) phases.push(play.phase); }, ...over
   });
   return {
-    play, crew, said, cues, phases, failures, storage, get time() { return time; }, get changes() { return changes; },
+    play, crew, said, cues, phases, failures, lost, storage, get time() { return time; }, get changes() { return changes; },
     /** Lets this much time go by, a frame at a time. */
     async wait(ms: number, each = (_time: number) => {}) {
       for (const end = time + ms; time < end;) { time = Math.min(end, time + 50); if (crew.waiting && !slow) crew.answer(); await settled(); play.frame(time); each(time); }

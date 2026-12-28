@@ -1,7 +1,7 @@
 // Asks the worker what to play. A worker that dies is replaced once and asked again.
 import type {Board, Move, Square} from '../../../shared/chess/board.ts';
 import {taken} from '../../../shared/chess/game.ts';
-import type {Hint, Threat} from '../../../shared/chess/guide.ts';
+import {MOST_ATTACKS, type Attack, type Hint, type Threat} from '../../../shared/chess/guide.ts';
 import type {OpponentId} from '../../../shared/chess/opponents.ts';
 import type {Limits, Line} from '../../../shared/chess/search.ts';
 import {isRecord, safeInteger} from '../../../shared/guards.ts';
@@ -29,11 +29,12 @@ const isLine = (value: unknown): value is Line => isRecord(value) && Array.isArr
 const areLines = (value: unknown): value is Line[] => Array.isArray(value) && value.every(isLine);
 const areSquares = (value: unknown): value is Square[] => Array.isArray(value) && value.every(isSquare);
 const isThreat = (value: unknown): value is Threat => isRecord(value) && isText(value.text) && areSquares(value.squares);
+const areAttacks = (value: unknown): value is Attack[] => Array.isArray(value) && value.length <= MOST_ATTACKS && value.every(each => isRecord(each) && isSquare(each.from) && isSquare(each.on));
 const isHint = (value: unknown): value is Hint => {
   if (!isRecord(value) || !isRecord(value.look) || !isRecord(value.move)) return false;
   const {nudge, look, move} = value;
   return isText(nudge) && isSquare(look.square) && areSquares(look.reach) && isText(look.text)
-    && isMove(move.move) && isText(move.reason) && (move.caution === null || isText(move.caution)) && Array.isArray(move.next) && move.next.every(isText);
+    && isMove(move.move) && isText(move.reason) && (move.caution === null || isText(move.caution)) && Array.isArray(move.next) && move.next.every(isText) && areAttacks(move.attacks);
 };
 
 interface Asked {id: number; question: Question; tries: number; settle(data: Record<string, unknown>): boolean; reject(error: unknown): void}

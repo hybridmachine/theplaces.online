@@ -27,7 +27,9 @@ export function swallowPanel({play, actions, make, button, fill, changed}: Swall
   caution.append(make('b', {textContent: 'Keep in mind: '}), mind); next.append(make('b', {textContent: 'What might follow: '}), then);
 
   const pick = (act: () => void) => () => { listing = false; act(); };
-  const ask = button('Ask the swallow', () => { play.hush(); listing = true; changed(); }, 'main'), why = button('Why can\'t it go there?', () => { if (play.refused) void play.ask({refused: play.refused}); });
+  const ask = button('Ask the swallow', () => { play.hush(); listing = true; changed(); }, 'main'), why = button('Why can\'t it go there?', () => { listing = false; if (play.refused) void play.ask({refused: play.refused}); });
+  // Which piece is named, as the words above it may be about another.
+  const wrong = make('p', {className: 'chess-hint'});
   const hint = button('What should I play?', pick(() => void play.ask('hint'))), threat = button('What is dark up to?', pick(() => void play.ask('threat')));
   const piece = button('What does a piece do?', pick(() => { if (play.selected === null) play.point(); else void play.ask({piece: play.selected}); }));
   const terms = new Map<Term, Part>(), termsNow = () => play.terms.slice(0, FEW_TERMS).map(term => {
@@ -38,7 +40,7 @@ export function swallowPanel({play, actions, make, button, fill, changed}: Swall
   // The move is seen best from above, which is also where the next one is made.
   const playIt = button('Play it', () => { if (actions.dived === 'beside') actions.rise(); play.playHint(); }, 'main');
   // One button ends whatever this is, so that it keeps the focus while an answer comes.
-  const done = button('Never mind', () => { listing = false; play.hush(); });
+  const done = button('Never mind', () => { listing = false; play.hush(); }), goBack = button('Go back', () => { play.goBack(); }, 'main');
 
   const mayAsk = () => play.phase === 'yours' || play.phase === 'over' && play.terms.length > 0;
   /** The words, and the buttons under them. */
@@ -53,13 +55,20 @@ export function swallowPanel({play, actions, make, button, fill, changed}: Swall
     if (saying.intro) { const last = !play.unsaid; write(onward, last ? 'Let\'s play' : 'Next'); return {say: saying, buttons: [onward], enough: last ? '' : 'Skip all this'}; }
     if (saying.step === 3) return {say: saying, buttons: [playIt, saying.next.length > 0 && following !== saying && follow], enough: 'I\'ll choose my own'};
     if (saying.step) { write(onward, saying.step === 1 ? 'Show me where to look' : 'Show me the move'); return {say: saying, buttons: [onward], enough: 'That\'s enough'}; }
-    return {say: saying, buttons: [mayAsk() && more], enough: 'Thank you'};
+    return play.interrupted ? {say: saying, buttons: [goBack], enough: ''} : {say: saying, buttons: [mayAsk() && more], enough: 'Thank you'};
   };
 
+  // Offered beside whatever it is saying, but not while it thinks: the question it has in hand would be lost.
+  const mayWonder = () => play.refused !== null && play.phase === 'yours' && !play.wondering;
   return {
     words, ask, why,
+    /** That a move isn't allowed, to be written under its words. */
+    get wrong(): Part | false {
+      const piece = mayWonder() && play.refused ? play.board.at(play.refused[0]) : null; if (!piece) return false;
+      write(wrong, `Your ${PIECE_NAMES[piece.kind]} can't go there.`); return wrong;
+    },
     /** Where the focus goes when what had it is gone: never to the button that plays a move. */
-    get first(): Part { return play.saying?.intro ? onward : listing ? play.phase === 'yours' ? hint : termsNow()[0] ?? done : done; },
+    get first(): Part { return play.interrupted ? goBack : play.saying?.intro ? onward : listing ? play.phase === 'yours' ? hint : termsNow()[0] ?? done : done; },
     /** Whether it has the card to itself. */
     get speaking() { if (!mayAsk()) listing = false; return listing || play.saying !== null || play.wondering !== null || play.pointing; },
     /** Puts its words in, or takes them out. Returns the buttons to go with them. */
@@ -69,12 +78,12 @@ export function swallowPanel({play, actions, make, button, fill, changed}: Swall
       const {say, buttons, enough} = now(), told = following === play.saying && !!say.next?.length;
       write(label, say.label ?? 'The swallow'); write(title, say.title); write(text, say.text ?? ''); write(mind, say.caution ?? ''); write(then, say.next?.join(' ') ?? ''); if (enough) write(done, enough);
       fill(words, [label, title, !!say.text && text, !!say.caution && caution, told && next]);
-      return [...buttons, !!enough && done];
+      return [mayWonder() && why, ...buttons, !!enough && done];
     },
     /** Hushes it. False if there was nothing to hush. */
     back(): boolean {
       if (!this.speaking) return false;
-      listing = false; play.hush(); return true;
+      listing = false; if (!play.goBack()) play.hush(); return true;
     }
   };
 }

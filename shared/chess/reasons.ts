@@ -1,9 +1,11 @@
+import {isClear} from './aims.ts';
 import {DARK, KING, LIGHT, PAWN, nameOf} from './board.ts';
 import type {Board, Move, Square} from './board.ts';
 import {
-  FARTHEST, PATIENCE, POINTS, aimsOf, attacks, canTakeBack, factsOf, falls, greatestWin, hasPaid, isClear, isFree, isMate, lastLoss, matesIn, mayNet, nets, once, takersOf, victimOf
+  FARTHEST, PATIENCE, POINTS, aimsOf, canTakeBack, factsOf, falls, greatestWin, hasPaid, isFree, isMate, lastLoss, matesIn, mayNet, nets, once, takersOf
 } from './facts.ts';
 import type {Fact} from './facts.ts';
+import {attacks, victimOf} from './game.ts';
 import {PIECE_NAMES} from './notation.ts';
 import type {Line} from './search.ts';
 

@@ -76,7 +76,7 @@ export const FOUND: [kind: Fact['kind'], board: string | Board, line: string, sa
   ['trades-ahead', '3rk3/8/8/8/8/8/3R1N2/4K3 w - - 0 1', 'd2d8 e8d8', 'You are ahead, so swapping rooks makes your lead count for more.'],
   ['trades-ahead', '3bk3/8/4N3/8/8/8/6P1/R3K3 w - - 0 1', 'e6d8 e8d8',
     'You are ahead, so swapping your knight for their bishop makes your lead count for more.'],
-  ['passed-pawn', '4k3/8/8/8/3P4/8/8/4K3 w - - 0 1', 'd4d5',
+  ['passed-pawn', '4k3/8/8/8/3P4/3K4/8/8 w - - 0 1', 'd4d5',
     'No enemy pawn is ahead of your pawn on d5 or beside its path. It needs three more steps to become a queen.'],
   ['develops', START, 'g1f3', 'This brings your knight off its starting square, so it can reach more of the board.'],
   ['centre', START, 'e2e4', 'This puts your pawn in the middle of the board, where it guards d5 and f5.'],

@@ -1,6 +1,7 @@
+import {aimsAt} from './aims.ts';
 import {BISHOP, KING, KNIGHT, PAWN, QUEEN, ROOK} from './board.ts';
 import type {Board, Kind, Move, Packed, Side, Square} from './board.ts';
-import {taken} from './game.ts';
+import {attacks, taken, victimOf} from './game.ts';
 import {RAYS} from './geometry.ts';
 import type {Line} from './search.ts';
 
@@ -32,11 +33,9 @@ const BEYOND = 1000;                         // a lead no pieces could give: mat
 const PLIES = [2, 3, 4], LONGER = 5;
 /** The longest mate looked for, in moves, and how many positions that may take. */
 export const FARTHEST = 4, PATIENCE = 20_000;
+const CLOSELY = 4;                            // half-moves of the line that a move which wins nothing has to answer for
 const THOROUGH = 60_000;                      // positions that may be looked at before giving up on what every other move does
 const ENOUGH = 200_000;                       // the same for one swap, or one piece in danger
-const CROWDED = 8;                           // pieces, other than pawns and kings, below which the middle of the board is no aim
-const FEW = 4;                               // and the most with which a king is wanted in the middle
-const NEARING = 4;                           // and the most steps a pawn may still have to go to be worth it
 
 const otherSide = (side: Side): Side => side ? 0 : 1;
 
@@ -46,10 +45,6 @@ export const leadOf = ({codes, turn}: Board) => {
   for (let at = 0; at < 64; at++) sum += codes[at] < 8 ? POINTS[codes[at]] : -POINTS[codes[at] - 8];
   return turn ? -sum : sum;
 };
-
-/** The square of the piece the move takes, or -1. En passant takes one that isn't where the pawn lands. */
-export const victimOf = (board: Board, move: Move): Square =>
-  !taken(board, move) ? -1 : board.at(move.to) ? move.to : move.to + (board.turn ? 8 : -8);
 
 /** Asks about the position once the move is made, and puts the board back. */
 export const once = <T>(board: Board, move: Move, ask: () => T): T => {
@@ -204,12 +199,6 @@ export const falls = (board: Board, within: number, left: {count: number}): bool
   }));
 };
 
-/** Whether the piece on `by` attacks the square. */
-export const attacks = (board: Board, by: Square, on: Square) => {
-  const piece = board.at(by);
-  return piece !== null && board.attackers(on, piece.side).includes(by);
-};
-
 /** The other side's pieces that the one on `by` attacks and would gain by taking, the king first, then by worth. */
 export const aimsOf = (board: Board, by: Square): Square[] => {
   const mine = board.at(by), found: Square[] = [];
@@ -270,33 +259,16 @@ const cantSave = (board: Board, targets: readonly Square[], wanted: number) => {
   return replies.length > 0 && replies.every(reply => targets.some(at => canGet(board, reply, at, wanted)));
 };
 
-/** How many squares the piece could go to, whatever that did to its king. */
-export const reachOf = (board: Board, at: Square) => {
-  const side = board.at(at)?.side;
-  let count = 0;
-  for (let to = 0; to < 64; to++) if (board.at(to)?.side !== side && attacks(board, at, to)) count++;
-  return count;
-};
-
-// Whether no enemy pawn is ahead of the pawn, on its file or one beside it, or could take it in passing.
-const isPassed = (board: Board, at: Square, side: Side) => {
-  for (let square = 0; square < 64; square++) {
-    const piece = board.at(square), ahead = side ? square >> 3 < at >> 3 : square >> 3 > at >> 3;
-    if (piece?.kind === PAWN && piece.side !== side && ahead && Math.abs((square & 7) - (at & 7)) < 2) return false;
-  }
-  return board.enPassant === null || !board.moves().some(move => victimOf(board, move) === at);
-};
-
-const HOMES: Partial<Record<Kind, readonly number[]>> = {[KNIGHT]: [1, 6], [BISHOP]: [2, 5]};
-
 /**
  * What is true of the line's first move and worth saying, most important first. The board is left alone.
  *
  * Each gain is proved by trying every reply for two, three and four half-moves, and then all the captures. That a swap is
  * even, or a piece in danger or out of it, is tried for five as well. The line has to bear it out too: played to its end, with
  * whatever can still be taken there taken, it must leave the mover ahead by as much as the fact says. So an idea such as
- * a fork counts when it wins at least a pawn both ways, and an aim such as castling when it costs nothing. A line that
- * ends in the mover being mated has nothing to say for it but that no other move is legal.
+ * a fork counts when it wins at least a pawn both ways. What claims to win nothing, such as castling, has to cost nothing
+ * for five half-moves, whatever the reply, but answers only for the start of the line: a pawn that goes ten moves later
+ * says nothing about it. A line that ends in the mover being mated has nothing to say for it but that no other move is
+ * legal.
  */
 export const factsOf = (board: Board, line: Line): Fact[] => {
   const [move, answer] = line.moves, facts: Fact[] = [], before = board.clone();
@@ -307,10 +279,17 @@ export const factsOf = (board: Board, line: Line): Fact[] => {
   if (!mover || !piece) return facts;
   const lead = leadOf(before), checked = before.inCheck(), victim = victimOf(before, move), prey = taken(before, move);
 
-  const last = board.clone();
-  for (const each of line.moves) last.make(each);
-  const settled = settle(last, leadOf(last), 0, -BEYOND, BEYOND, last.turn === me) * (last.turn === me ? 1 : -1);
-  const kept = line.mate !== null && line.mate < 0 ? -BEYOND : settled - lead;
+  // What so much of the line leaves the mover with, once whatever can still be taken has been.
+  const leftBy = (moves: readonly Move[]) => {
+    if (line.mate !== null && line.mate < 0) return -BEYOND;
+    const last = board.clone();
+    for (const each of moves) last.make(each);
+    return settle(last, leadOf(last), 0, -BEYOND, BEYOND, last.turn === me) * (last.turn === me ? 1 : -1) - lead;
+  };
+  const kept = leftBy(line.moves);
+  // Looking this far takes a while, so it is asked only once there is something to say.
+  let isEven: boolean | undefined;
+  const costsNothing = () => isEven ??= leftBy(line.moves.slice(0, CLOSELY)) >= 0 && lasts(before, move, 0);
   const comesOut = remembered((gain: number) => kept >= gain && nets(before, move, gain));
   // What the mover could gain without this move is no credit to it.
   const owes = () => ifPassed(before, true, () => -settle(before, -lead, 2, -lead - 1, -lead, false) < lead + 1);
@@ -366,16 +345,15 @@ export const factsOf = (board: Board, line: Line): Fact[] => {
   if (targets.length > 1 && comesOut(1) && cantSave(after, targets, lead + 1) && !ifPassed(before, false, () => cantSave(before, targets, lead + 1))) {
     facts.push({kind: 'fork', by: to, targets});
   }
-  if (comesOut(0)) {
-    if (!isTaken) facts.push(...linesUp(before, after, move, () => comesOut(1) && owes()));
-    facts.push(...uncovers(before, after, move, () => comesOut(1)));
-  }
+  const seen = isTaken ? [] : linesUp(before, after, move, () => comesOut(1) && owes());
+  seen.push(...uncovers(before, after, move, () => comesOut(1)));
+  if (seen.length && costsNothing()) facts.push(...seen);
 
   // A threat is an empty one if the piece that makes it can be swapped off at once.
-  if (comesOut(0) && !after.inCheck() && !takersOf(after, to).some(reply => mayNet(after, reply, 0))) {
+  if (!after.inCheck() && !takersOf(after, to).some(reply => mayNet(after, reply, 0))) {
     const on = aims.find(at => ifPassed(after, false, () => canWin(after, at)) && !mayWin(before, at)), target = on === undefined ? null : after.at(on);
     // To take what has just taken as much would be no more than a return.
-    if (on !== undefined && target && !(loss?.by === on && POINTS[target.kind] <= owed)) facts.push({kind: 'threatens', piece: target.kind, on});
+    if (on !== undefined && target && !(loss?.by === on && POINTS[target.kind] <= owed) && costsNothing()) facts.push({kind: 'threatens', piece: target.kind, on});
   }
   const choices = before.moves(), others = choices.filter(other => other.from !== from || other.to !== to || other.promotion !== move.promotion);
   // To speak for every other move takes a longer look at each. If that takes too long, the claim is dropped.
@@ -390,17 +368,23 @@ export const factsOf = (board: Board, line: Line): Fact[] => {
     facts.push({kind: 'falls', in: -line.mate});
   }
 
+  // They needn't take back at once for it to be a swap, as long as they could.
+  const isSwap = () => prey !== null && takersOf(after, to).some(back => nets(after, back, POINTS[prey]));
   if (!prey && !move.promotion && comesOut(owed + 1)) facts.push(...soon(before, after, me, lead + owed + 1));
-  if (prey && prey !== PAWN && POINTS[prey] === POINTS[mover.kind] && lead > 1 && comesOut(0) && !mayNet(before, move, 1)
-    && (answer ? answer.to === to : takersOf(after, to).length > 0)) facts.push({kind: 'trades-ahead', piece: prey});
-
-  if (kept < 0) return facts;
-  if (mover.kind === KING && Math.abs(to - from) === 2) facts.push({kind: 'castles'});
-  if (isSafe(to) && !isTaken) facts.push(...aimsAt(before, after, move, mover.kind, piece.kind));
-  if (prey && !move.promotion && POINTS[prey] === POINTS[mover.kind] && comesOut(0) && !mayNet(before, move, 1)
-    && (answer ? isTaken : takersOf(after, to).length > 0) && surely(() => netsAt(before, move, 0, LONGER) && !netsAt(before, move, 1, LONGER))) {
-    facts.push({kind: 'swaps', piece: prey});
+  if (prey && prey !== PAWN && POINTS[prey] === POINTS[mover.kind] && lead > 1 && isSwap() && !mayNet(before, move, 1) && costsNothing()) {
+    facts.push({kind: 'trades-ahead', piece: prey});
   }
+
+  const quiet: Fact[] = [];
+  if (mover.kind === KING && Math.abs(to - from) === 2) quiet.push({kind: 'castles'});
+  // A pawn that is swapped off in the middle has done something there, and has let out what was behind it. Other pieces haven't.
+  const lasting = aimsAt(before, after, move, mover.kind, piece.kind).filter(({kind}) => !isTaken || kind === 'centre' || kind === 'frees');
+  if (lasting.length && isSafe(to)) quiet.push(...lasting);
+  if (prey && !move.promotion && POINTS[prey] === POINTS[mover.kind] && isSwap() && !mayNet(before, move, 1)
+    && surely(() => !netsAt(before, move, 1, LONGER))) {
+    quiet.push({kind: 'swaps', piece: prey});
+  }
+  if (quiet.length && costsNothing()) facts.push(...quiet);
   return facts;
 };
 
@@ -415,39 +399,6 @@ const soon = (before: Board, after: Board, me: Side, wanted: number): Fact[] => 
   const facts: Fact[] = pawn === undefined ? [] : [{kind: 'queens-soon', on: pawn}];
   if (at !== undefined && piece) facts.push({kind: 'wins-soon', piece: piece.kind, on: at});
   return facts;
-};
-
-// What a quiet move is good for. None of it wins anything.
-const aimsAt = (before: Board, after: Board, {from, to}: Move, kind: Kind, now: Kind): Fact[] => {
-  const facts: Fact[] = [], me = before.turn;
-  const isHome = (at: Square, piece: Kind) => HOMES[piece]?.includes(me ? at - 56 : at);
-  const men = Array.from(after.codes).filter(code => code & 7 && (code & 7) !== PAWN && (code & 7) !== KING).length;
-  if (now === PAWN && isPassed(after, to, me) && (me ? to >> 3 : 7 - (to >> 3)) <= NEARING) facts.push({kind: 'passed-pawn', square: to});
-  if (isHome(from, kind) && reachOf(after, to) > reachOf(before, from)) facts.push({kind: 'develops', piece: kind, from});
-  if (now === PAWN && [27, 28, 35, 36].includes(to) && men >= CROWDED) facts.push({kind: 'centre', square: to});
-  if (now === ROOK && isClear(after, to & 7, me) && !isClear(before, from & 7, me)) facts.push({kind: 'open-file', file: to & 7});
-  if (kind === PAWN) {
-    for (let at = 0; at < 64; at++) {
-      const own = after.at(at);
-      if (own?.side !== me || own.kind !== BISHOP || !isHome(at, BISHOP)) continue;
-      if (!reachOf(before, at) && reachOf(after, at)) facts.push({kind: 'frees', piece: BISHOP, on: at});
-    }
-  }
-  if (kind === KING && men <= FEW && !isAlone(after, me) && fromMiddle(to) < fromMiddle(from)) facts.push({kind: 'king-walks', to});
-  return facts;
-};
-
-// How many king's steps a square is from the four in the middle.
-const fromMiddle = (at: Square) => Math.max(Math.abs((at & 7) - 3.5), Math.abs((at >> 3) - 3.5)) - .5;
-
-// Whether the side has nothing but its king.
-const isAlone = ({standing}: Board, side: Side) =>
-  standing[side * 16] === standing[side * 16 + 12] && standing[side * 16 + 1] === standing[side * 16 + 13];
-
-/** Whether `side` has no pawn on the file. */
-export const isClear = (board: Board, file: number, side: Side) => {
-  for (let at = file; at < 64; at += 8) if (board.at(at)?.kind === PAWN && board.at(at)?.side === side) return false;
-  return true;
 };
 
 // Whether every move by which the piece in front leaves the line loses something, because the one behind can then be

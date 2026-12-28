@@ -52,6 +52,16 @@ export const inWords = (board: Board, move: Move): string => {
   return `${capital(PIECE_NAMES[kind])}${from} ${takes ? 'takes' : 'to'} ${nameOf(move.to)}${promoted}${suffix}`;
 };
 
+/** What somebody does by it, as a sentence: "They take on d5 with a pawn." A piece that is one of several is "a", or "the" with its square if two could go there. */
+export const asDone = (board: Board, move: Move, who: 'You' | 'They'): string => {
+  const {kind, castle, takes, rivals, check, mate} = read(board, move), end = mate ? ', giving checkmate.' : check ? ', giving check.' : '.';
+  if (castle) return `${who} castle on the ${castle}'s side${end}`;
+  const alike = Array.from({length: 64}, (_, at) => board.at(at)).filter(piece => piece?.side === board.turn && piece.kind === kind).length;
+  const piece = rivals.length ? `the ${PIECE_NAMES[kind]} from ${nameOf(move.from)}` : `${alike > 1 ? 'a' : who === 'You' ? 'your' : 'their'} ${PIECE_NAMES[kind]}`;
+  const promoted = move.promotion ? `, where it becomes a ${PIECE_NAMES[move.promotion]}` : '';
+  return takes ? `${who} take on ${nameOf(move.to)} with ${piece}${promoted}${end}` : `${who} move ${piece} to ${nameOf(move.to)}${promoted}${end}`;
+};
+
 export const describeSquare = (board: Board, square: Square): string => {
   const piece = board.at(square);
   return `${piece ? `${SIDES[piece.side]} ${PIECE_NAMES[piece.kind]}` : 'empty'}, ${nameOf(square)}`;

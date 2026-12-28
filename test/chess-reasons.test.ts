@@ -132,6 +132,18 @@ test('a gain counts only if the line keeps it', () => {
   assert.ok(!kinds(fork, lineOf('b5c7 e8d7 c7d5 a8a1')).includes('fork'));
 });
 
+test('an aim is no reason for a move that loses something', () => {
+  // Only what follows closely in the line is the move's own doing.
+  const alone = '4k3/8/8/8/8/8/3P4/4KBN1 w - - 0 1', pawn = '4k3/7p/8/8/8/8/3P4/4KBN1 w - - 0 1';
+  assert.deepEqual(kinds(alone, lineOf('g1f3 e8d7 f1e2')), ['develops']);
+  assert.deepEqual(kinds('4k3/8/8/8/6p1/8/3P4/4KBN1 w - - 0 1', lineOf('g1f3 e8d7 f1h3')), [], 'any reply counts, whatever the line expects');
+  assert.deepEqual(kinds(pawn, lineOf('g1f3 h7h6 f3g5 h6g5')), [], 'the line gives the knight away at once');
+  assert.deepEqual(kinds(pawn, lineOf('g1f3 h7h6 d2d3 e8e7 f3g5 h6g5')), ['develops'], 'what happens further on is another matter');
+  // A pawn swapped off in the middle has still let the bishop out. A knight swapped off has reached nothing.
+  assert.deepEqual(kinds(played('e2e4 e7e5 g1f3 d7d6'), lineOf('d2d4 e5d4 f3d4 g8f6')), ['centre', 'frees']);
+  assert.deepEqual(kinds('4k3/8/8/8/4n3/8/8/4K1NR w - - 0 1', lineOf('g1f3 e4g3 h1h3')).includes('develops'), true); assert.ok(!kinds('4k3/8/8/6n1/8/8/6P1/4K1N1 w - - 0 1', lineOf('g1f3 g5f3 g2f3')).includes('develops'));
+});
+
 const flip = (text: string) => text.replace(/[a-z]/gi, letter => letter === letter.toLowerCase() ? letter.toUpperCase() : letter.toLowerCase());
 const mirrored = (fen: string) => {
   const [placed, turn, castling, passed, ...counts] = fen.split(' ');

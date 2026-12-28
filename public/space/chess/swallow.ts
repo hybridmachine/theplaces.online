@@ -1,7 +1,9 @@
 // The swallow: a small carving that sits on the rim until it has something to say, and then flies to the square it is talking about. With it goes
-// the arrow for the move it would play. Neither can be touched, so a tap always means the board. The game does without them if they can't be made.
+// the arrow for the move it would play, and a line for what that would attack. None can be touched, so a tap always means the board. The game does
+// without them if they can't be made.
 import type {BufferGeometry, Mesh} from 'three';
 import type {Move, Square} from '../../../shared/chess/board.ts';
+import {MOST_ATTACKS, type Attack} from '../../../shared/chess/guide.ts';
 import {BOX, centreOf, type Eye} from './camera.ts';
 import {Carver, carvedMaterial, type ChessTextures, type Paint} from './finish.ts';
 import {loft} from './scene.ts';
@@ -114,25 +116,61 @@ void main() {
   return {mesh: Object.assign(new THREE.Mesh(geometry, material), {name: 'arrow', visible: false, frustumCulled: false}), uniforms};
 }
 
+// ——— The line of attack ———
+
+const FLAT = {high: .012, wide: .08}, CORAL = [1, .13, .07];
+// Strips that lie on the board, one for each thing attacked. Flat and straight, it is told from the arrow without its colour. A strip with no length isn't seen.
+function buildAttack(THREE: Three) {
+  const position: number[] = [], span: number[] = [], index: number[] = [];
+  for (let i = 0; i < MOST_ATTACKS; i++) {
+    for (const [along, side] of [[0, -1], [0, 1], [1, -1], [1, 1]]) { position.push(along, FLAT.high, side); span.push(i); }
+    index.push(...[0, 1, 2, 2, 1, 3].map(corner => corner + i * 4));
+  }
+  const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); geometry.setAttribute('span', new THREE.Float32BufferAttribute(span, 1)); geometry.setIndex(index);
+  const uniforms = {spans: {value: Array.from({length: MOST_ATTACKS}, () => new THREE.Vector4())}, grown: {value: 1}};
+  const material = new THREE.ShaderMaterial({
+    uniforms, toneMapped: false, side: THREE.DoubleSide,
+    vertexShader: `uniform vec4 spans[ ${MOST_ATTACKS} ]; uniform float grown; attribute float span; varying float across;
+void main() {
+  vec4 ends = spans[ int( span + .5 ) ]; vec2 way = ends.zw - ends.xy; float far = length( way ); way /= max( far, 1e-5 ); across = position.z;
+  vec2 at = ends.xy + way * far * grown * position.x + vec2( - way.y, way.x ) * position.z * ${FLAT.wide} * step( 1e-4, far * grown );
+  gl_Position = projectionMatrix * modelViewMatrix * vec4( at.x, position.y, at.y, 1. );
+}`,
+    fragmentShader: `varying float across;
+void main() {
+  // Seen from low down there is no room for its dark edge, which would break it into dashes.
+  float fine = fwidth( across ), ink = smoothstep( .76 - fine, .76 + fine, abs( across ) ) * ( 1. - smoothstep( .2, .5, fine ) );
+  gl_FragColor = vec4( mix( vec3( ${CORAL.join(', ')} ), vec3( ${INK.join(', ')} ), ink ), 1. );
+  #include <colorspace_fragment>
+}`
+  });
+  return {mesh: Object.assign(new THREE.Mesh(geometry, material), {name: 'attack', visible: false, frustumCulled: false}), uniforms};
+}
+
 // ——— Where they are ———
 
-/** What it talks about: the square to go to, if there is one, the move to draw, and the other squares it speaks of. */
-export interface Talk {readonly at: Square | null; readonly arrow: Move | null; readonly squares: readonly Square[]}
+/** What it talks about: the square to go to, if there is one, the move to draw with what that attacks, and the other squares it speaks of. */
+export interface Talk {readonly at: Square | null; readonly arrow: Move | null; readonly attacks: readonly Attack[]; readonly squares: readonly Square[]}
 
 // The near rim, to the right of the letters, looking over the board.
 const PERCH = {at: [4.72, BOX.lip + .145, BOX.z - .06] satisfies Spot, heading: .55};
 const SIZE = 1.2, FLIGHT = 900, GROWING = 450, OVER = 1.5, CLEAR = 1.3;   // ms, ms, and squares
+const MIDDLE = .5;   // about how high the middle of a piece is
 const BEATS = 3.2, HOVER = 1.5;   // wingbeats a second on the way and on the spot
 const LANDED = .37;   // how far short of the middle the arrow stops where a piece stands
 
 /** Above and beyond the square, to the side away from the `others`, so that neither the piece nor they are covered. */
 export function hoverAt(at: Square, others: readonly Square[], {position, target}: Eye): Spot {
   const [x, , z] = centreOf(at), far: [number, number] = [target[0] - position[0], target[2] - position[2]], long = Math.hypot(...far) || 1, [fx, fz] = [far[0] / long, far[1] / long];
-  const across = (px: number, pz: number) => px * -fz + pz * fx;
-  // Only squares close by could be covered, so the nearer ones count for more. With nothing to keep clear of, it stays over the board.
-  const beside = others.reduce((sum, other) => { const [ox, , oz] = centreOf(other), away = Math.hypot(ox - x, oz - z); return away ? sum + across(ox - x, oz - z) / away ** 2 : sum; }, 0);
-  const side = Math.abs(beside) > .05 ? -Math.sign(beside) : across(x, z) > 0 ? -1 : 1;
-  return [x - fz * side * .74 + fx * .4, OVER, z + fx * side * .74 + fz * .4];
+  const beside = (side: number): Spot => [x - fz * side * .74 + fx * .4, OVER, z + fx * side * .74 + fz * .4];
+  // How much it would hide of the others from the eye, which looks past it at what stands farther off. The nearer ones count for more.
+  const hides = ([bx, by, bz]: Spot) => {
+    const past = position[1] > by + 1 ? (by - MIDDLE) / (position[1] - by) : 0, [sx, sz] = [bx + (bx - position[0]) * past, bz + (bz - position[2]) * past];
+    return others.reduce((sum, other) => { const [ox, , oz] = centreOf(other); return other === at ? sum : sum + 1 / (.1 + (ox - sx) ** 2 + (oz - sz) ** 2); }, 0);
+  };
+  // With nothing to choose between them, it stays over the board.
+  const inwards = x * -fz + z * fx > 0 ? -1 : 1, [here, there] = [hides(beside(inwards)), hides(beside(-inwards))];
+  return beside(here > there + .02 ? -inwards : inwards);
 }
 const swing = (from: number, to: number, k: number) => { const turn = to - from; return from + (turn - Math.PI * 2 * Math.round(turn / (Math.PI * 2))) * k; };
 
@@ -140,8 +178,8 @@ export type Swallow = ReturnType<typeof createSwallow>;
 export const createSwallow = (THREE: Three, options: {textures: ChessTextures}) => toTheEnd(swallowInSteps(THREE, options));
 export function* swallowInSteps(THREE: Three, {textures}: {textures: ChessTextures}) {
   const geometry: BufferGeometry = yield* carveBird(THREE), material = carvedMaterial(THREE, textures), bird: Mesh = Object.assign(new THREE.Mesh(geometry, material), {name: 'swallow', castShadow: true, receiveShadow: true, frustumCulled: false});
-  const {mesh: arrow, uniforms} = buildArrow(THREE), group = new THREE.Group(); group.name = 'guide'; group.add(bird, arrow); bird.rotation.order = 'YXZ';
-  bird.raycast = arrow.raycast = () => {};
+  const {mesh: arrow, uniforms} = buildArrow(THREE), {mesh: line, uniforms: strips} = buildAttack(THREE), group = new THREE.Group(); group.name = 'guide'; group.add(bird, arrow, line); bird.rotation.order = 'YXZ';
+  bird.raycast = arrow.raycast = line.raycast = () => {};
   let going: {from: Spot; heading: number; to: Square | null; since: number} | null = null, bound: Square | null = null, drawn: Move | null = null, since = 0;
   let warming = false;
   const here: {at: Spot; heading: number} = {at: [...PERCH.at], heading: PERCH.heading};
@@ -149,17 +187,17 @@ export function* swallowInSteps(THREE: Three, {textures}: {textures: ChessTextur
   pose(0, 0);
   return {
     group,
-    /** Shows the arrow whatever is being said, so that the graphics card can get it ready. */
+    /** Shows the arrow and the line whatever is being said, so that the graphics card can get them ready. */
     set warming(on: boolean) { warming = on; },
     /**
      * Puts both where they are at this moment. `now` times the flight, in ms, and `seconds` the wings, which stand still with the sea.
      * `stands` is whether there is a piece on a square, which the arrow then stops short of. `risen` is how far the box has come to life.
      */
     frame(talk: Talk | null, {eye, now, seconds, reduced, risen = 1, stands}: {eye: Eye; now: number; seconds: number; reduced: boolean; risen?: number; stands(at: Square): boolean}) {
-      const at = talk?.at ?? null, move = talk?.arrow ?? null;
+      const at = talk?.at ?? null, move = talk?.arrow ?? null, attacks = move ? talk?.attacks ?? [] : [];
       if (at !== bound) { going = {from: [...here.at], heading: here.heading, to: at, since: now}; bound = at; }
       const k = going && !reduced ? clamp01((now - going.since) / FLIGHT) : 1, t = ease(k), wave = Math.sin(seconds * Math.PI * 2 * (k < 1 ? BEATS : HOVER));
-      const to = at === null ? PERCH.at : hoverAt(at, move ? [move.from] : talk?.squares ?? [], eye), [cx, , cz] = at === null ? [0, 0, 0] : centreOf(at), towards = at === null ? PERCH.heading : Math.atan2(to[0] - cx, to[2] - cz);
+      const to = at === null ? PERCH.at : hoverAt(at, move ? [move.from, ...attacks.map(({on}) => on)] : talk?.squares ?? [], eye), [cx, , cz] = at === null ? [0, 0, 0] : centreOf(at), towards = at === null ? PERCH.heading : Math.atan2(to[0] - cx, to[2] - cz);
       if (going && k < 1) {
         const {from} = going, away = Math.hypot(to[0] - from[0], to[2] - from[2]), ahead = away > .3 ? Math.atan2(from[0] - to[0], from[2] - to[2]) : towards;
         here.at = [mix(from[0], to[0], t), mix(from[1], to[1], t) + Math.sin(Math.PI * t) * (.35 + away * .1), mix(from[2], to[2], t)];
@@ -172,13 +210,20 @@ export function* swallowInSteps(THREE: Three, {textures}: {textures: ChessTextur
       bird.visible = risen > .02 && Math.hypot(eye.position[0] - here.at[0], eye.position[1] - here.at[1], eye.position[2] - here.at[2]) > CLEAR;
 
       if (move !== drawn) { drawn = move; since = now; }
-      arrow.visible = move !== null || warming; if (!move) return;
+      arrow.visible = move !== null || warming; line.visible = attacks.length > 0 || warming; if (!move) return;
       const from = centreOf(move.from), on = centreOf(move.to), dx = on[0] - from[0], dz = on[2] - from[2], long = Math.hypot(dx, dz), short = stands(move.to) ? LANDED : 0, isJump = Math.min(Math.abs(dx), Math.abs(dz)) > .5 && Math.abs(dx) !== Math.abs(dz);
       uniforms.start.value.set(from[0] + dx / long * .3, .1, from[2] + dz / long * .3); uniforms.end.value.set(on[0] - dx / long * short, .03, on[2] - dz / long * short);
       uniforms.rise.value = isJump ? 1.15 : .22 + long * .12; uniforms.grown.value = reduced ? 1 : Math.max(.02, ease(clamp01((now - since) / GROWING)));
+      // What it attacks is drawn once the arrow has arrived, from the foot of the piece or the empty square it goes to.
+      strips.grown.value = reduced ? 1 : ease(clamp01((now - since - GROWING) / GROWING));
+      for (const [i, strip] of strips.spans.value.entries()) {
+        const attack = attacks.at(i); if (!attack) { strip.set(0, 0, 0, 0); continue; }
+        const [ax, , az] = centreOf(attack.from), [bx, , bz] = centreOf(attack.on), away = Math.hypot(bx - ax, bz - az) || 1, [wx, wz] = [(bx - ax) / away, (bz - az) / away], first = stands(attack.from) ? LANDED : .1;
+        strip.set(ax + wx * first, az + wz * first, bx - wx * LANDED, bz - wz * LANDED);
+      }
     },
     /** How many triangles, once each. */
-    get triangles() { return [geometry, arrow.geometry].reduce((sum, {index}) => sum + (index?.count ?? 0) / 3, 0); },
-    dispose() { group.removeFromParent(); geometry.dispose(); material.dispose(); arrow.geometry.dispose(); arrow.material.dispose(); }
+    get triangles() { return [geometry, arrow.geometry, line.geometry].reduce((sum, {index}) => sum + (index?.count ?? 0) / 3, 0); },
+    dispose() { group.removeFromParent(); geometry.dispose(); material.dispose(); for (const drawn of [arrow, line]) { drawn.geometry.dispose(); drawn.material.dispose(); } }
   };
 }

@@ -156,7 +156,7 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
       : view === 'promoting' ? become : speaking ? answers : ended ? [again, play.canTakeBack && takeBack, play.terms.length > 0 && swallow.ask]
       : [play.refused !== null && phase === 'yours' && swallow.why, swallow.ask, kept?.minutes === 0 && takeBack, anchor, fresh]);
     card.setAttribute('aria-labelledby', speaking ? 'swallow-title' : 'chess-title');
-    fill(card, [swallow.words, !speaking && said, view === 'form' && form, history && opener, history && listing && play.told.length > 0 && list, buttons]);
+    fill(card, [swallow.words, speaking && swallow.wrong, !speaking && said, view === 'form' && form, history && opener, history && listing && play.told.length > 0 && list, buttons]);
     // Whoever is using the keyboard is taken to the question, and afterwards back to the board. What they were on may have gone, or be of no use now.
     const asked = view === 'promoting' && was !== 'promoting' && active?.matches?.(':focus-visible');
     if (asked || inside && active && (!root.contains(active) || 'disabled' in active && active.disabled)) {

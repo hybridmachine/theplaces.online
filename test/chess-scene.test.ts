@@ -134,8 +134,8 @@ test('the budget holds', t => {
   t.diagnostic(`${calls} draw calls and ${faces} triangles with shadows; the pieces alone are ${pieces.triangles}`);
   assert.equal(pieces.triangles, carved);
   assert.ok(calls <= 80, `${calls} draw calls`); assert.ok(faces <= 200000, `${faces} triangles`);
-  const [bird, arrow] = ['swallow', 'arrow'].map(name => { const mesh = swallow.group.getObjectByName(name); assert.ok(mesh instanceof THREE.Mesh); return triangles(mesh); });
-  t.diagnostic(`the swallow is ${bird} triangles and its arrow ${arrow}`); assert.ok(bird * 2 <= 2500, `${bird} triangles, drawn twice`); assert.ok(arrow <= 500); assert.equal(swallow.triangles, bird + arrow);
+  const [bird, arrow, line] = ['swallow', 'arrow', 'attack'].map(name => { const mesh = swallow.group.getObjectByName(name); assert.ok(mesh instanceof THREE.Mesh); return triangles(mesh); });
+  t.diagnostic(`the swallow is ${bird} triangles, its arrow ${arrow} and the line of attack ${line}`); assert.ok(bird * 2 <= 2500, `${bird} triangles, drawn twice`); assert.ok(arrow <= 500); assert.ok(line <= 200); assert.equal(swallow.triangles, bird + arrow + line);
   swallow.dispose(); pieces.dispose(); island.dispose();
 });
 

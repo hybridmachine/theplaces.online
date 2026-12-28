@@ -2,14 +2,14 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Board, START, nameOf, parseMove, square} from '../shared/chess/board.ts';
 import type {Square} from '../shared/chess/board.ts';
-
 import {whyNot} from '../shared/chess/game.ts';
-import {GENTLE_START, TERMS, explainPiece, explainRefusal, hintFrom, termsIn, threatFrom} from '../shared/chess/guide.ts';
-import {inWords} from '../shared/chess/notation.ts';
-import {cautionFor, reasonFor} from '../shared/chess/reasons.ts';
+import {GENTLE_START, HINT_NODES, TERMS, explainPiece, explainRefusal, hintFrom, termsIn, threatFrom} from '../shared/chess/guide.ts';
+import {PIECE_NAMES, inWords} from '../shared/chess/notation.ts';
+import {NO_REASON, cautionFor, reasonFor} from '../shared/chess/reasons.ts';
 import {search} from '../shared/chess/search.ts';
+import {required} from '../shared/guards.ts';
 import type {Line} from '../shared/chess/search.ts';
-import {isTrue} from './chess-oracle.ts';
+import {bears, isTrue} from './chess-oracle.ts';
 import {canMateNow, isTrueNudge, isTruePiece, isTrueRefusal, isTrueThreat, threatened} from './chess-guide-oracle.ts';
 import {FOUND, lineOf, played, sampled, told} from './chess-positions.ts';
 
@@ -71,7 +71,7 @@ test('a nudge doesn\'t point at the only piece left at home', () => {
 });
 
 test('a whole hint is true, step by step', () => {
-  const wrong: string[] = []; let light = 0;
+  const wrong: string[] = []; let light = 0, attacked = 0;
   for (const board of sampled(150, 311)) {
     const {lines} = search(board, {nodes: 3000, lines: 1}), [line] = lines, before = `${board.fen()} ${board.hash}`, {nudge, look, move} = hintFrom(board, lines);
     assert.equal(`${board.fen()} ${board.hash}`, before, 'the board is left alone');
@@ -83,19 +83,43 @@ test('a whole hint is true, step by step', () => {
     // What follows is only offered as what they might do, but every move of it is one that can be made.
     const after = board.clone(); after.make(made); assert.ok(move.next.length <= 4 && move.next.length === Math.min(4, line.moves.length - 1));
     for (const [i, next] of move.next.entries()) {
-      assert.ok(next.startsWith(i % 2 ? 'You ' : 'They '), next); const words = inWords(after, line.moves[i + 1]); assert.ok(next.toLowerCase().includes(words.replace(/^Castles/, 'castle').toLowerCase()), `${next} for ${words}`); after.make(line.moves[i + 1]);
+      const way = line.moves[i + 1], words = inWords(after, way), what = PIECE_NAMES[required(after.at(way.from), 'a piece').kind], isCastling = /^Castles/.test(words), prey = after.moves().some(each => each.to === way.to && each.from === way.from) && / takes /.test(words);
+      assert.match(next, new RegExp(`^${i % 2 ? 'You' : 'They'} ${isCastling ? 'castle on the' : prey ? `take on ${nameOf(way.to)} with (a|the|your|their) ${what}\\b` : `move (a|the|your|their) ${what}\\b.* to ${nameOf(way.to)}`}`), `${next} for ${words}`);
+      assert.equal(/ from [a-h][1-8]/.test(next), / from [a-h][1-8]/.test(words)); assert.equal(/check(mate)?\.$/.exec(next)?.[0] ?? '', /, check(mate)?$/.exec(words)?.[0].replace(', ', '').concat('.') ?? '', next); after.make(way);
+    }
+    // A line of attack starts at a piece of the mover's, ends at one of theirs that it attacks or would but for the one between, and both are in the words.
+    const there = board.clone(); there.make(made); assert.ok(move.attacks.length <= 3); if (move.attacks.length) attacked++;
+    for (const {from, on} of move.attacks) {
+      const front = fact?.kind === 'pin' || fact?.kind === 'skewer' ? fact.front : on, theirs = there.at(on), step = (a: number, b: number) => [Math.sign((b & 7) - (a & 7)), Math.sign((b >> 3) - (a >> 3))].join();
+      if (there.at(from)?.side !== board.turn || theirs?.side === board.turn || !theirs || !bears(there, from, front) || step(from, front) !== step(front, on) && front !== on || !move.reason.includes(on === there.kingOf(there.turn) ? 'their king' : nameOf(on))) wrong.push(`${name} | ${nameOf(from)} to ${nameOf(on)} | ${move.reason}`);
     }
     for (const said of [nudge, look.text, move.caution, ...move.next]) hear(said); light++;
   }
-  assert.deepEqual(wrong, []); assert.equal(light, 150);
+  assert.deepEqual(wrong, []); assert.equal(light, 150); assert.ok(attacked > 5, `${attacked} lines of attack`);
+});
+
+test('a reason about an attack says where it goes from and to', () => {
+  const lines: Record<string, string[]> = {
+    fork: ['c7 e8', 'c7 a8'], skewer: ['h5 a5'], pin: ['b5 e8'], discovers: ['e1 e8'], threatens: ['h6 g5']};
+  const seen = new Set<string>();
+  for (const [kind, from, moves, , mate = null] of FOUND) {
+    const board = boardOf(from), line = lineOf(moves, {mate}), {fact} = reasonFor(board, line), {attacks} = hintFrom(board, [line]).move, wanted = lines[kind], drawn = attacks.map(({from, on}) => `${nameOf(from)} ${nameOf(on)}`);
+    if (fact?.kind !== kind) continue;
+    if (!wanted) assert.deepEqual(drawn, [], kind); else if (!seen.has(kind)) { seen.add(kind); assert.deepEqual(drawn, wanted); }
+  }
+  assert.equal(seen.size, 5);
 });
 
 test('without a reason the first step says so, and still leads on', () => {
   const {nudge, look, move} = hintFrom(Board.fromFen(START), [lineOf('a2a3 e7e5 b2b3 d7d5 c2c3 g8f6')]);
   assert.equal(hear(nudge), 'I have no simple idea to give you here. I can show you which piece I would move.');
   assert.equal(look.text, 'Look at your pawn on a2. It can go to a3 or a4.'); assert.match(move.reason, /can't give you a simple reason/);
-  assert.deepEqual(move.next, ['They play pawn to e5.', 'You play pawn to b3.', 'They play pawn to d5.', 'You play pawn to c3.']);
-  const castling = hintFrom(boardOf('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1'), [lineOf('h1g1 e8c8')]); assert.deepEqual(castling.move.next, ['They castle, queen side.']);
+  assert.deepEqual(move.next, ['They move a pawn to e5.', 'You move a pawn to b3.', 'They move a pawn to d5.', 'You move a pawn to c3.']);
+  const castling = hintFrom(boardOf('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1'), [lineOf('h1g1 e8c8')]); assert.deepEqual(castling.move.next, ['They castle on the queen\'s side.']);
+  const follows = (fen: string, moves: string) => hintFrom(boardOf(fen), [lineOf(moves)]).move.next.map(hear);
+  assert.deepEqual(follows('3k4/1n1p1p2/8/3P4/8/2N1Q3/P7/4K3 w - - 0 1', 'a2a3 d8c8 e3e8 c8c7 d5d6'), ['They move their king to c8.', 'You move your queen to e8, giving check.', 'They move their king to c7.', 'You move a pawn to d6, giving check.']);
+  assert.deepEqual(follows('4k3/pp1p4/2B5/8/8/8/6P1/4K3 w - - 0 1', 'g2g3 d7c6 g3g4 a7a5'), ['They take on c6 with the pawn from d7.', 'You move your pawn to g4.', 'They move a pawn to a5.']);
+  assert.deepEqual(follows('4k3/3p4/8/2p5/3N1p2/8/p5P1/4K3 w - - 0 1', 'g2g3 c5d4 g3f4 a2a1q'), ['They take on d4 with a pawn.', 'You take on f4 with your pawn.', 'They move a pawn to a1, where it becomes a queen, giving check.']);
   assert.throws(() => hintFrom(Board.fromFen(START), []), RangeError);
 });
 
@@ -122,7 +146,12 @@ test('the most serious threat is the one named', () => {
     ['4k3/8/8/8/8/2p5/8/1N1QK3 w - - 0 1', 'I can\'t see anything they\'re threatening just now.', ''],
     ['4k3/8/8/8/8/8/1p6/R3K3 w - - 0 1', 'Their pawn on b2 could take your rook on a1 and become a queen.', 'b2 a1'],
     ['4k3/8/8/8/8/8/p7/4K3 w - - 0 1', 'Their pawn on a2 could go to a1 and become a queen.', 'a2 a1', 'a2a1q'],
-    ['4k3/2p5/3r4/8/8/8/3Q4/3RK3 w - - 0 1', 'Their rook on d6 could take your queen on d2. You could take back, but you would still lose by it.', 'd6 d2'],
+    ['4k3/2p5/3r4/8/8/8/3Q4/3RK3 w - - 0 1', 'Their rook on d6 could take your queen on d2. You could take back, but your queen is worth more than their rook.', 'd6 d2'],
+    // Here the taker is worth more than the piece it takes. What the swap comes to is decided further on than anybody has proved.
+    ['rnb1kb1r/ppp1qppp/3p1n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R w KQkq - 3 6', 'Their knight on f6 could take your pawn on e4. You could take back, so look carefully at what would follow.', 'f6 e4'],
+    ['r1bqk2r/pppp1ppp/3b4/8/2QNP1n1/2N5/PPP2PPP/R1B1K2R w KQkq - 0 1', 'Their bishop on d6 could take your pawn on h2. You could take back, so look carefully at what would follow.', 'd6 h2'],
+    ['rnbqk1nr/ppp2ppp/8/3pp3/1b6/2NPB3/PPP1PPPP/R2QKBNR w KQkq - 0 4', 'Their pawn on d5 could go to d4 and attack your knight on c3, threatening to win it.', 'd5 d4 c3', 'd5d4 e3d2 d4c3 b2c3'],
+    ['8/ppp5/8/8/8/2k5/8/N6K w - - 0 1', 'Their king on c3 could go to b2, and then you couldn\'t save your knight on a1.', 'c3 b2 a1', 'c3b2 h1g2 b2a1'],
     ['4k3/8/8/8/1n6/8/8/R3K3 w Q - 0 1', 'Their knight on b4 could go to c2 and attack your king and your rook on a1 at once. You couldn\'t save everything.', 'b4 c2 e1 a1', 'b4c2 e1d2 c2a1'],
     ['k7/8/8/8/8/1r6/r7/5K2 w - - 0 1', 'Their rook on b3 is ready to give checkmate on b1.', 'b3 b1'],
     ['4k3/8/8/8/7b/8/8/4K2R w - - 0 1', 'Your king is attacked by their bishop on h4. That comes before anything else.', 'h4 e1'],
@@ -136,6 +165,26 @@ test('the most serious threat is the one named', () => {
   // Four half-moves on it seems a pawn is lost, and one later it is won back. That is no threat.
   const fen = '3r4/pp3pk1/7p/2p2R2/6P1/PPP5/6K1/4r3 b - - 0 1', turned = Board.fromFen(fen.split(' ')[0].split('/').reverse().join('/').replace(/[a-z]/gi, letter => letter === letter.toLowerCase() ? letter.toUpperCase() : letter.toLowerCase()) + ' w - - 0 1');
   assert.doesNotMatch(askDark(turned).text, /c4/);
+});
+
+test('the first moves have their reasons', () => {
+  // What somebody new is told after the commonest openings, as the worker finds it. The lines are long, and lose a pawn somewhere near their end.
+  const told = (moves: string) => {
+    const board = boardOf(START), history: string[] = []; for (const move of moves.split(' ')) { history.push(board.placement()); board.make(parseMove(move)); }
+    const {nudge, look, move} = hintFrom(board, search(board, {nodes: HINT_NODES, lines: 1, history}).lines); return [nudge, look.text, move.reason].map(hear);
+  };
+  const centre = 'One of your pawns could stand in the middle of the board. Which one?', swap = 'You can make an even swap here: something of yours for something of theirs worth the same.';
+  assert.deepEqual(told('e2e4 e7e5'), ['One of your moves would threaten to win something of theirs. What could you attack?', 'Look at your knight on g1. It can go to e2, f3 or h3.', 'Your knight attacks their pawn on e5, and threatens to win it.']);
+  assert.deepEqual(told('e2e4 e7e5 g1f3 d7d6'), [centre, 'Look at your pawn on d2. It can go to d3 or d4.', 'This puts your pawn in the middle of the board, where it guards c5 and e5.']);
+  assert.deepEqual(told('e2e4 c7c5 g1f3 d7d6'), ['Your knight on b1, your bishop on c1 and your bishop on f1 are still on their starting squares. Which could do more elsewhere?', 'Look at your bishop on f1. It can go to 5 squares.', 'This brings your bishop off its starting square, so it can reach more of the board.']);
+  assert.deepEqual(told('e2e4 d7d5'), [swap, 'Look at your pawn on e4. It can go to d5 or e5.', 'This swaps your pawn for their pawn, and each is worth the same.']);
+  assert.equal(told('e2e4 d7d5 e4d5 d8d5')[2], 'This brings your knight off its starting square, so it can reach more of the board.');
+});
+
+test('a piece still at home is a nudge of its own', () => {
+  // There is nothing to prove about the bishop's move, which only makes room, but that it hasn't been out yet is plain.
+  const board = boardOf('rnbqk2r/ppp2ppp/3p1n2/2b1p3/2P1P3/3P1N2/PP3PPP/RNBQKB1R w KQkq - 2 5'), hint = hintFrom(board, [lineOf('f1e2 e8g8 b1c3 b8c6 e1g1 c8d7')]);
+  assert.equal(hear(hint.nudge), 'Your knight on b1, your bishop on c1 and your bishop on f1 are still on their starting squares. Which could do more elsewhere?'); assert.equal(hear(hint.move.reason), NO_REASON); assert.equal(hint.move.next.length, 4);
 });
 
 test('every refusal has its own sentence', () => {
@@ -154,6 +203,9 @@ test('every refusal has its own sentence', () => {
     ['in-check', '4k3/8/8/8/7b/8/P7/4K3 w - - 0 1', 'e1f2', 'Your king would be attacked there, by their bishop on h4.'],
     ['exposes-king', '4k3/8/8/8/7b/8/5P2/4K3 w - - 0 1', 'f2f4', 'That would leave your king open to their bishop on h4.'],
     ['exposes-king', '3rk3/8/8/8/8/8/8/4K3 w - - 0 1', 'e1d1', 'Your king would be attacked there, by their rook on d8.'],
+    // Taking the knight, or stepping in on b1, would stop the check. But the piece that would do it is shielding the king from another.
+    ['in-check', '4r1k1/8/8/8/8/3n4/4B3/4K3 w - - 0 1', 'e2d3', 'That would leave your king open to their rook on e8.'],
+    ['in-check', '4k3/8/8/b7/8/8/3N4/r3K3 w - - 0 1', 'd2b1', 'That would leave your king open to their bishop on a5.'],
     ['castle-moved', '4k3/8/8/8/8/8/8/4K2R w - - 0 1', 'e1g1', 'To castle, the king and that rook must have stayed on their starting squares all game. One of them hasn\'t.'],
     ['castle-blocked', START, 'e1g1', 'To castle, the squares between the king and that rook must be empty. Your bishop on f1 is in the way.'],
     ['castle-blocked', '4k3/8/8/8/8/8/8/Rn2K3 w Q - 0 1', 'e1c1', 'To castle, the squares between the king and that rook must be empty. Their knight on b1 is in the way.'],
@@ -171,13 +223,27 @@ test('every refusal has its own sentence', () => {
   assert.equal(explainRefusal(Board.fromFen(START), square('e2'), square('e4')), 'It can go there.');
 });
 
+// Boards with two kings and a few pieces anywhere, light in check. A piece that could stop a check but is holding off another
+// attacker hardly ever comes up in games, and here it does.
+const checked = (count: number, seed: number) => {
+  const lot = (length: number) => { seed = seed * 48271 % 2147483647; return seed % length; }, found: Board[] = [];
+  while (found.length < count) {
+    const squares: string[] = Array(64).fill('1'); for (const piece of 'KkqrbnQRBNPp') squares[lot(64)] = piece;
+    let board: Board; try { board = Board.fromFen(`${squares.join('').replace(/.{8}(?!$)/g, '$&/')} w - - 0 1`); } catch { continue; /* Not a position that could stand. */ }
+    if (board.inCheck()) found.push(board);
+  }
+  return found;
+};
+
 test('every refused move is explained truly', () => {
   const wrong: string[] = []; let count = 0;
-  for (const board of sampled(90, 12).filter(({turn}) => !turn)) for (let from = 0; from < 64; from++) for (let to = from % 3; to < 64; to += 3) {
+  const some = sampled(90, 12).filter(({turn}) => !turn); let checks = 0;
+  for (const board of [...some, ...checked(400, 13)]) for (let from = 0; from < 64; from++) for (let to = 0; to < 64; to++) {
+    if (!some.includes(board) && board.at(from)?.side !== 0) break;
     if (!whyNot(board, from, to) || from === to) continue;
-    const text = hear(explainRefusal(board, from, to)); count++; if (!isTrueRefusal(board, from, to, text)) wrong.push(`${board.fen()} ${nameOf(from)}${nameOf(to)} ${whyNot(board, from, to)}: ${text}`);
+    const text = hear(explainRefusal(board, from, to)); count++; if (/^That would leave/.test(text) && board.inCheck()) checks++; if (!isTrueRefusal(board, from, to, text)) wrong.push(`${board.fen()} ${nameOf(from)}${nameOf(to)} ${whyNot(board, from, to)}: ${text}`);
   }
-  assert.deepEqual(wrong.slice(0, 20), []); assert.ok(count > 5000, `${count}`);
+  assert.deepEqual(wrong.slice(0, 20), []); assert.ok(count > 100_000, `${count}`); assert.ok(checks > 5, `${checks} pinned pieces that could stop a check`);
 });
 
 test('what a piece does is told of either side\'s, as it stands', () => {

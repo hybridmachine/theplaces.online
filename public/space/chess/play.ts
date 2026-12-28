@@ -3,7 +3,7 @@
 import {DARK, LIGHT, moveText, type Board, type Kind, type Move, type Side, type Square} from '../../../shared/chess/board.ts';
 import {give, startClock, tick, type Clock} from '../../../shared/chess/clock.ts';
 import {boardOf, canTakeBack, lost, newGame, play, resign, runOut, takeBack, taken, type Game} from '../../../shared/chess/game.ts';
-import {GENTLE_START, TERMS, explainPiece, explainRefusal, termsIn, type Hint} from '../../../shared/chess/guide.ts';
+import {GENTLE_START, TERMS, explainPiece, explainRefusal, preyOf, termsIn, type Attack, type Hint} from '../../../shared/chess/guide.ts';
 import {PIECE_NAMES, describeEnding, inNotation, inWords} from '../../../shared/chess/notation.ts';
 import {OPPONENTS, type OpponentId} from '../../../shared/chess/opponents.ts';
 import {NO_REASON} from '../../../shared/chess/reasons.ts';
@@ -25,7 +25,7 @@ export interface Saying {
   readonly caution: string | null; readonly next: readonly string[];
   /** The piece it is about, the other squares it speaks of, and the square to look at first. */
   readonly ring: Square | null; readonly squares: Square[]; readonly at: Square | null;
-  readonly arrow: Move | null; readonly step: 1 | 2 | 3 | null; readonly intro: boolean;
+  readonly arrow: Move | null; readonly attacks: readonly Attack[]; readonly step: 1 | 2 | 3 | null; readonly intro: boolean;
 }
 export interface PlayOptions {
   engine: Engine; memory: ChessMemory;
@@ -40,6 +40,8 @@ export interface PlayOptions {
   cue(name: ChessCue): void;
   /** The opponent can't go on. The game is saved, and has been left. */
   failed(error: unknown): void;
+  /** The swallow couldn't answer, though nobody withdrew the question. The game goes on. */
+  unanswered(error: unknown): void;
 }
 
 // The most a reply costs the computer, in ms, so that nobody wins by having a slow phone.
@@ -56,7 +58,7 @@ export const nameOfOpponent = (id: OpponentId) => OPPONENTS.find(one => one.id =
 export const inPassing = (name: string) => name.slice(0, 1).toLowerCase() + name.slice(1);
 const sameGame = (a: Kept, b: Kept) => a.opponent === b.opponent && a.minutes === b.minutes && a.seed === b.seed && a.game.moves.length === b.game.moves.length
   && a.game.moves.every((move, i) => moveText(move) === moveText(b.game.moves[i])) && a.game.ending?.kind === b.game.ending?.kind && a.game.ending?.winner === b.game.ending?.winner;
-const speech = (title: string, text: string, more: Partial<Saying> = {}): Saying => ({label: SWALLOW, title, text, caution: null, next: [], ring: null, squares: [], at: null, arrow: null, step: null, intro: false, ...more});
+const speech = (title: string, text: string, more: Partial<Saying> = {}): Saying => ({label: SWALLOW, title, text, caution: null, next: [], ring: null, squares: [], at: null, arrow: null, attacks: [], step: null, intro: false, ...more});
 
 export class ChessPlay {
   readonly #options: PlayOptions;
@@ -71,6 +73,7 @@ export class ChessPlay {
   #asked = 0; #reply: {move: Move; ready: number} | null = null;
   // The swallow: what it says, the steps still to come, and what it is thinking about. All of it goes when the board changes.
   #saying: Saying | null = null; #steps: readonly Saying[] = []; #wondering: 'hint' | 'threat' | null = null;
+  #aside: {saying: Saying; steps: readonly Saying[]} | null = null;   // what it was in the middle of when asked why a move isn't allowed
   #refused: readonly [Square, Square] | null = null; #pointing = false; #terms: readonly Term[] | null = null;
   #notice: string | null = null; #unkept = false; #words: string[] = []; #stale = false; #closed = false;
 
@@ -104,6 +107,8 @@ export class ChessPlay {
   get saying() { return this.#saying; }
   /** How many more steps there are to what it is saying. */
   get unsaid() { return this.#steps.length; }
+  /** Whether it is explaining a move that isn't allowed, and was in the middle of something else. */
+  get interrupted() { return this.#aside !== null; }
   /** What it is thinking about. */
   get wondering() { return this.#wondering; }
   /** The last move tried, if it wasn't allowed, so that asking why can be offered. */
@@ -184,6 +189,9 @@ export class ChessPlay {
     if (this.#closed) return;
     this.#late(); const {engine, cue} = this.#options, isWord = typeof what === 'object' && 'term' in what;
     if (isWord ? !['yours', 'thinking', 'over'].includes(this.#phase) : this.#phase !== 'yours' || this.#holds.size > 0) return;
+    if (typeof what === 'object' && 'refused' in what && this.#saying) {
+      this.#aside ??= {saying: this.#saying, steps: this.#steps}; this.#steps = []; this.#refused = null; this.#saying = this.#explain(what); cue('chirp'); this.#done(); return;
+    }
     if (what === this.#wondering || !this.#quieten()) return;
     if (typeof what === 'object') { this.#saying = this.#explain(what); cue('chirp'); this.#done(); return; }
     this.#wondering = what; const asked = ++this.#asked; this.#done();
@@ -191,7 +199,10 @@ export class ChessPlay {
     try {
       if (what === 'hint') steps = this.#inSteps(await engine.hint(this.moves));
       else { const {text, squares: [ring = null, ...squares]} = await engine.threat(this.moves); steps = [speech('What dark is up to', text, {ring, squares, at: ring})]; }
-    } catch { steps = [speech(UNCLEAR.title, UNCLEAR.text)]; }
+    } catch (error) {
+      if (asked === this.#asked && !(error instanceof Cancelled)) this.#options.unanswered(error);
+      steps = [speech(UNCLEAR.title, UNCLEAR.text)];
+    }
     if (asked !== this.#asked) return;
     this.#wondering = null; [this.#saying, ...this.#steps] = steps; cue('chirp'); this.#done();
   }
@@ -200,6 +211,11 @@ export class ChessPlay {
     if (this.#closed || !this.#saying) return;
     const [next, ...rest] = this.#steps;
     if (next) { this.#saying = next; this.#steps = rest; this.#done(); } else if (this.#saying.intro) this.hush();
+  }
+  /** Back to what it was saying before it was asked why a move isn't allowed. False if that wasn't so. */
+  goBack(): boolean {
+    const was = this.#aside; if (this.#closed || !was) return false;
+    this.#aside = this.#refused = null; this.#saying = was.saying; this.#steps = was.steps; this.#done(); return true;
   }
   /** Plays the move that is drawn on the board. */
   playHint() {
@@ -224,20 +240,20 @@ export class ChessPlay {
     if (this.#wondering) { this.#asked++; this.#options.engine.cancel(); }
     this.#forget(); const kept = this.#kept; return !kept?.intro || this.#phase === 'setup' || this.#keep({...kept, intro: false, left: this.#left()});
   }
-  #forget() { this.#saying = this.#wondering = this.#refused = null; this.#steps = []; this.#pointing = false; }
-  #inSteps({nudge, look, move: {move, reason, caution, next}}: Hint): Saying[] {
+  #forget() { this.#saying = this.#aside = this.#wondering = this.#refused = null; this.#steps = []; this.#pointing = false; }
+  #inSteps({nudge, look, move: {move, reason, caution, next, attacks}}: Hint): Saying[] {
     const text = moveText(move), piece = this.#board.at(move.from); if (!piece || !this.#board.moves().some(way => moveText(way) === text)) throw new RangeError(`light can't play ${text}`);
     return [
       speech('Something to look for', nudge, {step: 1, label: 'First, an idea'}),
       speech(`Your ${PIECE_NAMES[piece.kind]}`, look.text, {step: 2, label: 'Then, where to look', ring: move.from, squares: [...look.reach], at: move.from}),
-      speech(`${inWords(this.#board, move).replace(/^Castles/, 'Castle')}.`, reason, {step: 3, label: 'Then the move, and why', ring: move.from, squares: [move.to], at: move.to, arrow: move, caution, next: reason === NO_REASON ? next : []})
+      speech(`${inWords(this.#board, move).replace(/^Castles/, 'Castle')}.`, reason, {step: 3, label: 'Then the move, and why', ring: move.from, squares: [move.to], at: move.to, arrow: move, attacks, caution, next: reason === NO_REASON ? next : []})
     ];
   }
   #explain(what: Exclude<Question, string>): Saying {
     if ('term' in what) return speech(WORDS[what.term], TERMS[what.term]);
     if ('refused' in what) { const [from, to] = what.refused; return speech('Why it can\'t go there', explainRefusal(this.#board, from, to), {ring: from, squares: [to], at: from}); }
     const piece = this.#board.at(what.piece), title = piece ? `${piece.side === LIGHT ? 'Your' : 'Their'} ${PIECE_NAMES[piece.kind]}` : 'An empty square';
-    return speech(title, explainPiece(this.#board, what.piece), {ring: what.piece, at: what.piece, squares: this.ways(what.piece).map(({to}) => to)});
+    return speech(title, explainPiece(this.#board, what.piece), {ring: what.piece, at: what.piece, squares: piece?.side === DARK ? preyOf(this.#board, what.piece) : this.ways(what.piece).map(({to}) => to)});
   }
 
   // ——— What happens round it ———

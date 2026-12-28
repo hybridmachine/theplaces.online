@@ -38,7 +38,7 @@ test('nothing is played before the move is shown, nor on hold, nor a second time
 
 test('a hint that makes a pawn into something says what, and plays that', async () => {
   const moves = 'h2h4 g7g5 h4g5 h7h6 g5h6 a7a6 h6h7 a6a5'; const it = setUp(moves), {play, crew} = it, move = {from: square('h7'), to: square('g8'), promotion: 5 as const};
-  void play.ask('hint'); await crew.tell({nudge: 'A pawn.', look: {square: move.from, reach: [move.to], text: 'Look.'}, move: {move, reason: 'It takes.', caution: null, next: []}});
+  void play.ask('hint'); await crew.tell({nudge: 'A pawn.', look: {square: move.from, reach: [move.to], text: 'Look.'}, move: {move, reason: 'It takes.', caution: null, next: [], attacks: []}});
   play.nextStep(); play.nextStep(); assert.match(saying(it).title, /becomes a queen/); play.playHint(); assert.equal(it.moves.split(' ').at(-1), 'h7g8q');
 });
 
@@ -52,7 +52,7 @@ test('a late answer is dropped', async () => {
     // An answer that comes in spite of having been withdrawn, as one already on its way would.
     let answer = (_: unknown) => {}; const it = setUp('e2e4 e7e5'); it.crew.engine[what] = () => new Promise<never>(resolve => { answer = found => { resolve(found as never); }; });
     void it.play.ask(what); await settled(); assert.equal(it.play.wondering, what); act(it); assert.equal(it.play.wondering, null, name);
-    answer(what === 'hint' ? {nudge: 'Late.', look: {square: 12, reach: [], text: ''}, move: {move: {from: 12, to: 28, promotion: 0}, reason: '', caution: null, next: []}} : {text: 'Late.', squares: [1]});
+    answer(what === 'hint' ? {nudge: 'Late.', look: {square: 12, reach: [], text: ''}, move: {move: {from: 12, to: 28, promotion: 0}, reason: '', caution: null, next: [], attacks: []}} : {text: 'Late.', squares: [1]});
     await settled(); assert.equal(it.play.saying, null, `${what}, then ${name}`); assert.equal(it.failures.length, 0);
   }
   const it = setUp('e2e4 e7e5'); await hinted(it); it.move('g1f3'); assert.equal(it.play.saying, null, 'and what was said goes with the board it was about');
@@ -86,12 +86,14 @@ test('it is silent until asked', async () => {
 
 test('a failed search says so, and play goes on', async () => {
   for (const what of ['hint', 'threat'] as const) {
-    const it = setUp('e2e4 e7e5'), {play, crew} = it; void play.ask(what); crew.fail(new Error('the engine stopped working')); await settled();
+    const it = setUp('e2e4 e7e5'), {play, crew} = it, error = new Error('the engine stopped working'); void play.ask(what); crew.fail(error); await settled(); assert.deepEqual(it.lost, [error], 'it leaves a trace');
     assert.match(saying(it).text, /can't see clearly just now/); assert.equal(saying(it).step, null); assert.equal(play.wondering, null); assert.equal(it.failures.length, 0); assert.equal(play.phase, 'yours');
     it.move('g1f3'); assert.equal(play.saying, null); assert.equal(play.phase, 'thinking'); assert.ok(crew.waiting);
   }
   // A move that can't be made here is no better than no answer.
-  const it = setUp('e2e4 e7e5'); void it.play.ask('hint'); await it.crew.tell({nudge: 'No.', look: {square: 12, reach: [], text: ''}, move: {move: {from: 12, to: 28, promotion: 0}, reason: '', caution: null, next: []}}); assert.match(saying(it).text, /can't see clearly/);
+  const it = setUp('e2e4 e7e5'); void it.play.ask('hint'); await it.crew.tell({nudge: 'No.', look: {square: 12, reach: [], text: ''}, move: {move: {from: 12, to: 28, promotion: 0}, reason: '', caution: null, next: [], attacks: []}}); assert.match(saying(it).text, /can't see clearly/); assert.equal(it.lost.length, 1);
+  // A question that was withdrawn is nobody's fault.
+  for (const over of [(one: Table) => one.play.hush(), (one: Table) => one.move('g1f3'), (one: Table) => { void one.play.ask('threat'); }]) { const one = setUp('e2e4 e7e5'); void one.play.ask('hint'); over(one); await settled(); assert.equal(one.lost.length, 0); }
 });
 
 test('what a piece does, why not and what a word means are answered at once', async () => {
@@ -102,11 +104,39 @@ test('what a piece does, why not and what a word means are answered at once', as
   await settled();
 });
 
+test('the line of attack is drawn with the move, and not before', async () => {
+  const it = setUp('e2e4 e7e5'), {play} = it, attacks = [{from: square('f3'), on: square('e5')}]; void play.ask('hint');
+  await it.crew.tell({nudge: 'Look.', look: {square: square('g1'), reach: [square('f3')], text: 'Look.'}, move: {move: {from: square('g1'), to: square('f3'), promotion: 0}, reason: 'It attacks a pawn.', caution: null, next: [], attacks}});
+  assert.deepEqual(saying(it).attacks, []); play.nextStep(); assert.deepEqual(saying(it).attacks, []); play.nextStep(); assert.deepEqual(saying(it).attacks, attacks); play.playHint(); assert.equal(play.saying, null);
+});
+
 test('a move that isn\'t allowed offers to be explained, and says nothing by itself', () => {
   const it = setUp('e2e4 e7e5'), {play} = it; it.tap('d1', 'd5'); assert.equal(play.saying, null); assert.deepEqual(play.refused, [square('d1'), square('d5')]); assert.equal(play.selected, null);
   it.tap('b1'); assert.equal(play.refused, null, 'until something else is chosen'); it.tap('g1'); assert.equal(play.refused, null, 'and changing one\'s mind is no such move'); it.tap('g1'); assert.equal(play.refused, null);
   play.refuse(square('a1'), square('a2')); assert.equal(play.refused && names(play.refused), 'a1 a2'); it.move('g1f3'); assert.equal(play.refused, null);
   play.refuse(square('a1'), square('a2')); assert.equal(play.refused, null, 'on somebody else\'s turn');
+});
+
+test('why not can be asked in the middle of a hint, and the step is still there afterwards', async () => {
+  const it = setUp('e2e4 e7e5'), {play} = it; await hinted(it); play.nextStep(); const step = saying(it), left = play.unsaid;
+  it.tap('d1', 'd5'); assert.equal(play.saying, step, 'nothing is said unasked'); assert.deepEqual(play.refused, [square('d1'), square('d5')]);
+  void play.ask({refused: [square('d1'), square('d5')]}); assert.equal(saying(it).text, explainRefusal(play.board, square('d1'), square('d5'))); assert.equal(play.refused, null); assert.equal(play.interrupted, true);
+  // Another one, while the first is being explained.
+  it.tap('a1', 'a5'); void play.ask({refused: [square('a1'), square('a5')]}); assert.match(saying(it).text, /pawn on a2 is in the way/); assert.equal(play.goBack(), true); assert.equal(play.saying, step); assert.equal(play.unsaid, left); assert.equal(play.interrupted, false); assert.equal(play.goBack(), false);
+  play.nextStep(); assert.equal(saying(it).step, 3); const {arrow} = saying(it); play.refuse(square('a1'), square('a5')); void play.ask({refused: [square('a1'), square('a5')]}); play.playHint(); assert.equal(play.moves.length, 2, 'no move is drawn now'); play.goBack(); assert.equal(saying(it).arrow, arrow); play.playHint(); assert.equal(play.moves.length, 3);
+  for (const over of [(one: Table) => one.play.hush(), (one: Table) => one.move('g1f3'), (one: Table) => one.play.leave(), (one: Table) => one.play.takeBack(), (one: Table) => { void one.play.ask({term: 'check'}); }]) {
+    const one = setUp('e2e4 e7e5'); await hinted(one); one.play.refuse(square('a1'), square('a5')); void one.play.ask({refused: [square('a1'), square('a5')]}); over(one); assert.equal(one.play.goBack(), false, 'a step never comes back to another board, or another question');
+  }
+});
+
+test('the gentle start is still there after a move that isn\'t allowed', () => {
+  const storage = browser(), it = table({storage, slow: true}), {play} = it; play.begin({opponent: 'boy', minutes: 0, warnings: true}, {gentle: true}); play.nextStep(); play.nextStep(); assert.equal(saying(it).text, GENTLE_START[2]);
+  it.tap('e2', 'e5'); void play.ask({refused: [square('e2'), square('e5')]}); assert.match(saying(it).text, /isn't how it moves/); assert.equal(stored(storage).intro, true); play.goBack(); assert.equal(saying(it).text, GENTLE_START[2]); play.nextStep(); assert.equal(saying(it).text, GENTLE_START[3]);
+});
+
+test('what one of theirs attacks is marked as well as named', () => {
+  const it = setUp('e2e4 d7d5 g1f3 d8d6 b1c3 d6b4'), {play} = it; void play.ask({piece: square('b4')}); assert.equal(names(saying(it).squares), 'c3 b2 e4'); assert.match(saying(it).text, /attacks your knight on c3, your pawn on b2 and your pawn on e4\.$/);
+  void play.ask({piece: square('a8')}); assert.deepEqual(saying(it).squares, []); void play.ask({piece: square('f3')}); assert.equal(names(saying(it).squares).split(' ').length, 5, 'and where one\'s own can go');
 });
 
 test('the next piece tapped is the one asked about', () => {
@@ -177,10 +207,21 @@ test('what it can be asked is what there is to ask', async () => {
   const over = open(kept('f2f3 e7e5 g2g4 d8h4')); over.press('Ask the swallow'); assert.deepEqual(over.buttons().slice(2), ['What is checkmate?', 'What is check?', 'Never mind']); over.press('What is checkmate?'); assert.ok(over.text().includes(TERMS.checkmate));
 });
 
+test('why not is one press away whatever the swallow is saying', async () => {
+  const p = open(kept('e2e4 e7e5')); p.press('Carry on'); void p.play.ask('hint'); p.it.tap('d1', 'd5'); assert.ok(!p.buttons().includes('Why can\'t it go there?'), 'it has a question in hand'); await p.it.crew.tell();
+  assert.deepEqual(p.buttons().slice(2), ['Why can\'t it go there?', 'Show me where to look', 'That\'s enough']); assert.match(p.text(), /Your queen can't go there\./); const {saying: step} = p.play;
+  p.press('Why can\'t it go there?'); assert.match(p.text(), /pawn on d2 is in the way/); assert.deepEqual(p.buttons().slice(2), ['Go back']); assert.doesNotMatch(p.text(), /Your queen can't go there\./); p.press('Go back'); assert.equal(p.play.saying, step); assert.deepEqual(p.buttons().slice(2), ['Show me where to look', 'That\'s enough']);
+  p.it.tap('d1', 'd5'); p.press('Why can\'t it go there?'); assert.equal(p.panel.back(), true); assert.equal(p.play.saying, step, 'Escape goes back one step too'); assert.equal(p.panel.back(), true); assert.equal(p.play.saying, null);
+  // The gentle start tells them to begin tapping, in its third part.
+  const other = open(); other.press('I\'m new to chess'); other.press('Next'); other.press('Next'); other.it.tap('e2', 'e5'); assert.deepEqual(other.buttons().slice(2), ['Why can\'t it go there?', 'Next', 'Skip all this']); other.find('Why can\'t it go there?').focus(); other.press('Why can\'t it go there?', 0); assert.equal(other.page.activeElement?.textContent, 'Go back'); other.press('Go back', 0); assert.ok(other.text().includes(GENTLE_START[2])); assert.equal(other.page.activeElement?.textContent, 'Next');
+  // Among the questions, and beside another answer.
+  p.press('Ask the swallow'); p.it.tap('a1', 'a5'); p.press('Why can\'t it go there?'); assert.match(p.text(), /pawn on a2 is in the way/); assert.deepEqual(p.buttons().slice(2), ['Ask something else', 'Thank you']);
+});
+
 test('a move it can\'t explain comes with what might follow', async () => {
   const p = open(kept('e2e4 e7e5')); p.press('Carry on'); void p.play.ask('hint');
-  await p.it.crew.tell({nudge: 'I have no simple idea.', look: {square: square('a2'), reach: [square('a3')], text: 'Look.'}, move: {move: {from: square('a2'), to: square('a3'), promotion: 0}, reason: NO_REASON, caution: null, next: ['They play pawn to a6.', 'You play pawn to b3.']}});
-  p.press('Show me where to look'); p.press('Show me the move'); assert.doesNotMatch(p.text(), /They play/); p.press('Show the next few moves'); assert.match(p.text(), /What might follow: .*They play pawn to a6\. You play pawn to b3\./); assert.deepEqual(p.buttons().slice(2), ['Play it', 'I\'ll choose my own']);
+  await p.it.crew.tell({nudge: 'I have no simple idea.', look: {square: square('a2'), reach: [square('a3')], text: 'Look.'}, move: {move: {from: square('a2'), to: square('a3'), promotion: 0}, reason: NO_REASON, caution: null, next: ['They move a pawn to a6.', 'You move a pawn to b3.'], attacks: []}});
+  p.press('Show me where to look'); p.press('Show me the move'); assert.doesNotMatch(p.text(), /They move/); p.press('Show the next few moves'); assert.match(p.text(), /What might follow: .*They move a pawn to a6\. You move a pawn to b3\./); assert.deepEqual(p.buttons().slice(2), ['Play it', 'I\'ll choose my own']);
 });
 
 test('somebody new is shown round from the setup screen', () => {

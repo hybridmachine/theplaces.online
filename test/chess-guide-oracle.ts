@@ -91,13 +91,20 @@ const goes = (board: Board, piece: string, from: string, to: string, kind?: stri
   : board.moves().filter(move => move.from === square(from) && move.to === square(to) && move.promotion === (kind ? NAMES[kind] : 0));
 const wins = (board: Board, piece: string, from: string, prey: string, on: string, kind?: string) => isThere(board, square(on), LIGHT, NAMES[prey]) && isThreatened(board, square(on))
   && board.moves().some(move => move.from === square(from) && board.at(move.from)?.kind === NAMES[piece] && victim(board, move) === square(on) && move.promotion === (kind ? NAMES[kind] : 0) && [2, 5].every(depth => gains(board, move, 1, depth)));
+const worthOf = (piece: string) => [0, 1, 3, 3, 5, 9, 0][NAMES[piece]];
+const takenBack = (board: Board, from: string, on: string) => board.moves().some(move => move.from === square(from) && victim(board, move) === square(on) && tried(board, move, () => board.moves().some(back => victim(board, back) === move.to)));
 const THREATS: Threat[] = [
   ['Their {piece} on {square} is ready to give checkmate on {square}.', (board, [piece, from, to]) => goes(board, piece, from, to).some(move => mates(board, move))],
   ['Their pawn on {square} is ready to give checkmate on {square}, where it becomes a {piece}.', (board, [from, to, kind]) => goes(board, 'pawn', from, to, kind).some(move => mates(board, move))],
   ['They could force checkmate within {count} moves, starting with their {piece} on {square} going to {square}.', (board, [count, piece, from, to]) => goes(board, piece, from, to).some(move => mustFall(board, move, COUNTS.indexOf(count) - 1))],
   ['Their {piece} on {square} could take your {piece} on {square}.', (board, [piece, from, prey, on]) => wins(board, piece, from, prey, on)],
-  ['Their {piece} on {square} could take your {piece} on {square}. You could take back, but you would still lose by it.', (board, [piece, from, prey, on]) => wins(board, piece, from, prey, on)
-    && board.moves().some(move => move.from === square(from) && victim(board, move) === square(on) && tried(board, move, () => board.moves().some(back => victim(board, back) === move.to)))],
+  ['Their {piece} on {square} could take your {piece} on {square}. You could take back, but your {piece} is worth more than their {piece}.', (board, [piece, from, prey, on, same, by]) => wins(board, piece, from, prey, on)
+    && same === prey && by === piece && takenBack(board, from, on) && worthOf(piece) < worthOf(prey)],
+  ['Their {piece} on {square} could take your {piece} on {square}. You could take back, so look carefully at what would follow.', (board, [piece, from, prey, on]) => wins(board, piece, from, prey, on)
+    && worthOf(piece) >= worthOf(prey) && takenBack(board, from, on)],
+  ['Their {piece} on {square} could go to {square} and attack your {piece} on {square}, threatening to win it.', (board, [piece, from, to, prey, on]) => goes(board, piece, from, to).some(move => victim(board, move) < 0 && isThere(board, square(on), LIGHT, NAMES[prey])
+    && [2, 4].every(depth => gains(board, move, 0, depth)) && tried(board, move, () => bears(board, move.to, square(on)) && ifPassed(board, () => isPrize(board, square(on), 2) && isPrize(board, square(on), 4))))],
+  ['Their {piece} on {square} could go to {square}, and then you couldn\'t save your {piece} on {square}.', (board, [piece, from, to, prey, on]) => isThere(board, square(on), LIGHT, NAMES[prey]) && goes(board, piece, from, to).some(move => isDoomed(sceneOf(board, [move], 2), square(on)))],
   ['Their pawn on {square} could take your {piece} on {square} and become a {piece}.', (board, [from, prey, on, kind]) => wins(board, 'pawn', from, prey, on, kind)],
   ['Their pawn on {square} could go to {square} and become a {piece}.', (board, [from, to, kind]) => goes(board, 'pawn', from, to, kind).some(move => [2, 5].every(depth => gains(board, move, 1, depth)))],
   ['Their {piece} on {square} could go to {square} and attack {list} at once. You couldn\'t save everything.', (board, [piece, from, to, list]) => goes(board, piece, from, to).some(move => {
@@ -168,8 +175,10 @@ const REFUSALS: Refusal[] = [
     && (square(on) === to || strictly(from, to).includes(square(on)))],
   ['Your {piece} on {square} is in the way.', (board, from, to, [piece, on]) => board.at(from)?.kind === PAWN && (inTheWay(board, from, to, piece, on, LIGHT) || square(on) === to && holds(board, piece, on, LIGHT))],
   // There is only one king, so it needs no square.
-  ['Your king is already there.', (board, _, to) => board.kingOf(LIGHT) === to], ['Your king is in the way.', (board, from) => board.at(from)?.kind === PAWN && board.kingOf(LIGHT) === from + 8],
+  ['Your king is already there.', (board, _, to) => board.kingOf(LIGHT) === to], ['Your king is in the way.', (board, from, to) => board.at(from)?.kind === PAWN && [from + 8, to].includes(board.kingOf(LIGHT))],
   ['Your king is in the way. Only a knight can jump over others.', (board, from, to) => couldReach(board, from, to) && strictly(from, to).includes(board.kingOf(LIGHT))],
+  ['Their king is in the way. Only a knight can jump over others.', (board, from, to) => board.at(from)?.kind !== KNIGHT && couldReach(board, from, to) && strictly(from, to).includes(board.kingOf(1))],
+  ['Their king is in the way. A pawn can\'t take straight ahead, only diagonally.', (board, from, to) => board.at(from)?.kind === PAWN && (from & 7) === (to & 7) && [from + 8, to].includes(board.kingOf(1))],
   ...(['Your', 'Their'] as const).map((whose, side): Refusal => [`${whose} {piece} on {square} is in the way. Only a knight can jump over others.`, (board, from, to, [piece, on]) =>
     board.at(from)?.kind !== KNIGHT && couldReach(board, from, to) && inTheWay(board, from, to, piece, on, side ? 1 : 0)]),
   ['A pawn goes diagonally only to take something, and there is nothing to take on {square}.', (board, from, to, [on]) => square(on) === to && board.at(from)?.kind === PAWN && Math.abs((from & 7) - (to & 7)) === 1 && to >> 3 === (from >> 3) + 1 && !board.at(to)],
@@ -178,7 +187,7 @@ const REFUSALS: Refusal[] = [
   ['Your king would be attacked there, by their {piece} on {square}.', (board, from, to, [piece, on]) => board.at(from)?.kind === KING && holds(board, piece, on, 1) && moved(board, from, to).attackers(to, 1).includes(square(on))],
   ['Your king is attacked by their {piece} on {square}, and this wouldn\'t stop it.', (board, from, to, [piece, on]) => board.inCheck() && holds(board, piece, on, 1) && board.attackers(board.kingOf(LIGHT), 1).includes(square(on))
     && moved(board, from, to).attackers(board.kingOf(LIGHT), 1).includes(square(on))],
-  ['That would leave your king open to their {piece} on {square}.', (board, from, to, [piece, on]) => !board.inCheck() && holds(board, piece, on, 1) && moved(board, from, to).attackers(board.kingOf(LIGHT), 1).includes(square(on))],
+  ['That would leave your king open to their {piece} on {square}.', (board, from, to, [piece, on]) => holds(board, piece, on, 1) && !board.attackers(board.kingOf(LIGHT), 1).includes(square(on)) && moved(board, from, to).attackers(board.kingOf(LIGHT), 1).includes(square(on))],
   // True of a king or a rook that has moved, and of a rook that was taken on its corner.
   ['To castle, the king and that rook must have stayed on their starting squares all game. One of them hasn\'t.', (board, from, to) => board.at(from)?.kind === KING && !board.castling.includes(to > from ? 'K' : 'Q')],
   ...(['Your', 'Their'] as const).map((whose, side): Refusal => [`To castle, the squares between the king and that rook must be empty. ${whose} {piece} on {square} is in the way.`, (board, from, to, [piece, on]) =>

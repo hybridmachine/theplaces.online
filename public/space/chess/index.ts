@@ -111,6 +111,7 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
     const now = () => performance.now(), say = (text: string) => { spoken.textContent = text; }, view = new BoardView({reduced});
     const play: ChessPlay = new ChessPlay({
       engine: createEngine(), memory, now, random: Math.random, changed: () => table.follow(), announce: say, cue() {},
+      unanswered(error) { console.warn('The swallow could not answer.', error); },
       failed(error) { console.warn('The chess engine stopped.', error); host.chess?.leave(new Stopped(UNABLE)); }
     });
     made.push(play);

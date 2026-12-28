@@ -24,6 +24,16 @@ export const taken = (board: Board, {from, to}: Move): Kind | null => {
   return board.at(from)?.kind === PAWN && (from & 7) !== (to & 7) ? PAWN : null;
 };
 
+/** The square of the piece the move takes, or -1. En passant takes one that isn't where the pawn lands. */
+export const victimOf = (board: Board, move: Move): Square =>
+  !taken(board, move) ? -1 : board.at(move.to) ? move.to : move.to + (board.turn ? 8 : -8);
+
+/** Whether the piece on `by` attacks the square. */
+export const attacks = (board: Board, by: Square, on: Square) => {
+  const piece = board.at(by);
+  return piece !== null && board.attackers(on, piece.side).includes(by);
+};
+
 /** Whether any run of legal moves could leave `side` giving checkmate with the pieces on the board. */
 export const canEverWin = (board: Board, side: Side): boolean => {
   const own: Kind[] = [], theirs: Kind[] = [], bishopColours = new Set<number>();

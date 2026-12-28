@@ -260,10 +260,10 @@ export const holds = (board: Board, line: Line, fact: Fact, depth = DEPTH): bool
   }
 };
 
-// The mover's lead once the whole line has been played and both sides have taken what they can.
-const playedOut = ({board, me}: Scene, line: Line) => {
+// The mover's lead once these moves have been played and both sides have taken what they can.
+const playedOut = ({board, me}: Scene, moves: readonly Move[]) => {
   const end = board.clone();
-  for (const move of line.moves) {
+  for (const move of moves) {
     assertLegal(end, move);
     end.make(move);
   }
@@ -276,8 +276,8 @@ const HOMES: Partial<Record<Kind, readonly number[]>> = {[KNIGHT]: [1, 6], [BISH
 
 const holdsAim = (scene: Scene, line: Line, fact: Aim): boolean => {
   const {board, after, move, me, them, depth} = scene, mover = board.at(move.from);
-  // An aim is no reason for a move that ends in losing something.
-  if (playedOut(scene, line) < lead(board, me)) return false;
+  // An aim is no reason for a move that loses something, whether to any reply or in the next two moves of the line.
+  if (playedOut(scene, line.moves.slice(0, 4)) < lead(board, me) || !gains(board, move, 0, depth)) return false;
   switch (fact.kind) {
     case 'threatens':
       return isThere(after, fact.on, them, fact.piece) && threatens(after, fact.on, depth)

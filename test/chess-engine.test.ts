@@ -82,10 +82,10 @@ test('the worker thinks of a hint and of a threat, and knows how the game got th
 });
 
 test('a hint or a threat that makes no sense is not passed on', async () => {
-  const hint = {nudge: 'Look.', look: {square: 12, reach: [20, 28], text: 'Look at your pawn on e2.'}, move: {move: E4, reason: 'It is a pawn.', caution: null, next: []}}, threat = {text: 'Nothing.', squares: []};
+  const hint = {nudge: 'Look.', look: {square: 12, reach: [20, 28], text: 'Look at your pawn on e2.'}, move: {move: E4, reason: 'It is a pawn.', caution: null, next: [], attacks: [{from: 28, on: 35}]}}, threat = {text: 'Nothing.', squares: []};
   const says = (data: object) => (q: Record<string, unknown>, w: FakeWorker) => w.say({id: q.id, ...data});
   const {engine, made} = crew((q, w) => says(q.ask === 'hint' ? {hint} : {threat})(q, w)); assert.deepEqual(await engine.hint([D4]), hint); assert.deepEqual(await engine.threat([D4]), threat); assert.deepEqual(made[0].heard.map(({ask, moves}) => [ask, moves]), [['hint', [D4]], ['threat', [D4]]]);
-  for (const wrong of [{...hint, nudge: 3}, {...hint, look: {...hint.look, square: 64}}, {...hint, look: {...hint.look, reach: ['e4']}}, {...hint, move: {...hint.move, move: 'e2e4'}}, {...hint, move: {...hint.move, caution: 1}}, {...hint, move: {...hint.move, next: [4]}}, {nudge: 'Look.'}, null])
+  for (const wrong of [{...hint, nudge: 3}, {...hint, look: {...hint.look, square: 64}}, {...hint, look: {...hint.look, reach: ['e4']}}, {...hint, move: {...hint.move, move: 'e2e4'}}, {...hint, move: {...hint.move, caution: 1}}, {...hint, move: {...hint.move, next: [4]}}, {...hint, move: {...hint.move, attacks: undefined}}, {...hint, move: {...hint.move, attacks: [{from: 28, on: 64}]}}, {...hint, move: {...hint.move, attacks: Array(4).fill({from: 28, on: 35})}}, {nudge: 'Look.'}, null])
     await assert.rejects(crew(says({hint: wrong}), says({hint: wrong})).engine.hint([]), /made no sense/);
   for (const wrong of [{text: 'Boo.'}, {text: 'Boo.', squares: [-1]}, {squares: []}]) await assert.rejects(crew(says({threat: wrong}), says({threat: wrong})).engine.threat([]), /made no sense/);
 });

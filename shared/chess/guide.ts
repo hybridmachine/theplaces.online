@@ -1,10 +1,11 @@
+import {isHome} from './aims.ts';
 import {BISHOP, DARK, KING, KNIGHT, LIGHT, PAWN, QUEEN, ROOK, nameOf} from './board.ts';
 import type {Board, Kind, Move, Side, Square} from './board.ts';
-import {POINTS, attacks, factsOf, greatestWin, hasPaid, isFree, lastLoss, lasts, matesIn, once, takersOf, victimOf} from './facts.ts';
+import {POINTS, factsOf, greatestWin, hasPaid, isFree, lastLoss, lasts, matesIn, once, takersOf} from './facts.ts';
 import type {Fact} from './facts.ts';
-import {taken, whyNot} from './game.ts';
+import {attacks, taken, victimOf, whyNot} from './game.ts';
 import {RAYS} from './geometry.ts';
-import {PIECE_NAMES, inWords} from './notation.ts';
+import {PIECE_NAMES, asDone} from './notation.ts';
 import {COUNTS, cautionFor, listed, named, reasonFor, sayFirst} from './reasons.ts';
 import type {Line} from './search.ts';
 
@@ -15,13 +16,18 @@ import type {Line} from './search.ts';
 
 /**
  * A move to play, told in three steps. The first gives only the idea, the second the piece and where it could go, and the
- * last the move, with one reason and one thing to keep in mind. `next` is what might follow, for a move with no reason.
+ * last the move, with one reason and one thing to keep in mind. `next` is what might follow, for a move with no reason,
+ * and `attacks` what to draw for a reason about an attack.
  */
 export interface Hint {
   nudge: string;
   look: {square: Square; reach: Square[]; text: string};
-  move: {move: Move; reason: string; caution: string | null; next: string[]};
+  move: {move: Move; reason: string; caution: string | null; next: string[]; attacks: Attack[]};
 }
+/** From the piece that attacks to what it is after, which for a pin is the piece behind. Both stand there once the move is made. */
+export interface Attack {from: Square; on: Square}
+/** The most of them that a hint has. */
+export const MOST_ATTACKS = 3;
 /** `squares` are those the text is about, the one it starts from first. */
 export interface Threat {text: string; squares: Square[]}
 
@@ -35,19 +41,27 @@ const kindOn = (board: Board, at: Square): Kind => board.at(at)?.kind ?? PAWN;
 
 // ——— A hint ———
 
-const HOMES: Partial<Record<Kind, readonly Square[]>> = {[KNIGHT]: [1, 6], [BISHOP]: [2, 5]};
 // The knights and bishops of the side to move that stand where they started.
 const stillHome = (board: Board) => SQUARES.filter(at => {
   const piece = board.at(at);
-  return piece?.side === board.turn && HOMES[piece.kind]?.includes(board.turn ? at - 56 : at);
+  return piece?.side === board.turn && isHome(at, piece.kind, board.turn);
 });
+
+// To name one alone would give the move away.
+const waitingNudge = (board: Board, from: Square) => {
+  const home = stillHome(board);
+  return home.length < 2 ? `You still have a ${PIECE_NAMES[kindOn(board, from)]} on its starting square. Where could it do more?`
+    : `${sayFirst(listed(home.map(at => named(board, at, 'your'))))} are still on their starting squares. Which could do more elsewhere?`;
+};
 
 // The idea behind the fact, without the move, the square it goes to or the piece that makes it.
 const nudgeFor = (board: Board, line: Line, fact: Fact | null): string => {
   const [move] = line.moves, inDanger = (at: Square) => hasPaid(board, at) ? 'ready to take' : 'threatening to win';
   const inReturn = (at: Square) => hasPaid(board, at) ? ' in return for what it took' : '';
   switch (fact?.kind) {
-    case undefined: return 'I have no simple idea to give you here. I can show you which piece I would move.';
+    // That a piece hasn't been out yet needs no proof.
+    case undefined: return stillHome(board).includes(move.from) ? waitingNudge(board, move.from)
+      : 'I have no simple idea to give you here. I can show you which piece I would move.';
     case 'mate': return fact.in === 1 ? 'You can give checkmate right now. Which squares could their king still escape to?'
       : `You can give checkmate within ${COUNTS[fact.in]} moves, however they answer. Start with their king: where could it run?`;
     case 'stops-mate': return 'They are ready to give checkmate on their next move. Find the piece that would do it, and stop it.';
@@ -79,12 +93,7 @@ const nudgeFor = (board: Board, line: Line, fact: Fact | null): string => {
     case 'passed-pawn': return 'Look at your pawns. One of them can get to where no enemy pawn stands in its way.';
     case 'centre': return 'One of your pawns could stand in the middle of the board. Which one?';
     case 'open-file': return 'One of your rooks shares its column with a pawn of your own. Is there a column without one?';
-    case 'develops': {
-      const home = stillHome(board);
-      // One alone would give the move away.
-      return home.length < 2 ? `You still have a ${PIECE_NAMES[kindOn(board, move.from)]} on its starting square. Where could it do more?`
-        : `${sayFirst(listed(home.map(at => named(board, at, 'your'))))} are still on their starting squares. Which could do more elsewhere?`;
-    }
+    case 'develops': return waitingNudge(board, move.from);
   }
 };
 
@@ -97,10 +106,21 @@ const whatFollows = (board: Board, {moves: [first, ...rest]}: Line): string[] =>
   const after = board.clone();
   after.make(first);
   return rest.slice(0, 4).map((move, i) => {
-    const words = inWords(after, move), who = i % 2 ? 'You' : 'They';
+    const words = asDone(after, move, i % 2 ? 'You' : 'They');
     after.make(move);
-    return words.startsWith('Castles') ? `${who} castle${words.slice(7)}.` : `${who} play ${words[0].toLowerCase()}${words.slice(1)}.`;
+    return words;
   });
+};
+
+// The squares are the fact's own, so that nothing is drawn but what was proved.
+const attacksIn = (fact: Fact | null, {to}: Move): Attack[] => {
+  switch (fact?.kind) {
+    case 'pin': case 'skewer': return [{from: fact.by, on: fact.behind}];
+    case 'fork': return fact.targets.slice(0, MOST_ATTACKS).map(on => ({from: fact.by, on}));
+    case 'discovers': return [{from: fact.by, on: fact.target}];
+    case 'threatens': return [{from: to, on: fact.on}];
+    default: return [];
+  }
 };
 
 /** @throws RangeError when there is no move to speak of. */
@@ -111,7 +131,7 @@ export const hintFrom = (board: Board, lines: readonly Line[]): Hint => {
   return {
     nudge: nudgeFor(board, line, fact),
     look: {square: move.from, reach, text: `Look at ${named(board, move.from, 'your')}. It can go to ${goesTo(reach)}.`},
-    move: {move, reason: text, caution: cautionFor(board, line), next: whatFollows(board, line)}
+    move: {move, reason: text, caution: cautionFor(board, line), next: whatFollows(board, line), attacks: attacksIn(fact, move)}
   };
 };
 
@@ -122,8 +142,8 @@ const crownedAs = ({promotion}: Move) => promotion ? ` and become a ${PIECE_NAME
 
 /**
  * The most serious thing dark could do if light did nothing: a mate, then the most it could win at once, then an attack on
- * several pieces. `lines` are dark's from the position with the turn passed over. In check there is no such position, and
- * the check itself is what matters.
+ * several pieces, then a move that would win something with the next. `lines` are dark's from the position with the turn
+ * passed over. In check there is no such position, and the check itself is what matters.
  */
 export const threatFrom = (board: Board, lines: readonly Line[]): Threat => {
   if (board.inCheck()) {
@@ -136,7 +156,8 @@ export const threatFrom = (board: Board, lines: readonly Line[]): Threat => {
   const who = (at: Square) => sayFirst(named(passed, at, 'their')), whoGoes = (at: Square) => kindOn(passed, at) === KING ? `Their king on ${nameOf(at)}` : who(at);
   const [mate] = matesIn(passed);
   if (mate) return {text: `${whoGoes(mate.from)} is ready to give checkmate on ${nameOf(mate.to)}${mate.promotion ? `, where it becomes a ${PIECE_NAMES[mate.promotion]}` : ''}.`, squares: [mate.from, mate.to]};
-  const facts = line ? factsOf(passed, line) : [], forced = facts.find((fact): fact is Extract<Fact, {kind: 'mate' | 'falls'}> => fact.kind === 'mate'), first = line?.moves[0];
+  // What the line proves is worked out only if it could be the answer, as that takes a while.
+  const forced = (line?.mate ? factsOf(passed, line) : []).find((fact): fact is Extract<Fact, {kind: 'mate' | 'falls'}> => fact.kind === 'mate'), first = line?.moves[0];
   if (forced && first && !first.promotion) {
     return {text: `They could force checkmate within ${COUNTS[forced.in]} moves, starting with ${named(passed, first.from, 'their')}${kindOn(passed, first.from) === KING ? ` on ${nameOf(first.from)}` : ''} going to ${nameOf(first.to)}.`, squares: [first.from, first.to]};
   }
@@ -146,12 +167,22 @@ export const threatFrom = (board: Board, lines: readonly Line[]): Threat => {
   if (crowning && prize < POINTS[QUEEN] - 1) return {text: `${who(crowning.from)} could go to ${nameOf(crowning.to)}${crownedAs(crowning)}.`, squares: [crowning.from, crowning.to]};
   if (take) {
     const at = victimOf(passed, take), isAnswered = !take.promotion && once(passed, take, () => takersOf(passed, take.to).length > 0);
-    return {text: `${whoGoes(take.from)} could take ${named(passed, at, 'your')}${crownedAs(take)}.${isAnswered ? ' You could take back, but you would still lose by it.' : ''}`, squares: [take.from, at]};
+    const [taker, prey] = [take.from, at].map(each => kindOn(passed, each));
+    // Otherwise what the swap comes to is only as sure as the look ahead was long, so it is left open.
+    const back = !isAnswered ? '' : POINTS[taker] < POINTS[prey] ? ` You could take back, but your ${PIECE_NAMES[prey]} is worth more than their ${PIECE_NAMES[taker]}.`
+      : ' You could take back, so look carefully at what would follow.';
+    return {text: `${whoGoes(take.from)} could take ${named(passed, at, 'your')}${crownedAs(take)}.${back}`, squares: [take.from, at]};
   }
-  const fork = facts.find(fact => fact.kind === 'fork');
+  const facts = line ? factsOf(passed, line) : [], fork = facts.find(fact => fact.kind === 'fork');
   if (fork && first) {
     return {text: `${whoGoes(first.from)} could go to ${nameOf(first.to)} and attack ${listed(fork.targets.map(at => named(passed, at, 'your')))} at once. You couldn't save everything.`,
       squares: [first.from, first.to, ...fork.targets]};
+  }
+  // What takes them two moves is told as well, as long as the first of them takes nothing itself.
+  const next = facts.find(({kind}) => kind === 'wins-soon') ?? facts.find(({kind}) => kind === 'threatens');
+  if (next && (next.kind === 'wins-soon' || next.kind === 'threatens') && first && !taken(passed, first) && !first.promotion) {
+    const prey = named(passed, next.on, 'your');
+    return {text: `${whoGoes(first.from)} could go to ${nameOf(first.to)}${next.kind === 'wins-soon' ? `, and then you couldn't save ${prey}` : ` and attack ${prey}, threatening to win it`}.`, squares: [first.from, first.to, next.on]};
   }
   return NOTHING;
 };
@@ -167,6 +198,11 @@ const HOW: Record<Kind, string> = {
   [KING]: 'A king goes one square in any direction, but never to where it could be taken.'
 };
 
+/** The other side's pieces that the one on `square` attacks, the king first, then by worth. */
+export const preyOf = (board: Board, square: Square): Square[] => {
+  const worth = (at: Square) => kindOn(board, at) === KING ? Infinity : POINTS[kindOn(board, at)], side = board.at(square)?.side;
+  return SQUARES.filter(at => board.at(at) && board.at(at)?.side !== side && attacks(board, square, at)).sort((a, b) => worth(b) - worth(a));
+};
 /** How the piece moves, and what it can do from where it stands: where one of the asker's own can go, or what one of the other side's attacks. */
 export const explainPiece = (board: Board, square: Square): string => {
   const piece = board.at(square);
@@ -178,8 +214,7 @@ export const explainPiece = (board: Board, square: Square): string => {
     // Something it attacks, or could step to, and yet no move: only the king can be the reason.
     return `${how} Yours can't move just now${seen.length && !board.inCheck() && piece.kind !== PAWN ? ': your king would be open to attack' : ''}.`;
   }
-  const worth = (at: Square) => kindOn(board, at) === KING ? Infinity : POINTS[kindOn(board, at)];
-  const prey = seen.filter(at => board.at(at)).sort((a, b) => worth(b) - worth(a)), names = prey.slice(0, 3).map(at => named(board, at, 'your'));
+  const prey = preyOf(board, square), names = prey.slice(0, 3).map(at => named(board, at, 'your'));
   if (!prey.length) return `${how} This one is theirs. It attacks nothing of yours just now.`;
   return `${how} This one is theirs, and it attacks ${prey.length > 3 ? `${names.join(', ')} and others` : listed(names)}.`;
 };
@@ -194,12 +229,12 @@ const whose = (board: Board, at: Square) => board.at(at)?.side === board.turn ? 
 export const explainRefusal = (board: Board, from: Square, to: Square): string => {
   const kind = kindOn(board, from), them: Side = board.turn ? LIGHT : DARK, on = (at: Square) => named(board, at, whose(board, at)), why = whyNot(board, from, to);
   const inTheWay = (path: readonly Square[]) => { const at = path.find(at => board.at(at)); return at === undefined ? '' : `${sayFirst(on(at))} is in the way.`; };
-  // What would attack the king if the move were made all the same.
+  // What would attack the king if the move were made all the same. What attacks it already comes first.
   const danger = () => {
     const after = board.clone();
     after.make({from, to, promotion: 0});
-    const [by] = after.attackers(after.kingOf(board.turn), them);
-    return by === undefined ? 'something of theirs' : `their ${PIECE_NAMES[kindOn(after, by)]} on ${nameOf(by)}`;
+    const all = after.attackers(after.kingOf(board.turn), them), by = all.find(at => attacks(board, at, board.kingOf(board.turn))) ?? all[0];
+    return {isOld: by !== undefined && attacks(board, by, board.kingOf(board.turn)), who: by === undefined ? 'something of theirs' : `their ${PIECE_NAMES[kindOn(after, by)]} on ${nameOf(by)}`};
   };
   switch (why) {
     case null: return 'It can go there.';
@@ -219,9 +254,12 @@ export const explainRefusal = (board: Board, from: Square, to: Square): string =
       if (kind === PAWN && !files && ahead === 2) return 'A pawn can go two squares only from where it starts.';
       return `That isn't how it moves. ${HOW[kind]}`;
     }
-    case 'in-check': case 'exposes-king':
-      if (kind === KING) return `Your king would be attacked there, by ${danger()}.`;
-      return why === 'in-check' ? `Your king is attacked by ${danger()}, and this wouldn't stop it.` : `That would leave your king open to ${danger()}.`;
+    case 'in-check': case 'exposes-king': {
+      const {isOld, who} = danger();
+      if (kind === KING) return `Your king would be attacked there, by ${who}.`;
+      // A piece that could stop a check may be holding off something else, which is then the reason.
+      return isOld ? `Your king is attacked by ${who}, and this wouldn't stop it.` : `That would leave your king open to ${who}.`;
+    }
     // This has to be true of a king or a rook that has moved, and of a rook that was taken on its corner.
     case 'castle-moved': return 'To castle, the king and that rook must have stayed on their starting squares all game. One of them hasn\'t.';
     case 'castle-blocked': return `To castle, the squares between the king and that rook must be empty. ${inTheWay(between(from, to > from ? from + 3 : from - 4))}`;
