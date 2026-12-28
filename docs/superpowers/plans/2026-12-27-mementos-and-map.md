@@ -324,7 +324,7 @@ export const MEMENTOS: readonly Memento[];
 | --- | --- | --- | --- | --- | --- | --- |
 | `brush` | paintbrush | The painting's view | the painting's view | At the painting's view | yard [0.9, 0.8] | `LAKESIDE_SPACE.arrival` |
 | `stone` | lake stone | The water's edge | the water's edge | At the water's edge | yard [3, −7] | yard [2.6, −5.9], the lake |
-| `seeds` | seed packet | The kitchen garden | the kitchen garden | In the kitchen garden | yard, board edge of the corn bed nearest the path | 1.2 m out from it, the beds |
+| `seeds` | seed packet | The kitchen garden | the kitchen garden | In the kitchen garden | yard, on the soil of the corn bed, in the corner nearest the path | 1.2 m out from it, the beds |
 | `candlestick` | brass candlestick | The hearth | the hearth | By the hearth | cabin 0, on `low-table` | cabin 0 [3.47, 4], the fire |
 | `glasses` | reading glasses | The cottage library | the cottage library | In the cottage library | cabin 0, on `study-cabinet`, clear of its three plants | cabin 0 [14.4, 4.79], the bookshelves |
 | `compass` | pocket compass | The Sky Room | the Sky Room | In the Sky Room | cabin 1, on `sky-trunk`, clear of its rope | cabin 1 [6.11, 10.55], the telescope |
@@ -366,13 +366,13 @@ test('a second tab takes up the newer state and does nothing of its own') // two
 - Produces:
 
 ```ts
-export const REST = Object.freeze({radius: .12, ahead: .7, apart: .25, doorway: .35, home: 1.2, reach: 1.6, view: Math.PI / 3});
+export const REST = Object.freeze({radius: .12, ahead: .7, apart: .25, doorway: .35, reach: 1.6, view: Math.PI / 3});
 export type Facing = Pose & {floor?: number; surface?: string};
 export function canRest(spot: Spot): boolean;                       // level floor, clear of walls, furniture, doorways and door swings
 export function restHeight(spot: Spot): number;                     // world height of the floor there
 export function restTilt(spot: Spot): readonly [number, number, number];   // unit normal in plan axes; [0,0,1] except in the yard and on the High Bridge
 export function restingPlace(at: Facing, others: readonly Spot[]): Spot | 'stair' | 'full';
-export function nearHome(at: Facing, id: MementoId): boolean;     // same floor, within REST.home
+export function nearHome(at: Facing, id: MementoId): boolean;     // same floor, within REST.reach
 export function inReach(at: Facing, lying: readonly {id: MementoId; spot: Spot}[]): MementoId | null;
 export function settle(b: Belongings): Belongings;                  // any spot that fails canRest goes to the bag
 ```

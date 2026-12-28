@@ -131,9 +131,9 @@ which object it is, whether it has been found, or how many are left.
 - They read against sunlit grass at noon and pale boards indoors, and at night are no brighter than a lit path light in the same place.
 - In a few places in the Old Oak the sun lies in patches of the same yellow, where more light can't be seen: in the Great Fork and its high
   gallery, on the high bridge, in the garden and on the Crown. There, by day, the light and each mote have a deeper amber glow under them,
-  which falls away evenly and has no line round it, and is a little stronger from four metres off than from near to. It goes with the sun, so
-  at night, under cloud and in rain there is none. The place decides it, never the object. In the yard, the cabin, the rest of the oak and
-  aboard the Celestial the sparks are light alone, by day too.
+  which falls away evenly and has no line round it, and is a little stronger from four metres off than from near to. It goes with the sun: it
+  fades as cloud comes over, rain cloud too, and there is none under full cloud or at night. The place decides it, never the object. In the
+  yard, the cabin, the rest of the oak and aboard the Celestial the sparks are light alone, by day too.
 - From across the yard they fade away before the object is no longer drawn.
 - With reduced motion, or while the view is paused, the motes hang where they are, spread over their height, and the light stays.
 - When the object is picked up the light goes first and the motes rise with it. With reduced motion all of it goes at once.

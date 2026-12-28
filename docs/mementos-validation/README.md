@@ -32,6 +32,8 @@ MEMENTOS_VALIDATION_DIR="$(mktemp -d)" node scripts/check-mementos-browser.ts --
 | `--budgets` | 94–100 | What is sent, draws and times. Run it alone on a quiet machine | 2 min |
 | `--homes` | 101, 102 | The twelve at home and away, in four lights on three tiers, as contact sheets to look at | 80 s |
 
+Serve the checks from a copy of the built site if anything else might build here meanwhile. `npm test` and `npm run build` empty `dist/` first, and for four seconds or so the server answers every new file with "not found". A page that opens just then has no ways between places for the whole visit, and `--travel` stops.
+
 Visits that aren't timed run up to six at once, so run one group at a time on a machine with 8 GB. Two together filled its disk once. The script writes `browser-results.json` with the outcome and every number, and exits with an error if anything fails. The [one kept here](browser-results.json) is from a run of all seven groups, which took ten minutes and passed all 102. The figures below are from it unless another run is named.
 
 With `?check`, `&mementoFail=` breaks one part of a page on purpose. It does nothing without `?check`.
@@ -84,7 +86,7 @@ The times depend on the machine being quiet. Three other runs on a quiet one too
 
 `--homes` puts someone where they would stand to pick each object up, and looks at it. Away from home they stand as far off as when they have just set it down, which is the steepest view anyone gets. Each place has three that don't belong there, on different ground: grass, the path and beneath the oak; a rug, and boards on both floors; the hall, the bridge and the Crown; and the ship's three decks.
 
-All twelve could be told for what they are, and their light seen, in every picture, so none was moved or changed. The least any showed was 447 dots of the object, on average 52 of 255 from what lay behind it, and 3,912 dots of light. The bell in the hold and the lantern on the carpet are the least like themselves. From right above, one is a dome with a knob and the other mostly roof.
+Their light could be seen in every picture. At home all twelve could be told for what they are. Away from home, from right above, all but one could: the copper lantern on the great cabin's carpet reads as an orange square, since only its roof is seen, until one steps back. None was moved or changed. The least any showed was 447 dots of the object, on average 52 of 255 from what lay behind it, and 3,912 dots of light. The bell in the hold comes next to it: a dome with a knob.
 
 ![The twelve where they belong, by day and at night](homes-by-day-and-night.jpg)
 
