@@ -196,4 +196,23 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
   // ——— In every light, on every tier ———
   for (const tier of ['full', 'light', 'plain']) await Promise.all(['day', 'dusk', 'night', 'rain'].map(async light => { const page = await start({tier, place: OPEN, where: {stone: spot(OPEN), acorn: 'bag'}}); await lit(page, light); await offered(page, `${GO}|${TAKE}|Bag`); await wait(1200); await shot(page, `carry-${tier}-${light}`); await done(page, `${tier} ${light}`); }));
   check(58, 'The offer comes up in every light on every tier, and there are no errors on any visit', !errors.length, errors);
+
+  // ——— What setting down costs. Last and alone, since it is timed ———
+  // All that belong in the cottage are carried, so that none lying there has the materials in use.
+  const carried = Object.fromEntries(MEMENTOS.filter(m => m.home.place === 'cabin' || ['stone', 'bell'].includes(m.id)).map(m => [m.id, 'bag']));
+  const costly = await start({place: {...HALL, pitch: -.8}, where: carried}); await offered(costly, 'Bag');
+  await costly.waitForFunction(() => { const inside = window.spaceFeature('inside'); return !inside.pending.length && inside.scene.getObjectByName('warming') === undefined; }, null, {timeout: 60000}); await wait(1500);
+  const cost = await costly.evaluate(async () => {
+    const s = window.__space, visit = window.requireValue(s.mementos, 'mementos'), frames = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(done => requestAnimationFrame(done)); };
+    const programs = () => window.spaceFeature('renderer').info.programs?.length ?? 0, puts: {id: string; ok: boolean; ms: number; added: number}[] = [];
+    // The first of all, the first of brass, and each again after the last of its kind was taken.
+    for (const id of ['stone', 'bell', 'stone', 'bell'] as const) {
+      const before = programs(), t = performance.now(), ok = visit.setDown(id, s.state), ms = +(performance.now() - t).toFixed(1);
+      await frames(5); const added = programs() - before; puts.push({id, ok: ok && visit.offer?.id === id && visit.take(id), ms, added}); await frames(30);
+    }
+    return puts;
+  });
+  // The limit is 8 ms, and it takes 2 to 5 here. Three times the limit leaves room for a machine busy with something else.
+  measured['setting down'] = cost; console.log(JSON.stringify(cost));
+  check(62, 'Setting a thing down compiles nothing, not even after the last of its kind was picked up, and takes a moment', cost.every(put => put.ok && !put.added && put.ms < 24) && !costly.errors.length, [cost, costly.errors]); await leave(costly);
 }

@@ -11,7 +11,7 @@ import type {BrowserStorage} from '../../visit-memory.ts';
 import type {Destination} from '../tap-walk.ts';
 import type {Travel} from '../travel.ts';
 import {finish} from './finish.ts';
-import {bakeMemento, liftMemento, tagReach, type Baked} from './models.ts';
+import {bakeMemento, liftMemento, shapeMemento, tagReach, type Baked} from './models.ts';
 import {tagAtlas, usualSide} from './tags.ts';
 
 export const MEMENTOS_KEY = 'a-view:mementos:lakeside-cottage';
@@ -48,6 +48,8 @@ export class MementoVisit {
   #tend: () => boolean;
   /** Whether the last frame had no time to draw one. */
   #busy = false;
+  #shaped = new Set<MementoId>();
+  shape = shapeMemento;
   #record: KeptRecord<Belongings>;
   #atlas: THREE.Texture;
   #ownAtlas: boolean;
@@ -73,6 +75,7 @@ export class MementoVisit {
     this.#record = new KeptRecord({storage, key: MEMENTOS_KEY, version: 1, read: readBelongings, write: writeBelongings});
     this.#read();
   }
+  get atlas() { return this.#atlas; }
   get belongings() { return this.#belongings; }
   get everFound() { return this.#belongings.found.length > 0; }
   /** A later version of this code keeps the record: there are no objects in this visit, and nothing is written. */
@@ -99,6 +102,8 @@ export class MementoVisit {
     // One in a frame: each is made when it is first wanted.
     const next = this.#busy || this.#absent ? undefined : MEMENTO_IDS.find(id => !this.#drawn.has(id) && this.#shelfOf(this.lying(id)));
     if (next) this.#draw(next);
+    // What is carried is only made ready, so that there is less to do when it is set down.
+    else if (!this.#busy && !this.#absent) this.#prepare();
     this.#choose();
   }
 
@@ -218,6 +223,13 @@ export class MementoVisit {
   }
 
   // ── the drawing ──
+  // One in a frame, and once each: one that can't be shaped is found out again when it is drawn.
+  #prepare() {
+    const id = MEMENTO_IDS.find(id => this.#belongings.where[id] === 'bag' && !this.#shaped.has(id));
+    if (!id) return;
+    this.#shaped.add(id);
+    try { this.shape(id); } catch {}
+  }
   #draw(id: MementoId) {
     const spot = this.lying(id), shelf = this.#shelfOf(spot);
     if (!spot || !shelf) return;

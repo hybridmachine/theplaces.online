@@ -20,7 +20,7 @@ export function openMementos(three: typeof THREE, view: MementoHost): MementoVis
   const visit: MementoVisit = new MementoVisit({three, storage: view.storage, motion: () => view.motion, tend: () => cabin(),
     travel: {canGo: to => !!view.travel?.canGo(to), go: to => !!view.travel?.go(to), cancel: () => view.travel?.cancel()}});
   // The yard is there from the start; the cabin is built, and may be again, as the visitor nears it.
-  const cabin = tendCabin(visit, view);
+  const cabin = tendCabin(three, visit, view);
   if (view.yard) visit.shelf('yard', yardShelf(three, {scene: view.scene, terrain: view.yard.parts.terrain, cover: view.yard.parts.cover}));
   return visit;
 }

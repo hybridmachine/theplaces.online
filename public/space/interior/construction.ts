@@ -2,7 +2,7 @@ import type {BufferGeometry, Material, Object3D, MeshBasicMaterial, MeshLambertM
 import type {InteriorPlan} from '../../../shared/interior-plan.ts';
 import type {CabinPane} from '../../../shared/window-views.ts';
 import type {doorBoxes, seenFrom} from '../../../shared/sight.ts';
-import type {Art, Colour, Face, FurnitureKit, InteriorLight, Lit, Materials, Recipes} from './model.ts';
+import type {Art, Colour, Face, FurnitureKit, InteriorLight, Lit, Recipes} from './model.ts';
 
 export interface InteriorOptions {
   interior: InteriorPlan; art: Art; interiorArt?: Art | null; openings: readonly CabinPane[];
@@ -22,7 +22,6 @@ export type Furniture = ReturnType<typeof import('./furniture.ts').buildFurnitur
 /** A room may own extra geometry which shares the cabin lighting and visibility. */
 export interface Attachment {
   THREE: typeof import('three'); kit: FurnitureKit; face: Face; lit: Lit;
-  material(options: Finish | string): Material; dark: Colour; metal: Finish; interior: InteriorPlan;
+  material(options: Finish | string): Material; dark: Colour; interior: InteriorPlan;
 }
 export type Attach = (context: Attachment) => Object3D;
-export interface Attached {object: Object3D; room: string; fallBack?: (materials: Materials) => void}

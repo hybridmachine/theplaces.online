@@ -4,7 +4,7 @@ import type {Room, Axis} from '../../../shared/interior-plan.ts';
 import type {CabinPane} from '../../../shared/window-views.ts';
 import type {LightDials, LightField} from '../../../shared/interior-light.ts';
 import type {Colour, Face, Place, Patch, FloorOf, Lit, InteriorLight} from './model.ts';
-import type {InteriorOptions, WallHole, FloorHole, Section, WallSurface, Surfaces, Finish, Planes, Views, SetStats, Furniture, Attach, Attached} from './construction.ts';
+import type {InteriorOptions, WallHole, FloorHole, Section, WallSurface, Surfaces, Finish, Planes, Views, SetStats, Furniture} from './construction.ts';
 import {required} from '../../../shared/guards.ts';
 import {ceilingHeight, roomAt, wallSegments} from '../../../shared/interior.ts';
 import {doorBoxes, doorInView, seenFrom} from '../../../shared/sight.ts';
@@ -16,6 +16,7 @@ import {mergeGeometries, sheet, V} from '../geometry.ts';
 import {noise} from '../scene/noise.ts';
 import {CASEMENT} from '../../../shared/lakeside-dressing.ts';
 import {CLEAR_GLASS, METAL, createInteriorLight} from './light.ts';
+import {createAttachments} from './attachments.ts';
 import {buildFireplace} from './fireplace.ts';
 import {buildFittings} from './fittings.ts';
 import {buildFurniture} from './furniture.ts';
@@ -468,7 +469,7 @@ export function buildInterior(THREE: typeof import('three'), {interior: I, art, 
   // The furnished rooms' furniture, from the same faces, tints and materials; any other geometry it makes is weighed by `lit`, in the
   // room it names, as a face is. Rooms listed in `furnishLater` are queued and built one at a time by `buildNext()`.
   const sets: Furniture[] = [], setStats: SetStats[] = [], builtRooms: string[] = [], failedSkipped: string[] = [];
-  const queuedSets = new Map<string, Furniture>(), attached = new Set<Attached>();
+  const queuedSets = new Map<string, Furniture>();
   // Which rooms can be seen from which, and each room's doorway boxes: built once. Without the table nothing is ever hidden; without the boxes, rooms are hidden by the table alone.
   let sightSets: Map<string, Set<string>> | null = null, boxes: ReturnType<typeof doorBoxes> | null = null;
   let shownFrom: string | null = null, shownPlanes: Planes | null = null;
@@ -503,7 +504,7 @@ export function buildInterior(THREE: typeof import('three'), {interior: I, art, 
     shownFrom = roomId ?? null;
     shownPlanes = Array.isArray(planes) && (queue.length || upperQueue.length) ? planes.map(p => (Array.isArray(p) ? [...p] : p)) : planes ?? null;
     for (const [room, set] of queuedSets) set.object.visible = shown(shownFrom, room, shownPlanes);
-    for (const a of attached) a.object.visible = shown(shownFrom, a.room, shownPlanes);
+    attachments.show();
   };
   // Every piece passed over so far: one array, replaced only when a build changes it, so a reader can tell by identity that it has.
   let skippedAll: readonly string[] = Object.freeze([]);
@@ -593,39 +594,11 @@ export function buildInterior(THREE: typeof import('three'), {interior: I, art, 
     if (floor === 1) { while (buildFrom(upperQueue) !== null) { /* Drain the requested build queue. */ } return; }
     while (buildNext() !== null) { /* Drain the requested build queue. */ }
   };
-  // A visitor's own objects in one room, lit, hidden and given up to the flat light as its furniture is. `make` returns an Object3D,
-  // whose meshes may change their geometry later but keep the materials that `material` gave them: one of the shell's own by name, or
-  // a new one from light.js's options. `dark` is the joinery's tint and `metal` how the cabin's own takes the light. Returns what takes
-  // it all away again. Whoever made a texture frees it.
   const flatOf = ({sheen, gloss, metallic, base: ground, fresnelAlpha, least, ...options}: Finish) =>
     new THREE.MeshLambertMaterial({...options, vertexColors: true, color: linear(hasReal ? REAL_WOOD_UNLIT.map((c, i) => c / REAL_WOOD[i]) : BOARDS.map((c, i) => c / LIT_BOARDS[i]))});
-  const attach = (name: string, roomId: string, make: Attach) => {
-    if (disposed || !roomOf(roomId)) throw new Error(`Nothing can be put in ${roomId}.`);
-    const lit = litBy(field.weigh), own = new Map<Material, Finish | null>();   // each new material → its options
-    const material = (want: Finish | string) => {
-      if (typeof want === 'string') return (flatMaterials ?? made)[want];
-      const m = light ? light.material(want) : flatOf(want);
-      own.set(m, want); return m;
-    };
-    const object = make({THREE, kit: createKit(THREE, {face, lit}), face, lit, material, dark, metal: hasReal ? METAL : {}, interior: I}), entry: Attached = {room: roomId, object};
-    entry.fallBack = flat => {
-      const swapped = new Map([...own].map(([m, want]) => [m, flatOf(required(want, 'surface finish'))]));
-      object.traverse(o => {
-        if (!(o instanceof THREE.Mesh) || !o.material) return;
-        const key = Object.keys(made).find(key => made[key] === o.material);
-        o.material = swapped.get(o.material) ?? (key && flat[key]) ?? o.material;
-      });
-      for (const m of own.keys()) m.dispose();
-      own.clear(); for (const flatOne of swapped.values()) own.set(flatOne, null);
-    };
-    object.name = name; object.visible = shown(shownFrom, roomId, shownPlanes);
-    attached.add(entry); scene.add(object);
-    return () => {
-      if (!attached.delete(entry)) return;
-      scene.remove(object); object.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
-      for (const m of own.keys()) m.dispose();
-    };
-  };
+  // `dark` is the joinery's tint.
+  const attachments = createAttachments(THREE, {scene, interior: I, metal: hasReal ? METAL : {}, light: () => light, shell: () => flatMaterials ?? made, flatOf, sees: room => shown(shownFrom, room, shownPlanes),
+    tools: () => { const lit = litBy(field.weigh); return {THREE, kit: createKit(THREE, {face, lit}), face, lit, dark, interior: I}; }});
   const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
   // Which of the flat light's materials each of the shell's lit meshes takes when the lit surfaces are given up.
   const FLAT: Record<string,string> = {
@@ -664,7 +637,7 @@ export function buildInterior(THREE: typeof import('three'), {interior: I, art, 
     furnished: !!firstSet && (I.furniture ?? []).length > 0,
     get pending() { return [...queue, ...upperQueue]; },
     pendingFor: (floor: number) => floor === 0 ? [...queue] : floor === 1 ? [...upperQueue] : [...queue, ...upperQueue],
-    buildNext, buildRest, showFrom, attach,
+    buildNext, buildRest, showFrom, attach: attachments.attach, finishes: attachments.finishes,
     get furnishedRooms() { return [...builtRooms]; },
     get shownRooms() { return builtRooms.filter(r => { const q = queuedSets.get(r); return !q || q.object.visible; }); },
     get furniture() {
@@ -692,7 +665,7 @@ export function buildInterior(THREE: typeof import('three'), {interior: I, art, 
         : {plasterK: ratio(PLASTER, LIT_PLASTER), wallpaperK: ratio(PLASTER, LIT_PLASTER), floorK: ratio(BOARDS, LIT_BOARDS), boardsK: ratio(BOARDS, LIT_BOARDS), stoneK: [1.25, 1.27, 1.26]});
       flatMaterials = flat;
       for (const [name, kind] of Object.entries(FLAT)) { const m = scene.getObjectByName(name); if (m instanceof THREE.Mesh) m.material = flat[kind]; }
-      fireplace.fallBack(flat); fittings.fallBack(flat); for (const s of sets) s.fallBack(flat); for (const a of attached) a.fallBack?.(flat);
+      fireplace.fallBack(flat); fittings.fallBack(flat); for (const s of sets) s.fallBack(flat); attachments.fallBack(made, flat);
       light.dispose(); light = null;
       scene.add(new THREE.HemisphereLight(SKY, GROUND, LIGHT));
     },
@@ -732,6 +705,6 @@ export function buildInterior(THREE: typeof import('three'), {interior: I, art, 
       const materials = new Set<Material>(markers.values());
       scene.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); materials.add(o.material); } });
       for (const m of materials) m.dispose();
-      fireplace.dispose(); fittings.dispose(); for (const s of sets) s.dispose();
+      fireplace.dispose(); fittings.dispose(); attachments.dispose(); for (const s of sets) s.dispose();
     }};
 }

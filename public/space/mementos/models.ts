@@ -401,6 +401,10 @@ function modelOf(id: MementoId) {
   return model;
 }
 
+/** Whether its model has been made. That takes a few milliseconds and is done once; to lay it somewhere then takes a tenth of one. */
+export const isShaped = (id: MementoId) => built.has(id);
+export function shapeMemento(id: MementoId) { modelOf(id); }
+
 /** How far the tag and its string reach from the spot when they lie on that side: metres to that side, and toward the visitor. */
 export function tagReach(id: MementoId, side = usualSide(id)): {aside: number; near: number} {
   const way = side === 'right' ? 1 : -1, reach = {aside: 0, near: 0}, {position} = modelOf(id)[side];

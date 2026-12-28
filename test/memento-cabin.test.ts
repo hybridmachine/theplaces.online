@@ -33,8 +33,10 @@ const memento = (id: string) => required(MEMENTOS.find(m => m.id === id), id);
 const floor = (position: readonly [number, number], on: 0 | 1 = 0): Spot => ({place: 'cabin', floor: on, position, yaw: 0});
 const quiet = (t: TestContext) => { const warnings: unknown[] = []; t.mock.method(console, 'warn', (text: unknown) => { warnings.push(text); }); return warnings; };
 const meshes = (scene: THREE.Object3D) => { const found: THREE.Mesh[] = []; scene.traverse(o => { if (o instanceof THREE.Mesh && o.name.startsWith('memento')) found.push(o); }); return found; };
+const shelves = new WeakMap<object, ReturnType<typeof cabinShelf>>();
 const put = (inside: ReturnType<typeof build>, id: MementoId, spot: Spot) => {
-  const baked = bakeMemento(THREE, id, spot, restHeight(spot), [0, 0, 1]), remove = cabinShelf({inside, interior: I}).add(baked, spot, atlas);
+  const shelf = shelves.get(inside) ?? cabinShelf(THREE, {inside, interior: I, atlas}); shelves.set(inside, shelf);
+  const baked = bakeMemento(THREE, id, spot, restHeight(spot), [0, 0, 1]), remove = shelf.add(baked, spot, atlas);
   return {baked, remove};
 };
 const mean = (g: THREE.BufferGeometry, k: number) => { const a = g.getAttribute('light'); let sum = 0; for (let i = 0; i < a.count; i++) sum += a.array[i * a.itemSize + k]; return sum / a.count; };
@@ -92,18 +94,72 @@ test('its undersides are as dark as the furniture’s, and its top is as bright 
   assert.ok(k(ups[0]) < TUCK + .1); assert.ok(k(required(ups.at(-1), 'top')) > .97); inside.dispose();
 });
 
-test('it goes flat with the room, and is freed when taken', () => {
-  const inside = build(), {baked, remove} = put(inside, 'stone', floor([3.2, 3.6])), freed: string[] = [], [body, paper] = meshes(inside.scene);
-  const flat = () => meshes(inside.scene).every(m => m.material instanceof THREE.MeshLambertMaterial);
-  assert.equal(flat(), false);
-  inside.fallBack(); assert.ok(flat());
-  assert.ok(paper.material instanceof THREE.MeshLambertMaterial); assert.deepEqual([paper.material.map, paper.material.transparent, paper.material.depthWrite, paper.material.side], [atlas, true, false, THREE.DoubleSide]);
-  // One put there afterwards is flat from the first.
-  const later = put(inside, 'bell', floor([3.2, 5.2])); assert.ok(flat()); later.remove();
-  for (const [name, thing] of [['body', baked.body], ['paper', baked.paper]] as const) thing.addEventListener('dispose', () => freed.push(name));
-  for (const m of [body, paper]) { assert.ok(m.material instanceof THREE.Material); m.material.addEventListener('dispose', () => freed.push(`${m.name}’s material`)); }
-  remove(); assert.equal(meshes(inside.scene).length, 0); assert.deepEqual(freed.sort(), ['body', 'memento-paper’s material', 'memento’s material', 'paper']);
-  assert.doesNotThrow(remove); inside.dispose();
+const finishOf = (m: THREE.Mesh) => { assert.ok(m.material instanceof THREE.Material); return m.material; };
+const lies = (scene: THREE.Object3D) => new Map(meshes(scene).filter(m => m.parent?.name === 'memento-group').map(m => [m.geometry, finishOf(m)]));
+/** What waits to be drawn once, so that its program is there. */
+const cold = (scene: THREE.Object3D) => { const found: THREE.Mesh[] = []; scene.getObjectByName('warming')?.traverse(o => { if (o instanceof THREE.Mesh) found.push(o); }); return found; };
+const drawn = (scene: THREE.Object3D, target: unknown = null) => { for (const m of cold(scene)) Reflect.apply(m.onAfterRender, m, [{getRenderTarget: () => target}]); };
+
+test('all of them share three materials, which stay when the last is taken and are freed with the shelf', () => {
+  const inside = build(), spot = floor([3.2, 3.6]), freed: string[] = [], shelf = cabinShelf(THREE, {inside, interior: I, atlas});
+  const lay = (id: MementoId) => { const baked = bakeMemento(THREE, id, spot, 0, [0, 0, 1]), remove = shelf.add(baked, spot, atlas), all = lies(inside.scene); return {baked, remove, body: required(all.get(baked.body), 'body'), paper: required(all.get(baked.paper), 'paper')}; };
+  const stone = lay('stone'), boat = lay('boat'), bell = lay('bell'), compass = lay('compass');
+  assert.equal(boat.body, stone.body); assert.equal(compass.body, bell.body); assert.notEqual(bell.body, stone.body);
+  assert.equal(new Set([stone, boat, bell, compass].map(put => put.paper)).size, 1);
+  for (const [name, m] of [['plain', stone.body], ['metal', bell.body], ['paper', stone.paper]] as const) m.addEventListener('dispose', () => freed.push(name));
+  let gone = 0; stone.baked.body.addEventListener('dispose', () => gone++); stone.baked.paper.addEventListener('dispose', () => gone++);
+  for (const put of [stone, boat, bell, compass]) put.remove(); assert.equal(meshes(inside.scene).length, 0); assert.deepEqual([freed, gone], [[], 2]); assert.doesNotThrow(stone.remove);
+  const again = lay('stone'), brass = lay('candlestick'); assert.equal(again.body, stone.body); assert.equal(again.paper, stone.paper); assert.equal(brass.body, bell.body);
+  again.remove(); brass.remove(); required(shelf.dispose, 'dispose')(); assert.deepEqual(freed.sort(), ['metal', 'paper', 'plain']);
+  // The cabin going first frees them too, whether or not anything lies there.
+  const other = build(), late = cabinShelf(THREE, {inside: other, interior: I, atlas}), {remove} = {remove: late.add(bakeMemento(THREE, 'stone', spot, 0, [0, 0, 1]), spot, atlas)}, [m] = lies(other.scene).values(); let once = 0; m.addEventListener('dispose', () => { once = 1; });
+  remove(); other.dispose(); assert.equal(once, 1); assert.doesNotThrow(() => late.dispose?.()); inside.dispose();
+});
+
+test('all go flat with the cabin, those that lie there and those that come later', () => {
+  const inside = build(), first = put(inside, 'stone', floor([3.2, 3.6])), lit = [...lies(inside.scene).values()], freed: unknown[] = []; for (const m of lit) m.addEventListener('dispose', () => freed.push(m));
+  assert.ok(lit.every(m => !(m instanceof THREE.MeshLambertMaterial))); inside.fallBack(); assert.deepEqual(new Set(freed), new Set(lit));
+  const flat = [...lies(inside.scene).values()], paper = flat[1]; assert.ok(flat.every(m => m instanceof THREE.MeshLambertMaterial));
+  assert.ok(paper instanceof THREE.MeshLambertMaterial); assert.deepEqual([paper.map, paper.transparent, paper.depthWrite, paper.side], [atlas, true, false, THREE.DoubleSide]);
+  first.remove(); const later = put(inside, 'boat', floor([3.2, 5.2])); assert.deepEqual([...lies(inside.scene).values()], flat, 'the same two');
+  later.remove(); const brass = put(inside, 'bell', floor([3.2, 5.2])); assert.ok([...lies(inside.scene).values()].every(m => m instanceof THREE.MeshLambertMaterial)); brass.remove(); inside.dispose();
+});
+
+test('their programs are made ready in a frame that builds nothing, before any is added', () => {
+  const inside = build(); inside.buildRest(); const {view, look, lying} = standing({inside}); look(); assert.deepEqual([cold(inside.scene).length, lying()], [0, 0], 'the cabin has just been built');
+  look(); const waiting = cold(inside.scene); assert.deepEqual([waiting.length, lying()], [3, 0]);
+  // Of the same make as the things themselves, or three would make other programs for those; in sight, and with nothing to see.
+  const {baked} = put(inside, 'stone', floor([3.2, 3.6]));
+  for (const m of waiting) {
+    assert.deepEqual(Object.entries(m.geometry.attributes).map(([name, a]) => [name, a.itemSize]).sort(), Object.entries(baked.body.attributes).map(([name, a]) => [name, a.itemSize]).sort());
+    assert.equal(m.frustumCulled, false); assert.ok(m.visible); m.geometry.computeBoundingSphere(); assert.equal(m.geometry.boundingSphere?.radius, 0); assert.ok(!m.geometry.index && m.geometry.getAttribute('position').count === 3);
+  }
+  look(4); assert.equal(lying(), 4); const used = new Set([...lies(inside.scene).values()]), ready = new Set(waiting.map(finishOf)); shelves.delete(inside);
+  assert.equal([...used].filter(m => ready.has(m)).length, 3, 'the three that the visit’s own use');
+  // A picture that is not the visitor's, as the ship's is, needs programs of its own.
+  drawn(inside.scene, {}); assert.equal(cold(inside.scene).length, 3); drawn(inside.scene); assert.equal(inside.scene.getObjectByName('warming'), undefined);
+  look(3); assert.equal(cold(inside.scene).length, 0, 'once');
+  // The flat ones have programs too.
+  inside.fallBack(); assert.ok(cold(inside.scene).length === 3 && cold(inside.scene).every(m => m.material instanceof THREE.MeshLambertMaterial)); drawn(inside.scene);
+  view.mementos.dispose(); inside.dispose();
+  const gone = build(); gone.buildRest(); const other = standing({inside: gone}); other.look(2); assert.equal(cold(gone.scene).length, 3); other.view.mementos.dispose(); assert.equal(cold(gone.scene).length, 0); gone.dispose();
+});
+
+test('a fault in their own shader takes them away whole, and leaves the cabin lit and the record alone', t => {
+  const warnings = quiet(t), spot = floor([3.2, 3.6]), record = JSON.stringify({version: 1, found: ['stone'], where: {stone: spot}}), storage = store(); storage.setItem(MEMENTOS_KEY, record);
+  const inside = build(); inside.buildRest(); const {view, look, lying} = standing({inside, storage}); look(6); assert.equal(lying(), 4);
+  const program = (m: THREE.Material, runnable: boolean) => ({cacheKey: `basic,x,${m.customProgramCacheKey()}`, diagnostics: {runnable}}), mine = [...new Set(lies(inside.scene).values())], theirs = required(inside.scene.getObjectByName('floors'), 'floors'); assert.ok(theirs instanceof THREE.Mesh);
+  for (const failing of mine) {
+    const other = standing({inside, storage}); other.look(6); other.view.renderer = {info: {programs: [program(finishOf(theirs), true), program(failing, false)]}};
+    other.view.checkLight(); other.view.checkLight(); assert.equal(other.view.mementos, null); assert.equal(inside.lit, true); assert.equal(storage.getItem(MEMENTOS_KEY), record);
+  }
+  assert.equal(warnings.length, mine.length, 'said once each');
+  // In whatever place it is found: the oak and the ship light things by the same materials.
+  let fell = 0; const place = {lit: true, scene: new THREE.Scene(), fallBack() { fell++; }}; view.renderer = {info: {programs: [program(mine[0], false)]}, properties: {get: () => ({})}}; view.oakInside = place;
+  view.checkLight(place); assert.deepEqual([fell, view.mementos, lying()], [0, null, 0]);
+  const aboard = standing({inside, storage}); aboard.look(6); Object.assign(aboard.view, {renderer: view.renderer, shipPreview: {}, openingShip: null}); Object.defineProperty(aboard.view, 'aboard', {value: true}); aboard.view.checkLight(place); assert.deepEqual([fell, aboard.view.mementos], [0, null]);
+  // One of the cabin's own is the cabin's affair, as ever.
+  const last = standing({inside, storage}); last.look(6); last.view.renderer = {info: {programs: [program(finishOf(theirs), false)]}}; last.view.checkLight(); assert.equal(inside.lit, false); assert.ok(last.view.mementos); inside.dispose();
 });
 
 test('it is hidden with its room', () => {
@@ -190,7 +246,7 @@ test('at home each lies flat on its furniture with its tag, clear of all else th
 
 test('beside a rug’s edge it lies as high as the rug, so that neither it nor its tag goes under', () => {
   const inside = build(), runner = required(I.furniture.find(p => p.id === 'runner'), 'runner'), [a] = required(runner.at, 'at');
-  const shelf = cabinShelf({inside, interior: I}), seat = (x: number) => required(shelf.seat?.(floor([x, 3.9])), 'seat').height, on = restHeight(floor([a, 3.9]));
+  const shelf = cabinShelf(THREE, {inside, interior: I, atlas}), seat = (x: number) => required(shelf.seat?.(floor([x, 3.9])), 'seat').height, on = restHeight(floor([a, 3.9]));
   assert.ok(on > 0); assert.equal(seat(a), on); const edge = Array.from({length: 200}, (_, i) => a + i * .01).find(x => restHeight(floor([x, 3.9])) === 0); assert.ok(edge);
   assert.equal(seat(edge + .1), on); assert.equal(seat(edge + .3), 0); inside.dispose();
 });

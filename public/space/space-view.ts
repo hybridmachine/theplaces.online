@@ -708,6 +708,11 @@ export class SpaceView {
       checked.add(p);
       this.lightChecked = true;
       if (failed) {
+        // Only what a visitor has found asks for a least light, in any of these places. It goes alone, and the place stays lit.
+        if (String(p.cacheKey).includes('-least-')) {
+          if (this.mementos) { this.dropMementos(p.diagnostics); return; }
+          continue;
+        }
         // The mapped cabin, decks and rig share one renderer. Apply a
         // failure only to the materials that actually use this program.
         if (this.aboard) {
