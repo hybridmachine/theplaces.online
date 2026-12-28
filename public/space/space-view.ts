@@ -54,7 +54,8 @@ export type ViewSnapshot = LifeSample['snapshot'] & {world: {cottage?: CottageSt
 type Interior = ReturnType<typeof buildInterior>;
 type OakInterior = ReturnType<typeof import('./oak-rooms.ts').buildOakRooms>;
 type Desk = typeof import('../../shared/lakeside-puzzles.ts');
-type LatePart = 'explorer' | 'travel' | 'mementos';
+/** What is asked for once the view is up. */
+export type LatePart = 'explorer' | 'travel' | 'mementos';
 import {interiorSwitch, hidingSwitch, puzzleSwitch, PUZZLE_KEY, verticalFov, arrivalForAspect, lightLevels, sunshine,
   PASS_SCALE, TIER_PASS, MAX_VERTICAL_FOV, FOG_DENSITY, LOOK_PER_PIXEL, STAIR_FLUSH_RADIUS, INTERIOR_PREFETCH_RADIUS,
   LIGHT, clamp01, LAMP_SEEN, FIRE_SEEN, EMBERS_SEEN, PHONE_CANVAS, askAgainAfter,
