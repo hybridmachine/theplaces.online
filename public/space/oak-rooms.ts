@@ -30,7 +30,7 @@ export interface OakLighting {
 import {portraits} from './oak-portraits.ts';
 import {isHeart} from '../../shared/oak-heartwood.ts';
 import {buildHeartwood, forkCollar} from './oak-heartwood.ts';
-import {hallLamps, hallLight, heartLight, lightOf, weigh} from './oak-lighting.ts';
+import {hallLamps, hallLight, heartLight, lampless, lightOf, weigh} from './oak-lighting.ts';
 import {overcast} from '../../shared/sky.ts';
 import {pathLightLevel} from '../../shared/path-lights.ts';
 import {createParticleLayer, lanternBreath, entranceArrival} from './oak-atmosphere.ts';
@@ -482,8 +482,11 @@ export function buildOakRooms(THREE: typeof import('three'), {art = undefined, i
     given = lightOf(room);
     if (outdoors(room)) {
       if (room.id === '16') {
+        const own = given, [[,,z]] = own.lamps;
+        // The beam is above the lantern's cap, out of its light.
+        given = lampless;
         lanternBeam({box},room);
-        const [[,,z]] = given.lamps;
+        given = own;
         rod([[x,y,z,.016],[x,y,room.top,.016]],dark);
         walkLantern({THREE,lit,rod,box},x,y,z,.96);
         lanternFrames({THREE,lit,box,rod},room);

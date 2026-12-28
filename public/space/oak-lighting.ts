@@ -16,9 +16,12 @@ export const hallLight: RoomLight = {lamps: hallLamps, pane: null, dim: false};
 /** The Heartwood's shaft, its landings and the alcoves off it. */
 export const heartLight: RoomLight = {lamps: heartLights, pane: null, dim: true};
 
+/** What no lamp reaches: the open decks, and whatever is built before a room's own lamp hangs there. */
+export const lampless: RoomLight = {lamps: [], pane: null, dim: false};
+
 export function lightOf(room: OakRoom): RoomLight {
   const {id, base, top, connector, bounds: [w, e, s, n]} = room, x = (w + e) / 2, y = (s + n) / 2;
-  if (outdoors(room)) return {lamps: id === '16' ? [[x, y, base + 2.55]] : [], pane: null, dim: false};
+  if (outdoors(room)) return id === '16' ? {...lampless, lamps: [[x, y, base + 2.55]]} : lampless;
   if (id === '01' || id === '02' || id === '21') return hallLight;
   // Beside a flight that goes up from here, not under it.
   const up = connector ? undefined : oakFlights.find(f => f.from === id);

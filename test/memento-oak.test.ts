@@ -84,6 +84,15 @@ test('it shows only with its room, on every surface that room is seen from', () 
   tree.dispose();
 });
 
+test('the beam over the lantern in 16 is weighed before its lamp is lit, and what hangs from it after', () => {
+  for (const bare of [false, true]) {
+    const tree = build({bare}); enter(tree, on('16', -17, -5)); const wood = required(tree.scene.children.find((o): o is THREE.Mesh => o instanceof THREE.Mesh && o.userData.room === '16' && o.name === 'joinery'), 'joinery');
+    const at = wood.geometry.getAttribute('position'), light = wood.geometry.getAttribute('light'), beam: number[] = []; let lamplit = 0;
+    for (let i = 0; i < at.count; i++) { const x = at.getX(i), z = at.getY(i), y = -at.getZ(i); if (Math.abs(y + 5.5) < .0501 && z > 6.88 && Math.abs(Math.abs(x + 17) - 1) < .001) beam.push(light.getY(i)); if (light.getY(i) > .5) lamplit++; }
+    assert.ok(beam.length >= 16, `${beam.length}`); assert.ok(beam.every(w => Math.abs(w - .27) < 1e-6), `${bare} ${beam}`); assert.ok(lamplit > 50); tree.dispose();
+  }
+});
+
 test('it goes flat, and is freed, with the tree', () => {
   const tree = build(), freed: string[] = [], {baked, shelf} = put(tree, 'stone', on('02', -3, -4.4)); put(tree, 'bell', memento('bell').home, shelf);
   enter(tree, on('02', 3, -4));
