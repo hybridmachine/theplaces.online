@@ -247,13 +247,33 @@ export async function faultChecks(tools: TravelCheck) {
         await mapCleared(page); is('never touched', await kept(page) === text, await kept(page)); is('no errors', !page.errors.length, page.errors); await leave(page);
       },
     }),
+    () => cases(104, 'When the ways between places are not sent, Go to comes back without a reload. They are asked for again when something is offered or picked up, and not in between', {
+      'dropped once': async is => {
+        let once = true; const page = await begin({before: page => page.route(WAYS, route => { const now = once; once = false; return now ? route.abort() : route.continue(); })}); await page.waitForSelector('#offer-take:not([hidden])'); await wait(1500);
+        await away(page); await offered(page, `${GO}|${TAKE}|Bag`); await goes(page, is); await leave(page);
+      },
+      'refused for a while': async is => {
+        let down = true; const page = await begin({before: page => page.route(WAYS, route => down ? route.fulfill({status: 503, body: ''}) : route.continue())}), tries = () => page.asked.filter(path => path.endsWith('/travel.js')).length;
+        await offered(page, `${TAKE}|Bag`); await wait(1000); const first = tries(); await wait(4000); is('once with the view, and once more at most for the offer', first >= 1 && first <= 2 && tries() === first, [first, tries()]);
+        const counts: number[] = []; for (let n = 0; n < 2; n++) { await away(page); await offered(page, `${TAKE}|Bag`); await wait(600); counts.push(tries() - first); } is('once for each time it is offered', counts.join() === '1,2', counts);
+        await settled(); await press(page, button(page, 'offer-take')); await offered(page, 'Bag'); await wait(2000); is('once when it is picked up', tries() === first + 3, tries() - first);
+        down = false; await stand(page, BY_OAK); await wait(300); await settled(); await press(page, button(page, 'bag-button')); await settled(); await press(page, button(page, 'bag-stone-does')); await offered(page, `${GO}|${TAKE}|Bag`); is('and once more, which was enough', tries() === first + 4, tries() - first);
+        await goes(page, is); is('never again', tries() === first + 4, tries() - first); await leave(page);
+      },
+    }),
   ];
 
-  const ABOARD = {stone: spot(DECKS.hold), bell: 'bag', acorn: spot(WHEEL)}, ON = MEMENTOS.filter(m => m.home.place === 'cabin' && m.below);
+  const WAYS = '**/space/travel.js', ABOARD = {stone: spot(DECKS.hold), bell: 'bag', acorn: spot(WHEEL)}, ON = MEMENTOS.filter(m => m.home.place === 'cabin' && m.below);
   async function mapRetries(is: Is, options: CarryVisit) {
     const page = await begin(options); await offered(page, `${GO}|${TAKE}|Bag`); await page.waitForSelector('#map-button:not([hidden])'); const was = await saved(page); await settled(); await press(page, button(page, 'map-button'));
     await page.waitForFunction(() => document.querySelector('#toast.show')?.textContent === "The map won't open just now.", null, {timeout: 20000}).catch(() => is('told so', false)); is('no panel', !await open(page, 'map-dialog'));
     is('the objects are still there', await offer(page) === `${GO}|${TAKE}|Bag`, await offer(page)); is('the second time it opens', await mapOpens(page) === 3); is('saved as it was', JSON.stringify(await saved(page)) === JSON.stringify(was)); is('no errors', !page.errors.length, page.errors); await leave(page);
+  }
+  /** Out of reach of what lies there, and back. */
+  async function away(page: VisitPage) { await stand(page, BY_OAK); await offered(page, 'Bag'); await wait(300); await stand(page, OPEN); }
+  async function goes(page: VisitPage, is: Is) {
+    await settled(); await press(page, button(page, 'offer-go')); await page.waitForFunction(() => window.__space.travel?.state, null, {timeout: 5000}); await page.waitForFunction(() => !window.__space.travel?.state, null, {timeout: 30000});
+    const {position} = await at(page), {arrive} = named('stone'); is('they are taken there', Math.hypot(position[0] - arrive.position[0], position[1] - arrive.position[1]) < .5, position); is('no errors', !page.errors.length, page.errors);
   }
   async function mapCleared(page: VisitPage) {
     await settled(); await press(page, button(page, 'map-button')); await page.waitForSelector('#map-picture svg'); await press(page, button(page, 'map-restart')); await settled(); await press(page, button(page, 'map-clear'));
@@ -288,5 +308,5 @@ export async function faultChecks(tools: TravelCheck) {
     await offered(page, `${GO}|${TAKE}|Bag`); is('the map opens', await mapOpens(page) >= 1); await settled(); await press(page, button(page, 'offer-go')); await page.waitForFunction(() => !window.__space.travel?.state, null, {timeout: 30000}); await wait(300);
     const {position} = await at(page), {arrive} = named('stone'); is('back by the water', Math.hypot(position[0] - arrive.position[0], position[1] - arrive.position[1]) < .5, position); is('no errors', !page.errors.length, page.errors);
   }
-  await Promise.all(parts.map((run, i) => attempt(async () => { await run(); }, `the faults of check ${77 + i}`)));
+  await Promise.all(parts.map((run, i) => attempt(async () => { await run(); }, `the faults of check ${i < 14 ? 77 + i : 90 + i}`)));
 }

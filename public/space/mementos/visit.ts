@@ -63,9 +63,12 @@ const known = new Map(MEMENTOS.map(m => [m.id, m]));
 const the = (id: MementoId): Memento => { const m = known.get(id); if (!m) throw new Error(`No ${id}`); return m; };
 const same = (a: Lying, b: Lying | null) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
+/** What leads from place to place. `wanted` is called when something comes to be offered or is picked up, in case it has yet to load. */
+export type Ways = Pick<Travel, 'canGo' | 'go' | 'cancel'> & {wanted?(): void};
+
 export class MementoVisit {
   #three: typeof THREE;
-  #travel: Pick<Travel, 'canGo' | 'go' | 'cancel'>;
+  #travel: Ways;
   #motion: () => boolean;
   #clock: () => number;
   #tend: () => boolean;
@@ -92,7 +95,7 @@ export class MementoVisit {
   #going: MementoId | null = null;
 
   constructor({three, storage, travel, motion = () => true, clock = () => performance.now(), tend = () => false, gaze = null}: {three: typeof THREE; storage?: BrowserStorage | null;
-    travel: Pick<Travel, 'canGo' | 'go' | 'cancel'>; motion?: () => boolean; clock?: () => number; gaze?: Gaze | null;
+    travel: Ways; motion?: () => boolean; clock?: () => number; gaze?: Gaze | null;
     /** Brings the shelves up to date, first in every frame. True if this one has built part of a place, or has programs to make, and so has
      * no time for an object too. */
     tend?: () => boolean}) {
@@ -140,6 +143,7 @@ export class MementoVisit {
     this.#gaze?.turn(null);
     if (this.#offer?.id !== id || !this.#keep(pickUp(this.#belongings, id), id)) return false;
     if (this.#going === id) { this.#going = null; this.#travel.cancel(); }   // it has to lie somewhere to be used
+    this.#travel.wanted?.();
     return true;
   }
   go(id: MementoId) {
@@ -265,6 +269,7 @@ export class MementoVisit {
       return spot && this.#shelfOf(spot) && this.#drawn.has(id) ? [{id, spot}] : [];
     }) : [];
     const id = at && inReach(at, lying);
+    if (id && id !== this.#offer?.id) this.#travel.wanted?.();
     this.#offer = id ? this.offerOf(id) : null;
   }
 

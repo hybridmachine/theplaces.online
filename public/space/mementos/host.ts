@@ -17,6 +17,8 @@ export interface MementoHost extends CabinHost, OakHost, AboardHost {
   readonly motion: boolean;
   /** Null until it has loaded, and once it has failed: then nothing leads anywhere. */
   readonly travel: Travel | null;
+  /** Asks for it again if it failed to come. */
+  loadTravel?(): void;
   readonly scene: THREE.Scene;
   readonly camera: THREE.PerspectiveCamera;
   /** Aboard, the ship is seen through a camera of its own. */
@@ -57,7 +59,7 @@ export function openMementos(three: typeof THREE, view: MementoHost): MementoVis
   },
     gaze: {turn(turning) { view.turning = turning; }, still: () => !view.motion || !!view.shipPaused,
       sight() { const {position, fov} = (view.shipPreview ?? view).camera; return {eye: position.toArray(), fov}; }},
-    travel: {canGo: to => !!view.travel?.canGo(to), go: to => !!view.travel?.go(to), cancel: () => view.travel?.cancel()}});
+    travel: {canGo: to => !!view.travel?.canGo(to), go: to => !!view.travel?.go(to), cancel: () => view.travel?.cancel(), wanted: () => view.loadTravel?.()}});
   fail(visit, fault);
   // The yard is there from the start; the cabin and the oak are built, and may be again, as the visitor nears them, and the ship on every boarding.
   const shelf = view.yard && yardShelf(three, {scene: view.scene, terrain: view.yard.parts.terrain, cover: view.yard.parts.cover});

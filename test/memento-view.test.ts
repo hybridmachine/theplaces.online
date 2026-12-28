@@ -112,6 +112,13 @@ test('they are asked for unless switched off, and after the first view', async t
   blank.loadMementos(); await blank.mementosRequest; assert.equal(blank.mementos, null); assert.equal(warnings.length, 1);
 });
 
+test('when the ways between places did not come, they are asked for by the next offer, and Go to is there without a reload', async () => {
+  const {view, tell, drawn} = standing('stone'); view.mementosOn = true; drawn(); assert.ok(view.travelRequest, 'by the first'); view.travelRequest = undefined;
+  assert.ok(view.mementos.take('stone')); assert.ok(view.travelRequest, 'by picking up'); await view.travelRequest; assert.ok(view.travel);
+  view.state = {place: 'yard', position: [6, 3], yaw: 0, pitch: 0}; tell(); assert.ok(view.mementos.setDown('stone', view.state)); assert.equal(tell()?.goTo, memento('stone').goTo);
+  const {view: off, drawn: seen} = standing('stone'); off.mementosOn = false; seen(); assert.equal(off.travelRequest, undefined);
+});
+
 test('they go with the scene, and the grass grows back', t => {
   const {view, tell} = standing('stone'), cards = parts.cover.children.filter(o => o instanceof THREE.InstancedMesh);
   view.mementos.dispose(); const whole = cards.map(c => c.instanceMatrix.array.slice()), asBefore = () => cards.every((c, i) => c.instanceMatrix.array.every((v, k) => v === whole[i][k]));

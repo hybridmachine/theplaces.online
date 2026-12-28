@@ -403,3 +403,13 @@ test('what would be offered is told before it is in reach', () => {
   const {visit, look, carry} = setUp(); carry('stone'); assert.deepEqual(visit.offerOf('stone'), {id: 'stone', name: 'lake stone', goTo: null}); look(OPEN); assert.ok(visit.setDown('stone', OPEN));
   look({...OPEN, yaw: OPEN.yaw + Math.PI}); assert.equal(visit.offer, null); assert.deepEqual(visit.offerOf('stone'), {id: 'stone', name: 'lake stone', goTo: 'the water\'s edge'});
 });
+
+test('the ways between places are wanted when something comes to be offered, and when it is picked up, but not in every frame', () => {
+  let wanted = 0;
+  const visit = new MementoVisit({three: THREE, storage: store(), travel: {canGo: () => false, go: () => false, cancel() {}, wanted() { wanted++; }}}); visit.shelf('yard', counter());
+  const look = (at: Facing | null, frames = 20) => { for (let i = 0; i < frames; i++) visit.look(at); return wanted; };
+  assert.equal(look(OPEN), 0, 'nothing is in reach'); assert.equal(look(before('stone')), 1); assert.equal(look(before('stone')), 1, 'however long they stand there');
+  assert.equal(look(null), 1); assert.equal(look(before('stone')), 2, 'once more on coming back');
+  assert.ok(visit.take('stone')); assert.equal(wanted, 3); assert.equal(look(OPEN), 3); assert.ok(visit.setDown('stone', OPEN)); assert.equal(look(OPEN), 4);
+  assert.equal(visit.take('bell'), false); assert.equal(wanted, 4, 'nor for what was not picked up');
+});

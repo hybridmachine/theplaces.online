@@ -348,11 +348,13 @@ export class SpaceView {
     try { if (this.explorer) tell(this.explorer); }
     catch (error) { this.explorer = null; console.warn('The map is unavailable.', error); }
   }
+  // Asked for once the view is up, and again after a request that failed whenever something is offered or picked up. The same
+  // address will do, as for the parts of the page. One that has thrown while running is not asked for again.
   loadTravel() {
-    if (!this.mementosOn) return;
+    if (!this.mementosOn || this.travelRequest) return;
     this.travelRequest = import('./travel.ts').then(({Travel}) => {
       if (!this.disposed) this.travel = new Travel(this);
-    }).catch(error => console.warn('The ways between places are unavailable.', error));
+    }).catch(error => { this.travelRequest = undefined; console.warn('The ways between places are unavailable.', error); });
   }
   tendTravel() {
     try { this.travel?.frame(); }
