@@ -14,7 +14,7 @@ import {arrive, focused, inRoom, pose, spread, wait, walkIn, type VisitOptions, 
 import {carryChecks} from './carry-browser.ts';
 import {travelChecks, type TravelCheck} from './travel-browser.ts';
 
-declare global {interface Window {shownAt?: number}}
+declare global {interface Window {shownAt?: number; pitches?: number[]}}
 
 const base = process.env.SKY_PREVIEW_URL ?? 'http://127.0.0.1:4190', dir = process.env.MEMENTOS_VALIDATION_DIR ?? 'docs/mementos-validation';
 const args = process.argv.slice(2), started = Date.now();

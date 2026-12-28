@@ -27,7 +27,7 @@ export function visitor({storage = store(), state = BY_STONE}: {storage?: Return
     cancel() { asked.push('cancel'); travel.state = null; }, takeFailure() { const {failed} = travel; travel.failed = false; return failed; }};
   const visit = new MementoVisit({three: THREE, storage, travel, motion: () => false});
   visit.shelf('yard', {add: () => () => {}});
-  const view: Open<Omit<Required<BagView>, 'state' | 'travel'>> & {state: typeof BY_STONE; travel: typeof travel | null} = {state, atLarge: true, travel, mementos: visit,
+  const view: Open<Omit<Required<BagView>, 'state' | 'travel'>> & {state: typeof BY_STONE; travel: typeof travel | null} = {state, atLarge: true, bottleAt: null, travel, mementos: visit,
     tellMementos(tell) { try { if (view.mementos) tell(view.mementos); } catch { view.mementos = null; } }};
   it.$('walk-help-button').hidden = false;
   let bag: BagPage | null = null;

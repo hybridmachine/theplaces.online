@@ -165,6 +165,18 @@ beside it: "There's no room to set anything down here." On a stair it reads "Fin
 
 Objects don't block walking. In long grass an object must still show at least half of itself from standing height, and its light and motes.
 
+Then the view tips down, gently and in about half a second, until the object and the light round it can be seen clear of the caption, the
+buttons and the tools. **The owner decided** on this on 2026-12-27: "yes, tip the view down when I set something down." Before, the view was
+left as it was, and an object set down from a level gaze lay below the picture. It follows these rules:
+
+- If they can already be seen, nothing moves. With reduced motion, or while the view is paused, it is there at once.
+- Only the view moves, never the feet. It turns to the side only if the object lies out of sight there, and then by the least that shows it and
+  has it offered. It never looks further down than the visitor could. Where not all fits, the object comes before its light.
+- Anything the visitor does ends it at once, wherever it has got to: looking, walking, a press on the view, **Go**, **Pick up** or opening a
+  panel. It doesn't start again by itself, and the view stays where it ends.
+- **Put it back** does the same when the home is roughly ahead. It never turns the visitor round.
+- It follows only the visitor's own press: not another tab's change, a reload, an arrival or a pick up.
+
 Set down within 1.6 m of its own home, as far as it can be picked up from, the button reads **Put it back**, and the object returns to its exact home spot. At home it can be picked
 up but offers no travel, as it would lead nowhere.
 

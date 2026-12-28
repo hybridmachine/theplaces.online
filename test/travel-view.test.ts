@@ -28,7 +28,7 @@ function setUp(t: TestContext, {place = {place: 'yard', position: [...S.arrival.
   // What the ship is asked for, in place of the real one.
   const preview = (saved: ViewPose | null) => {
     const ship = {pose: {...saved ? {surface: saved.surface, position: [...saved.position], yaw: saved.yaw, pitch: saved.pitch} : KNOT}, path: {cut: !!saved, cabin: () => []}, nav: {walking: false, cancel() {}},
-      controls: {state: {mode: 'walking'}, liveSettings: {lamp: true}, mooredLamp: .5}, steps: 0, atLanding: () => true, warm() {}, step() { ship.steps++; },
+      controls: {state: {mode: 'walking'}, liveSettings: {lamp: true}, mooredLamp: .5}, steps: 0, looks: [] as unknown[], atLanding: () => true, warm() {}, step({look}: {look?: unknown} = {}) { ship.steps++; ship.looks.push(look); },
       draw() { drawn.push('ship'); if (failing.ship) throw new Error('the ship failed'); return []; }, dispose() { disposed.push(ship); }, pick: () => 'picked'};
     return ship;
   };
@@ -288,4 +288,37 @@ test('a saved visit resuming while it loads is not disturbed, nor taken for a jo
   assert.equal(view.travel.state, null); trip.frames(5); assert.ok(view.openingShip); view.travel.go(WATER); assert.equal(view.travel.state, null, 'not while the ship is opening');
   view.openingShip.preview = trip.preview(trip.boarded[0]); trip.frames(2);
   assert.deepEqual(standing(view.state), standing(LOOKOUT)); assert.equal(view.travel.state, null); assert.equal(view.travel.failed, false);
+});
+
+// ——— Something that turns the view for a moment, wherever the visitor is ———
+
+const DOWN = () => [.01, -.02] as const;
+const PLACES: ViewPose[] = [{place: 'yard', position: [...WATER.position], yaw: 1, pitch: 0}, HEARTH, FORK];
+test('the view can be turned in every place, and only the view', t => {
+  for (const place of PLACES) {
+    const {view, frames, frame, saved, wait} = setUp(t, {place}), from = structuredClone(view.state); let left = 5; view.turning = () => left-- ? DOWN() : null;
+    frames(3); assert.ok(Math.abs(view.state.pitch - from.pitch + .06) < 1e-9 && Math.abs(Math.sin(view.state.yaw - from.yaw - .03)) < 1e-9, place.place);
+    // What is saved halfway is somewhere they could be.
+    view.flushPlace(); const half = saved(); assert.ok(half && new PlaceMemory({storage: store({[PLACE_KEY]: JSON.stringify(half)}), space: S, interior: I, treehouse: true, ship: true}).load());
+    frames(4); assert.equal(view.turning, null); assert.ok(Math.abs(view.state.pitch - from.pitch + .1) < 1e-9, 'and stays');
+    assert.deepEqual(standing({...view.state, yaw: 0, pitch: 0}), standing({...from, yaw: 0, pitch: 0}), 'their feet have not moved');
+    wait(3000); frame(); assert.equal(view.memory.written?.pitch, view.state.pitch, 'and it is remembered'); t.mock.restoreAll();
+  }
+  const trip = setUp(t), ship = trip.board(); trip.view.turning = DOWN; trip.frames(2); assert.deepEqual(ship.looks, [DOWN(), DOWN()]);
+});
+
+test('it never goes past how far down they can look themselves', t => {
+  const {view, frames} = setUp(t, {place: HEARTH}); view.turning = () => [0, -.3]; frames(20); assert.equal(view.state.pitch, -1.2);
+});
+
+test('whatever the visitor does ends it at once, for good', t => {
+  const acts: Record<string, (trip: ReturnType<typeof setUp>) => void> = {
+    'a drag': ({view}) => view.lookBy(10, 0), 'a key': ({input}) => { input.forward = 1; }, 'a press on the view, or a panel': ({view}) => view.stopTapWalk(), 'Go': ({view}) => { view.travel.go(HEARTH); },
+    'Return': ({view}) => view.returnToArrival(), 'a tap': ({view}) => view.walkToScreen(5, 5), 'the telescope, the desk, the ship': ({view}) => view.clearMotion(), 'a door': ({view}) => { view.passage.send(HEARTH); },
+  };
+  for (const [name, act] of Object.entries(acts)) {
+    const trip = setUp(t), {view} = trip; let asked = 0; view.canvas.getBoundingClientRect = () => ({left: 0, top: 0, width: 0, height: 0});
+    view.turning = () => { asked++; return DOWN(); }; trip.frames(2); assert.equal(asked, 2, name); act(trip); trip.frame(); trip.input.forward = 0; trip.frames(5);
+    assert.equal(asked, 2, name); assert.equal(view.turning, null, name); t.mock.restoreAll();
+  }
 });

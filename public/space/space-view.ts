@@ -134,6 +134,8 @@ export class SpaceView {
   look: number[];
   looked: boolean;
   glideFrom: Pose | null;
+  /** Turns the view for a moment: how much further in this step, or null when it is over. Anything the visitor does ends it. */
+  turning: ((from: Pick<Pose, 'yaw' | 'pitch'>) => readonly [number, number] | null) | null;
   glideStart: number | null;
   lastStep: number | null;
   visibility: ()=>void;
@@ -255,7 +257,7 @@ export class SpaceView {
     this.openings = null; this.views = null; this.viewDraw = null; this.viewsFailed = false; this.door = 0; this.live = []; this.rainAt = null;
     this.budget = createViewBudget();
     this.passage = interior ? createPassage({space, dressing, interior, motion: () => this.motion}) : null;
-    this.placed = false; this.look = [0, 0]; this.looked = false; this.glideFrom = null; this.glideStart = 0; this.lastStep = null;
+    this.placed = false; this.look = [0, 0]; this.looked = false; this.glideFrom = null; this.turning = null; this.glideStart = 0; this.lastStep = null;
     this.visibility = () => { if (document.hidden) { this.keys.release(); this.stopTapWalk(); } };
     this.blur = () => this.stopTapWalk();
     addEventListener('blur', this.blur);
@@ -848,14 +850,18 @@ export class SpaceView {
       r.mesh===hit.object.name && index>=r.first && index<r.first+r.count)) return null;
     return {distance:hit.distance,glass:hit.object.name==='furniture-glass'};
   }
-  get canPreviewShip() {
+  /** Where the ship's bottle is looked at, from near enough to board. */
+  get bottleAt() {
     if(!this.interior?.furniture || !this.shipEnabled || this.aboard || !this.shown || this.disposed || this.failed || this.passage?.busy ||
        this.openingScope || this.observing || this.state.place!=='cabin' || this.state.floor!==1 || !this.furnished ||
-       roomAt(this.interior,1,this.state.position)?.id!=='sky-room') return false;
-    const group=this.bottleGroup;
-    if(!group?.visible) return false;
+       roomAt(this.interior,1,this.state.position)?.id!=='sky-room') return null;
     const stand=this.interior.furniture.find(p=>p.id==='sky-pedestal'), [a,d]=this.state.position;
-    if(!stand?.at || Math.hypot(a-stand.at[0],d-stand.at[1])>1.35) return false;
+    const group=this.bottleGroup;
+    return group?.visible && stand?.at && Math.hypot(a-stand.at[0],d-stand.at[1])<=1.35 ? toThree(group.userData.celestial.knot) : null;
+  }
+  get canPreviewShip() {
+    const at=this.bottleAt, group=this.bottleGroup, [a,d]=this.state.position;
+    if(!at || !group) return false;
     // A restored pose can be offered to the controls before the camera
     // has drawn that pose. Do not cache a ray from the previous frame.
     const eye=this.camera.position;
@@ -867,7 +873,7 @@ export class SpaceView {
        (this.bottleCheck.hit || performance.now()-this.bottleCheck.time<250)) return !!this.bottleCheck.hit;
     this.camera.updateMatrixWorld();
     group.updateWorldMatrix(true,true);
-    const target=new THREE.Vector3(...toThree(group.userData.celestial.knot)).project(this.camera);
+    const target=new THREE.Vector3(...at).project(this.camera);
     const hit=Math.abs(target.x)<.97 && Math.abs(target.y)<.97 && Math.abs(target.z)<1 ? this.bottleHit(group,target) : null;
     this.bottleCheck={group,key,hit,time:performance.now()};
     return !!hit;
@@ -1145,7 +1151,7 @@ export class SpaceView {
     return s.place !== 'yard' || Math.hypot(s.position[0] - a.position[0], s.position[1] - a.position[1]) > .035
       || Math.abs(Math.sin((s.yaw - a.yaw) / 2)) > .009 || Math.abs(s.pitch - a.pitch) > .018;
   }
-  stopTapWalk() { this.route = null; this.shipPreview?.nav.cancel(); }
+  stopTapWalk() { this.route = this.turning = null; this.shipPreview?.nav.cancel(); }
   readTree(x?: number, y?: number) {
     if (!this.shown || this.state.place !== 'treehouse' || !this.oakTreeArt || !this.oakInside ||
         this.aboard || this.observing || this.openingScope || this.passage?.busy) return null;
@@ -1163,7 +1169,7 @@ export class SpaceView {
   walkToScreen(x: number, y: number) {
     if (this.shipPreview && !this.openingShip) return !!this.passage?.busy || this.shipPreview.pick(x,y);
     if (!this.shown || this.aboard || this.observing || this.openingScope || this.sitting || this.passage?.busy) return false;
-    this.glideFrom = null;
+    this.glideFrom = this.turning = null;
     // A thing on furniture is walked to by the place it is reached from. A tap on any other goes through to the floor under it.
     let thing: ReturnType<typeof pickDestination> = null;
     this.tellMementos(visit => {
@@ -1213,7 +1219,11 @@ export class SpaceView {
     const t = performance.now(), dt = this.lastStep === null ? 0 : (t - this.lastStep) / 1000;
     this.lastStep = t;
     this.tendTravel();
-    let keys: {forward: number; strafe?: number; turn?: number; tilt?: number; atDoor?: boolean} = this.keys.input(), walking = this.keys.moving(), look = this.look;
+    let keys: {forward: number; strafe?: number; turn?: number; tilt?: number; atDoor?: boolean} = this.keys.input(), walking = this.keys.moving(), look: readonly number[] = this.look;
+    if (this.turning) {
+      const turn = walking || this.looked || !this.atLarge ? null : this.turning(this.state);
+      if (turn) { look = turn; walking = true; } else this.turning = null;
+    }
     // A fade aboard goes on below, as any other does.
     if (this.aboard && !this.passage?.busy) {
       if(this.shipPreview && !this.openingShip) {

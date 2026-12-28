@@ -4,6 +4,7 @@ import {isRecord} from '../../../shared/guards.ts';
 import type {BrowserStorage} from '../../visit-memory.ts';
 import type {Travel} from '../travel.ts';
 import {tendCabin, type CabinHost} from './cabin.ts';
+import type {Turning} from './look-down.ts';
 import {MementoVisit} from './visit.ts';
 import {tendYard, yardShelf} from './yard.ts';
 
@@ -14,6 +15,12 @@ export interface MementoHost extends CabinHost {
   /** Null until it has loaded, and once it has failed: then nothing leads anywhere. */
   readonly travel: Travel | null;
   readonly scene: THREE.Scene;
+  readonly camera: THREE.PerspectiveCamera;
+  /** Aboard, the ship is seen through a camera of its own. */
+  readonly shipPreview?: {readonly camera: THREE.PerspectiveCamera} | null;
+  /** True while the visitor has paused their view. */
+  readonly shipPaused?: boolean;
+  turning: Turning | null;
   readonly renderer: THREE.WebGLRenderer | null;
   readonly yard: {parts: {terrain: THREE.Mesh; cover: THREE.Object3D}} | null;
 }
@@ -32,6 +39,8 @@ export function openMementos(three: typeof THREE, view: MementoHost): MementoVis
     // One of them in a frame, and the yard's wait for as long as the cabin is being built. Until then nothing is drawn in either.
     return cabin() || yard();
   },
+    gaze: {turn(turning) { view.turning = turning; }, still: () => !view.motion || !!view.shipPaused,
+      sight() { const {position, fov} = (view.shipPreview ?? view).camera; return {eye: position.toArray(), fov}; }},
     travel: {canGo: to => !!view.travel?.canGo(to), go: to => !!view.travel?.go(to), cancel: () => view.travel?.cancel()}});
   // The yard is there from the start; the cabin is built, and may be again, as the visitor nears it.
   const cabin = tendCabin(three, visit, view), shelf = view.yard && yardShelf(three, {scene: view.scene, terrain: view.yard.parts.terrain, cover: view.yard.parts.cover});

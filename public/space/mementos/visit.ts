@@ -11,6 +11,7 @@ import type {BrowserStorage} from '../../visit-memory.ts';
 import type {Destination} from '../tap-walk.ts';
 import type {Travel} from '../travel.ts';
 import {finish} from './finish.ts';
+import {lookDown, pointsOf, type Page, type Sight, type Turning} from './look-down.ts';
 import {bakeMemento, liftMemento, shapeMemento, type Baked} from './models.ts';
 import {SPARKS, createSparks, type Sparks} from './sparks.ts';
 
@@ -27,6 +28,16 @@ export interface Shelf {
 }
 /** What can be done from here. `goTo` is null for an object at home, and for one whose way is closed. */
 export interface Offer {id: MementoId; name: string; goTo: string | null}
+
+/** Whoever turns the visitor's view. */
+export interface Gaze {
+  /** Where they look from now. */
+  sight(): Sight;
+  /** Turns them in each step until they do anything themselves, or it is over. Null stops it where it is. */
+  turn(turning: Turning | null): void;
+  /** Whether nothing may be seen to move just now. */
+  still(): boolean;
+}
 
 type Lying = Memento['home'];
 /** `baked` is null for one that could not be drawn. */
@@ -46,6 +57,7 @@ export class MementoVisit {
   #motion: () => boolean;
   #clock: () => number;
   #tend: () => boolean;
+  #gaze: Gaze | null;
   /** Whether the last frame had no time to draw one. */
   #busy = false;
   #shaped = new Set<MementoId>();
@@ -66,11 +78,11 @@ export class MementoVisit {
   /** What the last journey was begun from. */
   #going: MementoId | null = null;
 
-  constructor({three, storage, travel, motion = () => true, clock = () => performance.now(), tend = () => false}: {three: typeof THREE; storage?: BrowserStorage | null;
-    travel: Pick<Travel, 'canGo' | 'go' | 'cancel'>; motion?: () => boolean; clock?: () => number;
+  constructor({three, storage, travel, motion = () => true, clock = () => performance.now(), tend = () => false, gaze = null}: {three: typeof THREE; storage?: BrowserStorage | null;
+    travel: Pick<Travel, 'canGo' | 'go' | 'cancel'>; motion?: () => boolean; clock?: () => number; gaze?: Gaze | null;
     /** Brings the shelves up to date, first in every frame. True if this one has built part of a place, and so has no time for an object too. */
     tend?: () => boolean}) {
-    this.#three = three; this.#travel = travel; this.#motion = motion; this.#clock = clock; this.#tend = tend;
+    this.#three = three; this.#travel = travel; this.#motion = motion; this.#clock = clock; this.#tend = tend; this.#gaze = gaze;
     this.sparks = createSparks(three);
     this.#record = new KeptRecord({storage, key: MEMENTOS_KEY, version: 1, read: readBelongings, write: writeBelongings});
     this.#read();
@@ -110,11 +122,15 @@ export class MementoVisit {
 
   /** Into the bag, if it is the one offered. False when it wasn't, or another tab has changed something first. */
   take(id: MementoId) {
+    this.#gaze?.turn(null);
     if (this.#offer?.id !== id || !this.#keep(pickUp(this.#belongings, id), id)) return false;
     if (this.#going === id) { this.#going = null; this.#travel.cancel(); }   // it has to lie somewhere to be used
     return true;
   }
-  go(id: MementoId) { if (this.#offer?.id === id && this.#offer.goTo && this.#travel.go(the(id).arrive)) this.#going = id; }
+  go(id: MementoId) {
+    this.#gaze?.turn(null);
+    if (this.#offer?.id === id && this.#offer.goTo && this.#travel.go(the(id).arrive)) this.#going = id;
+  }
   /** Where something set down from here would lie, or why it can't be. */
   place(at: Facing): Spot | 'stair' | 'full' {
     if (!this.#open(at)) return 'full';
@@ -129,6 +145,19 @@ export class MementoVisit {
     if (typeof spot === 'string' || !this.#keep(spot ? setDown(this.#belongings, id, spot) : putBack(this.#belongings, id))) return false;
     if (!this.#busy) this.#draw(id);
     return true;
+  }
+  /** What would be offered with this one in reach. */
+  offerOf(id: MementoId): Offer {
+    const {name, goTo, arrive} = the(id);
+    return {id, name, goTo: leads(this.#belongings, id) && this.#travel.canGo(arrive) ? goTo : null};
+  }
+  /** Has the visitor look down at what they have just set down or put back, as far as the page leaves it clear. */
+  show(id: MementoId, page: Page) {
+    const gaze = this.#gaze;
+    gaze?.turn(lookDown({page, sight: () => gaze.sight(), still: () => gaze.still(), clock: this.#clock, ahead: this.#belongings.where[id] === 'home', thing: () => {
+      const drawn = this.#drawn.get(id);
+      return drawn ? drawn.baked && pointsOf(drawn.baked) : this.lying(id) && undefined;
+    }}));
   }
   /** As if nothing had been found. False if that is only for this visit, since the record couldn't be changed. */
   restart() {
@@ -216,9 +245,7 @@ export class MementoVisit {
     // One that couldn't be drawn is offered all the same: it must never be lost.
     const lying = at ? MEMENTO_IDS.flatMap(id => { const spot = this.lying(id); return spot && this.#shelfOf(spot) ? [{id, spot}] : []; }) : [];
     const id = at && inReach(at, lying);
-    if (!id) { this.#offer = null; return; }
-    const {name, goTo, arrive} = the(id);
-    this.#offer = {id, name, goTo: leads(this.#belongings, id) && this.#travel.canGo(arrive) ? goTo : null};
+    this.#offer = id ? this.offerOf(id) : null;
   }
 
   // ── the drawing ──

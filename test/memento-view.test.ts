@@ -32,7 +32,7 @@ const standing = (id: string, storage = store()) => {
   camera.position.copy(eye); camera.lookAt(home.position[0], top, -home.position[1]); camera.updateMatrixWorld();
   Object.assign(view, {space: S, dressing: D, interior: I, inside: null, state, shown: true, camera, scene: new THREE.Scene(), yard: {parts}, storage, travel: null, route: null, glideFrom: null, treehouse: false,
     canvas: {getBoundingClientRect: () => ({left: 0, top: 0, width: 100, height: 100})}, renderer: {}});
-  Object.defineProperty(view, 'motion', {value: false});
+  Object.defineProperty(view, 'motion', {value: false, configurable: true});
   parts.terrain.parent?.updateMatrixWorld(true);
   view.mementos = openMementos(THREE, view);
   const tell = () => { view.tellMementos((visit: {look(at: unknown): void}) => visit.look(view.atLarge ? view.state : null)); return view.mementos?.offer ?? null; };
@@ -64,6 +64,18 @@ test('a pick through an object reaches the floor behind it', () => {
   assert.ok(ray.intersectObject(view.scene, true).length > 0); assert.ok(ray.intersectObject(view.scene, true).every(hit => !hit.object.name.startsWith('memento')));
   assert.equal(view.walkToScreen(50, 50), true);
   const [x, y] = required(view.route, 'route').points.at(-1), [hx, hy] = memento('stone').home.position; assert.ok(Math.hypot(x - hx, y - hy) < .3, 'to the ground under it');
+});
+
+test('what is set down is looked down at through the view, at once while nothing may move, and from the ship’s own camera aboard', () => {
+  const page = {width: 1200, height: 800, covered: []}, at = {yaw: 0, pitch: 0}, setUp = (motion: boolean) => {
+    const {view, tell} = standing('stone'); tell(); assert.ok(view.mementos.take('stone')); assert.ok(view.mementos.setDown('stone', view.state)); for (let i = 0; i < 4; i++) tell();
+    Object.defineProperty(view, 'motion', {value: motion, configurable: true}); at.yaw = view.state.yaw; view.mementos.show('stone', page); assert.ok(view.turning); return view;
+  };
+  const still = setUp(false), whole = still.turning(at)[1]; assert.ok(whole < -.2); assert.equal(still.turning(at), null);
+  const moving = setUp(true); assert.ok(Math.abs(moving.turning(at)[1]) < .01, 'it only begins'); moving.shipPaused = true; assert.ok(Math.abs(moving.turning(at)[1] - whole) < 1e-9, 'a paused view is still too'); assert.equal(moving.turning(at), null);
+  const gone = setUp(true); gone.mementos.take('stone'); assert.equal(gone.turning, null);
+  // From higher up it lies further down.
+  const aboard = setUp(false), camera = aboard.camera.clone(); camera.position.y += 1; aboard.shipPreview = {camera}; assert.ok(aboard.turning(at)[1] < whole - .1);
 });
 
 test('a tap on the seed packet walks to where it is reached from, and turns to it', () => {

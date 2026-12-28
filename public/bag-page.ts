@@ -5,12 +5,13 @@ import {MEMENTOS} from '../shared/lakeside-mementos.ts';
 import type {MementoId} from '../shared/mementos.ts';
 import {smallDrawing} from './bag-drawings.ts';
 import {PressGuard} from './press-guard.ts';
+import type {Box, Page} from './space/mementos/look-down.ts';
 import type {MementoVisit, Offer} from './space/mementos/visit.ts';
 import type {SpaceView} from './space/space-view.ts';
 import type {Travel} from './space/travel.ts';
 
 /** The part of the view it uses. The painting has none of it. */
-export type BagView = Partial<Pick<SpaceView, 'state' | 'atLarge'>> & {
+export type BagView = Partial<Pick<SpaceView, 'state' | 'atLarge' | 'bottleAt'>> & {
   travel?: Pick<Travel, 'state' | 'cancel' | 'takeFailure'> | null;
   mementos?: MementoVisit | null;
   tellMementos?(tell: (visit: MementoVisit) => void): void;
@@ -73,15 +74,14 @@ export class BagPage {
     this.#view().tellMementos?.(visit => { if (!visit.absent) answer = ask(visit); });
     return answer;
   }
+  get #preparing() { const {travel, atLarge = false} = this.#view(); return atLarge && travel?.state === 'preparing'; }
   get #panelOpen() { return !!this.#root.querySelector('dialog[open]'); }
 
   #sync() {
-    const {travel, atLarge = false} = this.#view(), found = this.#ask(visit => visit.everFound, false);
+    const {atLarge = false} = this.#view(), found = this.#ask(visit => visit.everFound, false);
     this.#offer = atLarge ? this.#ask(visit => visit.offer, null) : null;
     this.#tend();
-    const preparing = atLarge && travel?.state === 'preparing';
-    this.#label(this.#go, preparing ? 'Cancel' : this.#offer?.goTo ? `Go to ${this.#offer.goTo}` : '');
-    this.#label(this.#take, this.#offer ? `Pick up the ${this.#offer.name}` : '');
+    this.#put(this.#offer, this.#preparing);
     // It keeps its room while it is out of sight, so that no other tool moves at every doorway.
     this.#show(this.#button, found, atLarge);
     if (this.#dialog.open) { if (found && atLarge) this.#draw(); else this.#dialog.close(); }
@@ -95,6 +95,10 @@ export class BagPage {
   }
 
   // ——— Buttons ———
+  #put(offer: Offer | null, preparing = false) {
+    this.#label(this.#go, preparing ? 'Cancel' : offer?.goTo ? `Go to ${offer.goTo}` : '');
+    this.#label(this.#take, offer ? `Pick up the ${offer.name}` : '');
+  }
   #label(button: HTMLElement, text: string) {
     if (text && button.textContent !== text) button.textContent = text;
     if (text && button.hidden) this.#wake();
@@ -201,5 +205,26 @@ export class BagPage {
     this.#toSay = back ? `You put the ${the(id).name} back.` : `You set the ${the(id).name} down.`;
     this.#$('visit-said').textContent = '';
     this.#dialog.close();
+    this.#lookAt(id);
+  }
+  // It lies below what they see looking straight ahead. If this fails it is there all the same.
+  #lookAt(id: MementoId) {
+    try { const page = this.#page(id); this.#ask(visit => visit.show(id, page), undefined); } catch (error) { console.warn('The view stays where it is.', error); }
+  }
+  // What of the page lies over the view, as it will be once this one's buttons are up. They are put up only to be measured, and are never
+  // seen. By the bottle Step aboard comes and goes with where they look, and moves the rest, so it is measured both ways.
+  #page(id: MementoId): Page {
+    const {innerWidth: width, innerHeight: height} = required(this.#root.defaultView, 'window'), {bottleAt: seeing} = this.#view(), ship = this.#$('ship-button'), {hidden} = ship;
+    const covered = (without: typeof hidden) => { ship.hidden = without; return this.#laidOut(height); };
+    this.#put(this.#ask(visit => visit.offerOf(id), null));
+    try { return {width, height, covered: covered(seeing ? true : hidden), instead: seeing ? {seeing, covered: covered(false)} : null}; }
+    finally { ship.hidden = hidden; this.#put(this.#offer, this.#preparing); }
+  }
+  // Between a part of the caption and the foot of the page, or the top bar and its head, nothing counts as clear.
+  #laidOut(height: number): Box[] {
+    const range = this.#root.createRange(), all = (query: string) => [...this.#root.querySelectorAll<HTMLElement>(query)], boxes = (query: string) => all(query).map(node => node.getBoundingClientRect());
+    const words = (node: HTMLElement) => { range.selectNodeContents(node); return [...range.getClientRects()]; }, seen = ({width, height}: DOMRect) => width > 0 && height > 0;
+    const foot = [...boxes('.scene-footer button'), ...all('.eyebrow, .scene-footer h1, .conditions, .scene-footer [role=status]').flatMap(words)], head = boxes('.topbar button, .live-status');
+    return [...foot.filter(seen).map(({left, top, right}) => ({left, top, right, bottom: height})), ...head.filter(seen).map(({left, right, bottom}) => ({left, top: 0, right, bottom}))];
   }
 }

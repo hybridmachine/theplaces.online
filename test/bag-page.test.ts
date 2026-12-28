@@ -2,6 +2,7 @@
 import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import {BagPage} from '../public/bag-page.ts';
+import type {Box, Page} from '../public/space/mementos/look-down.ts';
 import {MEMENTOS_KEY} from '../public/space/mementos/visit.ts';
 import {settled} from './page-stub.ts';
 import {BY_STONE, OPEN, STONE, at, otherTab, roomy, visitor} from './bag-stub.ts';
@@ -117,6 +118,48 @@ test('one that can’t be set down after all leaves the bag open, as it now is',
   const other = otherTab(it.storage).standing(OPEN); assert.ok(other.setDown('stone', OPEN));
   it.rows()[0].button.press(); assert.equal(it.dialog.open, true); assert.equal(it.rows().length, 0); assert.equal(it.$('bag-empty').hidden, false); assert.deepEqual(it.heard, ['take']);
   assert.deepEqual(it.visit.belongings.where.stone, other.belongings.where.stone, 'and there is still only one');
+});
+
+/** What the visit is asked to show, from the open bag. */
+const shownBy = (it: Visitor) => { const asked: {id: string; page: Page; shown: string[]}[] = []; it.visit.show = (id, page) => { asked.push({id, page, shown: it.shown()}); }; return asked; };
+
+test('what is set down is shown once the bag has closed, clear of the page as it will be with its buttons up', () => {
+  const it = visitor(); it.start(BagPage); it.take.press(); it.view.state = OPEN; it.frame(500); lookIn(it); const asked = shownBy(it);
+  const lay = (id: string, left: number, top: number, width: number, height: number) => { it.$(id).box = {left, top, width, height}; };
+  lay('offer-go', 266, 719, 160, 44); lay('offer-take', 434, 719, 187, 44); lay('bag-button', 1011, 717, 77, 44); lay('ship-button', 5, 5, 5, 5); lay('notes-button', 1168, 36, 89, 44); lay('bag-heading', 600, 300, 100, 30);
+  let open = true; const {show} = it.visit; it.visit.show = (id, page) => { open = it.dialog.open; show(id, page); };
+  it.rows()[0].button.press(); assert.equal(open, false); assert.equal(asked.length, 1); const [{id, page}] = asked; assert.equal(id, 'stone'); assert.deepEqual([page.width, page.height], [1280, 800]);
+  const covers = (left: number, right: number, top: number, bottom: number) => page.covered.some(b => b.left === left && b.right === right && b.top === top && b.bottom === bottom);
+  assert.ok(covers(266, 426, 719, 800) && covers(434, 621, 719, 800), 'Go and Pick up, and all below them'); assert.ok(covers(1011, 1088, 717, 800), 'the tools'); assert.ok(covers(1168, 1257, 0, 80), 'the top, and all above it');
+  assert.equal(page.covered.some(b => b.left === 5 || b.left === 600), false, 'nothing that isn’t there');
+  assert.deepEqual(it.shown(), ['Bag'], 'they come up with the next frame, as ever'); it.frame(); assert.deepEqual(it.shown(), ['Go to the water\'s edge', 'Pick up the lake stone', 'Bag']);
+});
+
+test('by the bottle the page is measured with Step aboard and without, since that goes by where they look', () => {
+  const tops = (bottleAt: [number, number, number] | null, showing: boolean) => {
+    const it = visitor(); it.start(BagPage); it.take.press(); it.view.state = OPEN; it.view.bottleAt = bottleAt; it.frame(500); lookIn(it); const asked = shownBy(it), ship = it.$('ship-button'), scope = it.$('scope-button');
+    ship.hidden = !showing; scope.hidden = false; ship.box = {left: 266, top: 600, width: 100, height: 44};
+    // The telescope's button moves up into its place.
+    Object.defineProperty(scope, 'box', {get: () => ({left: 266, top: ship.hidden ? 600 : 660, width: 180, height: 44})});
+    it.rows()[0].button.press(); assert.equal(ship.hidden, !showing, 'it is left as it was');
+    const {covered, instead} = asked[0].page, of = (list: readonly Box[]) => list.filter(b => b.left === 266).map(b => `${b.right} ${b.top}`).sort();
+    return [of(covered), instead && [instead.seeing, of(instead.covered)]];
+  };
+  for (const showing of [true, false]) assert.deepEqual(tops([1, 2, 3], showing), [['446 600'], [[1, 2, 3], ['366 600', '446 660']]]);
+  assert.deepEqual(tops(null, false), [['446 600'], null]);
+});
+
+test('what is put back is shown too, and what isn’t set down is not', () => {
+  const it = visitor(); it.start(BagPage); it.take.press(); it.frame(500); lookIn(it); const asked = shownBy(it);
+  it.visit.setDown = () => false; it.rows()[0].button.press(); assert.equal(asked.length, 0); Reflect.deleteProperty(it.visit, 'setDown'); it.frame(500);
+  it.rows()[0].button.press(); assert.deepEqual(asked.map(a => a.id), ['stone']);
+});
+
+test('a page that can’t be measured sets it down all the same', t => {
+  const warnings = quietWarnings(t), it = visitor(); it.start(BagPage); it.take.press(); it.view.state = OPEN; it.frame(500); lookIn(it); const asked = shownBy(it);
+  it.document.createRange = () => { throw new Error('no ranges'); }; it.rows()[0].button.press(); it.frame();
+  assert.equal(asked.length, 0); assert.equal(warnings.length, 1); assert.equal(typeof it.visit.belongings.where.stone, 'object'); assert.equal(it.said(), 'You set the lake stone down.');
+  assert.deepEqual(it.shown(), ['Go to the water\'s edge', 'Pick up the lake stone', 'Bag'], 'and the bag is still there');
 });
 
 // ——— Presses ———

@@ -9,7 +9,7 @@ import {SPARKS, raise, sparkle, type Shade} from './sparks.ts';
 
 /** In the space of the place it lies in. The body has position, normal, color and uv, which is metres. `box` is round the object and its
  * shadow alone. `metal` is true of the brass and copper ones, whose bodies shine. */
-export interface Baked {body: THREE.BufferGeometry; glow: THREE.BufferGeometry; box: THREE.Box3; metal: boolean}
+export interface Baked {body: THREE.BufferGeometry; glow: THREE.BufferGeometry; box: THREE.Box3; metal: boolean; pool: {middle: readonly number[]; rim: readonly (readonly number[])[]}}
 const METAL: readonly MementoId[] = ['candlestick', 'compass', 'bell', 'lantern'];
 
 // ── solids ──
@@ -375,7 +375,7 @@ export function bakeMemento(three: typeof THREE, id: MementoId, spot: Spot, heig
   const shade = model.shade.map(p => new three.Vector3(...p).applyMatrix4(place)), [x, y] = spot.position;
   const on = (dx: number, dy: number) => toThree([x + dx, y + dy, height + LIES - (normal[0] * dx + normal[1] * dy) / normal[2]]);
   const rim = reach.map((far, i) => { const a = i / reach.length * 2 * Math.PI; return on(far * Math.sin(a), far * Math.cos(a)); });
-  const box = new three.Box3().setFromPoints(shade);
+  const box = new three.Box3().setFromPoints(shade), pool = {middle: on(0, 0), rim};
   if (body.boundingBox) box.union(body.boundingBox);
-  return {body, glow: sparkle(three, spot, {shade: shade.map(p => p.toArray()), middle: on(0, 0), rim}), box, metal: METAL.includes(id)};
+  return {body, glow: sparkle(three, spot, {shade: shade.map(p => p.toArray()), ...pool}), box, metal: METAL.includes(id), pool};
 }

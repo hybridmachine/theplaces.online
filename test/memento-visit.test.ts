@@ -3,6 +3,7 @@ import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import type {Baked} from '../public/space/mementos/models.ts';
+import type {Turning} from '../public/space/mementos/look-down.ts';
 import {MEMENTOS_KEY, MementoVisit, type Shelf} from '../public/space/mementos/visit.ts';
 import type {Destination} from '../public/space/travel.ts';
 import type {BrowserStorage} from '../public/visit-memory.ts';
@@ -34,7 +35,8 @@ function setUp({storage = store(), motion = false, closed = () => false, begins 
   motion?: boolean; begins?: () => boolean; closed?: (to: Destination) => boolean; shelves?: Partial<Record<Spot['place'], ReturnType<typeof counter>>>} = {}) {
   let clock = 0;
   const went: Destination[] = [], cancelled: number[] = [];
-  const visit = new MementoVisit({three: THREE, storage, motion: () => motion, clock: () => clock,
+  const gaze = {turning: null as Turning | null, eye: [0, 0, 0], turn(turning: Turning | null) { gaze.turning = turning; }, sight: () => ({eye: gaze.eye, fov: 60}), still: () => true, ask: (at: Facing) => gaze.turning && gaze.turning(at)};
+  const visit = new MementoVisit({three: THREE, storage, gaze, motion: () => motion, clock: () => clock,
     travel: {canGo: to => !closed(to), go: to => { went.push(to); return begins(); }, cancel: () => { cancelled.push(clock); }}});
   for (const place of PLACES) { const shelf = shelves[place]; if (shelf) visit.shelf(place, shelf); }
   const look = (at: Facing | null, frames = 1) => { for (let i = 0; i < frames; i++) { clock += 33; visit.look(at); } };
@@ -42,7 +44,7 @@ function setUp({storage = store(), motion = false, closed = () => false, begins 
   look(null, 12);
   const where = (id: MementoId) => { const {spot} = required(PLACES.flatMap(p => shelves[p]?.on ?? []).find(put => put.spot === visit.belongings.where[id] || put.spot === memento(id).home || put.spot === memento(id).below), id); return spot; };
   const carry = (id: MementoId) => { look(before(id)); assert.ok(visit.take(id), `take ${id}`); };
-  return {visit, look, carry, where, went, cancelled, storage, shelves, on: () => PLACES.map(p => shelves[p]?.on.length ?? 0)};
+  return {visit, gaze, look, carry, where, went, cancelled, storage, shelves, on: () => PLACES.map(p => shelves[p]?.on.length ?? 0)};
 }
 type Kit = ReturnType<typeof setUp>;
 const saved = ({storage}: Kit) => { const text = storage?.getItem(MEMENTOS_KEY); return text ? readBelongings(JSON.parse(text)) : null; };
@@ -347,4 +349,48 @@ test('nothing is made in a frame that has made something else', () => {
   visit.look(before('stone')); assert.equal(visit.offer?.id, 'stone', 'it can be reached all the same'); assert.ok(visit.take('stone'));
   assert.ok(visit.setDown('stone', OPEN)); assert.equal(yard.on.length, 0); visit.look(OPEN); assert.equal(yard.on.length, 0);
   busy = false; visit.look(null); assert.equal(yard.on.length, 1); visit.look(null); visit.look(null); assert.equal(yard.on.length, 3);
+});
+
+// ——— Looking down at it ———
+
+const PAGE = {width: 1200, height: 800, covered: []};
+/** The eye of someone standing in the yard, in the axes things are drawn in. */
+const eyeOf = ({position: [x, y]}: Facing) => [x, restHeight({place: 'yard', position: [x, y], yaw: 0}) + 1.6, -y];
+
+test('what is set down on a press is looked at, and nothing else is', () => {
+  const kit = setUp(), {visit, gaze} = kit; kit.carry('stone'); assert.equal(gaze.turning, null, 'a pick up');
+  kit.look(OPEN); gaze.eye = eyeOf(OPEN); assert.ok(visit.setDown('stone', OPEN)); kit.look(OPEN, 3); assert.equal(gaze.turning, null, 'only when the page asks');
+  visit.show('stone', PAGE); const by = gaze.ask(OPEN); assert.ok(by && by[1] < -.3 && Math.abs(by[0]) < 1e-9, 'down, and not to the side'); assert.equal(gaze.ask(OPEN), null, 'once');
+  // Another tab takes it and sets it down again, and a later visit finds it there.
+  gaze.turning = null; const other = setUp({storage: kit.storage}); other.look(OPEN); assert.ok(other.visit.take('stone') && other.visit.setDown('stone', ELSEWHERE));
+  visit.storageChanged(MEMENTOS_KEY); kit.look(ELSEWHERE, 3); assert.ok(visit.offer); assert.equal(gaze.turning, null);
+  const later = setUp({storage: kit.storage}); later.look(ELSEWHERE, 5); assert.ok(later.visit.offer); assert.equal(later.gaze.turning, null);
+});
+
+test('one that is still to be drawn is waited for, and one that can’t be, or has gone again, is left', t => {
+  const {visit, gaze, look, carry} = setUp(); carry('stone'); look(OPEN); gaze.eye = eyeOf(OPEN);
+  let ready = false; visit.shelf('yard', Object.assign(counter(), {ready: () => ready})); assert.ok(visit.setDown('stone', OPEN));
+  visit.show('stone', PAGE); assert.deepEqual(gaze.ask(OPEN), [0, 0]); ready = true; look(OPEN, 6); const by = gaze.ask(OPEN); assert.ok(by && by[1] < -.3);
+  look(OPEN); assert.ok(visit.take('stone')); visit.show('stone', PAGE); assert.equal(gaze.ask(OPEN), null, 'it is in the bag');
+  const warnings = warningsOf(t), broken = setUp({shelves: {yard: counter(spot => spot.position[0] > 19)}}); broken.carry('stone'); broken.look(OPEN); assert.ok(broken.visit.setDown('stone', OPEN));
+  broken.visit.show('stone', PAGE); assert.ok(broken.gaze.turning); assert.equal(broken.gaze.ask(OPEN), null); assert.equal(warnings.length, 1, 'that it can’t be drawn'); assert.equal(typeof broken.visit.belongings.where.stone, 'object');
+});
+
+test('put back, it is looked at only from where its home is roughly ahead', () => {
+  const kit = setUp(), {visit, gaze} = kit, near = before('stone'), aside = {...near, yaw: near.yaw + 1.3}; kit.carry('stone'); gaze.eye = eyeOf(near);
+  assert.ok(visit.setDown('stone', near)); visit.show('stone', PAGE); const by = gaze.ask(near); assert.ok(by && by[1] < 0);
+  gaze.turning = null; kit.carry('stone'); kit.look(aside); assert.ok(visit.setDown('stone', aside)); assert.equal(visit.belongings.where.stone, 'home');
+  visit.show('stone', PAGE); assert.ok(gaze.turning); assert.equal(gaze.ask(aside), null, 'it never turns them round');
+});
+
+test('Pick up and Go end it', () => {
+  for (const act of ['take', 'go'] as const) {
+    const {visit, gaze, look, carry} = setUp(); carry('stone'); look(OPEN); visit.setDown('stone', OPEN); look(OPEN); visit.show('stone', PAGE); assert.ok(gaze.turning);
+    visit[act]('stone'); assert.equal(gaze.turning, null, act);
+  }
+});
+
+test('what would be offered is told before it is in reach', () => {
+  const {visit, look, carry} = setUp(); carry('stone'); assert.deepEqual(visit.offerOf('stone'), {id: 'stone', name: 'lake stone', goTo: null}); look(OPEN); assert.ok(visit.setDown('stone', OPEN));
+  look({...OPEN, yaw: OPEN.yaw + Math.PI}); assert.equal(visit.offer, null); assert.deepEqual(visit.offerOf('stone'), {id: 'stone', name: 'lake stone', goTo: 'the water\'s edge'});
 });

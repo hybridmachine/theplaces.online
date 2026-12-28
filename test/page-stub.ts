@@ -71,7 +71,8 @@ export class StubNode {
   querySelectorAll(selector: string) { return this.#under.filter(n => n.matches(selector)); }
   querySelector(selector: string) { return this.querySelectorAll(selector)[0] ?? null; }
 
-  getBoundingClientRect() { const {left, top, width, height} = this.box; return {left, top, width, height, right: left + width, bottom: top + height}; }
+  get #laidOut(): boolean { return !this.hidden && (this.parentNode ? this.parentNode.#laidOut : true); }
+  getBoundingClientRect() { const {left, top, width, height} = this.#laidOut ? this.box : {left: 0, top: 0, width: 0, height: 0}; return {left, top, width, height, right: left + width, bottom: top + height}; }
   get clientWidth() { return this.box.width; } get offsetWidth() { return this.box.width; } get clientHeight() { return this.box.height; }
 
   /** Whether someone could reach it: nothing above it is hidden, and no dialog lies over it. */
@@ -125,6 +126,8 @@ export class StubDocument {
   get body() { return required(this.html.querySelector('body'), 'body'); }
   get activeElement() { return this.focused?.reachable ? this.focused : this.body; }
   createElement(tag: string) { return new StubNode(tag, this); }
+  /** The words of one element, which lie where it does. */
+  createRange() { let on: StubNode | null = null; return {selectNodeContents(node: StubNode) { on = node; }, getClientRects: () => on?.textContent ? [on.getBoundingClientRect()] : []}; }
   querySelector(selector: string) { return this.html.querySelector(selector); }
   querySelectorAll(selector: string) { return this.html.querySelectorAll(selector); }
   addEventListener(type: string, run: Listener, options?: boolean | {capture?: boolean}) { this.heard.push({type, run, capture: typeof options === 'boolean' ? options : !!options?.capture}); }
