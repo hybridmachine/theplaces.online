@@ -343,6 +343,8 @@ function addPaper(to: Drawn, [u, v, du, dv]: readonly number[], pairs: readonly 
   for (let i = 0; i < pairs.length - 1; i++) { const a = first + 2 * i; to.index.push(a, a + 2, a + 3, a, a + 3, a + 1); }
 }
 
+// The shadow is one square, and the first thing in the paper.
+const SHADOW_INDICES = 6;
 // Metres above the floor: the shadow, the string where it lies, and the tag, whose far end curls up a little more.
 const LIFT = {shadow: .002, string: .003, tag: .004, curl: .007};
 const RIBBON = .0019;   // half the string's width
@@ -406,6 +408,12 @@ export function tagReach(id: MementoId, side = usualSide(id)): {aside: number; n
     reach.near = Math.max(reach.near, position[i + 2]);
   }
   return reach;
+}
+
+/** Raises an object off its floor by this much more, leaving its shadow out. */
+export function liftMemento({body, paper}: Baked, by: number) {
+  paper.setDrawRange(SHADOW_INDICES, Infinity);
+  for (const part of [body, paper]) part.translate(0, by, 0);
 }
 
 /** The object as it lies at `spot`: `height` metres up on whatever is there, whose `normal` is [x, y, up]. It is turned about that

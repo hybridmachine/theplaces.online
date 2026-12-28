@@ -1,0 +1,94 @@
+// When SpaceView loads the things to find, and what it tells them. Apart from space-view.test.ts, which is at its length limit.
+import test, {type TestContext} from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
+import {SpaceView} from '../public/space/space-view.ts';
+import {tapInput} from '../public/space/tap-walk.ts';
+import {MEMENTOS_KEY} from '../public/space/mementos/visit.ts';
+import {openMementos} from '../public/space/mementos/host.ts';
+import {required} from '../shared/guards.ts';
+import {LAKESIDE_DRESSING as D} from '../shared/lakeside-dressing.ts';
+import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.ts';
+import {MEMENTOS} from '../shared/lakeside-mementos.ts';
+import {LAKESIDE_SPACE as S} from '../shared/lakeside-space.ts';
+import {restHeight} from '../shared/resting.ts';
+import {buildScene} from '../public/space/scene/index.ts';
+import {stubArt} from './stub-art.ts';
+import {store} from './jigsaw-page.ts';
+
+const quietWarnings = (t: TestContext) => { const warnings: unknown[][] = []; t.mock.method(console, 'warn', (...args: unknown[]) => warnings.push(args)); return warnings; };
+const memento = (id: string) => required(MEMENTOS.find(m => m.id === id), id);
+const {parts} = buildScene(THREE, {space: S, dressing: D, art: stubArt()});
+
+// A view standing where a thing is arrived at, turned to it, with the yard built and nothing drawn.
+const standing = (id: string, storage = store()) => {
+  const {home, arrive} = memento(id), [x, y] = arrive.position, far = Math.hypot(home.position[0] - x, home.position[1] - y);
+  const state = {place: 'yard', position: [x, y], yaw: Math.atan2(home.position[0] - x, home.position[1] - y), pitch: 0};
+  const view = Object.create(SpaceView.prototype), camera = new THREE.PerspectiveCamera(50, 1, .1, 200);
+  const eye = new THREE.Vector3(x, restHeight(arrive) + S.eyeHeight, -y), top = restHeight(home) + (home.height ?? 0);
+  camera.position.copy(eye); camera.lookAt(home.position[0], top, -home.position[1]); camera.updateMatrixWorld();
+  Object.assign(view, {space: S, dressing: D, interior: I, state, shown: true, camera, scene: new THREE.Scene(), yard: {parts}, storage, travel: null, route: null, glideFrom: null, treehouse: false,
+    canvas: {getBoundingClientRect: () => ({left: 0, top: 0, width: 100, height: 100})}, renderer: {}});
+  Object.defineProperty(view, 'motion', {value: false});
+  parts.terrain.parent?.updateMatrixWorld(true);
+  view.mementos = openMementos(THREE, view);
+  const tell = () => { view.tellMementos((visit: {look(at: unknown): void}) => visit.look(view.atLarge ? view.state : null)); return view.mementos?.offer ?? null; };
+  return {view, tell, state, far, storage};
+};
+
+test('nothing is offered during a crossing, at the telescope, desk, or a ship station', () => {
+  const {view, tell} = standing('stone');
+  assert.equal(tell()?.id, 'stone');
+  const during = (name: string, change: Record<string, unknown>) => {
+    const was = Object.fromEntries(Object.keys(change).map(key => [key, view[key]]));
+    Object.assign(view, change); assert.equal(tell(), null, name); Object.assign(view, was); assert.equal(tell()?.id, 'stone', `after ${name}`);
+  };
+  during('a crossing', {passage: {busy: true}});
+  during('going to the telescope', {openingScope: {}}); during('at the telescope', {observing: true, scope: {shaded: false}});
+  during('sitting down', {openingJigsaw: {}}); during('at the desk', {seated: {phase: 'table'}});
+  during('boarding', {openingShip: {stage: 'opening'}});
+  for (const mode of ['log', 'signal']) during(`at the ship’s ${mode}`, {shipPreview: {controls: {state: {mode}}}});
+  during('before the first view', {shown: false});
+});
+
+test('a pick through an object reaches the floor behind it', () => {
+  const {view, tell} = standing('stone'); tell(); tell(); tell();
+  let meshes = 0; view.scene.traverse((o: THREE.Object3D) => { if (o.name.startsWith('memento')) meshes++; }); assert.ok(meshes >= 2);
+  view.scene.add(...[parts.terrain].map(mesh => mesh.clone())); view.scene.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(0, 0), view.camera);
+  assert.ok(ray.intersectObject(view.scene, true).length > 0); assert.ok(ray.intersectObject(view.scene, true).every(hit => !hit.object.name.startsWith('memento')));
+  assert.equal(view.walkToScreen(50, 50), true);
+  const [x, y] = required(view.route, 'route').points.at(-1), [hx, hy] = memento('stone').home.position; assert.ok(Math.hypot(x - hx, y - hy) < .3, 'to the ground under it');
+});
+
+test('a tap on the seed packet walks to where it is reached from, and turns to it', () => {
+  const {view, tell} = standing('seeds'), {home, arrive} = memento('seeds'); for (let i = 0; i < 4; i++) tell();
+  // From two metres back.
+  const [x, y] = arrive.position, away = Math.atan2(x - home.position[0], y - home.position[1]);
+  view.state = {...view.state, position: [x + .8 * Math.sin(away), y + .8 * Math.cos(away)], yaw: view.state.yaw + 1};
+  assert.equal(view.walkToScreen(50, 50), true);
+  const route = required(view.route, 'route'); assert.deepEqual(route.points.at(-1), arrive.position);
+  // There, it only turns.
+  const pose = {place: 'yard', position: [x, y], yaw: view.state.yaw, pitch: 0}, to = Math.atan2(home.position[0] - x, home.position[1] - y); route.points = [[x, y]];
+  for (let i = 0; i < 200; i++) { const input = tapInput(route, pose, .033); if (!input) break; assert.equal(input.forward, 0); pose.yaw += required(input.look, 'look')[0]; }
+  assert.ok(Math.abs(Math.atan2(Math.sin(pose.yaw - to), Math.cos(pose.yaw - to))) < .03); assert.equal(tapInput(route, pose, .033), null);
+});
+
+test('one that throws is dropped whole with one warning, and what is saved stays', t => {
+  const warnings = quietWarnings(t), storage = store(), {view, tell} = standing('stone', storage); tell(); assert.ok(view.mementos.take('stone'));
+  const kept = storage.getItem(MEMENTOS_KEY); assert.ok(kept); tell(); tell(); assert.ok(view.scene.children.length);
+  view.mementos.look = () => { throw new Error('a broken thing'); };
+  assert.equal(tell(), null); assert.equal(tell(), null);
+  assert.equal(view.mementos, null); assert.equal(warnings.length, 1); assert.equal(view.scene.children.length, 0, 'none is left lying about');
+  assert.equal(storage.getItem(MEMENTOS_KEY), kept);
+});
+
+test('they are asked for only with their flag, and after the first view', async t => {
+  const warnings = quietWarnings(t), make = (on: boolean) => { const {view} = standing('stone'); view.mementos = null; view.mementosOn = on; return view; };
+  const off = make(false); off.loadMementos(); assert.equal(off.mementosRequest, undefined);
+  const on = make(true); on.loadMementos(); assert.equal(on.mementos, null); await on.mementosRequest; assert.ok(on.mementos);
+  const gone = make(true), blank = make(true); gone.loadMementos(); gone.disposed = true; await gone.mementosRequest; assert.equal(gone.mementos, null); assert.equal(warnings.length, 0);
+  // A canvas that can't be drawn on would leave every tag blank: then there are none.
+  Object.defineProperty(globalThis, 'document', {configurable: true, value: {createElement: () => ({getContext: () => null})}}); t.after(() => Reflect.deleteProperty(globalThis, 'document'));
+  blank.loadMementos(); await blank.mementosRequest; assert.equal(blank.mementos, null); assert.equal(warnings.length, 1);
+});

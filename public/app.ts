@@ -464,7 +464,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){painter.flushPlace?.();fieldNotes.visible=false;fieldNotes.cancel();fieldNotes.memory.flush(true);}
   else refresh().catch(()=>{connection='reconnecting';updateLabels();});
 });
-addEventListener('storage',event=>{fieldNotes.storageChanged(event);painter.tellExplorer?.(map=>map.storageChanged(event.key));});
+addEventListener('storage',event=>{fieldNotes.storageChanged(event);painter.tellExplorer?.(map=>map.storageChanged(event.key));painter.tellMementos?.(visit=>visit.storageChanged(event.key));});
 
 async function openSpace(){
   try{const {SpaceView}=await import('./space/space-view.ts');return new SpaceView($('#space'),{onFailure:()=>usePainting().catch(error=>console.error(error))});}

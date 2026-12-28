@@ -4,7 +4,7 @@ import {freezeCopy} from './freeze.ts';
 import {hasKey} from './guards.ts';
 import {KINDS, footprint} from './furniture.ts';
 import {floorArea, inSweep, indoorHeight, onStair, wallSegments} from './interior.ts';
-import {LAKESIDE_DRESSING, pathLightPlan} from './lakeside-dressing.ts';
+import {LAKESIDE_DRESSING, pathLightPlan, shrubPlan} from './lakeside-dressing.ts';
 import {LAKESIDE_INTERIOR} from './lakeside-interior.ts';
 import {MEMENTOS} from './lakeside-mementos.ts';
 import {LAKESIDE_SPACE} from './lakeside-space.ts';
@@ -48,6 +48,12 @@ const crosses = (p: Point, q: Point, axis: 0 | 1, at: number, lo: number, hi: nu
   const along = crossing(p, q, axis, at);
   return along !== null && along >= lo && along <= hi;
 };
+/** How near the straight line from p to q comes to a point. */
+function passes(p: Point, q: Point, at: Point) {
+  const dx = q[0] - p[0], dy = q[1] - p[1], length = dx * dx + dy * dy;
+  const t = length ? Math.max(0, Math.min(1, ((at[0] - p[0]) * dx + (at[1] - p[1]) * dy) / length)) : 0;
+  return distance([p[0] + t * dx, p[1] + t * dy], at);
+}
 const throughBox = (p: Point, q: Point, [x0, x1, y0, y1]: Box) =>
   crosses(p, q, 0, x0, y0, y1) || crosses(p, q, 0, x1, y0, y1) || crosses(p, q, 1, y0, x0, x1) || crosses(p, q, 1, y1, x0, x1);
 
@@ -56,7 +62,13 @@ const throughBox = (p: Point, q: Point, [x0, x1, y0, y1]: Box) =>
 const WALL_HALF = .25, STAKE = .015;
 const stakes = pathLightPlan(S, LAKESIDE_DRESSING).map(light => light.foot);
 const yardClear = (p: Point, r: number) => oakValid(S, {position: p}) && !stakes.some(foot => distance(foot, p) < STAKE + r);
-const restsInYard = (p: Point) => wallDistance(S, p) >= WALL_HALF + REST.radius && yardClear(p, REST.radius) && rim(p).every(q => yardClear(q, 0));
+// A shrub's leaves hide what lies under them, and what is just beyond them from where it was set down.
+const LEAVES = 1, shrubs = shrubPlan(S, LAKESIDE_DRESSING);
+const pastShrub = (p: Point, q: Point) => shrubs.some(({foot, size}) => passes(p, q, foot) < LEAVES * size);
+const restsInYard = (p: Point, yaw: number) => wallDistance(S, p) >= WALL_HALF + REST.radius && yardClear(p, REST.radius) && rim(p).every(q => yardClear(q, 0))
+  && !pastShrub(p, [p[0] - REST.ahead * Math.sin(yaw), p[1] - REST.ahead * Math.cos(yaw)]);
+// The foot of the oak's trunk spreads this far.
+const TRUNK = .9;
 const [cottageLong, cottageWide] = S.cabin.size;
 const inCottage = ([x, y]: Point) => {
   const dx = x - S.cabin.center[0], dy = y - S.cabin.center[1], s = Math.sin(S.cabin.yaw), c = Math.cos(S.cabin.yaw);
@@ -171,7 +183,7 @@ const onOneFloor = (a: At, b: At) => (a.place ?? 'yard') === (b.place ?? 'yard')
 /** Whether an object can lie there: level floor (or a gentle slope), clear of walls, furniture, doorways, door swings and stairs. */
 export function canRest({place, floor, surface, position, yaw}: Spot): boolean {
   if (!finite(position) || !Number.isFinite(yaw)) return false;
-  if (place === 'yard') return surface === undefined && restsInYard(position);
+  if (place === 'yard') return surface === undefined && restsInYard(position, yaw);
   if (place === 'cabin') return isFloor(floor) && restsInCottage(floor, position);
   if (surface === undefined) return false;
   return place === 'treehouse' ? restsInOak(surface, position) : place === 'ship' && restsInShip(surface, position);
@@ -259,7 +271,7 @@ function throughOakWall(from: Facing, {surface: end = '', position: to}: Spot) {
 // Only walls, floors and shut doors hide a thing. Objects lie on furniture, and rails are easily reached over.
 function wallBetween(at: Facing, spot: Spot) {
   const p = at.position, q = spot.position;
-  if (spot.place === 'yard') return throughBox(inCottage(p), inCottage(q), [-cottageLong / 2, cottageLong / 2, -cottageWide / 2, cottageWide / 2]);
+  if (spot.place === 'yard') return passes(p, q, S.oak.position) < TRUNK || throughBox(inCottage(p), inCottage(q), [-cottageLong / 2, cottageLong / 2, -cottageWide / 2, cottageWide / 2]);
   if (spot.place === 'cabin') {
     const {floor = 0} = spot;
     return cottageWalls[floor].some(({from, to}) => from[0] === to[0] ? crosses(p, q, 0, from[0], from[1], to[1]) : crosses(p, q, 1, from[1], from[0], to[0]))
@@ -268,6 +280,28 @@ function wallBetween(at: Facing, spot: Spot) {
   return spot.place === 'ship' ? bulkheads.some(b => b.surface === spot.surface && throughBox(p, q, b.box)) : throughOakWall(at, spot);
 }
 const within = (at: Facing, spot: Spot, most: number) => onOneFloor(at, spot) && distance(at.position, spot.position) <= most && !wallBetween(at, spot);
+
+/** Which side of a thing set down there its tag lies on: its usual one, unless the tag would go into a wall or over an edge there
+ * and not on the other. `reach` is how far it goes on each side, and toward the visitor. The spot alone decides, so that it is
+ * the same after a reload and in another tab. */
+export function tagSide(spot: Spot, usual: 'left' | 'right', reach: Record<'left' | 'right', {aside: number; near: number}>): 'left' | 'right' {
+  const other = usual === 'left' ? 'right' : 'left', {position: [x, y], yaw} = spot, s = Math.sin(yaw), c = Math.cos(yaw);
+  const clear = (side: 'left' | 'right') => {
+    const {aside, near} = reach[side], across = side === 'right' ? aside : -aside;
+    return [0, near].every(back => holdsTag(spot, [x + across * c - back * s, y - across * s - back * c]));
+  };
+  return !clear(usual) && clear(other) ? other : usual;
+}
+// Whether there is floor as far as that for paper to lie on, clear of what is drawn standing out from the walls.
+function holdsTag(spot: Spot, end: Point) {
+  const position = [...spot.position], ground = groundAt({...spot, position, pitch: 0}, end);
+  if (!ground) return false;
+  const {place, surface = ''} = ground;
+  if (place === 'yard') return wallDistance(S, end) >= WALL_HALF && !pastShrub(end, end);
+  if (place === 'cabin') return ground.floor === 1 || !inBox(end, hearth);
+  if (place === 'ship') return validShipPose(shipPose(surface, end), RIBS) && !onDeckSteps(surface, end[0]);
+  return !onEntranceSteps(surface, end[1]) && validOakPose({place, surface, position: [...end], yaw: 0, pitch: 0}, [], POSTS);
+}
 
 /** Whether an object set down from here goes back to its own place instead. */
 export function nearHome(at: Facing, id: MementoId): boolean {

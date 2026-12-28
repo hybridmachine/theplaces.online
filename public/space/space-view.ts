@@ -38,7 +38,7 @@ import {stepOak, oakEye, WALK, eyePosition, glide, glideClear, indoorEye, stepIn
 import {SCENES, viewConditions} from '../../shared/world.ts';
 import {sampleCloudLayers, skyBodies} from '../../shared/sky.ts';
 import {SkyDome} from './sky-dome.ts';
-import {pickDestination, tapRoute, tapInput} from './tap-walk.ts';
+import {pickDestination, screenRay, solidHit, tapRoute, tapInput} from './tap-walk.ts';
 import {WalkKeys, walkHint} from './walk-keys.ts';
 import {oakWords, walkWords} from './view-words.ts';
 import {PlaceMemory, plain as pose} from './place-memory.ts';
@@ -90,6 +90,8 @@ export class SpaceView {
   mementosOn: boolean;
   declare travel: import('./travel.ts').Travel | null;
   declare travelRequest: Promise<void> | undefined;
+  declare mementos: import('./mementos/visit.ts').MementoVisit | null;
+  declare mementosRequest: Promise<void> | undefined;
   inside: Interior | null;
   insideFailed: boolean;
   scope: import('./telescope.ts').Telescope | null;
@@ -225,7 +227,7 @@ export class SpaceView {
     // The map's memory of where the visitor has stood, loaded once the view is shown.
     this.mapped = flags.get('map') !== '0'; this.explorer = null;
     // The objects that lead from place to place, and what carries the visitor, loaded then too.
-    this.mementosOn = flags.get('mementos') === '1'; this.travel = null;
+    this.mementosOn = flags.get('mementos') === '1'; this.travel = this.mementos = null;
     this.resumeShip = null;
     this.shipGlint=0;
     this.shipFailure = flags.has('check') ? flags.get('shipFail') : null;
@@ -323,7 +325,7 @@ export class SpaceView {
         this.sky?.load();
         // Walking, looking and the tier meter begin only now the view is shown.
         this.shown = true;
-        this.loadExplorer(); this.loadTravel();
+        this.loadExplorer(); this.loadTravel(); this.loadMementos();
         return true;
       }
     } catch (error) { console.warn('The 3D view could not be built; showing the painting.', error); }
@@ -354,6 +356,23 @@ export class SpaceView {
     try { this.travel?.frame(); }
     catch (error) { this.travel = null; console.warn('The ways between places are unavailable.', error); }
   }
+  loadMementos() {
+    if (!this.mementosOn) return;
+    this.mementosRequest = import('./mementos/host.ts').then(({openMementos}) => {
+      if (!this.disposed && !this.failed) this.mementos = openMementos(THREE, this);
+    }).catch(error => this.dropMementos(error));
+  }
+  // As for the map: one that throws goes whole, with one warning, and leaves what is saved alone.
+  tellMementos(tell: (visit: import('./mementos/visit.ts').MementoVisit) => void) {
+    try { if (this.mementos) tell(this.mementos); } catch (error) { this.dropMementos(error); }
+  }
+  dropMementos(error: unknown) {
+    const lost = this.mementos;
+    this.mementos = null; console.warn('The things to find are unavailable.', error);
+    try { lost?.dispose(); } catch {}
+  }
+  // On their feet with nothing else in hand: not crossing, seated, at the telescope or at one of the ship's stations.
+  get atLarge() { return this.captureKind !== null && !this.observing && (this.shipPreview?.controls.state.mode ?? 'walking') === 'walking'; }
   // The yard is drawn from its art bundle; without it the painting is shown instead. The renderer is published (and
   // frames drawn) only once the scene exists. False if the art is missing or the view was disposed meanwhile.
   async build(renderer: THREE.WebGLRenderer) {
@@ -1138,7 +1157,13 @@ export class SpaceView {
     if (this.shipPreview && !this.openingShip) return !!this.passage?.busy || this.shipPreview.pick(x,y);
     if (!this.shown || this.aboard || this.observing || this.openingScope || this.sitting || this.passage?.busy) return false;
     this.glideFrom = null;
-    this.route = tapRoute(this, pickDestination(this, x, y));
+    // A thing on furniture is walked to by the place it is reached from. A tap on any other goes through to the floor under it.
+    let thing: ReturnType<typeof pickDestination> = null;
+    this.tellMementos(visit => {
+      const ray = screenRay(this, x, y);
+      if (ray) thing = visit.tapped(ray.ray, () => solidHit(this, ray)?.distance ?? Infinity);
+    });
+    this.route = tapRoute(this, thing ?? pickDestination(this, x, y));
     return !!this.route;
   }
   // The visitor on the far side of a fade. The ship is left as by any other way, and what comes after it is seen in the same frame.
@@ -1279,7 +1304,7 @@ export class SpaceView {
     if (!this.renderer || !this.sky || !this.life || !this.yard || this.disposed || this.failed || !snapshot) return;
     // Lost but not yet told (the event is asynchronous): three would compile on a dead context.
     if (this.renderer.getContext().isContextLost()) return;
-    if (this.shown) this.step();
+    if (this.shown) { this.step(); this.tellMementos(visit => visit.look(this.atLarge ? this.state : null)); }
     const epoch = snapshot.world.epoch, conditions = viewConditions(epoch, now, study), {calendar: c, weather: w} = conditions;
     // A deliberate study selection may choose a new still sky in reduced motion.
     if (study !== this.celestialStudy) { this.frozenCelestial = null; this.celestialStudy = study; }
@@ -1404,7 +1429,7 @@ export class SpaceView {
   // Everything init made for the GPU, given back; safe to call again.
   releaseScene(renderer: THREE.WebGLRenderer | null) {
     removeEventListener('resize', this.resize);
-    for (const part of ['oakWindows', 'oakInside', 'oakTreeArt', 'oakWood', 'views', 'life', 'studyDesk', 'inside', 'yard', 'loadedWallArt', 'explorerAtlas', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass'] as const) { this[part]?.dispose?.(); this[part] = null; }
+    for (const part of ['mementos', 'oakWindows', 'oakInside', 'oakTreeArt', 'oakWood', 'views', 'life', 'studyDesk', 'inside', 'yard', 'loadedWallArt', 'explorerAtlas', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass'] as const) { this[part]?.dispose?.(); this[part] = null; }
     this.shipDeckTemplate = null;
     this.wallArtRequest = null; this.pictureCache = null;
     this.interiorArtLoading = null; this.explorerAtlasLoading = null; this.viewDraw = null; this.checkedLightPrograms = null; this.lightChecked = false;

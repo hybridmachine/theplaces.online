@@ -1,0 +1,236 @@
+// The twelve objects as one visitor has them: what has been found and is carried, kept in this browser, which one is in
+// reach, and the drawing of each in whatever place it lies in. A place is only a `Shelf` here: how it lights and hides what
+// is put on it is its own affair. Loaded after the first view. Whoever owns a visit drops it whole if anything here throws;
+// the record is then as it was last saved.
+import type * as THREE from 'three';
+import {MEMENTOS, type Memento} from '../../../shared/lakeside-mementos.ts';
+import {MEMENTO_IDS, leads, pickUp, putBack, readBelongings, setDown, untouched, writeBelongings, type Belongings, type MementoId, type Spot} from '../../../shared/mementos.ts';
+import {inReach, nearHome, restHeight, restTilt, restingPlace, settle, tagSide, type Facing} from '../../../shared/resting.ts';
+import {KeptRecord} from '../../kept-record.ts';
+import type {BrowserStorage} from '../../visit-memory.ts';
+import type {Destination} from '../tap-walk.ts';
+import type {Travel} from '../travel.ts';
+import {bakeMemento, liftMemento, tagReach, type Baked} from './models.ts';
+import {tagAtlas, usualSide} from './tags.ts';
+
+export const MEMENTOS_KEY = 'a-view:mementos:lakeside-cottage';
+
+/** One for each place: it draws what is added to it and returns what takes that away again. The geometry stays the visit's, to dispose of. */
+export interface Shelf {
+  add(baked: Baked, spot: Spot, atlas: THREE.Texture): () => void;
+  /** The floor as that place draws it, where that isn't just where its walkers stand. */
+  seat?(spot: Spot): {height: number; normal: readonly number[]};
+  dispose?(): void;
+}
+/** What can be done from here. `goTo` is null for an object at home, and for one whose way is closed. */
+export interface Offer {id: MementoId; name: string; goTo: string | null}
+
+type Lying = Memento['home'];
+/** `baked` is null for one that could not be drawn. */
+interface Drawn {spot: Lying; baked: Baked | null; remove(): void}
+interface Rising extends Drawn {baked: Baked; since: number; height: number}
+
+const LIFT = {seconds: .3, height: .35};
+// A tap may miss a small thing by this much, and what it lies on may be this much nearer than the thing.
+const FINGER = .04, UNDER = .15;
+const known = new Map(MEMENTOS.map(m => [m.id, m]));
+const the = (id: MementoId): Memento => { const m = known.get(id); if (!m) throw new Error(`No ${id}`); return m; };
+const same = (a: Lying, b: Lying | null) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+export class MementoVisit {
+  #three: typeof THREE;
+  #travel: Pick<Travel, 'canGo' | 'go' | 'cancel'>;
+  #motion: () => boolean;
+  #clock: () => number;
+  #record: KeptRecord<Belongings>;
+  #atlas: THREE.Texture;
+  #ownAtlas: boolean;
+  #belongings = untouched;
+  #absent = false;
+  #shelves = new Map<Spot['place'], {shelf: Shelf; missing: readonly string[]}>();
+  #drawn = new Map<MementoId, Drawn>();
+  #rising: Rising[] = [];
+  #at: Facing | null = null;
+  #offer: Offer | null = null;
+  #warned = false;
+
+  constructor({three, storage, travel, atlas, motion = () => true, clock = () => performance.now()}: {three: typeof THREE; storage?: BrowserStorage | null;
+    travel: Pick<Travel, 'canGo' | 'go' | 'cancel'>; atlas?: THREE.Texture; motion?: () => boolean; clock?: () => number}) {
+    this.#three = three; this.#travel = travel; this.#motion = motion; this.#clock = clock;
+    this.#atlas = atlas ?? tagAtlas(three); this.#ownAtlas = !atlas;
+    this.#record = new KeptRecord({storage, key: MEMENTOS_KEY, version: 1, read: readBelongings, write: writeBelongings});
+    this.#read();
+  }
+  get belongings() { return this.#belongings; }
+  get everFound() { return this.#belongings.found.length > 0; }
+  /** A later version of this code keeps the record: there are no objects in this visit, and nothing is written. */
+  get absent() { return this.#absent; }
+  get offer() { return this.#offer; }
+
+  /** What draws the objects in a place, with the ids of furniture that isn't there. Null when the place is torn down. */
+  shelf(place: Spot['place'], shelf: Shelf | null, missing: readonly string[] = []) {
+    const before = this.#shelves.get(place)?.shelf;
+    if (before !== shelf) {
+      for (const [id, {spot}] of this.#drawn) if (spot.place === place) this.#clear(id);
+      this.#rising = this.#rising.filter(thing => thing.spot.place !== place || this.#drop(thing));
+      before?.dispose?.();
+    }
+    if (shelf) this.#shelves.set(place, {shelf, missing}); else this.#shelves.delete(place);
+    this.#tidy();
+  }
+  /** Once a frame, from wherever the visitor stands; null while nothing may be offered. */
+  look(at: Facing | null) {
+    this.#at = at;
+    this.#raise();
+    // One in a frame: each is made when it is first wanted.
+    const next = this.#absent ? undefined : MEMENTO_IDS.find(id => !this.#drawn.has(id) && this.#shelfOf(this.#lying(id)));
+    if (next) this.#draw(next);
+    this.#choose();
+  }
+
+  /** Into the bag, if it is the one offered. False when it wasn't, or another tab has changed something first. */
+  take(id: MementoId) {
+    if (this.#offer?.id !== id || !this.#keep(pickUp(this.#belongings, id), id)) return false;
+    this.#travel.cancel();   // it has to lie somewhere to be used
+    return true;
+  }
+  go(id: MementoId) { if (this.#offer?.id === id && this.#offer.goTo) this.#travel.go(the(id).arrive); }
+  /** Where something set down from here would lie, or why it can't be. */
+  place(at: Facing): Spot | 'stair' | 'full' {
+    if (this.#absent) return 'full';
+    // The homes of those that are away are kept free for them.
+    return restingPlace(at, MEMENTO_IDS.flatMap(id => [this.#lying(id), this.#home(id)].filter(spot => spot !== null)));
+  }
+  canPutBack(id: MementoId, at: Facing) { return !this.#absent && this.#belongings.where[id] === 'bag' && nearHome(at, id); }
+  /** Out of the bag: back to its own place if that is near, else on the floor. */
+  setDown(id: MementoId, at: Facing) {
+    if (this.#absent || this.#belongings.where[id] !== 'bag') return false;
+    const spot = this.canPutBack(id, at) ? null : this.place(at);
+    if (typeof spot === 'string' || !this.#keep(spot ? setDown(this.#belongings, id, spot) : putBack(this.#belongings, id))) return false;
+    if (this.#shelfOf(this.#lying(id))) this.#draw(id);
+    return true;
+  }
+  /** As if nothing had been found. */
+  restart() {
+    this.#read();   // so that no other tab's change stands in the way
+    if (!this.#absent) this.#keep(untouched);
+  }
+  /** A null key is the whole of site storage cleared: there is nothing to read, and this visit goes on with what it has. */
+  storageChanged(key: string | null) { if (key === MEMENTOS_KEY && !this.#absent) this.#read(); }
+  /** What is drawn here, near and in view, in words. */
+  describe() {
+    const at = this.#at;
+    return [...this.#drawn].filter(([id, {spot, baked}]) => baked && at && inReach(at, [{id, spot}]))
+      .map(([id]) => `${id === 'glasses' ? 'A pair of' : 'A'} ${the(id).name} lies here, tagged ${the(id).tag}.`).join(' ');
+  }
+  /** Where to stand for the thing on furniture that a ray meets, if nothing solid is in the way: `solid` says how far off that is. */
+  tapped(ray: THREE.Ray, solid: () => number): Destination | null {
+    let nearest = Infinity, found: MementoId | null = null;
+    const box = new this.#three.Box3(), point = new this.#three.Vector3();
+    for (const [id, {spot, baked}] of this.#drawn) {
+      if (!baked || !spot.on || spot.place !== this.#at?.place) continue;
+      baked.body.computeBoundingBox(); baked.paper.computeBoundingBox();
+      if (!baked.body.boundingBox || !baked.paper.boundingBox) continue;
+      const far = ray.intersectBox(box.copy(baked.body.boundingBox).union(baked.paper.boundingBox).expandByScalar(FINGER), point)?.distanceTo(ray.origin) ?? Infinity;
+      if (far < nearest) { nearest = far; found = id; }
+    }
+    if (!found || solid() < nearest - UNDER) return null;
+    const {stand, arrive, home} = the(found), at = stand ?? arrive;
+    return {point: at.position, surface: at.surface, face: Math.atan2(home.position[0] - at.position[0], home.position[1] - at.position[1])};
+  }
+  dispose() {
+    for (const place of [...this.#shelves.keys()]) this.shelf(place, null);
+    if (this.#ownAtlas) this.#atlas.dispose();
+    this.#at = this.#offer = null;
+  }
+
+  // ── the record ──
+  // Takes up what is stored. False when there is nothing there to take up.
+  #read() {
+    const {state, value} = this.#record.load();
+    if (state === 'ahead') this.#absent = true;
+    else if (value) this.#belongings = settle(value);
+    else return false;
+    this.#tidy(); this.#choose();
+    return true;
+  }
+  // One change of the visitor's. If another tab has made one that this one hasn't seen, that one stands and this isn't made.
+  // Without storage it holds for the visit.
+  #keep(next: Belongings, lifted?: MementoId) {
+    if (this.#record.save(next) === 'newer') {
+      if (this.#read()) return false;
+      this.#record.save(next);   // it had been cleared, or damaged
+    }
+    this.#belongings = next;
+    this.#tidy(lifted); this.#choose();
+    return true;
+  }
+
+  // ── where things are ──
+  // Its own place, or the floor below when the furniture it lies on isn't there.
+  #home(id: MementoId): Lying {
+    const {home, below} = the(id);
+    if (!home.on || !this.#shelves.get(home.place)?.missing.includes(home.on)) return home;
+    return below ?? {...home, on: undefined, height: undefined};
+  }
+  #lying(id: MementoId): Lying | null {
+    const where = this.#belongings.where[id];
+    return where === 'bag' ? null : where === 'home' ? this.#home(id) : where;
+  }
+  #shelfOf(spot: Lying | null) { return spot && this.#shelves.get(spot.place)?.shelf; }
+  #choose() {
+    const at = this.#absent ? null : this.#at;
+    // One that couldn't be drawn is offered all the same: it must never be lost.
+    const lying = at ? MEMENTO_IDS.flatMap(id => { const spot = this.#lying(id); return spot && this.#shelfOf(spot) ? [{id, spot}] : []; }) : [];
+    const id = at && inReach(at, lying);
+    if (!id) { this.#offer = null; return; }
+    const {name, goTo, arrive} = the(id);
+    this.#offer = {id, name, goTo: leads(this.#belongings, id) && this.#travel.canGo(arrive) ? goTo : null};
+  }
+
+  // ── the drawing ──
+  #draw(id: MementoId) {
+    const spot = this.#lying(id), shelf = this.#shelfOf(spot);
+    if (!spot || !shelf) return;
+    this.#clear(id);
+    const thing: Drawn = {spot, baked: null, remove() {}};
+    this.#drawn.set(id, thing);
+    try {
+      const usual = usualSide(id), side = this.#belongings.where[id] === 'home' ? usual : tagSide(spot, usual, {left: tagReach(id, 'left'), right: tagReach(id, 'right')});
+      const {height, normal} = spot.on ? {height: restHeight(spot) + (spot.height ?? 0), normal: [0, 0, 1]} : shelf.seat?.(spot) ?? {height: restHeight(spot), normal: restTilt(spot)};
+      const baked = bakeMemento(this.#three, id, spot, height, normal, side);
+      thing.remove = shelf.add(baked, spot, this.#atlas); thing.baked = baked;
+    } catch (error) {
+      if (!this.#warned) console.warn('Something that lies here could not be drawn.', error);
+      this.#warned = true;
+    }
+  }
+  // Takes away the drawing of whatever no longer lies where it is drawn. The next frames draw what has come.
+  #tidy(lifted?: MementoId) {
+    for (const [id, thing] of this.#drawn) {
+      if (!this.#absent && same(thing.spot, this.#lying(id))) continue;
+      const {baked} = thing;
+      if (id !== lifted || !baked || !this.#motion()) { this.#clear(id); continue; }
+      this.#drawn.delete(id);
+      this.#rising.push({...thing, baked, since: this.#clock(), height: 0});
+    }
+  }
+  #clear(id: MementoId) {
+    const thing = this.#drawn.get(id);
+    this.#drawn.delete(id);
+    if (thing) this.#drop(thing);
+  }
+  #drop({baked, remove}: Drawn) {
+    remove();
+    baked?.body.dispose(); baked?.paper.dispose();
+    return false;
+  }
+  #raise() {
+    this.#rising = this.#rising.filter(thing => {
+      const t = (this.#clock() - thing.since) / 1000 / LIFT.seconds, height = LIFT.height * t * (2 - t);
+      if (!(t < 1)) return this.#drop(thing);
+      liftMemento(thing.baked, height - thing.height); thing.height = height;
+      return true;
+    });
+  }
+}

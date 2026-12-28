@@ -131,6 +131,13 @@ export function openingCentre(space: Yard, dressing: Dressing, id: string) {
   const side = (o.face === 'back' ? -1 : 1) * f.front;
   return f.wallPoint(side, true, o.along, side * f.W, z0 + height / 2, PROUD);
 }
+/** The shrubs at the cottage's foot: at the front corners, beside the door and behind. Each has its place in the cabin's own
+ * axes, its foot in the yard, and a size that its leaves reach a little past all round. */
+export function shrubPlan(space: Yard, dressing: Dressing) {
+  const {L, W, front, at} = cabinFrame(space, dressing);
+  return [[-L - .2, front * (W + .45), 1.1], [L + .1, front * (W + .45), 1], [-1.25, front * (W + .4), .6], [1.45, front * (W + .4), .65],
+    [-L - .3, -front * (W - .6), 1]].map(([a, b, size]) => ({a, b, size, foot: at(a, b, 0).slice(0, 2)}));
+}
 /** A point on the ridge line, `along` metres from the cabin's centre, as sagged. */
 export function ridgePoint(space: Yard, dressing: Dressing, along: number) {
   const f = cabinFrame(space, dressing);

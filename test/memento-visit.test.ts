@@ -1,0 +1,277 @@
+// What a visitor has found and carries, and where each thing is drawn, on shelves that only count.
+import test, {type TestContext} from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
+import type {Baked} from '../public/space/mementos/models.ts';
+import {MEMENTOS_KEY, MementoVisit, type Shelf} from '../public/space/mementos/visit.ts';
+import type {Destination} from '../public/space/travel.ts';
+import type {BrowserStorage} from '../public/visit-memory.ts';
+import {required} from '../shared/guards.ts';
+import {MEMENTOS} from '../shared/lakeside-mementos.ts';
+import {MEMENTO_IDS, readBelongings, untouched, writeBelongings, type MementoId, type Spot} from '../shared/mementos.ts';
+import {restHeight, type Facing} from '../shared/resting.ts';
+import {store} from './jigsaw-page.ts';
+
+const memento = (id: MementoId) => required(MEMENTOS.find(m => m.id === id), id);
+const toward = (from: Spot, to: Spot): Facing => ({...from, position: [...from.position], pitch: 0, yaw: Math.atan2(to.position[0] - from.position[0], to.position[1] - from.position[1])});
+/** Standing where one arrives, turned to the thing. */
+const before = (id: MementoId) => toward(memento(id).arrive, memento(id).home);
+const OPEN: Facing = {place: 'yard', position: [20, 15], yaw: 1, pitch: 0}, ELSEWHERE: Facing = {place: 'yard', position: [10, 15], yaw: 1, pitch: 0};
+const warningsOf = (t: TestContext) => { const warnings: unknown[] = []; t.mock.method(console, 'warn', (text: unknown) => { warnings.push(text); }); return warnings; };
+
+interface Put {spot: Spot; baked: Baked}
+/** A shelf that draws nothing and keeps a list of what is on it. */
+function counter(fails: (spot: Spot) => boolean = () => false) {
+  const on: Put[] = [], shelf = {on, added: 0, removed: 0, gone: 0, add(baked: Baked, spot: Spot) {
+    if (fails(spot)) throw new Error('a broken model');
+    const put = {spot, baked}; on.push(put); shelf.added++;
+    return () => { on.splice(on.indexOf(put), 1); shelf.removed++; };
+  }, dispose() { shelf.gone++; }} satisfies Shelf & Record<string, unknown>;
+  return shelf;
+}
+const PLACES = ['yard', 'cabin', 'treehouse', 'ship'] as const;
+function setUp({storage = store(), motion = false, closed = () => false, shelves = {yard: counter(), cabin: counter(), treehouse: counter(), ship: counter()}}: {storage?: BrowserStorage | null;
+  motion?: boolean; closed?: (to: Destination) => boolean; shelves?: Partial<Record<Spot['place'], ReturnType<typeof counter>>>} = {}) {
+  let clock = 0;
+  const went: Destination[] = [], cancelled: number[] = [];
+  const visit = new MementoVisit({three: THREE, storage, atlas: new THREE.Texture(), motion: () => motion, clock: () => clock,
+    travel: {canGo: to => !closed(to), go: to => { went.push(to); }, cancel: () => { cancelled.push(clock); }}});
+  for (const place of PLACES) { const shelf = shelves[place]; if (shelf) visit.shelf(place, shelf); }
+  const look = (at: Facing | null, frames = 1) => { for (let i = 0; i < frames; i++) { clock += 33; visit.look(at); } };
+  // Everything is drawn, one thing in a frame.
+  look(null, 12);
+  const where = (id: MementoId) => { const {spot} = required(PLACES.flatMap(p => shelves[p]?.on ?? []).find(put => put.spot === visit.belongings.where[id] || put.spot === memento(id).home || put.spot === memento(id).below), id); return spot; };
+  const carry = (id: MementoId) => { look(before(id)); assert.ok(visit.take(id), `take ${id}`); };
+  return {visit, look, carry, where, went, cancelled, storage, shelves, on: () => PLACES.map(p => shelves[p]?.on.length ?? 0)};
+}
+type Kit = ReturnType<typeof setUp>;
+const saved = ({storage}: Kit) => { const text = storage?.getItem(MEMENTOS_KEY); return text ? readBelongings(JSON.parse(text)) : null; };
+const HOMES = PLACES.map(place => MEMENTOS.filter(m => m.home.place === place).length);
+
+test('an object is drawn only in the place it lies in', () => {
+  const kit = setUp();
+  assert.deepEqual(kit.on(), HOMES); assert.deepEqual(HOMES, [3, 3, 5, 1]);
+  for (const place of PLACES) assert.ok(kit.shelves[place]?.on.every(put => put.spot.place === place));
+  kit.carry('candlestick'); assert.deepEqual(kit.on(), [3, 2, 5, 1]);
+  assert.ok(kit.visit.setDown('candlestick', OPEN)); assert.deepEqual(kit.on(), [4, 2, 5, 1], 'at once');
+  kit.look(OPEN, 20); assert.deepEqual(kit.on(), [4, 2, 5, 1], 'and only once');
+  // A place that is torn down takes its things with it, and has them again when it is back.
+  const {yard} = kit.shelves; assert.ok(yard);
+  kit.visit.shelf('yard', null); assert.deepEqual([yard.on.length, yard.gone], [0, 1]);
+  kit.look(OPEN, 5); assert.equal(kit.visit.offer, null, 'nothing lies in a place that isn’t there');
+  const again = counter(); kit.visit.shelf('yard', again); assert.equal(again.on.length, 0, 'not in the frame that made it');
+  kit.look(null); assert.equal(again.on.length, 1); kit.look(null, 5); assert.equal(again.on.length, 4);
+  kit.visit.dispose(); assert.deepEqual([again.on.length, again.gone], [0, 1]);
+});
+
+test('taking one removes it, marks it found and saves at once', () => {
+  const kit = setUp(), {visit} = kit;
+  assert.deepEqual([visit.everFound, visit.offer, saved(kit)], [false, null, null]);
+  assert.equal(visit.take('stone'), false, 'it isn’t in reach');
+  kit.look(before('stone')); assert.deepEqual(visit.offer, {id: 'stone', name: 'lake stone', goTo: null});
+  assert.equal(visit.take('bell'), false, 'nor is that');
+  assert.equal(visit.take('stone'), true);
+  assert.deepEqual([visit.everFound, visit.offer, visit.belongings.where.stone, kit.on()[0]], [true, null, 'bag', 2]);
+  assert.deepEqual(saved(kit), visit.belongings);
+  assert.equal(visit.take('stone'), false, 'a second press');
+  kit.look(before('stone'), 5); assert.equal(visit.offer, null); assert.equal(kit.on()[0], 2);
+});
+
+test('a thing rises for a third of a second as it is taken, for the eye alone', () => {
+  const kit = setUp({motion: true}), {visit} = kit, yard = required(kit.shelves.yard, 'yard');
+  kit.look(before('stone'));
+  const {baked} = required(yard.on.find(put => put.spot === memento('stone').home), 'stone');
+  const low = () => { baked.body.computeBoundingBox(); return required(baked.body.boundingBox, 'box').min.y; }, from = low();
+  assert.ok(visit.take('stone'));
+  assert.deepEqual([visit.offer, visit.belongings.where.stone, visit.take('stone')], [null, 'bag', false]);
+  assert.deepEqual(saved(kit), visit.belongings, 'saved before it has moved');
+  let last = from;
+  for (let i = 0; i < 8; i++) { kit.look(before('stone')); assert.ok(low() > last, 'up'); last = low(); assert.equal(yard.on.length, 3); }
+  assert.ok(last - from > .25 && last - from < .4); assert.equal(baked.paper.drawRange.start, 6, 'its shadow is left out');
+  kit.look(before('stone'), 2); assert.equal(yard.on.length, 2);
+  // Set down again while it still rises, it lies there and the other goes.
+  kit.look(before('brush')); visit.take('brush'); assert.ok(visit.setDown('brush', OPEN)); assert.equal(yard.on.length, 3); kit.look(OPEN, 12); assert.equal(yard.on.length, 2);
+});
+
+test('at home it offers no journey; away from home it does; at home again it does not', () => {
+  const kit = setUp(), {visit} = kit;
+  kit.look(before('stone')); assert.equal(visit.offer?.goTo, null);
+  visit.go('stone'); assert.deepEqual(kit.went, []);
+  visit.take('stone'); assert.ok(visit.setDown('stone', OPEN));
+  assert.equal(visit.offer, null, 'they haven’t turned to it yet');
+  kit.look(OPEN); assert.deepEqual(visit.offer, {id: 'stone', name: 'lake stone', goTo: 'the water\'s edge'});
+  visit.go('bell'); assert.deepEqual(kit.went, []);
+  visit.go('stone'); assert.deepEqual(kit.went, [memento('stone').arrive]);
+  assert.equal(typeof visit.belongings.where.stone, 'object', 'it stays where it was');
+  kit.look(null); assert.equal(visit.offer, null); visit.go('stone'); assert.equal(kit.went.length, 1);
+  // Taken up again while its place is made ready, it leads nowhere.
+  kit.look(OPEN); const before_ = kit.cancelled.length; visit.take('stone'); assert.equal(kit.cancelled.length, before_ + 1);
+  assert.ok(visit.setDown('stone', before('stone')));
+  kit.look(before('stone')); assert.deepEqual(visit.offer, {id: 'stone', name: 'lake stone', goTo: null});
+});
+
+test('a place that is switched off or failed is not offered, but its object can be taken', () => {
+  let closed = true;
+  const kit = setUp({closed: to => closed && to.place === 'ship'}), {visit} = kit;
+  kit.carry('rope'); visit.setDown('rope', OPEN); kit.look(OPEN);
+  assert.deepEqual(visit.offer, {id: 'rope', name: 'knotted rope', goTo: null}); visit.go('rope'); assert.deepEqual(kit.went, []);
+  closed = false; kit.look(OPEN); assert.equal(visit.offer.goTo, 'the Celestial');
+  closed = true; kit.look(OPEN); assert.ok(visit.take('rope'));
+});
+
+test('set down near home, it goes back to its exact spot', () => {
+  const kit = setUp(), {visit} = kit, near = before('stone');
+  const far: Facing = {...near, position: [near.position[0], near.position[1] + 1.5]};
+  assert.equal(visit.canPutBack('stone', near), false, 'it is there');
+  kit.carry('stone');
+  assert.equal(visit.canPutBack('stone', near), true); assert.equal(visit.canPutBack('stone', far), false); assert.equal(visit.canPutBack('bell', near), false);
+  assert.equal(visit.setDown('bell', near), false, 'it isn’t in the bag');
+  assert.ok(visit.setDown('stone', near));
+  assert.equal(visit.belongings.where.stone, 'home'); assert.ok(kit.shelves.yard?.on.some(put => put.spot === memento('stone').home));
+  assert.deepEqual(visit.belongings.found, ['stone'], 'still found');
+});
+
+test('a tag lies on its usual side at home, and turns from a wall when set down', () => {
+  const kit = setUp(), {visit} = kit, yard = required(kit.shelves.yard, 'yard');
+  // How far to the right of a thing its paper reaches, less how far to the left.
+  const leans = (spot: Spot) => {
+    const {baked} = required(yard.on.find(put => JSON.stringify(put.spot) === JSON.stringify(spot)), 'drawn'), p = baked.paper.getAttribute('position');
+    const [x, y] = spot.position, across = Array.from({length: p.count}, (_, i) => (p.getX(i) - x) * Math.cos(spot.yaw) - (-p.getZ(i) - y) * Math.sin(spot.yaw));
+    return Math.sign(Math.max(...across) + Math.min(...across));
+  };
+  assert.deepEqual(['stone', 'seeds'].map(id => leans(required(MEMENTOS.find(m => m.id === id), id).home)), [1, -1]);
+  const wall: Spot = {place: 'yard', position: [-13.6, -10], yaw: Math.PI}, open: Spot = {place: 'yard', position: [20, 15], yaw: 1};
+  for (const [spot, side] of [[open, 1], [wall, -1]] as const) {
+    kit.storage?.setItem(MEMENTOS_KEY, JSON.stringify({version: 1, found: ['stone'], where: {stone: spot}}));
+    visit.storageChanged(MEMENTOS_KEY); kit.look(null, 2); assert.equal(leans(spot), side);
+  }
+});
+
+test('something set down keeps clear of the others, and of the homes of those that are away', () => {
+  const kit = setUp(), {visit} = kit, gap = (a: Spot, b: Spot) => Math.hypot(a.position[0] - b.position[0], a.position[1] - b.position[1]);
+  kit.carry('brush'); kit.carry('stone');
+  // Facing the paintbrush's empty place from as far off as one sets a thing down.
+  const [x, y] = memento('brush').home.position, at: Facing = {place: 'yard', position: [x, y - .7], yaw: 0, pitch: 0};
+  const spot = visit.place(at); assert.ok(typeof spot === 'object'); assert.ok(gap(spot, memento('brush').home) >= .25);
+  assert.ok(visit.setDown('stone', at)); assert.deepEqual(visit.belongings.where.stone, spot);
+  const next = visit.place(at); assert.ok(typeof next === 'object'); assert.ok(gap(next, spot) >= .25 && gap(next, memento('brush').home) >= .25);
+  assert.equal(visit.place({place: 'yard', surface: 'stair', position: [2, 2], yaw: 0, pitch: 0}), 'stair');
+  assert.equal(visit.place({place: 'cabin', floor: 0, position: [-50, 0], yaw: 0, pitch: 0}), 'full');
+  assert.equal(visit.setDown('brush', {place: 'yard', surface: 'stair', position: [2, 2], yaw: 0, pitch: 0}), false); assert.equal(visit.belongings.where.brush, 'bag');
+});
+
+test('furniture that is missing puts the object on the floor below', () => {
+  const kit = setUp(), {visit} = kit, cabin = required(kit.shelves.cabin, 'cabin'), {home, below} = memento('candlestick');
+  const height = () => { const {baked} = required(cabin.on.find(put => [home, below].includes(put.spot)), 'candlestick'); baked.body.computeBoundingBox(); return baked.body.boundingBox?.min.y ?? NaN; };
+  const high = height(); assert.ok(kit.where('candlestick') === home);
+  visit.shelf('cabin', cabin, ['low-table']); kit.look(null, 2);
+  assert.equal(kit.where('candlestick'), below); assert.ok(high - height() > .3); assert.equal(cabin.on.length, 3); assert.equal(cabin.gone, 0);
+  // It is still at home there: found from the floor, and leading nowhere.
+  kit.look(toward(memento('candlestick').arrive, required(below, 'below'))); assert.deepEqual(visit.offer, {id: 'candlestick', name: 'brass candlestick', goTo: null}); assert.ok(visit.take('candlestick'));
+});
+
+test('damaged belongings start again at home; a later version means no objects and no writes', () => {
+  const damaged = store(); damaged.setItem(MEMENTOS_KEY, '{"version":1,"found":7}');
+  const kit = setUp({storage: damaged});
+  assert.deepEqual(kit.visit.belongings, untouched); assert.deepEqual([kit.visit.absent, kit.on()], [false, HOMES]);
+  assert.equal(damaged.getItem(`${MEMENTOS_KEY}:unreadable`), '{"version":1,"found":7}'); kit.carry('stone'); assert.deepEqual(saved(kit), kit.visit.belongings);
+
+  const later = store(), text = JSON.stringify({version: 2, found: ['stone'], where: {stone: 'pocket'}}); later.setItem(MEMENTOS_KEY, text);
+  const writes: string[] = [], none = setUp({storage: {getItem: k => later.getItem(k), setItem: k => { writes.push(k); }, removeItem: k => { writes.push(k); }}}), {visit} = none;
+  assert.deepEqual([visit.absent, visit.everFound, none.on()], [true, false, [0, 0, 0, 0]]);
+  none.look(before('stone'), 3);
+  assert.deepEqual([visit.offer, visit.take('stone'), visit.setDown('stone', OPEN), visit.place(OPEN), visit.canPutBack('stone', before('stone')), visit.describe()], [null, false, false, 'full', false, '']);
+  visit.restart(); visit.storageChanged(MEMENTOS_KEY); visit.dispose();
+  assert.deepEqual(writes, []); assert.equal(later.getItem(MEMENTOS_KEY), text);
+});
+
+test('an object whose spot is gone is in the bag', () => {
+  const storage = store(), where = {bell: {place: 'yard', position: [21, 7], yaw: 0}, stone: {place: 'yard', position: [20, 15], yaw: 0}};
+  const text = JSON.stringify({version: 1, found: ['bell', 'stone'], where}); storage.setItem(MEMENTOS_KEY, text);
+  const {visit} = setUp({storage});
+  assert.equal(visit.belongings.where.bell, 'bag', 'the cottage stands there'); assert.deepEqual(visit.belongings.where.stone, where.stone);
+  assert.equal(storage.getItem(MEMENTOS_KEY), text, 'nothing is written until something is done');
+});
+
+test('a change in another tab moves the drawing', () => {
+  const storage = store(), here = setUp({storage}), there = setUp({storage});
+  there.carry('stone'); assert.ok(there.visit.setDown('stone', OPEN));
+  here.visit.storageChanged('something else'); here.visit.storageChanged(null); assert.equal(here.where('stone'), memento('stone').home);
+  here.visit.storageChanged(MEMENTOS_KEY); assert.equal(here.on()[0], 2, 'gone from there');
+  here.look(OPEN); assert.equal(here.on()[0], 3); assert.deepEqual(here.where('stone'), there.visit.belongings.where.stone); assert.equal(here.visit.offer?.goTo, 'the water\'s edge');
+  // What hasn't moved is not drawn again.
+  const {added} = required(here.shelves.yard, 'yard'); there.look(OPEN); there.visit.take('stone'); here.visit.storageChanged(MEMENTOS_KEY); here.look(null, 5); assert.equal(here.shelves.yard?.added, added);
+  assert.deepEqual(here.visit.belongings, there.visit.belongings);
+});
+
+test('what another tab has just taken is not taken here too', () => {
+  const storage = store(), here = setUp({storage}), there = setUp({storage});
+  here.look(before('stone')); there.look(before('stone')); assert.ok(there.visit.take('stone'));
+  assert.equal(here.visit.take('stone'), false); assert.deepEqual(here.visit.belongings, there.visit.belongings); assert.equal(here.visit.offer, null); assert.equal(here.on()[0], 2);
+  // It was in this tab's bag: the other has set it down since, and this one doesn't put it somewhere else as well.
+  assert.ok(there.visit.setDown('stone', OPEN)); assert.equal(here.visit.setDown('stone', ELSEWHERE), false);
+  assert.deepEqual(here.visit.belongings.where.stone, there.visit.belongings.where.stone);
+  // And one of its own changes goes through after that.
+  here.look(before('brush')); assert.ok(here.visit.take('brush')); there.visit.storageChanged(MEMENTOS_KEY); assert.equal(there.visit.belongings.where.brush, 'bag');
+});
+
+test('starting again puts everything home, even past another tab’s change', () => {
+  const storage = store(), here = setUp({storage}), there = setUp({storage});
+  here.carry('stone'); there.visit.storageChanged(MEMENTOS_KEY); there.carry('bell');
+  here.visit.restart(); assert.deepEqual([here.visit.belongings, here.visit.everFound, saved(here)], [untouched, false, untouched]);
+  here.look(null, 12); assert.deepEqual(here.on(), HOMES);
+  there.visit.storageChanged(MEMENTOS_KEY); assert.deepEqual(there.visit.belongings, untouched);
+});
+
+test('without storage, or with storage that throws, everything works for the visit', () => {
+  const refuse = () => { throw new Error('blocked'); }, full = store();
+  for (const storage of [null, {getItem: refuse, setItem: refuse, removeItem: refuse}, {getItem: (k: string) => full.getItem(k), setItem: refuse, removeItem: refuse}]) {
+    const kit = setUp({storage}), {visit} = kit;
+    kit.carry('stone'); assert.ok(visit.setDown('stone', OPEN)); kit.look(OPEN); assert.equal(visit.offer?.goTo, 'the water\'s edge');
+    assert.ok(visit.take('stone')); assert.ok(visit.setDown('stone', before('stone'))); visit.restart(); assert.deepEqual(visit.belongings, untouched);
+  }
+  // Storage cleared under it, by hand or by the browser: what this visit knows is kept again at its next change.
+  const kit = setUp(); kit.carry('stone'); kit.storage?.removeItem(MEMENTOS_KEY); kit.visit.storageChanged(MEMENTOS_KEY); assert.equal(kit.visit.belongings.where.stone, 'bag');
+  kit.carry('brush'); assert.deepEqual(saved(kit), kit.visit.belongings); assert.equal(saved(kit)?.where.stone, 'bag');
+});
+
+test('one model that throws leaves the others, and that one can still be taken', t => {
+  const warnings = warningsOf(t), {home} = memento('stone');
+  const kit = setUp({shelves: {yard: counter(spot => spot === home || spot === memento('brush').home)}}), {visit} = kit;
+  assert.equal(kit.on()[0], 1); assert.equal(warnings.length, 1);
+  kit.look(before('stone'), 3); assert.equal(kit.shelves.yard?.added, 1, 'not tried every frame'); assert.equal(warnings.length, 1);
+  assert.equal(visit.offer?.id, 'stone'); assert.equal(visit.describe(), '', 'it isn’t seen'); assert.ok(visit.take('stone'));
+  assert.ok(visit.setDown('stone', OPEN)); assert.equal(kit.on()[0], 2);
+});
+
+test('the words name what is drawn and near', () => {
+  const kit = setUp(), {visit} = kit;
+  kit.look(before('stone')); assert.equal(visit.describe(), 'A lake stone lies here, tagged The water\'s edge.');
+  kit.look(OPEN); assert.equal(visit.describe(), ''); kit.look(null); assert.equal(visit.describe(), '');
+  kit.look(before('glasses')); assert.equal(visit.describe(), 'A pair of reading glasses lies here, tagged The cottage library.');
+});
+
+test('a tap on a thing on furniture leads to where it is reached from', () => {
+  const {visit, look} = setUp(), {home, arrive} = memento('seeds'), top = restHeight(home) + required(home.height, 'height'), eye = new THREE.Vector3(arrive.position[0], restHeight(arrive) + 1.6, -arrive.position[1]);
+  const at = (spot: Spot, height: number) => new THREE.Ray(eye, new THREE.Vector3(spot.position[0], height, -spot.position[1]).sub(eye).normalize());
+  look(before('seeds'));
+  const ray = at(home, top), far = () => Infinity, to = visit.tapped(ray, far);
+  assert.deepEqual(to?.point, arrive.position); assert.ok(Math.abs((to?.face ?? NaN) - before('seeds').yaw) < 1e-9);
+  assert.equal(visit.tapped(ray, () => .5), null, 'something stands in front of it');
+  assert.equal(visit.tapped(at(memento('stone').home, .1), far), null, 'what lies on the ground is walked to by the ground');
+  look({place: 'cabin', floor: 0, position: [3, 3], yaw: 0, pitch: 0}); assert.equal(visit.tapped(ray, far), null, 'in the yard, not here');
+});
+
+test('twelve things taken about for a while are each in one place, and on one shelf', () => {
+  const kit = setUp(), {visit} = kit;
+  let seed = 7; const pick = <T>(list: readonly T[]) => { seed = seed * 48271 % 2147483647; return list[seed % list.length]; };
+  const poses = [OPEN, ELSEWHERE, ...MEMENTO_IDS.map(before)];
+  for (let i = 0; i < 400; i++) {
+    const at = pick(poses); kit.look(at, 2);
+    if (visit.offer && pick([0, 1])) visit.take(visit.offer.id); else visit.setDown(pick(MEMENTO_IDS), at);
+    const bag = MEMENTO_IDS.filter(id => visit.belongings.where[id] === 'bag').length;
+    kit.look(null, 2); assert.equal(kit.on().reduce((a, b) => a + b), 12 - bag);
+    assert.deepEqual(saved(kit) ?? untouched, visit.belongings);
+  }
+  assert.ok(JSON.stringify(writeBelongings(visit.belongings)).length < 2048);
+});

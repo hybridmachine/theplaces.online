@@ -209,3 +209,9 @@ test('without a document the atlas is made but not drawn', () => {
   assert.equal(typeof document, 'undefined');
   assert.ok(tagAtlas(THREE).isCanvasTexture);
 });
+
+test('a canvas that cannot be drawn on is an error, not twelve blank tags', t => {
+  Object.defineProperty(globalThis, 'document', {configurable: true, value: {createElement: () => ({getContext: () => null})}});
+  t.after(() => Reflect.deleteProperty(globalThis, 'document'));
+  assert.throws(() => tagAtlas(THREE), /tags/);
+});

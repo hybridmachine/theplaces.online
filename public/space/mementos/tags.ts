@@ -88,7 +88,8 @@ function drawShadow(g: CanvasRenderingContext2D) {
 function draw(canvas: HTMLCanvasElement) {
   canvas.width = WIDE * ACROSS; canvas.height = HIGH * DOWN;
   const g = canvas.getContext('2d');
-  if (!g) return;
+  // An object with no writing on its tag would be worse than none.
+  if (!g) throw new Error('The tags cannot be drawn');
   const paint = (n: number, by: (g: CanvasRenderingContext2D) => void) => {
     g.save(); g.translate(n % ACROSS * WIDE, Math.floor(n / ACROSS) * HIGH);
     g.beginPath(); g.rect(0, 0, WIDE, HIGH); g.clip();
@@ -102,7 +103,7 @@ function draw(canvas: HTMLCanvasElement) {
 // What a texture holds where there is no document to make a canvas with.
 const nothing = (): ImageData => ({width: 1, height: 1, colorSpace: 'srgb', data: new Uint8ClampedArray(4)});
 
-/** Drawn on `canvas`, or on one of its own. Without a document it is an empty texture. */
+/** Drawn on `canvas`, or on one of its own, and throws if that can't be drawn on. Without a document it is an empty texture. */
 export function tagAtlas(three: typeof THREE, canvas = typeof document === 'undefined' ? undefined : document.createElement('canvas')): THREE.CanvasTexture {
   if (canvas) draw(canvas);
   const texture = new three.CanvasTexture(canvas ?? nothing());
