@@ -4,15 +4,30 @@
 <link rel="icon" href="data:,">
 <title>Chess study · A View</title>
 <style>
-*{box-sizing:border-box}html,body{height:100%}body{margin:0;overflow:hidden;background:#17455a;color:#f4f1e7;font:13px system-ui}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
-aside{position:fixed;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100vw - 24px)}button,select,label{min-height:36px;padding:0 14px;border-radius:18px;border:1px solid #ffffff40;background:#14284fd9;color:inherit;font:inherit}label{display:flex;align-items:center;gap:6px}select{padding-right:8px}
-#status{position:fixed;top:12px;left:12px;margin:0;padding:6px 12px;border-radius:14px;background:#14284fb0;white-space:pre-line}body.bare aside,body.bare #status{display:none}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;overflow:hidden;background:#17455a;color:#f4f1e7;font:15px/1.35 system-ui;-webkit-text-size-adjust:100%}[hidden]{display:none!important}
+canvas,#chess-board{position:fixed;inset:0;width:100%;height:100%;display:block}
+#chess-board{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;outline:none}#chess-board:focus-visible{box-shadow:inset 0 0 0 3px #ffd98a}
+#say{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100vw - 24px));padding:9px 18px 10px;border-radius:18px;background:#101f3ee0;text-align:center;pointer-events:none}
+#say p{margin:0}#status{font-size:18px;font-weight:600}#last{color:#c9d3e2;min-height:1.35em}#last:empty{display:none}#say.check{background:#7c1d16f0}#say.over{background:#23375fed}
+.row{position:fixed;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;width:max-content;max-width:calc(100vw - 24px)}
+#tools{bottom:max(12px,env(safe-area-inset-bottom))}#look{bottom:calc(68px + env(safe-area-inset-bottom))}#promotion{bottom:max(6px,env(safe-area-inset-bottom));flex-wrap:nowrap;padding:6px;border-radius:28px;background:#101f3ef0}
+button,select{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid #ffffff4d;background:#14284fee;color:inherit;font:inherit;cursor:pointer}select{padding-right:10px}button:hover,select:hover{background:#1f3a6e}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #ffd98a;outline-offset:2px}#promotion button{font-weight:600}
+#more{position:fixed;right:12px;top:max(12px,env(safe-area-inset-top));max-width:300px;padding:0 14px;border-radius:18px;background:#101f3ee0;font-size:13px}#more[open]{padding-bottom:12px;z-index:2}summary{min-height:40px;display:flex;align-items:center;cursor:pointer}#more p{margin:8px 0}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}body.bare :is(#say,.row,#more){display:none}
+@media (max-width:760px){#more{top:auto;bottom:calc(68px + env(safe-area-inset-bottom))}#look{left:12px;transform:none}#tools{flex-wrap:nowrap}#tools>*{font-size:14px;padding-inline:12px}#promotion{gap:4px}#promotion button{padding-inline:16px}}
+@media (max-height:519px){#say{left:max(8px,env(safe-area-inset-left));transform:none;width:158px;padding:8px 10px;font-size:13px}#status{font-size:15px}.row{transform:none;left:max(8px,env(safe-area-inset-left));width:146px;flex-flow:column nowrap;align-items:stretch}#tools{left:auto;right:max(8px,env(safe-area-inset-right));top:56px;bottom:auto}#tools>*{width:100%;font-size:13px;padding-inline:8px}#promotion{bottom:56px;padding:6px;gap:4px}#promotion button{min-height:40px}#look{bottom:8px}#more{top:8px;bottom:auto;right:max(8px,env(safe-area-inset-right));max-height:calc(100vh - 16px);overflow:auto}}
 </style>
-<canvas id="world" aria-label="The captain's board. Drag to turn it, scroll to come closer, double-click a piece to dive beside it"></canvas>
-<p id="status" role="status">Setting out the pieces</p>
-<aside><button id="rise">Rise</button><button id="down">Straight down</button>
-<select id="position" aria-label="Position"></select>
-<select id="tier" aria-label="Detail"><option>full</option><option>light</option><option>plain</option></select>
-<label><input id="marked" type="checkbox"> Marks</label><label><input id="lost" type="checkbox"> Lost pieces</label></aside>
+<canvas id="world" aria-hidden="true"></canvas>
+<div id="chess-board" tabindex="0" role="application" aria-label="Chess board" aria-describedby="keys"></div>
+<div id="say" role="status"><p id="status">Setting out the pieces</p><p id="last"></p></div>
+<p id="spoken" class="sr-only" aria-live="polite"></p>
+<div id="promotion" class="row" role="group" aria-label="Your pawn becomes" hidden><button value="5">Queen</button><button value="4">Rook</button><button value="3">Bishop</button><button value="2">Knight</button></div>
+<div id="look" class="row"><button id="rise" hidden>Rise</button><button id="whole" hidden>Whole board</button></div>
+<div id="tools" class="row"><select id="opponent" aria-label="Opponent"></select><button id="new">New game</button></div>
+<details id="more"><summary>Help</summary>
+<p>Tap a piece, then a marked square, or drag it there. Drag anywhere else to turn the board. Pinch or scroll to come closer. Double-tap a piece to dive down beside it.</p>
+<p id="keys">Keys: arrows move the marker, Enter picks up and puts down, Escape lets go or rises, D dives, Shift and arrows turn, plus and minus zoom, 0 shows the whole board.</p>
+<button id="down">Look straight down</button> <select id="tier" aria-label="Detail"><option>full</option><option>light</option><option>plain</option></select><p id="figures"></p></details>
 <script type="module" src="./chess-study.js"></script>
 </html>

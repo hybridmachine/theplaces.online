@@ -5,8 +5,8 @@ import {HEIGHTS} from './pieces.ts';
 
 type Point = [number, number, number];
 export interface Eye {position: Point; target: Point; fov: number}
-/** tilt is the eye's height as an angle, up to straight down. */
-export interface Nest {turn: number; tilt: number; zoom: number}
+/** tilt is the eye's height as an angle, up to straight down. `at` is how far, as [x, z], the view has slid from the board's centre. */
+export interface Nest {turn: number; tilt: number; zoom: number; at?: readonly [number, number]}
 
 /** The opened box: half its width and length, its lip, its underside and the sea it floats in. The scene is built to these. */
 export const BOX = {x: 5.52, z: 4.64, lip: .07, bottom: -.74, sea: -.5, velvet: -.2,
@@ -39,10 +39,6 @@ export const slotOf = (side: Side, index: number): Point => {
 export const HOME: Nest = Object.freeze({turn: 0, tilt: .84, zoom: 1});
 // Straight down exactly would leave no way to tell which side of the view is up.
 const TILT = [.42, Math.PI / 2 - .002], ZOOM = [1, 3.5];
-export const clampNest = ({turn, tilt, zoom}: Nest): Nest => ({
-  turn: turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI)), tilt: clamp(tilt, TILT[0], TILT[1]), zoom: clamp(zoom, ZOOM[0], ZOOM[1])
-});
-
 // The eye keeps its distance on every screen and the lens fits the box, so the pieces hide each other no more on a phone than on a laptop.
 // Nearer looks deeper but sees the far ranks at a lower angle, and makes them smaller.
 const AWAY = 21, MARGIN = 1.025;
@@ -51,7 +47,7 @@ const EDGES: Point[] = [-1, 1].flatMap(x => [-1, 1].flatMap((z): Point[] => [
 ]));
 
 /** The view from above. At zoom 1 it holds the whole box, whatever the turn, the tilt or the shape of the screen. */
-export const nestEye = ({turn, tilt, zoom}: Nest, aspect: number): Eye => {
+export const nestEye = ({turn, tilt, zoom, at: [x, z] = [0, 0]}: Nest, aspect: number): Eye => {
   const out: Point = [Math.sin(turn) * Math.cos(tilt), Math.sin(tilt), Math.cos(turn) * Math.cos(tilt)];
   const position = add([0, 0, 0], out, AWAY), right: Point = [Math.cos(turn), 0, -Math.sin(turn)];
   let forward: Point = [-out[0], -out[1], -out[2]], up = cross(right, forward);
@@ -60,7 +56,46 @@ export const nestEye = ({turn, tilt, zoom}: Nest, aspect: number): Eye => {
   const heights = across().map(([, y]) => Math.atan(y)), lean = (Math.max(...heights) + Math.min(...heights)) / 2;
   forward = add([forward[0] * Math.cos(lean), forward[1] * Math.cos(lean), forward[2] * Math.cos(lean)], up, Math.sin(lean)); up = cross(right, forward);
   const half = Math.max(...across().map(([x, y]) => Math.max(x / aspect, Math.abs(y)))) * MARGIN / zoom;
-  return {position, target: add(position, forward, position[1] / -forward[1]), fov: 2 * Math.atan(half) * 180 / Math.PI};
+  // It slides without turning, so the pieces hide each other no more when it does.
+  const eye = add(position, [x, 0, z]);
+  return {position: eye, target: add(eye, forward, eye[1] / -forward[1]), fov: 2 * Math.atan(half) * 180 / Math.PI};
+};
+
+/** Close to, the view can slide until an edge of the box is at the edge of the screen. With all of it in view it stays in the middle. */
+export const clampNest = ({turn, tilt, zoom, at = [0, 0]}: Nest): Nest => {
+  const nest = {turn: turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI)), tilt: clamp(tilt, TILT[0], TILT[1]), zoom: clamp(zoom, ZOOM[0], ZOOM[1])}, free = 1 - 1 / nest.zoom;
+  if (!free || !at[0] && !at[1]) return nest;
+  // The middle of the screen isn't quite the middle of the board, since the near half takes more of the view.
+  const {target: [x, , z]} = nestEye(nest, 1);
+  return {...nest, at: [clamp(at[0], (-BOX.x - x) * free, (BOX.x - x) * free), clamp(at[1], (-BOX.z - z) * free, (BOX.z - z) * free)]};
+};
+
+// ——— Between the screen and the board. Points on the screen are [across, up], from -1 to 1. ———
+
+type Spot = readonly [number, number];
+const lens = ({position, target, fov}: Eye) => {
+  const to = add(target, position, -1), far = Math.hypot(...to), forward: Point = [to[0] / far, to[1] / far, to[2] / far], wide = Math.hypot(forward[0], forward[2]);
+  const right: Point = [-forward[2] / wide, 0, forward[0] / wide];
+  return {forward, right, up: cross(right, forward), half: Math.tan(fov * Math.PI / 360)};
+};
+export const onScreen = (eye: Eye, aspect: number, point: Point): Spot => {
+  const {forward, right, up, half} = lens(eye), to = add(point, eye.position, -1), depth = dot(to, forward) * half;
+  return [dot(to, right) / depth / aspect, dot(to, up) / depth];
+};
+/** The way from the eye through a point on the screen. */
+export const wayThrough = (eye: Eye, aspect: number, [x, y]: Spot): Point => {
+  const {forward, right, up, half} = lens(eye);
+  return add(add(forward, right, x * half * aspect), up, y * half);
+};
+/** The [x, z] seen there at the height of the squares, or null in the sky. */
+export const groundAt = (eye: Eye, aspect: number, spot: Spot): [number, number] | null => {
+  const way = wayThrough(eye, aspect, spot), {position} = eye; if (way[1] > -1e-6) return null;
+  const far = position[1] / -way[1]; return [position[0] + way[0] * far, position[2] + way[2] * far];
+};
+/** Zooms by `factor`, and slides so that what was seen at `from` is then at `to`, as nearly as the edges of the box allow. */
+export const moveNest = (nest: Nest, aspect: number, factor: number, to: Spot, from: Spot = to): Nest => {
+  const next = clampNest({...nest, zoom: nest.zoom * factor}), was = groundAt(nestEye(nest, aspect), aspect, from), is = groundAt(nestEye(next, aspect), aspect, to), [x, z] = next.at ?? [0, 0];
+  return was && is ? clampNest({...next, at: [x + was[0] - is[0], z + was[1] - is[1]]}) : next;
 };
 
 // A dive begins behind the piece and to its left, as light sees it, which shows a seahorse's face from either side of the board.

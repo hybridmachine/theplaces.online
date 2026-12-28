@@ -1,0 +1,79 @@
+// Asks the worker what to play. A worker that dies is replaced once and asked again.
+import type {Board, Move} from '../../../shared/chess/board.ts';
+import {taken} from '../../../shared/chess/game.ts';
+import type {OpponentId} from '../../../shared/chess/opponents.ts';
+import type {Limits, Line} from '../../../shared/chess/search.ts';
+import {isRecord, safeInteger} from '../../../shared/guards.ts';
+import type {Question} from './engine-worker.ts';
+
+/** One question at a time: asking another, like `cancel`, rejects the first with `Cancelled`. The same question always has the same answer. */
+export interface Engine {
+  /** `history` holds the `placement()` of every earlier position of the game. */
+  chooseMove(fen: string, opponent: OpponentId, seed: number, history: string[]): Promise<Move>;
+  lines(fen: string, limits: Limits): Promise<Line[]>;
+  cancel(): void;
+  dispose(): void;
+}
+export class Cancelled extends Error { constructor() { super('the question was withdrawn'); this.name = 'Cancelled'; } }
+
+/** What the engine needs of a worker. */
+export interface EngineWorker extends EventTarget {postMessage(message: unknown): void; terminate(): void}
+
+const isMove = (value: unknown): value is Move => isRecord(value) && [value.from, value.to].every(at => safeInteger(at) && at >= 0 && at < 64) && [0, 2, 3, 4, 5].some(kind => kind === value.promotion);
+const isLine = (value: unknown): value is Line => isRecord(value) && Array.isArray(value.moves) && value.moves.every(isMove) && typeof value.score === 'number' && (value.mate === null || typeof value.mate === 'number');
+const areLines = (value: unknown): value is Line[] => Array.isArray(value) && value.every(isLine);
+
+interface Asked {id: number; question: Question; tries: number; settle(data: Record<string, unknown>): boolean; reject(error: unknown): void}
+
+const startWorker = (): EngineWorker => new Worker(new URL('./engine-worker.js', import.meta.url), {type: 'module'});
+
+export function createEngine(spawn: () => EngineWorker = startWorker): Engine {
+  let worker: EngineWorker | null = null, asked: Asked | null = null, count = 0, closed = false;
+  const stop = () => { worker?.terminate(); worker = null; };
+  /** Rejects the question in hand. A search can't be interrupted, so the worker goes with it, and the next question starts another. */
+  const cancel = () => { const dropped = asked; if (!dropped) return; asked = null; stop(); dropped.reject(new Cancelled()); };
+  const died = (error: unknown) => {
+    stop(); if (!asked) return;
+    if (asked.tries < 2) { put(asked); return; }
+    const {reject} = asked; asked = null; reject(error);
+  };
+  const start = () => {
+    const mine = spawn(), current = () => mine === worker;
+    mine.addEventListener('message', event => {
+      const data: unknown = 'data' in event ? event.data : null;
+      if (!current() || !asked || !isRecord(data) || data.id !== asked.id) return;
+      const {settle, reject} = asked;
+      if (typeof data.error === 'string') { asked = null; reject(new Error(data.error)); }
+      else if (settle(data)) asked = null;
+      else died(new Error('the engine\'s answer made no sense'));
+    });
+    for (const type of ['error', 'messageerror']) mine.addEventListener(type, event => { event.preventDefault(); if (current()) died(new Error('the engine stopped working')); });
+    return mine;
+  };
+  const put = (question: Asked) => {
+    question.tries++;
+    try { worker ??= start(); worker.postMessage({...question.question, id: question.id}); } catch (error) { died(error); }
+  };
+  const ask = <T>(question: Question, read: (data: Record<string, unknown>) => T | null) => new Promise<T>((resolve, reject) => {
+    cancel(); if (closed) { reject(new Cancelled()); return; }
+    asked = {id: ++count, question, tries: 0, reject, settle: data => { const found = read(data); if (found === null) return false; resolve(found); return true; }};
+    put(asked);
+  });
+  return {
+    chooseMove: (fen, opponent, seed, history) => ask({ask: 'move', fen, opponent, seed, history}, ({move}) => isMove(move) ? move : null),
+    lines: (fen, limits) => ask({ask: 'lines', fen, limits}, ({lines}) => areLines(lines) ? lines : null),
+    cancel, dispose() { closed = true; cancel(); stop(); }
+  };
+}
+
+// The engine answers at once, which would feel careless. In ms, from the player's move to the reply.
+const PAUSE = {quick: 1000, quickSpread: 400, least: 1300, spread: 1300, choice: 900};
+/**
+ * How long an opponent should seem to think before `reply`, from 1 to 3.5 seconds. `board` is the position it replies to, `last` the move
+ * that led there if that took something, and `lot` a random number from 0 to 1. Taking straight back, or having no choice, is quick.
+ */
+export const pauseFor = (board: Board, last: Move | null, reply: Move, lot: number): number => {
+  const choices = board.moves().length, back = last !== null && reply.to === last.to && taken(board, reply) !== null;
+  if (choices === 1 || back) return PAUSE.quick + PAUSE.quickSpread * lot;
+  return PAUSE.least + PAUSE.spread * lot + PAUSE.choice * Math.min(1, choices / 40);
+};
