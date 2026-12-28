@@ -60,36 +60,40 @@ export function shown({body, light}: Thing, sight: Sight, page: Page, heading: H
 const worth = (body: number, light: number, thing: Thing) => body * (thing.light.length + 1) + light;
 const whole = (thing: Thing) => worth(thing.body.length, thing.light.length, thing);
 
-// From one heading, the least tip that shows the most of it.
-function tip(thing: Thing, sight: Sight, page: Page, {yaw, pitch: from}: Heading) {
-  const all = whole(thing);
-  let best = {pitch: from, seen: -1};
+// From one heading, the least tip that shows the most of it, and how much of the thing itself that is.
+function tip(thing: Thing, sight: Sight, page: Page, {yaw, pitch}: Heading) {
+  const all = whole(thing), limit = WALK.pitchLimit, from = within(pitch);
+  let best = {pitch: from, body: 0, seen: -1};
   const look = (pitch: number) => {
     if (best.seen === all) return;
     const count = counter(sight, page, {yaw, pitch}), body = count(thing.body);
     if (worth(body, thing.light.length, thing) <= best.seen) return;   // whatever its light
     const seen = worth(body, count(thing.light), thing);
-    if (seen > best.seen) best = {pitch, seen};
+    if (seen > best.seen) best = {pitch, body, seen};
   };
-  look(within(from));
-  for (let by = STEP; best.seen < all && by < 2 * WALK.pitchLimit + STEP; by += STEP) { look(within(from - by)); look(within(from + by)); }
+  look(from);
+  // Each way ends at the limit itself.
+  for (let by = STEP; best.seen < all && by < limit + Math.abs(from) + STEP; by += STEP) {
+    if (from - by > -limit - STEP) look(within(from - by));
+    if (from + by < limit + STEP) look(within(from + by));
+  }
   return best;
 }
 
 /** Where to look from `from` to see it, or null if no more of it could be seen than is already. */
 export function aim(thing: Thing, sight: Sight, page: Page, from: Heading): Heading | null {
-  const all = whole(thing), {body, light} = shown(thing, sight, page, from), now = worth(body, light, thing);
-  if (now === all) return null;
-  const aside = toOneSide(thing, sight, from), way = Math.sign(aside), at = (turn: number) => tip(thing, sight, page, {yaw: from.yaw + way * turn, pitch: from.pitch});
-  // From as far round as it must be to be offered, towards facing it, but no further than shows it as well as any of that would. Where
-  // none shows all of the light, the last few points of it are not worth more turning.
-  const least = Math.max(0, Math.abs(aside) - LOOK.aside), tried = [{turn: least, ...at(least)}];
-  for (let last = tried[0]; last.seen < all && last.turn < Math.abs(aside); tried.push(last)) { const turn = Math.min(last.turn + SWEEP, Math.abs(aside)); last = {turn, ...at(turn)}; }
-  const most = Math.max(...tried.map(t => t.seen)), enough = most - (most < all ? thing.light.length / 32 : 0), first = tried.findIndex(t => t.seen >= enough);
-  let {turn, ...best} = tried[first];
-  for (let i = 0, short = tried[first - 1]?.turn ?? turn; i < 4 && short < turn; i++) { const middle = (short + turn) / 2, half = at(middle); if (half.seen >= enough) { turn = middle; best = half; } else short = middle; }
-  if (!turn && best.seen <= now) return null;
-  return {yaw: ((from.yaw + way * turn) % TAU + TAU) % TAU, pitch: best.pitch};
+  const {body, light} = shown(thing, sight, page, from), now = worth(body, light, thing);
+  if (now === whole(thing)) return null;
+  const aside = toOneSide(thing, sight, from), far = Math.abs(aside), way = Math.sign(aside), at = (turn: number) => ({turn, ...tip(thing, sight, page, {yaw: from.yaw + way * turn, pitch: from.pitch})});
+  // From as far round as it must be to be offered, towards facing it, but no further than shows as much of the thing itself as any of that
+  // would. Its light alone is never worth a turn.
+  const tried = [at(Math.max(0, far - LOOK.aside))];
+  for (let last = tried[0]; last.body < thing.body.length && last.turn < far; tried.push(last)) last = at(Math.min(last.turn + SWEEP, far));
+  const most = Math.max(...tried.map(t => t.body)), first = tried.findIndex(t => t.body === most);
+  let best = tried[first];
+  for (let i = 0, short = tried[first - 1]?.turn ?? best.turn; i < 4 && short < best.turn; i++) { const half = at((short + best.turn) / 2); if (half.body >= most) best = half; else short = half.turn; }
+  if (!best.turn && best.seen <= now) return null;
+  return {yaw: ((from.yaw + way * best.turn) % TAU + TAU) % TAU, pitch: best.pitch};
 }
 // How far round to the right its middle is.
 function toOneSide({body}: Thing, {eye}: Sight, {yaw}: Heading) {

@@ -94,9 +94,9 @@ test('a tap on the seed packet walks to where it is reached from, and turns to i
 test('one that throws is dropped whole with one warning, and what is saved stays', t => {
   const warnings = quietWarnings(t), storage = store(), {view, tell} = standing('stone', storage); tell(); assert.ok(view.mementos.take('stone'));
   const kept = storage.getItem(MEMENTOS_KEY); assert.ok(kept); tell(); tell(); assert.ok(view.scene.children.length);
-  view.mementos.look = () => { throw new Error('a broken thing'); };
+  view.turning = () => [0, 0]; view.mementos.look = () => { throw new Error('a broken thing'); };
   assert.equal(tell(), null); assert.equal(tell(), null);
-  assert.equal(view.mementos, null); assert.equal(warnings.length, 1); assert.equal(view.scene.children.length, 0, 'none is left lying about');
+  assert.equal(view.mementos, null); assert.equal(warnings.length, 1); assert.equal(view.scene.children.length, 0, 'none is left lying about'); assert.equal(view.turning, null, 'nor is anything waited for');
   assert.equal(storage.getItem(MEMENTOS_KEY), kept);
 });
 

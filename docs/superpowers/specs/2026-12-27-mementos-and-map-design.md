@@ -165,13 +165,15 @@ beside it: "There's no room to set anything down here." On a stair it reads "Fin
 
 Objects don't block walking. In long grass an object must still show at least half of itself from standing height, and its light and motes.
 
-Then the view tips down, gently and in about half a second, until the object and the light round it can be seen clear of the caption, the
-buttons and the tools. **The owner decided** on this on 2026-12-27: "yes, tip the view down when I set something down." Before, the view was
-left as it was, and an object set down from a level gaze lay below the picture. It follows these rules:
+Then the view tips down, gently and in about half a second, until the object can be seen clear of the caption, the buttons and the tools, and as
+much of the light round it as can be: all of it for one straight ahead. **The owner decided** on this on 2026-12-27: "yes, tip the view down when I
+set something down." Before, the view was left as it was, and an object set down from a level gaze lay below the picture. It follows these rules:
 
 - If they can already be seen, nothing moves. With reduced motion, or while the view is paused, it is there at once.
-- Only the view moves, never the feet. It turns to the side only if the object lies out of sight there, and then by the least that shows it and
-  has it offered. It never looks further down than the visitor could. Where not all fits, the object comes before its light.
+- Only the view moves, never the feet. It turns to the side only for the object itself: when tipping alone can't show it whole, or when it lies
+  too far aside to be offered. It turns no further than it must for that. The light alone never turns it, so to one side some of the light may
+  stay covered.
+- It never looks further down than the visitor could. Where not all fits, the object comes before its light.
 - Anything the visitor does ends it at once, wherever it has got to: looking, walking, a press on the view, **Go**, **Pick up** or opening a
   panel. It doesn't start again by itself, and the view stays where it ends.
 - **Put it back** does the same when the home is roughly ahead. It never turns the visitor round.

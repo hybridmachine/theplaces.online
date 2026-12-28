@@ -370,7 +370,7 @@ export class SpaceView {
   }
   dropMementos(error: unknown) {
     const lost = this.mementos;
-    this.mementos = null; console.warn('The things to find are unavailable.', error);
+    this.mementos = this.turning = null; console.warn('The things to find are unavailable.', error);
     try { lost?.dispose(); } catch {}
   }
   // On their feet with nothing else in hand: not crossing or being carried off, seated, at the telescope or at one of the ship's stations.

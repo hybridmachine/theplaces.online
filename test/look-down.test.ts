@@ -64,14 +64,26 @@ test('it comes up as far as it must for someone looking too far down', () => {
   const to = aim(thing, sightOn(page), page, from); assert.ok(to && to.pitch > from.pitch); assert.deepEqual(shown(thing, sightOn(page), page, to), all(thing));
 });
 
-test('it turns to the side only for what is out of sight there, and no more than it must', () => {
-  for (const [name, page] of sizes) for (const aside of [35, -35, 70, -70, 90].map(degrees)) {
-    const thing = lying(aside > 1.5 ? .4 : .6, aside), sight = sightOn(page), to = aim(thing, sight, page, LEVEL); assert.ok(to);
-    const turn = turned(LEVEL, to); assert.ok(turn * aside >= 0 && Math.abs(turn) < Math.abs(aside), `${name} ${aside}: ${turn}`);
-    assert.ok(Math.abs(aside - turn) <= REST.view, `${name}: ahead enough to be offered`); assert.ok(shown(thing, sight, page, to).body === thing.body.length || to.pitch === -WALK.pitchLimit, `${name} ${aside}`);
-    if (!turn) continue;
-    const less = {...to, yaw: to.yaw - Math.sign(aside) * degrees(1)}, seen = shown(thing, sight, page, less);
-    const now = shown(thing, sight, page, to); assert.ok(Math.abs(aside - turned(LEVEL, less)) > LOOK.aside || seen.body < now.body || seen.light < now.light, `${name} ${aside}: it need not turn ${turn}`);
+/** The most of the thing itself that tipping alone could show from there. */
+const bodyFrom = (thing: Thing, page: Page, yaw: number) => { let most = 0; for (let pitch = -WALK.pitchLimit; pitch <= WALK.pitchLimit; pitch += degrees(.25)) most = Math.max(most, shown(thing, sightOn(page), page, {yaw, pitch}).body); return most; };
+
+test('its light alone never turns the view', () => {
+  for (const [name, far, aside] of [['landscape', .7, 10], ['landscape', .7, 20], ['landscape', .7, 30], ['portrait', .5, -30]] as const) {
+    const page = PAGES[name], thing = lying(far, degrees(aside)), to = aim(thing, sightOn(page), page, LEVEL); assert.equal(bodyFrom(thing, page, 0), thing.body.length);
+    assert.ok(to); const seen = shown(thing, sightOn(page), page, to); assert.equal(to.yaw, 0, `${name} ${far} m, ${aside}°: ${turned(LEVEL, to) / degrees(1)}°`); assert.equal(seen.body, thing.body.length);
+    // What of the light can be seen from there is.
+    for (let pitch = -WALK.pitchLimit; pitch < 0; pitch += degrees(1)) { const other = shown(thing, sightOn(page), page, {yaw: 0, pitch}); assert.ok(other.body < seen.body || other.light <= seen.light + 1, `${name} ${aside} ${pitch}`); }
+  }
+});
+
+test('it turns to the side only when tipping can’t show the thing itself or it could not be offered, and no more than it must', () => {
+  for (const [name, page] of sizes) for (const aside of [15, -25, 35, -35, 50, 70, -70, 90].map(degrees)) for (const far of [.4, .6]) {
+    const thing = lying(far, aside), sight = sightOn(page), to = aim(thing, sight, page, LEVEL), of = `${name} ${far} ${aside}`; assert.ok(to);
+    const turn = turned(LEVEL, to), seen = shown(thing, sight, page, to).body; assert.ok(turn * aside >= 0 && Math.abs(turn) <= Math.abs(aside), `${of}: ${turn}`); assert.ok(Math.abs(aside - turn) <= REST.view, `${of}: ahead enough to be offered`);
+    if (Math.abs(aside) <= LOOK.aside && bodyFrom(thing, page, 0) === thing.body.length) { assert.equal(turn, 0, of); continue; }
+    // A degree less would leave it unoffered, or show less of it. No heading as far as facing it shows more.
+    const way = Math.sign(aside), less = turn - way * degrees(1); assert.ok(Math.abs(aside - less) > LOOK.aside || bodyFrom(thing, page, less) < seen, `${of}: it need not turn ${turn}`);
+    for (let at = Math.abs(turn); at < Math.abs(aside); at += degrees(2)) assert.ok(bodyFrom(thing, page, way * at) <= seen + 1, `${of}: more of it shows from ${at}`);
   }
   const page = PAGES.laptop, to = aim(lying(.6, degrees(35)), sightOn(page), page, LEVEL); assert.equal(to?.yaw, 0, 'on a wide screen that is in sight as it is');
   // Across north, from either side of it.
@@ -87,6 +99,13 @@ test('it never passes the visitor’s own limit, and where all of it won’t fit
   for (const page of [PAGES.portrait, PAGES.landscape]) assert.equal(aim(lying(.35), sightOn(page), page, LEVEL)?.pitch, -WALK.pitchLimit);
   // Hidden whatever they do, it stays as it is.
   assert.equal(aim(thing, sight, {...tiny, covered: [box(0, 0, 320, 240)]}, LEVEL), null);
+});
+
+test('no pitch is tried twice, nor any beyond the limit', () => {
+  for (const pitch of [0, -1.2, 1.2, .5]) {
+    let looks = 0; const page: Page = {width: 800, height: 600, get covered() { looks++; return [box(0, 0, 800, 600)]; }}; assert.equal(aim(lying(.7), sightOn(page), page, {yaw: 0, pitch}), null);
+    assert.ok(looks <= 2 * WALK.pitchLimit / degrees(1) + 4, `${looks} looks from ${pitch}`);
+  }
 });
 
 test('a button that comes with what they look at is reckoned with only where they would see that', () => {

@@ -376,6 +376,12 @@ test('one that is still to be drawn is waited for, and one that can’t be, or h
   broken.visit.show('stone', PAGE); assert.ok(broken.gaze.turning); assert.equal(broken.gaze.ask(OPEN), null); assert.equal(warnings.length, 1, 'that it can’t be drawn'); assert.equal(typeof broken.visit.belongings.where.stone, 'object');
 });
 
+test('one still to be drawn is no longer waited for once a later version has the record', () => {
+  const kit = setUp(), {visit, gaze, look} = kit; kit.carry('stone'); look(OPEN); gaze.eye = eyeOf(OPEN); visit.shelf('yard', Object.assign(counter(), {ready: () => false}));
+  assert.ok(visit.setDown('stone', OPEN)); visit.show('stone', PAGE); assert.deepEqual(gaze.ask(OPEN), [0, 0]);
+  kit.storage?.setItem(MEMENTOS_KEY, JSON.stringify({version: 2})); visit.storageChanged(MEMENTOS_KEY); assert.equal(visit.absent, true); assert.equal(gaze.ask(OPEN), null);
+});
+
 test('put back, it is looked at only from where its home is roughly ahead', () => {
   const kit = setUp(), {visit, gaze} = kit, near = before('stone'), aside = {...near, yaw: near.yaw + 1.3}; kit.carry('stone'); gaze.eye = eyeOf(near);
   assert.ok(visit.setDown('stone', near)); visit.show('stone', PAGE); const by = gaze.ask(near); assert.ok(by && by[1] < 0);

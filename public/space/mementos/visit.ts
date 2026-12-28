@@ -155,6 +155,7 @@ export class MementoVisit {
   show(id: MementoId, page: Page) {
     const gaze = this.#gaze;
     gaze?.turn(lookDown({page, sight: () => gaze.sight(), still: () => gaze.still(), clock: this.#clock, ahead: this.#belongings.where[id] === 'home', thing: () => {
+      if (this.#absent) return null;   // it will never be drawn now
       const drawn = this.#drawn.get(id);
       return drawn ? drawn.baked && pointsOf(drawn.baked) : this.lying(id) && undefined;
     }}));
