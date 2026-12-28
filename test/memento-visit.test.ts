@@ -30,12 +30,12 @@ function counter(fails: (spot: Spot) => boolean = () => false) {
   return shelf;
 }
 const PLACES = ['yard', 'cabin', 'treehouse', 'ship'] as const;
-function setUp({storage = store(), motion = false, closed = () => false, shelves = {yard: counter(), cabin: counter(), treehouse: counter(), ship: counter()}}: {storage?: BrowserStorage | null;
-  motion?: boolean; closed?: (to: Destination) => boolean; shelves?: Partial<Record<Spot['place'], ReturnType<typeof counter>>>} = {}) {
+function setUp({storage = store(), motion = false, closed = () => false, begins = () => true, shelves = {yard: counter(), cabin: counter(), treehouse: counter(), ship: counter()}}: {storage?: BrowserStorage | null;
+  motion?: boolean; begins?: () => boolean; closed?: (to: Destination) => boolean; shelves?: Partial<Record<Spot['place'], ReturnType<typeof counter>>>} = {}) {
   let clock = 0;
   const went: Destination[] = [], cancelled: number[] = [];
   const visit = new MementoVisit({three: THREE, storage, atlas: new THREE.Texture(), motion: () => motion, clock: () => clock,
-    travel: {canGo: to => !closed(to), go: to => { went.push(to); }, cancel: () => { cancelled.push(clock); }}});
+    travel: {canGo: to => !closed(to), go: to => { went.push(to); return begins(); }, cancel: () => { cancelled.push(clock); }}});
   for (const place of PLACES) { const shelf = shelves[place]; if (shelf) visit.shelf(place, shelf); }
   const look = (at: Facing | null, frames = 1) => { for (let i = 0; i < frames; i++) { clock += 33; visit.look(at); } };
   // Everything is drawn, one thing in a frame.
@@ -274,4 +274,63 @@ test('twelve things taken about for a while are each in one place, and on one sh
     assert.deepEqual(saved(kit) ?? untouched, visit.belongings);
   }
   assert.ok(JSON.stringify(writeBelongings(visit.belongings)).length < 2048);
+});
+
+const CABIN: Facing = {place: 'cabin', floor: 0, position: [9, 3], yaw: 0, pitch: 0};
+test('nothing is set down in a place that has no shelf', () => {
+  const kit = setUp({shelves: {yard: counter()}}), {visit} = kit;
+  kit.carry('stone'); kit.look(CABIN);
+  assert.equal(visit.place(CABIN), 'full'); assert.equal(visit.setDown('stone', CABIN), false);
+  assert.equal(visit.belongings.where.stone, 'bag'); assert.equal(saved(kit)?.where.stone, 'bag');
+  visit.shelf('cabin', counter()); assert.equal(typeof visit.place(CABIN), 'object'); assert.ok(visit.setDown('stone', CABIN));
+  kit.look(CABIN); assert.equal(visit.offer?.id, 'stone', 'and there it can be taken again'); visit.take('stone');
+  // Its own place is no exception.
+  const near = before('stone'); kit.look(near); assert.ok(visit.canPutBack('stone', near));
+  visit.shelf('yard', null); assert.equal(visit.canPutBack('stone', near), false); assert.equal(visit.setDown('stone', near), false); assert.equal(visit.belongings.where.stone, 'bag');
+});
+
+test('nothing is set down while nothing may be offered', () => {
+  const kit = setUp(), {visit} = kit, near = before('stone');
+  kit.carry('stone'); kit.look(null);
+  assert.deepEqual([visit.place(OPEN), visit.canPutBack('stone', near), visit.setDown('stone', OPEN), visit.setDown('stone', near)], ['full', false, false, false]);
+  assert.equal(visit.belongings.where.stone, 'bag'); kit.look(OPEN); assert.ok(visit.setDown('stone', OPEN));
+});
+
+test('a later version’s record found on saving ends the visit’s objects, and refused storage does not', () => {
+  const later = JSON.stringify({version: 2, found: ['stone'], where: {}});
+  const acts: ((kit: Kit) => unknown)[] = [({visit}) => visit.take('brush'), ({visit}) => visit.setDown('stone', before('brush')), ({visit}) => visit.restart()];
+  for (const act of acts) {
+    const kit = setUp(), {visit} = kit; kit.carry('stone'); kit.look(before('brush'));
+    kit.storage?.setItem(MEMENTOS_KEY, later);
+    assert.ok(!act(kit), 'nothing is done'); assert.equal(visit.absent, true); assert.equal(visit.offer, null); assert.deepEqual(kit.on(), [0, 0, 0, 0]);
+    kit.look(before('brush'), 3); assert.deepEqual([visit.offer, visit.take('brush'), kit.on()], [null, false, [0, 0, 0, 0]]); assert.equal(kit.storage?.getItem(MEMENTOS_KEY), later);
+  }
+});
+
+test('taking something ends only the journey it began', () => {
+  const kit = setUp(), {visit} = kit, [x, y] = OPEN.position;
+  kit.carry('stone'); visit.setDown('stone', OPEN); kit.look(OPEN); visit.go('stone'); assert.equal(kit.went.length, 1);
+  kit.look(before('brush')); assert.ok(visit.take('brush')); assert.equal(kit.cancelled.length, 0);
+  kit.look(OPEN); assert.ok(visit.take('stone')); assert.equal(kit.cancelled.length, 1);
+  // A press that begins nothing, since another journey is under way, does not take it over.
+  let idle = true; const busy = setUp({begins: () => idle}), second: Facing = {place: 'yard', position: [x - 8, y], yaw: 1, pitch: 0};
+  busy.carry('stone'); busy.visit.setDown('stone', OPEN); busy.carry('brush'); busy.look(second); assert.ok(busy.visit.setDown('brush', second));
+  busy.look(OPEN); busy.visit.go('stone'); idle = false;
+  busy.look(second); busy.visit.go('brush'); assert.ok(busy.visit.take('brush')); assert.equal(busy.cancelled.length, 0);
+  busy.look(OPEN); assert.ok(busy.visit.take('stone')); assert.equal(busy.cancelled.length, 1);
+});
+
+test('one that cannot be taken away does not keep the rest', () => {
+  const stuck = () => {
+    const shelf = counter(), {add} = shelf;
+    return Object.assign(shelf, {add(baked: Baked, spot: Spot) { const remove = add(baked, spot); return () => { remove(); if (spot === memento('brush').home) throw new Error('stuck'); }; }});
+  };
+  const kit = setUp({shelves: {yard: stuck(), cabin: counter()}}), {yard, cabin} = kit.shelves;
+  assert.throws(() => kit.visit.dispose(), /stuck/); assert.deepEqual([yard?.on.length, yard?.gone, cabin?.on.length, cabin?.gone], [0, 1, 0, 1]); assert.equal(kit.visit.offer, null);
+  const again = setUp({shelves: {yard: stuck()}});
+  assert.throws(() => again.visit.shelf('yard', null), /stuck/); assert.deepEqual([again.shelves.yard?.on.length, again.shelves.yard?.gone], [0, 1]);
+  again.look(before('stone')); assert.equal(again.visit.offer, null, 'the place is gone all the same');
+  // Something of each sort lost at once: what lay there, and what was still rising.
+  const rising = setUp({motion: true, shelves: {yard: stuck()}}); rising.look(before('brush')); rising.visit.take('brush');
+  assert.throws(() => rising.visit.shelf('yard', null), /stuck/); assert.deepEqual([rising.shelves.yard?.on.length, rising.shelves.yard?.gone], [0, 1]);
 });

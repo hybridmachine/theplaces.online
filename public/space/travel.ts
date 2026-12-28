@@ -102,14 +102,16 @@ export class Travel {
     return !insideFailed && walkPlan?.furniture?.some(p => p.id === 'sky-ship-bottle') ? shipHome(walkPlan, null) : null;
   }
 
-  go(destination: Destination) {
+  /** False when no journey begins by it: there is one already, the visitor is engaged, or the way is closed. */
+  go(destination: Destination): boolean {
     const view = this.#view;
     this.#settle();
-    if (this.#trip || this.#engaged()) return;
+    if (this.#trip || this.#engaged()) return false;
     this.#failed = !this.canGo(destination);
-    if (this.#failed) return;
+    if (this.#failed) return false;
     view.clearMotion();
     this.#trip = {state: 'preparing', to: copy(destination), from: view.state, landing: null, fade: null, waited: 0, last: this.#clock()};
+    return true;
   }
   /** Stays here, or lets a fade already begun finish without boarding the ship after it. */
   cancel() {

@@ -27,6 +27,8 @@ export class KeptRecord<T> {
   }
   // False after a refused write, or where every read so far has thrown.
   get available() { return !this.#readOnly && this.#readable !== false; }
+  /** Whether a later version's record has been met, on reading or on saving. */
+  get ahead() { return this.#ahead; }
   // undefined when this one read fails; null when there is nothing under the key.
   #get(key: string) {
     if (!this.#storage) return null;

@@ -61,8 +61,12 @@ test('a later version is never touched', () => {
 test('a later version written by another tab is never touched', () => {
   const later = '{"version":2}', storage = store(), record = keep(storage);
   record.load(); storage.setItem(KEY, later);
+  assert.equal(record.ahead, false);
   assert.equal(record.save('brush'), 'unavailable');
+  assert.equal(record.ahead, true, 'which tells it from storage that refuses');
   assert.equal(storage.getItem(KEY), later);
+  const refused = store(), other = keep(refused); refused.setItem = refuse;
+  assert.equal(other.save('brush'), 'unavailable'); assert.equal(other.ahead, false);
 });
 test('another tab’s write wins', () => {
   const storage = store({[KEY]: stored('home')}), a = keep(storage), b = keep(storage);

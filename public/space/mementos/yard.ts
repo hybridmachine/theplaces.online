@@ -5,6 +5,8 @@ import type {Spot} from '../../../shared/mementos.ts';
 import {toThree, V} from '../geometry.ts';
 import {drawnGround} from '../scene/ground.ts';
 import {clearing} from './clearing.ts';
+import {finish} from './finish.ts';
+import {catchLight} from './night.ts';
 import type {Shelf} from './visit.ts';
 
 // Bare for as far as a tag reaches, and lower for a little way round. From where a thing is picked up all of it shows over the grass,
@@ -34,13 +36,13 @@ function seat(terrain: THREE.Mesh, [x, y]: Spot['position']) {
 }
 
 export function yardShelf(three: typeof THREE, {scene, terrain, cover}: Ground): Shelf {
-  const solid = new three.MeshLambertMaterial({vertexColors: true}), clear = clearing(three, cover, LIE);
+  const solid = catchLight(new three.MeshLambertMaterial({vertexColors: true})), clear = clearing(three, cover, LIE);
   let paper: THREE.MeshLambertMaterial | null = null;
   return {
     seat: spot => seat(terrain, spot.position),
     add(baked, spot, atlas) {
-      paper ??= new three.MeshLambertMaterial({map: atlas, vertexColors: true, transparent: true, depthWrite: false, side: three.DoubleSide, forceSinglePass: true,
-        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1});
+      paper ??= catchLight(new three.MeshLambertMaterial({map: atlas, vertexColors: true, transparent: true, depthWrite: false, side: three.DoubleSide, forceSinglePass: true,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1}));
       // Each eye that draws the yard, a window's too, leaves out what is far from it.
       const object = new three.LOD(), near = new three.Group(), [x, y] = spot.position, at = toThree([x, y, drawnGround(terrain, spot.position).height]);
       for (const [name, geometry, material] of [['memento', baked.body, solid], ['memento-paper', baked.paper, paper]] as const) {
@@ -52,8 +54,9 @@ export function yardShelf(three: typeof THREE, {scene, terrain, cover}: Ground):
       object.position.set(...at); near.position.set(...at).negate();
       object.addLevel(near, 0).addLevel(new three.Object3D(), FAR);
       const regrow = clear(spot.position);
-      scene.add(object);
-      return () => { object.removeFromParent(); regrow(); };
+      const remove = () => finish([() => object.removeFromParent(), regrow]);
+      try { scene.add(object); } catch (error) { remove(); throw error; }
+      return remove;
     },
     dispose() { solid.dispose(); paper?.dispose(); },
   };

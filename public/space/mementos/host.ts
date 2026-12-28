@@ -17,7 +17,7 @@ export interface MementoHost {
 
 export function openMementos(three: typeof THREE, view: MementoHost): MementoVisit {
   const visit = new MementoVisit({three, storage: view.storage, motion: () => view.motion,
-    travel: {canGo: to => !!view.travel?.canGo(to), go: to => view.travel?.go(to), cancel: () => view.travel?.cancel()}});
+    travel: {canGo: to => !!view.travel?.canGo(to), go: to => !!view.travel?.go(to), cancel: () => view.travel?.cancel()}});
   if (view.yard) visit.shelf('yard', yardShelf(three, {scene: view.scene, terrain: view.yard.parts.terrain, cover: view.yard.parts.cover}));
   return visit;
 }

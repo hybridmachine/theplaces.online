@@ -1,4 +1,7 @@
 // When SpaceView loads the things to find, and what it tells them. Apart from space-view.test.ts, which is at its length limit.
+import {readFileSync} from 'node:fs';
+import {stripTypeScriptTypes} from 'node:module';
+import {runInNewContext} from 'node:vm';
 import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
@@ -91,4 +94,27 @@ test('they are asked for only with their flag, and after the first view', async 
   // A canvas that can't be drawn on would leave every tag blank: then there are none.
   Object.defineProperty(globalThis, 'document', {configurable: true, value: {createElement: () => ({getContext: () => null})}}); t.after(() => Reflect.deleteProperty(globalThis, 'document'));
   blank.loadMementos(); await blank.mementosRequest; assert.equal(blank.mementos, null); assert.equal(warnings.length, 1);
+});
+
+test('they go with the scene, and the grass grows back', t => {
+  const {view, tell} = standing('stone'), cards = parts.cover.children.filter(o => o instanceof THREE.InstancedMesh);
+  view.mementos.dispose(); const whole = cards.map(c => c.instanceMatrix.array.slice()), asBefore = () => cards.every((c, i) => c.instanceMatrix.array.every((v, k) => v === whole[i][k]));
+  view.mementos = openMementos(THREE, view); for (let i = 0; i < 4; i++) tell();
+  assert.ok(view.scene.children.length); assert.equal(asBefore(), false);
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'removeEventListener'); Object.defineProperty(globalThis, 'removeEventListener', {configurable: true, value() {}});
+  t.after(() => { if (had) Object.defineProperty(globalThis, 'removeEventListener', had); else Reflect.deleteProperty(globalThis, 'removeEventListener'); });
+  view.yard = null; view.releaseScene(null);
+  assert.equal(view.mementos, null); assert.equal(view.scene.children.length, 0); assert.ok(asBefore());
+});
+
+test('the page tells them what another tab has stored', () => {
+  // The page's script needs a page, so its listener is run by itself.
+  const line = required(readFileSync(new URL('../public/app.ts', import.meta.url), 'utf8').split('\n').find(text => text.startsWith("addEventListener('storage'")), 'the listener');
+  const told: string[] = [], hear = (name: string) => (tell: (part: {storageChanged(key: string | null): void}) => void) => tell({storageChanged: key => told.push(`${name} ${key}`)});
+  let listener: ((event: {key: string}) => void) | undefined;
+  const painting: Record<string, unknown> = {tellExplorer: hear('map'), tellMementos: hear('things')};
+  const page = {fieldNotes: {storageChanged() { told.push('notes'); }}, painter: painting, addEventListener(_: string, fn: typeof listener) { listener = fn; }};
+  runInNewContext(stripTypeScriptTypes(line), page); required(listener, 'listener')({key: MEMENTOS_KEY});
+  assert.deepEqual(told, ['notes', `map ${MEMENTOS_KEY}`, `things ${MEMENTOS_KEY}`]);
+  page.painter = {}; assert.doesNotThrow(() => required(listener, 'listener')({key: 'a'}), 'the painting has neither');
 });

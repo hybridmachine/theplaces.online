@@ -1,6 +1,7 @@
 // Keeps the grass, reeds and flowers from hiding whatever lies among them. Each card of the ground cover is one instance: those
 // about a spot are gone, and those further out are no taller than lets it be seen over them, until what lies there is taken.
 import type * as THREE from 'three';
+import {finish} from './finish.ts';
 
 /** Metres: within `bare` of the spot there is none, and from there a card may stand `rise` for every metre it is beyond `from`. */
 export interface Lie {bare: number; from: number; rise: number}
@@ -20,7 +21,12 @@ export function clearing(three: typeof THREE, cover: THREE.Object3D, {bare, from
   };
   return ([x, y]) => {
     const thing = {};
-    for (const {mesh, cut} of kinds) for (let i = 0; i < mesh.count; i++) {
+    const regrow = () => finish(kinds.flatMap(({mesh, cut}) => [...cut].map(([i, card]) => () => {
+      if (!card.limits.delete(thing)) return;
+      if (!card.limits.size) cut.delete(i);
+      trim(mesh, i, card);
+    })));
+    try { for (const {mesh, cut} of kinds) for (let i = 0; i < mesh.count; i++) {
       const already = cut.get(i);
       if (already) matrix.copy(already.was); else mesh.getMatrixAt(i, matrix);
       foot.setFromMatrixPosition(matrix);
@@ -28,13 +34,7 @@ export function clearing(three: typeof THREE, cover: THREE.Object3D, {bare, from
       if (limit >= tall(matrix)) continue;
       const card = already ?? {was: matrix.clone(), limits: new Map<object, number>()};
       card.limits.set(thing, limit); cut.set(i, card); trim(mesh, i, card);
-    }
-    return () => {
-      for (const {mesh, cut} of kinds) for (const [i, card] of cut) {
-        if (!card.limits.delete(thing)) continue;
-        if (!card.limits.size) cut.delete(i);
-        trim(mesh, i, card);
-      }
-    };
+    } } catch (error) { try { regrow(); } catch {} throw error; }
+    return regrow;
   };
 }
