@@ -202,37 +202,16 @@ scopeButton.onclick = () => {
   // Both the mask and its description follow the next rendered frame.
   if (painter.openingScope) syncScope();
 };
-const mapButton = $('#map-button');
-let mapPage: import('./map-page.ts').MapPage | null = null, openingMap = false;
-// Not in the middle of anything: a doorway, the telescope, the desk, a crossing to the ship or one of its close views.
-const mapShown = () => !!painter.explorer && painter.captureKind !== null && !painter.observing && (painter.shipPreview?.controls.state.mode ?? 'walking') === 'walking';
-function mapSource() {
-  const {explorer, state, tellExplorer} = painter;
-  return explorer && state && mapShown() ? {explorer, at: state, left: () => null, bag: () => null,
-    restart: () => tellExplorer?.call(painter, map => map.clear(state))} : null;
+// A part of the page that goes with something the view loads late. It is loaded then, and told of every frame from there on.
+function part(wanted: () => unknown, load: () => Promise<{sync(): void}>) {
+  let made: {sync(): void} | null = null, asked = false;
+  return () => {
+    if (made) made.sync();
+    else if (!asked && wanted()) { asked = true; load().then(it => { made = it; }).catch(error => console.warn('Part of the page is unavailable.', error)); }
+  };
 }
-function mapFailed(error: unknown) {
-  console.warn('The map could not be shown.', error);
-  $<HTMLDialogElement>('#map-dialog').close();
-  toast("The map won't open just now.");
-}
-function syncMap() {
-  const shown = mapShown();
-  if (mapButton.hidden === shown) {
-    if (!shown && document.activeElement === mapButton) (helpButton.hidden ? $('#about-button') : helpButton).focus({preventScroll:true});
-    mapButton.hidden = !shown;
-  }
-  try { mapPage?.sync(shown); } catch (error) { mapFailed(error); }
-}
-mapButton.onclick = async () => {
-  if (openingMap) return;
-  openingMap = true;
-  try {
-    mapPage ??= new (await import('./map-page.ts')).MapPage({source: mapSource, open: id => { painter.clearMotion?.(); openPanel(id); }});
-    await mapPage.show();
-  } catch (error) { mapFailed(error); }   // the next press tries again
-  finally { openingMap = false; }
-};
+const panels = {view: () => painter, toast: (text: string) => toast(text), open: (id: string) => { painter.clearMotion?.(); openPanel(id); }};
+const syncMap = part(() => painter.explorer, async () => new (await import('./map-button.ts')).MapButton(panels));
 // A touch presses whatever is under it when it is lifted. One that began at the desk presses only the button it began on,
 // never what has come there since, however late it is.
 let pressed: {on: Element | null} | null = null;
