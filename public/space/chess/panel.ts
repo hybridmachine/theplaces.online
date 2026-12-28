@@ -10,9 +10,13 @@ import {inPassing, nameOfOpponent, type ChessPlay} from './play.ts';
 
 export interface PanelActions {
   leave(): void; dive(): void; rise(): void;
+  /** Shows the whole board again, as at first. */
+  whole(): void;
   /** Gives the keyboard back to the board. */
   board(): void;
   readonly dived: 'above' | 'choosing' | 'beside';
+  /** Whether the view from above has been turned or brought closer. */
+  readonly changed: boolean;
 }
 /** What can be put in beside another, and taken out alone. */
 interface Part extends TableElement {readonly disabled?: boolean; before(...nodes: (TableElement | Node | string)[]): void; remove(): void}
@@ -47,7 +51,7 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
   const room = make('div', {className: 'chess-room'}, {'aria-hidden': 'true'});
   const yourTime = make('b'), theirTime = make('b'), yours = make('span'), theirs = make('span'), clocks = make('div', {className: 'chess-clocks'}, {role: 'group', 'aria-label': 'Clocks'});
   yours.append(make('span', {textContent: 'You '}), yourTime); theirs.append(make('span', {textContent: 'Dark '}), theirTime); clocks.append(yours, theirs);
-  const dive = button('Dive', () => actions.dive()), rise = button('Rise', () => actions.rise()), fold = button('Fold the box', () => actions.leave()), pills = make('div', {className: 'chess-pills'});
+  const dive = button('Dive', () => actions.dive()), rise = button('Rise', () => actions.rise()), whole = button('Whole board', () => actions.whole(), 'chess-whole'), fold = button('Fold the box', () => actions.leave()), pills = make('div', {className: 'chess-pills'});
   const eyebrow = make('p', {className: 'chess-eyebrow'}), title = make('h2', {id: 'chess-title'}), last = make('p'), hint = make('p', {className: 'chess-hint'}), notice = make('p', {className: 'chess-notice'});
   const said = make('div', {className: 'chess-said'}), buttons = make('div', {className: 'chess-buttons'}), card = make('div', {className: 'chess-card'}, {role: 'group', 'aria-labelledby': 'chess-title'});
   const list = make('ol', {className: 'chess-moves', tabIndex: 0}, {'aria-label': 'The moves so far'}), opener = button('Moves so far', () => { listing = !listing; update(); }, 'chess-opener');
@@ -140,7 +144,7 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
     Object.assign(opener, {disabled: !play.told.length});
     opener.setAttribute('aria-expanded', String(listing));
     Object.assign(takeBack, {disabled: !play.canTakeBack});
-    fill(pills, [left !== null && phase !== 'setup' && clocks, mayDive && dive, dived === 'beside' && rise, fold]);
+    fill(pills, [left !== null && phase !== 'setup' && clocks, mayDive && dive, dived === 'beside' && rise, actions.changed && whole, fold]);
     fill(said, [eyebrow, title, last, !!tip && hint, play.notice !== null && notice]);
     fill(buttons, view === 'form' ? [begin, (phase !== 'setup' || play.unfinished) && notNow] : view === 'waiting' ? [carryOn, fresh] : view === 'putAway' ? [keep, putAway] : view === 'anchor' ? [playOn, lower]
       : view === 'promoting' ? become : ended ? [again, play.canTakeBack && takeBack] : [kept?.minutes === 0 && takeBack, anchor, fresh]);

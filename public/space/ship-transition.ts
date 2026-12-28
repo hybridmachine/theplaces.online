@@ -1,5 +1,6 @@
 import type {Object3D} from 'three';
 import type {Calendar, Weather} from '../../shared/world.ts';
+import type {ShipPose} from '../../shared/ship-walk.ts';
 import type {ViewPose} from './place-memory.ts';
 import type {SpaceView} from './space-view.ts';
 import type {loadShip} from './ship/index.ts';
@@ -40,6 +41,8 @@ export interface ShipFrame {
   reducedMotion: boolean;
   variant: string;
   crossing?: number | null;
+  /** Another eye than the visitor's, on the way to the chess box and back. */
+  eye?: {display: ShipPose & {eyeHeight?: number}; zoom: number};
   timing?: ShipMetrics;
 }
 

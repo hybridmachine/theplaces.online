@@ -829,6 +829,7 @@ test('the Celestial is on by default and a saved visit waits for the furnished c
     else assert.equal(view.state.place, 'yard', search);
     assert.deepEqual(view.resumeShip, enabled && hasHome ? visit : null, search);
     assert.equal(view.aboard, false, search);
+    await view.openChess(); assert.deepEqual([view.chess, view.chessStage, view.chessError], [null, null, false], 'no chess without the ship');
   }
 });
 

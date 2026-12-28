@@ -79,6 +79,10 @@ export class SpaceView {
   shipPreview: Preview | null;
   openingShip: OpeningShip | ReturningShip | null;
   shipError: boolean;
+  chess: import('./chess-visit.ts').ChessVisit | null;
+  openingChess: object | null;
+  chessError: boolean;
+  chessReason: string;
   treehouse: boolean;
   oakFailure: string | null;
   oakBare: boolean;
@@ -191,6 +195,8 @@ export class SpaceView {
   declare shipControls: ReturnType<typeof import('../../shared/ship-actions.ts').mooredControls> | undefined;
   declare shipMetrics: ShipMetrics;
   declare shipChanged?: () => void;
+  /** Whatever the page has to load before the chess set can open. */
+  declare readyChess: (() => Promise<unknown>) | undefined;
   declare shipCue: ((name:string)=>void) | undefined;
   declare cancelGesture: (() => void) | undefined;
   declare keptPuzzles: boolean;
@@ -211,7 +217,7 @@ export class SpaceView {
     this.arrival = arrivalForAspect(space, innerWidth / innerHeight);
     this.state = pose(this.arrival);
     // Walking: held keys, drag deltas gathered since the last frame, an optional glide home, and the remembered place.
-    this.keys = new WalkKeys(window, {blocked: () => !!this.sitting || [...document.querySelectorAll('dialog')].some(d => d.open)});
+    this.keys = new WalkKeys(window, {blocked: () => !!this.sitting || !!this.chessStage || [...document.querySelectorAll('dialog')].some(d => d.open)});
     let storage = null; try { storage = localStorage; } catch {}
     const flags = new URLSearchParams(location.search);
     this.shipEnabled = !!interior && flags.get('ship') !== '0';
@@ -219,6 +225,7 @@ export class SpaceView {
     this.shipGlint=0;
     this.shipFailure = flags.has('check') ? flags.get('shipFail') : null;
     this.shipPreview = null; this.openingShip = null; this.shipError = false;
+    this.chess = null; this.openingChess = null; this.chessError = false; this.chessReason = '';
     this.treehouse = !!interior && flags.get('oak') !== '0';
     this.oakFailure = flags.has('check') ? flags.get('oakFail') : null;
     this.oakBare = flags.has('check') && flags.get('bare') === '1';
@@ -282,12 +289,12 @@ export class SpaceView {
   loseContext(event: Event) {
     event.preventDefault();
     if (this.failed || this.disposed) return;
-    this.failed = true; this.unseat(); this.onFailure?.();
+    this.failed = true; this.closeChess(); this.unseat(); this.onFailure?.();
   }
   get tier() { return this.meter.tier; }
   // Only offer a picture once the canvas contains a complete, unobscured view.
   get captureKind() {
-    if (!this.shown || this.failed || this.disposed || this.passage?.busy || this.openingScope || this.openingShip || this.sitting) return null;
+    if (!this.shown || this.failed || this.disposed || this.passage?.busy || this.openingScope || this.openingShip || this.sitting || this.chessStage) return null;
     if (this.state.place==='ship') return this.shipPreview ? 'ship' : null;
     if (this.observing) return this.scope?.shaded ? null : 'telescope';
     if (this.state.place === 'treehouse') return this.oakInside ? 'treehouse' : null;
@@ -866,6 +873,7 @@ export class SpaceView {
   }
   leaveShip(error?: unknown) {
     if(!this.aboard) return;
+    this.closeChess();
     if(error || this.openingShip || !this.motion || !this.shipPreview || this.shipPreview.path.cut)
       return this.finishShip(error);
     this.clearMotion();
@@ -877,6 +885,7 @@ export class SpaceView {
   finishShip(error?: unknown) {
     const request=this.openingShip, preview=this.shipPreview ?? request?.preview;
     if(!request && !preview) return;
+    this.closeChess();
     const home=this.state.place==='ship'?this.state.home:request?.stage !== 'returning' ? request?.home : undefined;
     if (request?.stage !== 'returning') request?.cancelDecks?.();
     this.openingShip=null;this.shipPreview=null;this.shipGlint=0;
@@ -928,6 +937,34 @@ export class SpaceView {
       this.shipCue?.('rope');
     }
     return ids;
+  }
+  // The captain's chess set. 'preparing' from the press on the box until the first frame of the way in, and null while it is shut.
+  get chessStage() { return this.chess?.stage ?? (this.openingChess ? 'preparing' : null); }
+  loadChess() { return import('./chess-visit.ts'); }
+  async openChess() {
+    if (this.chessStage || !this.shipPreview || this.openingShip || !canHostShip(this)) return;
+    const request = this.openingChess = {};
+    this.chessError = false; this.clearMotion();
+    try {
+      const [{ChessVisit}] = await Promise.all([this.loadChess(), this.readyChess?.()]);
+      if (request !== this.openingChess) return;
+      const chess = this.chess = new ChessVisit(this, {changed: () => {
+        if (chess.stage === null && chess === this.chess) { this.chess = null; if (chess.failure) this.chessFailed(chess.failure, chess.reason); }
+        this.shipChanged?.();
+      }});
+      this.openingChess = null;
+      await chess.open();
+    } catch (error) { if (request === this.openingChess) { this.openingChess = null; this.chessFailed(error); } }
+  }
+  chessFailed(error: unknown, reason = 'The chess set won\'t open just now.') { this.chessError = true; this.chessReason = reason; console.warn('The chess set is unavailable.', error); }
+  // Escape steps back from whatever is open or held there first.
+  foldChess() { if (this.chess?.stage !== 'inside' || !this.chess.world?.back()) this.leaveChess(); }
+  leaveChess(error?: unknown) { this.openingChess = null; this.chess?.leave(error); }
+  // At once, the game saved: the ship or the whole view is going.
+  closeChess() { const {chess} = this; this.openingChess = this.chess = null; chess?.dispose(); }
+  drawAboard(frame: ShipFrame) {
+    this.chess?.draw(frame);   // if it fails the ship is drawn after all
+    return this.chess?.covers ? [] : this.drawShip({...frame, ...this.chess?.cabin});
   }
   get canObserve() {
     if (this.aboard) return false;
@@ -1171,13 +1208,14 @@ export class SpaceView {
   // For whoever owns the frame loop, once a frame. It costs nothing while nothing on the table changes. The light is the room's own,
   // so a private light study and a paused view hold here as they do there.
   drawTable() {
+    this.chess?.refresh();
     if (!this.seat || !this.jigsawTable) return;
     try { this.jigsawTable.render(this.lightOnTable()); } catch (error) { this.jigsawFailure(error); }
   }
   // Grab-style: dragging right turns the view left, dragging down tilts it up.
   lookBy(dx: number, dy: number) {
     if (!this.shown) return; // a drag before the view is shown is dropped
-    if (this.openingScope || this.openingShip || this.sitting) return;
+    if (this.openingScope || this.openingShip || this.sitting || this.chessStage) return;
     if (this.observing && this.scope) {
       const scale = this.scope.dragScale;
       this.scope.move(-dx * scale, dy * scale);
@@ -1207,6 +1245,7 @@ export class SpaceView {
     return {...target, image: this.oakTreeArt.image};
   }
   walkToScreen(x: number, y: number) {
+    if (this.chessStage) return false;
     if (this.shipPreview && !this.openingShip) return this.shipPreview.pick(x,y);
     if (!this.shown || this.aboard || this.observing || this.openingScope || this.sitting || this.passage?.busy) return false;
     this.glideFrom = null;
@@ -1256,7 +1295,7 @@ export class SpaceView {
     this.lastStep = t;
     let keys: {forward: number; strafe?: number; turn?: number; tilt?: number; atDoor?: boolean} = this.keys.input(), walking = this.keys.moving(), look = this.look;
     if (this.aboard) {
-      if(this.shipPreview && !this.openingShip) {
+      if(this.shipPreview && !this.openingShip && !this.chessStage) {
         this.shipPreview.step({...keys,look},dt);
         this.state={place:'ship',...this.shipPreview.pose,home:this.state.home};
         this.memory.note(this.state,walking||this.looked||this.shipPreview.nav.walking);
@@ -1422,7 +1461,7 @@ export class SpaceView {
     let previewIds;
     if (this.aboard) {
       try {
-        previewIds=this.drawShip({tier:this.tier, calendar:c, weather:w, motionSeconds, realSeconds, study, stale:!!this.shipStale,
+        previewIds=this.drawAboard({tier:this.tier, calendar:c, weather:w, motionSeconds, realSeconds, study, stale:!!this.shipStale,
           paused:!!this.shipPaused, motion:this.motion, reducedMotion:!this.motion,
           variant:this.check ? this.shipVariant ?? 'final':'final'});
       } catch(error) { this.finishShip(error); }
@@ -1443,7 +1482,7 @@ export class SpaceView {
     if (this.shown && !this.passage?.busy) {
       const t = performance.now(), tier = this.meter.tier;
       this.budget.frame(t, {indoors:indoors || tree, live: ids.length});
-      const next = this.meter.frame(t, {indoors:indoors || tree, hold: !!seated || (indoors || tree) && ids.length > 1});
+      const next = this.meter.frame(t, {indoors:indoors || tree, hold: !!seated || !!this.chessStage && this.chessStage !== 'inside' || (indoors || tree) && ids.length > 1});
       if (next !== tier) { this.shipDeckTemplate = null; this.setPass(TIER_PASS[next]); this.releasePass(); }
     }
     return conditions;

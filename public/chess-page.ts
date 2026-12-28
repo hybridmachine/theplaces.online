@@ -1,0 +1,56 @@
+// What the page does while the captain's chess box is open: which of its buttons stay, where the keyboard goes, and who a press belongs to on the
+// way in and out. Loaded with the chess set. The board and what is written beside it look after themselves.
+import type {ChessVisit} from './space/chess-visit.ts';
+
+export interface ChessPageOptions {
+  view(): {readonly chessStage?: ChessVisit['stage']; readonly chess?: Pick<ChessVisit, 'skip' | 'world'> | null};
+  dialogOpen(): boolean;
+  window?: EventTarget; document?: Document;
+}
+type Press = Event & Partial<Pick<PointerEvent, 'pointerId'>> & Partial<Pick<KeyboardEvent, 'key' | 'repeat' | 'ctrlKey' | 'altKey' | 'metaKey'>>;
+
+const PRESSED_TWICE = 400;   // ms in which a second press is taken for part of the first
+// These do something of their own, or nothing until another key is pressed too.
+const ASIDE = new Set(['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock']);
+const stop = (event: Event) => { if (event.cancelable) event.preventDefault(); event.stopImmediatePropagation(); };
+/** The page's own buttons go on working all the while. */
+const onControl = ({target}: Event) => !!target && 'closest' in target && typeof target.closest === 'function' && !!target.closest('button, a, input, select, textarea, dialog');
+
+export class ChessPage {
+  readonly #options: ChessPageOptions;
+  readonly #page: Document;
+  #stage: ChessVisit['stage'] = null;
+  // The press that skipped the way: until when another is taken for the rest of it, and the finger or key that is still down.
+  #until = -Infinity; #finger: number | null = null; #key: string | null = null;
+
+  constructor(options: ChessPageOptions) {
+    this.#options = options; this.#page = options.document ?? document; const page = options.window ?? window;
+    // On the way down, before the ship, the board or the page hears of it.
+    for (const type of ['keydown', 'keyup', 'pointerdown', 'pointerup', 'pointercancel', 'click'] as const) page.addEventListener(type, event => this.#hear(type, event), true);
+  }
+
+  /** Once for each frame of the view, after the ship's own buttons have been brought up to date. */
+  sync() {
+    const {chessStage: stage = null, chess} = this.#options.view(), {body} = this.#page, was = this.#stage;
+    chess?.world?.play.hold('page', this.#options.dialogOpen()); if (stage === was) return;
+    this.#stage = stage; body.classList.toggle('at-chess', stage !== null && stage !== 'preparing');
+    if (stage === 'inside') { if (this.#adrift) chess?.world?.focus(); }
+    else if (!stage && this.#adrift) this.#page.querySelector<HTMLElement>('#ship-actions [data-ship-action="chess"]')?.focus({preventScroll: true});
+  }
+  /** Whether the keyboard has been left nowhere, or on what has only been standing in for this. */
+  get #adrift() { const {activeElement: at, body} = this.#page; return !at || at === body || at.id === 'ship-button' || at.id === 'chess-board' || !at.getClientRects().length; }
+
+  #hear(type: string, event: Press) {
+    const {chessStage: stage, chess} = this.#options.view(), under = (stage === 'arriving' || stage === 'leaving') && !this.#options.dialogOpen(), again = event.timeStamp < this.#until, {key = '', pointerId = null} = event;
+    const skip = () => { stop(event); if (under) { chess?.skip(); this.#until = event.timeStamp + PRESSED_TWICE; } };
+    if (type === 'keydown') {
+      if (event.repeat && key === this.#key) { stop(event); return; }
+      if (ASIDE.has(key) || event.ctrlKey || event.altKey || event.metaKey || (key === 'Enter' || key === ' ') && onControl(event) || !under && !again) return;
+      // Held down since it opened the box, a key asks for nothing.
+      if (event.repeat) stop(event); else { this.#key = key; skip(); }
+    } else if (type === 'keyup') { if (key === this.#key) { this.#key = null; stop(event); } }
+    else if (type === 'pointerdown') { this.#finger = null; if ((under || again) && !onControl(event)) { this.#finger = pointerId; skip(); } }
+    // The click comes after the finger has gone, and to whatever has appeared under it since.
+    else if (this.#finger !== null && pointerId === this.#finger) { stop(event); if (type !== 'pointerup') this.#finger = null; }
+  }
+}

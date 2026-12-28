@@ -75,19 +75,20 @@ matchMedia('(pointer:coarse)').addEventListener('change', () => {
 const shipButton = $('#ship-button'), shipClimb = $('#ship-climb'), shipLocation = $('#ship-location');
 const shipGlint=$('#ship-glint');
 function syncShip() {
-  const preview=painter.shipPreview, active=!!preview && !painter.openingShip;
+  const preview=painter.shipPreview, chess=painter.chessStage ?? null, active=!!preview && !painter.openingShip && !chess;
+  if (chess==='preparing' && $('#ship-actions').contains(document.activeElement)) shipButton.focus({preventScroll:true});
   preview?.controls.sync(preview.pose,active && !isDialogOpen());
   shipGlint.hidden=!painter.shipGlint;
   if(!shipGlint.hidden) shipGlint.style.opacity=String(painter.shipGlint);
   const visible = !!(painter.aboard || painter.canPreviewShip);
-  const label = painter.openingShip ? (painter.shipStage==='returning'?'Return now':'Cancel') : preview ? 'Return to Sky Room' : 'Step aboard';
+  const label = painter.openingShip ? (painter.shipStage==='returning'?'Return now':'Cancel') : chess==='preparing' ? 'Cancel' : preview ? 'Return to Sky Room' : 'Step aboard';
   const climb = active && preview.controls.state.mode==='walking' ? preview.climbLabel : '';
   if (shipClimb.hidden !== !climb || shipClimb.textContent !== climb) {
     if (!climb && document.activeElement === shipClimb) shipButton.focus({preventScroll:true});
     shipClimb.hidden = !climb;
     shipClimb.textContent = climb;
   }
-  if (painter.aboard) setText('#ship-location',active ? preview.name ?? 'The Celestial' : ({preparing:'Preparing the ship…',shrinking:'Through the glass',returning:'Returning…'})[painter.openingShip?.stage ?? 'preparing']);
+  if (painter.aboard) setText('#ship-location',chess==='preparing' ? 'Opening the chess set…' : preview && !painter.openingShip ? preview.name ?? 'The Celestial' : ({preparing:'Preparing the ship…',shrinking:'Through the glass',returning:'Returning…'})[painter.openingShip?.stage ?? 'preparing']);
   if (shipButton.hidden === !visible && shipButton.textContent === label) return;
   if (!visible && document.activeElement === shipButton) helpButton.focus({preventScroll:true});
   shipButton.hidden = !visible;
@@ -100,10 +101,21 @@ function syncShip() {
   document.body.classList.toggle('aboard', !!painter.aboard);
   if (visible) wake();
 }
+// The chess set brings its own code for the page, before it opens.
+let chessPage: import('./chess-page.ts').ChessPage | null = null;
+async function readyChess() {
+  const {ChessPage} = await import('./chess-page.ts');
+  chessPage ??= new ChessPage({view:()=>painter, dialogOpen:isDialogOpen});
+}
+function syncChess() {
+  chessPage?.sync();
+  if (painter.chessError) { painter.chessError = false; toast(painter.chessReason ?? ''); }
+}
 shipButton.onclick = () => {
   setWalkingHelp(false); gesture = null;
   setKeepDisabled(true);
-  if (painter.aboard) painter.leaveShip?.();
+  if (painter.chessStage) painter.leaveChess?.();
+  else if (painter.aboard) painter.leaveShip?.();
   else painter.previewShip?.();
   syncShip();
 };
@@ -225,6 +237,7 @@ document.addEventListener('keydown', event => {
       (event.target === document.body || event.target instanceof Node && world.contains(event.target)) && showTree()) event.preventDefault();
   if (event.key === 'Escape' && !isDialogOpen() && painter.aboard) {
     event.preventDefault(); gesture=null;
+    if (painter.chessStage) { if (!event.repeat) painter.foldChess?.(); return; }
     if (!painter.openingShip && painter.shipPreview?.controls.back()) return;
     painter.leaveShip?.(); shipButton.focus({preventScroll:true});
   }
@@ -253,7 +266,7 @@ function wake(){
   document.querySelectorAll('.chrome').forEach(e=>e.classList.remove('quiet'));
   clearTimeout(quietTimer);
   quietTimer=setTimeout(()=>{
-    if(!painter.openingScope && !painter.sitting && walkingInstructions.hidden && !isDialogOpen() && !study &&
+    if(!painter.openingScope && !painter.sitting && !painter.chessStage && walkingInstructions.hidden && !isDialogOpen() && !study &&
        !pausedAt && connection==='live' && !document.querySelector('.chrome :focus-visible'))
       document.querySelectorAll('.chrome').forEach(e=>e.classList.add('quiet'));
   },12_000);
@@ -354,6 +367,7 @@ function frame(timestamp: number){
     rendered=result;
     syncScope();
     syncShip();
+    syncChess();
     syncSeat();
     if (painter.shipError) { painter.shipError = false; toast('The Celestial is unavailable.'); }
     if (painter.shown && (painter.state?.place !== helpPlace || painter.insideFailed !== helpInsideFailed || painter.oakFailed !== helpOakFailed || !!painter.oakTreeArt !== helpPrints || painter.canObserve !== helpScope)) {
@@ -411,7 +425,7 @@ world.addEventListener('pointerup', event => {
     return;
   }
   if(tapped && painter.tapBottle?.(event.clientX,event.clientY)) { setKeepDisabled(true); syncShip(); return; }
-  if(tapped && painter.openingShip) return;
+  if(tapped && (painter.openingShip || painter.chessStage)) return;
   if (tapped && painter.shipPreview) {
     if (!painter.walkToScreen?.(event.clientX,event.clientY)) toast('Choose a clear deck plank or stair tread within sight.');
     return;
@@ -464,7 +478,7 @@ function showSpace(on: boolean){
   if (on) refreshWalkingHelp(true);
   for (const id of ['#painting', '#life', '#fallback']) $(id).hidden = on;
 }
-function usePainting(){painter.dispose();showSpace(false);painter=new Painting($('#painting'),$('#life'));syncScope();syncShip();syncSeat();return painter.init();}
+function usePainting(){painter.dispose();showSpace(false);painter=new Painting($('#painting'),$('#life'));syncScope();syncShip();syncChess();syncSeat();return painter.init();}
 async function startPainter(){
   if(painter instanceof Painting)return painter.init();
   const view=painter;
@@ -472,6 +486,7 @@ async function startPainter(){
   view.puzzleCue=name=>audio.puzzleCue(name);
   view.cancelGesture=()=>{gesture=null;};
   view.shipChanged=wake;
+  view.readyChess=readyChess;
   const ready=await view.init().catch(error=>{console.warn('The 3D view could not start; showing the painting.',error);return false;});
   if(painter!==view)return;
   if(ready)showSpace(true);else return usePainting();

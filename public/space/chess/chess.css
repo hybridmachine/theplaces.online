@@ -52,6 +52,22 @@
 .chess-form .chess-minutes label{justify-content:center;padding-inline:4px;white-space:nowrap}
 .form .chess-said{min-height:0;margin-bottom:12px}.form .chess-buttons{padding-top:4px}
 
+/* On the ship the page's own buttons stand in one row at the top left, and the box keeps below them. */
+#chess-panel.waiting{visibility:hidden}
+#chess-panel.visiting{--row:calc(max(14px,env(safe-area-inset-top)) + 52px)}
+.visiting .chess-room{top:var(--row)}
+.at-chess :is(.scene-caption,.live-status,#arrival-button,#follow-button,#keep-button,.tool-divider){display:none}
+.at-chess :is(#welcome,#ship-actions){visibility:hidden}
+.at-chess .edge-shade{opacity:0}
+.edge-shade{transition:opacity .6s}
+.at-chess .tools{position:fixed;z-index:3;top:max(14px,env(safe-area-inset-top));left:max(22px,env(safe-area-inset-left));display:flex;flex-wrap:nowrap;align-self:auto;width:auto;margin:0!important;gap:6px}
+.at-chess .tools .tool{flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;padding:0}
+.at-chess .topbar{z-index:3;inset:max(14px,env(safe-area-inset-top)) auto auto calc(max(22px,env(safe-area-inset-left)) + 150px);width:auto;padding:0;display:flex;align-items:center;gap:12px}
+.at-chess:has(#fullscreen-button[hidden]) .topbar{left:calc(max(22px,env(safe-area-inset-left)) + 100px)}
+.at-chess :is(.tool,.notes-trigger,.wordmark){border:1px solid #ffffff4d;background:#0d1c3bd9;color:#f6f2e7}
+.at-chess .wordmark{min-height:44px;padding:0 15px;border-radius:22px;font-size:20px}
+.at-chess .tool[data-tip]:hover:after{inset:52px auto auto 0;transform:none}
+
 /* A narrow window: the buttons above the board and the words below it. The box is .6 as high as it is wide, and keeps its place whatever is said. */
 @media(max-width:800px) and (min-height:520px){
   #chess-panel{--top:calc(max(10px,env(safe-area-inset-top)) + 52px);--box:min(62vw,46dvh)}
@@ -65,6 +81,15 @@
   .chess-opponent{grid-template-columns:1fr 1fr}.chess-opponent legend{grid-column:1/-1}
   .chess-form legend{font-size:15px}.chess-form fieldset{margin-bottom:10px}
   .chess-opponent label{flex-direction:column;align-items:flex-start;justify-content:center}
+  #chess-panel .chess-whole{position:fixed;right:10px;top:calc(var(--top) + var(--box) + 4px)}
+  #chess-panel.visiting{--row:calc(max(10px,env(safe-area-inset-top)) + 50px);--top:calc(var(--row) + 50px)}
+  .visiting .chess-room{top:var(--top)}.visiting .chess-pills{top:var(--row)}
+  #chess-panel.visiting .chess-whole{top:max(10px,env(safe-area-inset-top));padding-inline:11px}
+  .at-chess .tools{top:max(10px,env(safe-area-inset-top));left:10px;gap:4px}
+  .at-chess .topbar{top:max(10px,env(safe-area-inset-top));left:154px;gap:4px}.at-chess:has(#fullscreen-button[hidden]) .topbar{left:106px}
+  /* Only their signs are left. */
+  .at-chess .wordmark{display:flex;justify-content:center;align-items:center;width:44px;padding:0;font-size:0}.at-chess .wordmark .mark{margin:0}
+  .at-chess .notes-trigger{width:44px;padding:0;justify-content:center;gap:0;font-size:0}
 }
 /* A phone on its side: everything in a column on the right. */
 @media(max-height:519px){
@@ -75,6 +100,9 @@
   .chess-card{position:static;flex:0 1 auto;width:auto;min-height:0;max-height:none;margin-top:auto;padding:12px 14px;transform:none}
   .chess-card h2{margin:0 0 4px;font-size:19px}.chess-said{min-height:0}.chess-buttons{gap:6px;padding-top:10px}
   #chess-panel .chess-card button{padding-inline:13px}
+  #chess-panel.visiting{--row:calc(max(6px,env(safe-area-inset-top)) + 48px)}
+  .at-chess .tools{top:max(6px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left))}
+  .at-chess .topbar{top:max(6px,env(safe-area-inset-top));left:calc(max(8px,env(safe-area-inset-left)) + 150px)}.at-chess:has(#fullscreen-button[hidden]) .topbar{left:calc(max(8px,env(safe-area-inset-left)) + 100px)}
   /* However little of the card there is room for, these can be pressed. */
   .chess-card{scroll-padding-bottom:70px}.chess-moves{min-height:44px}
   #chess-panel .chess-buttons{position:sticky;z-index:1;bottom:-12px;margin-bottom:-12px;padding-bottom:12px;background:#f7efdc}

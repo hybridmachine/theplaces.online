@@ -4,6 +4,7 @@ import type {BufferGeometry, IUniform, Matrix4, MeshDepthMaterial, MeshStandardM
 import {roseRim} from '../../../shared/lakeside-chess.ts';
 import {mergeGeometries} from '../geometry.ts';
 import {clamp01, hash, smoothstep, stream} from '../scene/noise.ts';
+import {toTheEnd} from './steps.ts';
 
 type Three = typeof import('three');
 
@@ -22,7 +23,7 @@ export const DAYLIGHT = {
 
 // ——— Paint ———
 
-const SIZE = 256;
+const SIZE = 256, ROWS = 8;   // how many rows are painted at a stretch
 const bytes = (THREE: Three, data: Uint8Array<ArrayBuffer>, name: string) => Object.assign(new THREE.DataTexture(data, SIZE, SIZE), {
   name, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter,
   generateMipmaps: true, anisotropy: 8, needsUpdate: true
@@ -41,7 +42,7 @@ const cloudy = (x: number, y: number, period: number, octaves: number, seed: num
 };
 
 // How dark the grain is, with long wandering lines along v and broad bands of slower growth across u.
-function paintWood(THREE: Three) {
+function* paintWood(THREE: Three) {
   const dark = new Float32Array(SIZE * SIZE), random = stream(1841, 1);
   for (let line = 0; line < 110; line++) {
     const across = random() * SIZE, strength = .1 + random() * .42, width = .7 + random() ** 2 * 3.2, sway = 1 + random() * 5, waves = 1 + Math.floor(random() * 2), phase = random() * 7, reach = Math.ceil(width * 3);
@@ -49,23 +50,28 @@ function paintWood(THREE: Three) {
       const t = v / SIZE * Math.PI * 2, centre = across + sway * Math.sin(t * waves + phase) + 1.5 * Math.sin(t * 3 + phase * 2), fade = .65 + .35 * Math.sin(t + phase * 5);
       for (let u = Math.floor(centre) - reach; u <= centre + reach; u++) dark[v * SIZE + (u % SIZE + SIZE) % SIZE] += strength * fade * Math.exp(-(((u - centre) / width) ** 2));
     }
+    if (line % 4 === 3) yield;
   }
   const data = new Uint8Array(SIZE * SIZE * 4);
-  for (let v = 0; v < SIZE; v++) for (let u = 0; u < SIZE; u++) {
-    const at = v * SIZE + u, broad = cloudy(u / SIZE, v / SIZE, 4, 3, 77), pores = hash(u, v >> 3, 9) > .93 ? .16 : 0;
-    data.set([clamp01(dark[at] * .62 + pores + (broad - .5) * .5) * 255, broad * 255, 0, 255], at * 4);
+  for (let v = 0; v < SIZE; v++) {
+    for (let u = 0; u < SIZE; u++) {
+      const at = v * SIZE + u, broad = cloudy(u / SIZE, v / SIZE, 4, 3, 77), pores = hash(u, v >> 3, 9) > .93 ? .16 : 0;
+      data.set([clamp01(dark[at] * .62 + pores + (broad - .5) * .5) * 255, broad * 255, 0, 255], at * 4);
+    }
+    if (v % ROWS === ROWS - 1) yield;
   }
   return bytes(THREE, data, 'chess-wood');
 }
 
 // The slope of the ripples in r and g, their height in b, and in a the broad patches that serve as shoals in the sea and clouds in the sky.
-function paintWater(THREE: Three) {
+function* paintWater(THREE: Three) {
   const height = new Float32Array(SIZE * SIZE), data = new Uint8Array(SIZE * SIZE * 4);
-  for (let v = 0; v < SIZE; v++) for (let u = 0; u < SIZE; u++) height[v * SIZE + u] = cloudy(u / SIZE, v / SIZE, 6, 4, 301);
+  for (let v = 0; v < SIZE; v++) { for (let u = 0; u < SIZE; u++) height[v * SIZE + u] = cloudy(u / SIZE, v / SIZE, 6, 4, 301); if (v % ROWS === ROWS - 1) yield; }
   const at = (u: number, v: number) => height[(v & SIZE - 1) * SIZE + (u & SIZE - 1)];
-  for (let v = 0; v < SIZE; v++) for (let u = 0; u < SIZE; u++) {
-    const slope = (d: number) => clamp01(.5 + d * 5) * 255;
-    data.set([slope(at(u + 1, v) - at(u - 1, v)), slope(at(u, v + 1) - at(u, v - 1)), at(u, v) * 255, cloudy(u / SIZE, v / SIZE, 4, 5, 911) * 255], (v * SIZE + u) * 4);
+  const slope = (d: number) => clamp01(.5 + d * 5) * 255;
+  for (let v = 0; v < SIZE; v++) {
+    for (let u = 0; u < SIZE; u++) data.set([slope(at(u + 1, v) - at(u - 1, v)), slope(at(u, v + 1) - at(u, v - 1)), at(u, v) * 255, cloudy(u / SIZE, v / SIZE, 4, 5, 911) * 255], (v * SIZE + u) * 4);
+    if (v % ROWS === ROWS - 1) yield;
   }
   return bytes(THREE, data, 'chess-water');
 }
@@ -87,8 +93,9 @@ function paintLetters(THREE: Three) {
 }
 
 /** Everything painted for this world. Whoever calls this disposes of it, after the scene and the pieces that wear it. */
-export function paintTextures(THREE: Three) {
-  const painted = {wood: paintWood(THREE), water: paintWater(THREE), letters: paintLetters(THREE)};
+export const paintTextures = (THREE: Three) => toTheEnd(paintInSteps(THREE));
+export function* paintInSteps(THREE: Three) {
+  const painted = {wood: yield* paintWood(THREE), water: yield* paintWater(THREE), letters: paintLetters(THREE)};
   return {...painted, dispose() { for (const texture of Object.values(painted)) texture?.dispose(); }};
 }
 
@@ -171,6 +178,7 @@ export function fadingShadow(THREE: Three): MeshDepthMaterial {
 type Shade = (vertex: number, x: number, y: number, z: number) => number;
 type Grain = (x: number, y: number, z: number) => readonly [number, number];
 interface Placing {matrix?: Matrix4; shade?: Shade; grain?: Grain}
+interface Part {geometry: BufferGeometry; paint: Paint; placing: Placing}
 
 // Pieces are cut from one block, with the rings of the tree lying almost level through it. There are no seams, and the bands follow the turning.
 const BLOCK: Grain = (x, y, z) => [Math.hypot(y + 1.3, x * .5 + .35) * .95 + z * .06, z * .24 + x * .1];
@@ -178,11 +186,23 @@ const BLOCK: Grain = (x, y, z) => [Math.hypot(y + 1.3, x * .5 + .35) * .95 + z *
 /** Gathers shapes, each with its paint, into one geometry for `carvedMaterial`. */
 export class Carver {
   private readonly THREE: Three;
-  private parts: BufferGeometry[] = [];
+  private parts: Part[] = [];
   constructor(THREE: Three) { this.THREE = THREE; }
 
   /** Takes the geometry over. `shade` darkens a vertex, for hollows that light doesn't reach. */
-  add(geometry: BufferGeometry, {colour, grain = 0, metal = 0, rough = .5, glow = 0}: Paint, {matrix, shade, grain: along = BLOCK}: Placing = {}) {
+  add(geometry: BufferGeometry, paint: Paint, placing: Placing = {}) { this.parts.push({geometry, paint, placing}); return this; }
+
+  build() { return toTheEnd(this.steps()); }
+  /** Painting every vertex is most of the work, so it waits until now and stops after each shape. */
+  *steps() {
+    const {parts} = this; this.parts = [];
+    try {
+      for (const part of parts) { this.paint(part); yield; }
+      const whole = mergeGeometries(this.THREE, parts.map(({geometry}) => geometry)); yield;
+      return whole;
+    } finally { for (const {geometry} of parts) geometry.dispose(); }
+  }
+  private paint({geometry, paint: {colour, grain = 0, metal = 0, rough = .5, glow = 0}, placing: {matrix, shade, grain: along = BLOCK}}: Part) {
     if (matrix) geometry.applyMatrix4(matrix);
     const {THREE} = this, position = geometry.getAttribute('position'), {count} = position, tint = new THREE.Color(colour);
     const colours = new Float32Array(count * 3), finish = new Float32Array(count * 4), uv = new Float32Array(count * 2);
@@ -191,15 +211,6 @@ export class Carver {
       colours.set([tint.r * k, tint.g * k, tint.b * k], i * 3); finish.set([grain, metal, rough, glow], i * 4); uv.set(along(x, y, z), i * 2);
     }
     geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3)); geometry.setAttribute('finish', new THREE.BufferAttribute(finish, 4)); geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    this.parts.push(geometry);
-    return this;
-  }
-
-  build() {
-    const whole = mergeGeometries(this.THREE, this.parts);
-    for (const part of this.parts) part.dispose();
-    this.parts = [];
-    return whole;
   }
 }
 

@@ -4,6 +4,7 @@ import type {BufferGeometry, Matrix4} from 'three';
 import {BISHOP, KING, KNIGHT, PAWN, QUEEN, ROOK, type Kind, type Side} from '../../../shared/chess/board.ts';
 import {clamp01, smoothstep} from '../scene/noise.ts';
 import {Carver, carvedMaterial, compassRose, fadingShadow, type ChessTextures, type Paint} from './finish.ts';
+import {toTheEnd} from './steps.ts';
 
 type Three = typeof import('three');
 type Profile = readonly (readonly [radius: number, height: number])[];
@@ -11,8 +12,8 @@ type Profile = readonly (readonly [radius: number, height: number])[];
 /** How tall each stands, in squares. Kept close together, so that a tall piece doesn't hide the head of the one behind it. */
 export const HEIGHTS: Record<Kind, number> = {[PAWN]: .68, [KNIGHT]: 1.08, [BISHOP]: 1.2, [ROOK]: 1.0, [QUEEN]: 1.32, [KING]: 1.5};
 
-/** `at` is the middle of its foot. `lift` is how far it is held above that. */
-export interface PieceAt {side: Side; kind: Kind; at: [number, number, number]; lift: number; opacity: number}
+/** `at` is the middle of its foot. `lift` is how far it is held above that. `size` is 1 except while it is growing. */
+export interface PieceAt {side: Side; kind: Kind; at: [number, number, number]; lift: number; opacity: number; size?: number}
 
 interface Paints {wood: Paint; trim: Paint; band: Paint; rope: Paint; flag: Paint; lamp: Paint; eye: Paint}
 const PAINTS: readonly [Paints, Paints] = [{
@@ -200,9 +201,9 @@ const KINDS = [PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING] as const;
 // Enough to one side that the face can be told from behind, and still across the board.
 const KNIGHT_TURN = .95;
 
-function carve(THREE: Three, side: Side, kind: Kind): BufferGeometry {
-  const bench = new Bench(THREE); CARVINGS[kind](bench, PAINTS[side], side === 1);
-  const geometry = bench.carver.build(), turn = (kind === KNIGHT ? KNIGHT_TURN : 0) + (side ? Math.PI : 0);
+function* carve(THREE: Three, side: Side, kind: Kind): Generator<void, BufferGeometry> {
+  const bench = new Bench(THREE); CARVINGS[kind](bench, PAINTS[side], side === 1); yield;
+  const geometry = yield* bench.carver.steps(), turn = (kind === KNIGHT ? KNIGHT_TURN : 0) + (side ? Math.PI : 0);
   if (turn) geometry.rotateY(turn);
   // Whatever its details, a kind is exactly as tall on both sides as HEIGHTS says.
   geometry.computeBoundingBox();
@@ -228,16 +229,22 @@ function contactShadows(THREE: Three) {
 }
 
 /** The 32 carvings. `place` says where every piece is, whether standing, moving or laid in its slot, and replaces what it was told before. */
-export function createPieces(THREE: Three, {textures}: {textures: ChessTextures}) {
+export const createPieces = (THREE: Three, {textures}: {textures: ChessTextures}) => toTheEnd(carveInSteps(THREE, {textures}));
+export function* carveInSteps(THREE: Three, {textures}: {textures: ChessTextures}) {
+  const carved: {side: Side; kind: Kind; geometry: BufferGeometry}[] = []; let whole = false;
+  try {
+    for (const side of [0, 1] as const) for (const kind of KINDS) { carved.push({side, kind, geometry: yield* carve(THREE, side, kind)}); yield; }
+    whole = true;
+  } finally { if (!whole) for (const {geometry} of carved) geometry.dispose(); }
   const group = new THREE.Group(), material = carvedMaterial(THREE, textures), shadow = fadingShadow(THREE), contact = contactShadows(THREE), matrix = new THREE.Matrix4();
   group.name = 'pieces';
-  const sets = ([0, 1] as const).flatMap(side => KINDS.map(kind => {
-    const geometry = carve(THREE, side, kind), fade = new THREE.InstancedBufferAttribute(new Float32Array(MOST), 1), mesh = new THREE.InstancedMesh(geometry, material, MOST);
+  const sets = carved.map(({side, kind, geometry}) => {
+    const fade = new THREE.InstancedBufferAttribute(new Float32Array(MOST), 1), mesh = new THREE.InstancedMesh(geometry, material, MOST);
     geometry.setAttribute('fade', fade);
     Object.assign(mesh, {name: `${side ? 'dark' : 'light'}-${kind}`, count: 0, castShadow: true, receiveShadow: true, customDepthMaterial: shadow});
     group.add(mesh);
     return {mesh, fade, faces: (geometry.index?.count ?? 0) / 3};
-  }));
+  });
   const contactFade = contact.geometry.getAttribute('fade'), ray = new THREE.Raycaster(), alone = new THREE.Mesh(sets[0].mesh.geometry, material);
   group.add(contact); contact.count = 0;
   return {
@@ -245,13 +252,13 @@ export function createPieces(THREE: Three, {textures}: {textures: ChessTextures}
     place(squares: readonly PieceAt[]) {
       for (const {mesh} of sets) mesh.count = 0;
       contact.count = 0;
-      for (const {side, kind, at: [x, y, z], lift, opacity} of squares) {
+      for (const {side, kind, at: [x, y, z], lift, opacity, size = 1} of squares) {
         const {mesh, fade} = sets[side * KINDS.length + kind - 1];
         if (!(opacity > 0) || mesh.count === MOST) continue;
-        mesh.setMatrixAt(mesh.count, matrix.makeTranslation(x, y + lift, z)); fade.setX(mesh.count++, opacity);
+        mesh.setMatrixAt(mesh.count, matrix.makeScale(size, size, size).setPosition(x, y + lift, z)); fade.setX(mesh.count++, opacity);
         if (contact.count === ALL) continue;
         // Higher up, its shadow is wider and fainter.
-        const wide = (kind === PAWN ? .84 : .98) * (1 + lift * .5);
+        const wide = (kind === PAWN ? .84 : .98) * (1 + lift * .5) * size;
         contact.setMatrixAt(contact.count, matrix.makeScale(wide, 1, wide).setPosition(x, y + .004, z)); contactFade.setX(contact.count++, opacity / (1 + lift * 5));
       }
       for (const {mesh, fade} of sets) { mesh.visible = mesh.count > 0; mesh.instanceMatrix.needsUpdate = fade.needsUpdate = true; mesh.boundingSphere = null; }

@@ -25,15 +25,15 @@ const markup = (node: StubElement): string => [node.className ?? '', node.textCo
 function open(game?: Kept, replies = '') {
   const page: Page = Object.assign(new EventTarget(), {hidden: false, activeElement: null, createElement: (tag: string) => new PanelElement(tag, page), elementFromPoint: () => null, defaultView: Object.assign(new EventTarget(), {devicePixelRatio: 1})});
   const root = new PanelElement('section', page), surface = new PanelElement('div', page), acts: string[] = []; root.hidden = true; root.id = 'chess-panel';
-  let dived: 'above' | 'choosing' | 'beside' = 'above';
+  let dived: 'above' | 'choosing' | 'beside' = 'above', changed = false;
   const it = table({slow: true, replies, storage: browser(game), changed: () => panel.update()});
   const act = (name: string) => () => { acts.push(name); };
-  const panel = chessPanel(root, it.play, {leave: act('leave'), dive: act('dive'), rise: act('rise'), board() { surface.focus(); acts.push('board'); }, get dived() { return dived; }});
+  const panel = chessPanel(root, it.play, {leave: act('leave'), dive: act('dive'), rise: act('rise'), whole: act('whole'), get changed() { return changed; }, board() { surface.focus(); acts.push('board'); }, get dived() { return dived; }});
   const walk = (node: StubElement): StubElement[] => [node, ...node.children.flatMap(walk)], all = (test: (node: StubElement) => boolean) => walk(root).filter(test);
   const buttons = () => all(node => node.tag === 'button').map(node => node.textContent).filter(name => name !== 'Moves so far');
   const find = (name: string) => required(all(node => node.tag === 'button' && node.textContent === name)[0], name);
   return {it, play: it.play, panel, root, page, surface, acts, all, buttons, find, press: (name: string, detail = 1) => find(name).click(detail), text: () => markup(root),
-    title: () => all(node => node.tag === 'h2')[0]?.textContent, dive(to: typeof dived) { dived = to; panel.update(); }};
+    title: () => all(node => node.tag === 'h2')[0]?.textContent, dive(to: typeof dived) { dived = to; panel.update(); }, turn(on: boolean) { changed = on; panel.update(); }};
 }
 const TIMED: Pick<Kept, 'minutes' | 'left'> = {minutes: 10, left: [600_000, 480_500]};
 const PAWN = 'a2a4 b7b5 a4b5 a7a6 b5a6 c8b7 a6b7 g7g6', MATE = 'e2e4 e7e5 d1h5 b8c6 f1c4 g8f6 h5f7';
@@ -50,6 +50,11 @@ test('each phase has its own buttons', async () => {
   const over = open(kept(MATE)); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Set up again', 'Take back']); over.press('Take back'); assert.equal(over.play.phase, 'yours');
   over.press('Lower your anchor'); over.press('Lower your anchor'); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Set up again']); over.press('Set up again'); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Begin', 'Not now']);
   for (const unbuilt of [/new to chess/, /Look back/, /swallow/, /warn/i, /score|rating|streak|wins?:/i]) assert.doesNotMatch(p.text() + over.text() + open().text(), unbuilt);
+});
+
+test('the whole board is offered only once the view has been changed', () => {
+  const p = open(kept('e2e4 e7e5')); p.press('Carry on'); assert.deepEqual(p.buttons().slice(0, 2), ['Dive', 'Fold the box']); p.turn(true); assert.deepEqual(p.buttons().slice(0, 3), ['Dive', 'Whole board', 'Fold the box']);
+  p.press('Whole board'); assert.deepEqual(p.acts, ['whole']); p.turn(false); assert.deepEqual(p.buttons().slice(0, 2), ['Dive', 'Fold the box']);
 });
 
 test('an untimed game never mentions time', async () => {

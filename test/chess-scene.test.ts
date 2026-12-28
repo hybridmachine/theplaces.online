@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {Board, KNIGHT, QUEEN, START, square, type Kind, type Side} from '../shared/chess/board.ts';
 import {HOME, blocking, centreOf, diveEye, nestEye, slotOf, type Eye} from '../public/space/chess/camera.ts';
-import {HEIGHTS, createPieces, type PieceAt} from '../public/space/chess/pieces.ts';
-import {createIsland} from '../public/space/chess/scene.ts';
-import {PLAIN, paintTextures} from '../public/space/chess/finish.ts';
+import {HEIGHTS, carveInSteps, createPieces, type PieceAt} from '../public/space/chess/pieces.ts';
+import {createIsland, islandInSteps} from '../public/space/chess/scene.ts';
+import {PLAIN, paintInSteps, paintTextures} from '../public/space/chess/finish.ts';
 
 const KINDS: Kind[] = [1, 2, 3, 4, 5, 6], SIDES: Side[] = [0, 1];
 const CROWDED = {
@@ -231,4 +231,19 @@ test('the paint is the same every time', () => {
   const [a, b] = [paintTextures(THREE), paintTextures(THREE)];
   for (const slot of ['wood', 'water'] as const) assert.deepEqual(a[slot]?.image.data, b[slot]?.image.data);
   a.dispose(); b.dispose();
+});
+
+test('building in steps makes the same set, and one given up is cleared away', () => {
+  // The set is made while its visitor is still in the cabin, which has to go on being drawn in between.
+  const textures = paintTextures(THREE), whole = createPieces(THREE, {textures}), many = <T>(steps: Iterator<void, T>) => { let count = 0; for (;;) { const {done, value} = steps.next(); if (done) return {count, value}; count++; } };
+  const painted = many(paintInSteps(THREE)), carved = many(carveInSteps(THREE, {textures})), island = many(islandInSteps(THREE, {tier: 'full', textures}));
+  for (const {count} of [painted, carved, island]) assert.ok(count > 100, `${count} steps`);
+  const [one, two] = [whole, carved.value].map(({group}) => meshes(group)); assert.equal(one.length, two.length);
+  one.forEach((mesh, i) => { assert.equal(mesh.name, two[i].name); assert.ok(mesh.geometry.getAttribute('position').count); for (const name of Object.keys(mesh.geometry.attributes)) assert.deepEqual(mesh.geometry.getAttribute(name).array, two[i].geometry.getAttribute(name).array, `${mesh.name}: ${name}`); });
+  // Given up when all twelve carvings are finished but not yet stood together, none of them is kept.
+  const {dispose} = THREE.BufferGeometry.prototype, gone = new Set<number>(), steps: Iterator<void, unknown> = carveInSteps(THREE, {textures});
+  THREE.BufferGeometry.prototype.dispose = function() { gone.add(this.id); dispose.call(this); };
+  try { for (let i = 0; i < carved.count; i++) steps.next(); gone.clear(); steps.return?.(); } finally { THREE.BufferGeometry.prototype.dispose = dispose; }
+  assert.equal(gone.size, 12);
+  whole.dispose(); carved.value.dispose(); island.value.dispose();
 });

@@ -196,7 +196,7 @@ export async function loadShip(THREE: typeof import('three'),view: ShipHost,requ
     const preview=partial=yield* buildShipPreview(THREE,view,request.saved,{art,landmarks,chess,buffers,studyBuffers:study?.buffers});
     yield;
     const controls=panel=createShipActions(THREE,preview.scene,preview.camera,view.canvas,{
-      chess:preview.chessBox && chess?.chessTarget,
+      chess:preview.chessBox && chess?.chessTarget,openChess:()=>void view.openChess(),
       storm:landmarks.storm, skipped:view.skippedPieces, saved:view.shipControls,
       studyLamp:view.shipStudy ? request.group.userData.celestial.lamp>0 : undefined,
       cancel:()=>view.clearMotion(),home:()=>{view.shipCue?.('home');view.leaveShip();},cue:name=>view.shipCue?.(name),
@@ -251,7 +251,7 @@ export async function loadShip(THREE: typeof import('three'),view: ShipHost,requ
       draw(frame: ShipFrame){
         if(frame.tier!=='full') void art.reduce();
         const display=controls.update(preview.pose,frame);
-        const lens=frame.crossing==null ? {display,zoom:controls.state.zoom} : path.deck(frame.crossing,landing);
+        const lens=frame.eye ?? (frame.crossing==null ? {display,zoom:controls.state.zoom} : path.deck(frame.crossing,landing));
         return draw.call(this,{...frame,...lens,actions:controls.state,observe:controls.observe});
       },
       warm(frame: ShipFrame) {

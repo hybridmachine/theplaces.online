@@ -5,6 +5,7 @@ import {BOX_COLOURS, ROSE, TILE, leafPlanks, type Plank} from '../../../shared/l
 import {hash, stream} from '../scene/noise.ts';
 import {BOX, MARKS, centreOf, slotOf} from './camera.ts';
 import {Carver, DAYLIGHT, LETTERS, SKY, carvedMaterial, compassRose, skyUniforms, type ChessTextures, type Paint} from './finish.ts';
+import {toTheEnd} from './steps.ts';
 
 type Three = typeof import('three');
 
@@ -28,12 +29,13 @@ class Joiner {
   }
 }
 
-function buildBox(THREE: Three) {
+function* buildBox(THREE: Three) {
   const joiner = new Joiner(THREE), {carver} = joiner, both = (each: (side: number) => void) => { each(-1); each(1); };
   // The leaves are cut as the box in the great cabin is, so the one can take the other's place.
   for (const leaf of [-1, 1] as const) {
     for (const {x, y, z, of, along} of leafPlanks(leaf)) joiner.plank(x, y, z, PAINTS[of], along);
     both(side => { const [x, y, z] = ROSE.at; carver.add(compassRose(THREE, ROSE.outer, ROSE.inner, ROSE.ridge).rotateX(-Math.PI / 2).translate(side * x, y, leaf * z), BRASS); });
+    yield;
   }
   both(side => carver.add(new THREE.CylinderGeometry(.03, .03, .23, 8).rotateZ(Math.PI / 2).translate(side * 4.155, -.004, 0), BRASS));
   // A pressed hollow in the velvet for each lost piece.
@@ -43,9 +45,9 @@ function buildBox(THREE: Three) {
   }
   for (let at = 0; at < 64; at++) {
     const [x, , z] = centreOf(at), light = (at + (at >> 3)) % 2 === 1;
-    joiner.plank([x - TILE, x + TILE], [-.05, 0], [z - TILE, z + TILE], light ? HONEY : SEA_GREEN, light ? 'z' : 'x', .95 + hash(at, 3, 5) * .09);
+    joiner.plank([x - TILE, x + TILE], [-.05, 0], [z - TILE, z + TILE], light ? HONEY : SEA_GREEN, light ? 'z' : 'x', .95 + hash(at, 3, 5) * .09); if (at % 16 === 15) yield;
   }
-  return carver.build();
+  return yield* carver.steps();
 }
 
 // Files along light's edge and ranks up the left, all from one painted sheet.
@@ -196,7 +198,7 @@ function loft(THREE: Three, across: number, along: number, point: (u: number, v:
 }
 
 const SHORES = [[-58, -88, 15], [-20, -122, 20], [62, -92, 18], [96, -56, 11], [-112, -20, 14], [-84, 74, 17], [28, 116, 20], [104, 58, 14]] as const;
-function buildShores(THREE: Three) {
+function* buildShores(THREE: Three) {
   const carver = new Carver(THREE);
   for (const [i, [x, z, high]] of SHORES.entries()) {
     const random = stream(63, i), phase = [random() * 6, random() * 6, random() * 6], wide = high * (1.7 + random() * .7);
@@ -204,13 +206,13 @@ function buildShores(THREE: Three) {
       const a = u * Math.PI * 2, t = 1 - v, ridge = 1 + (.22 * Math.sin(a * 3 + phase[0]) + .12 * Math.sin(a * 7 + phase[1]) + .06 * Math.sin(a * 13 + phase[2] + t * 9)) * Math.min(1, t * 2.5);
       return [x - Math.cos(a) * wide * t * ridge, BOX.sea - .5 + high * (1 - t ** .74) + high * .05 * Math.sin(a * 5 + t * 11 + phase[1]) * t, z + Math.sin(a) * wide * t * ridge];
     });
-    carver.add(hill, {colour: i % 2 ? 0x7fa79c : 0x6f9c92, rough: 1});
+    carver.add(hill, {colour: i % 2 ? 0x7fa79c : 0x6f9c92, rough: 1}); yield;
   }
-  return carver.build();
+  return yield* carver.steps();
 }
 
 /** A three-master a unit long, its bow towards -z. */
-function buildShip(THREE: Three) {
+function* buildShip(THREE: Three) {
   const carver = new Carver(THREE), wood: Paint = {colour: 0x8a4526, rough: .7}, pole: Paint = {colour: 0xc89a55, rough: .6}, sail: Paint = {colour: 0xfff2dc, rough: .95}, flag: Paint = {colour: 0xd8432f, rough: .9};
   const beam = (t: number) => .2 * Math.sin(Math.PI * Math.min(1, .16 + t * .88)) ** .7 * (t > .985 ? .6 : 1) + .001;
   const top = (t: number) => .18 * (1 + .42 * (Math.abs(t - .5) * 2) ** 2.4 + (t < .3 ? .75 * Math.min(1, (.3 - t) / .06) : 0));
@@ -229,8 +231,8 @@ function buildShip(THREE: Three) {
     carver.add(loft(THREE, 1, 1, (u, v) => [0, high - .07 + v * .07 * (1 - u) + .03 * u, z + u * .18], true), flag);
   }
   rod([0, .2, -.42], [0, .34, -.72], .012);
-  carver.add(loft(THREE, 1, 4, (u, v) => [.03 * Math.sin(Math.PI * v), .24 + (.56 * v) * (1 - u), -.62 + .35 * v + u * .1 * (1 - v)], true), sail);
-  return carver.build();
+  carver.add(loft(THREE, 1, 4, (u, v) => [.03 * Math.sin(Math.PI * v), .24 + (.56 * v) * (1 - u), -.62 + .35 * v + u * .1 * (1 - v)], true), sail); yield;
+  return yield* carver.steps();
 }
 // Each sails a wide ring round the board, inside the shores and always bow first, one each way. A round takes over half an hour.
 const PASSING = [{away: 64, from: -.5, scale: 8, speed: .16}, {away: 56, from: .87, scale: 6.5, speed: -.12}] as const;
@@ -241,9 +243,12 @@ const PASSING = [{away: 64, from: -.5, scale: 8, speed: .16}, {away: 56, from: .
  * The world without its pieces. Its one sun casts shadows on the full tier only. `update` takes the shared motion clock, and holding that
  * clock still holds the sea and the ships still too.
  */
-export function createIsland(THREE: Three, {tier, textures}: {tier: string; textures: ChessTextures}) {
-  const scene = new THREE.Scene(), material = carvedMaterial(THREE, textures), geometries: BufferGeometry[] = [];
-  const carved = (geometry: BufferGeometry, name: string) => { geometries.push(geometry); const mesh = Object.assign(new THREE.Mesh(geometry, material), {name}); scene.add(mesh); return mesh; };
+export const createIsland = (THREE: Three, options: {tier: string; textures: ChessTextures}) => toTheEnd(islandInSteps(THREE, options));
+export function* islandInSteps(THREE: Three, {tier, textures}: {tier: string; textures: ChessTextures}) {
+  const cut: BufferGeometry[] = []; let whole = false;
+  try { for (const build of [buildBox, buildShores, buildShip]) cut.push(yield* build(THREE)); whole = true; } finally { if (!whole) for (const geometry of cut) geometry.dispose(); }
+  const [boards, hills, hull] = cut, scene = new THREE.Scene(), material = carvedMaterial(THREE, textures);
+  const carved = (geometry: BufferGeometry, name: string) => { const mesh = Object.assign(new THREE.Mesh(geometry, material), {name}); scene.add(mesh); return mesh; };
   scene.name = 'chess'; scene.fog = new THREE.Fog(new THREE.Color(DAYLIGHT.middle).lerp(new THREE.Color(DAYLIGHT.top), .35), 60, 330);
 
   const {sun: way, sunColour, sunStrength, above, below, fill} = DAYLIGHT, sun = new THREE.DirectionalLight(sunColour, sunStrength), {shadow} = sun;
@@ -252,9 +257,9 @@ export function createIsland(THREE: Three, {tier, textures}: {tier: string; text
   Object.assign(shadow.camera, {left: -7, right: 7, top: 6.6, bottom: -6.6, near: 4, far: 28});
   scene.add(sun, new THREE.HemisphereLight(above, below, fill));
 
-  const box = carved(buildBox(THREE), 'box'); box.castShadow = box.receiveShadow = true;
-  carved(buildShores(THREE), 'shores');
-  const hull = buildShip(THREE), ships = PASSING.map(({scale}, i) => { const ship = carved(hull, `ship-${i}`); ship.scale.setScalar(scale); return ship; });
+  const box = carved(boards, 'box'); box.castShadow = box.receiveShadow = true;
+  carved(hills, 'shores');
+  const ships = PASSING.map(({scale}, i) => { const ship = carved(hull, `ship-${i}`); ship.scale.setScalar(scale); return ship; });
   const sea = buildSea(THREE, textures.water, tier), sky = buildSky(THREE, textures.water), marks = buildMarks(THREE), letters = textures.letters && buildLetters(THREE, textures.letters);
   scene.add(sky, sea, marks.mesh); if (letters) scene.add(letters);
 
@@ -275,7 +280,7 @@ export function createIsland(THREE: Three, {tier, textures}: {tier: string; text
   return {
     scene, mark: marks.set, resize, update,
     dispose() {
-      for (const geometry of new Set(geometries)) geometry.dispose();
+      for (const geometry of cut) geometry.dispose();
       for (const mesh of [sea, sky, marks.mesh, ...letters ? [letters] : []]) { mesh.geometry.dispose(); mesh.material.dispose(); }
       material.dispose(); marks.dispose(); sun.dispose(); scene.clear();
     }
