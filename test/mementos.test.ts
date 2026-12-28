@@ -14,7 +14,7 @@ const json = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
 const roundTrip = (b: Belongings) => readBelongings(json(writeBelongings(b)));
 const frozen = (value: unknown): boolean => !value || typeof value !== 'object' || (Object.isFrozen(value) && Object.values(value).every(frozen));
 
-test('there are twelve, each with every word filled in and a tag of at most 20 letters', () => {
+test('there are twelve, each with every word filled in', () => {
   assert.deepEqual(MEMENTOS.map(m => m.id), [...IDS]);
   assert.deepEqual([...MEMENTO_IDS], [...IDS]);
   for (const m of MEMENTOS) {

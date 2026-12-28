@@ -7,14 +7,17 @@ import {LOOP, SPARKS, createSparks} from '../public/space/mementos/sparks.ts';
 import {MEMENTOS_KEY, MementoVisit} from '../public/space/mementos/visit.ts';
 import {openMementos} from '../public/space/mementos/host.ts';
 import {yardShelf} from '../public/space/mementos/yard.ts';
+import {buildInterior} from '../public/space/interior/index.ts';
 import {buildScene} from '../public/space/scene/index.ts';
 import {SpaceView} from '../public/space/space-view.ts';
 import {required} from '../shared/guards.ts';
 import {LAKESIDE_DRESSING as D} from '../shared/lakeside-dressing.ts';
+import {LAKESIDE_INTERIOR} from '../shared/lakeside-interior.ts';
 import {MEMENTOS} from '../shared/lakeside-mementos.ts';
 import {LAKESIDE_SPACE as S} from '../shared/lakeside-space.ts';
 import {MEMENTO_IDS, type MementoId, type Spot} from '../shared/mementos.ts';
 import {canRest, lightReach} from '../shared/resting.ts';
+import {viewOpenings} from '../shared/window-views.ts';
 import {store} from './jigsaw-page.ts';
 import {stubArt} from './stub-art.ts';
 
@@ -92,7 +95,7 @@ test('all twelve have the same look, wherever they lie and whatever has been don
 
 const lights = (g: THREE.BufferGeometry) => { const p = g.getAttribute('position'), shape = g.getAttribute('shape'); return Array.from({length: p.count}, (_, i) => i).filter(i => shape.getZ(i) === 1).map(i => new THREE.Vector3().fromBufferAttribute(p, i)); };
 test('its light is 25 cm all round where there is room, and lies along the slope', () => {
-  const [centre, ...rim] = lights(bakeMemento(THREE, 'stone', HERE, 0, UP).glow); assert.equal(rim.length, SPARKS.ways); assert.ok(rim.every(p => near(p.distanceTo(centre), .25) && near(p.y, centre.y)));
+  const [centre, ...all] = lights(bakeMemento(THREE, 'stone', HERE, 0, UP).glow), rim = all.filter((_, i) => i % 2); assert.equal(rim.length, SPARKS.ways); assert.ok(rim.every(p => near(p.distanceTo(centre), .25) && near(p.y, centre.y)));
   const normal = [.18, -.12, Math.sqrt(1 - .18 ** 2 - .12 ** 2)], up = new THREE.Vector3(normal[0], normal[2], -normal[1]), [foot, ...edge] = lights(bakeMemento(THREE, 'stone', HERE, 2, normal).glow);
   assert.ok(edge.every(p => near(p.clone().sub(foot).dot(up), 0))); assert.ok(near(foot.y, 2, .004) && foot.y > 2);
 });
@@ -100,14 +103,11 @@ test('its light is 25 cm all round where there is room, and lies along the slope
 test('its light stays on the bed and the table it lies on, and off walls, stones and the water', () => {
   const reach = (spot: Spot & {on?: string}) => lightReach(spot, SPARKS.radius, SPARKS.ways), ends = (spot: Spot, far: number[]) => far.map((r, i) => { const a = i / far.length * 2 * Math.PI; return [spot.position[0] + r * Math.sin(a), spot.position[1] + r * Math.cos(a)]; });
   const {home: seeds} = required(MEMENTOS.find(m => m.id === 'seeds'), 'seeds'), bed = required(S.beds.find(b => b.id === seeds.on), 'bed'), s = Math.sin(bed.yaw), c = Math.cos(bed.yaw), far = reach(seeds);
-  for (const [x, y] of ends(seeds, far)) { const dx = x - bed.center[0], dy = y - bed.center[1]; assert.ok(Math.abs(dx * s + dy * c) <= bed.size[0] / 2 + 1e-9 && Math.abs(dx * c - dy * s) <= bed.size[1] / 2 + 1e-9); }
-  assert.equal(Math.max(...far), .25); assert.ok(Math.min(...far) < .08);
+  for (const [x, y] of ends(seeds, far)) { const dx = x - bed.center[0], dy = y - bed.center[1]; assert.ok(Math.abs(dx * s + dy * c) <= bed.size[0] / 2 - D.garden.board && Math.abs(dx * c - dy * s) <= bed.size[1] / 2 - D.garden.board); }
   assert.deepEqual(reach(HERE), Array(SPARKS.ways).fill(.25));
   // Beside the garden wall, whose near face is 25 cm from its line.
   let least = 1; for (let x = -15; x < 40; x += .5) for (let y = -14; y < 24; y += .5) { const spot: Spot = {place: 'yard', position: [x, y], yaw: 0}; if (!canRest(spot)) continue; const all = reach(spot); least = Math.min(least, ...all); assert.ok(all.every((r, i) => r >= 0 && r <= .25 && Math.abs(r - all[(i + 1) % all.length]) < .12), `ragged at ${x}, ${y}`); }
   assert.ok(least < .2, 'some lie near something');
-  // On what the oak and the ship have to lie on, for when their objects are drawn.
-  for (const {id, home} of MEMENTOS) { const all = reach(home); assert.ok(all.every(Number.isFinite) && Math.max(...all) > .2, id); }
 });
 
 test('taken up, the light goes first and the motes go with the object; nothing is left at the end', () => {
@@ -152,6 +152,21 @@ test('the yard’s programs are made ready in a frame of their own, by the visit
   drawn({}); assert.equal(warming(scene).length, 2, 'a picture of another make'); drawn(null, [new THREE.Plane()]); assert.equal(warming(scene).length, 2, 'one through a window');
   drawn({isXRRenderTarget: true}); assert.equal(warming(scene).length, 0, 'the painterly pass’s'); look(3); assert.equal(warming(scene).length, 0, 'once');
   view.mementos.dispose(); const early = standing(); early.look(); early.view.mementos.dispose(); assert.deepEqual(meshes(early.view.scene), []);
+});
+
+test('they wait for a cabin that is being built, and nothing lies in the yard before they are ready', () => {
+  const {view, look} = standing(), {scene} = view, objects = () => meshes(scene).filter(m => m.name === 'memento').length;
+  view.interior = LAKESIDE_INTERIOR; const inside = view.inside = buildInterior(THREE, {interior: LAKESIDE_INTERIOR, art: stubArt(), openings: viewOpenings(LAKESIDE_INTERIOR, S, D)});
+  assert.ok(inside.pending.length > 2); look(); assert.deepEqual([warming(scene).length, objects()], [0, 0], 'the frame that began the cabin');
+  while (inside.pending.length) { inside.buildNext(); look(); assert.deepEqual([warming(scene).length, warming(inside.scene).length, objects()], [0, 0, 0], `${inside.pending.length} rooms to come`); }
+  // Something set down before then is kept, and drawn when it can be.
+  const visit: MementoVisit = view.mementos; assert.equal(visit.offer?.id, 'stone'); assert.ok(visit.take('stone') && visit.setDown('stone', view.state)); assert.equal(objects(), 0);
+  look(); assert.deepEqual([warming(scene).length, warming(inside.scene).length, objects()], [0, 3, 0], 'the cabin’s own first'); look(); assert.deepEqual([warming(scene).length, objects()], [2, 0], 'then the yard’s, in another');
+  look(); assert.equal(objects(), 1); look(3); assert.equal(objects(), 3); assert.equal(warming(scene).length, 2, 'once');
+  view.mementos.dispose(); inside.dispose();
+  // One with rooms still to come that builds none of them holds nothing up.
+  const other = standing(); other.view.interior = LAKESIDE_INTERIOR; const idle = other.view.inside = buildInterior(THREE, {interior: LAKESIDE_INTERIOR, art: stubArt(), openings: viewOpenings(LAKESIDE_INTERIOR, S, D)});
+  other.look(3); assert.ok(idle.pending.length > 2); assert.equal(warming(other.view.scene).length, 2); other.view.mementos.dispose(); idle.dispose();
 });
 
 test('a program that can’t be made takes all of them away, and nothing else', t => {

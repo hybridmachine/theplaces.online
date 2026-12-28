@@ -67,13 +67,14 @@ function shore([x, y]: Point): Point {
   return points.reduce((best, p) => Math.hypot(p[0] - x, p[1] - y) < Math.hypot(best[0] - x, best[1] - y) ? p : best);
 }
 
-// The corn bed's end nearest the path. The packet lies over the corner, where two boards hold it up; one is too narrow.
+// The corn bed's end nearest the path. The packet lies on the soil in the corner, as near the boards as its light leaves it,
+// and far enough from the end one to be seen over it with light on this side of it.
 const corn = required(LAKESIDE_SPACE.beds.find(b => b.id === 'corn'), 'corn bed');
 const onCorn = (along: number, across: number): Point => [corn.center[0] + along * Math.sin(corn.yaw) + across * Math.cos(corn.yaw),
   corn.center[1] + along * Math.cos(corn.yaw) - across * Math.sin(corn.yaw)];
-const cornEnd = corn.size[0] / 2, cornSide = corn.size[1] / 2, CORNER = .07;
-// The boards' top is level and the ground under them is not, so their height is taken where the packet lies.
-const boardTop = required(gardenPlan(LAKESIDE_SPACE, LAKESIDE_DRESSING).beds.find(b => b.id === corn.id), 'corn bed').top + LAKESIDE_DRESSING.garden.lip;
+const cornEnd = corn.size[0] / 2, cornSide = corn.size[1] / 2, IN = [.23, .18] as const;
+// The soil is level, but for the little it is drawn uneven, and the ground under the bed is not, so its height is taken where the packet lies.
+const CLODS = .02, soilTop = required(gardenPlan(LAKESIDE_SPACE, LAKESIDE_DRESSING).beds.find(b => b.id === corn.id), 'corn bed').top + CLODS;
 
 function memento(id: MementoId, words: Pick<Memento, 'name' | 'goTo' | 'at'>, arrive: Memento['arrive'],
   place: Pick<Memento, 'home' | 'below' | 'stand'>): Memento {
@@ -85,7 +86,7 @@ function onGround(id: MementoId, words: Words, arrive: Memento['arrive'], positi
   return memento(id, words, arrive, {home, ...(stand && {stand: turnedTo(arrive, home)})});
 }
 // `below` is a point of the plan; `x` and `y` are on the piece.
-// Clear of what else stands on the piece, with room for some light round it.
+// Clear of what else stands on the piece, and far enough from its edge for the light to show all round it.
 function onFurniture(id: MementoId, words: Words, arrive: Memento['arrive'], on: string, [x, y]: Point, below: Point, stand = false) {
   const home = lying(arrive, onPiece(on, x, y));
   return memento(id, words, arrive, {home: {...home, on, height: KINDS[piece(on).kind].height}, below: lying(arrive, below), ...(stand && {stand: turnedTo(arrive, home)})});
@@ -93,7 +94,7 @@ function onFurniture(id: MementoId, words: Words, arrive: Memento['arrive'], on:
 
 const fire: Point = [LAKESIDE_INTERIOR.fireplace.a, LAKESIDE_INTERIOR.fireplace.d];
 const cornArrival = arriving(yard, onCorn(cornEnd + 1.18, 0), point(corn.center), -.3);
-const seedHome = lying(cornArrival, onCorn(cornEnd - CORNER, CORNER - cornSide));
+const seedHome = lying(cornArrival, onCorn(cornEnd - IN[0], IN[1] - cornSide));
 // The bell stands clear of the cloth, the cups and the pot.
 const bellArrival = arriving(oak('02'), [4.12, -2.7], opening('02', 'north', 'lake'), -.12);
 const bellHome = lying(bellArrival, [tableX + .38, tableY - .3]);
@@ -108,13 +109,13 @@ export const MEMENTOS: readonly Memento[] = freezeCopy([
   onGround('stone', {name: 'lake stone', goTo: 'the water\'s edge', at: 'At the water\'s edge'},
     arriving(yard, [2.6, -5.9], shore([2.6, -5.9]), -.2), [3, -7]),
   memento('seeds', {name: 'seed packet', goTo: 'the kitchen garden', at: 'In the kitchen garden'},
-    cornArrival, {home: {...seedHome, on: corn.id, height: boardTop - terrainHeight(LAKESIDE_SPACE, ...seedHome.position)}}),
+    cornArrival, {home: {...seedHome, on: corn.id, height: soilTop - terrainHeight(LAKESIDE_SPACE, ...seedHome.position)}}),
   onFurniture('candlestick', {name: 'brass candlestick', goTo: 'the hearth', at: 'By the hearth'},
-    arriving(downstairs, [3.5, 4], fire, -.2), 'low-table', [-.2, -.18], [2.65, 4.3]),
+    arriving(downstairs, [3.5, 4], fire, -.2), 'low-table', [-.15, -.155], [2.65, 4.3]),
   onFurniture('glasses', {name: 'reading glasses', goTo: 'the cottage library', at: 'In the cottage library'},
-    arriving(downstairs, [14.4, 2.71], pieceAt('bookshelf-study-2'), -.15), 'study-cabinet', [-.15, -.09], [13.67, 3.35], true),
+    arriving(downstairs, [14.4, 2.71], pieceAt('bookshelf-study-2'), -.15), 'study-cabinet', [-.15, -.03], [13.67, 3.35], true),
   onFurniture('compass', {name: 'pocket compass', goTo: 'the Sky Room', at: 'In the Sky Room'},
-    arriving(upstairs, [6.11, 10.55], pieceAt('telescope'), -.1), 'sky-trunk', [-.11, -.14], [5.4, 11], true),
+    arriving(upstairs, [6.11, 10.55], pieceAt('telescope'), -.1), 'sky-trunk', [-.07, -.11], [5.4, 11], true),
   memento('bell', {name: 'handbell', goTo: 'the Great Fork', at: 'In the Great Fork'},
     bellArrival, {home: {...bellHome, on: 'table', height: TABLE_HEIGHT}, below: lying(bellArrival, [3.05, -2])}),
   onGround('feather', {name: 'fallen feather', goTo: 'the Nest Hide', at: 'In the Nest Hide'},

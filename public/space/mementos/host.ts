@@ -29,8 +29,8 @@ function checkPrograms(renderer: THREE.WebGLRenderer | null) {
 export function openMementos(three: typeof THREE, view: MementoHost): MementoVisit {
   const visit: MementoVisit = new MementoVisit({three, storage: view.storage, motion: () => view.motion, tend: () => {
     checkPrograms(view.renderer);
-    const building = [yard(), cabin()];
-    return building.includes(true);
+    // One of them in a frame, and the yard's wait for as long as the cabin is being built. Until then nothing is drawn in either.
+    return cabin() || yard();
   },
     travel: {canGo: to => !!view.travel?.canGo(to), go: to => !!view.travel?.go(to), cancel: () => view.travel?.cancel()}});
   // The yard is there from the start; the cabin is built, and may be again, as the visitor nears it.

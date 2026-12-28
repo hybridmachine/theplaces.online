@@ -283,20 +283,25 @@ function wallBetween(at: Facing, spot: Spot) {
 }
 const within = (at: Facing, spot: Spot, most: number) => onOneFloor(at, spot) && distance(at.position, spot.position) <= most && !wallBetween(at, spot);
 
-// The trunk's two straps stand a little above its lid, this far either side of its middle. No top is drawn quite out to its size.
-const STRAPS = .223, LIP = .025;
-// The top of a piece that something lies on at home: its middle, half its length and depth, and how far it is turned (anticlockwise).
+// The trunk's two straps stand a little above its lid, this far either side of its middle. No top is drawn quite out to its size, and a
+// bed's soil goes only as far as its boards.
+const STRAPS = .223, LIP = .025, BOARD = LAKESIDE_DRESSING.garden.board + .01;
+// How many times as far the light may go one way as it does the opposite one, and as it does the shortest. Right up against something it
+// goes a little way out all the same, or nothing of it would show.
+const UNEVEN = 1.5, LONG = 2, LEAST = .12;
+// The top of a piece that something lies on at home: its middle, half the length and depth there is for light, and how far it is turned (anticlockwise).
 function topOf(on: string): {middle: Point; half: Point; turn: number} | null {
   const bed = S.beds.find(b => b.id === on), piece = I.furniture.find(e => e.id === on);
-  if (bed) return {middle: bed.center, half: [bed.size[0] / 2, bed.size[1] / 2], turn: Math.PI / 2 - bed.yaw};
-  if (on === 'table') { const [x, y, w, d] = oakFittings.table; return {middle: [x, y], half: [w / 2, d / 2], turn: 0}; }
+  if (bed) return {middle: bed.center, half: [bed.size[0] / 2 - BOARD, bed.size[1] / 2 - BOARD], turn: Math.PI / 2 - bed.yaw};
+  if (on === 'table') { const [x, y, w, d] = oakFittings.table; return {middle: [x, y], half: [w / 2 - LIP, d / 2 - LIP], turn: 0}; }
   if (!piece?.at) return null;
   const [w, d] = piece.size ?? KINDS[piece.kind].size;
-  return {middle: piece.at, half: [piece.kind === 'explorer-trunk' ? STRAPS + LIP : w / 2, d / 2], turn: piece.turn ?? 0};
+  return {middle: piece.at, half: [piece.kind === 'explorer-trunk' ? STRAPS : w / 2 - LIP, d / 2 - LIP], turn: piece.turn ?? 0};
 }
 
 /** How far a light round a thing lying there spreads over what it lies on, up to `most` metres, in each of so many `ways`: clockwise
- * from north, evenly apart. It stops before a wall, a piece of furniture, a step or an edge, and draws in gently to either side of one. */
+ * from north, evenly apart. It stops before a wall, a piece of furniture, a step or an edge, and draws in on the
+ * other sides too, so that it lies round the thing and not to one side of it. */
 export function lightReach(spot: Spot & {on?: string}, most: number, ways: number): number[] {
   const top = spot.on ? topOf(spot.on) : null, {position: [x, y]} = spot;
   // Of all there is in the cottage only what stands about the spot, and the newel that says the gallery is railed: it is asked for each
@@ -308,7 +313,7 @@ export function lightReach(spot: Spot & {on?: string}, most: number, ways: numbe
     if (top) {
       const cos = Math.cos(top.turn), sin = Math.sin(top.turn), along = ([a, b]: Point) => [a * cos + b * sin, b * cos - a * sin];
       const at = along([x - top.middle[0], y - top.middle[1]]), way = along([s, c]);
-      return Math.max(0, Math.min(most, ...[0, 1].map(k => (top.half[k] - LIP - Math.sign(way[k]) * at[k]) / Math.max(Math.abs(way[k]), 1e-9))));
+      return Math.max(0, Math.min(most, ...[0, 1].map(k => (top.half[k] - Math.sign(way[k]) * at[k]) / Math.max(Math.abs(way[k]), 1e-9))));
     }
     // Out a step at a time, each from the last, and then shorter ones up to whatever is in the way.
     let far = 0, from: Facing = {...spot, position: [x, y], pitch: 0};
@@ -318,8 +323,9 @@ export function lightReach(spot: Spot & {on?: string}, most: number, ways: numbe
     }
     return far;
   });
-  const beside = (list: number[], i: number) => [-1, 0, 1].map(k => list[(i + k + ways) % ways]), least = all.map((_, i) => Math.min(...beside(all, i)));
-  return all.map((_, i) => beside(least, i).reduce((sum, far) => sum + far, 0) / 3);
+  const across = ways >> 1, shortest = Math.min(...all), even = all.map((far, i) => Math.min(far, Math.max(LEAST, Math.min(all[(i + across) % ways] * UNEVEN, shortest * LONG))));
+  const beside = (list: number[], i: number) => [-1, 0, 1].map(k => list[(i + k + ways) % ways]), least = even.map((_, i) => Math.min(...beside(even, i)));
+  return even.map((_, i) => beside(least, i).reduce((sum, far) => sum + far, 0) / 3);
 }
 // The floor there for light to lie on, clear of what is drawn standing out from the walls, or null.
 function lightGround(cottage: typeof I, from: Facing, end: Point): {surface?: string | undefined} | null {

@@ -30,7 +30,7 @@ const standing = (id: string, storage = store()) => {
   const view = Object.create(SpaceView.prototype), camera = new THREE.PerspectiveCamera(50, 1, .1, 200);
   const eye = new THREE.Vector3(x, restHeight(arrive) + S.eyeHeight, -y), top = restHeight(home) + (home.height ?? 0);
   camera.position.copy(eye); camera.lookAt(home.position[0], top, -home.position[1]); camera.updateMatrixWorld();
-  Object.assign(view, {space: S, dressing: D, interior: I, state, shown: true, camera, scene: new THREE.Scene(), yard: {parts}, storage, travel: null, route: null, glideFrom: null, treehouse: false,
+  Object.assign(view, {space: S, dressing: D, interior: I, inside: null, state, shown: true, camera, scene: new THREE.Scene(), yard: {parts}, storage, travel: null, route: null, glideFrom: null, treehouse: false,
     canvas: {getBoundingClientRect: () => ({left: 0, top: 0, width: 100, height: 100})}, renderer: {}});
   Object.defineProperty(view, 'motion', {value: false});
   parts.terrain.parent?.updateMatrixWorld(true);

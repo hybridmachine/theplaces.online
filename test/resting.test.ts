@@ -9,14 +9,14 @@ import {buildGarden} from '../public/space/scene/garden.ts';
 import {KINDS, corners} from '../shared/furniture.ts';
 import {required} from '../shared/guards.ts';
 import {floorArea} from '../shared/interior.ts';
-import {LAKESIDE_DRESSING, doorPosition, pathLightPlan} from '../shared/lakeside-dressing.ts';
+import {LAKESIDE_DRESSING, doorPosition, gardenPlan, pathLightPlan} from '../shared/lakeside-dressing.ts';
 import {LAKESIDE_INTERIOR} from '../shared/lakeside-interior.ts';
 import {MEMENTOS} from '../shared/lakeside-mementos.ts';
 import {LAKESIDE_SPACE} from '../shared/lakeside-space.ts';
 import {MEMENTO_IDS, pickUp, setDown, untouched, type MementoId, type Spot} from '../shared/mementos.ts';
 import {HEART, niches, spiralPoint} from '../shared/oak-heartwood.ts';
 import {FORK, TABLE_HEIGHT, canopyRooms, crownRooms, oakFittings, oakFlights, oakRooms, stairPoint, upperRooms, validOakPose} from '../shared/oak-rooms.ts';
-import {REST, canRest, inReach, nearHome, restHeight, restTilt, restingPlace, settle, type Facing} from '../shared/resting.ts';
+import {REST, canRest, inReach, lightReach, nearHome, restHeight, restTilt, restingPlace, settle, type Facing} from '../shared/resting.ts';
 import {FLIGHTS, OPENINGS, STEPS} from '../shared/ship-plan.ts';
 import {validShipPose} from '../shared/ship-walk.ts';
 import {inCollider, shoreDistance} from '../shared/space.ts';
@@ -166,17 +166,20 @@ test('the bell stands on the hall table, clear of the cloth, the cups and the po
   near(Math.max(...tops), top);
 });
 
-test('the seed packet lies on the board, as drawn', () => {
+test('the seed packet lies on the soil inside the boards, as drawn, and clear of what grows there in any year', () => {
   const {home} = memento('seeds');
   const garden = buildGarden(THREE, {space: S, dressing: LAKESIDE_DRESSING, art: stubArt()});
-  const boards = meshOf(garden.object.getObjectByName('beds')), all = [...triangles(boards, [{first: 0, count: Infinity}])];
-  const heights = [home.position, ...rim(home.position, .05)].map(p => Math.max(...all.map(t => under(p, t).height ?? -Infinity)));
-  const top = restHeight(home) + required(home.height, 'height');
-  near(Math.max(...heights), top, 1e-6);
-  // The corner's two boards hold it up on both sides of its middle, so it cannot tip onto the soil.
-  const held = rim(home.position, .05).filter((_, i) => Math.abs(heights[i + 1] - top) < 1e-6).map(p => heading(home.position, p)).sort((a, b) => a - b);
-  const widest = Math.max(...held.map((a, i) => (held[(i + 1) % held.length] - a + 2 * Math.PI) % (2 * Math.PI)));
-  assert.ok(held.length > 2 && widest <= Math.PI + 1e-6, `${held.length} held, ${widest.toFixed(2)} apart`);
+  const all = (name: string) => [...triangles(meshOf(garden.object.getObjectByName(name)), [{first: 0, count: Infinity}])], soil = all('soil');
+  // None of it comes up through the light, which lies 2 mm higher than the packet does.
+  const top = restHeight(home) + required(home.height, 'height'), over = (p: readonly number[]) => Math.max(...soil.map(t => under(p, t).height ?? -Infinity)) - top, far = lightReach(home, .25, 32);
+  for (const p of [home.position, ...rim(home.position, .07)]) assert.ok(over(p) > -.007, `${over(p)}`);
+  for (const [i, r] of far.entries()) for (const k of [0, .25, .5, .75, .98]) { const a = i / 16 * Math.PI, z = over([home.position[0] + k * r * Math.sin(a), home.position[1] + k * r * Math.cos(a)]); assert.ok(z > -.01 && z < .002, `${z}`); }
+  assert.ok(Math.min(...all('beds').map(t => under(home.position, t).away)) > .12);
+  // From where the visitor arrives, the end board hides no more of the soil than leaves some of the light to be seen before the packet.
+  const {arrive} = memento('seeds'), lip = LAKESIDE_DRESSING.garden.lip, bed = required(S.beds.find(b => b.id === 'corn'), 'corn'), from = gap(arrive.position, bed.center) - bed.size[0] / 2 + LAKESIDE_DRESSING.garden.board;
+  const hidden = LAKESIDE_DRESSING.garden.board + lip * from / (restHeight(arrive) + S.eyeHeight - top - lip), end = bed.size[0] / 2 - Math.abs((home.position[0] - bed.center[0]) * Math.sin(bed.yaw) + (home.position[1] - bed.center[1]) * Math.cos(bed.yaw));
+  assert.ok(end - HALF.seeds - hidden > .04, `${end}, ${hidden}`);
+  for (const year of [0, 1, 2, 3]) for (const {foot} of gardenPlan(S, LAKESIDE_DRESSING, year).plants) assert.ok(gap(foot, home.position) > .2, `year ${year}`);
 });
 
 test('the lantern faces the door carved in the landing wall', () => {

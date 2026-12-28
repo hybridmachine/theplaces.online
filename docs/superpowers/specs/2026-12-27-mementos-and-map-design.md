@@ -79,7 +79,7 @@ and tilted, stacked floors (shows how places connect, but is the busiest and har
 | --- | --- | --- | --- |
 | `brush` | Paintbrush, 26 cm | The painting's viewpoint | On a flat stone beside the path at the arrival spot |
 | `stone` | Smooth lake stone, 18 cm | Water's edge | On the bank among the reeds, clear of the water |
-| `seeds` | Seed packet, 14 cm | Kitchen garden | On the board edge of the raised bed nearest the path |
+| `seeds` | Seed packet, 14 cm | Kitchen garden | On the soil of the raised bed, in the corner nearest the path |
 | `candlestick` | Brass candlestick, 24 cm | Living room hearth | On the living room's low table |
 | `glasses` | Reading glasses, 15 cm | Study | On the study cabinet, away from the jigsaw desk |
 | `compass` | Pocket compass, 11 cm | Sky Room | On the trunk |
@@ -123,7 +123,9 @@ The sparks are the same warm gold for all twelve, at home and when set down else
 which object it is, whether it has been found, or how many are left.
 
 - **The light** is a pool about 25 cm round the object, strongest beside it and gone at its rim. It is smaller on small furniture and beside a
-  wall, so it is never cut off in a line and never hangs past an edge.
+  wall, so it is never cut off in a line and never hangs past an edge. Where one side is held in the others draw in too: no side goes more than
+  1.5 times as far as the one across, but for up to 12 cm right up against something. It is as strong beside the object where it is small. At
+  home each object lies where the light shows past it on every side.
 - **Eight motes** rise from round the object to between 35 and 50 cm, swaying a little. Each fades in low and out high and takes four to seven
   seconds.
 - They read against sunlit grass at noon and pale boards indoors, and at night are no brighter than a lit path light in the same place.

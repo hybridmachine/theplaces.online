@@ -11,9 +11,10 @@
 import type * as THREE from 'three';
 import type {Spot} from '../../../shared/mementos.ts';
 
-/** Metres and seconds. The light goes out to `radius`, told in so many `ways`; the motes come from between `from` and `to` of the
+/** Metres and seconds. The light goes out to `radius`, told in so many `ways`, and is as strong `beside`
+ * the object where it has less room as where it has all of it; the motes come from between `from` and `to` of the
  * middle and rise so high. Between the last two distances all of it fades, so it is gone before the object is. */
-export const SPARKS = Object.freeze({radius: .25, ways: 32, motes: 8, from: .1, to: .19, low: .03, rise: [.33, .45] as const, size: [.034, .052] as const, least: .0115, fades: [24, 34] as const});
+export const SPARKS = Object.freeze({radius: .25, ways: 32, beside: .08, motes: 8, from: .1, to: .19, low: .03, rise: [.33, .45] as const, size: [.034, .052] as const, least: .0115, fades: [24, 34] as const});
 /** They repeat after this many seconds, in which each mote rises `RISES` times. */
 export const LOOP = 55;
 const RISES = 10;
@@ -82,6 +83,7 @@ export function createSparks(three: typeof THREE): Sparks {
 
 /** The corners of an object's shadow, in the order a sheet is made: near left, near right, far left, far right. */
 export type Shade = readonly (readonly number[])[];
+const MOST = .7;   // of the way to the rim, that the light is at its strongest
 const GROUND = 1;   // `shape`'s third number is no more than this for what lies on the ground
 
 /** All of it for something lying at `spot`. `shade`, `middle` and `rim` are on what it lies on, already in the place's space: where the
@@ -94,8 +96,13 @@ export function sparkle(three: typeof THREE, spot: Spot, {shade, middle, rim}: {
   };
   const [a, b, c, d] = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y], i) => point(shade[i], [x, y, 0]));
   index.push(a, b, d, a, d, c);
-  const centre = point(middle, [0, 0, GROUND]), around = rim.map((at, i) => { const turn = i / rim.length * 2 * Math.PI; return point(at, [Math.sin(turn), Math.cos(turn), GROUND]); });
-  around.forEach((corner, i) => index.push(centre, around[(i + 1) % around.length], corner));
+  // Where there is little room it fades from the object's edge out, not from under it, or all that shows would be the faint end of it.
+  const centre = point(middle, [0, 0, GROUND]), around = rim.map((at, i) => {
+    const turn = i / rim.length * 2 * Math.PI, out = Math.hypot(...at.map((v, n) => v - middle[n])), part = Math.min(SPARKS.beside / Math.max(out, 1e-6), MOST);
+    const ring = (across: number, along: number) => point(middle.map((v, n) => v + (at[n] - v) * along), [across * Math.sin(turn), across * Math.cos(turn), GROUND]);
+    return [ring(SPARKS.beside / SPARKS.radius, part), ring(1, 1)];
+  });
+  around.forEach(([near, far], i) => { const [nearNext, farNext] = around[(i + 1) % around.length]; index.push(centre, nearNext, near, near, farNext, far, near, nearNext, farNext); });
   // Two that lie near each other are not in step. The spot alone decides, so every view of one agrees.
   const start = Math.abs(spot.position[0] * .37 + spot.position[1] * .61) % 1;
   for (let i = 0; i < SPARKS.motes; i++) {

@@ -65,7 +65,8 @@ export function yardShelf(three: typeof THREE, {scene, terrain, cover}: Ground):
   };
 }
 
-/** Makes the yard's programs ready in the first frame: true then, since that leaves no time for an object. */
+/** Makes the yard's programs ready the first time it is called, in a frame that has time for it: true then, since that leaves none for an
+ * object. */
 export function tendYard(shelf: ReturnType<typeof yardShelf> | null, sparks: THREE.Material): () => boolean {
   let cold = !!shelf;
   return () => {
