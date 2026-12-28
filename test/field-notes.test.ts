@@ -9,6 +9,7 @@ import {cursorOf,identityOf,recapText,validSummary} from '../shared/field-notes.
 import {VisitMemory,MEMORY_KEY,SESSION_KEY,PLACE_KEY,VISIT_GAP_MS} from '../public/visit-memory.ts';
 import {FieldNotes} from '../public/field-notes.ts';
 import {JIGSAW_KEY} from '../public/space/jigsaw/memory.ts';
+import {CHESS_KEY} from '../public/space/chess/memory.ts';
 import {WorldClient} from '../public/world-client.ts';
 
 const epoch=1_800_000_000_000;
@@ -349,25 +350,27 @@ test('undo merges newer read progress while preserving the original visit interv
 test('the storage sentence includes the remembered position only in the walkable view',()=>{
   const {a}=snapshots(),root=fakeRoot(),panel=new FieldNotes({root,memory:new VisitMemory({local:storage(),session:storage()})});
   panel.update(a,{live:true,valid:true});
-  assert.equal(root.querySelector('#visit-storage').textContent,'This browser remembers your visit for your next field notes. Puzzles are kept separately.');
+  assert.equal(root.querySelector('#visit-storage').textContent,'This browser remembers your visit for your next field notes. Puzzles and chess are kept separately.');
   panel.inYard=true;panel.render();
-  assert.equal(root.querySelector('#visit-storage').textContent,'This browser remembers your visit and where you stopped. Puzzles are kept separately.');
+  assert.equal(root.querySelector('#visit-storage').textContent,'This browser remembers your visit and where you stopped. Puzzles and chess are kept separately.');
   panel.inYard=false;panel.render();
-  assert.equal(root.querySelector('#visit-storage').textContent,'This browser remembers your visit for your next field notes. Puzzles are kept separately.');
+  assert.equal(root.querySelector('#visit-storage').textContent,'This browser remembers your visit for your next field notes. Puzzles and chess are kept separately.');
   const unavailable=new FieldNotes({root:fakeRoot(),memory:new VisitMemory({})});unavailable.inYard=true;unavailable.update(a,{live:true,valid:true});
   assert.equal(required(unavailable.root.querySelector('#visit-storage'), 'element').textContent,'Visits cannot be remembered on this browser. These notes are available for this visit.');
 });
 
-test('forgetting a visit leaves the jigsaws, and says so',()=>{
+test('forgetting a visit leaves the jigsaws and the chess game, and says so',()=>{
   const {a}=snapshots(),local=storage(),root=fakeRoot();
   const panel=new FieldNotes({root,memory:new VisitMemory({local,session:storage()})});
   panel.update(a,{live:true,valid:true});
   local.setItem(JIGSAW_KEY,'open box');local.setItem(`${JIGSAW_KEY}:first`,'hours of work');local.setItem(PLACE_KEY,'spot');
+  local.setItem(CHESS_KEY,'a game');local.setItem(`${CHESS_KEY}:unreadable`,'an older one');
   const dialog=root.querySelector('#notes-dialog');dialog.open=true;
   root.querySelector('#forget-visits').onclick();
   assert.equal(local.getItem(MEMORY_KEY),null);assert.equal(local.getItem(PLACE_KEY),null);
   assert.equal(local.getItem(JIGSAW_KEY),'open box');assert.equal(local.getItem(`${JIGSAW_KEY}:first`),'hours of work');
-  assert.match(root.querySelector('#visit-storage').textContent,/^Visit memory cleared\..* Puzzles are kept separately\.$/);
+  assert.equal(local.getItem(CHESS_KEY),'a game');assert.equal(local.getItem(`${CHESS_KEY}:unreadable`),'an older one');
+  assert.match(root.querySelector('#visit-storage').textContent,/^Visit memory cleared\..* Puzzles and chess are kept separately\.$/);
 });
 
 test('client accepts a newer replacement world but rejects malformed notes identity',()=>{
