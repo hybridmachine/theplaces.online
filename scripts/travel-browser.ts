@@ -12,8 +12,8 @@ export interface TravelCheck {
   check(number: number, name: string, passed: unknown, detail?: unknown): void;
   shot(page: Page, name: string): Promise<void>;
   measured: Record<string, unknown>;
-  /** Runs one part. If it stops, that is counted, and the rest go on. */
-  attempt(run: () => Promise<void>): Promise<void>;
+  /** Runs one part. If it stops, that is counted under its name, and the rest go on. */
+  attempt(run: () => Promise<void>, name?: string): Promise<void>;
   /** Waits for its turn: only a few pages are open at once. */
   side<T>(run: () => Promise<T>): Promise<T>;
 }
@@ -81,13 +81,14 @@ export async function travelChecks({visit, leave, check, shot, measured}: Travel
     return Math.round(trip.ms);
   }
   for (const from of NAMES) for (const to of NAMES) if (from !== to) {
-    const page = await start(PLACES[from]); await ready(page, PLACES[from]);
+    const page = await start(PLACES[from]);
     try {
+      await ready(page, PLACES[from]);
       const cold = await journey(page, from, to, 'cold'); await shot(page, `travel-${from}-${to}`);
       await journey(page, to, from, 'back'); const built = await journey(page, from, to, 'built');
       times[`${from} to ${to}`] = {cold, built};
       if (to !== 'ship' && cold > 3000) wrong.slow.push([from, to, cold]);
-    } catch (error) { wrong.pose.push([from, to, error instanceof Error ? error.message : String(error)]); }
+    } catch (error) { wrong.pose.push([from, to, error instanceof Error ? error.message : String(error), page.warnings]); }
     if (page.errors.length) wrong.errors.push([from, to, page.errors]);
     await leave(page);
   }

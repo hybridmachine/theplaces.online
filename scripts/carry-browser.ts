@@ -5,15 +5,20 @@
 import {gzipSync} from 'node:zlib';
 import type {Browser} from 'playwright';
 import type {Pose} from '../shared/walker.ts';
+import {LAKESIDE_DRESSING, doorPosition} from '../shared/lakeside-dressing.ts';
+import {LAKESIDE_SPACE} from '../shared/lakeside-space.ts';
+import {doorOutward} from '../shared/threshold.ts';
 import {AREAS} from '../shared/explored.ts';
 import {MEMENTOS} from '../shared/lakeside-mementos.ts';
 import {canRest, inReach} from '../shared/resting.ts';
 import {OAK_PANES} from '../shared/window-views.ts';
-import {BOTTLE, BY_GLASS, BY_OAK, BY_STONE, GO, HALL, IN_FORK, ON_BRIDGE, ON_CROWN, ON_STEPS, OPEN, PHONES, TAKE, arrival, at, boardHere, button, carrying, facing, inSight, intoOak, kept, looking, lost, oak, offer, lying, offered,
-  open, overSun, rows, said, settled, spot, stand, things, turn, yard, type CarryVisit, type Part} from './carry-visitor.ts';
+import {BOTTLE, BY_GLASS, BY_OAK, BY_STONE, GO, HALL, IN_FORK, ON_BRIDGE, ON_CROWN, ON_STEPS, OPEN, PHONES, TAKE, arrival, at, boardHere, button, carrying, facing, few, inSight, intoOak, kept, looking, lost, oak, offer, lying, offered,
+  open, overSun, rows, said, settled, spot, stand, theirPrograms, things, turn, yard, type CarryVisit, type Part} from './carry-visitor.ts';
 import {aboardLooks, lookAboard, shipChecks} from './carry-ship-browser.ts';
 import {arrive, focused, inRoom, lit, press, wait, type VisitPage} from './puzzle-visitor.ts';
 import type {TravelCheck} from './travel-browser.ts';
+
+declare global {interface Window {offeredAt?: number; drawnAt?: number}}
 
 export async function carryChecks(tools: TravelCheck & {browser: Browser; base: string}) {
   const {leave, check, shot, measured, attempt, browser, base} = tools, kit = carrying(tools), {start, done, errors, side} = kit;
@@ -204,11 +209,11 @@ export async function carryChecks(tools: TravelCheck & {browser: Browser; base: 
       const came = await at(page), left = JSON.parse(await kept(page) ?? '{}');
       if (came.surface !== '02' || !home || Math.hypot(came.position[0] - home.position[0], came.position[1] - home.position[1]) > .01 || left.where?.bell?.place !== 'yard') wrongThere.push(['the way there', came, left]);
       for (const from of [IN_FORK, ON_CROWN, ON_BRIDGE]) {
-        await stand(page, from); await wait(900); const programs = () => page.evaluate(() => window.spaceFeature('renderer').info.programs?.map(p => `${p.name} ${String(p.cacheKey).slice(-400)}`) ?? []), before = await programs();
+        await stand(page, from); await wait(900); const before = await theirPrograms(page);
         await button(page, 'bag-button').click(); await settled(); await button(page, 'bag-stone-does').click(); await offered(page, `${GO}|${TAKE}|Bag`); await settled();
-        const lies = JSON.parse(await kept(page) ?? '{}').where?.stone, {body, light} = await inSight(page), added = (await programs()).filter(key => !before.includes(key)), told = await page.evaluate(() => window.__space.mementos?.describe()); await shot(page, `carry-oak-down-${from.surface}`);
+        const lies = JSON.parse(await kept(page) ?? '{}').where?.stone, {body, light} = await inSight(page), added = (await theirPrograms(page)).filter(key => !before.includes(key)), told = await page.evaluate(() => window.__space.mementos?.describe()); await shot(page, `carry-oak-down-${from.surface}`);
         await button(page, 'offer-take').click(); await offered(page, 'Bag'); await settled();
-        if (lies?.place !== 'treehouse' || lies.surface !== from.surface || body < 1 || light < 1 || added.length || !told?.includes('A lake stone lies here') || !/"stone":"bag"/.test(await kept(page) ?? '')) wrongThere.push([from.surface, lies, body, light, added, told]);
+        if (lies?.place !== 'treehouse' || lies.surface !== from.surface || body < 1 || light < 1 || !before.length || added.length || !told?.includes('A lake stone lies here') || !/"stone":"bag"/.test(await kept(page) ?? '')) wrongThere.push([from.surface, lies, body, light, added, told]);
       }
       // Before the lake glass, and seen from further off: how many places above the bars at the foot of it the sparks change, and the yard is drawn there too.
       await stand(page, BY_GLASS); await wait(300); await button(page, 'bag-button').click(); await settled(); await button(page, 'bag-stone-does').click(); await page.waitForSelector('#offer-take:not([hidden])');
@@ -282,6 +287,24 @@ export async function carryChecks(tools: TravelCheck & {browser: Browser; base: 
     check(63, 'The sparks drift from one second to the next, and with reduced motion hang where they are, still there', !sparks.length, sparks);
   }
 
+  // ——— Offered before it is there ———
+  async function notBefore() {
+    // Someone who comes back into a cottage that has yet to be built, and to something they left in the yard by its door.
+    const early: unknown[] = [], [x, y] = doorPosition(LAKESIDE_SPACE, LAKESIDE_DRESSING), [east, north] = doorOutward(LAKESIDE_SPACE), DOOR = {...yard([x + east * 2, y + north * 2], Math.atan2(east, north) - .8)};
+    const seen = Object.fromEntries(await Promise.all(Object.entries({cottage: {place: indoors.candlestick.at, where: {}, says: indoors.candlestick.says}, yard: {place: DOOR, where: {stone: spot(DOOR)}, says: `${GO}|${TAKE}|Bag`}}).map(([name, {place, where, says}]) => side(async () => {
+      const page = await start({place, where, before: page => page.addInitScript(() => {
+        const watch = () => {
+          const at = performance.now(), take = document.querySelector('#offer-take'); if (take?.checkVisibility()) window.offeredAt ??= at; if (window.__space?.mementos?.describe()) window.drawnAt ??= at;
+          if (!window.offeredAt || !window.drawnAt) requestAnimationFrame(watch);
+        };
+        requestAnimationFrame(watch);
+      })}); await offered(page, says); await lying(page); await wait(100);
+      const times = await page.evaluate(() => ({offered: Math.round((window.offeredAt ?? 0) - (window.shownAt ?? 0)), drawn: Math.round((window.drawnAt ?? Infinity) - (window.shownAt ?? 0))})); if (times.offered < times.drawn) early.push([name, times]); await done(page, `not before, ${name}`); return [name, times] as const;
+    }))));
+    measured['offered and drawn'] = seen; console.log('offered and drawn', JSON.stringify(seen));
+    check(103, 'In a cottage still to be built, and in the yard by its door, a thing is offered only once it is there to be seen', !early.length, early);
+  }
+
   // ——— What setting down costs. Alone, since it is timed ———
   async function costs() {
     // All that belong in the cottage, in the Old Oak and aboard are carried, so that none lying there has the materials in use.
@@ -290,7 +313,8 @@ export async function carryChecks(tools: TravelCheck & {browser: Browser; base: 
     await costly.waitForFunction(() => { const inside = window.spaceFeature('inside'); return !inside.pending.length && inside.scene.getObjectByName('warming') === undefined; }, null, {timeout: 60000}); await wait(1500);
     const costs = () => costly.evaluate(async () => {
       const s = window.__space, visit = window.requireValue(s.mementos, 'mementos'), frames = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(done => requestAnimationFrame(done)); };
-      const programs = () => window.spaceFeature('renderer').info.programs?.length ?? 0, puts: {id: string; ok: boolean; ms: number; added: number}[] = [];
+      const programs = () => window.spaceFeature('renderer').info.programs?.filter(p => /memento-|-least-/.test(String(p.cacheKey))).length ?? 0, puts: {id: string; ok: boolean; ms: number; added: number}[] = [];
+      if (!programs()) throw new Error('None of their programs are made');
       // The first of all, the first of brass, and each again after the last of its kind was taken.
       for (const id of ['stone', 'bell', 'stone', 'bell'] as const) {
         const before = programs(), t = performance.now(), ok = visit.setDown(id, s.state), ms = +(performance.now() - t).toFixed(1);
@@ -324,7 +348,8 @@ export async function carryChecks(tools: TravelCheck & {browser: Browser; base: 
     const least = (name: string, screen: string) => name === 'askew' ? [1, .5] : name !== 'side' ? [1, 1] : screen === 'landscape' ? [.5, 0] : [1, .5], percent = (n: number) => `${Math.floor(n * 100)}%`;
     const look = async (page: VisitPage, name: string, screen: string, still: boolean, again = 2): Promise<void> => {
       const place = looks[name]; await stand(page, place); await wait(600);
-      const {shifted, before, after, pitches} = await looking(page), seen = await inSight(page), says = await offer(page), errors = page.errors.splice(0);
+      const {shifted, before, after, pitches} = await looking(page, {long: screen === 'laptop' && !still}), seen = await inSight(page), says = await offer(page), errors = page.errors.splice(0);
+      if (!still) await shot(page, `look-${name}-${screen}`);
       await press(page, button(page, 'offer-take')); await offered(page, 'Bag'); await settled(); if (shifted && again) return look(page, name, screen, still, again - 1);
       const key = `look ${name} ${screen}${still ? ' still' : ''}`, turned = turn(before.yaw, after.yaw); measured[key] = {...seen, pitch: +after.pitch.toFixed(3), turned: +turned.toFixed(3), pictures: pitches.length - 1}; console.log(key, JSON.stringify(measured[key]));
       const [body, light] = least(name, screen), right = seen.body >= body && seen.light >= light && Math.hypot(after.position[0] - before.position[0], after.position[1] - before.position[1]) < 1e-9 && says === (place.position === BY_STONE.position ? `${TAKE}|Bag` : `${GO}|${TAKE}|Bag`)
@@ -342,15 +367,16 @@ export async function carryChecks(tools: TravelCheck & {browser: Browser; base: 
     };
     const ending = async (act: string) => {
       const page = await start({tier: 'light', place: level(OPEN), where: {stone: 'bag'}}); await offered(page, 'Bag'); await wait(1000);
-      const {after, pitches} = await looking(page, async () => {
+      const {after, pitches} = await looking(page, {act: async () => {
         if (act === 'key') { await page.keyboard.down('ArrowLeft'); await wait(80); await page.keyboard.up('ArrowLeft'); }
         else { await page.mouse.move(800, 300); await page.mouse.down(); await page.mouse.move(840, 300, {steps: 3}); await page.mouse.up(); }
-      }), whole = -.7; await page.reload(); await inRoom(page); await wait(500); const again = await at(page);
+      }}), whole = -.7; await page.reload(); await inRoom(page); await wait(500); const again = await at(page);
       if (!(after.pitch < -.05 && after.pitch > whole) || Math.abs(again.pitch - after.pitch) > .01 || turn(again.yaw, after.yaw) > .01 || page.errors.length) ended.push([act, after, again, pitches, page.errors]);
       await leave(page);
     };
-    // How many pictures the movement is drawn in is part of what is asked, so nothing else runs beside these.
-    await Promise.all([...Object.entries({laptop: {}, ...PHONES}).flatMap(([screen, size]) => [false, true].map(still => round(screen, size, still))), ending('key'), ending('drag')]);
+    // How many pictures the movement is drawn in is part of what is asked. Three pages at once leave each enough time to draw them, where eight
+    // did not always, and nothing else runs meanwhile.
+    await few(3, [...Object.entries({laptop: {}, ...PHONES}).flatMap(([screen, size]) => [false, true].map(still => () => round(screen, size, still))), () => ending('key'), () => ending('drag')]);
     check(64, 'Set down from a level gaze, the thing and the light round it come into sight, clear of the page, at three sizes in the yard and the cottage. With reduced motion they are there at once', !wrongLooks.length, wrongLooks);
     check(65, `The view turns to the side only for a thing that can't be shown or offered without, never for its light, and what is put back is looked down at too. Let through without all of it clear: ${short.sort().join('; ') || 'none'}`, !aside.length, {aside, short});
     check(66, 'A key or a press ends the movement where it has got to, and a reload finds the visitor looking there', !ended.length, ended);
@@ -359,7 +385,7 @@ export async function carryChecks(tools: TravelCheck & {browser: Browser; base: 
   }
 
   // What isn't timed goes side by side, a few pages at once and the longest first.
-  await Promise.all([attempt(() => shipChecks(kit)), ...[inOak, laidOut, byHand, badConnection, inCottage, byBottle, everyLight, inSun, drifting].map(attempt), ...[unflagged, cancelling, closedWay, puttingBack, secondTab, lists].map(run => side(() => attempt(run)))]);
+  await Promise.all([attempt(() => shipChecks(kit), 'aboard'), ...[inOak, laidOut, byHand, badConnection, inCottage, byBottle, everyLight, inSun, drifting, notBefore].map(run => attempt(run)), ...[unflagged, cancelling, closedWay, puttingBack, secondTab, lists].map(run => side(() => attempt(run)))]);
   check(58, 'The offer comes up in every light on every tier, and there are no errors on any visit', !errors.length, errors);
   await attempt(costs); await attempt(lookingDown);
 }

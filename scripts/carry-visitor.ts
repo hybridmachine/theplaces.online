@@ -24,6 +24,8 @@ export const spot = (at: Pose, others: string[] = []) => { const found = resting
 // In a room of the cottage, looking at a point there, and by the bottle.
 export const facing = (floor: number, [x, y]: readonly number[], [a, d]: readonly number[], rise = 0) => ({version: 2, place: 'cabin' as const, floor, position: [x, y], yaw: Math.atan2(a - x, d - y), pitch: -Math.atan2(1.6 - rise, Math.hypot(a - x, d - y))});
 export const HALL = facing(0, [9, 5], [9.4, 4.4]), BOTTLE = {...facing(1, [1.93, 10.32], [1, 10.6]), pitch: -.43};
+declare global {interface Window {again?: (() => void) | null}}
+
 export const GO = 'Go to the water\'s edge', TAKE = 'Pick up the lake stone';
 export const PHONES = {portrait: {width: 390, height: 844, touch: true, density: 2}, landscape: {width: 844, height: 390, touch: true, density: 2}};
 
@@ -33,8 +35,19 @@ export interface CarryVisit extends VisitOptions {where?: Record<string, unknown
 export const button = (page: Page, id: string) => page.locator(`#${id}`);
 export const offer = (page: Page) => page.evaluate(() => ['offer-go', 'offer-take', 'bag-button'].map(id => document.getElementById(id)).filter(b => b?.checkVisibility({visibilityProperty: true})).map(b => b?.textContent.trim()).join('|'));
 export const offered = (page: Page, text: string) => page.waitForFunction(text => ['offer-go', 'offer-take', 'bag-button'].map(id => document.getElementById(id)).filter(b => b?.checkVisibility({visibilityProperty: true})).map(b => b?.textContent.trim()).join('|') === text, text, {timeout: 30000});
-/** Until what is in reach is drawn too. It is offered some frames before, while the rooms are built and each thing waits for its turn. */
-export const lying = (page: Page) => page.waitForFunction(() => !!window.__space.mementos?.describe(), null, {timeout: 30000});
+/** How long each visitor had to wait for what was offered to be drawn as well: no time at all, since nothing is offered before. */
+export const drawnAfter: number[] = [];
+export const lying = async (page: Page) => { const from = Date.now(); try { await page.waitForFunction(() => !!window.__space.mementos?.describe(), null, {timeout: 2500}); } finally { drawnAfter.push(Date.now() - from); } };
+/** The programs that only these things are drawn with: their sparks, and a thing seen by at least so much light. The yard makes others of
+ * its own while someone stands there, such as when the first far birds come by. */
+export const theirPrograms = (page: Page) => page.evaluate(() => window.spaceFeature('renderer').info.programs?.filter(p => /memento-|-least-/.test(String(p.cacheKey))).map(p => `${p.name} ${String(p.cacheKey).slice(-400)}`) ?? []);
+/** Lets the last picture be drawn over again, as often as is wanted. */
+export const holds = (page: Page) => page.evaluate(async () => {
+  const s = window.__space, render = s.render.bind(s);
+  await new Promise<void>(done => { s.render = (...args) => { window.again = () => { render(...args); }; s.render = render; done(); return render(...args); }; });
+});
+/** Runs these a few at a time, in order. */
+export const few = async (free: number, jobs: (() => Promise<unknown>)[]) => { const left = [...jobs]; await Promise.all(Array.from({length: free}, async () => { for (let job = left.shift(); job; job = left.shift()) await job(); })); };
 export const settled = () => wait(500);   // until a button that has just come up may be pressed
 export const said = (page: Page) => page.evaluate(() => ({toast: document.querySelector('#toast.show')?.textContent ?? '', aloud: document.querySelector('#visit-said')?.textContent ?? ''}));
 export const kept = (page: Page) => page.evaluate(key => localStorage.getItem(key), MEMENTOS_KEY);
@@ -94,8 +107,9 @@ export const inSight = (page: Page) => page.evaluate(() => {
   return {body: clear(nearest('memento')), light: clear(nearest('memento-glow'))};
 });
 /** Sets the stone down and keeps every pitch there is until the view has come to rest and nothing turns it any more. `shifted` is true if
- * the caption has grown or shrunk meanwhile: with the clock's digits a button may go to the next line. */
-export const looking = async (page: VisitPage, act?: () => Promise<unknown>) => {
+ * the caption has grown or shrunk meanwhile: with the clock's digits a button may go to the next line. With `long` it is watched for 2.4 s
+ * from the press, so that a view which turns again later is found out. */
+export const looking = async (page: VisitPage, {act, long = false}: {act?: () => Promise<unknown>; long?: boolean} = {}) => {
   await press(page, button(page, 'bag-button')); await settled(); const before = await at(page);
   await page.evaluate(() => {
     const s = window.__space, seen = window.pitches = [s.state.pitch]; window.pitchedAt = Infinity;
@@ -107,9 +121,10 @@ export const looking = async (page: VisitPage, act?: () => Promise<unknown>) => 
     watch();
   });
   const under = act && page.waitForFunction(() => window.__space.state.pitch < -.05).then(act);
-  await press(page, button(page, 'bag-stone-does')); await under; await page.waitForSelector('#offer-take:not([hidden])'); await wait(100);
+  const from = Date.now(); await press(page, button(page, 'bag-stone-does')); await under; await page.waitForSelector('#offer-take:not([hidden])'); await wait(100);
   const top = () => page.locator('.eyebrow').evaluate(node => node.getBoundingClientRect().top), first = await top();
   await page.waitForFunction(() => !window.__space.turning && performance.now() - (window.pitchedAt ?? Infinity) > 700, null, {timeout: 10000}).catch(() => {});
+  if (long) await wait(2400 - (Date.now() - from));
   return {shifted: await top() !== first, before, after: await at(page), pitches: await page.evaluate(() => window.pitches ?? [])};
 };
 export const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));

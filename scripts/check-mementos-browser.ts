@@ -16,6 +16,7 @@ import {mapPlan} from '../shared/map-plan.ts';
 import {EXPLORED_KEY} from '../public/space/map/explorer.ts';
 import {arrive, focused, inRoom, pose, spread, wait, walkIn, type VisitOptions, type VisitPage} from './puzzle-visitor.ts';
 import {carryChecks} from './carry-browser.ts';
+import {drawnAfter} from './carry-visitor.ts';
 import {budgetChecks} from './carry-budgets-browser.ts';
 import {faultChecks} from './carry-faults-browser.ts';
 import {homeChecks} from './carry-homes-browser.ts';
@@ -51,7 +52,7 @@ const early = ['yard', 'cabin:hall', 'cabin:living', 'cabin:stair', 'cabin:landi
 interface MapVisit extends VisitOptions {explored?: string[] | string}
 /** Someone with a map already begun, or with none. */
 async function visit({explored, before, ...options}: MapVisit = {}) {
-  return arrive(browser, base, {place: null, ready: false, light: null, ...LAPTOP, ...options, before: async (page, context) => {
+  const page = await arrive(browser, base, {place: null, ready: false, light: null, ...LAPTOP, ...options, before: async (page, context) => {
     const text = typeof explored === 'string' ? explored : explored && JSON.stringify({version: 1, reset: 0, areas: explored});
     if (text) await page.addInitScript(([key, text]) => { try { if (localStorage.getItem(key) === null) localStorage.setItem(key, text); } catch {} }, [EXPLORED_KEY, text]);
     // When the first view came up, to set against when each file was asked for.
@@ -67,8 +68,11 @@ async function visit({explored, before, ...options}: MapVisit = {}) {
     await page.addInitScript(() => { setInterval(() => dispatchEvent(new PointerEvent('pointermove')), 5000); });
     await before?.(page, context);
   }});
+  visiting.add(page); return page;
 }
-const leave = (page: Page) => page.context().close();
+/** Everyone still here. */
+const visiting = new Set<VisitPage>();
+const leave = (page: Page) => { for (const other of visiting) if (other.context() === page.context()) visiting.delete(other); return page.context().close(); };
 // Eight cores draw this many pages at once with nobody waiting on a frame.
 const turns = {free: 6, waiting: [] as (() => void)[]};
 async function side<T>(run: () => Promise<T>) {
@@ -301,10 +305,16 @@ async function timings() {
 
 // ——— Running them ———
 
-const attempt = async (run: () => Promise<void>) => { try { await run(); } catch (error) { stopped.push(`${run.name}: ${error instanceof Error ? error.message : String(error)}`); console.log(`STOPPED ${stopped.at(-1)}`); } };
+// With what the pages still open have warned of, since one of them is where it stopped.
+const attempt = async (run: () => Promise<void>, name = run.name) => {
+  try { await run(); } catch (error) {
+    const warned = [...visiting].flatMap(page => page.warnings);
+    stopped.push(`${name || 'a part without a name'}: ${error instanceof Error ? error.message : String(error)}${warned.length ? `\nwarned of: ${[...new Set(warned)].join('\n')}` : ''}`); console.log(`STOPPED ${stopped.at(-1)}`);
+  }
+};
 if (args.includes('--map')) {
-  await Promise.all([firstVisit, byKeys, withoutIt, wontLoad, twoTabs, telescope].map(attempt));
-  await Promise.all([pages, aboard].map(attempt));
+  await Promise.all([firstVisit, byKeys, withoutIt, wontLoad, twoTabs, telescope].map(run => attempt(run)));
+  await Promise.all([pages, aboard].map(run => attempt(run)));
   await attempt(timings);
 }
 const tools: TravelCheck = {visit, leave, check, shot: async (page, name) => { await page.screenshot({path: `${dir}/${name}.jpg`, type: 'jpeg', quality: 86}); }, measured, attempt, side};
@@ -314,6 +324,7 @@ if (args.includes('--faults')) await attempt(async function faults() { await fau
 if (args.includes('--tabs')) await attempt(async function tabs() { await tabChecks(tools); });
 if (args.includes('--homes')) await attempt(async function homes() { await homeChecks({...tools, dir}); });
 if (args.includes('--budgets')) await attempt(async function budgets() { await budgetChecks(tools); });
+if (drawnAfter.length) measured['ms from offered to drawn'] = spread(drawnAfter);
 const version = browser.version(); await browser.close();
 results.sort((a, b) => a.number - b.number); const failed = results.filter(r => !r.passed), seconds = Math.round((Date.now() - started) / 1000);
 await writeFile(`${dir}/browser-results.json`, `${JSON.stringify({at: new Date(started).toISOString(), seconds, browser: version, machine: `${cpus()[0].model}, ${cpus().length} cores`, groups: args, measured, results, stopped}, null, 2)}\n`);

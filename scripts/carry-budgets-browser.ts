@@ -1,5 +1,5 @@
 // What the objects cost, for check-mementos-browser.ts --budgets: what is sent for them, what each adds to a picture, and how long a visitor
-// waits. It takes about a minute and a half, by itself, on a machine with nothing else to do.
+// waits. It takes about two minutes, by itself, on a machine with nothing else to do.
 import {gzipSync} from 'node:zlib';
 import {loadavg} from 'node:os';
 import type {Page} from 'playwright';
@@ -8,13 +8,13 @@ import type {Spot} from '../shared/mementos.ts';
 import {restingPlace, type Facing} from '../shared/resting.ts';
 import {MEMENTOS_KEY} from '../public/space/mementos/visit.ts';
 import {DECKS, board} from './carry-ship-browser.ts';
-import {BOTTLE, GO, HALL, IN_FORK, OPEN, PHONES, TAKE, boardHere, button, carrying, intoCottage, intoOak, offered, settled, spot, stand, type CarryVisit} from './carry-visitor.ts';
+import {BOTTLE, GO, HALL, IN_FORK, OPEN, PHONES, TAKE, boardHere, button, carrying, holds, intoCottage, intoOak, lying, oak, offered, settled, spot, stand, type CarryVisit} from './carry-visitor.ts';
 import {lit, press, spread, wait, type VisitPage} from './puzzle-visitor.ts';
 import type {TravelCheck} from './travel-browser.ts';
 
 /** `ms` is what is done for them before the picture, and `drawing` the rest of that frame. */
 interface Frame {place: string; ms: number; added: number; built: boolean; compiled: number; drawing: number}
-declare global {interface Window {lookedAt?: Frame[]; pressedAt?: number; fadedAt?: number; again?: (() => void) | null}}
+declare global {interface Window {lookedAt?: Frame[]; pressedAt?: number; fadedAt?: number}}
 
 const homes = MEMENTOS.map(m => m.home), CARRIED = Object.fromEntries(MEMENTOS.map(m => [m.id, 'bag']));
 /** Room for all twelve, spread out before someone who stands there: nearest first. */
@@ -31,11 +31,6 @@ function dozen(at: Facing) {
 }
 const ahead = <T extends Facing>(at: T): T => ({...at, yaw: 0, pitch: -.5});
 const ROOMS = {yard: ahead(OPEN), cottage: ahead(HALL), oak: ahead(IN_FORK), ship: ahead(DECKS.hold)};
-/** Lets the last picture be drawn over again, as often as is wanted. */
-const holds = (page: Page) => page.evaluate(async () => {
-  const s = window.__space, render = s.render.bind(s);
-  await new Promise<void>(done => { s.render = (...args) => { window.again = () => { render(...args); }; s.render = render; done(); return render(...args); }; });
-});
 /** The most draws any part of a thing takes in the picture, and what they take in all. */
 const draws = (page: Page) => page.evaluate(() => {
   const s = window.__space, {info} = window.spaceFeature('renderer'), again = window.requireValue(window.again, 'again'), parts: import('three').Object3D[] = [];
@@ -141,11 +136,14 @@ export async function budgetChecks(tools: TravelCheck) {
     loads.adding = load(); const seen: Frame[] = [];
     for (let n = 0; n < 3; n++) {
       const page = await start({place: OPEN, where: {stone: spot(DECKS.hold), glasses: spot(DECKS.deck)}, before: watched}); await wait(1500); await intoCottage(page, HALL); await wait(800);
-      await intoOak(page, IN_FORK); await wait(1500); await stand(page, BOTTLE); await boardHere(page); await stand(page, DECKS.hold); await wait(1000); seen.push(...await page.evaluate(() => window.lookedAt ?? [])); await done(page);
+      // To each that belongs in the oak, since a thing there comes with its room.
+      await intoOak(page, IN_FORK); await wait(1500);
+      for (const {home, stand: from, arrive} of MEMENTOS.filter(m => m.home.place === 'treehouse')) { await stand(page, oak(home.surface ?? '', (from ?? arrive).position, home.position, home.height)); await lying(page); await wait(400); }
+      await stand(page, BOTTLE); await boardHere(page); await stand(page, DECKS.hold); await wait(1000); seen.push(...await page.evaluate(() => window.lookedAt ?? [])); await done(page);
     }
     const added = seen.filter(f => f.added > 0), places = [...new Set(added.map(f => f.place))], byPlace = Object.fromEntries(places.map(place => [place, spread(added.filter(f => f.place === place).map(f => f.ms))])), rest = seen.filter(f => !f.added).map(f => f.ms), warming = seen.filter(f => f.compiled).map(f => `${f.place} ${f.compiled} in ${(f.ms + f.drawing).toFixed(1)}`);
-    measured.adding = {...byPlace, warming, otherwise: spread(rest)}; console.log('adding', JSON.stringify(measured.adding));
-    check(98, 'Bringing in a place\'s things takes under 8 ms of any frame, and never of one that has built part of a place', added.length >= 24 && places.length === 4 && added.every(f => f.ms < 8 && !f.built), {byPlace, over: added.filter(f => f.ms >= 8 || f.built)});
+    measured.adding = {...byPlace, things: added.length, warming, otherwise: spread(rest)}; console.log('adding', JSON.stringify(measured.adding));
+    check(98, 'Bringing in a place\'s things takes under 8 ms of any frame, and never of one that has built part of a place', added.length === 3 * MEMENTOS.length && places.length === 4 && added.every(f => f.ms < 8 && !f.built), {byPlace, over: added.filter(f => f.ms >= 8 || f.built)});
   }
 
   // ——— The way there ———

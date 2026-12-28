@@ -2,6 +2,7 @@
 // and what is saved stays as it was, letter for letter. ?mementoFail=load|model|draw|map breaks one part of a page opened with ?check. The rest
 // is broken from out here, as a bad connection, a full disk or a lost graphics card would.
 import type {Page} from 'playwright';
+import sharp from 'sharp';
 import {AREAS} from '../shared/explored.ts';
 import {LAKESIDE_INTERIOR} from '../shared/lakeside-interior.ts';
 import {MEMENTOS} from '../shared/lakeside-mementos.ts';
@@ -38,7 +39,17 @@ const drawn = (page: Page) => page.evaluate(() => {
   return found.size;
 });
 const shown = (page: Page, id: string) => page.evaluate(id => document.getElementById(id)?.checkVisibility({visibilityProperty: true}) === true, id);
-const painting = (page: Page) => page.waitForFunction(() => !window.__space?.renderer || window.__space.failed, null, {timeout: 30000});
+/** Waits for the painting in the 3D view's place, and says what is there: `id` of what fills the window, and how many shades the picture has.
+ * Without any WebGL it is the plate that is painted over. */
+const painting = async (page: Page, id = 'painting') => {
+  const there = await page.waitForFunction(id => {
+    const node = document.querySelector<HTMLElement>(id === 'painting' ? '#painting.ready' : `#${id}`), box = node?.getBoundingClientRect();
+    return !!box && node?.checkVisibility({opacityProperty: true, visibilityProperty: true}) && box.width >= innerWidth && box.height >= innerHeight && !document.querySelector('#space')?.checkVisibility();
+  }, id, {timeout: 30000}).then(() => true, () => false);
+  await wait(300); const {data} = await sharp(await page.screenshot()).greyscale().raw().toBuffer({resolveWithObject: true});
+  return {there, shades: new Set(data).size};
+};
+const isPainting = (is: (what: string, passed: unknown, detail?: unknown) => void, seen: Awaited<ReturnType<typeof painting>>) => is('there is the painting', seen.there && seen.shades > 60, seen);
 /** The map opens on a page of it, says what `lists` it has, and closes. */
 const mapOpens = async (page: VisitPage) => {
   await page.waitForSelector(`#map-button:not([hidden])`, {timeout: 60000}); await settled(); await press(page, button(page, 'map-button')); await page.waitForSelector('#map-picture svg', {timeout: 30000});
@@ -67,7 +78,12 @@ export async function faultChecks(tools: TravelCheck) {
   const begin = (options: CarryVisit = {}) => start({place: OPEN, where: LEFT, areas: EVERYWHERE, ...options});
   /** No objects, no bag and none of their buttons, while the visitor walks on and has a map with nothing listed on it. */
   const without = async (page: VisitPage, is: Is, was: unknown) => {
-    await page.waitForFunction(() => !window.__space.mementos, null, {timeout: 30000}); await wait(400);
+    // They have come, or failed to, before it means anything that they aren't there.
+    if (!page.url().includes('mementos=0')) {
+      await page.waitForFunction(() => window.__space.mementosRequest, null, {timeout: 30000}); await page.evaluate(() => window.__space.mementosRequest);
+      await page.waitForFunction(() => !window.__space.mementos, null, {timeout: 30000}); const told = page.warnings.filter(text => text.startsWith('The things to find are unavailable.')).length; is('warned of once', told === 1, told);
+    }
+    await wait(400);
     is('nothing is offered', await offer(page) === '', await offer(page)); is('nothing of theirs is drawn', await drawn(page) === 0, await drawn(page));
     is('no panel of theirs is open', !await open(page, 'bag-dialog')); is('the map opens, with none on it', await mapOpens(page) === 0); is('they walk on', await walks(page));
     is('what was saved is as it was', JSON.stringify(await saved(page)) === JSON.stringify(was), [was, await saved(page)]); is('no errors', !others(page).length, others(page));
@@ -133,7 +149,7 @@ export async function faultChecks(tools: TravelCheck) {
           localStorage.setItem(k, v); localStorage.setItem(l, w); const get = HTMLCanvasElement.prototype.getContext;
           Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {value(this: HTMLCanvasElement, kind: string, ...rest: unknown[]) { return kind.startsWith('webgl') ? null : Reflect.apply(get, this, [kind, ...rest]); }});
         }, [[MEMENTOS_KEY, text], [EXPLORED_KEY, areas]] as const)});
-        await wait(4000); is('no Map or Bag', !await shown(page, 'map-button') && await offer(page) === '', await offer(page)); is('saved as it was', JSON.stringify(await saved(page)) === JSON.stringify([text, areas]));
+        isPainting(is, await painting(page, 'fallback')); await wait(4000); is('no Map or Bag', !await shown(page, 'map-button') && await offer(page) === '', await offer(page)); is('saved as it was', JSON.stringify(await saved(page)) === JSON.stringify([text, areas]));
         is('nothing of theirs is asked for', !page.asked.some(path => /\/mementos\/|bag-page|map-button/.test(path)), page.asked.filter(path => /\/mementos\/|bag-page|map-button/.test(path))); await leave(page);
       },
     }),
@@ -214,7 +230,7 @@ export async function faultChecks(tools: TravelCheck) {
     }),
     () => cases(89, 'When the 3D view is lost aboard there is the painting, and after a reload everything is where it was', {
       'in the hold': async is => {
-        const page = await board(kit, DECKS.hold, {where: ABOARD, areas: EVERYWHERE}); await offered(page, `${GO}|${TAKE}|Bag`); const was = await saved(page); await loseContext(page); await painting(page); await wait(600);
+        const page = await board(kit, DECKS.hold, {where: ABOARD, areas: EVERYWHERE}); await offered(page, `${GO}|${TAKE}|Bag`); const was = await saved(page); await loseContext(page); isPainting(is, await painting(page)); await wait(600);
         is('no Map or Bag', !await shown(page, 'map-button') && await offer(page) === '', await offer(page)); is('saved as it was', JSON.stringify(await saved(page)) === JSON.stringify(was)); page.errors.length = 0;
         await page.reload(); await inRoom(page); await aboard(page); await offered(page, `${GO}|${TAKE}|Bag`); is('still as it was', JSON.stringify(await saved(page)) === JSON.stringify(was)); is('no errors', !page.errors.length, page.errors); await leave(page);
       },
@@ -244,7 +260,7 @@ export async function faultChecks(tools: TravelCheck) {
     await page.waitForFunction(() => document.querySelector('#map-said')?.textContent); await page.keyboard.press('Escape');
   }
   async function paintingOnly(page: VisitPage, is: Is, was: unknown) {
-    await painting(page); await wait(600); is('no Map button', !await shown(page, 'map-button')); is('no Bag', await offer(page) === '', await offer(page)); is('no panel of theirs', !await open(page, 'bag-dialog') && !await open(page, 'map-dialog'));
+    isPainting(is, await painting(page)); await wait(600); is('no Map button', !await shown(page, 'map-button')); is('no Bag', await offer(page) === '', await offer(page)); is('no panel of theirs', !await open(page, 'bag-dialog') && !await open(page, 'map-dialog'));
     is('saved as it was', JSON.stringify(await saved(page)) === JSON.stringify(was)); is('no errors', !others(page).length, others(page)); await leave(page);
   }
   async function below(is: Is, options: CarryVisit, those: typeof MEMENTOS) {
@@ -254,8 +270,8 @@ export async function faultChecks(tools: TravelCheck) {
       const {below} = m; if (!below) continue; const {place, floor = 0, surface, position: [x, y]} = below, from = {position: m.arrive.position}, far = Math.hypot(from.position[0] - x, from.position[1] - y), k = Math.min(1, 1.1 / far);
       const near = [x + (from.position[0] - x) * k, y + (from.position[1] - y) * k], pose = place === 'cabin' ? facing(floor, near, [x, y]) : {place, surface, position: near, yaw: Math.atan2(x - near[0], y - near[1]), pitch: -.8};
       if (place === 'treehouse' && (await at(page)).place !== 'treehouse') await intoOak(page, pose); else await stand(page, pose);
-      await offered(page, taking(m.id)).then(() => lying(page)).catch(() => {}); await wait(300); const [says, told, lies] = await page.evaluate(id => { const v = window.__space.mementos; return ['', v?.describe(), v?.lying(id)] as const; }, m.id);
-      is(`${m.id} is offered`, (says || await offer(page)) === taking(m.id), await offer(page)); is(`${m.id} is on the floor`, lies && !lies.on && lies.position.every((v, i) => v === below.position[i]), lies); is(`${m.id} is drawn`, told?.includes(m.name), told);
+      await offered(page, taking(m.id)).then(() => lying(page)).catch(() => {}); await wait(300); const [told, lies] = await page.evaluate(id => { const v = window.__space.mementos; return [v?.describe(), v?.lying(id)] as const; }, m.id);
+      is(`${m.id} is offered`, await offer(page) === taking(m.id), await offer(page)); is(`${m.id} is on the floor`, lies && !lies.on && lies.position.every((v, i) => v === below.position[i]), lies); is(`${m.id} is drawn`, told?.includes(m.name), told);
       if (options.query) await shot(page, `faults-below-${m.id}`);
     }
     is('no errors', !page.errors.length, page.errors); await leave(page);
@@ -272,5 +288,5 @@ export async function faultChecks(tools: TravelCheck) {
     await offered(page, `${GO}|${TAKE}|Bag`); is('the map opens', await mapOpens(page) >= 1); await settled(); await press(page, button(page, 'offer-go')); await page.waitForFunction(() => !window.__space.travel?.state, null, {timeout: 30000}); await wait(300);
     const {position} = await at(page), {arrive} = named('stone'); is('back by the water', Math.hypot(position[0] - arrive.position[0], position[1] - arrive.position[1]) < .5, position); is('no errors', !page.errors.length, page.errors);
   }
-  await Promise.all(parts.map(run => attempt(async () => { await run(); })));
+  await Promise.all(parts.map((run, i) => attempt(async () => { await run(); }, `the faults of check ${77 + i}`)));
 }

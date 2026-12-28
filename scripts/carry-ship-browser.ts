@@ -9,7 +9,7 @@ import {doorOutward} from '../shared/threshold.ts';
 import type {Pose} from '../shared/walker.ts';
 import {restingPlace} from '../shared/resting.ts';
 import {canClimb} from '../shared/ship-walk.ts';
-import {GO, PHONES, TAKE, at, button, inSight, kept, looking, offer, offered, said, settled, stand, things, turn, type CarryVisit, type Kit} from './carry-visitor.ts';
+import {GO, PHONES, TAKE, at, button, inSight, kept, looking, offer, offered, said, settled, stand, theirPrograms, things, turn, type CarryVisit, type Kit} from './carry-visitor.ts';
 import {lit, press as pressOn, wait, type VisitPage} from './puzzle-visitor.ts';
 
 interface Point {readonly position: readonly number[]; readonly surface?: string}
@@ -32,7 +32,6 @@ const out = doorOutward(LAKESIDE_SPACE), DOOR = {place: 'yard', position: doorPo
 export const record = (pose: Aboard) => Object.assign({version: 4, plan: 1, ...pose}, {home: HOME});
 export const aboard = (page: Page) => page.waitForFunction(() => window.__space.shipPreview && !window.__space.openingShip && window.__space.state.place === 'ship', null, {timeout: 90000});
 const arrived = (page: Page, place: string) => page.waitForFunction(place => window.__space.state.place === place && !window.__space.travel?.state && !window.__space.openingShip, place, {timeout: 90000});
-const programs = (page: Page) => page.evaluate(() => window.spaceFeature('renderer').info.programs?.length ?? 0);
 const near = (a: Point, b: Point) => a.surface === b.surface && Math.hypot(a.position[0] - b.position[0], a.position[1] - b.position[1]) < .01;
 const press = (page: VisitPage, id: string) => pressOn(page, button(page, id));
 const fromBag = async (page: VisitPage, id: string) => { await press(page, 'bag-button'); await settled(); await press(page, `bag-${id}-does`); };
@@ -75,11 +74,11 @@ export async function shipChecks(kit: Kit) {
   const decks = async () => {
     const page = await board(kit, DECKS.deck, {where: {stone: 'bag'}}); await offered(page, 'Bag');
     for (const [name, pose] of Object.entries(DECKS)) {
-      await stand(page, pose); await wait(900); const before = await programs(page); await fromBag(page, 'stone'); await offered(page, `${GO}|${TAKE}|Bag`); await wait(700);
-      const {stone} = await where(page), {body, light} = await inSight(page), added = await programs(page) - before, told = await page.evaluate(() => window.__space.mementos?.describe()), seen = [];
+      await stand(page, pose); await wait(900); const before = await theirPrograms(page); await fromBag(page, 'stone'); await offered(page, `${GO}|${TAKE}|Bag`); await wait(700);
+      const {stone} = await where(page), {body, light} = await inSight(page), added = (await theirPrograms(page)).filter(key => !before.includes(key)), told = await page.evaluate(() => window.__space.mementos?.describe()), seen = [];
       for (const light of ['day', 'night']) { await lit(page, light); await wait(500); seen.push(await things(page)); await shot(page, `carry-ship-${name}-${light}`); }
       await press(page, 'offer-take'); await offered(page, 'Bag'); await settled(); measured[`ship ${name}`] = seen; console.log(`ship ${name}`, JSON.stringify(seen));
-      if (typeof stone !== 'object' || stone.surface !== pose.surface || body < 1 || light < 1 || added || !told?.includes('A lake stone lies here') || (await where(page)).stone !== 'bag'
+      if (typeof stone !== 'object' || stone.surface !== pose.surface || body < 1 || light < 1 || !before.length || added.length || !told?.includes('A lake stone lies here') || (await where(page)).stone !== 'bag'
         || seen.some(s => s.count < 300 || s.lum < 12 || s.draws !== 2 || s.sparks < 1000)) faint.push([name, stone, body, light, added, told, seen]);
     }
     if (page.errors.length || !await page.evaluate(() => window.__space.shipPreview?.decks.lit)) faint.push(['errors, or gone flat', page.errors]); await leave(page);
@@ -116,7 +115,7 @@ export async function lookAboard({shot, measured}: Kit, page: VisitPage, screen:
   // On a phone on its side the ship's button for the lantern in the hold makes a third row, and nobody can look further down than they do.
   const wrong: unknown[] = [], enough = (name: string) => name === 'hold' && screen === 'landscape' ? .9 : 1;
   for (const [name, pose] of Object.entries(DECKS)) for (let again = 2; again >= 0; again--) {
-    await stand(page, {...pose, pitch: 0}); await wait(600); const {shifted, before, after, pitches} = await looking(page), seen = await inSight(page), says = await offer(page), key = `look ${name} ${screen}${still ? ' still' : ''}`;
+    await stand(page, {...pose, pitch: 0}); await wait(600); const {shifted, before, after, pitches} = await looking(page, {long: screen === 'laptop' && !still}), seen = await inSight(page), says = await offer(page), key = `look ${name} ${screen}${still ? ' still' : ''}`;
     if (shifted && again) { await press(page, 'offer-take'); await offered(page, 'Bag'); await settled(); continue; }
     measured[key] = {...seen, pitch: +after.pitch.toFixed(3), pictures: pitches.length - 1}; console.log(key, JSON.stringify(measured[key])); if (!still) await shot(page, key.replaceAll(' ', '-'));
     const moved = still ? pitches.length === 2 : pitches.length > 4 && pitches.every((p, i) => !i || p <= pitches[i - 1]);

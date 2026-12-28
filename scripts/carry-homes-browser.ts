@@ -7,7 +7,7 @@ import {MEMENTOS} from '../shared/lakeside-mementos.ts';
 import {MEMENTO_IDS, type MementoId, type Spot} from '../shared/mementos.ts';
 import type {Pose} from '../shared/walker.ts';
 import {DECKS} from './carry-ship-browser.ts';
-import {BOTTLE, BY_OAK, IN_FORK, ON_BRIDGE, ON_CROWN, OPEN, boardHere, carrying, facing, intoCottage, intoOak, lying, spot, stand, yard} from './carry-visitor.ts';
+import {BOTTLE, BY_OAK, IN_FORK, ON_BRIDGE, ON_CROWN, OPEN, boardHere, carrying, facing, holds, intoCottage, intoOak, lying, spot, stand, yard} from './carry-visitor.ts';
 import {lit, wait, type VisitPage} from './puzzle-visitor.ts';
 import type {TravelCheck} from './travel-browser.ts';
 
@@ -48,8 +48,6 @@ const seen = (page: Page, id: MementoId) => page.evaluate(id => {
   }
   return {dots, lum: Math.round(lum / Math.max(1, dots)), apart: Math.round(apart / Math.max(1, dots)), light};
 }, id);
-/** Lets the picture before them be drawn again. */
-const holds = (page: Page) => page.evaluate(async () => { const s = window.__space, render = s.render.bind(s); await new Promise<void>(done => { s.render = (...args) => { window.again = () => { render(...args); }; s.render = render; done(); return render(...args); }; }); });
 const text = (words: string, width: number, height: number, size = 17): Buffer => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><text x="12" y="${height / 2 + size / 3}" font-family="Helvetica" font-size="${size}" fill="#f2ead8">${words}</text></svg>`);
 const capital = (name: string) => name[0].toUpperCase() + name.slice(1);
 /** One row for each object and one column for each light. */
