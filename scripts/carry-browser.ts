@@ -71,6 +71,15 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
   }));
   for (const [i, [hand, wrong]] of walked.entries()) check(46 + i, `By ${hand} the stone is found, carried over a reload, set down by the oak, left, come back to and used`, !wrong.length, wrong);
 
+  // ——— A bad connection ———
+  const PARTS = ['bag-page.js', 'map-button.js'], broken = async (mended: boolean) => {
+    const tries: number[] = []; let off = true;
+    const page = await start({where: {stone: 'bag'}, before: async page => { for (const part of PARTS) await page.route(`**/${part}`, route => { if (part === 'bag-page.js') tries.push(Date.now()); return off ? route.abort() : route.continue(); }); }});
+    await wait(mended ? 1000 : 40000); off = !mended; const came = mended && await page.waitForFunction(() => ['bag-button', 'map-button'].every(id => document.getElementById(id)?.checkVisibility()), null, {timeout: 15000}).then(() => true, () => false);
+    await leave(page); return {came, tries: tries.map(t => t - tries[0])};
+  };
+  const parts = Promise.all([broken(true), broken(false)]);
+
   // ——— Without the flag, and before the first view ———
   const [flagged, plain] = await Promise.all([start(), start({query: ''})]); await offered(flagged, TAKE); await wait(1500);
   const ours = (paths: string[]) => paths.filter(p => /bag|press-guard|\/mementos\//.test(p)), times = await flagged.evaluate(() => [window.shownAt ?? Infinity, performance.getEntriesByType('resource').filter(e => /bag|press-guard|\/mementos\//.test(e.name)).map(e => e.startTime)] as const);
@@ -83,7 +92,12 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
   await button(flagged, 'offer-take').click({clickCount: 2, delay: 20}); await offered(flagged, 'Bag'); const twice = await open(flagged, 'bag-dialog'); await settled();
   await stand(flagged, BY_OAK); await wait(200); await button(flagged, 'bag-button').click(); await settled(); await button(flagged, 'bag-stone-does').click();
   await flagged.waitForSelector('#offer-take:not([hidden])'); await button(flagged, 'offer-take').click({noWaitAfter: true}); await wait(100); const tooSoon = await kept(flagged);
-  check(50, 'A second press in the same spot does nothing, nor does one on a button that has only just come up', !twice && /"stone":\{/.test(tooSoon ?? ''), [twice, tooSoon]); await done(flagged, 'presses');
+  // Space on the view, and a while later a click with nothing before it, as a screen reader sends. Then Space itself, held while the words change, and not.
+  await settled(); await flagged.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); }); await flagged.keyboard.press(' '); await settled();
+  await button(flagged, 'offer-take').evaluate(node => { if (node instanceof HTMLElement) node.click(); }); await offered(flagged, 'Bag'); const aided = await kept(flagged); await settled();
+  await button(flagged, 'bag-button').focus(); await flagged.keyboard.down(' '); await flagged.evaluate(() => { const label = document.querySelector('#bag-button .tool-label'); if (label) label.textContent = 'Other'; }); await settled(); await flagged.keyboard.up(' '); await wait(100); const heldOpen = await open(flagged, 'bag-dialog');
+  await flagged.keyboard.press(' '); await wait(100); const spaced = await open(flagged, 'bag-dialog');
+  check(50, 'A second press in the same spot does nothing, nor does one on a button that has only just come up. A screen reader\'s press counts, whatever key came before', !twice && /"stone":\{/.test(tooSoon ?? '') && /"stone":"bag"/.test(aided ?? '') && !heldOpen && spaced, [twice, tooSoon, aided, heldOpen, spaced]); await done(flagged, 'presses');
 
   // ——— Making a place ready: Cancel, and a way that turns out to be closed ———
   const near = {bell: spot(OPEN)}; let release = () => {}; const held = new Promise<void>(go => { release = go; });
@@ -132,6 +146,9 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
     if (boxes.length || list.length) bad.push([name, boxes, list]); await done(page, `laid out ${name}`);
   }));
   check(57, 'On every screen the buttons and tools keep clear of each other, and a full bag can be read to its end', !bad.length, bad);
+
+  const [mended, never] = await parts;
+  check(59, 'The Bag and Map buttons still come when their files fail at first, and one that never loads is asked for a few times only', mended.came && never.tries.length > 2 && never.tries.length <= 5, [mended, never]);
 
   // ——— In every light, on every tier ———
   for (const tier of ['full', 'light', 'plain']) await Promise.all(['day', 'dusk', 'night', 'rain'].map(async light => { const page = await start({tier, place: OPEN, where: {stone: spot(OPEN), acorn: 'bag'}}); await lit(page, light); await offered(page, `${GO}|${TAKE}|Bag`); await wait(1200); await shot(page, `carry-${tier}-${light}`); await done(page, `${tier} ${light}`); }));

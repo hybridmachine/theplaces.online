@@ -48,6 +48,8 @@ export class MementoVisit {
   #ownAtlas: boolean;
   #belongings = untouched;
   #absent = false;
+  /** Whether the last change is on the record. */
+  #kept = true;
   #shelves = new Map<Spot['place'], {shelf: Shelf; missing: readonly string[]}>();
   #drawn = new Map<MementoId, Drawn>();
   #rising: Rising[] = [];
@@ -114,10 +116,10 @@ export class MementoVisit {
     this.#draw(id);
     return true;
   }
-  /** As if nothing had been found. */
+  /** As if nothing had been found. False if that is only for this visit, since the record couldn't be changed. */
   restart() {
     this.#read();   // so that no other tab's change stands in the way
-    if (!this.#absent) this.#keep(untouched);
+    return !this.#absent && this.#keep(untouched) && this.#kept;
   }
   /** A null key is the whole of site storage cleared: there is nothing to read, and this visit goes on with what it has. */
   storageChanged(key: string | null) { if (key === MEMENTOS_KEY && !this.#absent) this.#read(); }
@@ -165,12 +167,13 @@ export class MementoVisit {
   // One change of the visitor's. If another tab has made one that this one hasn't seen, that one stands and this isn't made.
   // Without storage it holds for the visit.
   #keep(next: Belongings, lifted?: MementoId) {
-    if (this.#record.save(next) === 'newer') {
+    let result = this.#record.save(next);
+    if (result === 'newer') {
       if (this.#read()) return false;
-      this.#record.save(next);   // it had been cleared, or damaged
+      result = this.#record.save(next);   // it had been cleared, or damaged
     }
     if (this.#record.ahead) { this.#vanish(); return false; }
-    this.#belongings = next;
+    this.#belongings = next; this.#kept = result === 'saved';
     this.#tidy(lifted); this.#choose();
     return true;
   }

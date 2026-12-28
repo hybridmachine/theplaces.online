@@ -5,7 +5,7 @@ import {required} from '../shared/guards.ts';
 
 type Listener = (event: Event) => unknown;
 interface Heard {type: string; capture: boolean; run: Listener}
-export interface Press {at?: number; detail?: number; x?: number; y?: number; key?: string; repeat?: boolean}
+export interface Press {at?: number; detail?: number; x?: number; y?: number; key?: string; repeat?: boolean; pointer?: number}
 
 const VOID = new Set(['meta', 'link', 'img', 'input', 'br', 'hr']);
 const plain = (text: string) => text.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&amp;', '&');
@@ -91,9 +91,9 @@ export class StubNode {
 
   addEventListener(type: string, run: Listener, options?: boolean | {capture?: boolean}) { this.heard.push({type, run, capture: typeof options === 'boolean' ? options : !!options?.capture}); }
   /** As a browser does: down to it through whatever listens on the way, and back up. */
-  fire(type: string, {at = this.ownerDocument.time, detail = 0, x = this.box.left, y = this.box.top, key = '', repeat = false}: Press = {}) {
+  fire(type: string, {at = this.ownerDocument.time, detail = 0, x = this.box.left, y = this.box.top, key = '', repeat = false, pointer = 1}: Press = {}) {
     const path: {heard: Heard[]}[] = []; let stopped = false, ended = false;
-    const event = Object.assign(new Event(type, {cancelable: true}), {detail, clientX: x, clientY: y, key, repeat, ctrlKey: false, metaKey: false, altKey: false,
+    const event = Object.assign(new Event(type, {cancelable: true}), {detail, pointerId: pointer, clientX: x, clientY: y, key, repeat, ctrlKey: false, metaKey: false, altKey: false,
       stopPropagation() { ended = true; }, stopImmediatePropagation() { stopped = ended = true; }});
     Object.defineProperties(event, {target: {value: this}, timeStamp: {value: at}});
     for (let node: StubNode | null = this; node; node = node.parentNode) path.push(node);
@@ -105,9 +105,12 @@ export class StubNode {
   }
   /** Pressed by a finger or a mouse, by a key, or (`click`) by something that reads the page out. */
   press(how: Press = {}) { this.fire('pointerdown', how); this.fire('pointerup', how); return this.click({detail: 1, ...how}); }
+  /** As a browser does: Enter presses on the way down, Space on the way up. */
   key(key: string, how: Press = {}) {
-    const down = this.fire('keydown', {...how, key});
-    if ((key === 'Enter' || key === ' ') && this.tagName === 'BUTTON' && !down.defaultPrevented) this.click(how);
+    const down = this.fire('keydown', {...how, key}), presses = this.tagName === 'BUTTON' && !down.defaultPrevented;
+    if (key === 'Enter' && presses) this.click(how);
+    const up = this.fire('keyup', {...how, key});
+    if (key === ' ' && presses && !up.defaultPrevented) this.click(how);
   }
   click(how: Press = {}) { return this.disabled ? null : this.fire('click', how); }
 }

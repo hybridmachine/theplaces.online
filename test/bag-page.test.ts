@@ -72,6 +72,8 @@ test('arriving is said once, and only of a journey that was made', () => {
   it.$('visit-said').textContent = ''; it.frame(); it.frame(5000); assert.equal(it.said(), '');
   // Without a fade it is all over within the frame.
   const cut = awayFromHome(); cut.go.press(); cut.travel.state = null; cut.view.state = {...BY_STONE, position: [...STONE.arrive.position]}; cut.frame(); assert.equal(cut.said(), 'At the water\'s edge.');
+  // Another place may count its metres from nearly the same spot.
+  const inside = awayFromHome(); inside.view.state = {...OPEN, place: 'cabin', position: [...STONE.arrive.position]}; inside.go.press(); inside.travel.state = null; inside.view.state = {...BY_STONE, position: [...STONE.arrive.position]}; inside.frame(); assert.equal(inside.said(), 'At the water\'s edge.');
   // Walking away calls it off, and says nothing.
   const off = awayFromHome(); off.go.press(); off.frame(); off.travel.state = null; off.view.state = {...OPEN, position: [6, 3.02]}; off.frame(); assert.equal(off.said(), '');
 });
@@ -138,12 +140,12 @@ test('a second press of Go is no press of Cancel', () => {
 
 test('a touch presses only the button it began on, as it then read', () => {
   const it = awayFromHome();
-  it.go.fire('pointerdown'); it.take.click({detail: 1}); assert.equal(typeof it.visit.belongings.where.stone, 'object', 'from one to the other');
-  it.$('world').fire('pointerdown'); it.go.click({detail: 1}); assert.deepEqual(it.asked, [], 'from the view');
+  it.go.fire('pointerdown'); it.take.fire('pointerup'); it.take.click({detail: 1}); assert.equal(typeof it.visit.belongings.where.stone, 'object', 'from one to the other');
+  it.$('world').fire('pointerdown'); it.go.fire('pointerup'); it.go.click({detail: 1}); assert.deepEqual(it.asked, [], 'from the view');
   // Held down for a good while, as another thing comes in reach.
   it.take.fire('pointerdown'); Object.defineProperty(it.visit, 'offer', {configurable: true, value: {id: 'brush', name: 'paintbrush', goTo: null}}); it.frame(); it.frame(900);
   assert.equal(it.take.textContent, 'Pick up the paintbrush'); let took = ''; it.visit.take = id => { took = id; return true; };
-  it.take.click({detail: 1}); assert.equal(took, ''); it.take.press(); assert.equal(took, 'brush', 'the next one does');
+  it.take.fire('pointerup'); it.take.click({detail: 1}); assert.equal(took, ''); it.take.press(); assert.equal(took, 'brush', 'the next one does');
 });
 
 test('the second press of a pair goes no further than the first', () => {
@@ -160,6 +162,12 @@ test('no row of the bag is pressed as it comes', () => {
   // The first goes, in another tab, and the second comes up to where it was.
   const other = otherTab(it.storage).standing(OPEN); assert.ok(other.setDown('stone', OPEN)); it.visit.storageChanged(MEMENTOS_KEY); it.frame();
   const [row] = it.rows(); assert.equal(row.text[0], 'Paintbrush'); row.button.press(); assert.equal(it.visit.belongings.where.brush, 'bag'); it.frame(500); row.button.press(); assert.notEqual(it.visit.belongings.where.brush, 'bag');
+});
+
+test('someone who never touched it with a key or a pointer is not kept waiting', () => {
+  const it = visitor(); it.start(BagPage); it.$('world').key(' '); it.frame(60000); it.take.click(); assert.equal(it.visit.belongings.where.stone, 'bag', 'after Space on the view');
+  it.view.state = OPEN; it.frame(500); it.button.click(); it.frame(500); assert.equal(it.focus(), 'bag-heading'); it.$('bag-heading').key('Enter'); it.frame(5000);
+  it.rows()[0].button.click(); assert.equal(typeof it.visit.belongings.where.stone, 'object', 'after Enter on the heading');
 });
 
 // ——— What closes it ———

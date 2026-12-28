@@ -19,8 +19,8 @@ import {oakHeight, oakValid} from './treehouse.ts';
 import type {Pose} from './walker.ts';
 
 /** Metres, and radians either side of straight ahead: the room kept round an object; how far ahead it is set down; the
- * least between two; how far from the line of a doorway; how near its home it can be put back; and what is in reach. */
-export const REST = Object.freeze({radius: .12, ahead: .7, apart: .25, doorway: .35, home: 1.2, reach: 1.6, view: Math.PI / 3});
+ * least between two; how far from the line of a doorway; and what is in reach, to pick up or to put back in its place. */
+export const REST = Object.freeze({radius: .12, ahead: .7, apart: .25, doorway: .35, reach: 1.6, view: Math.PI / 3});
 export type Facing = Pose & {floor?: number; surface?: string};
 type Point = readonly number[];
 type At = {place?: string; floor?: number; surface?: string; position: Point};
@@ -306,7 +306,7 @@ function holdsTag(spot: Spot, end: Point) {
 /** Whether an object set down from here goes back to its own place instead. */
 export function nearHome(at: Facing, id: MementoId): boolean {
   const home = MEMENTOS.find(m => m.id === id)?.home;
-  return !!home && within(at, home, REST.home);
+  return !!home && within(at, home, REST.reach);
 }
 
 /** The object that can be picked up or used from here: of those near and roughly ahead, the one nearest the middle of the view. */

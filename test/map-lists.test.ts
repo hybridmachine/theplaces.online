@@ -97,3 +97,11 @@ test('it says that things are back only if they are', async t => {
   t.mock.method(console, 'warn', () => {}); const it = await withMap({where: {stone: 'bag'}});
   it.visit.restart = () => { throw new Error('broken'); }; restart(it); assert.equal(it.$('map-said').textContent, 'Your map is clear.');
 });
+
+test('it doesn’t say that it will last when the browser won’t keep it', async () => {
+  const it = await withMap({where: {stone: 'bag'}}); it.storage.setItem = () => { throw new Error('full'); };
+  restart(it); assert.equal(it.visit.everFound, false); assert.match(it.storage.getItem(MEMENTOS_KEY) ?? '', /"stone":"bag"/, 'the record has it still');
+  assert.equal(it.$('map-said').textContent, 'Your map is clear, and everything is back where you found it. This browser isn\'t keeping that. It lasts for this visit.');
+  const alone = await withMap({objects: false}); alone.storage.setItem = () => { throw new Error('full'); }; restart(alone);
+  assert.equal(alone.$('map-said').textContent, 'Your map is clear. This browser isn\'t keeping that. It lasts for this visit.');
+});

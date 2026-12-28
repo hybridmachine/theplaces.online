@@ -223,6 +223,14 @@ test('starting again puts everything home, even past another tab’s change', ()
   there.visit.storageChanged(MEMENTOS_KEY); assert.deepEqual(there.visit.belongings, untouched);
 });
 
+test('starting again says whether it will last', () => {
+  const kit = setUp(); kit.carry('stone'); assert.equal(kit.visit.restart(), true);
+  // Storage that comes to refuse, with the stone in the bag on its record.
+  const full = store(), refusing = {getItem: (k: string) => full.getItem(k), setItem(k: string, v: string) { if (refused) throw new Error('full'); full.setItem(k, v); }, removeItem: (k: string) => full.removeItem(k)}; let refused = false;
+  const late = setUp({storage: refusing}); late.carry('stone'); refused = true; assert.equal(late.visit.restart(), false); assert.deepEqual(late.visit.belongings, untouched, 'it is so for the visit'); assert.match(full.getItem(MEMENTOS_KEY) ?? '', /"stone":"bag"/);
+  assert.equal(setUp({storage: null}).visit.restart(), false);
+});
+
 test('without storage, or with storage that throws, everything works for the visit', () => {
   const refuse = () => { throw new Error('blocked'); }, full = store();
   for (const storage of [null, {getItem: refuse, setItem: refuse, removeItem: refuse}, {getItem: (k: string) => full.getItem(k), setItem: refuse, removeItem: refuse}]) {

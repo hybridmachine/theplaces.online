@@ -204,11 +204,19 @@ scopeButton.onclick = () => {
   if (painter.openingScope) syncScope();
 };
 // A part of the page that goes with something the view loads late. It is loaded then, and told of every frame from there on.
+// One that won't load is asked for again after 2, 4, 8 and 16 s. The same address will do: a browser keeps no import that failed.
 function part(wanted: () => unknown, load: () => Promise<{sync(): void}>) {
-  let made: {sync(): void} | null = null, asked = false;
+  let made: {sync(): void} | null = null, pause = 2000, next = 0;
   return () => {
     if (made) made.sync();
-    else if (!asked && wanted()) { asked = true; load().then(it => { made = it; }).catch(error => console.warn('Part of the page is unavailable.', error)); }
+    else if (performance.now() >= next && wanted()) {
+      next = Infinity;
+      load().then(it => { made = it; }).catch(error => {
+        console.warn('Part of the page is unavailable.', error);
+        if (pause <= 16000) next = performance.now() + pause;
+        pause *= 2;
+      });
+    }
   };
 }
 const panels = {view: () => painter, toast: (text: string) => toast(text), open: (id: string) => { painter.clearMotion?.(); openPanel(id); }};

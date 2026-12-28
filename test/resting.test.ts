@@ -106,7 +106,7 @@ test('every home, fallback and arrival is sound', () => {
     assert.ok(away >= (id === 'rope' ? .5 : .9) && away <= REST.reach, `${id}: ${away.toFixed(3)} m`);
     const from = {pitch: 0, ...(stand ?? arrive), position: [...(stand ?? arrive).position]};
     assert.equal(inReach(from, [{id, spot: home}]), id, `${id} is in reach`);
-    assert.equal(nearHome(from, id), away <= REST.home, id);
+    for (const at of [from, {...arrive, position: [...arrive.position]}]) if (inReach(at, [{id, spot: home}])) assert.ok(nearHome(at, id), `${id} can be put back from where it was picked up, ${gap(at.position, home.position).toFixed(2)} m off`);
     if (home.on === undefined) { assert.ok(canRest(home), `${id} at home`); assert.equal(below, undefined, id); continue; }
     assert.equal(canRest(home), false, `${id} lies on something solid`);
     assert.ok(inside(required(footprints[home.on], home.on), home.position) >= .06, `${id} is on the ${home.on}`);

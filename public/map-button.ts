@@ -32,8 +32,10 @@ export class MapButton {
     view.tellMementos?.(visit => { if (!visit.absent) ({bag, left} = visit.found()); });
     return {explorer, at: state, bag, left, restart: () => {
       view.travel?.cancel();   // by something that is about to go home
-      view.tellExplorer?.(map => map.clear(state));
-      view.tellMementos?.(visit => visit.restart());
+      let kept = true;
+      view.tellExplorer?.(map => { map.clear(state); ({kept} = map); });
+      view.tellMementos?.(visit => { const back = visit.restart(); if (!visit.absent) kept &&= back; });
+      return kept;
     }};
   }
 

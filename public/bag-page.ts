@@ -38,7 +38,7 @@ export class BagPage {
   #rows = new Map<MementoId, HTMLElement>();
   #drawn = '';
   /** The journey begun here: where from, and whether they have been seen to leave. */
-  #going: {id: MementoId; from: readonly number[]; left: boolean} | null = null;
+  #going: {id: MementoId; from: {place?: string; position: readonly number[]}; left: boolean} | null = null;
   /** Said once no panel is open, since a screen reader hears nothing from behind one. */
   #toSay: string | null = null;
   #failed = false;
@@ -119,7 +119,7 @@ export class BagPage {
     this.#$('visit-said').textContent = ''; this.#toSay = null;
     this.#ask(visit => visit.go(offer.id), undefined);
     // Its words change with the next frame. Where the way is already open the view fades then, and Cancel is never seen.
-    if (travel?.state) this.#going = {id: offer.id, from: [...state.position], left: false};
+    if (travel?.state) this.#going = {id: offer.id, from: {place: state.place ?? 'yard', position: [...state.position]}, left: false};
   }
   #pressTake() {
     const offer = this.#offer;
@@ -139,7 +139,7 @@ export class BagPage {
       const {arrive, at} = the(going.id), far = (p: readonly number[] = []) => Math.hypot(p[0] - arrive.position[0], p[1] - arrive.position[1]);
       const there = (state?.place ?? 'yard') === arrive.place && state?.floor === arrive.floor && state?.surface === arrive.surface && far(state?.position) < ARRIVED;
       // Without a fade they are there within a frame, and nobody walks as far in one.
-      if (there && (going.left || far(going.from) > ARRIVED)) this.#toSay = `${at}.`;
+      if (there && (going.left || going.from.place !== arrive.place || far(going.from.position) > ARRIVED)) this.#toSay = `${at}.`;
     }
     if (this.#toSay !== null) { this.#$('visit-said').textContent = this.#toSay; this.#toSay = null; }
   }

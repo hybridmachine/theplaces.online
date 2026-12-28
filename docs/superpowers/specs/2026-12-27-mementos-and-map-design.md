@@ -150,7 +150,7 @@ beside it: "There's no room to set anything down here." On a stair it reads "Fin
 
 Objects don't block walking. In long grass an object must still show at least half of itself and its tag from standing height.
 
-Set down within 1.2 m of its own home, the button reads **Put it back**, and the object returns to its exact home spot. At home it can be picked
+Set down within 1.6 m of its own home, as far as it can be picked up from, the button reads **Put it back**, and the object returns to its exact home spot. At home it can be picked
 up but offers no travel, as it would lead nowhere.
 
 ### Using one
@@ -339,7 +339,7 @@ These are targets to measure and record, not measurements.
 
 **Unit tests:** every arrival pose, floor home and fallback spot is valid under its place's own walking rules; every
 home on furniture rests on that piece and is within reach of a valid standing pose; each object is in exactly one state after any run
-of actions; setting down refuses stairs, doorways, walls and other objects in all four places; **Put it back** at 1.2 m and not beyond; records that
+of actions; setting down refuses stairs, doorways, walls and other objects in all four places; **Put it back** at 1.6 m and not beyond; records that
 round-trip, damaged ones refused and later ones left alone; an invalid spot going to the bag; two tabs; every walkable surface in the four
 places maps to exactly one map page; every explored room is drawn on its page; nothing unexplored is named.
 

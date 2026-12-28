@@ -12,7 +12,8 @@ export interface MapSource {
   at: Standing & {yaw: number};
   left: readonly {id: string; name: string; leadsTo: string; home: boolean; at: Standing}[] | null;
   bag: readonly {name: string; leadsTo: string}[] | null;
-  restart(): void;
+  /** False if the browser would not keep it. */
+  restart(): boolean;
 }
 
 export class MapPage {
@@ -164,13 +165,13 @@ export class MapPage {
     if (focus) this.#$(asking ? 'keep' : 'restart').focus();
   }
   #restart() {
-    const source = this.#source();
-    source?.restart();
+    const kept = this.#source()?.restart(), source = this.#source();
     if (source) this.#page = pageAt(source.at);
     this.#ringed = null;
     this.#draw();
     this.#ask(false);
-    if (source) this.#$('said').textContent = this.#source()?.left ? 'Your map is clear, and everything is back where you found it.' : 'Your map is clear.';
+    const back = source?.left?.length === 0 && !source.bag?.length;
+    if (source) this.#$('said').textContent = `Your map is clear${back ? ', and everything is back where you found it' : ''}.${kept ? '' : ' This browser isn\'t keeping that. It lasts for this visit.'}`;
   }
 
   // Back to the button, or to whatever stands in for it if the map has gone.
