@@ -76,7 +76,7 @@ function page(view: unknown) {
     Object.defineProperties(event, {timeStamp: {value: at}, target: {value: {closest: () => control ? {} : null}}, stopImmediatePropagation: {value: () => { through = false; }}});
     window.dispatchEvent(event); return through;
   };
-  return {chessPage, marks, asked, send, dialog(open: boolean) { dialog = open; }};
+  return {chessPage, marks, asked, send, blur: () => window.dispatchEvent(new Event('blur')), dialog(open: boolean) { dialog = open; }};
 }
 
 test('the cut can\'t be seen', async t => {
@@ -150,6 +150,32 @@ test('any key or tap skips the arrival', async t => {
   await tick(50, () => chessPage.sync()); assert.equal(view.chessStage, 'arriving');
   // Leaving is hurried in the same way, and nothing on the deck is walked to.
   await tick(ARRIVAL + 600, () => chessPage.sync()); view.foldChess(); await tick(100, () => chessPage.sync()); assert.equal(send('pointerdown', {pointerId: 2}), false); await tick(350, () => chessPage.sync()); assert.equal(view.chessStage, null); assert.equal(send('pointerup', {pointerId: 2}), false);
+});
+
+test('one press of Escape does one thing, however long it is held', async t => {
+  const ESCAPE = {key: 'Escape', code: 'Escape'}, HELD = {...ESCAPE, repeat: true};
+  /** The page's own answer to Escape, for whatever gets as far as that. */
+  const cabin = (motion = true) => {
+    const it = aboard(t, {motion}), {view} = it, on = page(view); let ship = 0;
+    const press = (props: object) => { const through = on.send('keydown', props); if (through) { if (!view.chessStage) ship++; else if (!('repeat' in props)) view.foldChess(); } return through; };
+    return {...it, ...on, escape: press, get ship() { return ship; }, async hold(ms: number) { press(ESCAPE); await it.tick(ms, () => { on.chessPage.sync(); press(HELD); }); }};
+  };
+  for (const motion of [true, false]) {
+    const it = cabin(motion); await it.inside(); it.chessPage.sync(); await it.hold(2500); assert.equal(it.view.chessStage, null); assert.equal(it.ship, 0, 'held from inside'); it.send('keyup', ESCAPE); it.escape(ESCAPE); assert.equal(it.ship, 1, 'the next press is the ship\'s'); t.mock.restoreAll();
+    const early = cabin(motion); await early.press(); assert.equal(early.view.chessStage, 'preparing'); await early.hold(900); assert.equal(early.view.chessStage, null); assert.equal(early.ship, 0, 'held while it is made ready'); early.send('keyup', ESCAPE); early.escape(ESCAPE); assert.equal(early.ship, 1); t.mock.restoreAll();
+    const late = cabin(motion); await late.inside(); late.view.foldChess(); await late.tick(50, () => late.chessPage.sync()); assert.equal(late.view.chessStage, 'leaving'); await late.hold(2500); assert.equal(late.view.chessStage, null); assert.equal(late.ship, 0, 'held on the way out'); t.mock.restoreAll();
+  }
+  // A key pressed while the box was opening does nothing aboard if that fails, until it is let go of. Others pressed since don't change that.
+  const it = cabin(); await it.press(); it.send('keydown', {key: 'w', code: 'KeyW'}); it.send('keydown', {key: 'Shift', code: 'ShiftLeft'}); it.view.leaveChess(new Error('no')); assert.equal(it.view.chessStage, null);
+  assert.equal(it.send('keydown', {key: 'W', code: 'KeyW', repeat: true}), false); it.send('keyup', {key: 'w', code: 'KeyW'}); assert.equal(it.send('keydown', {key: 'w', code: 'KeyW'}), true); assert.equal(it.send('keydown', {key: 'w', code: 'KeyW', repeat: true}), true);
+});
+
+test('a key whose release was never heard is not held against the next press', async t => {
+  const W = {key: 'w', code: 'KeyW'}, start = async () => { const it = aboard(t), on = page(it.view); await it.press(); await it.tick(300, () => on.chessPage.sync()); assert.equal(on.send('keydown', W), false, 'it skips the way in'); await it.tick(600, () => on.chessPage.sync()); assert.equal(it.view.chessStage, 'inside'); return {...it, ...on}; };
+  // Shift, pressed meanwhile, gives the key another name on the way up.
+  const shifted = await start(); assert.equal(shifted.send('keyup', {key: 'W', code: 'KeyW'}), false); assert.equal(shifted.send('keyup', W), true); t.mock.restoreAll();
+  const pressed = await start(); assert.equal(pressed.send('keydown', W), true); assert.equal(pressed.send('keyup', W), true, 'a fresh press has its own release'); t.mock.restoreAll();
+  const away = await start(); away.blur(); assert.equal(away.send('keyup', W), true, 'the window was left and come back to');
 });
 
 test('playing changes no pose', async t => {

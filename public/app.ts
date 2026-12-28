@@ -102,8 +102,9 @@ function syncShip() {
   if (visible) wake();
 }
 // The chess set brings its own code for the page, before it opens.
-let chessPage: import('./chess-page.ts').ChessPage | null = null;
+let chessPage: import('./chess-page.ts').ChessPage | null = null, chessAsked = -Infinity, chessKey = false;
 async function readyChess() {
+  chessAsked = performance.now();
   const {ChessPage} = await import('./chess-page.ts');
   chessPage ??= new ChessPage({view:()=>painter, dialogOpen:isDialogOpen});
 }
@@ -112,6 +113,8 @@ function syncChess() {
   if (painter.chessError) { painter.chessError = false; toast(painter.chessReason ?? ''); }
 }
 shipButton.onclick = () => {
+  // The focus comes to Cancel from the box, and so would the second press of two.
+  if (painter.chessStage && performance.now() - chessAsked < PRESSED_TWICE) return;
   setWalkingHelp(false); gesture = null;
   setKeepDisabled(true);
   if (painter.chessStage) painter.leaveChess?.();
@@ -221,10 +224,12 @@ document.addEventListener('pointerdown', event => { pressed = painter.sitting ? 
 document.addEventListener('click', event => {
   if (event.detail && pressed && buttonOf(event) && buttonOf(event) !== pressed.on) { event.preventDefault(); event.stopImmediatePropagation(); }
 }, true);
-// A key held down while focus moves presses nothing where it lands, and never presses the seat's button again and again.
+// A key held down while focus moves presses nothing where it lands, and never presses the seat's button again and again. One that opened the
+// chess set, folded it or gave up opening it does nothing more aboard. ChessPage sees to that too, once it is there, for the keys it keeps.
 let keyDownOn: EventTarget | null = null;
 document.addEventListener('keydown', event => {
-  if (!event.repeat) keyDownOn = event.target;
+  if (!event.repeat) { keyDownOn = event.target; chessKey = !!painter.chessStage || buttonOf(event)?.getAttribute('data-ship-action') === 'chess'; }
+  else if (chessKey && !painter.chessStage) { event.preventDefault(); event.stopImmediatePropagation(); }
   else if ((event.key === 'Enter' || event.key === ' ') && (event.target === seatButton || event.target !== keyDownOn)) event.preventDefault();
 }, true);
 document.addEventListener('keyup', event => { if (event.key === ' ' && event.target !== keyDownOn) event.preventDefault(); }, true);

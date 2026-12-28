@@ -1,0 +1,111 @@
+import test, {type TestContext} from 'node:test';
+import assert from 'node:assert/strict';
+import type {Camera, Material, Mesh, Object3D, Scene} from 'three';
+import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
+import {required} from '../shared/guards.ts';
+import {Stopped} from '../public/space/chess-visit.ts';
+import {openChess} from '../public/space/chess/index.ts';
+import type {ShipFrame} from '../public/space/ship-transition.ts';
+import {browser} from './chess-table.ts';
+import {StubElement} from './jigsaw-page.ts';
+
+const FRAME = {tier: 'full', motionSeconds: 3, reducedMotion: false, paused: false} as unknown as ShipFrame;
+const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(done => setImmediate(done)); };
+type Drawn = {meshes: Mesh[]; materials: Set<unknown>};
+type Sheet = StubElement & {rel: string; onload(): void; onerror(): void};
+const isSheet = (node: StubElement): node is Sheet => 'rel' in node;
+
+class Part extends StubElement {
+  dataset: Record<string, string> = {};
+  matches() { return true; } blur() {}
+  getBoundingClientRect() { return {left: 0, top: 0, right: 1280, bottom: 800, width: 1280, height: 800}; }
+  remove() { const from = this.parentNode?.children; from?.splice(from.indexOf(this), 1); Reflect.deleteProperty(this, 'parentNode'); }
+  before(...nodes: StubElement[]) { const {children} = this.parentNode; for (const node of nodes) { if (node instanceof Part && node.parentNode) node.remove(); node.parentNode = this.parentNode; children.splice(children.indexOf(this), 0, node); } }
+  after(...nodes: StubElement[]) { const {children} = this.parentNode; for (const node of nodes) node.parentNode = this.parentNode; children.splice(children.indexOf(this) + 1, 0, ...nodes); }
+  // The letters are painted by a real browser only.
+  getContext() { return null as unknown as ReturnType<StubElement['getContext']>; }
+}
+
+/** The real chess world, on a page, a graphics card and a computer to play against that are all made up. */
+function cabin(t: TestContext, {slow = false} = {}) {
+  const page = Object.assign(new EventTarget(), {
+    hidden: false, activeElement: null as StubElement | null, elementFromPoint: () => null, defaultView: Object.assign(new EventTarget(), {devicePixelRatio: 1}), createElement: (tag: string): Part => new Part(tag, page),
+    querySelector(selector: string) { const all = (node: StubElement): StubElement[] => [node, ...node.children.flatMap(all)]; return all(body).find(node => selector[0] === '#' ? node.id === selector.slice(1) : 'rel' in node) ?? null; }
+  }), body: Part = new Part('body', page), head = new Part('head', page), world = new Part('canvas', page), panel = new Part('section', page), listening: AbortSignal[] = [];
+  const worlds: {dispose(): void}[] = []; t.after(() => { for (const made of worlds) made.dispose(); });   // before the page goes
+  world.id = 'world'; panel.id = 'chess-panel'; panel.hidden = true; body.append(head, world, panel);
+  if (!slow) head.append = (...nodes) => { StubElement.prototype.append.apply(head, nodes); for (const node of nodes) if (isSheet(node)) setImmediate(() => node.onload()); };
+  const workers: (EventTarget & {ended: boolean})[] = [], heard = new EventTarget();
+  const values = {
+    document: Object.assign(page, {head, body}), innerWidth: 1280, innerHeight: 800, requestAnimationFrame: (act: () => void) => setImmediate(act),
+    addEventListener: (type: string, act: EventListener, options: AddEventListenerOptions) => { if (options?.signal) listening.push(options.signal); heard.addEventListener(type, act, options); },
+    Worker: class extends EventTarget { ended = false; constructor() { super(); workers.push(this); } postMessage() {} terminate() { this.ended = true; } }
+  };
+  for (const [name, value] of Object.entries(values)) { const was = Object.getOwnPropertyDescriptor(globalThis, name); t.after(() => was ? Object.defineProperty(globalThis, name, was) : Reflect.deleteProperty(globalThis, name)); Object.defineProperty(globalThis, name, {configurable: true, writable: true, value}); }
+  // What the renderer was left with by the ship, none of it as the island wants it.
+  const target = {name: 'the ship\'s own'}, plane = {}, state = {target: target as unknown, viewport: new THREE.Vector4(1, 2, 3, 4), scissor: new THREE.Vector4(5, 6, 7, 8), scissorTest: true}, drawn: Drawn[] = []; let fail: string | null = null;
+  const may = (what: string) => { if (fail === what) throw new Error(what); };
+  const renderer = {
+    toneMapping: THREE.NoToneMapping, toneMappingExposure: .7, clippingPlanes: [plane], autoClear: false, shadowMap: {enabled: false, type: THREE.BasicShadowMap},
+    getRenderTarget: () => state.target, setRenderTarget(next: unknown) { state.target = next; }, getScissorTest: () => state.scissorTest, setScissorTest(on: boolean) { state.scissorTest = on; },
+    getViewport: (to: typeof state.viewport) => to.copy(state.viewport), setViewport(x: number | typeof state.viewport, y = 0, z = 0, w = 0) { if (typeof x === 'number') state.viewport.set(x, y, z, w); else state.viewport.copy(x); },
+    getScissor: (to: typeof state.scissor) => to.copy(state.scissor), setScissor(to: typeof state.scissor) { state.scissor.copy(to); }, initTexture() {}, compileAsync: async () => { may('compileAsync'); },
+    render(scene: Scene, camera: Camera) {
+      assert.equal(renderer.toneMapping, THREE.ACESFilmicToneMapping); assert.equal(state.target, null); may('render');
+      const meshes: Mesh[] = [], look = (node: Object3D) => { if (!node.visible) return; if (node instanceof THREE.Mesh && node.layers.test(camera.layers) && !(node instanceof THREE.InstancedMesh && !node.count)) meshes.push(node); node.children.forEach(look); }; look(scene);
+      drawn.push({meshes, materials: new Set(meshes.map(({material}) => material))});
+    }
+  };
+  const settings = () => structuredClone({...state, viewport: state.viewport.toArray(), scissor: state.scissor.toArray(), tone: renderer.toneMapping, exposure: renderer.toneMappingExposure, planes: renderer.clippingPlanes.length, own: renderer.clippingPlanes[0] === plane, clear: renderer.autoClear, shadow: {...renderer.shadowMap}});
+  const left: Error[] = [], asking = {each() {}}, host = {renderer, tier: 'full', failed: false, get disposed() { asking.each(); return false; }, chess: {leave: (why: Error) => { left.push(why); }}}, sheets = () => head.children.filter(isSheet);
+  const open = (closing = new AbortController()) => {
+    const said: {world?: Awaited<ReturnType<typeof openChess>>; error?: unknown} = {}, done = openChess(THREE, host as unknown as Parameters<typeof openChess>[1], {storage: browser(), reduced: false, signal: closing.signal}).then(made => { said.world = made; worlds.push(made); }, (error: unknown) => { said.error = error; });
+    return {closing, said, done, async world() { await done; assert.equal(said.error, undefined); return required(said.world, 'a world'); }};
+  };
+  return {body, page, panel, workers, listening, renderer, drawn, left, asking, sheets, settings, open, breaking(what: string | null) { fail = what; }, ids: () => body.children.map(({id}) => id).filter(Boolean)};
+}
+
+test('every opening waits for the style sheet, and one that fails is asked for again', async t => {
+  const it = cabin(t, {slow: true}), first = it.open(); await settle(); assert.equal(it.sheets().length, 1); first.closing.abort();
+  // The second comes while the sheet is still on its way.
+  const second = it.open(); await new Promise(done => setTimeout(done, 400)); assert.equal(it.sheets().length, 1, 'asked for once'); assert.deepEqual(second.said, {}, 'nothing is measured without it');
+  it.sheets()[0].onerror(); await Promise.all([first.done, second.done]); assert.match(String(first.said.error), /./); assert.match(String(second.said.error), /style sheet/); assert.equal(it.sheets().length, 0); assert.deepEqual(it.ids(), ['world', 'chess-panel']);
+  const third = it.open(); await settle(); assert.equal(it.sheets().length, 1); it.sheets()[0].onload(); await third.world();
+  const fourth = it.open(); await fourth.world(); assert.equal(it.sheets().length, 1, 'and is kept');
+});
+
+test('the warm-up draws two materials to a frame, and then everything', async t => {
+  const it = cabin(t), world = await it.open().world(); assert.equal(it.drawn.length, 0);
+  while (world.warming) { assert.ok(it.drawn.length < 30); world.warm(FRAME); }
+  const last = required(it.drawn.pop(), 'a picture'), parts = it.drawn; assert.ok(last.materials.size > 4); assert.ok(last.meshes.filter(mesh => /^(light|dark)-\d$/.test(mesh.name)).length === 12, 'with every carving');
+  for (const {materials, meshes} of parts) assert.ok(materials.size <= 2, `${materials.size}: ${meshes.map(({name}) => name).join(' ')}`);
+  assert.deepEqual(new Set(parts.flatMap(({materials}) => [...materials])), last.materials, 'and each has had its turn');
+  world.draw(FRAME); assert.equal(it.drawn.at(-1)?.meshes.length, last.meshes.length - 1, 'all but the marks, afterwards');
+});
+
+test('whatever goes wrong in a picture, the renderer is left as it was found', async t => {
+  const it = cabin(t), found = it.settings(), world = await it.open().world(); assert.deepEqual(it.settings(), found, 'after the shaders');
+  world.warm(FRAME); assert.deepEqual(it.settings(), found); world.draw(FRAME); assert.deepEqual(it.settings(), found);
+  it.breaking('render'); assert.throws(() => world.draw(FRAME), /render/); assert.deepEqual(it.settings(), found); assert.throws(() => world.warm(FRAME), /render/); assert.deepEqual(it.settings(), found);
+  it.breaking('compileAsync'); const other = it.open(); await other.done; assert.match(String(other.said.error), /compileAsync/); assert.deepEqual(it.settings(), found);
+});
+
+test('a computer that gives up twice asks for the box to be folded, with the game kept', async t => {
+  t.mock.method(console, 'warn', () => {}); const it = cabin(t), {play} = await it.open().world(); play.begin({opponent: 'boy', minutes: 0, warnings: false}); play.tap(12); play.tap(28); assert.equal(it.workers.length, 1);
+  it.workers[0].dispatchEvent(new Event('error', {cancelable: true})); await settle(); assert.equal(it.workers.length, 2, 'another is asked first'); assert.equal(it.left.length, 0);
+  it.workers[1].dispatchEvent(new Event('error', {cancelable: true})); await settle(); const [why] = it.left; assert.ok(why instanceof Stopped); assert.equal(why.message, 'The computer can\'t go on just now. Your game is kept.'); assert.equal(it.left.length, 1); assert.ok(it.workers.every(({ended}) => ended)); assert.equal(play.moves.length, 1);
+});
+
+test('a set given up while it is made leaves nothing behind', async t => {
+  const it = cabin(t), whole = await it.open().world(); assert.deepEqual(it.ids(), ['world', 'chess-board', 'chess-keys', 'chess-panel']); assert.equal(it.listening.some(signal => signal.aborted), false);
+  whole.dispose(); assert.deepEqual(it.ids(), ['world', 'chess-panel']); assert.ok(it.listening.every(signal => signal.aborted)); assert.equal(it.panel.className, ''); assert.equal(it.panel.inert, false);
+  // Of all that was made, textures and materials say when they are let go.
+  const kept = new Set<object>(), {Texture, Material} = THREE, let_go = (thing: object) => { kept.delete(thing); };
+  const watch = (kind: {prototype: {dispose(): void}}) => { const {dispose} = kind.prototype; t.mock.method(kind.prototype, 'dispose', function(this: object) { let_go(this); Reflect.apply(dispose, this, []); }); };
+  watch(Texture); watch(Material as unknown as {prototype: Material});
+  t.mock.method(it.renderer, 'initTexture', (texture: object) => { kept.add(texture); });
+  for (const wait of [1, 4, 9, 'shaders'] as const) {
+    const {closing, done, said} = it.open(); if (wait === 'shaders') it.renderer.compileAsync = async () => { closing.abort(); }; else { let asked = 0; it.asking.each = () => { if (++asked === wait) closing.abort(); }; }
+    await done; assert.match(String(said.error), /closed before it had opened/, `after ${wait}`); it.asking.each = () => {}; assert.equal(kept.size, 0); assert.deepEqual(it.ids(), ['world', 'chess-panel']); assert.ok(it.listening.every(signal => signal.aborted)); assert.equal(it.panel.className, '');
+  }
+});

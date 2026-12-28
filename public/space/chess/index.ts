@@ -51,10 +51,11 @@ export function canOpenChess(memory: Pick<ChessMemory, 'locked'>) {
 }
 
 /** What is written beside the board has its own style sheet, which has to be there before anything is measured. */
-const dressed = () => new Promise<void>((resolve, reject) => {
-  if (document.querySelector('link[data-chess-css]')) { resolve(); return; }
-  const link = Object.assign(document.createElement('link'), {rel: 'stylesheet', href: '/space/chess/chess.css'}); link.dataset.chessCss = '';
-  link.onload = () => resolve(); link.onerror = () => { link.remove(); reject(new Error('The chess style sheet could not be loaded.')); };
+let sheet: Promise<void> | null = null;
+/** Every opening waits for the same one, which may still be on its way for an opening that was given up. One that fails is asked for again. */
+const dressed = () => sheet ??= new Promise<void>((resolve, reject) => {
+  const link = Object.assign(document.createElement('link'), {rel: 'stylesheet', href: '/space/chess/chess.css'});
+  link.onload = () => resolve(); link.onerror = () => { link.remove(); sheet = null; reject(new Error('The chess style sheet could not be loaded.')); };
   document.head.append(link);
 });
 const breath = () => new Promise(resolve => { setTimeout(resolve, 0); });
@@ -136,8 +137,9 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
     return {
       play, metrics, get warming() { return warming; }, get eye() { return view.eye(now()); }, draw, resize,
       warm(frame) {
-        const since = now(), some = cold.shift(), hidden = some ? shapes.filter(shape => shape.visible && !some.includes(shape.material)) : []; island.mark(MARKS);
-        try { for (const shape of hidden) shape.visible = false; draw(frame); } finally { for (const shape of hidden) shape.visible = true; }
+        const since = now(), some = cold.shift(), others = some ? shapes.filter(({material}) => !some.includes(material)) : []; island.mark(MARKS);
+        // Out of the camera's sight and not hidden, since drawing decides for itself which pieces and marks are there to be seen.
+        try { for (const {layers} of others) layers.disableAll(); draw(frame); } finally { for (const {layers} of others) layers.enable(0); }
         if (!some) { warming = false; table.refresh(); }
         metrics.warmed = Math.max(metrics.warmed ?? 0, now() - since); metrics.ready = now() - (metrics.started ?? since);
       },
