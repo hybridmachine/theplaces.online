@@ -1,7 +1,7 @@
 import {DARK, KING, LIGHT, PAWN, nameOf} from './board.ts';
-import type {Board, Square} from './board.ts';
+import type {Board, Move, Square} from './board.ts';
 import {
-  FARTHEST, PATIENCE, POINTS, aimsOf, attacks, canTakeBack, factsOf, falls, hasPaid, isClear, isFree, isMate, lastLoss, matesIn, nets, once, takersOf, victimOf
+  FARTHEST, PATIENCE, POINTS, aimsOf, attacks, canTakeBack, factsOf, falls, greatestWin, hasPaid, isClear, isFree, isMate, lastLoss, matesIn, mayNet, nets, once, takersOf, victimOf
 } from './facts.ts';
 import type {Fact} from './facts.ts';
 import {PIECE_NAMES} from './notation.ts';
@@ -40,8 +40,9 @@ export const sentence = (board: Board, line: Line, fact: Fact): string => {
       if (fact.kind === 'takes' && loss) {
         const gone = `They have just taken your ${PIECE_NAMES[loss.piece]} on ${nameOf(loss.on)}`;
         const back = loss.by === fact.on ? `${gone}, and this takes back.` : `${gone}. This takes ${prey} in return.`;
-        // A queen for a pawn is worth pointing out, if that much is kept.
+        // A queen for a pawn is worth pointing out, if that much is kept and it isn't for a queen as well.
         if (POINTS[fact.piece] <= POINTS[loss.piece] || !nets(before, move, points + 1)) return back;
+        if (once(before, move, () => takersOf(before, move.to).some(reply => mayNet(before, reply, 0)))) return back;
         return `${back} Their ${PIECE_NAMES[fact.piece]} is worth more than your ${PIECE_NAMES[loss.piece]}.`;
       }
       if (!isFree(before, line.moves, POINTS[fact.piece])) return `This takes ${prey}. What you may lose in return is worth less.`;
@@ -118,28 +119,36 @@ export const reasonFor = (board: Board, line: Line): {fact: Fact | null; text: s
 };
 
 /**
- * One thing to keep in mind about the reply the line expects: a mate, a capture, a new queen or an attack. Null when the
- * line has no reply, when the reply does none of these or only completes an even swap, or when the mover is about to
- * give mate anyway.
+ * One thing to keep in mind about what the other side can do next: the reply the line expects if that is a mate, a capture
+ * that wins something or a new queen, then whatever else the move leaves to be won, then an attack by the reply. Null when
+ * there is none of these, when the line has no reply or only completes an even swap, or when the mover is about to give
+ * mate anyway. A capture that gains them nothing isn't mentioned: it would only sound alarming.
  */
 export const cautionFor = (board: Board, line: Line): string | null => {
   const [move, reply] = line.moves;
   if (!reply || line.mate !== null && line.mate > 0) return null;
   const after = board.clone();
   after.make(move);
-  const who = sayFirst(named(after, reply.from, 'their').replace(/^their king$/, `their king on ${nameOf(reply.from)}`)), to = nameOf(reply.to);
+  // Here a king's square matters, as it says how far it has to go.
+  const whoIs = (at: Square) => sayFirst(named(after, at, 'their').replace(/^their king$/, `their king on ${nameOf(at)}`));
+  const who = whoIs(reply.from), to = nameOf(reply.to);
   if (once(after, reply, () => isMate(after))) return `${who} can answer with checkmate on ${to}.`;
   if (line.mate !== null && -line.mate <= FARTHEST && once(after, reply, () => falls(after, -(line.mate ?? 0) - 1, {count: PATIENCE}))) {
     return `${who} can go to ${to}, and then you can't stop checkmate.`;
   }
   const victim = victimOf(after, reply), crowned = reply.promotion ? ` and become a ${PIECE_NAMES[reply.promotion]}` : '';
+  const warned = (take: Move, by: string, more = '') =>
+    `${by} can take ${named(after, victimOf(after, take), 'your')}${more}${canTakeBack(after, take) ? ', but you can take back' : ''}.`;
+  const prey = victimOf(board, move), prize = prey < 0 ? 0 : worthOn(board, prey);
   if (victim >= 0) {
     // The other half of an even swap is no surprise, and told on its own it would sound like one.
-    const prey = victimOf(board, move), isEven = prey >= 0 && !move.promotion && worthOn(board, prey) === worthOn(board, move.from);
-    if (victim === move.to && isEven && !crowned) return null;
-    return `${who} can take ${named(after, victim, 'your')}${crowned}${canTakeBack(after, reply) ? ', but you can take back' : ''}.`;
-  }
-  if (crowned) return `${who} can go to ${to}${crowned}.`;
+    if (victim === move.to && !move.promotion && prize === worthOn(board, move.from) && !crowned) return null;
+    if (crowned || nets(after, reply, 1)) return warned(reply, who, crowned);
+  } else if (crowned) return `${who} can go to ${to}${crowned}.`;
+  // What the move has just taken isn't lost again unless more than that is.
+  const loss = greatestWin(after, prize);
+  if (loss) return warned(loss, whoIs(loss.from), loss.promotion ? ` and become a ${PIECE_NAMES[loss.promotion]}` : '');
+  if (victim >= 0) return null;
   const seen = (at: Square) => attacks(after, reply.from, at), known = new Set(Array.from({length: 64}, (_, at) => at).filter(seen));
   return once(after, reply, () => {
     const targets = aimsOf(after, reply.to).filter(at => !known.has(at)).slice(0, 3).map(at => named(after, at, 'your'));

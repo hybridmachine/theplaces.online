@@ -454,7 +454,7 @@ const DANGERS = [
   {start: 'They were ready to take your {piece} on {square} in return for what it took', isReturn: true}
 ].flatMap(({start, isReturn}): Claim[] => {
   const isIt = (scene: Scene, piece: string, on: string) =>
-    named(scene.board, scene.me, piece, on) && wasThreatened(scene, square(on)) && hasPaid(scene, square(on)) === isReturn;
+    named(scene.board, scene.me, piece, on) && wasThreatened(scene, square(on)) && wasThreatened(further(scene), square(on)) && hasPaid(scene, square(on)) === isReturn;
   const stays = (scene: Scene, piece: string, on: string) => isIt(scene, piece, on) && named(scene.after, scene.me, piece, on) && isSafe(scene, square(on));
   return [
     [`${start}. This moves it to safety.`, (scene, piece, on) => isIt(scene, piece, on) && square(on) === scene.move.from && isSafe(scene, scene.move.to)],
@@ -475,9 +475,10 @@ const takesBack = (scene: Scene, piece: string, on: string) => {
 const takesInReturn = (scene: Scene, piece: string, on: string, taken: string, there: string) =>
   takerOf(scene, piece, square(on)) >= 0 && takesOn(scene, taken, there) && gains(scene.board, scene.move, 1, scene.depth)
   && (isNoSwap(scene.board, scene.move, VALUE[NAMES[taken]]) || costsNothing(scene, VALUE[NAMES[taken]]));
-// What the move takes is worth more than what was lost a moment ago, and the difference isn't lost again.
+// What the move takes is worth more than what was lost a moment ago, and the difference isn't lost again, nor is what takes it.
 const isBetter = (scene: Scene, taken: string, lost: string) => scene.board.at(victim(scene.board, scene.move))?.kind === NAMES[taken]
-  && VALUE[NAMES[taken]] > VALUE[NAMES[lost]] && gains(scene.board, scene.move, realGain(scene), scene.depth);
+  && VALUE[NAMES[taken]] > VALUE[NAMES[lost]] && gains(scene.board, scene.move, realGain(scene), scene.depth)
+  && !scene.after.moves().some(back => victim(scene.after, back) === scene.move.to && gains(scene.after, back, 0, scene.depth));
 
 const CLAIMS: Claim[] = [
   ['This is checkmate. Their king is attacked and has no way out.', ({board, move}) => mates(board, move)],
@@ -570,9 +571,9 @@ const CLAIMS: Claim[] = [
     repliesOf(scene, piece, from, to).some(reply => mates(scene.after, reply))],
   ['Their {piece} on {square} can go to {square}, and then you can\'t stop checkmate.', (scene, piece, from, to) =>
     repliesOf(scene, piece, from, to).some(reply => [1, 2, 3].some(within => mustFall(scene.after, reply, within)))],
-  // The end of an even swap is no surprise, and told like this it would sound like one.
+  // The end of an even swap is no surprise, and told like this it would sound like one. So would a capture that gains nothing.
   ['Their {piece} on {square} can take your {piece} on {square}.', (scene, piece, from, taken, on) =>
-    named(scene.after, scene.me, taken, on) && takersOf(scene, piece, from, on).some(reply => !reply.promotion)
+    named(scene.after, scene.me, taken, on) && takersOf(scene, piece, from, on).some(reply => !reply.promotion && gains(scene.after, reply, 1, scene.depth))
     && !(square(on) === scene.move.to && isSwap(scene))],
   ['Their pawn on {square} can take your {piece} on {square} and become a {piece}.', (scene, from, taken, on, made) =>
     named(scene.after, scene.me, taken, on) && takersOf(scene, 'pawn', from, on).some(({promotion}) => promotion === NAMES[made])],
@@ -580,15 +581,15 @@ const CLAIMS: Claim[] = [
     named(scene.after, scene.me, taken, on) && takersOf(scene, 'pawn', from, on).some(reply => reply.promotion === NAMES[made]
       && tried(scene.after, reply, () => scene.after.moves().some(back => victim(scene.after, back) === reply.to)))],
   ['Their {piece} on {square} can take your {piece} on {square}, but you can take back.', (scene, piece, from, taken, on) =>
-    named(scene.after, scene.me, taken, on) && takersOf(scene, piece, from, on).some(reply => !reply.promotion
+    named(scene.after, scene.me, taken, on) && takersOf(scene, piece, from, on).some(reply => !reply.promotion && gains(scene.after, reply, 1, scene.depth)
       && tried(scene.after, reply, () => scene.after.moves().some(back => victim(scene.after, back) === reply.to)))],
   ['Their pawn on {square} can go to {square} and become a {piece}.', (scene, from, to, made) =>
     repliesOf(scene, 'pawn', from, to).some(({promotion}) => promotion === NAMES[made])],
   ['Their {piece} on {square} can go to {square} and attack {list}.', (scene, piece, from, to, list) =>
-    repliesOf(scene, piece, from, to).some(reply => tried(scene.after, reply, () =>
+    repliesOf(scene, piece, from, to).some(reply => victim(scene.after, reply) < 0 && tried(scene.after, reply, () =>
       Boolean(listed(scene.after, scene.me, list)?.every(at => bears(scene.after, square(to), at)))))],
   ['Their {piece} on {square} can go to {square} and attack {list} at once.', (scene, piece, from, to, list) =>
-    repliesOf(scene, piece, from, to).some(reply => tried(scene.after, reply, () =>
+    repliesOf(scene, piece, from, to).some(reply => victim(scene.after, reply) < 0 && tried(scene.after, reply, () =>
       Boolean(listed(scene.after, scene.me, list)?.every(at => bears(scene.after, square(to), at)))))],
 ];
 

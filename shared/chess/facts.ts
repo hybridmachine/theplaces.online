@@ -123,8 +123,8 @@ const netsAt = (board: Board, move: Move, gain: number, plies: number) => {
 };
 /** Whether the move leaves its side at least `gain` pawns better off than before it, whatever the other side answers. */
 export const nets = (board: Board, move: Move, gain: number) => PLIES.every(plies => netsAt(board, move, gain, plies));
-// Whether it seems to as far as any of the depths can tell. When this fails, the move surely gains no such thing.
-const mayNet = (board: Board, move: Move, gain: number) => PLIES.some(plies => netsAt(board, move, gain, plies));
+/** Whether it seems to as far as any of the depths can tell. When this fails, the move surely gains no such thing. */
+export const mayNet = (board: Board, move: Move, gain: number) => PLIES.some(plies => netsAt(board, move, gain, plies));
 
 // Whether something asked at `LONGER` is so. If finding out takes too long, it isn't said.
 const surely = (ask: () => boolean) => {
@@ -152,9 +152,19 @@ export const takersOf = (board: Board, at: Square) => board.moves().filter(move 
 // be some other piece, and to say that this one was won would mislead.
 const isMore = (board: Board, take: Move) => POINTS[board.codes[take.from] & 7] < POINTS[taken(board, take) ?? PAWN]
   || once(board, take, () => !takersOf(board, take.to).length);
+// Whether the capture wins at least `gain` pawns, and the piece it takes. `lasts` asks it at `LONGER` too.
+const isWin = (board: Board, take: Move, gain = 1, lasts = false) => {
+  const least = isMore(board, take) ? gain : Math.max(gain, POINTS[taken(board, take) ?? PAWN]);
+  return nets(board, take, least) && (!lasts || surely(() => netsAt(board, take, least, LONGER)));
+};
 // Whether the side to move could win the piece on `at`.
-const canWin = (board: Board, at: Square) => takersOf(board, at).some(move =>
-  nets(board, move, 1) && (isMore(board, move) || nets(board, move, POINTS[taken(board, move) ?? PAWN])));
+const canWin = (board: Board, at: Square, lasts = false) => takersOf(board, at).some(move => isWin(board, move, 1, lasts));
+/** The capture by which the side to move would win the most valuable piece it can, if any leaves it more than `owed` pawns better off. */
+export const greatestWin = (board: Board, owed = 0): Move | null => {
+  const worth = (move: Move) => POINTS[taken(board, move) ?? KING];
+  const takes = board.moves().filter(move => worth(move)).sort((a, b) => worth(b) - worth(a) || POINTS[board.codes[a.from] & 7] - POINTS[board.codes[b.from] & 7]);
+  return takes.find(take => isWin(board, take, owed + 1, true)) ?? null;
+};
 // Whether taking it might leave that side better off in any way at all.
 const mayWin = (board: Board, at: Square) => takersOf(board, at).some(move => mayNet(board, move, 1));
 
@@ -282,7 +292,7 @@ const HOMES: Partial<Record<Kind, readonly number[]>> = {[KNIGHT]: [1, 6], [BISH
  * What is true of the line's first move and worth saying, most important first. The board is left alone.
  *
  * Each gain is proved by trying every reply for two, three and four half-moves, and then all the captures. That a swap is
- * even, or a piece out of danger, is tried for five as well. The line has to bear it out too: played to its end, with
+ * even, or a piece in danger or out of it, is tried for five as well. The line has to bear it out too: played to its end, with
  * whatever can still be taken there taken, it must leave the mover ahead by as much as the fact says. So an idea such as
  * a fork counts when it wins at least a pawn both ways, and an aim such as castling when it costs nothing. A line that
  * ends in the mover being mated has nothing to say for it but that no other move is legal.
@@ -326,7 +336,7 @@ export const factsOf = (board: Board, line: Line): Fact[] => {
   if (checked) {
     if (comesOut(0) && !isCostly(after, answer)) rescues.push({fact: {kind: 'saves', piece: KING, from: before.kingOf(me)}, worth: 0});
   } else if (kept > -BEYOND) {
-    const threatened = (at: Square) => ifPassed(before, false, () => canWin(before, at));
+    const threatened = (at: Square) => ifPassed(before, false, () => canWin(before, at, true));
     if (mover.kind !== KING && threatened(from) && isSafe(to)) {
       rescues.push({fact: {kind: 'saves', piece: mover.kind, from}, worth: POINTS[mover.kind]});
     }

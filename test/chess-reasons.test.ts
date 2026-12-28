@@ -136,9 +136,8 @@ const FOUND: [kind: Fact['kind'], board: string | Board, line: string, says: str
   ['takes', next('2k1r3/1pp5/p4p2/P3n1bP/2Np1pR1/1P1P4/2P1K3/8 w - - 0 1', 'c4e5'), 'e8e5', 'They have just taken your knight on e5, and this takes back.'],
   ['takes', next('rnb4r/pp2k1pp/5n2/2p5/8/1BP1P3/PBP3PP/3RKR2 w - - 0 1', 'f1f6'), 'g7f6',
     'They have just taken your knight on f6, and this takes back. Their rook is worth more than your knight.'],
-  // A rook for a rook is only a swap, and still takes back.
-  ['takes', next('8/8/2k1p1K1/8/4n3/3r2PR/1Q6/8 b - - 0 2', 'd3g3'), 'h3g3 e4g3 b2g2',
-    'They have just taken your pawn on g3, and this takes back. Their rook is worth more than your pawn.'],
+  // A rook for a rook is only a swap, and still takes back. What is won besides comes from elsewhere.
+  ['takes', next('8/8/2k1p1K1/8/4n3/3r2PR/1Q6/8 b - - 0 2', 'd3g3'), 'h3g3 e4g3 b2g2', 'They have just taken your pawn on g3, and this takes back.'],
   // Of the bishop, no more is kept than the pawn it took.
   ['takes', next('1k5b/2n5/3R4/8/3P4/1P1Kn1P1/7P/8 b - - 4 4', 'h8d4'), 'd3d4 e3f5 d4e5 f5d6', 'They have just taken your pawn on d4, and this takes back.'],
   ['takes', next('4k3/8/8/2r2b2/8/3P4/8/2R1K3 b - - 0 1', 'f5d3'), 'c1c5',
@@ -357,6 +356,13 @@ test('a swap is even, and a piece safe, for longer than a glance', () => {
   danger('8/8/2k5/2P5/p4P1p/4K3/8/8 w - - 0 1', 'e3f3', 'c5');
 });
 
+test('a threat is one that still holds a half-move later', () => {
+  // The rook could take on c5, and four half-moves on it would seem to be a pawn up. One more, and the pawn is won back.
+  const board = Board.fromFen('3r4/pp3pk1/7p/2p2R2/6P1/PPP5/6K1/4r3 b - - 0 1'), line = lineOf('d8d3');
+  for (const fact of factsOf(board, line)) assert.doesNotMatch(sentence(board, line, fact), /threatening to win/);
+  assert.ok(!isTrue(board, line, 'They were threatening to win your pawn on c5. Taking it now would gain them nothing straight away.'));
+});
+
 test('a line can be short', () => {
   const board = Board.fromFen(START);
   assert.deepEqual(factsOf(board, {moves: [], score: 0, mate: null}), []);
@@ -397,6 +403,12 @@ test('a caution is about the likely reply', () => {
     ['6k1/8/8/8/8/P7/r4PPP/6K1 w - - 0 1', 'a3a4 a2a1', 'Their rook on a2 can answer with checkmate on a1.'],
     ['1r5k/8/8/8/8/r7/8/4K3 w - - 0 1', 'e1e2 b8b2', 'Their rook on b8 can go to b2, and then you can\'t stop checkmate.', -2],
     ['4k3/8/8/8/8/8/p7/4K3 w - - 0 1', 'e1d2 a2a1q', 'Their pawn on a2 can go to a1 and become a queen.'],
+    // Pawn for pawn. It costs nothing, and would only sound alarming.
+    ['rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', 'b1c3 d5e4 c3e4', null],
+    // The queen may take the pawn, but the rook then has her.
+    ['4k3/8/8/8/1q6/8/PP6/1R2K3 w - - 0 1', 'e1d1 b4b2 b1b2', null],
+    // The knight is saved, and the pawn it guarded is lost whether or not the line has it taken next.
+    ['r3k3/8/8/8/3p4/2N5/P7/4K3 w - - 0 1', 'c3e4 d4d3', 'Their rook on a8 can take your pawn on a2.'],
     [START, 'e2e4 e7e5', null],
     [START, 'e2e4', null]
   ];
@@ -454,6 +466,10 @@ test('the oracle knows what a last move took, what the next can take, and what w
     ['5nk1/N4pp1/7p/8/6P1/PP2rP2/4p2K/4R3 w - - 0 1', 'a3a4', 'You lose something whatever you play, and no other move loses less.'],
     ['4k3/8/8/8/8/7P/1p6/R3K3 w - - 0 1', 'h3h4 b2a1q', 'Their pawn on b2 can take your rook on a1.']
   ];
+  FALSE.push(
+    // The rook that took back is taken in turn, so nothing was won by it.
+    [next('8/8/2k1p1K1/8/4n3/3r2PR/1Q6/8 b - - 0 2', 'd3g3'), 'h3g3 e4g3', 'They have just taken your pawn on g3, and this takes back. Their rook is worth more than your pawn.'],
+    [played('e2e4 d7d5'), 'b1c3 d5e4', 'Their pawn on d5 can take your pawn on e4, but you can take back.']);
   for (const [from, moves, says] of FALSE) {
     const position = typeof from === 'string' ? Board.fromFen(from) : from;
     assert.ok(!isTrue(position, lineOf(moves), says), `${position.fen()} ${moves}: ${says}`);
