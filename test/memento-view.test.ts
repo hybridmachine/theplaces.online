@@ -107,6 +107,16 @@ test('they go with the scene, and the grass grows back', t => {
   assert.equal(view.mementos, null); assert.equal(view.scene.children.length, 0); assert.ok(asBefore());
 });
 
+test('one that can’t be put away does not keep the rest of the scene', t => {
+  const warnings = quietWarnings(t), {view} = standing('stone'), gone: string[] = [], had = Object.getOwnPropertyDescriptor(globalThis, 'removeEventListener');
+  Object.defineProperty(globalThis, 'removeEventListener', {configurable: true, value() {}});
+  t.after(() => { if (had) Object.defineProperty(globalThis, 'removeEventListener', had); else Reflect.deleteProperty(globalThis, 'removeEventListener'); });
+  view.mementos.dispose = () => { throw new Error('stuck'); };
+  view.yard = {dispose() { gone.push('yard'); }}; view.art = {dispose() { gone.push('art'); }};
+  assert.doesNotThrow(() => view.releaseScene({dispose() { gone.push('renderer'); }}));
+  assert.deepEqual(gone, ['yard', 'art', 'renderer']); assert.equal(view.mementos, null); assert.equal(view.renderer, null); assert.equal(warnings.length, 1);
+});
+
 test('the page tells them what another tab has stored', () => {
   // The page's script needs a page, so its listener is run by itself.
   const line = required(readFileSync(new URL('../public/app.ts', import.meta.url), 'utf8').split('\n').find(text => text.startsWith("addEventListener('storage'")), 'the listener');

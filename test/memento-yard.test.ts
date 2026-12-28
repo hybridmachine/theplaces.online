@@ -148,5 +148,7 @@ test('body and paper in the yard both have it, and nothing else of theirs is cha
     assert.ok(text.indexOf(LEAST.above.toFixed(3)) < text.indexOf('#include <opaque_fragment>') && text.indexOf('#include <fog_fragment>') > 0, 'under the fog, as all else is');
   }
   remove(); shelf.dispose?.();
-  assert.throws(() => { const m = catchLight(new THREE.MeshLambertMaterial()); Reflect.apply(m.onBeforeCompile, m, [{fragmentShader: 'void main(){}'}, null]); }, /light/, 'a changed three.js is noticed');
+  // It is patched while a frame is being drawn, where throwing would lose the whole view.
+  const m = catchLight(new THREE.MeshLambertMaterial()), changed = {fragmentShader: 'void main(){}'};
+  assert.doesNotThrow(() => Reflect.apply(m.onBeforeCompile, m, [changed, null])); assert.equal(changed.fragmentShader, 'void main(){}', 'a shader with no place for it is left alone');
 });

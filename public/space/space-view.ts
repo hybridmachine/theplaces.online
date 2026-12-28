@@ -1429,7 +1429,9 @@ export class SpaceView {
   // Everything init made for the GPU, given back; safe to call again.
   releaseScene(renderer: THREE.WebGLRenderer | null) {
     removeEventListener('resize', this.resize);
-    for (const part of ['mementos', 'oakWindows', 'oakInside', 'oakTreeArt', 'oakWood', 'views', 'life', 'studyDesk', 'inside', 'yard', 'loadedWallArt', 'explorerAtlas', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass'] as const) { this[part]?.dispose?.(); this[part] = null; }
+    const visit = this.mementos; this.mementos = null;
+    try { visit?.dispose(); } catch (error) { console.warn('The things to find could not all be put away.', error); }
+    for (const part of ['oakWindows', 'oakInside', 'oakTreeArt', 'oakWood', 'views', 'life', 'studyDesk', 'inside', 'yard', 'loadedWallArt', 'explorerAtlas', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass'] as const) { this[part]?.dispose?.(); this[part] = null; }
     this.shipDeckTemplate = null;
     this.wallArtRequest = null; this.pictureCache = null;
     this.interiorArtLoading = null; this.explorerAtlasLoading = null; this.viewDraw = null; this.checkedLightPrograms = null; this.lightChecked = false;

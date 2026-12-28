@@ -12,7 +12,7 @@ const AT = '#include <opaque_fragment>';
  * the colour is raised to it, so it comes in as the dark does and keeps the hue of the light there is. */
 export function catchLight<T extends THREE.Material>(material: T): T {
   material.onBeforeCompile = shader => {
-    if (!shader.fragmentShader.includes(AT)) throw new Error('No place for the least light');
+    if (!shader.fragmentShader.includes(AT)) return;   // this runs while a frame is drawn: better a dark thing than no view
     shader.fragmentShader = shader.fragmentShader.replace(AT, `{
   float up = .5 + .5 * inverseTransformDirection( normal, viewMatrix ).y;
   float least = mix( ${LEAST.below.toFixed(3)}, ${LEAST.above.toFixed(3)}, up ) * RECIPROCAL_PI * luminance( diffuseColor.rgb );
