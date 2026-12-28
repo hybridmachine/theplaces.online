@@ -12,7 +12,7 @@ import {MEMENTO_IDS, type Belongings, type MementoId, type Spot, type Where} fro
 import {HEART, heartBlocks, heartNext, isHeart, validHeart} from './oak-heartwood.ts';
 import {canopyRooms, crownRooms, crownRose, entrance, highBridgeHeight, oakEye, oakFittings, oakFlights, oakNames, oakNext, oakRooms, outdoors, upperRooms, validOakPose,
   type Gaps, type OakRoom} from './oak-rooms.ts';
-import {DECKS, FLIGHTS, OBSTACLES, OPENINGS, STEPS, deckHeight, type ShipOpening} from './ship-plan.ts';
+import {CARPET, DECKS, FLIGHTS, OBSTACLES, OPENINGS, STEPS, deckHeight, type ShipOpening} from './ship-plan.ts';
 import {validShipPose} from './ship-walk.ts';
 import {wallDistance} from './space.ts';
 import {oakHeight, oakValid} from './treehouse.ts';
@@ -162,9 +162,13 @@ function inShipOpening(o: ShipOpening, p: Point) {
 }
 // Her ribs, rail posts and joinery stand out this far from the lines her walker keeps to.
 const RIBS = .08;
+// What stands on her decks that the walk plan does not keep a visitor from: the curved front of the window seat with its stars, the post of
+// the bell in the bow, and the pail under the oilskin in the forward lobby. The watch hangs that up unseen, so room is always kept for it.
+const STANDING: readonly {surface: string; box: Box}[] = [{surface: 'living', box: [.18, 1.03, -1.82, 1.82]}, {surface: 'weather', box: [35.42, 35.53, 1.4, 1.5]}, {surface: 'living', box: [26.25, 26.49, -3.04, -2.8]}];
 function restsInShip(surface: string, p: Point) {
   const r = REST.radius;
   if (!isDeck(surface) || !validShipPose(shipPose(surface, p), r + RIBS) || onDeckSteps(surface, p[0], r)) return false;
+  if (STANDING.some(o => o.surface === surface && inBox(p, o.box, r))) return false;
   if (FLIGHTS.some(f => (surface === f.top || surface === f.bottom) && inBox(p, [Math.min(f.s0, f.s1), Math.max(f.s0, f.s1), f.p0, f.p1], r))) return false;
   return !OPENINGS.some(o => o.surface === surface && inShipOpening(o, p));
 }
@@ -197,11 +201,16 @@ function onRose({place, surface, position}: Spot, about: number) {
   return nearest < radius ? Math.max(bevel, star + (peak - star) * (1 - nearest / points)) : 0;
 }
 
-/** Height of the floor there, on top of any rug, or the Crown's compass rose, no further off than `about`, unless it lies `on` a piece of
- * furniture, which stands through it. In the metres of that place: the yard's above the lake, and each other place's own. NaN where there is no floor. */
+// The same for the great cabin's carpet, to the end of its fringe.
+const onCarpet = ({place, surface, position}: Spot, about: number) =>
+  place === 'ship' && surface === CARPET.surface && inBox(position, [CARPET.s0 - CARPET.fringe, CARPET.s1 + CARPET.fringe, CARPET.p0, CARPET.p1], about) ? CARPET.h - DECKS[surface].h : 0;
+
+/** Height of the floor there, on top of any rug or carpet, or the Crown's compass rose, no further off than `about`, unless it lies `on` a
+ * piece of furniture, which stands through it. In the metres of that place: the yard's above the lake, and each other place's own. NaN where
+ * there is no floor. */
 export function restHeight(spot: Spot & {on?: string}, about = 0): number {
   const onRug = !spot.on && spot.place === 'cabin' && finite(spot.position) && rugs.some(rug => rug.floor === spot.floor && inBox(spot.position, rug.box, about));
-  return level(spot) + (onRug ? RUG : 0) + (finite(spot.position) ? onRose(spot, about) : 0);
+  return level(spot) + (onRug ? RUG : 0) + (finite(spot.position) ? onRose(spot, about) + onCarpet(spot, about) : 0);
 }
 
 /** Which way is up from the floor there, as a unit vector [x, y, up]. Only the yard and the High Bridge slope. */

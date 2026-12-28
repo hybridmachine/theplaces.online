@@ -60,6 +60,8 @@ function flight(letter: string,upper: boolean,entrance: number,landing: number) 
 }
 export const FLIGHTS = freeze(([['A',7.4,10.16],['B',30.4,27.64]] as const).flatMap(([id,a,b])=>
   [flight(id,true,a,b),flight(id,false,a,b)]));
+/** The great cabin's carpet, which lies a little proud of the deck. Its fringe goes on beyond each end. */
+export const CARPET = freeze({surface:'living',s0:1.52,s1:5.14,p0:-1.44,p1:1.44,h:-2.444,fringe:.085});
 export function deckHeight(surface: string,s: number) {
   if (surface==='weather') return STEPS.find(step=>s<step.s)?.before ?? required(STEPS.at(-1), 'bow step').after;
   if (DECKS[surface]) return DECKS[surface].h;

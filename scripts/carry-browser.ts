@@ -1,4 +1,5 @@
-// Finding, carrying, setting down and using the objects in the yard, the cottage and the Old Oak, for check-mementos-browser.ts --carry. Each visitor
+// Finding, carrying, setting down and using the objects in the yard, the cottage and the Old Oak, for check-mementos-browser.ts --carry. What is
+// done aboard the Celestial is in carry-ship-browser.ts. Each visitor
 // presses, taps or types, and is asked only what they see, what is said to them and what is saved. They are stood here and there by the
 // state, and walk the last steps.
 import {gzipSync} from 'node:zlib';
@@ -13,6 +14,7 @@ import {OAK_PANES} from '../shared/window-views.ts';
 import {EXPLORED_KEY} from '../public/space/map/explorer.ts';
 import {MEMENTOS_KEY} from '../public/space/mementos/visit.ts';
 import {arrive, focused, inRoom, lit, press, wait, type VisitOptions, type VisitPage} from './puzzle-visitor.ts';
+import {shipChecks, shipLooks} from './carry-ship-browser.ts';
 import type {TravelCheck} from './travel-browser.ts';
 
 const yard = (position: number[], yaw: number, pitch = -.8) => ({version: 1, place: 'yard', position, yaw, pitch});
@@ -24,30 +26,35 @@ const ON_STEPS = {place: 'yard' as const, surface: 'stair', position: [...oakPoi
 const BY_STONE = arrival('stone'), BY_OAK = yard([4.5, 2.6], 0), OPEN = yard([2.2, -1.2], 2.6, -.85);
 const spot = (at: Pose, others: string[] = []) => { const found = restingPlace(at, MEMENTOS.filter(m => !others.includes(m.id)).map(m => m.home)); if (typeof found === 'string') throw new Error(`Nothing can lie there: ${found}`); return found; };
 const GO = 'Go to the water\'s edge', TAKE = 'Pick up the lake stone';
-const PHONES = {portrait: {width: 390, height: 844, touch: true, density: 2}, landscape: {width: 844, height: 390, touch: true, density: 2}};
+export const PHONES = {portrait: {width: 390, height: 844, touch: true, density: 2}, landscape: {width: 844, height: 390, touch: true, density: 2}};
 
 // Left out of a picture by its layer: whether it is visible is set anew in every one, with its room.
 interface Part {layers: {mask: number}}
-interface CarryVisit extends VisitOptions {where?: Record<string, unknown>; areas?: string[]}
-const button = (page: Page, id: string) => page.locator(`#${id}`);
-const offer = (page: Page) => page.evaluate(() => ['offer-go', 'offer-take', 'bag-button'].map(id => document.getElementById(id)).filter(b => b?.checkVisibility({visibilityProperty: true})).map(b => b?.textContent.trim()).join('|'));
-const offered = (page: Page, text: string) => page.waitForFunction(text => ['offer-go', 'offer-take', 'bag-button'].map(id => document.getElementById(id)).filter(b => b?.checkVisibility({visibilityProperty: true})).map(b => b?.textContent.trim()).join('|') === text, text, {timeout: 30000});
-const settled = () => wait(500);   // until a button that has just come up may be pressed
-const said = (page: Page) => page.evaluate(() => ({toast: document.querySelector('#toast.show')?.textContent ?? '', aloud: document.querySelector('#visit-said')?.textContent ?? ''}));
-const kept = (page: Page) => page.evaluate(key => localStorage.getItem(key), MEMENTOS_KEY);
-const stand = async (page: Page, {place, surface, position, yaw, pitch}: Pose) => { await page.evaluate(state => { window.__space.state = state; }, {place, surface, position, yaw, pitch}); };
+export interface CarryVisit extends VisitOptions {where?: Record<string, unknown>; areas?: string[]}
+export const button = (page: Page, id: string) => page.locator(`#${id}`);
+export const offer = (page: Page) => page.evaluate(() => ['offer-go', 'offer-take', 'bag-button'].map(id => document.getElementById(id)).filter(b => b?.checkVisibility({visibilityProperty: true})).map(b => b?.textContent.trim()).join('|'));
+export const offered = (page: Page, text: string) => page.waitForFunction(text => ['offer-go', 'offer-take', 'bag-button'].map(id => document.getElementById(id)).filter(b => b?.checkVisibility({visibilityProperty: true})).map(b => b?.textContent.trim()).join('|') === text, text, {timeout: 30000});
+export const settled = () => wait(500);   // until a button that has just come up may be pressed
+export const said = (page: Page) => page.evaluate(() => ({toast: document.querySelector('#toast.show')?.textContent ?? '', aloud: document.querySelector('#visit-said')?.textContent ?? ''}));
+export const kept = (page: Page) => page.evaluate(key => localStorage.getItem(key), MEMENTOS_KEY);
+export const stand = async (page: Page, {place, floor, surface, position, yaw, pitch}: Pose & {floor?: number}) => { await page.evaluate(state => {
+  const s = window.__space, ship = state.place === 'ship' ? s.shipPreview : null; if (!ship) { s.state = state; return; }
+  const {surface = '', position, yaw, pitch} = state; ship.pose = {surface, position, yaw, pitch}; s.state = {...state, home: s.state.home};   // she keeps the pose herself
+}, {place, ...floor !== undefined && {floor}, surface, position, yaw, pitch}); };
 const open = (page: Page, id: string) => page.evaluate(id => document.querySelector<HTMLDialogElement>(`#${id}`)?.open === true, id);
 const rows = (page: Page) => page.locator('#bag-list li').evaluateAll(all => all.map(row => [...row.querySelectorAll('h3, p:not([hidden]), button')].map(n => n.textContent).join(' / ')));
-const at = (page: Page) => page.evaluate(() => ({...window.__space.state}));
+export const at = (page: Page) => page.evaluate(() => ({...window.__space.state}));
 /** The things that lie in the rooms in view, themselves, as the picture with them differs from the one without: how light, how large, and the
  * most draws any takes. `sparks` is how large the light and the motes are by themselves, with the things there in both pictures. */
-const things = (page: Page) => page.evaluate(() => {
-  const s = window.__space, renderer = window.spaceFeature('renderer'), gl = renderer.getContext(), {width, height} = gl.canvas, things: Part[][] = [];
+export const things = (page: Page) => page.evaluate(async () => {
+  const s = window.__space, ship = s.shipPreview, renderer = window.spaceFeature('renderer'), gl = renderer.getContext(), {width, height} = gl.canvas, things: Part[][] = [];
   // Each thing's sparks are drawn with the lamps' halos, in the order the things were laid.
-  const tree = s.state.place === 'treehouse', inside = window.spaceFeature(tree ? 'oakInside' : 'inside'), windows = tree ? window.spaceFeature('oakWindows') : null, live = s.live.length, glows = new Set<Part>(); for (const from of [inside.scene, inside.overlay]) from.traverse(o => { if (o.name === 'memento-group') things.push([...o.children]); if (o.name === 'memento-glow') glows.add(o); });
+  const tree = s.state.place === 'treehouse', inside = ship ? {scene: ship.decks.scene, overlay: null} : window.spaceFeature(tree ? 'oakInside' : 'inside'), windows = tree ? window.spaceFeature('oakWindows') : null, live = s.live.length, glows = new Set<Part>(); for (const from of [inside.scene, inside.overlay]) from?.traverse(o => { if (o.name === 'memento-group') things.push([...o.children]); if (o.name === 'memento-glow') glows.add(o); });
   [...glows].forEach((glow, i) => things[i].push(glow));
+  // The ship is drawn again as she last was.
+  const again = ship && await new Promise<() => unknown>(done => { const draw = ship.draw.bind(ship); ship.draw = frame => { ship.draw = draw; done(() => draw({...frame, paused: true})); return draw(frame); }; });
   const {info} = renderer, reset = info.autoReset; info.autoReset = false;
-  const draw = (hidden: Part[]) => { for (const part of hidden) part.layers.mask = 0; info.reset(); if (windows) windows.render(renderer, s.camera, s.state, live); else s.drawIndoors(); const pixels = new Uint8Array(width * height * 4); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels); for (const part of hidden) part.layers.mask = 1; return {pixels, calls: info.render.calls}; };
+  const draw = (hidden: Part[]) => { for (const part of hidden) part.layers.mask = 0; info.reset(); if (again) again(); else if (windows) windows.render(renderer, s.camera, s.state, live); else s.drawIndoors(); const pixels = new Uint8Array(width * height * 4); gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels); for (const part of hidden) part.layers.mask = 1; return {pixels, calls: info.render.calls}; };
   const without = draw(things.map(parts => parts[0])), whole = draw([]), dull = draw(things.map(parts => parts[parts.length - 1])), draws = Math.max(...things.map(parts => whole.calls - draw(parts).calls)); info.autoReset = reset; let sum = 0, count = 0, sparks = 0;
   for (let i = 0; i < whole.pixels.length; i += 4) { const [a, b, c] = [whole, without, dull].map(({pixels: p}) => .2126 * p[i] + .7152 * p[i + 1] + .0722 * p[i + 2]); if (Math.abs(a - b) > 6) { sum += a; count++; } if (Math.abs(a - c) > 12) sparks++; }
   return {lum: Math.round(sum / Math.max(count, 1)), count, draws, sparks};
@@ -64,16 +71,16 @@ const overSun = async (page: Page) => {
   return {changed, deeper};
 };
 /** How much of the stone, and of the light round it, can be seen, clear of the page. */
-const inSight = (page: Page) => page.evaluate(() => {
-  const s = window.__space, {place} = s.state, inside = place === 'yard' ? null : window.spaceFeature(place === 'cabin' ? 'inside' : 'oakInside'), roots = inside ? [inside.scene, inside.overlay] : [s.scene], lies = window.requireValue(s.mementos?.lying('stone'), 'the stone').position, range = document.createRange();
+export const inSight = (page: Page) => page.evaluate(() => {
+  const s = window.__space, {place} = s.state, {camera} = s.shipPreview ?? s, inside = place === 'yard' || place === 'ship' ? null : window.spaceFeature(place === 'cabin' ? 'inside' : 'oakInside'), roots = inside ? [inside.scene, inside.overlay] : [s.shipPreview?.decks.scene ?? s.scene], lies = window.requireValue(s.mementos?.lying('stone'), 'the stone').position, range = document.createRange();
   const words = [...document.querySelectorAll('.eyebrow, .scene-footer h1, .conditions, #live-label')].filter(n => n.checkVisibility({visibilityProperty: true})).flatMap(n => { range.selectNodeContents(n); return [...range.getClientRects()]; });
-  const boxes = [...words, ...[...document.querySelectorAll('.scene-footer button, .topbar button')].filter(b => b.checkVisibility({visibilityProperty: true})).map(b => b.getBoundingClientRect())];
+  const boxes = [...words, ...[...document.querySelectorAll('.scene-footer button, .topbar button, #ship-actions button')].filter(b => b.checkVisibility({visibilityProperty: true})).map(b => b.getBoundingClientRect())];
   // How much of a mesh can be seen, by its corners. Of the sparks only what lies on the ground counts.
   const clear = ({geometry}: import('three').Mesh) => {
-    const at = geometry.getAttribute('position'), kind = geometry.hasAttribute('shape') ? geometry.getAttribute('shape') : null, point = s.camera.position.clone(); let all = 0, seen = 0;
+    const at = geometry.getAttribute('position'), kind = geometry.hasAttribute('shape') ? geometry.getAttribute('shape') : null, point = camera.position.clone(); let all = 0, seen = 0;
     for (let i = 0; i < at.count; i++) {
       if (kind && kind.getZ(i) !== 1) continue;
-      point.fromBufferAttribute(at, i).project(s.camera); const x = (point.x + 1) / 2 * innerWidth, y = (1 - point.y) / 2 * innerHeight; all++;
+      point.fromBufferAttribute(at, i).project(camera); const x = (point.x + 1) / 2 * innerWidth, y = (1 - point.y) / 2 * innerHeight; all++;
       if (point.z < 1 && x > 0 && x < innerWidth && y > 0 && y < innerHeight && !boxes.some(b => x > b.left && x < b.right && y > b.top && y < b.bottom)) seen++;
     }
     return all ? seen / all : 0;
@@ -85,6 +92,20 @@ const inSight = (page: Page) => page.evaluate(() => {
   };
   return {body: clear(nearest('memento')), light: clear(nearest('memento-glow'))};
 });
+/** Sets the stone down and keeps every pitch there is until the view has long come to rest. `shifted` is true if the caption has grown or
+ * shrunk meanwhile: with the clock's digits a button may go to the next line. */
+export const looking = async (page: Page, act?: () => Promise<unknown>) => {
+  await button(page, 'bag-button').click(); await settled(); const before = await at(page);
+  await page.evaluate(() => {
+    const s = window.__space, seen = window.pitches = [s.state.pitch];
+    const watch = () => { const {pitch} = s.state; if (pitch !== seen[seen.length - 1]) seen.push(pitch); requestAnimationFrame(watch); };
+    watch();
+  });
+  const under = act && page.waitForFunction(() => window.__space.state.pitch < -.05).then(act);
+  await button(page, 'bag-stone-does').click({noWaitAfter: true}); await under; await page.waitForSelector('#offer-take:not([hidden])'); await wait(100); const top = () => page.locator('.eyebrow').evaluate(node => node.getBoundingClientRect().top), first = await top(); await wait(2400);
+  return {shifted: await top() !== first, before, after: await at(page), pitches: await page.evaluate(() => window.pitches ?? [])};
+};
+export const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
 const lost = async (page: Page) => !(await focused(page)).seen;
 
 export async function carryChecks({visit, leave, check, shot, measured, browser, base}: TravelCheck & {browser: Browser; base: string}) {
@@ -296,6 +317,9 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
   check(69, 'From the yard the bell leads to the Great Fork and stays behind. In the hall, on the Crown and on the slope of the High Bridge the stone is set down in sight and picked up again, and nothing is compiled. Before live glass its sparks show over the lake', !wrongThere.length, wrongThere);
   check(58, 'The offer comes up in every light on every tier, and there are no errors on any visit', !errors.length, errors);
 
+  const kit = {start, leave, check, shot, measured};
+  await shipChecks(kit);
+
   // ——— What setting down costs. Last and alone, since it is timed ———
   // All that belong in the cottage and the Old Oak are carried, so that none lying there has the materials in use.
   const carried = Object.fromEntries(MEMENTOS.filter(m => ['cabin', 'treehouse'].includes(m.home.place) || m.id === 'stone').map(m => [m.id, 'bag']));
@@ -316,9 +340,13 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
   await stand(costly, ON_STEPS); await costly.waitForFunction(() => window.__space.oakInside, null, {timeout: 60000}); await stand(costly, BY_GLASS);
   await costly.waitForFunction(() => window.__space.oakInside?.finishes && window.__space.live.length && window.__space.oakInside.scene.getObjectByName('warming') === undefined, null, {timeout: 60000}); await wait(1500);
   cost.push(...await costs());
+  // And aboard, by way of the bottle.
+  await stand(costly, BOTTLE); await costly.waitForSelector('#ship-button:not([hidden])', {timeout: 60000}); await settled(); await button(costly, 'ship-button').click(); await costly.waitForFunction(() => window.__space.shipStage === 'aboard', null, {timeout: 60000});
+  await stand(costly, {place: 'ship', surface: 'weather', position: [23.3, .3], yaw: 1.3, pitch: -.8}); await wait(1500);
+  cost.push(...await costs());
   // The limit is 8 ms, and it takes 2 to 5 here. Three times the limit leaves room for a machine busy with something else.
   measured['setting down'] = cost; console.log(JSON.stringify(cost));
-  check(62, 'Setting a thing down compiles nothing, not even after the last of its kind was picked up, and takes a moment, in the cottage and in the Old Oak', cost.length === 8 && cost.every(put => put.ok && !put.added && put.ms < 24) && !costly.errors.length, [cost, costly.errors]); await leave(costly);
+  check(62, 'Setting a thing down compiles nothing, not even after the last of its kind was picked up, and takes a moment, in the cottage, in the Old Oak and aboard', cost.length === 12 && cost.every(put => put.ok && !put.added && put.ms < 24) && !costly.errors.length, [cost, costly.errors]); await leave(costly);
 
   // ——— The sparks, as the picture with them differs from the one without ———
   // In the oak the light round a thing is the colour of the patches of sun it lies among, and has to be a deeper gold than they are to be
@@ -357,20 +385,7 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
   // ——— Looking down at it ———
   // From a level gaze, by the thing and the light round it as they are drawn, and by the page as it then is.
   const level = (at: Pose) => ({...at, pitch: 0}), looks: Record<string, Pose> = {yard: level(OPEN), cabin: level(HALL), side: level(BOTTLE), fork: level(IN_FORK), crown: level(ON_CROWN), back: level(BY_STONE), askew: {...level(BY_STONE), yaw: BY_STONE.yaw + .44}};
-  /** Sets the stone down and keeps every pitch there is until the view has long come to rest. `shifted` is true if the caption has grown or
-   * shrunk meanwhile: with the clock's digits a button may go to the next line. */
-  const looking = async (page: Page, act?: () => Promise<unknown>) => {
-    await button(page, 'bag-button').click(); await settled(); const before = await at(page);
-    await page.evaluate(() => {
-      const s = window.__space, seen = window.pitches = [s.state.pitch];
-      const watch = () => { const {pitch} = s.state; if (pitch !== seen[seen.length - 1]) seen.push(pitch); requestAnimationFrame(watch); };
-      watch();
-    });
-    const under = act && page.waitForFunction(() => window.__space.state.pitch < -.05).then(act);
-    await button(page, 'bag-stone-does').click({noWaitAfter: true}); await under; await page.waitForSelector('#offer-take:not([hidden])'); await wait(100); const top = () => page.locator('.eyebrow').evaluate(node => node.getBoundingClientRect().top), first = await top(); await wait(2400);
-    return {shifted: await top() !== first, before, after: await at(page), pitches: await page.evaluate(() => window.pitches ?? [])};
-  };
-  const wrongLooks: unknown[] = [], aside: unknown[] = [], inOak: unknown[] = [], turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a)));
+  const wrongLooks: unknown[] = [], aside: unknown[] = [], inOak: unknown[] = [];
   const ways = Object.entries(looks).flatMap(([name, place]) => Object.entries({laptop: {}, ...PHONES}).flatMap(([screen, size]) => (['fork', 'crown'].includes(name) && screen !== 'laptop' ? [false] : [false, true]).map(still => ({name, place, screen, size, still}))));
   // Straight ahead all of the thing and its light must be clear. To one side the light may be cut short, since that is no reason to turn. By
   // the pedestal the thing lies close to their feet, and on a phone on its side three buttons may fill the row it comes up behind. Then they
@@ -391,6 +406,8 @@ export async function carryChecks({visit, leave, check, shot, measured, browser,
   for (let i = 0; i < ways.length; i += 3) await Promise.all(ways.slice(i, i + 3).map(way => look(way)));
   check(64, 'Set down from a level gaze, the thing and the light round it come into sight, clear of the page, at three sizes in the yard and the cottage. With reduced motion they are there at once', !wrongLooks.length, wrongLooks);
   check(65, `The view turns to the side only for a thing that can't be shown or offered without, never for its light, and what is put back is looked down at too. Let through without all of it clear: ${short.sort().join('; ') || 'none'}`, !aside.length, {aside, short});
+
+  await shipLooks(kit);
 
   const ended: unknown[] = [];
   for (const act of ['key', 'drag']) {

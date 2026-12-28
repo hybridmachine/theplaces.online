@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {BagPage} from '../public/bag-page.ts';
 import type {Box, Page} from '../public/space/mementos/look-down.ts';
 import {MEMENTOS_KEY} from '../public/space/mementos/visit.ts';
+import {required} from '../shared/guards.ts';
 import {settled} from './page-stub.ts';
 import {BY_STONE, OPEN, STONE, at, otherTab, roomy, visitor} from './bag-stub.ts';
 
@@ -245,4 +246,15 @@ test('nothing of it hints at what has not been found, or uses its code name', ()
   const words = [all.textContent, ...all.querySelectorAll('[id]').flatMap(n => [...n.attributes.values()])].join(' ');
   assert.doesNotMatch(words, /memento|keepsake/i); assert.doesNotMatch(it.dialog.textContent, /\d|twelve| of /i); assert.equal(it.rows().length, 1);
   assert.ok(roomy(OPEN));
+});
+
+test('aboard the ship’s own buttons cover the view too, as high as the caption will have lifted them', () => {
+  const it = visitor(); it.start(BagPage); it.take.press(); it.view.state = OPEN; it.frame(500); lookIn(it); const asked = shownBy(it), ship = it.$('ship-actions'), footer = required(it.document.querySelector('.scene-footer'), 'footer');
+  // While the bag is open they are out of the way, but come back as they were.
+  ship.hidden = true; ship.innerHTML = '<div class="ship-tools"><div role="status">A tune, tapped on wood.</div><div class="ship-buttons"><button type="button">Ring the watch bell</button></div></div>';
+  required(ship.querySelector('[role=status]'), 'what is said').box = {left: 500, top: 590, width: 200, height: 30}; required(ship.querySelector('button'), 'button').box = {left: 510, top: 630, width: 170, height: 44};
+  // The two buttons that come up make a row of their own, 51 high. The panel is lifted by as much, but only once that has been drawn.
+  Object.defineProperty(footer, 'box', {get: () => ({left: 0, top: 0, width: 1280, height: it.take.hidden ? 100 : 151})});
+  it.rows()[0].button.press(); const {covered} = asked[0].page, of = (left: number) => covered.filter(b => b.left === left).map(b => [b.right, b.top, b.bottom]);
+  assert.deepEqual([of(500), of(510), ship.hidden], [[[700, 539, 800]], [[680, 579, 800]], true]);
 });

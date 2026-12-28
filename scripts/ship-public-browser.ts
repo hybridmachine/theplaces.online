@@ -5,10 +5,21 @@ import {writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {PLACE_KEY} from '../public/visit-memory.ts';
 
-export async function checkPublic({browser,base,directory,shipBaselinePose}: ShipCheck) {
-  const visits=[];
+// What names the ship in its path and is small enough to come with any view: the crossing's own rules, and her plan, which the visitor's
+// map is drawn from. Where an object may lie is asked of her walk as well. Everything else waits until she is boarded.
+const ALWAYS=['/shared/lakeside-ship.js','/space/ship-transition.js','/shared/ship-plan.js'];
+
+/** Each visitor as they come, and again with the objects they may find. */
+export async function checkPublic(context: ShipCheck) {
+  const visits=(await Promise.all([visitors(context,false),visitors(context,true)])).flat();
+  await writeFile(join(context.directory,'public.json'),JSON.stringify({browser:context.browser.version(),visits},null,2)+'\n');
+}
+
+async function visitors({browser,base,directory,shipBaselinePose}: ShipCheck,mementos: boolean) {
+  const visits=[], allowed=mementos?[...ALWAYS,'/shared/ship-walk.js']:ALWAYS;
+  const address=(...options: string[])=>'/'+[...options,...mementos?['mementos=1']:[]].map((o,i)=>(i?'&':'?')+o).join('');
   for(const mode of ['yard','keyboard','phone','legacy']) {
-    const phone=mode==='phone', url=mode==='legacy'?'/?ship=1':'/';
+    const phone=mode==='phone', url=mode==='legacy'?address('ship=1'):address();
     const viewport=phone?{width:390,height:844}:{width:1440,height:810};
     const initialStorage=mode==='yard'?[]:[{name:PLACE_KEY,value:JSON.stringify({version:2,...shipBaselinePose})}];
     const page=await browser.newPage({viewport,deviceScaleFactor:1,hasTouch:phone,isMobile:phone,
@@ -18,7 +29,7 @@ export async function checkPublic({browser,base,directory,shipBaselinePose}: Shi
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
     page.on('request',r=>{
       const path=new URL(r.url()).pathname;
-      if(/\/(?:lakeside-)?ship[./-]/.test(path) && path!=='/shared/lakeside-ship.js') requests.push(path);
+      if(/\/(?:lakeside-)?ship[./-]/.test(path) && !allowed.includes(path)) requests.push(path);
     });
     const board=page.getByRole('button',{name:'Step aboard',exact:true});
     const leave=page.getByRole('button',{name:'Return to Sky Room',exact:true});
@@ -27,7 +38,7 @@ export async function checkPublic({browser,base,directory,shipBaselinePose}: Shi
       const scene=page.locator('#scene-description').filter({hasText:pattern});
       await scene.waitFor({state:'attached'});
       assert.equal(await page.evaluate(()=>!!window.__space),false);
-      const shot=phone?'phone-'+name+'.jpg':undefined;
+      const shot=phone?'phone-'+(mementos?'mementos-':'')+name+'.jpg':undefined;
       if(shot) await page.screenshot({path:join(directory,shot),quality:90});
       steps.push({name,url:page.url().slice(base.length),description:await scene.textContent(),detailRequests:requests.length,shot});
     }
@@ -37,11 +48,11 @@ export async function checkPublic({browser,base,directory,shipBaselinePose}: Shi
       if(mode==='yard') {
         await check('yard',/Year \d+/);
         assert.ok(await page.locator('#ship-button').isHidden());
-        assert.equal(requests.length,0);
+        assert.equal(requests.length,0,requests.join());
       } else {
         await board.waitFor();
         await check('pedestal',cabin);
-        assert.equal(requests.length,0);
+        assert.equal(requests.length,0,requests.join());
         if(phone) await board.tap();
         else await page.keyboard.press('Enter');
         await leave.waitFor();
@@ -56,14 +67,14 @@ export async function checkPublic({browser,base,directory,shipBaselinePose}: Shi
           await leave.waitFor();
           await check('restored',/Aboard the Celestial/);
           requests.length=0;
-          await page.goto(base+'/?ship=0');
+          await page.goto(base+address('ship=0'));
           await page.locator('#space').waitFor();
           await check('opt-out',cabin);
           await page.keyboard.press('Enter');
           await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
           assert.ok(await page.locator('#ship-button').isHidden());
           assert.ok(await page.locator('body.aboard').count()===0);
-          assert.equal(requests.length,0);
+          assert.equal(requests.length,0,requests.join());
         } else {
           if(phone) await leave.tap();
           else await page.keyboard.press('Escape');
@@ -71,10 +82,10 @@ export async function checkPublic({browser,base,directory,shipBaselinePose}: Shi
           await check('return',cabin);
         }
       }
-      console.log(mode,steps.map(step=>step.name));
-      visits.push({mode,viewport,steps,errors});
+      console.log(mementos?mode+' with objects':mode,steps.map(step=>step.name));
+      visits.push({mode,mementos,viewport,steps,errors});
     } finally { await page.close(); }
     assert.deepEqual(errors,[]);
   }
-  await writeFile(join(directory,'public.json'),JSON.stringify({browser:browser.version(),visits},null,2)+'\n');
+  return visits;
 }

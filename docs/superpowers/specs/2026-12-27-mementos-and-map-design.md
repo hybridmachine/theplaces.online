@@ -88,7 +88,7 @@ and tilted, stacked floors (shows how places connect, but is the busiest and har
 | `boat` | Toy boat, 24 cm | Water Porch | On the boards beside the settle |
 | `lantern` | Small copper lantern, 20 cm | Foot of the Heartwood | On the Root Landing floor |
 | `acorn` | Carved oak acorn, 14 cm | The Crown | On the deck beside the bench |
-| `rope` | Knotted rope, 16 cm | The Celestial's lookout | On the lookout's boards |
+| `rope` | Knotted rope, 16 cm | The Celestial's lookout | On the lookout's boards, in the far corner below the coat |
 
 The compass, stone and rope need shapes that differ from the instruments, shore stones and rigging already near them.
 
@@ -132,8 +132,8 @@ which object it is, whether it has been found, or how many are left.
 - In a few places in the Old Oak the sun lies in patches of the same yellow, where more light can't be seen: in the Great Fork and its high
   gallery, on the high bridge, in the garden and on the Crown. There, by day, the light and each mote have a deeper amber glow under them,
   which falls away evenly and has no line round it, and is a little stronger from four metres off than from near to. It goes with the sun, so
-  at night, under cloud and in rain there is none. The place decides it, never the object. In the yard, the cabin and the rest of the oak
-  the sparks are light alone, by day too.
+  at night, under cloud and in rain there is none. The place decides it, never the object. In the yard, the cabin, the rest of the oak and
+  aboard the Celestial the sparks are light alone, by day too.
 - From across the yard they fade away before the object is no longer drawn.
 - With reduced motion, or while the view is paused, the motes hang where they are, spread over their height, and the light stays.
 - When the object is picked up the light goes first and the motes rise with it. With reduced motion all of it goes at once.
@@ -293,7 +293,7 @@ with its room by that place's existing rules.
 | Yard | The yard's own scene lights and painterly pass, so it is painted like everything around it |
 | Cabin | The painted-in light, through the existing `attach` hook and its lit materials. Weights are worked out for the spot when the object is put there |
 | Old Oak | The oak's lit materials, with the weights of the room it is in, through an `attach` like the cabin's. Before a live window the sparks are drawn after the view through it |
-| The Celestial | The ship's lighting, with the weights of the deck and room. Needs the same |
+| The Celestial | The ship's lighting, with the light of the boards right beneath it, put up anew on every boarding. The ship is drawn after the Sky Room, and the sparks after the ship |
 
 - An object must read clearly in the darkest place it can be left at night. Set a floor on its brightness there, no brighter than a lamp-lit wall.
 - When a place falls back to flat light, its objects do too. They keep their sparks, which take no light from the place.

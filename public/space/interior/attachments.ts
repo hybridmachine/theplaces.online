@@ -1,8 +1,8 @@
 // What a visitor has of their own in the rooms of a place with painted-in light, the cabin or the Old Oak: lit, hidden and given up to
 // the flat light as what was built there is.
-import type {Material, Object3D, Scene, Sphere} from 'three';
+import type {Material, Object3D, Sphere} from 'three';
 import type {Attaching, Finish} from './construction.ts';
-import type {InteriorLight, Materials, SphereVisitor} from './model.ts';
+import type {Materials, SphereVisitor} from './model.ts';
 import {warmUp} from '../warming.ts';
 
 /** Materials for things that are attached. They last until this is disposed of, however many things come and go. */
@@ -21,10 +21,11 @@ interface Kept extends Finishes {fallBack(): Map<Material, Material>; rewarm(): 
 interface Attached {object: Object3D; room: string; over: {object: Object3D; sphere: Sphere} | null}
 /** The place, and the `Tools` it gives for making a thing in it. */
 interface Host<Tools> {
-  scene: Scene; metal: Finish;
+  scene: Object3D; metal: Finish;
   has(room: string): boolean;
   tools(): Tools;
-  light(): InteriorLight | null;
+  /** What makes lit materials, until the light is given up. */
+  light(): {material(options: Finish): Material} | null;
   /** The shell's materials as they are now. */
   shell(): Materials;
   flatOf(options: Finish): Material;

@@ -1,7 +1,7 @@
 // The visitor's map and the ways between places, tried as a visitor would. Start a server on a throwaway database first (see CLAUDE.md), then name a group:
 //   --map      the visitor's map
 //   --travel   between every two places, with ?mementos=1
-//   --carry    the objects in the yard, the cottage and the Old Oak: finding, carrying, setting down and using them, with ?mementos=1
+//   --carry    the objects in the yard, the cottage, the Old Oak and the Celestial: finding, carrying, setting down and using them, with ?mementos=1
 // Visits that measure nothing run side by side. The timings run last and alone, so keep the machine quiet for them.
 import {mkdir, writeFile} from 'node:fs/promises';
 import {cpus} from 'node:os';

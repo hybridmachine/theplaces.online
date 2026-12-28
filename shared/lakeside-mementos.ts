@@ -128,6 +128,8 @@ export const MEMENTOS: readonly Memento[] = freezeCopy([
   // South from the Crown: the open lake.
   onGround('acorn', {name: 'carved acorn', goTo: 'the Crown', at: 'On the Crown'},
     arriving(oak('28'), [-12.5, -1.5], [-12.5, -6], -.15), [-13.4, -.6], true),
+  // Whoever climbs up looks out over the other rail. When they turn round it has to come into view above the page's buttons, so it lies in
+  // the far corner, below the coat.
   onGround('rope', {name: 'knotted rope', goTo: 'the Celestial', at: 'Aboard the Celestial'},
-    ropeArrival, [16.3, .4], true),
+    ropeArrival, [16.7, .9], true),
 ]);

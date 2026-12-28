@@ -137,6 +137,7 @@ export function finishShip(view: SpaceView,error?: unknown) {
   if(preview) {
     view.shipControls=preview.controls.liveSettings;
     view.bottleGroup?.userData.celestial.setLamp(preview.controls.mooredLamp);
+    view.tellMementos(visit=>visit.shelf('ship',null));   // before what they lie on goes
     preview.dispose();
   }
   if (request?.stage !== 'returning') request?.ready?.();

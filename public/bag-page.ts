@@ -212,19 +212,22 @@ export class BagPage {
     try { const page = this.#page(id); this.#ask(visit => visit.show(id, page), undefined); } catch (error) { console.warn('The view stays where it is.', error); }
   }
   // What of the page lies over the view, as it will be once this one's buttons are up. They are put up only to be measured, and are never
-  // seen. By the bottle Step aboard comes and goes with where they look, and moves the rest, so it is measured both ways.
+  // seen. By the bottle Step aboard comes and goes with where they look, and moves the rest, so it is measured both ways. Aboard, the ship's
+  // own buttons are away while the bag is open, and stand on the footer, but follow it only once it has been drawn.
   #page(id: MementoId): Page {
-    const {innerWidth: width, innerHeight: height} = required(this.#root.defaultView, 'window'), {bottleAt: seeing} = this.#view(), ship = this.#$('ship-button'), {hidden} = ship;
-    const covered = (without: typeof hidden) => { ship.hidden = without; return this.#laidOut(height); };
-    this.#put(this.#ask(visit => visit.offerOf(id), null));
+    const {innerWidth: width, innerHeight: height} = required(this.#root.defaultView, 'window'), {bottleAt: seeing} = this.#view(), ship = this.#$('ship-button'), {hidden} = ship, aboard = this.#$('ship-actions'), away = aboard.hidden;
+    const footer = required(this.#root.querySelector('.scene-footer'), 'footer'), stands = footer.getBoundingClientRect().height;
+    const covered = (without: typeof hidden) => { ship.hidden = without; return this.#laidOut(height, footer.getBoundingClientRect().height - stands); };
+    this.#put(this.#ask(visit => visit.offerOf(id), null)); aboard.hidden = false;
     try { return {width, height, covered: covered(seeing ? true : hidden), instead: seeing ? {seeing, covered: covered(false)} : null}; }
-    finally { ship.hidden = hidden; this.#put(this.#offer, this.#preparing); }
+    finally { ship.hidden = hidden; aboard.hidden = away; this.#put(this.#offer, this.#preparing); }
   }
   // Between a part of the caption and the foot of the page, or the top bar and its head, nothing counts as clear.
-  #laidOut(height: number): Box[] {
+  #laidOut(height: number, rise: number): Box[] {
     const range = this.#root.createRange(), all = (query: string) => [...this.#root.querySelectorAll<HTMLElement>(query)], boxes = (query: string) => all(query).map(node => node.getBoundingClientRect());
     const words = (node: HTMLElement) => { range.selectNodeContents(node); return [...range.getClientRects()]; }, seen = ({width, height}: DOMRect) => width > 0 && height > 0;
-    const foot = [...boxes('.scene-footer button'), ...all('.eyebrow, .scene-footer h1, .conditions, .scene-footer [role=status]').flatMap(words)], head = boxes('.topbar button, .live-status');
-    return [...foot.filter(seen).map(({left, top, right}) => ({left, top, right, bottom: height})), ...head.filter(seen).map(({left, right, bottom}) => ({left, top: 0, right, bottom}))];
+    const foot = [...boxes('.scene-footer button'), ...all('.eyebrow, .scene-footer h1, .conditions, .scene-footer [role=status]').flatMap(words)], head = boxes('.topbar button, .live-status'), aboard = boxes('#ship-actions button, #ship-actions [role=status]');
+    return [...foot.filter(seen).map(({left, top, right}) => ({left, top, right, bottom: height})), ...aboard.filter(seen).map(({left, top, right}) => ({left, top: top - rise, right, bottom: height})),
+      ...head.filter(seen).map(({left, right, bottom}) => ({left, top: 0, right, bottom}))];
   }
 }
