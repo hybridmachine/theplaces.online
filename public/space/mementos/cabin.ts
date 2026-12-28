@@ -11,7 +11,7 @@ import {pieces} from './piece.ts';
 import {SPARKS} from './sparks.ts';
 import type {MementoVisit, Shelf, Tended} from './visit.ts';
 
-type Inside = Pick<ReturnType<typeof buildInterior>, 'attach' | 'finishes' | 'furnished' | 'pending' | 'skipped'>;
+export type Inside = Pick<ReturnType<typeof buildInterior>, 'attach' | 'finishes' | 'furnished' | 'pending' | 'skipped'>;
 /** The part of SpaceView it uses: `inside` is null until the cabin is built, and if it couldn't be. */
 export interface CabinHost {readonly inside: Inside | null; readonly interior: InteriorPlan | null}
 

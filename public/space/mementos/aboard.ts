@@ -10,14 +10,14 @@ import {pieces} from './piece.ts';
 import {SPARKS} from './sparks.ts';
 import type {MementoVisit, Shelf, Tended} from './visit.ts';
 
-type Decks = Pick<ReturnType<typeof createDecks>, 'scene' | 'visible' | 'lit' | 'guest' | 'metal' | 'material' | 'litBy'>;
-interface Preview {readonly decks: Decks}
+export type Decks = Pick<ReturnType<typeof createDecks>, 'scene' | 'visible' | 'lit' | 'guest' | 'metal' | 'material' | 'litBy'>;
+export interface Preview {readonly decks: Decks}
 /** The part of SpaceView it uses. The preview is there from the crossing on, before the visitor is aboard. */
 export interface AboardHost {
   readonly shipPreview?: Preview | null;
   readonly openingShip?: {readonly stage: string; readonly preview?: Preview; readonly metrics?: {readonly build?: number}} | null;
 }
-type Light = readonly [day: number, lamp: number];
+export type Light = readonly [day: number, lamp: number];
 
 /** The light the boards show at a point of a deck: `day` and `lamp`, as deck-batches.ts gave them to the corners of what is walked on there.
  * Those corners may be four metres apart and one of them twice as light as the middle, so it is taken from between them. */

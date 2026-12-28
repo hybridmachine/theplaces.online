@@ -20,7 +20,7 @@ export interface Finishes {
 interface Kept extends Finishes {fallBack(): Map<Material, Material>; rewarm(): void}
 interface Attached {object: Object3D; room: string; over: {object: Object3D; sphere: Sphere} | null}
 /** The place, and the `Tools` it gives for making a thing in it. */
-interface Host<Tools> {
+export interface Host<Tools> {
   scene: Object3D; metal: Finish;
   has(room: string): boolean;
   tools(): Tools;

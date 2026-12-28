@@ -14,7 +14,7 @@ import {plain, shipHome, type ViewPose} from './place-memory.ts';
 export type Journey = 'preparing' | 'leaving' | 'boarding';
 export type Destination = Omit<ViewPose, 'position'> & {position: readonly number[]};
 
-interface Fade {readonly over: boolean; divert(pose: Pose): boolean}
+export interface Fade {readonly over: boolean; divert(pose: Pose): boolean}
 
 /** The part of SpaceView it uses. */
 export interface TravelHost {

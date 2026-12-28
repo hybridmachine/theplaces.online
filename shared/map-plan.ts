@@ -11,7 +11,7 @@ import {oakFlights, stairPoint, type OakFlight} from './oak-rooms.ts';
 import {CABIN_SIDE, DECKS, FLIGHTS, OPENINGS, ROOM_RUNS} from './ship-plan.ts';
 
 export type Point = readonly [number, number];
-type Bounds = readonly [number, number, number, number];   // west, south, east, north
+export type Bounds = readonly [number, number, number, number];   // west, south, east, north
 export interface MapPlan {
   page: PageId; bounds: Bounds;
   areas: {id: string; outline: Point[]; name: string | null; label: Point | null; stair: boolean}[];

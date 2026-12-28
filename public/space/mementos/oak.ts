@@ -9,7 +9,7 @@ import {pieces} from './piece.ts';
 import {SPARKS} from './sparks.ts';
 import type {MementoVisit, Shelf, Tended} from './visit.ts';
 
-type Tree = Pick<ReturnType<typeof buildOakRooms>, 'attach' | 'finishes' | 'built' | 'skipped'>;
+export type Tree = Pick<ReturnType<typeof buildOakRooms>, 'attach' | 'finishes' | 'built' | 'skipped'>;
 /** The part of SpaceView it uses: `oakInside` is null until the tree is built, and if it couldn't be. */
 export interface OakHost {readonly oakInside: Tree | null; readonly state: {readonly place?: string | undefined}}
 
