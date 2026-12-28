@@ -8,7 +8,7 @@ import type {Spot} from '../shared/mementos.ts';
 import {restingPlace, type Facing} from '../shared/resting.ts';
 import {MEMENTOS_KEY} from '../public/space/mementos/visit.ts';
 import {DECKS, board} from './carry-ship-browser.ts';
-import {BOTTLE, GO, HALL, IN_FORK, OPEN, PHONES, TAKE, boardHere, button, carrying, holds, intoCottage, intoOak, lying, oak, offered, settled, spot, stand, type CarryVisit} from './carry-visitor.ts';
+import {BOTTLE, GO, HALL, IN_FORK, OPEN, PHONES, TAKE, boardHere, button, carrying, holds, intoCottage, intoOak, oak, offered, settled, spot, stand, type CarryVisit} from './carry-visitor.ts';
 import {lit, press, spread, wait, type VisitPage} from './puzzle-visitor.ts';
 import type {TravelCheck} from './travel-browser.ts';
 
@@ -138,7 +138,7 @@ export async function budgetChecks(tools: TravelCheck) {
       const page = await start({place: OPEN, where: {stone: spot(DECKS.hold), glasses: spot(DECKS.deck)}, before: watched}); await wait(1500); await intoCottage(page, HALL); await wait(800);
       // To each that belongs in the oak, since a thing there comes with its room.
       await intoOak(page, IN_FORK); await wait(1500);
-      for (const {home, stand: from, arrive} of MEMENTOS.filter(m => m.home.place === 'treehouse')) { await stand(page, oak(home.surface ?? '', (from ?? arrive).position, home.position, home.height)); await lying(page); await wait(400); }
+      for (const {home, stand: from, arrive} of MEMENTOS.filter(m => m.home.place === 'treehouse')) { await stand(page, oak(home.surface ?? '', (from ?? arrive).position, home.position, home.height)); await page.waitForFunction(() => !!window.__space.mementos?.describe(), null, {timeout: 30000}); await wait(400); }
       await stand(page, BOTTLE); await boardHere(page); await stand(page, DECKS.hold); await wait(1000); seen.push(...await page.evaluate(() => window.lookedAt ?? [])); await done(page);
     }
     const added = seen.filter(f => f.added > 0), places = [...new Set(added.map(f => f.place))], byPlace = Object.fromEntries(places.map(place => [place, spread(added.filter(f => f.place === place).map(f => f.ms))])), rest = seen.filter(f => !f.added).map(f => f.ms), warming = seen.filter(f => f.compiled).map(f => `${f.place} ${f.compiled} in ${(f.ms + f.drawing).toFixed(1)}`);

@@ -229,7 +229,7 @@ export class SpaceView {
     // The map's memory of where the visitor has stood, loaded once the view is shown.
     this.mapped = flags.get('map') !== '0'; this.explorer = null;
     // The objects that lead from place to place, and what carries the visitor, loaded then too.
-    this.mementosOn = flags.get('mementos') === '1'; this.travel = this.mementos = null;
+    this.mementosOn = flags.get('mementos') !== '0'; this.travel = this.mementos = null;
     this.resumeShip = null;
     this.shipGlint=0;
     this.shipFailure = flags.has('check') ? flags.get('shipFail') : null;

@@ -276,10 +276,10 @@ const shownView = (t: TestContext, search: string) => {
 const loaded = (view: SpaceView) => view.travel;
 const request = (view: SpaceView) => view.travelRequest;
 
-test('it is loaded only when asked for, and not kept by a view that has gone', async t => {
-  for (const search of ['', '?mementos=0', '?mementos']) { const view = shownView(t, search); view.loadTravel(); assert.equal(view.travelRequest, undefined, search); assert.equal(loaded(view), null, search); }
-  const view = shownView(t, '?mementos=1'); assert.equal(view.travelRequest, undefined); view.loadTravel(); assert.equal(loaded(view), null); await request(view); assert.ok(loaded(view) instanceof Travel);
-  const gone = shownView(t, '?mementos=1'); gone.loadTravel(); gone.disposed = true; await request(gone); assert.equal(loaded(gone), null);
+test('it is loaded unless switched off, with old links too, and not kept by a view that has gone', async t => {
+  const off = shownView(t, '?mementos=0'); off.loadTravel(); assert.equal(off.travelRequest, undefined); assert.equal(loaded(off), null);
+  for (const search of ['', '?mementos=1', '?mementos', '?map=0']) { const view = shownView(t, search); assert.equal(view.travelRequest, undefined, search); view.loadTravel(); assert.equal(loaded(view), null); await request(view); assert.ok(loaded(view) instanceof Travel, search); }
+  const gone = shownView(t, ''); gone.loadTravel(); gone.disposed = true; await request(gone); assert.equal(loaded(gone), null);
 });
 
 test('a saved visit resuming while it loads is not disturbed, nor taken for a journey', async t => {

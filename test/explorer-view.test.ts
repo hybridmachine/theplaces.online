@@ -126,5 +126,6 @@ test('an explorer arriving after the view is gone is not kept, and one that cann
   assert.equal(await broken.init(), true);
   await request(broken);
   assert.equal(loaded(broken), null);
-  assert.equal(warnings.length, 1);
+  // The objects have no storage or scene here either, and say so for themselves.
+  assert.equal(warnings.filter(([text]) => text === 'The map is unavailable.').length, 1);
 });

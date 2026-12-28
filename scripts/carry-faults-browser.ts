@@ -99,14 +99,14 @@ export async function faultChecks(tools: TravelCheck) {
 
   const parts: (() => Promise<unknown>)[] = [
     () => cases(77, 'When what draws the objects won\'t load there are none in this visit, no bag and no buttons. The map works, and what was saved is untouched', {
-      'asked to fail': is => load(is, {query: '&mementos=1&mementoFail=load'}),
+      'asked to fail': is => load(is, {query: '&mementoFail=load'}),
       'not sent': is => load(is, {before: page => page.route('**/space/mementos/host.js', route => route.abort())}),
       'a part not sent': is => load(is, {before: page => page.route('**/space/mementos/models.js', route => route.abort())}),
     }),
     () => cases(78, 'So it is when they fail while running, in the yard and in the cottage, with the bag open or shut. The cottage stays lit', {
       'an error': is => running(is, throws),
       'an error with the bag open': is => running(is, async page => { await settled(); await press(page, button(page, 'bag-button')); await page.waitForSelector('#bag-dialog[open]'); await settled(); await throws(page); }),
-      'the sparks, asked to fail': async is => { const page = await begin({query: '&mementos=1&mementoFail=draw'}); await without(page, is, await saved(page)); await leave(page); },
+      'the sparks, asked to fail': async is => { const page = await begin({query: '&mementoFail=draw'}); await without(page, is, await saved(page)); await leave(page); },
       'their light in the yard': async is => { const page = await begin({before: page => breakable(page, {has: 'float least = mix('})}); await without(page, is, await saved(page)); await leave(page); },
       'their light in the cottage': async is => {
         const page = await begin({place: HALL, where: {...LEFT, stone: spot(HALL)}, before: page => breakable(page, LEAST)}); await without(page, is, await saved(page));
@@ -115,7 +115,7 @@ export async function faultChecks(tools: TravelCheck) {
     }),
     () => cases(79, 'When one of them can\'t be drawn the others are, and that one can still be picked up, seen in the bag and on the map, and set down', {
       'the lake stone': async is => {
-        const page = await begin({place: BY_STONE, where: {bell: spot(OPEN), acorn: 'bag'}, query: '&mementos=1&mementoFail=model'}); await offered(page, `${TAKE}|Bag`); await wait(1000);
+        const page = await begin({place: BY_STONE, where: {bell: spot(OPEN), acorn: 'bag'}, query: '&mementoFail=model'}); await offered(page, `${TAKE}|Bag`); await wait(1000);
         const has = async () => page.evaluate(() => { const s = window.__space; let bodies = 0; s.scene.traverse(o => { if (o.name === 'memento') bodies++; }); return [bodies, s.mementos?.describe()] as const; });
         const [bodies, told] = await has(); is('the others in the yard are drawn', bodies === MEMENTOS.filter(m => m.home.place === 'yard').length, bodies); is('it isn\'t told of as lying there', told === '', told);
         await settled(); await press(page, button(page, 'offer-take')); await offered(page, 'Bag'); is('it is taken', (await said(page)).toast === 'The lake stone is in your bag.', await said(page));
@@ -126,7 +126,7 @@ export async function faultChecks(tools: TravelCheck) {
       },
     }),
     () => cases(80, 'When the map won\'t load they are told so and can try again, and the objects outlive it', {
-      'asked to fail': async is => { await mapRetries(is, {query: '&mementos=1&mementoFail=map'}); },
+      'asked to fail': async is => { await mapRetries(is, {query: '&mementoFail=map'}); },
       'not sent the first time': async is => { let once = true; await mapRetries(is, {before: page => page.route('**/map-page.js*', route => { const now = once; once = false; return now ? route.abort() : route.continue(); })}); },
       'its record not sent': async is => {
         const page = await begin({before: page => page.route('**/space/map/explorer.js', route => route.abort())}), was = await saved(page); await offered(page, `${GO}|${TAKE}|Bag`); await wait(500); is('no Map button', !await shown(page, 'map-button'));
@@ -145,7 +145,7 @@ export async function faultChecks(tools: TravelCheck) {
       'lost with the map open': async is => { const page = await begin(); await offered(page, `${GO}|${TAKE}|Bag`); await page.waitForSelector('#map-button:not([hidden])'); await settled(); await press(page, button(page, 'map-button')); await page.waitForSelector('#map-picture svg'); const was = await saved(page); await loseContext(page); await paintingOnly(page, is, was); },
       'never there': async is => {
         const text = JSON.stringify({version: 1, found: Object.keys(LEFT), where: LEFT}), areas = JSON.stringify({version: 1, reset: 0, areas: EVERYWHERE});
-        const page = await visit({tier: 'full', query: '&mementos=1', before: page => page.addInitScript(([[k, v], [l, w]]) => {
+        const page = await visit({tier: 'full', before: page => page.addInitScript(([[k, v], [l, w]]) => {
           localStorage.setItem(k, v); localStorage.setItem(l, w); const get = HTMLCanvasElement.prototype.getContext;
           Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {value(this: HTMLCanvasElement, kind: string, ...rest: unknown[]) { return kind.startsWith('webgl') ? null : Reflect.apply(get, this, [kind, ...rest]); }});
         }, [[MEMENTOS_KEY, text], [EXPLORED_KEY, areas]] as const)});
@@ -154,7 +154,7 @@ export async function faultChecks(tools: TravelCheck) {
       },
     }),
     () => cases(82, 'Where the furniture an object lies on at home isn\'t there it lies on the floor below, is drawn and is offered', {
-      'no furniture at all': is => below(is, {query: '&mementos=1&bare=1'}, MEMENTOS.filter(m => m.below)),
+      'no furniture at all': is => below(is, {query: '&bare=1'}, MEMENTOS.filter(m => m.below)),
       'pieces that failed': is => below(is, {before: page => page.route('**/space/interior/furniture.js', async route => {
         const answer = await route.fetch(), kinds = [...new Set(ON.map(m => LAKESIDE_INTERIOR.furniture.find(f => f.id === m.home.on)?.kind))];
         await route.fulfill({response: answer, body: `${await answer.text()}\nfor (const kind of ${JSON.stringify(kinds)}) RECIPES[kind] = () => { throw new Error('asked to fail'); };`});
@@ -163,7 +163,7 @@ export async function faultChecks(tools: TravelCheck) {
     () => cases(83, 'With ?mementos=0 nothing of theirs is asked for, with ?map=0 nothing of the map, and each works without the other. What was saved is untouched', {
       'mementos=0': async is => { const page = await begin({query: '&mementos=0'}); await without(page, is, await saved(page)); const asked = page.asked.filter(path => /\/mementos\/|bag-/.test(path)); is('nothing asked for', !asked.length, asked); await leave(page); },
       'map=0': async is => {
-        const page = await begin({query: '&mementos=1&map=0'}); await offered(page, `${GO}|${TAKE}|Bag`); await wait(500); const [, areas] = await saved(page); is('no Map button', !await shown(page, 'map-button'));
+        const page = await begin({query: '&map=0'}); await offered(page, `${GO}|${TAKE}|Bag`); await wait(500); const [, areas] = await saved(page); is('no Map button', !await shown(page, 'map-button'));
         await settled(); await press(page, button(page, 'offer-take')); await offered(page, 'Bag'); await stand(page, BY_OAK); await wait(500); const asked = page.asked.filter(path => /\/map\/|map-/.test(path));
         is('nothing asked for', !asked.length, asked); is('the map\'s record as it was', (await saved(page))[1] === areas); is('no errors', !page.errors.length, page.errors); await leave(page);
       },
@@ -172,7 +172,7 @@ export async function faultChecks(tools: TravelCheck) {
       'ship=0': is => switchedOff(is, 'ship', 'rope', DECKS.hold), 'oak=0': is => switchedOff(is, 'oak', 'bell', {place: 'treehouse', surface: '28', position: [-14.5, -4.5], yaw: 0, pitch: 0}),
       'interior=0': is => switchedOff(is, 'interior', 'candlestick', HALL),
       'ship=0, last seen aboard': async is => {
-        const where = {stone: spot(DECKS.hold), bell: 'bag'}, page = await begin({place: record(DECKS.hold), where, query: '&mementos=1&ship=0'}), was = await saved(page); await offered(page, 'Bag'); await wait(500);
+        const where = {stone: spot(DECKS.hold), bell: 'bag'}, page = await begin({place: record(DECKS.hold), where, query: '&ship=0'}), was = await saved(page); await offered(page, 'Bag'); await wait(500);
         is('in the cottage', (await at(page)).place === 'cabin', await at(page)); is('saved as it was', JSON.stringify(await saved(page)) === JSON.stringify(was)); is('no errors', !page.errors.length, page.errors); await leave(page);
       },
     }),
@@ -277,7 +277,7 @@ export async function faultChecks(tools: TravelCheck) {
     is('no errors', !page.errors.length, page.errors); await leave(page);
   }
   async function switchedOff(is: Is, flag: string, leads: MementoId, left: Parameters<typeof spot>[0]) {
-    const where = {[leads]: spot(OPEN), glasses: {...spot(left)}, feather: 'bag'}, page = await begin({where, query: `&mementos=1&${flag}=0`}); await offered(page, `${taking(leads)}|Bag`); const was = await saved(page);
+    const where = {[leads]: spot(OPEN), glasses: {...spot(left)}, feather: 'bag'}, page = await begin({where, query: `&${flag}=0`}); await offered(page, `${taking(leads)}|Bag`); const was = await saved(page);
     await wait(500); is('no way there', await offer(page) === `${taking(leads)}|Bag`, await offer(page)); is('saved as it was', JSON.stringify(await saved(page)) === JSON.stringify(was)); is('the map lists it', await mapOpens(page) === 3);
     await settled(); await press(page, button(page, 'offer-take')); await offered(page, 'Bag'); const after: {where: Record<string, unknown>} = JSON.parse(await kept(page) ?? '{}');
     is('what lies there is still there', JSON.stringify(after.where.glasses) === JSON.stringify(where.glasses), after); is('and the other is carried', after.where[leads] === 'bag', after); is('no errors', !page.errors.length, page.errors); await leave(page);

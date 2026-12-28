@@ -66,7 +66,7 @@ const toast = (page: Page) => page.evaluate(() => document.querySelector('#toast
 const saved = (page: Page) => page.evaluate(() => { const value: {place?: string; version?: number} | null = JSON.parse(localStorage.getItem('a-view:place:lakeside-cottage') ?? 'null'); return value; });
 
 export async function travelChecks({visit, leave, check, shot, measured}: TravelCheck) {
-  const start = (from: Pose | null, options: VisitOptions = {}) => visit({tier: 'full', query: '&mementos=1', place: from && record(from), ...options});
+  const start = (from: Pose | null, options: VisitOptions = {}) => visit({tier: 'full', place: from && record(from), ...options});
   const wrong: Record<'pose' | 'page' | 'glimpse' | 'errors' | 'slow', unknown[]> = {pose: [], page: [], glimpse: [], errors: [], slow: []}, times: Record<string, {cold: number; built: number}> = {};
   async function journey(page: VisitPage, from: Name, to: Name, when: string) {
     const trip = await go(page, PLACES[to]); await wait(120);
@@ -112,10 +112,10 @@ export async function travelChecks({visit, leave, check, shot, measured}: Travel
   // ——— When it is asked for, and where it can't go ———
   const page = await start(null); await ready(page, PLACES.yard);
   const asked = await page.evaluate(() => [window.shownAt ?? Infinity, performance.getEntriesByType('resource').filter(e => /\/space\/travel\.js|ship-walk/.test(e.name)).map(e => e.startTime)] as const);
-  const plain = await visit({query: '', place: null}); await inRoom(plain); await wait(1500);
-  check(34, 'It is asked for only after the first view, and only with ?mementos=1', asked[1].length > 0 && asked[1].every(t => t >= asked[0]) && !plain.asked.some(p => /\/space\/travel\.js/.test(p)) && await plain.evaluate(() => window.__space.travel === null), asked);
+  const plain = await visit({query: '&mementos=0', place: null}); await inRoom(plain); await wait(1500);
+  check(34, 'It is asked for only after the first view, and not with ?mementos=0', asked[1].length > 0 && asked[1].every(t => t >= asked[0]) && !plain.asked.some(p => /\/space\/travel\.js/.test(p)) && await plain.evaluate(() => window.__space.travel === null), asked);
   await leave(plain); await leave(page);
-  const open = async (query: string) => { const page = await start(null, {query: `&mementos=1${query}`}); await ready(page, PLACES.yard); const out = await page.evaluate(places => places.filter(([, to]) => window.__space.travel?.canGo(to)).map(([name]) => name).join(), Object.entries(PLACES)); await leave(page); return out; };
+  const open = async (query: string) => { const page = await start(null, {query}); await ready(page, PLACES.yard); const out = await page.evaluate(places => places.filter(([, to]) => window.__space.travel?.canGo(to)).map(([name]) => name).join(), Object.entries(PLACES)); await leave(page); return out; };
   const offered = [await open(''), await open('&ship=0'), await open('&oak=0'), await open('&interior=0'), await open('&bare=1')];
   check(35, 'A place that is switched off is no destination', JSON.stringify(offered) === JSON.stringify([NAMES.join(), 'yard,downstairs,upstairs,oak', 'yard,downstairs,upstairs,ship', 'yard', 'yard,downstairs,upstairs,oak']), offered);
 

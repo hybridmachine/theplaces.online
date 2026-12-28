@@ -806,7 +806,7 @@ test('a queued room that fails is dropped from the walk plan, even after a walk 
   view.inside.dispose();
 });
 
-test('the Celestial is on by default and a saved visit waits for the furnished cabin', async t => {
+test('the Celestial, the map and the objects are each on by default and switched off alone, and a saved visit waits for the furnished cabin', async t => {
   const home = {place: 'cabin', floor: 1, position: [1.93, 10.32], yaw: 5, pitch: -.43};
   const visit = {place: 'ship', surface: 'A-upper', position: [8.78, 1.61], yaw: 0, pitch: -.2, home};
   const saved = JSON.stringify({version: 4, plan: SHIP_PLAN, ...visit});
@@ -820,11 +820,12 @@ test('the Celestial is on by default and a saved visit waits for the furnished c
   }
   for (const [search, enabled, hasHome] of [
     ['', true, true], ['?ship=1', true, true], ['?ship=0', false, true],
-    ['?interior=0&ship=1', false, false], ['?check&bare=1', true, false],
+    ['?interior=0&ship=1', false, false], ['?check&bare=1', true, false], ['?mementos=1', true, true], ['?mementos=0', true, true], ['?map=0', true, true],
   ] as const) {
     browser.location.search = search;
     const view = new SpaceView({getContext: () => null});
     assert.equal(view.shipEnabled, enabled, search);
+    assert.deepEqual([view.mementosOn, view.mapped], [search !== '?mementos=0', search !== '?map=0'], search);
     assert.equal(await view.init(), false, 'no WebGL');
     if (hasHome) assert.deepEqual(view.state, home, search);
     else assert.equal(view.state.place, 'yard', search);

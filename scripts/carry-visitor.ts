@@ -35,7 +35,8 @@ export interface CarryVisit extends VisitOptions {where?: Record<string, unknown
 export const button = (page: Page, id: string) => page.locator(`#${id}`);
 export const offer = (page: Page) => page.evaluate(() => ['offer-go', 'offer-take', 'bag-button'].map(id => document.getElementById(id)).filter(b => b?.checkVisibility({visibilityProperty: true})).map(b => b?.textContent.trim()).join('|'));
 export const offered = (page: Page, text: string) => page.waitForFunction(text => ['offer-go', 'offer-take', 'bag-button'].map(id => document.getElementById(id)).filter(b => b?.checkVisibility({visibilityProperty: true})).map(b => b?.textContent.trim()).join('|') === text, text, {timeout: 30000});
-/** How long each visitor had to wait for what was offered to be drawn as well: no time at all, since nothing is offered before. */
+/** How long each visitor had to wait for what was offered to be drawn as well: no more than the asking takes, a frame or two, since
+ * nothing is offered before. Check 103 times it within the page. */
 export const drawnAfter: number[] = [];
 export const lying = async (page: Page) => { const from = Date.now(); try { await page.waitForFunction(() => !!window.__space.mementos?.describe(), null, {timeout: 2500}); } finally { drawnAfter.push(Date.now() - from); } };
 /** The programs that only these things are drawn with: their sparks, and a thing seen by at least so much light. The yard makes others of
@@ -150,7 +151,7 @@ export function carrying(tools: TravelCheck) {
   const {visit, leave} = tools, errors: unknown[] = [];
   return {...tools, errors,
     async start({where, areas, before, ...options}: CarryVisit = {}) {
-      const page = await visit({tier: 'full', query: '&mementos=1', place: BY_STONE, ...options, before: async (page, context) => {
+      const page = await visit({tier: 'full', place: BY_STONE, ...options, before: async (page, context) => {
         const seeds = [...where ? [[MEMENTOS_KEY, JSON.stringify({version: 1, found: Object.keys(where), where})]] : [], ...areas ? [[EXPLORED_KEY, JSON.stringify({version: 1, reset: 0, areas})]] : []];
         await page.addInitScript(seeds => { for (const [key, text] of seeds) if (localStorage.getItem(key) === null) localStorage.setItem(key, text); }, seeds);
         await before?.(page, context);

@@ -9,15 +9,15 @@ import {PLACE_KEY} from '../public/visit-memory.ts';
 // map is drawn from. Where an object may lie is asked of her walk as well. Everything else waits until she is boarded.
 const ALWAYS=['/shared/lakeside-ship.js','/space/ship-transition.js','/shared/ship-plan.js'];
 
-/** Each visitor as they come, and again with the objects they may find. */
+/** Each visitor as they come, and again with the objects they may find switched off. */
 export async function checkPublic(context: ShipCheck) {
-  const visits=(await Promise.all([visitors(context,false),visitors(context,true)])).flat();
+  const visits=(await Promise.all([visitors(context,true),visitors(context,false)])).flat();
   await writeFile(join(context.directory,'public.json'),JSON.stringify({browser:context.browser.version(),visits},null,2)+'\n');
 }
 
 async function visitors({browser,base,directory,shipBaselinePose}: ShipCheck,mementos: boolean) {
   const visits=[], allowed=mementos?[...ALWAYS,'/shared/ship-walk.js']:ALWAYS;
-  const address=(...options: string[])=>'/'+[...options,...mementos?['mementos=1']:[]].map((o,i)=>(i?'&':'?')+o).join('');
+  const address=(...options: string[])=>'/'+[...options,...mementos?[]:['mementos=0']].map((o,i)=>(i?'&':'?')+o).join('');
   for(const mode of ['yard','keyboard','phone','legacy']) {
     const phone=mode==='phone', url=mode==='legacy'?address('ship=1'):address();
     const viewport=phone?{width:390,height:844}:{width:1440,height:810};
@@ -38,7 +38,7 @@ async function visitors({browser,base,directory,shipBaselinePose}: ShipCheck,mem
       const scene=page.locator('#scene-description').filter({hasText:pattern});
       await scene.waitFor({state:'attached'});
       assert.equal(await page.evaluate(()=>!!window.__space),false);
-      const shot=phone?'phone-'+(mementos?'mementos-':'')+name+'.jpg':undefined;
+      const shot=phone?'phone-'+(mementos?'':'without-objects-')+name+'.jpg':undefined;
       if(shot) await page.screenshot({path:join(directory,shot),quality:90});
       steps.push({name,url:page.url().slice(base.length),description:await scene.textContent(),detailRequests:requests.length,shot});
     }
@@ -82,7 +82,7 @@ async function visitors({browser,base,directory,shipBaselinePose}: ShipCheck,mem
           await check('return',cabin);
         }
       }
-      console.log(mementos?mode+' with objects':mode,steps.map(step=>step.name));
+      console.log(mementos?mode:mode+' without objects',steps.map(step=>step.name));
       visits.push({mode,mementos,viewport,steps,errors});
     } finally { await page.close(); }
     assert.deepEqual(errors,[]);

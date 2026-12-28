@@ -1,7 +1,7 @@
 // The visitor's map and the ways between places, tried as a visitor would. Start a server on a throwaway database first (see CLAUDE.md), then name a group:
 //   --map      the visitor's map
-//   --travel   between every two places, with ?mementos=1
-//   --carry    the objects in the yard, the cottage, the Old Oak and the Celestial: finding, carrying, setting down and using them, with ?mementos=1
+//   --travel   between every two places
+//   --carry    the objects in the yard, the cottage, the Old Oak and the Celestial: finding, carrying, setting down and using them
 //   --faults   when a part of either fails, is switched off or can't be kept
 //   --tabs     the same visitor with two pages open
 //   --budgets  what the objects cost, by themselves on a quiet machine
@@ -113,7 +113,7 @@ async function firstVisit() {
   await page.locator('#map-dialog .close-panel').click();
   await page.locator('#notes-button').click();
   const line = await page.innerText('#visit-storage'), was = await kept(page); await page.locator('#forget-visits').click();
-  check(5, 'Field notes says the map is kept separately, and forgetting visits leaves it', /Puzzles and your map are kept separately\.$/.test(line) && await kept(page) === was, line);
+  check(5, 'Field notes says the map is kept separately, and forgetting visits leaves it', /Puzzles, your map and your bag are kept separately\.$/.test(line) && await kept(page) === was, line);
   check(6, 'No errors on a first visit', !page.errors.length, page.errors); await leave(page);
 }
 
@@ -202,7 +202,7 @@ async function byKeys() {
   const record = await kept(page), found = await tabTo(/^Start the map again$/); await key('Enter');
   const asked = [await page.innerText('#map-question'), (await focused(page)).name]; await key('Escape'); const untouched = await kept(page) === record;
   await key('Enter'); await tabTo(/^Start the map again$/); await key('Enter'); await key('Enter'); const refused = await kept(page) === record && (await focused(page)).name === 'Start the map again';
-  check(13, 'Start the map again asks once, and neither Escape nor Keep it clears anything', found && asked.join() === 'Clear your map?,Keep it' && untouched && refused, {asked, untouched, refused});
+  check(13, 'Start the map again asks once, and neither Escape nor Keep it clears anything', found && asked.join() === 'Clear your map and put everything back where you found it?,Keep it' && untouched && refused, {asked, untouched, refused});
   await key('Enter'); await tabTo(/^Clear it$/); await key('Enter');
   const cleared = {tabs: await tabs(page), names: await names(page), areas: await keptAreas(page), focus: (await focused(page)).name};
   check(14, 'Cleared, it holds only where the visitor stands, and shows it at once', JSON.stringify(cleared) === JSON.stringify({tabs: ['Yard', 'Lower rooms'], names: ['Great Fork'], areas: ['oak:02'], focus: 'Start the map again'}) && !page.errors.length, {cleared, errors: page.errors});
@@ -287,16 +287,16 @@ async function timings() {
     await frame(); await new Promise(done => setTimeout(done));   // it has been painted
     const took = performance.now() - from; dialog.close(); await frame(); await frame(); return took;
   });
-  let slowest = 0, compressed = 0, files: Record<string, number> = {};
+  let slowest = 0;
   for (const [name, place] of [['Lower rooms', FORK], ['Heartwood', oak('30:1', [1.7, 0])]] as const) {
     const page = await visit({place, explored: every}); await offered(page); await wait(2500);
     const first = await press(page), later: number[] = []; for (let n = 0; n < 9; n++) later.push(await press(page));
-    times[name] = {first: Math.round(first), later: spread(later)}; slowest = Math.max(slowest, ...later);
-    // What this visit has asked for that the page has no use for without a map.
-    const plain = await visit({place, query: '&map=0'}); await inRoom(plain); await wait(2500);
-    files = Object.fromEntries(await Promise.all([...new Set(page.asked)].filter(path => /\.js$/.test(path) && !plain.asked.includes(path)).map(async path => [path, gzipSync(await (await page.request.get(base + path)).body()).length] as const)));
-    compressed = Object.values(files).reduce((a, b) => a + b, 0); await leave(page); await leave(plain);
+    times[name] = {first: Math.round(first), later: spread(later)}; slowest = Math.max(slowest, ...later); await leave(page);
   }
+  // What a page with a map asks for that one without has no use for. Neither has the objects, or what they share with the map would count for neither.
+  const [mapped, plain] = await Promise.all(['', '&map=0'].map(query => visit({place: FORK, explored: every, query: `&mementos=0${query}`}))); await offered(mapped); await inRoom(plain); await press(mapped); await wait(2500);
+  const files = Object.fromEntries(await Promise.all([...new Set(mapped.asked)].filter(path => /\.js$/.test(path) && !plain.asked.includes(path)).map(async path => [path, gzipSync(await (await mapped.request.get(base + path)).body()).length] as const)));
+  const compressed = Object.values(files).reduce((a, b) => a + b, 0); await leave(mapped); await leave(plain);
   measured.opening = times; measured.compressed = {total: compressed, files};
   check(23, 'After the first time it opens within 200 ms', slowest <= 200, times);
   check(24, 'Its own files are at most 30 KB compressed', compressed > 0 && compressed <= 30 * 1024, files);

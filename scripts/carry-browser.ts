@@ -69,24 +69,24 @@ export async function carryChecks(tools: TravelCheck & {browser: Browser; base: 
   }
 
   // ——— Without the flag, and before the first view ———
-  async function unflagged() {
-    const [flagged, plain] = await Promise.all([start(), start({query: ''})]); await offered(flagged, TAKE); await wait(1500);
-    const ours = (paths: string[]) => paths.filter(p => /bag|press-guard|\/mementos\//.test(p)), times = await flagged.evaluate(() => [window.shownAt ?? Infinity, performance.getEntriesByType('resource').filter(e => /bag|press-guard|\/mementos\//.test(e.name)).map(e => e.startTime)] as const);
+  async function switchedOff() {
+    const [page, plain, older] = await Promise.all([start(), start({query: '&mementos=0'}), start({query: '&mementos=1'})]); await offered(page, TAKE); await offered(older, TAKE); await done(older, 'an older link'); await wait(1500);
+    const ours = (paths: string[]) => paths.filter(p => /bag|press-guard|\/mementos\//.test(p)), times = await page.evaluate(() => [window.shownAt ?? Infinity, performance.getEntriesByType('resource').filter(e => /bag|press-guard|\/mementos\//.test(e.name)).map(e => e.startTime)] as const);
     const unseen = await plain.evaluate(() => ['offer', 'bag-button', 'bag-dialog', 'visit-said'].every(id => { const box = document.getElementById(id)?.getBoundingClientRect(); return !!box && (id === 'visit-said' ? box.width <= 1 : !box.width && !box.height); }));
-    check(49, 'Nothing is asked for before the first view. Without the flag nothing is asked for or shown at all', times[1].length > 0 && times[1].every(t => t >= times[0]) && !ours(plain.asked).length && unseen, [times, ours(plain.asked), unseen]);
-    const files = Object.fromEntries(await Promise.all([...new Set(ours(flagged.asked))].map(async path => [path, gzipSync(await (await flagged.request.get(base + path)).body()).length] as const)));
-    measured.bag = files; console.log(JSON.stringify(files)); await done(plain, 'without the flag');
+    check(49, 'Nothing is asked for before the first view. With ?mementos=0 nothing is asked for or shown at all, and an older link with ?mementos=1 still has them', times[1].length > 0 && times[1].every(t => t >= times[0]) && !ours(plain.asked).length && unseen, [times, ours(plain.asked), unseen]);
+    const files = Object.fromEntries(await Promise.all([...new Set(ours(page.asked))].map(async path => [path, gzipSync(await (await page.request.get(base + path)).body()).length] as const)));
+    measured.bag = files; console.log(JSON.stringify(files)); await done(plain, 'switched off');
 
     // ——— Presses that were not meant ———
-    await button(flagged, 'offer-take').click({clickCount: 2, delay: 20}); await offered(flagged, 'Bag'); const twice = await open(flagged, 'bag-dialog'); await settled();
-    await stand(flagged, BY_OAK); await wait(200); await button(flagged, 'bag-button').click(); await settled(); await button(flagged, 'bag-stone-does').click();
-    await flagged.waitForSelector('#offer-take:not([hidden])'); await button(flagged, 'offer-take').click({noWaitAfter: true}); await wait(100); const tooSoon = await kept(flagged);
+    await button(page, 'offer-take').click({clickCount: 2, delay: 20}); await offered(page, 'Bag'); const twice = await open(page, 'bag-dialog'); await settled();
+    await stand(page, BY_OAK); await wait(200); await button(page, 'bag-button').click(); await settled(); await button(page, 'bag-stone-does').click();
+    await page.waitForSelector('#offer-take:not([hidden])'); await button(page, 'offer-take').click({noWaitAfter: true}); await wait(100); const tooSoon = await kept(page);
     // Space on the view, and a while later a click with nothing before it, as a screen reader sends. Then Space itself, held while the words change, and not.
-    await settled(); await flagged.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); }); await flagged.keyboard.press(' '); await settled();
-    await button(flagged, 'offer-take').evaluate(node => { if (node instanceof HTMLElement) node.click(); }); await offered(flagged, 'Bag'); const aided = await kept(flagged); await settled();
-    await button(flagged, 'bag-button').focus(); await flagged.keyboard.down(' '); await flagged.evaluate(() => { const label = document.querySelector('#bag-button .tool-label'); if (label) label.textContent = 'Other'; }); await settled(); await flagged.keyboard.up(' '); await wait(100); const heldOpen = await open(flagged, 'bag-dialog');
-    await flagged.keyboard.press(' '); await wait(100); const spaced = await open(flagged, 'bag-dialog');
-    check(50, 'A second press in the same spot does nothing, nor does one on a button that has only just come up. A screen reader\'s press counts, whatever key came before', !twice && /"stone":\{/.test(tooSoon ?? '') && /"stone":"bag"/.test(aided ?? '') && !heldOpen && spaced, [twice, tooSoon, aided, heldOpen, spaced]); await done(flagged, 'presses');
+    await settled(); await page.evaluate(() => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); }); await page.keyboard.press(' '); await settled();
+    await button(page, 'offer-take').evaluate(node => { if (node instanceof HTMLElement) node.click(); }); await offered(page, 'Bag'); const aided = await kept(page); await settled();
+    await button(page, 'bag-button').focus(); await page.keyboard.down(' '); await page.evaluate(() => { const label = document.querySelector('#bag-button .tool-label'); if (label) label.textContent = 'Other'; }); await settled(); await page.keyboard.up(' '); await wait(100); const heldOpen = await open(page, 'bag-dialog');
+    await page.keyboard.press(' '); await wait(100); const spaced = await open(page, 'bag-dialog');
+    check(50, 'A second press in the same spot does nothing, nor does one on a button that has only just come up. A screen reader\'s press counts, whatever key came before', !twice && /"stone":\{/.test(tooSoon ?? '') && /"stone":"bag"/.test(aided ?? '') && !heldOpen && spaced, [twice, tooSoon, aided, heldOpen, spaced]); await done(page, 'presses');
   }
 
   // ——— Making a place ready: Cancel, and a way that turns out to be closed ———
@@ -117,7 +117,7 @@ export async function carryChecks(tools: TravelCheck & {browser: Browser; base: 
   // ——— Two tabs ———
   async function secondTab() {
     const first = await start({where: {stone: 'bag'}}); await offered(first, 'Bag'); await stand(first, BY_OAK); await settled(); await button(first, 'bag-button').click();
-    const second = await arrive(browser, base, {place: null, ready: false, light: null, tier: 'full', query: '&mementos=1', context: first.context()}); await inRoom(second); await stand(second, BY_OAK); await offered(second, 'Bag'); await settled(); await button(second, 'bag-button').click(); await settled(); await button(second, 'bag-stone-does').click();
+    const second = await arrive(browser, base, {place: null, ready: false, light: null, tier: 'full', context: first.context()}); await inRoom(second); await stand(second, BY_OAK); await offered(second, 'Bag'); await settled(); await button(second, 'bag-button').click(); await settled(); await button(second, 'bag-stone-does').click();
     await first.waitForFunction(() => document.querySelector<HTMLElement>('#bag-empty')?.checkVisibility()); check(54, 'What another tab sets down leaves the open bag of this one', !(await rows(first)).length && await open(first, 'bag-dialog') && !await lost(first), await rows(first)); await done(first, 'two tabs');
   }
 
@@ -385,7 +385,7 @@ export async function carryChecks(tools: TravelCheck & {browser: Browser; base: 
   }
 
   // What isn't timed goes side by side, a few pages at once and the longest first.
-  await Promise.all([attempt(() => shipChecks(kit), 'aboard'), ...[inOak, laidOut, byHand, badConnection, inCottage, byBottle, everyLight, inSun, drifting, notBefore].map(run => attempt(run)), ...[unflagged, cancelling, closedWay, puttingBack, secondTab, lists].map(run => side(() => attempt(run)))]);
+  await Promise.all([attempt(() => shipChecks(kit), 'aboard'), ...[inOak, laidOut, byHand, badConnection, inCottage, byBottle, everyLight, inSun, drifting, notBefore].map(run => attempt(run)), ...[switchedOff, cancelling, closedWay, puttingBack, secondTab, lists].map(run => side(() => attempt(run)))]);
   check(58, 'The offer comes up in every light on every tier, and there are no errors on any visit', !errors.length, errors);
   await attempt(costs); await attempt(lookingDown);
 }

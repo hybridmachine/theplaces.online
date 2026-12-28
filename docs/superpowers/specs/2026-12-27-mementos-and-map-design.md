@@ -1,6 +1,6 @@
 # Mementos and the map
 
-**Status: approved by the owner, 27 December 2026. The map is [built](#as-built). The objects are not.**
+**Status: approved by the owner on 27 December 2026. Built, and on by default since 28 December. Nobody new to the place has [tried it](#not-done-yet) yet.**
 
 Twelve ordinary objects lie about the world. Each belongs to one place worth returning to. A visitor who finds one can put it in a bag,
 carry it anywhere and set it down. From then on, using it takes them back to the place it came from. A private map fills in as they walk
@@ -438,8 +438,7 @@ shape of the saved records; and timings. Change the behaviour described above on
 
 ### The map
 
-Built on 27 December 2026, on a branch. It can be released without the objects. **Not yet tried by a person**, nor in Safari, Firefox, on a real
-phone or with a screen reader.
+Built on 27 December 2026. It works without the objects, and they without it.
 
 | Lower rooms, early | The same page, full |
 | --- | --- |
@@ -456,9 +455,9 @@ a page and puts it into words, and `names.ts` finds each name a place. The panel
 | --- | --- | --- |
 | Nothing requested before the first view | The record's three small files after it, and the rest at the first press | Yes |
 | At most 30 KB compressed | 29.7 KB with the two lists, counting every file a visit without a map doesn't load | Yes, by 347 bytes |
-| Opens within 200 ms after its first load | Lower rooms 18 and 19 ms, Heartwood 35 and 42 ms (median, then worst of nine) | Yes |
+| Opens within 200 ms after its first load | Lower rooms 18 and 20 ms, Heartwood 35 and 41 ms (median, then worst of nine) | Yes |
 
-The first press took 85 and 112 ms from a server on the same machine. All of it was measured on an Apple M1 laptop on mains power, in Chrome 159
+The first press took 86 and 112 ms from a server on the same machine. All of it was measured on an Apple M1 laptop on mains power, in Chrome 159
 without a window, with `node scripts/check-mementos-browser.ts --map`. Files are compressed one by one with gzip.
 
 Where it differs from the design, or settles what was left open:
@@ -475,4 +474,71 @@ Where it differs from the design, or settles what was left open:
 - **The button** also hides at the telescope, at the library desk, in doorways and in the ship's close views.
 - **Start the map again** asks "Clear your map?" with **Clear it** and **Keep it**. Keep it lies where the link was, so a double press clears nothing.
 - **Other tabs.** Clearing the map in one tab clears it in the others, even in an open panel.
-- **The two lists and the gold dots** wait for the objects.
+- **The two lists and the gold dots** came with the objects. `?mementos=0` leaves them out.
+
+### The objects
+
+Built on 27 and 28 December 2026, and on by default from the 28th. `?mementos=0` switches them off, and older `?mementos=1` links still work.
+
+![The twelve where they belong, by day and at night](../../mementos-validation/homes-by-day-and-night.jpg)
+
+`shared/mementos.ts` holds the rules and records, `shared/lakeside-mementos.ts` the twelve, and `shared/resting.ts` where one can lie and what is in
+reach. In `public/space/mementos/`, `visit.ts` keeps the state and decides what to draw and offer, and `host.ts` joins it to the view. Each place has a
+shelf that takes the objects into its scene and light: `yard.ts`, `cabin.ts`, `oak.ts` and `aboard.ts`. `public/space/travel.ts` carries the visitor.
+The bag and the two buttons are `public/bag-page.ts`.
+
+| Budget | Measured | Met |
+| --- | --- | --- |
+| Nothing requested before the first view | None of their own files. A few small ones that they share with the rooms do come earlier: see the end of the list below | Yes |
+| At most 60 KB compressed | 56.2 KB, counting every file a visit without them doesn't load | Yes |
+| At most two more draws for each object in view, none for a place without | 24 for twelve. None left over | Yes |
+| All twelve in one place: at most 1 ms more a frame, and no tier lost on a phone | Yard 0.32, cottage 0.35, Old Oak 0.20, ship 0.60 ms. `full` with and without on an emulated phone | Yes |
+| Adding a place's objects under 8 ms, never in a frame that builds a room | At worst 7.5 ms of any one frame. They come one a frame, so all of a place's can take longer together | Yes, narrowly |
+| **Go** to a place already built fades within 100 ms | 63 to 70 ms | Yes |
+| **Go** to the oak or the cabin from cold within 3 s | At most 1.8 s, to the end of the fade. To the ship, at most 2.0 | Yes |
+| The map opens within 200 ms after its first load | 41 ms at worst | Yes |
+
+Measured on 28 December 2026 on an Apple M1 laptop, in one run of all 103 checks in `scripts/check-mementos-browser.ts`, which passed. The
+[review](../../mementos-validation/README.md) gives the machine's load with each figure and says what each check tries.
+[Every number](../../mementos-validation/browser-results.json) is kept.
+
+With `?mementos=0&map=0` the yard, the cottage, the Great Fork and the ship's main deck are the same, dot for dot, by day and at night, as on the
+commit from before any of this. The older suites pass with the objects on.
+
+What changed from the design, each time with the reason:
+
+- **Sparks, not paper tags.** The tags were built first. Having tried them, the owner chose the light and the motes, and the tags were removed. See
+  [Finding one](#finding-one).
+- **The view tips down** to what has just been set down. The owner decided on this too. It turns aside only for the object itself. See [Setting
+  down](#setting-down).
+- **A deeper glow by day in five rooms of the Old Oak:** the Great Fork, the high gallery, the garden, the High Bridge and the Crown. On patches of
+  sun the light was as good as lost: on the Crown hardly a dot of the picture was a deeper gold for it. Everywhere else it is as the owner approved
+  it.
+- **Homes moved** from where they were first put, by between a few centimetres and 64. The seed packet lies on the soil, not on the edge of its bed,
+  and the candlestick, the glasses and the compass a little further in, so that the light shows all round them. The rope went from one corner of the
+  lookout to the other, 64 cm away: whoever climbed up had it behind them and below the picture.
+- **Put it back** reaches 1.6 m, as far as **Pick up**, and not 1.2. The seed packet could be picked up from where one arrives but not put back.
+- **Grass is kept low** a little further out than the 30 cm first planned, or long grass hid more than half of some objects.
+- **Nothing is offered before its turn to be drawn has come.** In a cottage still to be built, the button used to come up to half a second before
+  the thing. One whose drawing failed is still offered, as the [table of failures](#how-it-fits-the-code) says.
+- **A first journey to a place** is made behind the visitor's back while the button reads **Cancel**. The fade in waits until the new place has been
+  drawn once. Without that a first arrival appeared all at once.
+- **The rope** goes by the Sky Room, as designed, and the visitor sees it for a moment. The programs that draw the objects aboard are made in the
+  ship's first drawn frame, in the middle of the crossing, and that frame takes about 50 ms. The objects are then there when she comes into view.
+- **The small landing of the oak's outdoor stair** never has room for anything: it is all doorway and stair.
+- **On a phone held sideways, by the bottle's pedestal,** three buttons fill the row. The view tips as far as anyone can look down, and still only
+  about half the object clears them.
+- **Small requests that come without the objects too.** With `?mementos=0&map=0` a visit asks for three more small files than before any of this was
+  built, all with the 3D view itself and so before it is up: `interior/attachments.js` (1.5 KB compressed), `warming.js` (0.8) and `view-words.js`
+  (1.4). The Old Oak brings `oak-lighting.js` (1.9). The objects share the first two and the last with the rooms. Most of what they hold was in
+  larger files before. The map asks for `ship-plan.js` (5.4) after the first view, on every visit that has a map.
+
+Known and left alone: the code for the ways between places is asked for once. If that one request fails, nothing leads anywhere for that visit,
+though the objects can still be found and carried. The Bag and Map buttons ask again.
+
+### Not done yet
+
+- **Nobody has explored for twenty minutes without having read this.** Whether people find an object unprompted, and know where it leads before
+  they use it, isn't known. The owner is to arrange it.
+- Nobody has tried it with a screen reader, or listened to the two sounds.
+- It has run only in Chrome, on one Mac, with phones emulated: not in Safari or Firefox, nor on a real phone.

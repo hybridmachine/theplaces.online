@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-28T12:45:23.881Z",
-  "seconds": 591,
+  "at": "2026-12-28T15:04:05.978Z",
+  "seconds": 618,
   "browser": "159.0.8154.113",
   "machine": "Apple M1, 8 cores",
   "groups": [
@@ -15,20 +15,20 @@
   "measured": {
     "opening": {
       "Lower rooms": {
-        "first": 85,
+        "first": 86,
         "later": {
-          "median": 17.8,
-          "p95": 19.1,
-          "worst": 19.1,
+          "median": 17.7,
+          "p95": 19.8,
+          "worst": 19.8,
           "n": 9
         }
       },
       "Heartwood": {
         "first": 112,
         "later": {
-          "median": 35,
-          "p95": 42.2,
-          "worst": 42.2,
+          "median": 35.2,
+          "p95": 41.3,
+          "worst": 41.3,
           "n": 9
         }
       }
@@ -49,136 +49,136 @@
     },
     "journeys": {
       "yard to downstairs": {
-        "cold": 1673,
-        "built": 738
+        "cold": 1680,
+        "built": 671
       },
       "yard to upstairs": {
-        "cold": 1810,
-        "built": 770
+        "cold": 1831,
+        "built": 735
       },
       "yard to oak": {
         "cold": 1279,
-        "built": 703
+        "built": 671
       },
       "yard to ship": {
-        "cold": 2020,
-        "built": 917
+        "cold": 1987,
+        "built": 914
       },
       "downstairs to yard": {
-        "cold": 873,
-        "built": 672
+        "cold": 887,
+        "built": 674
       },
       "downstairs to upstairs": {
-        "cold": 1123,
-        "built": 673
+        "cold": 1118,
+        "built": 674
       },
       "downstairs to oak": {
-        "cold": 1473,
-        "built": 676
+        "cold": 1484,
+        "built": 739
       },
       "downstairs to ship": {
-        "cold": 1211,
-        "built": 913
+        "cold": 1209,
+        "built": 883
       },
       "upstairs to yard": {
-        "cold": 752,
-        "built": 735
+        "cold": 747,
+        "built": 672
       },
       "upstairs to downstairs": {
-        "cold": 820,
-        "built": 706
+        "cold": 815,
+        "built": 736
       },
       "upstairs to oak": {
-        "cold": 1226,
+        "cold": 1216,
         "built": 706
       },
       "upstairs to ship": {
-        "cold": 1098,
-        "built": 910
+        "cold": 1187,
+        "built": 883
       },
       "oak to yard": {
-        "cold": 719,
-        "built": 670
+        "cold": 720,
+        "built": 705
       },
       "oak to downstairs": {
-        "cold": 1618,
-        "built": 701
+        "cold": 1602,
+        "built": 704
       },
       "oak to upstairs": {
-        "cold": 1732,
-        "built": 734
+        "cold": 1733,
+        "built": 702
       },
       "oak to ship": {
-        "cold": 2018,
-        "built": 875
+        "cold": 1989,
+        "built": 887
       },
       "ship to yard": {
-        "cold": 917,
+        "cold": 918,
         "built": 729
       },
       "ship to downstairs": {
-        "cold": 917,
+        "cold": 887,
         "built": 730
       },
       "ship to upstairs": {
-        "cold": 1153,
-        "built": 714
+        "cold": 1119,
+        "built": 697
       },
       "ship to oak": {
         "cold": 1457,
-        "built": 731
+        "built": 699
       }
     },
     "fades": {
       "oak": {
-        "ms": 1282,
+        "ms": 1274,
         "partly": 9,
         "frames": [
           "0",
-          "+515 ms 0",
-          "+18 ms 0.06",
-          "+34 ms 0.17",
-          "+33 ms 0.28"
+          "+533 ms 0",
+          "+9 ms 0.03",
+          "+25 ms 0.11",
+          "+34 ms 0.23"
         ]
       },
       "downstairs": {
-        "ms": 1659,
+        "ms": 1654,
         "partly": 9,
         "frames": [
           "0",
-          "+237 ms 0",
-          "+30 ms 0.1",
-          "+33 ms 0.21",
-          "+33 ms 0.32"
+          "+227 ms 0",
+          "+6 ms 0.02",
+          "+33 ms 0.13",
+          "+33 ms 0.24"
         ]
       }
     },
     "ship deck": [
       {
-        "lum": 131,
+        "lum": 129,
         "count": 1720,
         "draws": 2,
-        "sparks": 9681
+        "sparks": 9542
       },
       {
-        "lum": 72,
-        "count": 1755,
+        "lum": 75,
+        "count": 1754,
         "draws": 2,
-        "sparks": 10064
+        "sparks": 9860
       }
     ],
     "ship quarters": [
       {
-        "lum": 147,
-        "count": 1733,
+        "lum": 143,
+        "count": 1758,
         "draws": 2,
-        "sparks": 9543
+        "sparks": 9615
       },
       {
-        "lum": 102,
+        "lum": 101,
         "count": 1772,
         "draws": 2,
-        "sparks": 9980
+        "sparks": 10069
       }
     ],
     "oak bell": [
@@ -186,69 +186,69 @@
         "lum": 131,
         "count": 1361,
         "draws": 2,
-        "sparks": 10369
+        "sparks": 9543
       },
       {
         "lum": 106,
         "count": 1361,
         "draws": 2,
-        "sparks": 11770
+        "sparks": 11858
       }
     ],
     "oak feather": [
       {
-        "lum": 170,
-        "count": 610,
+        "lum": 178,
+        "count": 586,
         "draws": 2,
-        "sparks": 7686
+        "sparks": 7545
       },
       {
-        "lum": 146,
-        "count": 528,
+        "lum": 136,
+        "count": 538,
         "draws": 2,
-        "sparks": 7774
+        "sparks": 7500
       }
     ],
     "oak boat": [
       {
-        "lum": 185,
-        "count": 1834,
+        "lum": 187,
+        "count": 1798,
         "draws": 2,
-        "sparks": 4884
+        "sparks": 4947
       },
       {
-        "lum": 151,
-        "count": 2004,
+        "lum": 148,
+        "count": 2000,
         "draws": 2,
-        "sparks": 5908
+        "sparks": 5616
       }
     ],
     "oak lantern": [
       {
-        "lum": 100,
-        "count": 1332,
-        "draws": 2,
-        "sparks": 5843
-      },
-      {
-        "lum": 95,
+        "lum": 92,
         "count": 1347,
         "draws": 2,
-        "sparks": 6072
+        "sparks": 5896
+      },
+      {
+        "lum": 94,
+        "count": 1347,
+        "draws": 2,
+        "sparks": 5951
       }
     ],
     "oak acorn": [
       {
-        "lum": 103,
-        "count": 633,
+        "lum": 92,
+        "count": 637,
         "draws": 2,
-        "sparks": 5687
+        "sparks": 5751
       },
       {
-        "lum": 70,
+        "lum": 69,
         "count": 642,
         "draws": 2,
-        "sparks": 6487
+        "sparks": 6881
       }
     ],
     "ship hold": [
@@ -256,37 +256,37 @@
         "lum": 102,
         "count": 1758,
         "draws": 2,
-        "sparks": 10015
+        "sparks": 9848
       },
       {
-        "lum": 99,
-        "count": 1758,
+        "lum": 101,
+        "count": 1754,
         "draws": 2,
-        "sparks": 9668
+        "sparks": 9549
       }
     ],
     "before live glass": {
       "live": 1,
-      "count": 26
+      "count": 22
     },
     "cabin candlestick": [
       {
-        "lum": 147,
-        "count": 1858,
+        "lum": 143,
+        "count": 1856,
         "draws": 2,
-        "sparks": 5820
+        "sparks": 5693
       },
       {
         "lum": 132,
         "count": 1863,
         "draws": 2,
-        "sparks": 5974
+        "sparks": 6102
       },
       {
-        "lum": 55,
-        "count": 1866,
+        "lum": 54,
+        "count": 1868,
         "draws": 2,
-        "sparks": 6694
+        "sparks": 6606
       }
     ],
     "cabin glasses": [
@@ -294,19 +294,19 @@
         "lum": 139,
         "count": 931,
         "draws": 2,
-        "sparks": 3948
+        "sparks": 4250
       },
       {
-        "lum": 114,
+        "lum": 113,
         "count": 931,
         "draws": 2,
-        "sparks": 4483
+        "sparks": 4364
       },
       {
         "lum": 57,
         "count": 930,
         "draws": 2,
-        "sparks": 5486
+        "sparks": 5581
       }
     ],
     "cabin compass": [
@@ -314,65 +314,65 @@
         "lum": 151,
         "count": 1046,
         "draws": 2,
-        "sparks": 5912
+        "sparks": 5956
       },
       {
-        "lum": 90,
-        "count": 1051,
+        "lum": 94,
+        "count": 1047,
         "draws": 2,
-        "sparks": 6512
+        "sparks": 6510
       },
       {
         "lum": 58,
-        "count": 1053,
+        "count": 1051,
         "draws": 2,
-        "sparks": 6915
+        "sparks": 6771
       }
     ],
     "cabin hall": [
       {
-        "lum": 138,
-        "count": 1740,
+        "lum": 141,
+        "count": 1731,
         "draws": 2,
-        "sparks": 7795
+        "sparks": 7802
       },
       {
-        "lum": 101,
-        "count": 1756,
+        "lum": 102,
+        "count": 1751,
         "draws": 2,
-        "sparks": 8370
+        "sparks": 8348
       },
       {
-        "lum": 67,
-        "count": 1769,
+        "lum": 62,
+        "count": 1783,
         "draws": 2,
-        "sparks": 8545
+        "sparks": 8358
       }
     ],
     "cabin sky": [
       {
-        "lum": 161,
+        "lum": 160,
         "count": 2698,
         "draws": 2,
-        "sparks": 11353
+        "sparks": 11178
       },
       {
-        "lum": 106,
-        "count": 2685,
+        "lum": 107,
+        "count": 2684,
         "draws": 2,
-        "sparks": 12412
+        "sparks": 12223
       },
       {
         "lum": 64,
-        "count": 2623,
+        "count": 2627,
         "draws": 2,
-        "sparks": 13427
+        "sparks": 13643
       }
     ],
     "sparks yard moving": {
-      "first": 4687,
-      "later": 4953,
-      "changed": 850
+      "first": 4780,
+      "later": 4667,
+      "changed": 961
     },
     "sun stair": [
       {
@@ -416,6 +416,25 @@
         "deeper": 2391
       }
     ],
+    "sun path": [
+      {
+        "changed": 273,
+        "deeper": 91
+      },
+      {
+        "changed": 298,
+        "deeper": 101
+      },
+      {
+        "changed": 285,
+        "deeper": 95
+      }
+    ],
+    "sparks yard still": {
+      "first": 4718,
+      "later": 4719,
+      "changed": 1
+    },
     "sun hall": [
       {
         "changed": 571,
@@ -431,48 +450,39 @@
       }
     ],
     "sparks cabin moving": {
-      "first": 4639,
-      "later": 4358,
-      "changed": 1789
+      "first": 3978,
+      "later": 4030,
+      "changed": 1332
     },
-    "sparks yard still": {
-      "first": 4817,
-      "later": 4817,
-      "changed": 0
-    },
-    "sun path": [
-      {
-        "changed": 279,
-        "deeper": 92
+    "offered and drawn": {
+      "cottage": {
+        "offered": 826,
+        "drawn": 826
       },
-      {
-        "changed": 298,
-        "deeper": 100
-      },
-      {
-        "changed": 282,
-        "deeper": 96
+      "yard": {
+        "offered": 1088,
+        "drawn": 1055
       }
-    ],
+    },
     "sparks cabin still": {
-      "first": 4739,
-      "later": 4739,
+      "first": 4245,
+      "later": 4245,
       "changed": 0
     },
     "bag": {
       "/space/mementos/host.js": 1111,
       "/space/mementos/aboard.js": 2161,
       "/space/mementos/cabin.js": 975,
-      "/space/mementos/oak.js": 1169,
-      "/space/mementos/visit.js": 4685,
+      "/space/mementos/oak.js": 1160,
+      "/space/mementos/visit.js": 4715,
       "/space/mementos/yard.js": 1731,
       "/space/mementos/piece.js": 999,
       "/space/mementos/sparks.js": 3996,
-      "/space/mementos/clearing.js": 883,
       "/space/mementos/finish.js": 202,
-      "/space/mementos/night.js": 799,
       "/space/mementos/look-down.js": 2757,
       "/space/mementos/models.js": 8349,
+      "/space/mementos/clearing.js": 883,
+      "/space/mementos/night.js": 799,
       "/bag-page.js": 4682,
       "/bag-drawings.js": 1760,
       "/press-guard.js": 1430
@@ -481,7 +491,7 @@
       {
         "id": "stone",
         "ok": true,
-        "ms": 7.7,
+        "ms": 7.5,
         "added": 0
       },
       {
@@ -493,43 +503,19 @@
       {
         "id": "stone",
         "ok": true,
-        "ms": 5.2,
+        "ms": 4.9,
         "added": 0
       },
       {
         "id": "bell",
         "ok": true,
-        "ms": 7.8,
+        "ms": 8.3,
         "added": 0
       },
       {
         "id": "stone",
         "ok": true,
-        "ms": 7.3,
-        "added": 0
-      },
-      {
-        "id": "bell",
-        "ok": true,
-        "ms": 3.5,
-        "added": 0
-      },
-      {
-        "id": "stone",
-        "ok": true,
-        "ms": 2.6,
-        "added": 0
-      },
-      {
-        "id": "bell",
-        "ok": true,
-        "ms": 2.6,
-        "added": 0
-      },
-      {
-        "id": "stone",
-        "ok": true,
-        "ms": 4.6,
+        "ms": 6.5,
         "added": 0
       },
       {
@@ -541,36 +527,46 @@
       {
         "id": "stone",
         "ok": true,
-        "ms": 2.5,
+        "ms": 2.9,
         "added": 0
       },
       {
         "id": "bell",
         "ok": true,
+        "ms": 3.1,
+        "added": 0
+      },
+      {
+        "id": "stone",
+        "ok": true,
+        "ms": 4.5,
+        "added": 0
+      },
+      {
+        "id": "bell",
+        "ok": true,
+        "ms": 3.3,
+        "added": 0
+      },
+      {
+        "id": "stone",
+        "ok": true,
         "ms": 2.3,
+        "added": 0
+      },
+      {
+        "id": "bell",
+        "ok": true,
+        "ms": 2.2,
         "added": 0
       }
     ],
-    "look cabin portrait still": {
+    "look cabin laptop still": {
       "body": 1,
       "light": 1,
-      "pitch": -1.134,
+      "pitch": -0.838,
       "turned": 0,
       "pictures": 1
-    },
-    "look cabin landscape still": {
-      "body": 1,
-      "light": 1,
-      "pitch": -1.2,
-      "turned": 0,
-      "pictures": 1
-    },
-    "look cabin landscape": {
-      "body": 1,
-      "light": 1,
-      "pitch": -1.2,
-      "turned": 0,
-      "pictures": 16
     },
     "look cabin portrait": {
       "body": 1,
@@ -579,40 +575,19 @@
       "turned": 0,
       "pictures": 16
     },
-    "look side portrait still": {
-      "body": 1,
-      "light": 0.9538461538461539,
-      "pitch": -1.2,
-      "turned": 0.63,
-      "pictures": 1
-    },
-    "look side landscape still": {
-      "body": 0.5380952380952381,
-      "light": 0.5846153846153846,
-      "pitch": -1.2,
-      "turned": 1.121,
-      "pictures": 1
-    },
-    "look side landscape": {
-      "body": 0.5380952380952381,
-      "light": 0.5846153846153846,
-      "pitch": -1.2,
-      "turned": 1.121,
-      "pictures": 15
-    },
-    "look cabin laptop still": {
-      "body": 1,
-      "light": 1,
-      "pitch": -0.838,
-      "turned": 0,
-      "pictures": 1
-    },
     "look cabin laptop": {
       "body": 1,
       "light": 1,
       "pitch": -0.838,
       "turned": 0,
-      "pictures": 15
+      "pictures": 16
+    },
+    "look side laptop still": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.012,
+      "turned": 0.225,
+      "pictures": 1
     },
     "look side portrait": {
       "body": 1,
@@ -621,25 +596,11 @@
       "turned": 0.63,
       "pictures": 16
     },
-    "look yard portrait still": {
+    "look yard laptop still": {
       "body": 1,
       "light": 1,
-      "pitch": -1.152,
+      "pitch": -0.855,
       "turned": 0,
-      "pictures": 1
-    },
-    "look yard landscape still": {
-      "body": 1,
-      "light": 1,
-      "pitch": -1.2,
-      "turned": 0,
-      "pictures": 1
-    },
-    "look side laptop still": {
-      "body": 1,
-      "light": 1,
-      "pitch": -1.012,
-      "turned": 0.225,
       "pictures": 1
     },
     "look side laptop": {
@@ -649,68 +610,12 @@
       "turned": 0.225,
       "pictures": 16
     },
-    "look yard landscape": {
-      "body": 1,
-      "light": 1,
-      "pitch": -1.2,
-      "turned": 0,
-      "pictures": 15
-    },
-    "look back portrait still": {
-      "body": 1,
-      "light": 1,
-      "pitch": -0.768,
-      "turned": 0,
-      "pictures": 1
-    },
-    "look back landscape still": {
-      "body": 1,
-      "light": 1,
-      "pitch": -0.995,
-      "turned": 0,
-      "pictures": 1
-    },
     "look yard portrait": {
       "body": 1,
       "light": 1,
       "pitch": -1.152,
       "turned": 0,
       "pictures": 16
-    },
-    "look askew portrait still": {
-      "body": 1,
-      "light": 0.9692307692307692,
-      "pitch": -0.977,
-      "turned": 0,
-      "pictures": 1
-    },
-    "look yard laptop still": {
-      "body": 1,
-      "light": 1,
-      "pitch": -0.855,
-      "turned": 0,
-      "pictures": 1
-    },
-    "look askew landscape still": {
-      "body": 1,
-      "light": 1,
-      "pitch": -1.047,
-      "turned": 0,
-      "pictures": 1
-    },
-    "look back landscape": {
-      "body": 1,
-      "light": 1,
-      "pitch": -0.995,
-      "turned": 0,
-      "pictures": 12
-    },
-    "look yard laptop": {
-      "body": 1,
-      "light": 1,
-      "pitch": -0.855,
-      "turned": 0,
-      "pictures": 9
     },
     "look back laptop still": {
       "body": 1,
@@ -724,14 +629,7 @@
       "light": 1,
       "pitch": -0.768,
       "turned": 0,
-      "pictures": 10
-    },
-    "look askew landscape": {
-      "body": 1,
-      "light": 1,
-      "pitch": -1.047,
-      "turned": 0,
-      "pictures": 11
+      "pictures": 16
     },
     "look askew laptop still": {
       "body": 1,
@@ -740,10 +638,10 @@
       "turned": 0,
       "pictures": 1
     },
-    "look back laptop": {
+    "look yard laptop": {
       "body": 1,
       "light": 1,
-      "pitch": -0.576,
+      "pitch": -0.855,
       "turned": 0,
       "pictures": 16
     },
@@ -754,45 +652,21 @@
       "turned": 0,
       "pictures": 15
     },
-    "look deck landscape still": {
+    "look fork laptop still": {
       "body": 1,
       "light": 1,
-      "pitch": -1.082,
-      "pictures": 1
-    },
-    "look deck portrait still": {
-      "body": 1,
-      "light": 1,
-      "pitch": -1.065,
-      "pictures": 1
-    },
-    "look fork landscape": {
-      "body": 1,
-      "light": 1,
-      "pitch": -1.2,
+      "pitch": -0.855,
       "turned": 0,
-      "pictures": 6
+      "pictures": 1
     },
-    "look askew laptop": {
+    "look back laptop": {
       "body": 1,
       "light": 1,
-      "pitch": -0.628,
+      "pitch": -0.576,
       "turned": 0,
       "pictures": 16
     },
-    "look quarters landscape still": {
-      "body": 1,
-      "light": 1,
-      "pitch": -1.082,
-      "pictures": 1
-    },
-    "look quarters portrait still": {
-      "body": 1,
-      "light": 1,
-      "pitch": -1.065,
-      "pictures": 1
-    },
-    "look fork laptop still": {
+    "look crown laptop still": {
       "body": 1,
       "light": 1,
       "pitch": -0.855,
@@ -804,47 +678,14 @@
       "light": 1,
       "pitch": -1.152,
       "turned": 0,
-      "pictures": 9
+      "pictures": 16
     },
-    "look crown landscape": {
+    "look askew laptop": {
       "body": 1,
       "light": 1,
-      "pitch": -1.2,
+      "pitch": -0.628,
       "turned": 0,
       "pictures": 15
-    },
-    "look hold landscape still": {
-      "body": 1,
-      "light": 0.9230769230769231,
-      "pitch": -1.187,
-      "pictures": 1
-    },
-    "look hold portrait still": {
-      "body": 1,
-      "light": 1,
-      "pitch": -1.169,
-      "pictures": 1
-    },
-    "look crown laptop still": {
-      "body": 1,
-      "light": 1,
-      "pitch": -0.855,
-      "turned": 0,
-      "pictures": 1
-    },
-    "look crown portrait": {
-      "body": 1,
-      "light": 1,
-      "pitch": -1.152,
-      "turned": 0,
-      "pictures": 14
-    },
-    "look fork laptop": {
-      "body": 1,
-      "light": 1,
-      "pitch": -0.855,
-      "turned": 0,
-      "pictures": 7
     },
     "look deck laptop still": {
       "body": 1,
@@ -852,23 +693,11 @@
       "pitch": -0.785,
       "pictures": 1
     },
-    "look deck landscape": {
+    "look crown portrait": {
       "body": 1,
       "light": 1,
-      "pitch": -1.082,
-      "pictures": 16
-    },
-    "look crown laptop": {
-      "body": 1,
-      "light": 1,
-      "pitch": -0.855,
+      "pitch": -1.152,
       "turned": 0,
-      "pictures": 16
-    },
-    "look deck portrait": {
-      "body": 1,
-      "light": 1,
-      "pitch": -1.065,
       "pictures": 16
     },
     "look quarters laptop still": {
@@ -877,22 +706,11 @@
       "pitch": -0.785,
       "pictures": 1
     },
-    "look quarters landscape": {
+    "look fork laptop": {
       "body": 1,
       "light": 1,
-      "pitch": -1.082,
-      "pictures": 16
-    },
-    "look quarters portrait": {
-      "body": 1,
-      "light": 1,
-      "pitch": -1.065,
-      "pictures": 16
-    },
-    "look deck laptop": {
-      "body": 1,
-      "light": 1,
-      "pitch": -0.785,
+      "pitch": -0.855,
+      "turned": 0,
       "pictures": 16
     },
     "look hold laptop still": {
@@ -901,23 +719,91 @@
       "pitch": -0.942,
       "pictures": 1
     },
-    "look hold landscape": {
+    "look deck portrait": {
       "body": 1,
-      "light": 0.9230769230769231,
-      "pitch": -1.187,
+      "light": 1,
+      "pitch": -1.065,
       "pictures": 16
+    },
+    "look quarters portrait": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.065,
+      "pictures": 16
+    },
+    "look crown laptop": {
+      "body": 1,
+      "light": 1,
+      "pitch": -0.855,
+      "turned": 0,
+      "pictures": 15
+    },
+    "look cabin portrait still": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.134,
+      "turned": 0,
+      "pictures": 1
     },
     "look hold portrait": {
       "body": 1,
       "light": 1,
       "pitch": -1.169,
+      "pictures": 15
+    },
+    "look side portrait still": {
+      "body": 1,
+      "light": 0.9538461538461539,
+      "pitch": -1.2,
+      "turned": 0.63,
+      "pictures": 1
+    },
+    "look deck laptop": {
+      "body": 1,
+      "light": 1,
+      "pitch": -0.785,
+      "pictures": 16
+    },
+    "look yard portrait still": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.152,
+      "turned": 0,
+      "pictures": 1
+    },
+    "look cabin landscape": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.2,
+      "turned": 0,
       "pictures": 16
     },
     "look quarters laptop": {
       "body": 1,
       "light": 1,
       "pitch": -0.785,
-      "pictures": 15
+      "pictures": 16
+    },
+    "look back portrait still": {
+      "body": 1,
+      "light": 1,
+      "pitch": -0.768,
+      "turned": 0,
+      "pictures": 1
+    },
+    "look side landscape": {
+      "body": 0.5619047619047619,
+      "light": 0.6,
+      "pitch": -1.2,
+      "turned": 1.121,
+      "pictures": 16
+    },
+    "look askew portrait still": {
+      "body": 1,
+      "light": 0.9692307692307692,
+      "pitch": -0.977,
+      "turned": 0,
+      "pictures": 1
     },
     "look hold laptop": {
       "body": 1,
@@ -925,504 +811,652 @@
       "pitch": -0.942,
       "pictures": 16
     },
+    "look yard landscape": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.2,
+      "turned": 0,
+      "pictures": 15
+    },
+    "look deck portrait still": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.065,
+      "pictures": 1
+    },
+    "look quarters portrait still": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.065,
+      "pictures": 1
+    },
+    "look back landscape": {
+      "body": 1,
+      "light": 1,
+      "pitch": -0.995,
+      "turned": 0,
+      "pictures": 16
+    },
+    "look cabin landscape still": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.2,
+      "turned": 0,
+      "pictures": 1
+    },
+    "look hold portrait still": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.169,
+      "pictures": 1
+    },
+    "look askew landscape": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.047,
+      "turned": 0,
+      "pictures": 16
+    },
+    "look side landscape still": {
+      "body": 0.5714285714285714,
+      "light": 0.6,
+      "pitch": -1.2,
+      "turned": 1.121,
+      "pictures": 1
+    },
+    "look yard landscape still": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.2,
+      "turned": 0,
+      "pictures": 1
+    },
+    "look fork landscape": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.2,
+      "turned": 0,
+      "pictures": 16
+    },
+    "look back landscape still": {
+      "body": 1,
+      "light": 1,
+      "pitch": -0.995,
+      "turned": 0,
+      "pictures": 1
+    },
+    "look crown landscape": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.2,
+      "turned": 0,
+      "pictures": 16
+    },
+    "look askew landscape still": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.047,
+      "turned": 0,
+      "pictures": 1
+    },
+    "look deck landscape": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.082,
+      "pictures": 16
+    },
+    "look deck landscape still": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.082,
+      "pictures": 1
+    },
+    "look quarters landscape still": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.082,
+      "pictures": 1
+    },
+    "look quarters landscape": {
+      "body": 1,
+      "light": 1,
+      "pitch": -1.082,
+      "pictures": 15
+    },
+    "look hold landscape still": {
+      "body": 1,
+      "light": 0.9230769230769231,
+      "pitch": -1.187,
+      "pictures": 1
+    },
+    "look hold landscape": {
+      "body": 1,
+      "light": 0.9230769230769231,
+      "pitch": -1.187,
+      "pictures": 16
+    },
     "homes": {
       "full away candlestick day": {
-        "dots": 1564,
-        "lum": 144,
-        "apart": 60,
-        "light": 9511
+        "dots": 1554,
+        "lum": 146,
+        "apart": 59,
+        "light": 9504
       },
       "plain away candlestick day": {
-        "dots": 1288,
-        "lum": 136,
-        "apart": 67,
-        "light": 8877
+        "dots": 1282,
+        "lum": 137,
+        "apart": 66,
+        "light": 8807
       },
       "plain home brush day": {
-        "dots": 450,
-        "lum": 126,
-        "apart": 100,
-        "light": 8979
+        "dots": 451,
+        "lum": 123,
+        "apart": 103,
+        "light": 8928
       },
       "light away candlestick day": {
-        "dots": 1856,
-        "lum": 150,
-        "apart": 54,
-        "light": 9707
+        "dots": 1851,
+        "lum": 149,
+        "apart": 56,
+        "light": 9566
       },
       "light home brush day": {
-        "dots": 977,
-        "lum": 171,
-        "apart": 55,
-        "light": 10022
-      },
-      "full away candlestick dusk": {
-        "dots": 1518,
-        "lum": 74,
-        "apart": 112,
-        "light": 9595
+        "dots": 1025,
+        "lum": 169,
+        "apart": 57,
+        "light": 9944
       },
       "full home brush day": {
-        "dots": 724,
-        "lum": 156,
-        "apart": 68,
-        "light": 9652
+        "dots": 718,
+        "lum": 152,
+        "apart": 73,
+        "light": 9655
+      },
+      "full away candlestick dusk": {
+        "dots": 1513,
+        "lum": 74,
+        "apart": 113,
+        "light": 9295
       },
       "plain away candlestick dusk": {
         "dots": 1288,
-        "lum": 60,
+        "lum": 61,
         "apart": 125,
-        "light": 9610
+        "light": 9444
       },
       "plain home brush dusk": {
-        "dots": 452,
-        "lum": 57,
-        "apart": 132,
-        "light": 9280
+        "dots": 449,
+        "lum": 67,
+        "apart": 125,
+        "light": 9497
       },
       "light away candlestick dusk": {
-        "dots": 1807,
+        "dots": 1774,
         "lum": 86,
         "apart": 100,
-        "light": 9700
+        "light": 9488
       },
       "light home brush dusk": {
-        "dots": 957,
-        "lum": 115,
-        "apart": 70,
-        "light": 9235
+        "dots": 988,
+        "lum": 117,
+        "apart": 68,
+        "light": 9187
       },
       "full home brush dusk": {
-        "dots": 679,
-        "lum": 103,
-        "apart": 86,
-        "light": 9214
+        "dots": 703,
+        "lum": 96,
+        "apart": 88,
+        "light": 9199
       },
       "full away candlestick night": {
-        "dots": 1546,
-        "lum": 75,
-        "apart": 112,
-        "light": 9777
+        "dots": 1515,
+        "lum": 73,
+        "apart": 114,
+        "light": 9649
       },
       "plain away candlestick night": {
         "dots": 1289,
         "lum": 60,
-        "apart": 125,
-        "light": 9735
+        "apart": 126,
+        "light": 9665
       },
       "plain home brush night": {
         "dots": 447,
-        "lum": 67,
+        "lum": 68,
         "apart": 122,
-        "light": 9410
+        "light": 9464
       },
       "light away candlestick night": {
-        "dots": 1780,
-        "lum": 87,
-        "apart": 101,
-        "light": 9908
+        "dots": 1769,
+        "lum": 85,
+        "apart": 102,
+        "light": 9764
       },
       "light home brush night": {
-        "dots": 930,
-        "lum": 110,
-        "apart": 69,
-        "light": 9485
-      },
-      "plain away candlestick rain": {
-        "dots": 1287,
-        "lum": 113,
-        "apart": 80,
-        "light": 9414
-      },
-      "full away candlestick rain": {
-        "dots": 1556,
-        "lum": 123,
-        "apart": 72,
-        "light": 9731
+        "dots": 940,
+        "lum": 116,
+        "apart": 66,
+        "light": 9463
       },
       "full home brush night": {
-        "dots": 668,
-        "lum": 89,
-        "apart": 90,
-        "light": 9642
+        "dots": 681,
+        "lum": 96,
+        "apart": 87,
+        "light": 9446
+      },
+      "full away candlestick rain": {
+        "dots": 1562,
+        "lum": 117,
+        "apart": 76,
+        "light": 9641
+      },
+      "plain away candlestick rain": {
+        "dots": 1289,
+        "lum": 108,
+        "apart": 84,
+        "light": 9278
       },
       "plain home brush rain": {
         "dots": 450,
         "lum": 93,
         "apart": 107,
-        "light": 9453
+        "light": 9439
       },
       "light away candlestick rain": {
-        "dots": 1852,
-        "lum": 133,
-        "apart": 61,
-        "light": 9820
+        "dots": 1814,
+        "lum": 127,
+        "apart": 68,
+        "light": 9796
       },
       "light home brush rain": {
         "dots": 1020,
         "lum": 145,
         "apart": 55,
-        "light": 9818
+        "light": 9863
       },
       "full home brush rain": {
-        "dots": 692,
-        "lum": 125,
-        "apart": 73,
-        "light": 9636
-      },
-      "plain away compass day": {
-        "dots": 677,
-        "lum": 164,
-        "apart": 77,
-        "light": 10883
+        "dots": 704,
+        "lum": 126,
+        "apart": 71,
+        "light": 9664
       },
       "full away compass day": {
-        "dots": 902,
-        "lum": 180,
-        "apart": 59,
-        "light": 11869
+        "dots": 888,
+        "lum": 174,
+        "apart": 61,
+        "light": 11554
       },
       "plain home stone day": {
-        "dots": 983,
-        "lum": 139,
-        "apart": 105,
-        "light": 5518
+        "dots": 976,
+        "lum": 142,
+        "apart": 103,
+        "light": 5560
+      },
+      "plain away compass day": {
+        "dots": 683,
+        "lum": 161,
+        "apart": 81,
+        "light": 10780
       },
       "light home stone day": {
-        "dots": 1429,
-        "lum": 154,
-        "apart": 78,
-        "light": 6283
+        "dots": 1456,
+        "lum": 155,
+        "apart": 76,
+        "light": 6428
       },
       "light away compass day": {
-        "dots": 1129,
-        "lum": 189,
-        "apart": 52,
-        "light": 12372
-      },
-      "plain away compass dusk": {
-        "dots": 682,
-        "lum": 74,
-        "apart": 139,
-        "light": 11647
+        "dots": 1109,
+        "lum": 185,
+        "apart": 55,
+        "light": 12108
       },
       "full home stone day": {
-        "dots": 1205,
+        "dots": 1203,
         "lum": 148,
-        "apart": 88,
-        "light": 6246
+        "apart": 87,
+        "light": 6024
       },
       "full away compass dusk": {
-        "dots": 875,
-        "lum": 95,
-        "apart": 115,
-        "light": 11657
+        "dots": 882,
+        "lum": 99,
+        "apart": 110,
+        "light": 11645
       },
       "plain home stone dusk": {
         "dots": 983,
         "lum": 64,
         "apart": 146,
-        "light": 6228
+        "light": 6201
       },
-      "light home stone dusk": {
-        "dots": 1387,
-        "lum": 87,
-        "apart": 113,
-        "light": 6290
+      "plain away compass dusk": {
+        "dots": 682,
+        "lum": 71,
+        "apart": 141,
+        "light": 11636
       },
       "light away compass dusk": {
-        "dots": 1141,
-        "lum": 114,
+        "dots": 1149,
+        "lum": 115,
         "apart": 93,
-        "light": 11705
+        "light": 11735
+      },
+      "light home stone dusk": {
+        "dots": 1390,
+        "lum": 87,
+        "apart": 113,
+        "light": 6351
+      },
+      "full home stone dusk": {
+        "dots": 1166,
+        "lum": 77,
+        "apart": 130,
+        "light": 6296
+      },
+      "full away compass night": {
+        "dots": 889,
+        "lum": 93,
+        "apart": 113,
+        "light": 11717
       },
       "plain away compass night": {
         "dots": 682,
         "lum": 70,
-        "apart": 139,
-        "light": 11559
-      },
-      "full home stone dusk": {
-        "dots": 1171,
-        "lum": 77,
-        "apart": 129,
-        "light": 6169
-      },
-      "full away compass night": {
-        "dots": 880,
-        "lum": 93,
-        "apart": 114,
-        "light": 11491
+        "apart": 140,
+        "light": 11528
       },
       "plain home stone night": {
         "dots": 983,
         "lum": 61,
-        "apart": 147,
-        "light": 6094
-      },
-      "light home stone night": {
-        "dots": 1373,
-        "lum": 83,
-        "apart": 115,
-        "light": 6208
+        "apart": 148,
+        "light": 6123
       },
       "light away compass night": {
-        "dots": 1115,
-        "lum": 111,
-        "apart": 95,
-        "light": 11438
+        "dots": 1147,
+        "lum": 113,
+        "apart": 93,
+        "light": 11605
       },
-      "full home stone night": {
-        "dots": 1168,
-        "lum": 82,
-        "apart": 125,
-        "light": 6172
-      },
-      "plain away compass rain": {
-        "dots": 678,
-        "lum": 125,
-        "apart": 92,
-        "light": 10810
+      "light home stone night": {
+        "dots": 1383,
+        "lum": 84,
+        "apart": 115,
+        "light": 6185
       },
       "full away compass rain": {
-        "dots": 911,
-        "lum": 145,
-        "apart": 72,
-        "light": 11191
+        "dots": 900,
+        "lum": 142,
+        "apart": 75,
+        "light": 11461
+      },
+      "full home stone night": {
+        "dots": 1174,
+        "lum": 74,
+        "apart": 132,
+        "light": 6092
+      },
+      "plain away compass rain": {
+        "dots": 679,
+        "lum": 125,
+        "apart": 93,
+        "light": 10870
       },
       "plain home stone rain": {
-        "dots": 969,
+        "dots": 967,
         "lum": 116,
         "apart": 111,
-        "light": 5899
-      },
-      "light home stone rain": {
-        "dots": 1425,
-        "lum": 137,
-        "apart": 81,
-        "light": 6387
+        "light": 5916
       },
       "light away compass rain": {
-        "dots": 1122,
+        "dots": 1145,
         "lum": 157,
         "apart": 61,
-        "light": 11410
+        "light": 11577
+      },
+      "light home stone rain": {
+        "dots": 1465,
+        "lum": 136,
+        "apart": 80,
+        "light": 6435
       },
       "full home stone rain": {
-        "dots": 1180,
-        "lum": 125,
-        "apart": 95,
-        "light": 6020
-      },
-      "plain away acorn day": {
-        "dots": 1022,
-        "lum": 82,
-        "apart": 125,
-        "light": 14327
+        "dots": 1199,
+        "lum": 130,
+        "apart": 91,
+        "light": 6287
       },
       "full away acorn day": {
-        "dots": 1208,
-        "lum": 97,
-        "apart": 108,
-        "light": 14412
+        "dots": 1220,
+        "lum": 94,
+        "apart": 110,
+        "light": 14441
+      },
+      "plain away acorn day": {
+        "dots": 1024,
+        "lum": 84,
+        "apart": 124,
+        "light": 14235
+      },
+      "full away acorn dusk": {
+        "dots": 1237,
+        "lum": 66,
+        "apart": 134,
+        "light": 14715
       },
       "light away acorn day": {
-        "dots": 1526,
-        "lum": 118,
-        "apart": 88,
-        "light": 14464
+        "dots": 1517,
+        "lum": 119,
+        "apart": 86,
+        "light": 14483
       },
       "plain home seeds day": {
         "dots": 746,
         "lum": 182,
         "apart": 81,
-        "light": 4530
+        "light": 4587
       },
       "light home seeds day": {
-        "dots": 1113,
-        "lum": 179,
-        "apart": 61,
-        "light": 5131
+        "dots": 1104,
+        "lum": 178,
+        "apart": 62,
+        "light": 5138
+      },
+      "full home seeds day": {
+        "dots": 948,
+        "lum": 180,
+        "apart": 68,
+        "light": 4889
       },
       "plain away acorn dusk": {
         "dots": 1024,
-        "lum": 45,
-        "apart": 160,
-        "light": 14938
+        "lum": 46,
+        "apart": 158,
+        "light": 15092
       },
-      "full away acorn dusk": {
-        "dots": 1235,
-        "lum": 65,
-        "apart": 134,
-        "light": 14879
-      },
-      "full home seeds day": {
-        "dots": 947,
-        "lum": 180,
-        "apart": 69,
-        "light": 4889
+      "full away acorn night": {
+        "dots": 1241,
+        "lum": 67,
+        "apart": 132,
+        "light": 15061
       },
       "light away acorn dusk": {
-        "dots": 1491,
-        "lum": 81,
-        "apart": 116,
-        "light": 14866
-      },
-      "plain home seeds dusk": {
-        "dots": 740,
-        "lum": 88,
-        "apart": 121,
-        "light": 4906
+        "dots": 1497,
+        "lum": 84,
+        "apart": 113,
+        "light": 14974
       },
       "light home seeds dusk": {
-        "dots": 1030,
+        "dots": 1006,
         "lum": 106,
-        "apart": 92,
-        "light": 5225
+        "apart": 94,
+        "light": 5000
+      },
+      "plain home seeds dusk": {
+        "dots": 741,
+        "lum": 88,
+        "apart": 121,
+        "light": 4800
+      },
+      "full home seeds dusk": {
+        "dots": 920,
+        "lum": 101,
+        "apart": 103,
+        "light": 4887
+      },
+      "full away acorn rain": {
+        "dots": 1217,
+        "lum": 79,
+        "apart": 123,
+        "light": 14516
+      },
+      "light away acorn night": {
+        "dots": 1496,
+        "lum": 76,
+        "apart": 120,
+        "light": 14885
       },
       "plain away acorn night": {
         "dots": 1024,
         "lum": 37,
-        "apart": 165,
-        "light": 14947
-      },
-      "full away acorn night": {
-        "dots": 1222,
-        "lum": 56,
-        "apart": 142,
-        "light": 14922
-      },
-      "light away acorn night": {
-        "dots": 1514,
-        "lum": 76,
-        "apart": 118,
-        "light": 14972
-      },
-      "full home seeds dusk": {
-        "dots": 906,
-        "lum": 101,
-        "apart": 104,
-        "light": 5041
+        "apart": 166,
+        "light": 14899
       },
       "plain home seeds night": {
         "dots": 750,
         "lum": 87,
         "apart": 123,
-        "light": 4876
+        "light": 4973
+      },
+      "light home seeds night": {
+        "dots": 1025,
+        "lum": 103,
+        "apart": 94,
+        "light": 5155
+      },
+      "full home seeds night": {
+        "dots": 918,
+        "lum": 99,
+        "apart": 104,
+        "light": 5036
+      },
+      "light away acorn rain": {
+        "dots": 1480,
+        "lum": 97,
+        "apart": 104,
+        "light": 14674
       },
       "plain away acorn rain": {
         "dots": 1024,
         "lum": 61,
         "apart": 144,
-        "light": 14687
-      },
-      "light home seeds night": {
-        "dots": 1021,
-        "lum": 103,
-        "apart": 95,
-        "light": 5083
-      },
-      "full away acorn rain": {
-        "dots": 1210,
-        "lum": 78,
-        "apart": 123,
-        "light": 14612
-      },
-      "full home seeds night": {
-        "dots": 887,
-        "lum": 97,
-        "apart": 108,
-        "light": 4897
-      },
-      "light away acorn rain": {
-        "dots": 1506,
-        "lum": 99,
-        "apart": 102,
-        "light": 14569
-      },
-      "plain home seeds rain": {
-        "dots": 743,
-        "lum": 147,
-        "apart": 72,
-        "light": 4732
+        "light": 14649
       },
       "light home seeds rain": {
-        "dots": 1074,
-        "lum": 155,
-        "apart": 57,
-        "light": 5043
+        "dots": 1079,
+        "lum": 151,
+        "apart": 61,
+        "light": 5132
+      },
+      "plain home seeds rain": {
+        "dots": 744,
+        "lum": 145,
+        "apart": 74,
+        "light": 4759
       },
       "full home seeds rain": {
-        "dots": 931,
+        "dots": 934,
         "lum": 150,
-        "apart": 67,
-        "light": 4828
-      },
-      "plain away stone day": {
-        "dots": 1782,
-        "lum": 155,
-        "apart": 106,
-        "light": 10277
+        "apart": 68,
+        "light": 4929
       },
       "full away stone day": {
         "dots": 1782,
-        "lum": 155,
-        "apart": 106,
-        "light": 10333
+        "lum": 157,
+        "apart": 103,
+        "light": 9997
+      },
+      "full away stone dusk": {
+        "dots": 1779,
+        "lum": 145,
+        "apart": 102,
+        "light": 10272
       },
       "light away stone day": {
         "dots": 1782,
-        "lum": 155,
-        "apart": 106,
-        "light": 10320
+        "lum": 156,
+        "apart": 105,
+        "light": 10383
+      },
+      "plain away stone day": {
+        "dots": 1782,
+        "lum": 156,
+        "apart": 105,
+        "light": 10393
+      },
+      "light home candlestick day": {
+        "dots": 1914,
+        "lum": 143,
+        "apart": 69,
+        "light": 6360
       },
       "plain home candlestick day": {
         "dots": 1914,
-        "lum": 144,
-        "apart": 67,
-        "light": 6369
+        "lum": 143,
+        "apart": 69,
+        "light": 6362
       },
-      "light home candlestick day": {
-        "dots": 1915,
-        "lum": 147,
-        "apart": 65,
-        "light": 6462
+      "full home candlestick day": {
+        "dots": 1914,
+        "lum": 144,
+        "apart": 68,
+        "light": 6334
+      },
+      "full away stone night": {
+        "dots": 1782,
+        "lum": 123,
+        "apart": 112,
+        "light": 10331
+      },
+      "light away stone dusk": {
+        "dots": 1782,
+        "lum": 144,
+        "apart": 103,
+        "light": 10159
       },
       "plain away stone dusk": {
         "dots": 1782,
         "lum": 144,
         "apart": 103,
-        "light": 10126
-      },
-      "full home candlestick day": {
-        "dots": 1915,
-        "lum": 147,
-        "apart": 65,
-        "light": 6514
-      },
-      "full away stone dusk": {
-        "dots": 1782,
-        "lum": 144,
-        "apart": 104,
-        "light": 10081
-      },
-      "light away stone dusk": {
-        "dots": 1782,
-        "lum": 144,
-        "apart": 104,
-        "light": 10046
-      },
-      "plain home candlestick dusk": {
-        "dots": 1913,
-        "lum": 152,
-        "apart": 59,
-        "light": 6302
+        "light": 10142
       },
       "light home candlestick dusk": {
-        "dots": 1910,
+        "dots": 1920,
+        "lum": 151,
+        "apart": 58,
+        "light": 6343
+      },
+      "plain home candlestick dusk": {
+        "dots": 1920,
+        "lum": 151,
+        "apart": 58,
+        "light": 6339
+      },
+      "full home candlestick dusk": {
+        "dots": 1920,
         "lum": 151,
         "apart": 59,
-        "light": 6333
+        "light": 6334
+      },
+      "full away stone rain": {
+        "dots": 1782,
+        "lum": 127,
+        "apart": 117,
+        "light": 10216
+      },
+      "light away stone night": {
+        "dots": 1782,
+        "lum": 123,
+        "apart": 112,
+        "light": 10013
       },
       "plain away stone night": {
         "dots": 1782,
@@ -1430,1240 +1464,1216 @@
         "apart": 112,
         "light": 9986
       },
-      "full home candlestick dusk": {
-        "dots": 1916,
-        "lum": 150,
-        "apart": 59,
-        "light": 6441
-      },
-      "full away stone night": {
-        "dots": 1782,
-        "lum": 123,
-        "apart": 112,
-        "light": 9949
-      },
-      "light away stone night": {
-        "dots": 1782,
-        "lum": 123,
-        "apart": 112,
-        "light": 9939
+      "light home candlestick night": {
+        "dots": 1915,
+        "lum": 134,
+        "apart": 64,
+        "light": 6606
       },
       "plain home candlestick night": {
-        "dots": 1907,
-        "lum": 133,
-        "apart": 65,
-        "light": 7050
-      },
-      "light home candlestick night": {
-        "dots": 1901,
-        "lum": 132,
-        "apart": 66,
-        "light": 7093
-      },
-      "plain away stone rain": {
-        "dots": 1772,
-        "lum": 129,
-        "apart": 115,
-        "light": 10067
+        "dots": 1918,
+        "lum": 134,
+        "apart": 64,
+        "light": 6625
       },
       "full home candlestick night": {
-        "dots": 1899,
-        "lum": 131,
-        "apart": 66,
-        "light": 7068
-      },
-      "full away stone rain": {
-        "dots": 1773,
-        "lum": 129,
-        "apart": 115,
-        "light": 10146
+        "dots": 1919,
+        "lum": 134,
+        "apart": 64,
+        "light": 6654
       },
       "light away stone rain": {
-        "dots": 1773,
-        "lum": 130,
-        "apart": 115,
-        "light": 10174
+        "dots": 1780,
+        "lum": 128,
+        "apart": 117,
+        "light": 10059
       },
-      "plain home candlestick rain": {
-        "dots": 1912,
-        "lum": 119,
-        "apart": 80,
-        "light": 7182
+      "plain away stone rain": {
+        "dots": 1779,
+        "lum": 128,
+        "apart": 116,
+        "light": 10086
       },
       "light home candlestick rain": {
-        "dots": 1912,
+        "dots": 1909,
         "lum": 119,
         "apart": 80,
-        "light": 7108
+        "light": 6990
+      },
+      "plain home candlestick rain": {
+        "dots": 1908,
+        "lum": 119,
+        "apart": 80,
+        "light": 6988
+      },
+      "full away seeds day": {
+        "dots": 1183,
+        "lum": 220,
+        "apart": 87,
+        "light": 10101
       },
       "full home candlestick rain": {
-        "dots": 1914,
+        "dots": 1911,
         "lum": 119,
         "apart": 80,
-        "light": 7034
+        "light": 6972
+      },
+      "full away seeds dusk": {
+        "dots": 1178,
+        "lum": 189,
+        "apart": 72,
+        "light": 10567
       },
       "plain away seeds day": {
         "dots": 1185,
         "lum": 217,
         "apart": 92,
-        "light": 9971
-      },
-      "full away seeds day": {
-        "dots": 1184,
-        "lum": 217,
-        "apart": 91,
-        "light": 9966
+        "light": 9991
       },
       "light away seeds day": {
-        "dots": 1183,
+        "dots": 1185,
         "lum": 217,
-        "apart": 91,
-        "light": 9967
-      },
-      "plain home glasses day": {
-        "dots": 931,
-        "lum": 139,
-        "apart": 119,
-        "light": 4668
+        "apart": 92,
+        "light": 9987
       },
       "light home glasses day": {
         "dots": 931,
         "lum": 139,
         "apart": 119,
-        "light": 4692
+        "light": 4733
       },
-      "plain away seeds dusk": {
-        "dots": 1177,
-        "lum": 189,
-        "apart": 72,
-        "light": 10325
+      "plain home glasses day": {
+        "dots": 931,
+        "lum": 139,
+        "apart": 119,
+        "light": 4735
       },
       "full home glasses day": {
         "dots": 931,
         "lum": 139,
         "apart": 119,
-        "light": 4638
+        "light": 4709
       },
-      "full away seeds dusk": {
-        "dots": 1176,
+      "full away seeds night": {
+        "dots": 1175,
+        "lum": 157,
+        "apart": 74,
+        "light": 10743
+      },
+      "plain away seeds dusk": {
+        "dots": 1168,
         "lum": 189,
         "apart": 72,
-        "light": 10275
+        "light": 10330
       },
       "light away seeds dusk": {
-        "dots": 1176,
+        "dots": 1168,
         "lum": 189,
         "apart": 72,
-        "light": 10277
-      },
-      "plain home glasses dusk": {
-        "dots": 931,
-        "lum": 89,
-        "apart": 156,
-        "light": 5366
+        "light": 10330
       },
       "light home glasses dusk": {
         "dots": 931,
         "lum": 89,
         "apart": 156,
-        "light": 5326
+        "light": 5336
       },
-      "plain away seeds night": {
-        "dots": 1162,
-        "lum": 158,
-        "apart": 72,
-        "light": 10675
+      "plain home glasses dusk": {
+        "dots": 931,
+        "lum": 89,
+        "apart": 156,
+        "light": 5336
       },
       "full home glasses dusk": {
         "dots": 931,
         "lum": 89,
         "apart": 156,
-        "light": 5331
+        "light": 5336
       },
-      "full away seeds night": {
-        "dots": 1165,
-        "lum": 159,
-        "apart": 71,
-        "light": 10710
+      "full away seeds rain": {
+        "dots": 1175,
+        "lum": 183,
+        "apart": 76,
+        "light": 10564
+      },
+      "plain away seeds night": {
+        "dots": 1174,
+        "lum": 162,
+        "apart": 68,
+        "light": 10798
       },
       "light away seeds night": {
-        "dots": 1166,
-        "lum": 160,
-        "apart": 70,
-        "light": 10710
-      },
-      "plain home glasses night": {
-        "dots": 931,
-        "lum": 98,
-        "apart": 142,
-        "light": 5295
+        "dots": 1175,
+        "lum": 162,
+        "apart": 68,
+        "light": 10797
       },
       "light home glasses night": {
         "dots": 931,
         "lum": 98,
         "apart": 142,
-        "light": 5296
+        "light": 5270
       },
-      "plain away seeds rain": {
-        "dots": 1176,
-        "lum": 185,
-        "apart": 75,
-        "light": 10704
+      "plain home glasses night": {
+        "dots": 931,
+        "lum": 98,
+        "apart": 142,
+        "light": 5272
       },
       "full home glasses night": {
         "dots": 931,
         "lum": 98,
         "apart": 142,
-        "light": 5295
+        "light": 5279
       },
-      "full away seeds rain": {
-        "dots": 1164,
+      "full away boat day": {
+        "dots": 2427,
+        "lum": 134,
+        "apart": 78,
+        "light": 4021
+      },
+      "plain away seeds rain": {
+        "dots": 1171,
         "lum": 185,
         "apart": 73,
-        "light": 10853
+        "light": 10846
       },
       "light away seeds rain": {
-        "dots": 1167,
-        "lum": 186,
-        "apart": 72,
-        "light": 10890
+        "dots": 1170,
+        "lum": 185,
+        "apart": 73,
+        "light": 10841
       },
       "plain home glasses rain": {
         "dots": 931,
         "lum": 116,
         "apart": 134,
-        "light": 5031
+        "light": 5119
       },
       "light home glasses rain": {
         "dots": 931,
         "lum": 116,
-        "apart": 133,
-        "light": 5019
+        "apart": 134,
+        "light": 5122
       },
       "full home glasses rain": {
         "dots": 931,
-        "lum": 117,
-        "apart": 133,
-        "light": 5018
+        "lum": 116,
+        "apart": 134,
+        "light": 5120
       },
-      "plain away boat day": {
-        "dots": 2414,
-        "lum": 136,
-        "apart": 77,
-        "light": 4038
-      },
-      "full away boat day": {
-        "dots": 2412,
-        "lum": 136,
-        "apart": 76,
-        "light": 3946
+      "full away boat dusk": {
+        "dots": 2427,
+        "lum": 142,
+        "apart": 66,
+        "light": 3805
       },
       "light away boat day": {
-        "dots": 2413,
-        "lum": 136,
+        "dots": 2412,
+        "lum": 137,
         "apart": 76,
-        "light": 3947
+        "light": 3974
       },
-      "plain home compass day": {
-        "dots": 1086,
-        "lum": 152,
-        "apart": 81,
-        "light": 6768
-      },
-      "light home compass day": {
-        "dots": 1086,
-        "lum": 152,
-        "apart": 81,
-        "light": 6439
-      },
-      "plain away boat dusk": {
-        "dots": 2425,
-        "lum": 143,
-        "apart": 64,
-        "light": 3912
+      "plain away boat day": {
+        "dots": 2410,
+        "lum": 137,
+        "apart": 76,
+        "light": 3988
       },
       "full home compass day": {
         "dots": 1086,
         "lum": 152,
         "apart": 81,
-        "light": 6379
+        "light": 6791
       },
-      "full away boat dusk": {
-        "dots": 2426,
-        "lum": 143,
-        "apart": 65,
-        "light": 3940
+      "light home compass day": {
+        "dots": 1086,
+        "lum": 152,
+        "apart": 81,
+        "light": 6716
+      },
+      "plain home compass day": {
+        "dots": 1086,
+        "lum": 152,
+        "apart": 81,
+        "light": 6750
+      },
+      "full away boat night": {
+        "dots": 2420,
+        "lum": 131,
+        "apart": 69,
+        "light": 3901
       },
       "light away boat dusk": {
-        "dots": 2427,
-        "lum": 143,
-        "apart": 65,
-        "light": 3959
+        "dots": 2416,
+        "lum": 145,
+        "apart": 64,
+        "light": 4146
+      },
+      "plain away boat dusk": {
+        "dots": 2415,
+        "lum": 144,
+        "apart": 64,
+        "light": 4165
+      },
+      "full home compass dusk": {
+        "dots": 1086,
+        "lum": 117,
+        "apart": 81,
+        "light": 6782
+      },
+      "light home compass dusk": {
+        "dots": 1086,
+        "lum": 117,
+        "apart": 81,
+        "light": 6732
       },
       "plain home compass dusk": {
         "dots": 1086,
         "lum": 117,
         "apart": 81,
-        "light": 6750
+        "light": 6730
       },
-      "light home compass dusk": {
-        "dots": 1086,
-        "lum": 118,
-        "apart": 81,
-        "light": 6634
-      },
-      "plain away boat night": {
-        "dots": 2434,
-        "lum": 129,
-        "apart": 70,
-        "light": 4315
-      },
-      "full home compass dusk": {
-        "dots": 1083,
-        "lum": 119,
-        "apart": 80,
-        "light": 6609
-      },
-      "full away boat night": {
-        "dots": 2442,
-        "lum": 128,
-        "apart": 70,
-        "light": 4351
+      "full away boat rain": {
+        "dots": 2418,
+        "lum": 115,
+        "apart": 83,
+        "light": 4442
       },
       "light away boat night": {
         "dots": 2443,
-        "lum": 128,
-        "apart": 70,
-        "light": 4362
+        "lum": 129,
+        "apart": 69,
+        "light": 4374
       },
-      "plain home compass night": {
-        "dots": 1080,
-        "lum": 94,
-        "apart": 94,
-        "light": 6869
+      "plain away boat night": {
+        "dots": 2443,
+        "lum": 129,
+        "apart": 69,
+        "light": 4376
+      },
+      "full home compass night": {
+        "dots": 1084,
+        "lum": 91,
+        "apart": 95,
+        "light": 6673
       },
       "light home compass night": {
         "dots": 1083,
-        "lum": 94,
-        "apart": 93,
-        "light": 6965
+        "lum": 91,
+        "apart": 94,
+        "light": 6730
+      },
+      "plain home compass night": {
+        "dots": 1083,
+        "lum": 91,
+        "apart": 94,
+        "light": 6735
+      },
+      "light away boat rain": {
+        "dots": 2431,
+        "lum": 112,
+        "apart": 85,
+        "light": 4397
       },
       "plain away boat rain": {
         "dots": 2433,
-        "lum": 113,
+        "lum": 112,
         "apart": 85,
-        "light": 4568
-      },
-      "full home compass night": {
-        "dots": 1083,
-        "lum": 93,
-        "apart": 93,
-        "light": 6979
-      },
-      "full away boat rain": {
-        "dots": 2433,
-        "lum": 113,
-        "apart": 84,
-        "light": 4548
-      },
-      "light away boat rain": {
-        "dots": 2433,
-        "lum": 113,
-        "apart": 84,
-        "light": 4557
-      },
-      "plain home compass rain": {
-        "dots": 1086,
-        "lum": 127,
-        "apart": 85,
-        "light": 6582
-      },
-      "light home compass rain": {
-        "dots": 1086,
-        "lum": 127,
-        "apart": 85,
-        "light": 6582
+        "light": 4366
       },
       "full home compass rain": {
         "dots": 1086,
-        "lum": 127,
-        "apart": 85,
-        "light": 6582
+        "lum": 126,
+        "apart": 86,
+        "light": 6719
       },
-      "plain away brush day": {
-        "dots": 590,
-        "lum": 114,
-        "apart": 119,
-        "light": 11663
+      "light home compass rain": {
+        "dots": 1086,
+        "lum": 126,
+        "apart": 86,
+        "light": 6686
+      },
+      "plain home compass rain": {
+        "dots": 1086,
+        "lum": 126,
+        "apart": 86,
+        "light": 6685
       },
       "full away brush day": {
-        "dots": 590,
-        "lum": 114,
-        "apart": 119,
-        "light": 11507
-      },
-      "light away brush day": {
-        "dots": 590,
+        "dots": 589,
         "lum": 115,
         "apart": 118,
-        "light": 11474
-      },
-      "plain away brush dusk": {
-        "dots": 589,
-        "lum": 103,
-        "apart": 102,
-        "light": 11498
-      },
-      "plain home bell day": {
-        "dots": 1361,
-        "lum": 131,
-        "apart": 92,
-        "light": 11124
+        "light": 11798
       },
       "full away brush dusk": {
-        "dots": 580,
-        "lum": 121,
-        "apart": 87,
-        "light": 11535
-      },
-      "light home bell day": {
-        "dots": 1362,
-        "lum": 131,
-        "apart": 92,
-        "light": 11033
-      },
-      "full home bell day": {
-        "dots": 1361,
-        "lum": 131,
-        "apart": 92,
-        "light": 11027
-      },
-      "light away brush dusk": {
-        "dots": 587,
-        "lum": 114,
-        "apart": 93,
-        "light": 11524
-      },
-      "plain away brush night": {
-        "dots": 587,
-        "lum": 104,
-        "apart": 98,
-        "light": 11599
-      },
-      "plain home bell dusk": {
-        "dots": 1361,
-        "lum": 117,
-        "apart": 90,
-        "light": 13089
+        "dots": 589,
+        "lum": 100,
+        "apart": 104,
+        "light": 11839
       },
       "full away brush night": {
         "dots": 589,
         "lum": 92,
         "apart": 107,
-        "light": 11653
+        "light": 11741
       },
-      "light home bell dusk": {
-        "dots": 1361,
-        "lum": 117,
+      "light away brush day": {
+        "dots": 590,
+        "lum": 114,
+        "apart": 119,
+        "light": 11638
+      },
+      "plain away brush day": {
+        "dots": 590,
+        "lum": 114,
+        "apart": 119,
+        "light": 11627
+      },
+      "light home bell day": {
+        "dots": 1362,
+        "lum": 131,
         "apart": 91,
-        "light": 13017
+        "light": 10930
+      },
+      "full home bell day": {
+        "dots": 1362,
+        "lum": 131,
+        "apart": 91,
+        "light": 10927
+      },
+      "plain home bell day": {
+        "dots": 1361,
+        "lum": 131,
+        "apart": 91,
+        "light": 10927
+      },
+      "full away brush rain": {
+        "dots": 587,
+        "lum": 120,
+        "apart": 96,
+        "light": 11424
+      },
+      "light away brush dusk": {
+        "dots": 586,
+        "lum": 109,
+        "apart": 96,
+        "light": 11494
+      },
+      "plain away brush dusk": {
+        "dots": 587,
+        "lum": 109,
+        "apart": 97,
+        "light": 11491
       },
       "full home bell dusk": {
         "dots": 1361,
         "lum": 117,
-        "apart": 91,
-        "light": 13006
+        "apart": 90,
+        "light": 13001
+      },
+      "light home bell dusk": {
+        "dots": 1361,
+        "lum": 117,
+        "apart": 90,
+        "light": 13000
+      },
+      "plain home bell dusk": {
+        "dots": 1361,
+        "lum": 117,
+        "apart": 90,
+        "light": 13009
       },
       "light away brush night": {
         "dots": 589,
-        "lum": 92,
-        "apart": 107,
-        "light": 11763
+        "lum": 96,
+        "apart": 104,
+        "light": 11666
       },
-      "plain away brush rain": {
+      "plain away brush night": {
         "dots": 589,
-        "lum": 113,
-        "apart": 103,
-        "light": 11647
+        "lum": 96,
+        "apart": 104,
+        "light": 11697
       },
-      "plain home bell night": {
-        "dots": 1361,
-        "lum": 105,
-        "apart": 100,
-        "light": 13422
-      },
-      "full away brush rain": {
-        "dots": 589,
-        "lum": 113,
-        "apart": 103,
-        "light": 11798
-      },
-      "light home bell night": {
-        "dots": 1361,
-        "lum": 105,
-        "apart": 100,
-        "light": 13063
+      "full away glasses day": {
+        "dots": 687,
+        "lum": 118,
+        "apart": 122,
+        "light": 10578
       },
       "full home bell night": {
         "dots": 1361,
-        "lum": 105,
-        "apart": 100,
-        "light": 13003
+        "lum": 106,
+        "apart": 99,
+        "light": 13482
+      },
+      "light home bell night": {
+        "dots": 1361,
+        "lum": 106,
+        "apart": 99,
+        "light": 13474
+      },
+      "plain home bell night": {
+        "dots": 1361,
+        "lum": 106,
+        "apart": 99,
+        "light": 13440
       },
       "light away brush rain": {
         "dots": 589,
-        "lum": 112,
+        "lum": 114,
+        "apart": 102,
+        "light": 11852
+      },
+      "plain away brush rain": {
+        "dots": 589,
+        "lum": 114,
         "apart": 103,
-        "light": 11817
+        "light": 11850
+      },
+      "full away glasses dusk": {
+        "dots": 687,
+        "lum": 102,
+        "apart": 131,
+        "light": 11596
+      },
+      "full home bell rain": {
+        "dots": 1360,
+        "lum": 130,
+        "apart": 81,
+        "light": 12467
+      },
+      "light home bell rain": {
+        "dots": 1360,
+        "lum": 130,
+        "apart": 81,
+        "light": 12463
       },
       "plain home bell rain": {
         "dots": 1360,
         "lum": 130,
         "apart": 81,
-        "light": 12387
-      },
-      "plain away glasses day": {
-        "dots": 687,
-        "lum": 114,
-        "apart": 130,
-        "light": 10483
-      },
-      "light home bell rain": {
-        "dots": 1354,
-        "lum": 133,
-        "apart": 79,
-        "light": 12470
-      },
-      "full home bell rain": {
-        "dots": 1347,
-        "lum": 135,
-        "apart": 77,
-        "light": 12544
-      },
-      "full away glasses day": {
-        "dots": 687,
-        "lum": 114,
-        "apart": 130,
-        "light": 10631
-      },
-      "plain away glasses dusk": {
-        "dots": 687,
-        "lum": 99,
-        "apart": 133,
-        "light": 11909
+        "light": 12456
       },
       "light away glasses day": {
         "dots": 687,
         "lum": 114,
         "apart": 130,
-        "light": 10575
-      },
-      "plain home feather day": {
-        "dots": 636,
-        "lum": 172,
-        "apart": 103,
-        "light": 8478
-      },
-      "full away glasses dusk": {
-        "dots": 687,
-        "lum": 99,
-        "apart": 133,
-        "light": 11727
-      },
-      "light home feather day": {
-        "dots": 633,
-        "lum": 179,
-        "apart": 93,
-        "light": 8486
-      },
-      "plain away glasses night": {
-        "dots": 687,
-        "lum": 90,
-        "apart": 139,
-        "light": 11827
-      },
-      "light away glasses dusk": {
-        "dots": 687,
-        "lum": 99,
-        "apart": 133,
-        "light": 11625
-      },
-      "full home feather day": {
-        "dots": 632,
-        "lum": 176,
-        "apart": 98,
-        "light": 8417
-      },
-      "plain home feather dusk": {
-        "dots": 629,
-        "lum": 162,
-        "apart": 91,
-        "light": 8365
-      },
-      "light home feather dusk": {
-        "dots": 636,
-        "lum": 158,
-        "apart": 95,
-        "light": 8305
+        "light": 10648
       },
       "full away glasses night": {
         "dots": 687,
         "lum": 90,
         "apart": 139,
-        "light": 11605
+        "light": 11972
       },
-      "plain away glasses rain": {
+      "plain away glasses day": {
+        "dots": 687,
+        "lum": 114,
+        "apart": 130,
+        "light": 10626
+      },
+      "full home feather day": {
+        "dots": 629,
+        "lum": 176,
+        "apart": 99,
+        "light": 8520
+      },
+      "light home feather day": {
+        "dots": 630,
+        "lum": 176,
+        "apart": 98,
+        "light": 8528
+      },
+      "plain home feather day": {
+        "dots": 632,
+        "lum": 177,
+        "apart": 96,
+        "light": 8569
+      },
+      "light away glasses dusk": {
+        "dots": 687,
+        "lum": 99,
+        "apart": 134,
+        "light": 11766
+      },
+      "full away glasses rain": {
         "dots": 687,
         "lum": 113,
         "apart": 127,
-        "light": 11389
+        "light": 11664
+      },
+      "plain away glasses dusk": {
+        "dots": 687,
+        "lum": 99,
+        "apart": 134,
+        "light": 11752
+      },
+      "light home feather dusk": {
+        "dots": 635,
+        "lum": 161,
+        "apart": 91,
+        "light": 8367
+      },
+      "full home feather dusk": {
+        "dots": 635,
+        "lum": 161,
+        "apart": 91,
+        "light": 8367
+      },
+      "plain home feather dusk": {
+        "dots": 635,
+        "lum": 160,
+        "apart": 92,
+        "light": 8336
       },
       "light away glasses night": {
         "dots": 687,
         "lum": 90,
         "apart": 139,
-        "light": 11592
+        "light": 11665
       },
-      "full home feather dusk": {
-        "dots": 635,
-        "lum": 158,
-        "apart": 95,
-        "light": 8312
-      },
-      "plain home feather night": {
-        "dots": 628,
-        "lum": 145,
-        "apart": 90,
-        "light": 8382
-      },
-      "full away glasses rain": {
-        "dots": 686,
-        "lum": 115,
-        "apart": 125,
-        "light": 11489
+      "plain away glasses night": {
+        "dots": 687,
+        "lum": 90,
+        "apart": 139,
+        "light": 11658
       },
       "light home feather night": {
         "dots": 628,
         "lum": 145,
         "apart": 90,
-        "light": 8494
-      },
-      "light away glasses rain": {
-        "dots": 685,
-        "lum": 118,
-        "apart": 122,
-        "light": 11599
+        "light": 8272
       },
       "full home feather night": {
         "dots": 628,
-        "lum": 144,
+        "lum": 145,
         "apart": 90,
-        "light": 8617
+        "light": 8272
       },
-      "plain home feather rain": {
-        "dots": 636,
-        "lum": 170,
-        "apart": 108,
-        "light": 8542
+      "plain home feather night": {
+        "dots": 628,
+        "lum": 145,
+        "apart": 90,
+        "light": 8278
+      },
+      "full away rope day": {
+        "dots": 734,
+        "lum": 180,
+        "apart": 66,
+        "light": 8076
+      },
+      "light away glasses rain": {
+        "dots": 687,
+        "lum": 118,
+        "apart": 121,
+        "light": 11623
+      },
+      "plain away glasses rain": {
+        "dots": 687,
+        "lum": 118,
+        "apart": 121,
+        "light": 11632
       },
       "light home feather rain": {
         "dots": 636,
         "lum": 170,
         "apart": 108,
-        "light": 8540
-      },
-      "plain away rope day": {
-        "dots": 735,
-        "lum": 178,
-        "apart": 69,
-        "light": 8048
+        "light": 8510
       },
       "full home feather rain": {
         "dots": 636,
         "lum": 170,
         "apart": 108,
-        "light": 8609
+        "light": 8510
       },
-      "full away rope day": {
-        "dots": 735,
-        "lum": 178,
-        "apart": 69,
-        "light": 7785
+      "plain home feather rain": {
+        "dots": 636,
+        "lum": 170,
+        "apart": 108,
+        "light": 8522
       },
-      "plain home boat day": {
-        "dots": 2140,
-        "lum": 190,
-        "apart": 67,
-        "light": 6093
-      },
-      "plain away rope dusk": {
+      "full away rope dusk": {
         "dots": 735,
         "lum": 155,
         "apart": 73,
-        "light": 10556
+        "light": 10780
       },
       "light away rope day": {
         "dots": 735,
         "lum": 178,
-        "apart": 68,
-        "light": 7680
+        "apart": 69,
+        "light": 8090
+      },
+      "plain away rope day": {
+        "dots": 735,
+        "lum": 178,
+        "apart": 69,
+        "light": 8122
+      },
+      "full away rope night": {
+        "dots": 735,
+        "lum": 140,
+        "apart": 82,
+        "light": 10870
       },
       "light home boat day": {
         "dots": 2140,
         "lum": 190,
         "apart": 68,
-        "light": 6063
-      },
-      "full away rope dusk": {
-        "dots": 732,
-        "lum": 157,
-        "apart": 69,
-        "light": 10444
+        "light": 6025
       },
       "full home boat day": {
         "dots": 2140,
         "lum": 190,
         "apart": 68,
-        "light": 5989
+        "light": 6025
       },
-      "plain home boat dusk": {
+      "plain home boat day": {
+        "dots": 2140,
+        "lum": 190,
+        "apart": 68,
+        "light": 6035
+      },
+      "light away rope dusk": {
+        "dots": 735,
+        "lum": 155,
+        "apart": 72,
+        "light": 10488
+      },
+      "plain away rope dusk": {
+        "dots": 735,
+        "lum": 155,
+        "apart": 72,
+        "light": 10471
+      },
+      "full away rope rain": {
+        "dots": 735,
+        "lum": 177,
+        "apart": 66,
+        "light": 10342
+      },
+      "full home boat dusk": {
         "dots": 2222,
         "lum": 169,
         "apart": 61,
-        "light": 6534
-      },
-      "plain away rope night": {
-        "dots": 721,
-        "lum": 146,
-        "apart": 75,
-        "light": 10645
-      },
-      "light away rope dusk": {
-        "dots": 717,
-        "lum": 162,
-        "apart": 64,
-        "light": 10507
+        "light": 6549
       },
       "light home boat dusk": {
         "dots": 2222,
         "lum": 169,
         "apart": 61,
-        "light": 6506
+        "light": 6549
       },
-      "full away rope night": {
-        "dots": 704,
-        "lum": 150,
-        "apart": 71,
-        "light": 10725
-      },
-      "full home boat dusk": {
+      "plain home boat dusk": {
         "dots": 2222,
         "lum": 169,
-        "apart": 60,
-        "light": 6499
-      },
-      "plain home boat night": {
-        "dots": 2229,
-        "lum": 151,
-        "apart": 63,
-        "light": 6694
-      },
-      "plain away rope rain": {
-        "dots": 727,
-        "lum": 181,
         "apart": 61,
-        "light": 10525
+        "light": 6540
       },
       "light away rope night": {
-        "dots": 720,
-        "lum": 145,
-        "apart": 76,
-        "light": 10892
+        "dots": 711,
+        "lum": 146,
+        "apart": 74,
+        "light": 10684
       },
-      "light home boat night": {
-        "dots": 2224,
-        "lum": 153,
-        "apart": 62,
-        "light": 6719
-      },
-      "full away rope rain": {
-        "dots": 733,
-        "lum": 180,
-        "apart": 62,
-        "light": 10676
-      },
-      "plain home boat rain": {
-        "dots": 2096,
-        "lum": 194,
-        "apart": 65,
-        "light": 6047
+      "plain away rope night": {
+        "dots": 706,
+        "lum": 147,
+        "apart": 73,
+        "light": 10685
       },
       "full home boat night": {
-        "dots": 2218,
-        "lum": 156,
-        "apart": 60,
-        "light": 6773
+        "dots": 2228,
+        "lum": 151,
+        "apart": 63,
+        "light": 6640
+      },
+      "light home boat night": {
+        "dots": 2228,
+        "lum": 151,
+        "apart": 63,
+        "light": 6639
+      },
+      "plain home boat night": {
+        "dots": 2226,
+        "lum": 151,
+        "apart": 63,
+        "light": 6643
       },
       "light away rope rain": {
-        "dots": 735,
-        "lum": 178,
-        "apart": 65,
-        "light": 10753
+        "dots": 716,
+        "lum": 181,
+        "apart": 61,
+        "light": 10676
+      },
+      "plain away rope rain": {
+        "dots": 720,
+        "lum": 181,
+        "apart": 62,
+        "light": 10695
       },
       "light home boat rain": {
-        "dots": 2092,
-        "lum": 192,
-        "apart": 66,
-        "light": 6039
+        "dots": 2079,
+        "lum": 193,
+        "apart": 67,
+        "light": 5996
       },
       "full home boat rain": {
-        "dots": 2127,
-        "lum": 191,
+        "dots": 2079,
+        "lum": 193,
+        "apart": 67,
+        "light": 5994
+      },
+      "plain home boat rain": {
+        "dots": 2082,
+        "lum": 194,
         "apart": 66,
-        "light": 5921
-      },
-      "plain home lantern day": {
-        "dots": 1352,
-        "lum": 92,
-        "apart": 107,
-        "light": 6795
-      },
-      "light home lantern day": {
-        "dots": 1352,
-        "lum": 92,
-        "apart": 107,
-        "light": 6761
-      },
-      "plain home lantern dusk": {
-        "dots": 1351,
-        "lum": 95,
-        "apart": 106,
-        "light": 6691
-      },
-      "full home lantern day": {
-        "dots": 1351,
-        "lum": 94,
-        "apart": 105,
-        "light": 6724
-      },
-      "light home lantern dusk": {
-        "dots": 1345,
-        "lum": 100,
-        "apart": 102,
-        "light": 6759
-      },
-      "plain away bell day": {
-        "dots": 636,
-        "lum": 87,
-        "apart": 130,
-        "light": 11713
-      },
-      "plain home lantern night": {
-        "dots": 1338,
-        "lum": 100,
-        "apart": 101,
-        "light": 6735
-      },
-      "full home lantern dusk": {
-        "dots": 1338,
-        "lum": 101,
-        "apart": 100,
-        "light": 6737
+        "light": 5991
       },
       "full away bell day": {
         "dots": 636,
         "lum": 87,
         "apart": 130,
-        "light": 11610
+        "light": 12170
       },
-      "light home lantern night": {
-        "dots": 1349,
-        "lum": 103,
-        "apart": 100,
-        "light": 6668
-      },
-      "plain away bell dusk": {
-        "dots": 636,
-        "lum": 87,
-        "apart": 127,
-        "light": 11517
-      },
-      "light away bell day": {
-        "dots": 636,
-        "lum": 89,
-        "apart": 128,
-        "light": 11530
-      },
-      "plain home lantern rain": {
-        "dots": 1350,
-        "lum": 99,
-        "apart": 102,
-        "light": 6573
-      },
-      "full home lantern night": {
+      "light home lantern day": {
         "dots": 1352,
-        "lum": 101,
-        "apart": 102,
-        "light": 6465
+        "lum": 92,
+        "apart": 107,
+        "light": 6811
+      },
+      "full home lantern day": {
+        "dots": 1352,
+        "lum": 92,
+        "apart": 107,
+        "light": 6815
+      },
+      "plain home lantern day": {
+        "dots": 1352,
+        "lum": 92,
+        "apart": 107,
+        "light": 6838
       },
       "full away bell dusk": {
-        "dots": 634,
-        "lum": 90,
-        "apart": 125,
-        "light": 11513
-      },
-      "light home lantern rain": {
-        "dots": 1341,
-        "lum": 96,
-        "apart": 105,
-        "light": 6419
-      },
-      "light away bell dusk": {
         "dots": 636,
-        "lum": 95,
-        "apart": 120,
-        "light": 11683
+        "lum": 85,
+        "apart": 129,
+        "light": 12030
       },
-      "plain away bell night": {
-        "dots": 636,
-        "lum": 94,
-        "apart": 120,
-        "light": 11681
-      },
-      "full home lantern rain": {
-        "dots": 1343,
+      "light home lantern dusk": {
+        "dots": 1352,
         "lum": 94,
         "apart": 106,
-        "light": 6391
+        "light": 6715
+      },
+      "full home lantern dusk": {
+        "dots": 1352,
+        "lum": 94,
+        "apart": 106,
+        "light": 6714
+      },
+      "plain home lantern dusk": {
+        "dots": 1352,
+        "lum": 95,
+        "apart": 105,
+        "light": 6727
       },
       "full away bell night": {
         "dots": 636,
-        "lum": 92,
-        "apart": 122,
-        "light": 11755
+        "lum": 85,
+        "apart": 128,
+        "light": 11776
       },
-      "plain home acorn day": {
-        "dots": 628,
-        "lum": 99,
+      "light away bell day": {
+        "dots": 636,
+        "lum": 88,
+        "apart": 129,
+        "light": 11791
+      },
+      "plain away bell day": {
+        "dots": 636,
+        "lum": 89,
+        "apart": 128,
+        "light": 11788
+      },
+      "light home lantern night": {
+        "dots": 1340,
+        "lum": 100,
+        "apart": 101,
+        "light": 6727
+      },
+      "full home lantern night": {
+        "dots": 1340,
+        "lum": 100,
+        "apart": 101,
+        "light": 6727
+      },
+      "plain home lantern night": {
+        "dots": 1343,
+        "lum": 100,
+        "apart": 101,
+        "light": 6713
+      },
+      "full away bell rain": {
+        "dots": 630,
+        "lum": 94,
+        "apart": 123,
+        "light": 11709
+      },
+      "light away bell dusk": {
+        "dots": 631,
+        "lum": 94,
         "apart": 121,
-        "light": 6568
+        "light": 11670
+      },
+      "plain away bell dusk": {
+        "dots": 632,
+        "lum": 95,
+        "apart": 121,
+        "light": 11665
+      },
+      "full home lantern rain": {
+        "dots": 1352,
+        "lum": 99,
+        "apart": 101,
+        "light": 6542
+      },
+      "light home lantern rain": {
+        "dots": 1352,
+        "lum": 99,
+        "apart": 101,
+        "light": 6542
+      },
+      "plain home lantern rain": {
+        "dots": 1352,
+        "lum": 99,
+        "apart": 102,
+        "light": 6527
       },
       "light away bell night": {
         "dots": 636,
-        "lum": 86,
-        "apart": 127,
-        "light": 11857
+        "lum": 92,
+        "apart": 122,
+        "light": 11582
       },
-      "plain away bell rain": {
+      "plain away bell night": {
         "dots": 636,
-        "lum": 88,
-        "apart": 128,
-        "light": 11883
-      },
-      "light home acorn day": {
-        "dots": 628,
-        "lum": 97,
+        "lum": 92,
         "apart": 123,
-        "light": 6563
+        "light": 11553
       },
-      "full away bell rain": {
-        "dots": 636,
-        "lum": 86,
-        "apart": 130,
-        "light": 11951
-      },
-      "plain home acorn dusk": {
-        "dots": 639,
-        "lum": 85,
-        "apart": 131,
-        "light": 7207
+      "full away feather day": {
+        "dots": 847,
+        "lum": 150,
+        "apart": 101,
+        "light": 11432
       },
       "light away bell rain": {
         "dots": 636,
-        "lum": 86,
-        "apart": 130,
-        "light": 12093
+        "lum": 87,
+        "apart": 129,
+        "light": 11637
+      },
+      "light home acorn day": {
+        "dots": 631,
+        "lum": 103,
+        "apart": 117,
+        "light": 6400
       },
       "full home acorn day": {
+        "dots": 631,
+        "lum": 103,
+        "apart": 117,
+        "light": 6400
+      },
+      "plain away bell rain": {
         "dots": 636,
-        "lum": 91,
-        "apart": 131,
-        "light": 6417
+        "lum": 87,
+        "apart": 129,
+        "light": 11668
+      },
+      "plain home acorn day": {
+        "dots": 632,
+        "lum": 104,
+        "apart": 116,
+        "light": 6438
+      },
+      "full away feather dusk": {
+        "dots": 844,
+        "lum": 109,
+        "apart": 111,
+        "light": 12130
       },
       "light home acorn dusk": {
         "dots": 642,
-        "lum": 78,
-        "apart": 136,
-        "light": 7120
-      },
-      "plain away feather day": {
-        "dots": 866,
-        "lum": 139,
-        "apart": 115,
-        "light": 11704
-      },
-      "plain home acorn night": {
-        "dots": 642,
-        "lum": 69,
-        "apart": 142,
-        "light": 7248
-      },
-      "full away feather day": {
-        "dots": 866,
-        "lum": 139,
-        "apart": 115,
-        "light": 11709
+        "lum": 91,
+        "apart": 123,
+        "light": 7170
       },
       "full home acorn dusk": {
         "dots": 642,
-        "lum": 77,
-        "apart": 137,
-        "light": 7226
+        "lum": 91,
+        "apart": 123,
+        "light": 7175
       },
-      "light home acorn night": {
+      "plain home acorn dusk": {
         "dots": 642,
-        "lum": 69,
-        "apart": 142,
-        "light": 7390
-      },
-      "light away feather day": {
-        "dots": 866,
-        "lum": 139,
-        "apart": 115,
-        "light": 11710
-      },
-      "plain away feather dusk": {
-        "dots": 858,
-        "lum": 102,
-        "apart": 117,
-        "light": 12064
-      },
-      "plain home acorn rain": {
-        "dots": 642,
-        "lum": 88,
-        "apart": 128,
-        "light": 7336
-      },
-      "full away feather dusk": {
-        "dots": 858,
-        "lum": 102,
-        "apart": 117,
-        "light": 11938
-      },
-      "full home acorn night": {
-        "dots": 642,
-        "lum": 69,
-        "apart": 142,
-        "light": 7565
-      },
-      "light home acorn rain": {
-        "dots": 642,
-        "lum": 88,
-        "apart": 128,
-        "light": 7398
-      },
-      "light away feather dusk": {
-        "dots": 858,
-        "lum": 102,
-        "apart": 117,
-        "light": 11773
-      },
-      "plain away feather night": {
-        "dots": 857,
-        "lum": 83,
-        "apart": 124,
-        "light": 11933
+        "lum": 89,
+        "apart": 125,
+        "light": 7130
       },
       "full away feather night": {
         "dots": 857,
         "lum": 83,
         "apart": 124,
-        "light": 11846
+        "light": 12278
+      },
+      "light away feather day": {
+        "dots": 866,
+        "lum": 139,
+        "apart": 115,
+        "light": 11726
+      },
+      "plain away feather day": {
+        "dots": 866,
+        "lum": 139,
+        "apart": 115,
+        "light": 11710
+      },
+      "light home acorn night": {
+        "dots": 642,
+        "lum": 69,
+        "apart": 142,
+        "light": 7332
+      },
+      "full home acorn night": {
+        "dots": 642,
+        "lum": 69,
+        "apart": 142,
+        "light": 7325
+      },
+      "plain home acorn night": {
+        "dots": 642,
+        "lum": 69,
+        "apart": 142,
+        "light": 7397
+      },
+      "full away feather rain": {
+        "dots": 860,
+        "lum": 127,
+        "apart": 112,
+        "light": 11821
+      },
+      "light away feather dusk": {
+        "dots": 858,
+        "lum": 102,
+        "apart": 117,
+        "light": 12037
+      },
+      "plain away feather dusk": {
+        "dots": 858,
+        "lum": 102,
+        "apart": 117,
+        "light": 12034
+      },
+      "light home acorn rain": {
+        "dots": 642,
+        "lum": 88,
+        "apart": 128,
+        "light": 7495
       },
       "full home acorn rain": {
         "dots": 642,
         "lum": 88,
         "apart": 128,
-        "light": 7227
+        "light": 7495
+      },
+      "plain home acorn rain": {
+        "dots": 642,
+        "lum": 88,
+        "apart": 128,
+        "light": 7495
       },
       "light away feather night": {
-        "dots": 848,
-        "lum": 88,
-        "apart": 119,
-        "light": 11818
-      },
-      "plain away feather rain": {
-        "dots": 851,
-        "lum": 132,
-        "apart": 106,
-        "light": 11458
-      },
-      "full away feather rain": {
-        "dots": 848,
-        "lum": 140,
-        "apart": 97,
-        "light": 11634
-      },
-      "light away feather rain": {
         "dots": 857,
-        "lum": 137,
-        "apart": 102,
-        "light": 11753
+        "lum": 82,
+        "apart": 125,
+        "light": 12178
       },
-      "plain away lantern day": {
-        "dots": 1737,
-        "lum": 116,
-        "apart": 83,
-        "light": 10386
-      },
-      "plain home rope day": {
-        "dots": 521,
-        "lum": 181,
-        "apart": 75,
-        "light": 6794
+      "plain away feather night": {
+        "dots": 857,
+        "lum": 82,
+        "apart": 125,
+        "light": 12178
       },
       "full away lantern day": {
-        "dots": 1737,
-        "lum": 116,
-        "apart": 83,
-        "light": 10389
-      },
-      "light home rope day": {
-        "dots": 519,
-        "lum": 181,
-        "apart": 75,
-        "light": 6719
-      },
-      "plain away lantern dusk": {
-        "dots": 1735,
-        "lum": 92,
-        "apart": 95,
-        "light": 10775
-      },
-      "light away lantern day": {
         "dots": 1738,
-        "lum": 115,
-        "apart": 84,
-        "light": 10503
+        "lum": 111,
+        "apart": 87,
+        "light": 10697
       },
-      "plain home rope dusk": {
-        "dots": 526,
-        "lum": 125,
-        "apart": 100,
-        "light": 6915
+      "light away feather rain": {
+        "dots": 855,
+        "lum": 134,
+        "apart": 105,
+        "light": 11581
+      },
+      "plain away feather rain": {
+        "dots": 853,
+        "lum": 134,
+        "apart": 104,
+        "light": 11574
       },
       "full away lantern dusk": {
         "dots": 1735,
-        "lum": 89,
-        "apart": 97,
-        "light": 10943
+        "lum": 88,
+        "apart": 98,
+        "light": 10685
       },
-      "light home rope dusk": {
-        "dots": 526,
-        "lum": 124,
-        "apart": 100,
-        "light": 7012
+      "full away lantern night": {
+        "dots": 1732,
+        "lum": 84,
+        "apart": 99,
+        "light": 10792
       },
-      "plain away lantern night": {
+      "light away lantern day": {
+        "dots": 1738,
+        "lum": 117,
+        "apart": 83,
+        "light": 10414
+      },
+      "plain away lantern day": {
+        "dots": 1738,
+        "lum": 117,
+        "apart": 83,
+        "light": 10410
+      },
+      "full away lantern rain": {
+        "dots": 1738,
+        "lum": 108,
+        "apart": 87,
+        "light": 10482
+      },
+      "light away lantern dusk": {
         "dots": 1735,
-        "lum": 79,
-        "apart": 102,
-        "light": 11218
+        "lum": 91,
+        "apart": 95,
+        "light": 10697
+      },
+      "plain away lantern dusk": {
+        "dots": 1735,
+        "lum": 91,
+        "apart": 95,
+        "light": 10695
       },
       "full home rope day": {
         "dots": 526,
         "lum": 179,
         "apart": 78,
-        "light": 6810
+        "light": 6634
       },
-      "light away lantern dusk": {
-        "dots": 1735,
-        "lum": 88,
-        "apart": 98,
-        "light": 11145
-      },
-      "plain home rope night": {
+      "light home rope day": {
         "dots": 526,
-        "lum": 92,
-        "apart": 121,
-        "light": 7434
+        "lum": 179,
+        "apart": 78,
+        "light": 6635
       },
-      "full away lantern night": {
+      "plain home rope day": {
+        "dots": 526,
+        "lum": 179,
+        "apart": 78,
+        "light": 6635
+      },
+      "light away lantern night": {
         "dots": 1735,
         "lum": 79,
-        "apart": 103,
-        "light": 11243
+        "apart": 102,
+        "light": 11055
       },
-      "light home rope night": {
+      "plain away lantern night": {
+        "dots": 1735,
+        "lum": 79,
+        "apart": 102,
+        "light": 11077
+      },
+      "light home rope dusk": {
         "dots": 526,
-        "lum": 92,
-        "apart": 121,
-        "light": 7553
-      },
-      "plain away lantern rain": {
-        "dots": 1738,
-        "lum": 103,
-        "apart": 90,
-        "light": 10882
+        "lum": 124,
+        "apart": 100,
+        "light": 7266
       },
       "full home rope dusk": {
         "dots": 526,
         "lum": 124,
         "apart": 100,
-        "light": 7409
+        "light": 7268
       },
-      "light away lantern night": {
-        "dots": 1735,
-        "lum": 79,
-        "apart": 103,
-        "light": 11228
-      },
-      "plain home rope rain": {
+      "plain home rope dusk": {
         "dots": 526,
-        "lum": 162,
-        "apart": 80,
-        "light": 7184
+        "lum": 124,
+        "apart": 100,
+        "light": 7268
       },
-      "full away lantern rain": {
+      "light away lantern rain": {
         "dots": 1738,
         "lum": 103,
         "apart": 90,
-        "light": 10786
+        "light": 10880
       },
-      "light home rope rain": {
+      "plain away lantern rain": {
+        "dots": 1738,
+        "lum": 103,
+        "apart": 90,
+        "light": 10886
+      },
+      "plain home rope night": {
         "dots": 526,
-        "lum": 162,
-        "apart": 80,
-        "light": 7055
+        "lum": 92,
+        "apart": 121,
+        "light": 7538
       },
       "full home rope night": {
         "dots": 526,
         "lum": 92,
         "apart": 121,
-        "light": 7379
+        "light": 7538
       },
-      "light away lantern rain": {
-        "dots": 1734,
-        "lum": 105,
-        "apart": 89,
-        "light": 10550
+      "light home rope night": {
+        "dots": 526,
+        "lum": 92,
+        "apart": 121,
+        "light": 7535
+      },
+      "light home rope rain": {
+        "dots": 526,
+        "lum": 162,
+        "apart": 80,
+        "light": 6943
       },
       "full home rope rain": {
         "dots": 526,
-        "lum": 164,
-        "apart": 79,
-        "light": 6975
+        "lum": 162,
+        "apart": 80,
+        "light": 6943
+      },
+      "plain home rope rain": {
+        "dots": 526,
+        "lum": 162,
+        "apart": 80,
+        "light": 6943
       }
     },
     "sent": {
-      "total": 57567,
+      "total": 57588,
       "files": {
         "/space/travel.js": 2589,
         "/space/mementos/host.js": 1111,
         "/space/mementos/aboard.js": 2161,
         "/space/mementos/cabin.js": 975,
-        "/space/mementos/oak.js": 1169,
-        "/space/mementos/visit.js": 4685,
+        "/space/mementos/oak.js": 1160,
+        "/space/mementos/visit.js": 4715,
         "/space/mementos/yard.js": 1731,
         "/shared/ship-walk.js": 3903,
         "/shared/resting.js": 8831,
@@ -2687,8 +2697,8 @@
         "all": 52,
         "added": 24,
         "most": 1,
-        "without": 12.21,
-        "longer": 0.34,
+        "without": 12.06,
+        "longer": 0.32,
         "left": 0
       },
       "cottage": {
@@ -2696,8 +2706,8 @@
         "all": 86,
         "added": 24,
         "most": 1,
-        "without": 6.34,
-        "longer": 0.39,
+        "without": 6.59,
+        "longer": 0.35,
         "left": 0
       },
       "oak": {
@@ -2705,8 +2715,8 @@
         "all": 145,
         "added": 24,
         "most": 1,
-        "without": 12.26,
-        "longer": -0.06,
+        "without": 12.31,
+        "longer": 0.2,
         "left": 0
       },
       "ship": {
@@ -2714,99 +2724,109 @@
         "all": 37,
         "added": 24,
         "most": 1,
-        "without": 4.79,
-        "longer": 0.49,
+        "without": 4.73,
+        "longer": 0.6,
         "left": 0
       }
     },
     "phone": {
       "none": {
         "tier": "full",
-        "median": 17,
-        "p95": 21.1,
-        "worst": 22.4,
+        "median": 16.9,
+        "p95": 22.3,
+        "worst": 23.6,
         "n": 301
       },
       "twelve": {
         "tier": "full",
-        "median": 15.7,
-        "p95": 21.8,
-        "worst": 22.9,
+        "median": 15.1,
+        "p95": 22.7,
+        "worst": 24.1,
         "n": 301
       }
     },
     "adding": {
       "yard": {
-        "median": 7,
-        "p95": 7.1,
-        "worst": 7.1,
+        "median": 6.4,
+        "p95": 6.9,
+        "worst": 6.9,
         "n": 6
       },
       "cabin": {
         "median": 7.3,
-        "p95": 7.4,
-        "worst": 7.4,
+        "p95": 7.5,
+        "worst": 7.5,
         "n": 6
       },
       "treehouse": {
-        "median": 3.4,
-        "p95": 3.4,
-        "worst": 3.4,
-        "n": 3
+        "median": 3.8,
+        "p95": 5.4,
+        "worst": 5.4,
+        "n": 15
       },
       "boarding": {
-        "median": 4.7,
-        "p95": 5.5,
-        "worst": 5.5,
+        "median": 4.6,
+        "p95": 5.6,
+        "worst": 5.6,
         "n": 9
       },
+      "things": 36,
       "warming": [
-        "yard 2 in 258.2",
-        "cabin 2 in 6.2",
-        "treehouse 2 in 6.8",
-        "boarding 2 in 60.5",
-        "boarding 3 in 47.8",
-        "yard 2 in 8.3",
-        "cabin 2 in 6.2",
+        "yard 2 in 22.5",
+        "cabin 2 in 6.4",
         "treehouse 2 in 6.0",
-        "boarding 2 in 59.1",
-        "boarding 3 in 47.1",
-        "yard 2 in 8.2",
-        "cabin 2 in 6.3",
-        "treehouse 2 in 5.3",
-        "boarding 2 in 60.1",
-        "boarding 3 in 47.0"
+        "treehouse 3 in 198.7",
+        "boarding 2 in 64.1",
+        "boarding 2 in 46.3",
+        "yard 2 in 7.9",
+        "cabin 2 in 6.6",
+        "treehouse 2 in 6.3",
+        "treehouse 3 in 198.4",
+        "boarding 2 in 64.2",
+        "boarding 2 in 46.5",
+        "yard 2 in 263.0",
+        "cabin 2 in 6.5",
+        "treehouse 2 in 5.8",
+        "treehouse 3 in 197.0",
+        "boarding 2 in 64.0",
+        "boarding 2 in 40.0"
       ],
       "otherwise": {
         "median": 0.1,
-        "p95": 0.3,
-        "worst": 0.5,
-        "n": 612
+        "p95": 0.2,
+        "worst": 1.2,
+        "n": 787
       }
     },
     "going": {
       "to the oak": [
-        68,
-        60,
-        63
+        70,
+        63,
+        64
       ],
       "to the cottage": [
         63,
         64,
-        61
+        63
       ],
       "to the yard": [
         63,
         65,
-        62
+        64
       ]
     },
     "load": {
-      "sent": 5.8,
-      "pictures": 5.4,
-      "phone": 3.6,
-      "adding": 3.2,
-      "going": 2.6
+      "sent": 5.3,
+      "pictures": 5.9,
+      "phone": 2.9,
+      "adding": 2.8,
+      "going": 2.7
+    },
+    "ms from offered to drawn": {
+      "median": 3,
+      "p95": 79,
+      "worst": 256,
+      "n": 90
     }
   },
   "results": [
@@ -2815,23 +2835,23 @@
       "name": "Nothing of the map is asked for before the first view, and the panel not until it is pressed",
       "passed": true,
       "detail": {
-        "shownAt": 2086.699999988079,
+        "shownAt": 1662.5,
         "ours": [
           [
             "/space/map/explorer.js",
-            2087.0999999940395
-          ],
-          [
-            "/kept-record.js",
-            3923.199999988079
+            1662.7999999821186
           ],
           [
             "/shared/explored.js",
-            3923.199999988079
+            2959.0999999940395
+          ],
+          [
+            "/kept-record.js",
+            2959.199999988079
           ],
           [
             "/map-button.js",
-            4018.2999999821186
+            3140.699999988079
           ]
         ]
       }
@@ -2884,7 +2904,7 @@
       "number": 5,
       "name": "Field notes says the map is kept separately, and forgetting visits leaves it",
       "passed": true,
-      "detail": "This browser remembers your visit and where you stopped. Puzzles and your map are kept separately."
+      "detail": "This browser remembers your visit and where you stopped. Puzzles, your map and your bag are kept separately."
     },
     {
       "number": 6,
@@ -2955,7 +2975,7 @@
       "passed": true,
       "detail": {
         "asked": [
-          "Clear your map?",
+          "Clear your map and put everything back where you found it?",
           "Keep it"
         ],
         "untouched": true,
@@ -3099,20 +3119,20 @@
       "passed": true,
       "detail": {
         "Lower rooms": {
-          "first": 85,
+          "first": 86,
           "later": {
-            "median": 17.8,
-            "p95": 19.1,
-            "worst": 19.1,
+            "median": 17.7,
+            "p95": 19.8,
+            "worst": 19.8,
             "n": 9
           }
         },
         "Heartwood": {
           "first": 112,
           "later": {
-            "median": 35,
-            "p95": 42.2,
-            "worst": 42.2,
+            "median": 35.2,
+            "p95": 41.3,
+            "worst": 41.3,
             "n": 9
           }
         }
@@ -3188,96 +3208,96 @@
       "passed": true,
       "detail": {
         "yard to downstairs": {
-          "cold": 1673,
-          "built": 738
+          "cold": 1680,
+          "built": 671
         },
         "yard to upstairs": {
-          "cold": 1810,
-          "built": 770
+          "cold": 1831,
+          "built": 735
         },
         "yard to oak": {
           "cold": 1279,
-          "built": 703
+          "built": 671
         },
         "yard to ship": {
-          "cold": 2020,
-          "built": 917
+          "cold": 1987,
+          "built": 914
         },
         "downstairs to yard": {
-          "cold": 873,
-          "built": 672
+          "cold": 887,
+          "built": 674
         },
         "downstairs to upstairs": {
-          "cold": 1123,
-          "built": 673
+          "cold": 1118,
+          "built": 674
         },
         "downstairs to oak": {
-          "cold": 1473,
-          "built": 676
+          "cold": 1484,
+          "built": 739
         },
         "downstairs to ship": {
-          "cold": 1211,
-          "built": 913
+          "cold": 1209,
+          "built": 883
         },
         "upstairs to yard": {
-          "cold": 752,
-          "built": 735
+          "cold": 747,
+          "built": 672
         },
         "upstairs to downstairs": {
-          "cold": 820,
-          "built": 706
+          "cold": 815,
+          "built": 736
         },
         "upstairs to oak": {
-          "cold": 1226,
+          "cold": 1216,
           "built": 706
         },
         "upstairs to ship": {
-          "cold": 1098,
-          "built": 910
+          "cold": 1187,
+          "built": 883
         },
         "oak to yard": {
-          "cold": 719,
-          "built": 670
+          "cold": 720,
+          "built": 705
         },
         "oak to downstairs": {
-          "cold": 1618,
-          "built": 701
+          "cold": 1602,
+          "built": 704
         },
         "oak to upstairs": {
-          "cold": 1732,
-          "built": 734
+          "cold": 1733,
+          "built": 702
         },
         "oak to ship": {
-          "cold": 2018,
-          "built": 875
+          "cold": 1989,
+          "built": 887
         },
         "ship to yard": {
-          "cold": 917,
+          "cold": 918,
           "built": 729
         },
         "ship to downstairs": {
-          "cold": 917,
+          "cold": 887,
           "built": 730
         },
         "ship to upstairs": {
-          "cold": 1153,
-          "built": 714
+          "cold": 1119,
+          "built": 697
         },
         "ship to oak": {
           "cold": 1457,
-          "built": 731
+          "built": 699
         }
       }
     },
     {
       "number": 34,
-      "name": "It is asked for only after the first view, and only with ?mementos=1",
+      "name": "It is asked for only after the first view, and not with ?mementos=0",
       "passed": true,
       "detail": [
-        637.1999999880791,
+        643.1999999880791,
         [
-          637.4000000059605,
-          968.4000000059605
+          643.5,
+          975.5
         ]
       ]
     },
@@ -3511,7 +3531,7 @@
           ],
           "yaw": 2.8966139904629298,
           "pitch": -0.2,
-          "savedAt": 1798462103894
+          "savedAt": 1798470422457
         }
       ]
     },
@@ -3594,25 +3614,25 @@
       "passed": true,
       "detail": {
         "oak": {
-          "ms": 1282,
+          "ms": 1274,
           "partly": 9,
           "frames": [
             "0",
-            "+515 ms 0",
-            "+18 ms 0.06",
-            "+34 ms 0.17",
-            "+33 ms 0.28"
+            "+533 ms 0",
+            "+9 ms 0.03",
+            "+25 ms 0.11",
+            "+34 ms 0.23"
           ]
         },
         "downstairs": {
-          "ms": 1659,
+          "ms": 1654,
           "partly": 9,
           "frames": [
             "0",
-            "+237 ms 0",
-            "+30 ms 0.1",
-            "+33 ms 0.21",
-            "+33 ms 0.32"
+            "+227 ms 0",
+            "+6 ms 0.02",
+            "+33 ms 0.13",
+            "+33 ms 0.24"
           ]
         }
       }
@@ -3637,28 +3657,28 @@
     },
     {
       "number": 49,
-      "name": "Nothing is asked for before the first view. Without the flag nothing is asked for or shown at all",
+      "name": "Nothing is asked for before the first view. With ?mementos=0 nothing is asked for or shown at all, and an older link with ?mementos=1 still has them",
       "passed": true,
       "detail": [
         [
-          2328.699999988079,
+          1629.800000011921,
           [
-            2329.2999999821186,
-            3374.699999988079,
-            3374.699999988079,
-            3374.7999999821186,
-            3374.899999976158,
-            3374.899999976158,
-            3429,
-            3429,
-            3429.0999999940395,
-            3429.0999999940395,
-            3429.199999988079,
-            3429.199999988079,
-            3429.2999999821186,
-            4023.399999976158,
-            4181.199999988079,
-            4181.199999988079
+            1630.0999999940395,
+            2322.800000011921,
+            2322.800000011921,
+            2322.800000011921,
+            2322.800000011921,
+            2322.800000011921,
+            2456,
+            2456,
+            2458.0999999940395,
+            2458.0999999940395,
+            2458.199999988079,
+            2458.199999988079,
+            2458.300000011921,
+            2753.699999988079,
+            2815,
+            2815.0999999940395
           ]
         ],
         [],
@@ -3797,17 +3817,17 @@
           "came": true,
           "tries": [
             0,
-            2030
+            2079
           ]
         },
         {
           "came": false,
           "tries": [
             0,
-            2020,
-            6093,
-            14283,
-            30320
+            2174,
+            6282,
+            14327,
+            30361
           ]
         }
       ]
@@ -3833,7 +3853,7 @@
           {
             "id": "stone",
             "ok": true,
-            "ms": 7.7,
+            "ms": 7.5,
             "added": 0
           },
           {
@@ -3845,43 +3865,19 @@
           {
             "id": "stone",
             "ok": true,
-            "ms": 5.2,
+            "ms": 4.9,
             "added": 0
           },
           {
             "id": "bell",
             "ok": true,
-            "ms": 7.8,
+            "ms": 8.3,
             "added": 0
           },
           {
             "id": "stone",
             "ok": true,
-            "ms": 7.3,
-            "added": 0
-          },
-          {
-            "id": "bell",
-            "ok": true,
-            "ms": 3.5,
-            "added": 0
-          },
-          {
-            "id": "stone",
-            "ok": true,
-            "ms": 2.6,
-            "added": 0
-          },
-          {
-            "id": "bell",
-            "ok": true,
-            "ms": 2.6,
-            "added": 0
-          },
-          {
-            "id": "stone",
-            "ok": true,
-            "ms": 4.6,
+            "ms": 6.5,
             "added": 0
           },
           {
@@ -3893,13 +3889,37 @@
           {
             "id": "stone",
             "ok": true,
-            "ms": 2.5,
+            "ms": 2.9,
             "added": 0
           },
           {
             "id": "bell",
             "ok": true,
+            "ms": 3.1,
+            "added": 0
+          },
+          {
+            "id": "stone",
+            "ok": true,
+            "ms": 4.5,
+            "added": 0
+          },
+          {
+            "id": "bell",
+            "ok": true,
+            "ms": 3.3,
+            "added": 0
+          },
+          {
+            "id": "stone",
+            "ok": true,
             "ms": 2.3,
+            "added": 0
+          },
+          {
+            "id": "bell",
+            "ok": true,
+            "ms": 2.2,
             "added": 0
           }
         ],
@@ -3920,15 +3940,15 @@
     },
     {
       "number": 65,
-      "name": "The view turns to the side only for a thing that can't be shown or offered without, never for its light, and what is put back is looked down at too. Let through without all of it clear: askew portrait still, 100% of the thing and 96% of its light; askew portrait, 100% of the thing and 96% of its light; side landscape still, 53% of the thing and 58% of its light; side landscape, 53% of the thing and 58% of its light; side portrait still, 100% of the thing and 95% of its light; side portrait, 100% of the thing and 95% of its light",
+      "name": "The view turns to the side only for a thing that can't be shown or offered without, never for its light, and what is put back is looked down at too. Let through without all of it clear: askew portrait still, 100% of the thing and 96% of its light; askew portrait, 100% of the thing and 96% of its light; side landscape still, 57% of the thing and 60% of its light; side landscape, 56% of the thing and 60% of its light; side portrait still, 100% of the thing and 95% of its light; side portrait, 100% of the thing and 95% of its light",
       "passed": true,
       "detail": {
         "aside": [],
         "short": [
           "askew portrait still, 100% of the thing and 96% of its light",
           "askew portrait, 100% of the thing and 96% of its light",
-          "side landscape still, 53% of the thing and 58% of its light",
-          "side landscape, 53% of the thing and 58% of its light",
+          "side landscape still, 57% of the thing and 60% of its light",
+          "side landscape, 56% of the thing and 60% of its light",
           "side portrait still, 100% of the thing and 95% of its light",
           "side portrait, 100% of the thing and 95% of its light"
         ]
@@ -4108,25 +4128,25 @@
       "passed": true,
       "detail": {
         "early": [
-          0.20000001788139343,
-          0.20000001788139343,
-          267.5,
-          267.59999999403954,
-          267.7000000178814,
-          267.7000000178814,
-          267.7000000178814,
-          305.59999999403954,
-          305.59999999403954,
-          305.7000000178814,
-          305.7000000178814,
-          305.7000000178814,
-          305.80000001192093,
-          305.80000001192093,
-          361.09999999403954,
-          366.09999999403954,
-          366.09999999403954
+          0.29999998211860657,
+          0.3999999761581421,
+          250.2999999821186,
+          250.39999997615814,
+          250.39999997615814,
+          250.39999997615814,
+          250.5,
+          253,
+          253,
+          253.39999997615814,
+          253.39999997615814,
+          253.39999997615814,
+          253.5,
+          253.59999999403954,
+          299,
+          327.5,
+          327.5
         ],
-        "total": 57567
+        "total": 57588
       }
     },
     {
@@ -4145,8 +4165,8 @@
           "all": 52,
           "added": 24,
           "most": 1,
-          "without": 12.21,
-          "longer": 0.34,
+          "without": 12.06,
+          "longer": 0.32,
           "left": 0
         },
         "cottage": {
@@ -4154,8 +4174,8 @@
           "all": 86,
           "added": 24,
           "most": 1,
-          "without": 6.34,
-          "longer": 0.39,
+          "without": 6.59,
+          "longer": 0.35,
           "left": 0
         },
         "oak": {
@@ -4163,8 +4183,8 @@
           "all": 145,
           "added": 24,
           "most": 1,
-          "without": 12.26,
-          "longer": -0.06,
+          "without": 12.31,
+          "longer": 0.2,
           "left": 0
         },
         "ship": {
@@ -4172,8 +4192,8 @@
           "all": 37,
           "added": 24,
           "most": 1,
-          "without": 4.79,
-          "longer": 0.49,
+          "without": 4.73,
+          "longer": 0.6,
           "left": 0
         }
       }
@@ -4185,16 +4205,16 @@
       "detail": {
         "none": {
           "tier": "full",
-          "median": 17,
-          "p95": 21.1,
-          "worst": 22.4,
+          "median": 16.9,
+          "p95": 22.3,
+          "worst": 23.6,
           "n": 301
         },
         "twelve": {
           "tier": "full",
-          "median": 15.7,
-          "p95": 21.8,
-          "worst": 22.9,
+          "median": 15.1,
+          "p95": 22.7,
+          "worst": 24.1,
           "n": 301
         }
       }
@@ -4206,27 +4226,27 @@
       "detail": {
         "byPlace": {
           "yard": {
-            "median": 7,
-            "p95": 7.1,
-            "worst": 7.1,
+            "median": 6.4,
+            "p95": 6.9,
+            "worst": 6.9,
             "n": 6
           },
           "cabin": {
             "median": 7.3,
-            "p95": 7.4,
-            "worst": 7.4,
+            "p95": 7.5,
+            "worst": 7.5,
             "n": 6
           },
           "treehouse": {
-            "median": 3.4,
-            "p95": 3.4,
-            "worst": 3.4,
-            "n": 3
+            "median": 3.8,
+            "p95": 5.4,
+            "worst": 5.4,
+            "n": 15
           },
           "boarding": {
-            "median": 4.7,
-            "p95": 5.5,
-            "worst": 5.5,
+            "median": 4.6,
+            "p95": 5.6,
+            "worst": 5.6,
             "n": 9
           }
         },
@@ -4239,19 +4259,19 @@
       "passed": true,
       "detail": {
         "to the oak": [
-          68,
-          60,
-          63
+          70,
+          63,
+          64
         ],
         "to the cottage": [
           63,
           64,
-          61
+          63
         ],
         "to the yard": [
           63,
           65,
-          62
+          64
         ]
       }
     },
@@ -4270,6 +4290,12 @@
     {
       "number": 102,
       "name": "No errors on the way round them",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "number": 103,
+      "name": "In a cottage still to be built, and in the yard by its door, a thing is offered only once it is there to be seen",
       "passed": true,
       "detail": []
     }

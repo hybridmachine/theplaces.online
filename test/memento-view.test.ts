@@ -102,7 +102,7 @@ test('one that throws is dropped whole with one warning, and what is saved stays
   assert.equal(storage.getItem(MEMENTOS_KEY), kept);
 });
 
-test('they are asked for only with their flag, and after the first view', async t => {
+test('they are asked for unless switched off, and after the first view', async t => {
   const warnings = quietWarnings(t), make = (on: boolean) => { const {view} = standing('stone'); view.mementos = null; view.mementosOn = on; return view; };
   const off = make(false); off.loadMementos(); assert.equal(off.mementosRequest, undefined);
   const on = make(true); on.loadMementos(); assert.equal(on.mementos, null); await on.mementosRequest; assert.ok(on.mementos);
