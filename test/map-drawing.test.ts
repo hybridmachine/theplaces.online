@@ -94,6 +94,7 @@ test('where the visitor is, in words', () => {
   assert.equal(standingWords(oak('A', 6, 0)), 'on the stairs');
   assert.equal(standingWords(oak('05', 9.5, -3.2)), 'in a passage');
   assert.equal(standingWords(oak('24', 0, 9)), 'on the High Bridge');
+  assert.equal(standingWords(oak('11', 4, -17)), 'on the Water Porch');
   assert.equal(standingWords(ship('lookout', 14, 0)), 'at the Mainmast lookout');
   assert.equal(standingWords({place: 'cabin', floor: 0, position: [99, 99]}), 'between rooms');
   // Two landings share their ground, and the three turns of the stair do, so the turn is always told.

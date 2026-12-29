@@ -6,7 +6,6 @@ import {KINDS, footprint} from './furniture.ts';
 import {floorArea, inSweep, indoorHeight, onStair, wallSegments} from './interior.ts';
 import {LAKESIDE_DRESSING, pathLightPlan, shrubPlan} from './lakeside-dressing.ts';
 import {LAKESIDE_INTERIOR} from './lakeside-interior.ts';
-import {MEMENTOS} from './lakeside-mementos.ts';
 import {LAKESIDE_SPACE} from './lakeside-space.ts';
 import {MEMENTO_IDS, type Belongings, type MementoId, type Spot, type Where} from './mementos.ts';
 import {HEART, heartBlocks, heartNext, isHeart, validHeart} from './oak-heartwood.ts';
@@ -356,11 +355,8 @@ function lightGround(cottage: typeof I, from: Facing, end: Point): {surface?: st
   return clear ? {surface: ground.surface} : null;
 }
 
-/** Whether an object set down from here goes back to its own place instead. */
-export function nearHome(at: Facing, id: MementoId): boolean {
-  const home = MEMENTOS.find(m => m.id === id)?.home;
-  return !!home && within(at, home, REST.reach);
-}
+/** Whether an object set down from here goes back to its own place instead: `home`, or the floor by it where its furniture is missing. */
+export const nearHome = (at: Facing, home: Spot): boolean => within(at, home, REST.reach);
 
 /** The object that can be picked up or used from here: of those near and roughly ahead, the one nearest the middle of the view. */
 export function inReach(at: Facing, lying: readonly {id: MementoId; spot: Spot}[]): MementoId | null {

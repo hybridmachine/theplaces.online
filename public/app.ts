@@ -11,6 +11,7 @@ import {birdDescription} from '/shared/bird.js';
 import {FieldNotes} from './field-notes.ts';
 import {forgetStoredPlace} from './visit-memory.ts';
 import {KeepView} from './keep-view.ts';
+import {part} from './page-part.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => required(document.querySelector<T>(selector),selector);
 const studyNames = {dawn:'First light',day:'Afternoon light',dusk:'The last light',night:'Under the night sky',rain:'Passing rain'};
@@ -203,25 +204,9 @@ scopeButton.onclick = () => {
   // Both the mask and its description follow the next rendered frame.
   if (painter.openingScope) syncScope();
 };
-// A part of the page that goes with something the view loads late. It is loaded then, and told of every frame from there on.
-// One that won't load is asked for again after 2, 4, 8 and 16 s. The same address will do: a browser keeps no import that failed.
-function part(wanted: () => unknown, load: () => Promise<{sync(): void}>) {
-  let made: {sync(): void} | null = null, pause = 2000, next = 0;
-  return () => {
-    if (made) made.sync();
-    else if (performance.now() >= next && wanted()) {
-      next = Infinity;
-      load().then(it => { made = it; }).catch(error => {
-        console.warn('Part of the page is unavailable.', error);
-        if (pause <= 16000) next = performance.now() + pause;
-        pause *= 2;
-      });
-    }
-  };
-}
 const panels = {view: () => painter, toast: (text: string) => toast(text), open: (id: string) => { painter.clearMotion?.(); openPanel(id); }};
-const syncBag = part(() => painter.mementos, async () => new (await import('./bag-page.ts')).BagPage({...panels, cue: name => audio.mementoCue(name), wake}));
-const syncMap = part(() => painter.explorer, async () => new (await import('./map-button.ts')).MapButton(panels));
+const syncBag = part(() => painter.mementos, () => import('./bag-page.ts'), ({BagPage}) => new BagPage({...panels, cue: name => audio.mementoCue(name), wake}));
+const syncMap = part(() => painter.explorer, () => import('./map-button.ts'), ({MapButton}) => new MapButton(panels));
 // A touch presses whatever is under it when it is lifted. One that began at the desk presses only the button it began on,
 // never what has come there since, however late it is.
 let pressed: {on: Element | null} | null = null;

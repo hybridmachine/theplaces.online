@@ -106,7 +106,7 @@ test('every home, fallback and arrival is sound', () => {
     assert.ok(away >= (id === 'rope' ? .5 : .9) && away <= REST.reach, `${id}: ${away.toFixed(3)} m`);
     const from = {pitch: 0, ...(stand ?? arrive), position: [...(stand ?? arrive).position]};
     assert.equal(inReach(from, [{id, spot: home}]), id, `${id} is in reach`);
-    for (const at of [from, {...arrive, position: [...arrive.position]}]) if (inReach(at, [{id, spot: home}])) assert.ok(nearHome(at, id), `${id} can be put back from where it was picked up, ${gap(at.position, home.position).toFixed(2)} m off`);
+    for (const at of [from, {...arrive, position: [...arrive.position]}]) if (inReach(at, [{id, spot: home}])) assert.ok(nearHome(at, home), `${id} can be put back from where it was picked up, ${gap(at.position, home.position).toFixed(2)} m off`);
     if (home.on === undefined) { assert.ok(canRest(home), `${id} at home`); assert.equal(below, undefined, id); continue; }
     assert.equal(canRest(home), false, `${id} lies on something solid`);
     assert.ok(inside(required(footprints[home.on], home.on), home.position) >= .06, `${id} is on the ${home.on}`);
@@ -401,12 +401,12 @@ test('a wall hides what is behind it', () => {
 
 test('home is near only on this side of a wall', () => {
   // The bathroom is behind the study's cabinet.
-  assert.equal(nearHome(facing(cabin(0, 13.6, 4.75)), 'glasses'), false);
-  assert.equal(nearHome(facing(cabin(0, 13.6, 2.9)), 'glasses'), true);
-  assert.equal(nearHome(facing(cabin(1, 5.8, 10.5)), 'compass'), true);
-  assert.equal(nearHome(facing(cabin(0, 5.8, 10.5)), 'compass'), false);
-  assert.equal(nearHome(facing({position: [.2, .2]}), 'brush'), true);
-  assert.equal(nearHome(facing({position: [-1, .2]}), 'brush'), false);
+  assert.equal(nearHome(facing(cabin(0, 13.6, 4.75)), memento('glasses').home), false);
+  assert.equal(nearHome(facing(cabin(0, 13.6, 2.9)), memento('glasses').home), true);
+  assert.equal(nearHome(facing(cabin(1, 5.8, 10.5)), memento('compass').home), true);
+  assert.equal(nearHome(facing(cabin(0, 5.8, 10.5)), memento('compass').home), false);
+  assert.equal(nearHome(facing({position: [.2, .2]}), memento('brush').home), true);
+  assert.equal(nearHome(facing({position: [-1, .2]}), memento('brush').home), false);
 });
 
 test('the one nearest the middle of the view is offered', () => {

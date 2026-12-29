@@ -10,6 +10,7 @@ import type {BrowserStorage} from '../public/visit-memory.ts';
 import {required} from '../shared/guards.ts';
 import {MEMENTOS} from '../shared/lakeside-mementos.ts';
 import {MEMENTO_IDS, readBelongings, untouched, writeBelongings, type MementoId, type Spot} from '../shared/mementos.ts';
+import {oakRoute} from '../shared/oak-rooms.ts';
 import {restHeight, type Facing} from '../shared/resting.ts';
 import {store} from './jigsaw-page.ts';
 
@@ -22,9 +23,9 @@ const warningsOf = (t: TestContext) => { const warnings: unknown[] = []; t.mock.
 
 interface Put {spot: Spot; baked: Baked}
 /** A shelf that draws nothing and keeps a list of what is on it. */
-function counter(fails: (spot: Spot) => boolean = () => false) {
+function counter(fails: (spot: Spot, baked: Baked) => boolean = () => false) {
   const on: Put[] = [], shelf = {on, added: 0, removed: 0, gone: 0, add(baked: Baked, spot: Spot) {
-    if (fails(spot)) throw new Error('a broken model');
+    if (fails(spot, baked)) throw new Error('a broken model');
     const put = {spot, baked}; on.push(put); shelf.added++;
     return () => { on.splice(on.indexOf(put), 1); shelf.removed++; };
   }, dispose() { shelf.gone++; }} satisfies Shelf & Record<string, unknown>;
@@ -146,6 +147,15 @@ test('something set down keeps clear of the others, and of the homes of those th
   assert.equal(visit.setDown('brush', {place: 'yard', surface: 'stair', position: [2, 2], yaw: 0, pitch: 0}), false); assert.equal(visit.belongings.where.brush, 'bag');
 });
 
+test('without its table a thing is put back from wherever it can be picked up, and from nowhere else', () => {
+  const kit = setUp(), {visit} = kit, {home, below} = memento('bell'), floor = required(below, 'below');
+  visit.shelf('treehouse', required(kit.shelves.treehouse, 'treehouse'), [required(home.on, 'table')]); kit.look(null, 12);
+  const beside = toward({...floor, position: [1.8, -2]}, floor), beyond = toward({...floor, position: [5.9, -1.86]}, floor);
+  kit.look(beside); assert.ok(visit.take('bell'));
+  assert.equal(visit.canPutBack('bell', beside), true); assert.equal(visit.canPutBack('bell', beyond), false, 'only the missing table is near');
+  assert.ok(visit.setDown('bell', beside)); assert.equal(visit.belongings.where.bell, 'home');
+});
+
 test('furniture that is missing puts the object on the floor below', () => {
   const kit = setUp(), {visit} = kit, cabin = required(kit.shelves.cabin, 'cabin'), {home, below} = memento('candlestick');
   const height = () => { const {baked} = required(cabin.on.find(put => [home, below].includes(put.spot)), 'candlestick'); baked.body.computeBoundingBox(); return baked.body.boundingBox?.min.y ?? NaN; };
@@ -238,6 +248,18 @@ test('one model that throws leaves the others, and that one can still be taken',
   assert.ok(visit.setDown('stone', OPEN)); assert.equal(kit.on()[0], 2);
 });
 
+test('one that a shelf won’t take leaves none of its geometry behind', t => {
+  warningsOf(t);
+  const {home} = memento('stone'), freed: string[] = [];
+  const kit = setUp({shelves: {yard: counter((spot, {body, glow}) => {
+    if (spot !== home) return false;
+    body.addEventListener('dispose', () => { freed.push('body'); }); glow.addEventListener('dispose', () => { freed.push('glow'); });
+    return true;
+  })}});
+  assert.deepEqual(freed, ['body', 'glow']);
+  kit.visit.dispose(); assert.deepEqual(freed, ['body', 'glow'], 'and once');
+});
+
 test('the words name what is drawn and near, with its sparks as they are', () => {
   const kit = setUp({motion: true}), {visit} = kit;
   kit.look(before('stone')); assert.equal(visit.describe(), 'A lake stone lies here, with sparks drifting round it.');
@@ -255,6 +277,22 @@ test('a tap on a thing on furniture leads to where it is reached from', () => {
   assert.equal(visit.tapped(ray, () => .5), null, 'something stands in front of it');
   assert.equal(visit.tapped(at(memento('stone').home, .1), far), null, 'what lies on the ground is walked to by the ground');
   look({place: 'cabin', floor: 0, position: [3, 3], yaw: 0, pitch: 0}); assert.equal(visit.tapped(ray, far), null, 'in the yard, not here');
+});
+
+test('a tap on a thing on another storey never leads along this one', () => {
+  const {visit, look} = setUp(), far = () => Infinity;
+  const down = (id: MementoId) => { const {home} = memento(id), [x, y] = home.position; return new THREE.Ray(new THREE.Vector3(x, restHeight(home) + required(home.height, 'height') + 3, -y), new THREE.Vector3(0, -1, 0)); };
+  // The crossing is right above the bell's table.
+  const from = (surface: string, position: number[]) => ({surface, position, yaw: 0, pitch: 0}), crossing = from('crossing', [4.12, -2.7]), {arrive} = memento('bell');
+  look({place: 'treehouse', ...crossing});
+  const bell = required(visit.tapped(down('bell'), far), 'bell');
+  assert.equal(bell.height, restHeight(arrive));
+  assert.equal(oakRoute(crossing, {...bell, point: [...bell.point]}), null);
+  assert.ok(oakRoute(from('02', [4.12, -3.5]), {...bell, point: [...bell.point]}), 'from the hall itself it does');
+  // The compass is upstairs, over floor that is just as good to stand on.
+  const cabin = (floor: number): Facing => ({place: 'cabin', floor, position: [6.11, 10.2], yaw: 0, pitch: 0});
+  look(cabin(0)); assert.equal(visit.tapped(down('compass'), far), null);
+  look(cabin(1)); assert.equal(visit.tapped(down('compass'), far)?.height, restHeight(memento('compass').arrive));
 });
 
 test('twelve things taken about for a while are each in one place, and on one shelf', () => {

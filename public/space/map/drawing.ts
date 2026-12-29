@@ -139,7 +139,7 @@ export function standingWords(at: Standing): string {
   if (turn) return `on the ${turn} of the stair`;
   if (area.name === null) return area.pages.length > 1 || area.id === 'cabin:stair' ? 'on the stairs' : 'in a passage';
   const name = area.id === 'yard' ? 'yard' : area.name;
-  const where = /lookout|crown|shelves/i.test(name) ? 'at' : /deck|bridge|landing|crossing|walk/i.test(name) ? 'on' : 'in';
+  const where = /lookout|crown|shelves/i.test(name) ? 'at' : /deck|bridge|landing|crossing|walk|porch/i.test(name) ? 'on' : 'in';
   const down = at.place === 'treehouse' && Object.hasOwn(DOWN, at.surface ?? '') ? `, ${DOWN[at.surface ?? '']}` : '';
   return `${where} the ${name}${down}`;
 }

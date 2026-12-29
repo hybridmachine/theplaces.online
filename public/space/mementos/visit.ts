@@ -156,7 +156,7 @@ export class MementoVisit {
     // The homes of those that are away are kept free for them.
     return restingPlace(at, MEMENTO_IDS.flatMap(id => [this.lying(id), this.#home(id)].filter(spot => spot !== null)));
   }
-  canPutBack(id: MementoId, at: Facing) { return this.#open(at) && this.#belongings.where[id] === 'bag' && nearHome(at, id); }
+  canPutBack(id: MementoId, at: Facing) { return this.#open(at) && this.#belongings.where[id] === 'bag' && nearHome(at, this.#home(id)); }
   /** Out of the bag: back to its own place if that is near, else on the floor. */
   setDown(id: MementoId, at: Facing) {
     if (!this.#open(at) || this.#belongings.where[id] !== 'bag') return false;
@@ -202,13 +202,14 @@ export class MementoVisit {
     let nearest = Infinity, found: MementoId | null = null;
     const box = new this.#three.Box3(), point = new this.#three.Vector3();
     for (const [id, {spot, baked}] of this.#drawn) {
-      if (!baked || !spot.on || spot.place !== this.#at?.place) continue;
+      if (!baked || !spot.on || spot.place !== this.#at?.place || (spot.place === 'cabin' && spot.floor !== this.#at.floor)) continue;
       const far = ray.intersectBox(box.copy(baked.box).expandByScalar(FINGER), point)?.distanceTo(ray.origin) ?? Infinity;
       if (far < nearest) { nearest = far; found = id; }
     }
     if (!found || solid() < nearest - UNDER) return null;
     const {stand, arrive, home} = the(found), at = stand ?? arrive;
-    return {point: at.position, surface: at.surface, face: Math.atan2(home.position[0] - at.position[0], home.position[1] - at.position[1])};
+    // With its height no way is taken that ends over or under it.
+    return {point: at.position, surface: at.surface, height: restHeight(at), face: Math.atan2(home.position[0] - at.position[0], home.position[1] - at.position[1])};
   }
   dispose() {
     this.#at = null;
@@ -287,11 +288,13 @@ export class MementoVisit {
     this.#clear(id);
     const thing: Drawn = {spot, baked: null, remove() {}};
     this.#drawn.set(id, thing);
+    let baked: Baked | null = null;
     try {
       const {height, normal} = spot.on ? {height: restHeight(spot) + (spot.height ?? 0), normal: [0, 0, 1]} : shelf.seat?.(spot) ?? {height: restHeight(spot), normal: restTilt(spot)};
-      const baked = this.bake(this.#three, id, spot, height, normal, lightReach(spot, SPARKS.radius, SPARKS.ways), shelf.sunlit?.(spot));
+      baked = this.bake(this.#three, id, spot, height, normal, lightReach(spot, SPARKS.radius, SPARKS.ways), shelf.sunlit?.(spot));
       thing.remove = shelf.add(baked, spot, this.sparks.material); thing.baked = baked;
     } catch (error) {
+      this.#drop({...thing, baked});
       if (!this.#warned) console.warn('Something that lies here could not be drawn.', error);
       this.#warned = true;
     }
