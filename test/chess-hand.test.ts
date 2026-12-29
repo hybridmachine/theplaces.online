@@ -323,6 +323,11 @@ test('a move that is looked over shows at once, and only then is made or taken b
   c.play.answerWarning('anyway'); await c.wait(100); const [x] = c.piece('g5')?.at ?? [0]; assert.ok(x < centreOf(square('g5'))[0], 'it sets out from its own square'); await c.wait(2000); assert.deepEqual(c.piece('g5')?.at, centreOf(square('g5')));
 });
 
+test('a dive that puts a piece back says so', async t => {
+  const b = board(t), last = () => b.spoken.at(-1); await b.start(); b.key('Enter'); assert.equal(last(), 'Pawn on e2 picked up. It can go to 2 squares.'); b.key('ArrowLeft'); b.key('d'); assert.equal(b.play.selected, null); assert.equal(last(), 'Pawn on e2 put back.'); assert.equal(b.view.diving, true); b.key('Escape'); await b.wait(1500);
+  // So does the button, which asks which piece to dive to. With nothing picked up there is nothing to say.
+  b.key('Enter'); b.hand.dive(); assert.equal(last(), 'Pawn on d2 put back.'); const {length} = b.spoken; b.hand.dive(); b.key('d'); assert.equal(b.view.diving, true); assert.equal(b.spoken.length, length);
+});
 test('picking up and putting back by keyboard is said, with how many squares there are to go to', async t => {
   const b = board(t), last = () => b.spoken.at(-1); await b.start();
   b.key('Enter'); assert.equal(last(), 'Pawn on e2 picked up. It can go to 2 squares.'); b.key('Enter'); assert.equal(last(), 'Pawn on e2 put back.'); b.key(' '); b.key('Escape'); assert.equal(last(), 'Pawn on e2 put back.'); assert.equal(b.escapes, 0);

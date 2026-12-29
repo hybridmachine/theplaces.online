@@ -142,8 +142,8 @@ void main() {
 
 // ——— Sea ———
 
-/** Beyond this far the rain makes no rings, and none where a pixel holds so much of the sea that one couldn't be told: they begin to fade at `fades`, and are gone at `gone`. */
-export const RINGS = {far: 60, fades: .03, gone: .1};
+/** Beyond this far the rain makes no rings, and none where a pixel holds so much of the sea that one couldn't be told: they begin to fade at `fades`, and are gone at `gone`. There are `cells` to a unit each way, and in the hardest rain `share` of them have a ring at any moment. */
+export const RINGS = {far: 60, fades: .03, gone: .1, cells: 1.4, share: .85};
 export const detailOf = (tier: string) => tier === 'full' ? 2 : tier === 'light' ? 1 : 0;
 
 function buildSea(THREE: Three, water: Texture | null, tier: string, {uniforms}: Shine) {
@@ -160,7 +160,7 @@ vec2 chance( vec2 cell ) { return fract( sin( vec2( dot( cell, vec2( 127.1, 311.
 float rings( vec2 p, float shift, float wide ) {
   vec2 cell = floor( p ), its = chance( cell + shift ); float time = seconds * ( .8 + .5 * its.y ) + its.x * 9., age = fract( time ); its = chance( cell + shift + floor( time ) * 1.7 );
   float d = length( p - cell - .5 - ( its - .5 ) * .56 );
-  return step( its.x, rain * .85 ) * ( 1. - age ) * ( 1. - smoothstep( 0., wide, abs( d - age * .22 ) ) );
+  return step( its.x, rain * ${RINGS.share} ) * ( 1. - age ) * ( 1. - smoothstep( 0., wide, abs( d - age * .22 ) ) );
 }
 void main() {
   vec2 p = world.xz; vec3 ray = world - cameraPosition; float far = length( ray ), shoal = .5, height = .5; ray /= far;
@@ -199,7 +199,7 @@ void main() {
   if ( lanterns > 0. && beside < 14. ) colour += lampsOnWater( world, mirrored, fresnel, height, shallow ) * mix( .35, 1., smoothstep( 0., .5, beside ) );
   if ( rain > .02 && far < ${RINGS.far.toFixed(1)} ) {
     // The two layers lie askew. Where a ring is too fine to be seen as one, there is none, or their cells would show as a weave.
-    float fine = length( fwidth( p ) ), drops = rings( p * 1.4, 0., max( .03, fine * 1.4 ) );
+    float fine = length( fwidth( p ) ), drops = rings( p * ${RINGS.cells}, 0., max( .03, fine * ${RINGS.cells} ) );
 #if DETAIL > 0
     drops += rings( mat2( .8, .6, -.6, .8 ) * p * 2.1 + .37, 41., max( .03, fine * 2.1 ) );
 #endif

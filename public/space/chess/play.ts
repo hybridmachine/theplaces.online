@@ -153,6 +153,8 @@ export class ChessPlay {
     if (found) { if (!sameGame(found, this.#kept)) this.#tell(ELSEWHERE); this.#take(found); }
     const {ending} = this.#kept.game;
     this.#say(ending ? describeEnding(this.#kept.game) : this.#board.turn === DARK ? `${this.#rival} is thinking.` : this.#board.inCheck() ? 'Check. Your move.' : 'Your move.');
+    // Nobody knows whether it had been said that this minute had begun, if it only just had. To hear it twice is better than never.
+    const left = this.#clock.left[LIGHT]; if (left <= LAST_MINUTE && left > LAST_MINUTE - PATIENCE) this.#minute = this.#options.now();
     this.#goOn(); this.#done();
   }
   /** Chooses a piece, or sends the chosen one there. One tapped while the computer thinks is chosen once it has moved. */
@@ -331,6 +333,8 @@ export class ChessPlay {
     if (this.#closed || held === this.#holds.has(reason)) return;
     this.#charge(); if (held) this.#holds.add(reason); else this.#holds.delete(reason);
     this.#review.hold(this.#holds.size > 0);
+    // What the page says as a dialog closes is let finish too.
+    if (!held && this.#minute !== null) this.#minute = this.#read = this.#options.now();
     this.#to(this.#phase); if (held && this.#under && this.#kept) this.#keep({...this.#kept, left: this.#unspent()});
     this.#done();
   }
@@ -473,12 +477,12 @@ export class ChessPlay {
 
   #say(text: string) { this.#words.push(text); }
   #tell(notice: string) { if (this.#notice !== notice) this.#say(notice); this.#notice = notice; }
-  #isDue(now: number) { return this.#minute !== null && (now >= this.#read + READ || now >= this.#minute + PATIENCE); }
+  #isDue(now: number) { return this.#minute !== null && !this.#holds.size && (now >= this.#read + READ || now >= this.#minute + PATIENCE); }
   /** What was said on the way is read out together, or each would cut the last one short. */
   #done(frame: number | null = null) {
-    // That the last minute has begun follows a move that is read out just now, and otherwise waits for a frame and for silence.
+    // That the last minute has begun follows a move that is read out just now, and otherwise waits for a frame and for silence, and for any dialog to close.
     if (this.#minute !== null && !this.#under) this.#minute = null;
-    if (this.#minute !== null && (this.#words.length || frame !== null && this.#isDue(frame))) { this.#minute = null; const last = this.#words.pop(); this.#words.push(...last ? [/[.!?]$/.test(last) ? last : `${last}.`] : [], 'You have a minute left.'); }
+    if (this.#minute !== null && !this.#holds.size && (this.#words.length || frame !== null && this.#isDue(frame))) { this.#minute = null; const last = this.#words.pop(); this.#words.push(...last ? [/[.!?]$/.test(last) ? last : `${last}.`] : [], 'You have a minute left.'); }
     const words = this.#words.join(' '); this.#words = []; this.#stale = false; if (this.#closed) return;
     if (words) { this.spoken(); this.#options.announce(words); }
     this.#options.changed();

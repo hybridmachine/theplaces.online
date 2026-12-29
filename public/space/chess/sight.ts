@@ -13,7 +13,9 @@ export interface Room {left: number; top: number; right: number; bottom: number}
 
 /** What there is to be seen, wherever the camera looks. */
 export interface Scenery {
-  readonly lanterns: boolean; readonly rain: boolean; readonly stars: boolean;
+  readonly lanterns: boolean; readonly stars: boolean;
+  /** How hard it rains, or 0 if none of it is drawn. */
+  readonly rain: number;
   /** Which way the moon is, if it is drawn. */
   readonly moon: Point | null;
   /** How little cloud there is that way, from 0 to 1. */
@@ -32,6 +34,8 @@ export interface Window {readonly width: number; readonly height: number; /** px
 const HILLS = .17, STARRY = 1 / 3, MOONLIT = .35, FAR = 200;
 // Points to look at, across the window and down it, and how many of them have to show the rain or the stars.
 const ACROSS = 12, DOWN = 16, ENOUGH = 3, FAINT = .3;
+// How many rings there should be in what is seen of the sea, of the larger kind that every tier has. In a drizzle over a sliver of it there may be none for a while.
+const FALLING = 4;
 // The glow of a lantern is still bright this high above its flame, which itself may be behind the rim.
 const GLOWING = .2;
 // How far out a piece reaches at its foot and above it.
@@ -63,15 +67,17 @@ export function whatIsSeen(THREE: Three, camera: PerspectiveCamera, {width, heig
   const seaAt = (across: number, down: number): [number, number] | null => { const {x, y, z} = wayAt(across, down), far = (BOX.sea - ey) / y; return y < 0 && far < RINGS.far ? [ex + x * far, ez + z * far] : null; };
   const far = ([x, y, z]: Point): Point => [ex + x * FAR, ey + y * FAR, ez + z * FAR];
 
-  let ringed = 0, open = 0, starry = 0;
+  // The part of the window that one point stands for, in pixels of the picture.
+  const patch = width / ACROSS * (height - within.top) / DOWN * dense * dense;
+  let ringed = 0, falling = 0, open = 0, starry = 0;
   if (rain || stars) for (let i = 0; i < ACROSS; i++) for (let j = 0; j < DOWN; j++) {
     const across = (i + .5) / ACROSS * width, down = within.top + (j + .5) / DOWN * (height - within.top); if (!isFree(across, down)) continue;
     if (rain) {
       // How much sea one pixel holds, as the shader reckons it: what is finer than that it leaves out.
       const at = seaAt(across, down), beside = at && seaAt(across + 1 / dense, down), below = at && seaAt(across, down + 1 / dense);
       if (at && beside && below) {
-        const fine = Math.hypot(Math.abs(beside[0] - at[0]) + Math.abs(below[0] - at[0]), Math.abs(beside[1] - at[1]) + Math.abs(below[1] - at[1]));
-        if (1 - smoothstep(RINGS.fades, RINGS.gone, fine) > FAINT && !isHidden([at[0], BOX.sea, at[1]])) ringed++;
+        const [ax, az] = [beside[0] - at[0], beside[1] - at[1]], [bx, bz] = [below[0] - at[0], below[1] - at[1]], fine = Math.hypot(Math.abs(ax) + Math.abs(bx), Math.abs(az) + Math.abs(bz));
+        if (1 - smoothstep(RINGS.fades, RINGS.gone, fine) > FAINT && !isHidden([at[0], BOX.sea, at[1]])) { ringed++; falling += Math.abs(ax * bz - az * bx) * patch * RINGS.cells ** 2 * rain * RINGS.share; }
       }
     }
     if (stars) { const {x, y, z} = wayAt(across, down), way: Point = [x, y, z]; if (y > HILLS && !isHidden(far(way))) { open++; starry += clearTowards(way); } }
@@ -79,7 +85,7 @@ export function whatIsSeen(THREE: Three, camera: PerspectiveCamera, {width, heig
   const kings = pieces.filter(({anchor = 0}) => anchor > 0);
   return {
     lanterns: lanterns && LANTERNS.some(([x, y, z]) => isSeen([x, y + GLOWING, z])),
-    rain: ringed >= ENOUGH, stars: starry >= ENOUGH && starry > open * STARRY,
+    rain: ringed >= ENOUGH && falling >= FALLING, stars: starry >= ENOUGH && starry > open * STARRY,
     moon: moon !== null && isSeen(far(moon)) && clearTowards(moon) > MOONLIT && !(moon[1] < HILLS && hillTowards([ex, ey, ez], moon)),
     swallow: swallow !== null && [0, .12].some(up => isSeen([swallow[0], swallow[1] + up, swallow[2]])),
     // They are spoken of as a pair.

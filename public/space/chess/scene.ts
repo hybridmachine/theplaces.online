@@ -253,7 +253,7 @@ export function* islandInSteps(THREE: Three, {tier, textures, shine = createShin
     /** What there is of the night and the weather, wherever the camera looks. What of it is in the picture is worked out in sight.ts. */
     get seen(): Scenery {
       const {lanterns, rain, stars, moon, moonAt, clouds} = lit;   // under a cover of cloud as thick as that of rain, only a few faint stars are left
-      return {lanterns: lanterns > .05, rain: rain > .02 && isShown(weather.sea), stars: stars > .3 && clouds[3] < .3 && weather.stars.parent !== null, moon: moon > .1 && moonAt[1] > .02 && isShown(weather.sky) ? moonAt : null, clearTowards: weather.clearTowards, hillTowards(eye, way) { ray.ray.origin.set(...eye); ray.ray.direction.set(...way).normalize(); return ray.intersectObject(shores).length > 0; }};
+      return {lanterns: lanterns > .05, rain: rain > .02 && isShown(weather.sea) ? rain : 0, stars: stars > .3 && clouds[3] < .3 && weather.stars.parent !== null, moon: moon > .1 && moonAt[1] > .02 && isShown(weather.sky) ? moonAt : null, clearTowards: weather.clearTowards, hillTowards(eye, way) { ray.ray.origin.set(...eye); ray.ray.direction.set(...way).normalize(); return ray.intersectObject(shores).length > 0; }};
     },
     /** What the box wears, for whatever stands on it. */
     scene, material, mark: marks.set, resize, update, light, without,

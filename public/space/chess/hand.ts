@@ -72,7 +72,7 @@ export class ChessHand {
     };
     this.#input = new BoardInput(element, {pick: (x, y) => this.#pick({x, y}), alone: (point, picked) => this.#alone(point, picked), on});
     this.#keys = new BoardKeys(element, {
-      on: {...on, tap: at => { this.#marker = true; this.#telling(() => { this.#tap(at, true); }); }, dive: at => this.#dive(at, now()), turn: (dx, dy) => this.#turn(dx, dy), cancel: () => { this.#telling(() => { options.escape(); }); }},
+      on: {...on, tap: at => { this.#marker = true; this.#telling(() => { this.#tap(at, true); }); }, dive: at => { this.#telling(() => { this.#dive(at, now()); }); }, turn: (dx, dy) => this.#turn(dx, dy), cancel: () => { this.#telling(() => { options.escape(); }); }},
       look: () => ({turn: view.turned, diving: view.diving}), speak: at => this.#speak(at)
     });
     // After the input's own listeners, so by the time a press ends here it has been given its meaning.
@@ -96,7 +96,7 @@ export class ChessHand {
   /** 'choosing' once Dive has been pressed and until a piece is, and then 'beside' it. */
   get dived(): 'above' | 'choosing' | 'beside' { return this.#options.view.diving ? 'beside' : this.#choosing ? 'choosing' : 'above'; }
   /** The next piece tapped is the one to dive to. Asked again, it isn't. */
-  dive() { if (this.#options.view.diving || this.#options.play.phase === 'promoting') return; this.#rest(); this.#choosing = !this.#choosing; this.#options.changed(); }
+  dive() { if (this.#options.view.diving || this.#options.play.phase === 'promoting') return; this.#telling(() => { this.#rest(); }); this.#choosing = !this.#choosing; this.#options.changed(); }
   rise() { this.#options.view.rise(this.#options.now()); this.#options.changed(); }
   /** Steps back from the last thing begun here. False if there was nothing. */
   back(): boolean {

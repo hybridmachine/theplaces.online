@@ -189,9 +189,9 @@ test('a browser that keeps nothing says so once', async () => {
 });
 
 test('an engine that fails twice', async () => {
-  let spawned = 0; const spawn = (): EngineWorker => { spawned++; const worker = Object.assign(new EventTarget(), {postMessage() { queueMicrotask(() => worker.dispatchEvent(new Event('error', {cancelable: true}))); }, terminate() {}}); return worker; };
+  let put = 0; const spawn = (): EngineWorker => { const worker = Object.assign(new EventTarget(), {postMessage() { put++; queueMicrotask(() => worker.dispatchEvent(new Event('error', {cancelable: true}))); }, terminate() {}}); return worker; };
   const t = table({engine: createEngine(spawn)}); t.play.begin(TIMED); t.move('e2e4'); for (let i = 0; i < 5; i++) await settled(); await t.wait(6000);
-  assert.equal(spawned, 2); assert.equal(t.failures.length, 1); assert.equal(t.play.phase, 'setup'); assert.equal(text(stored(t.storage).game.moves), 'e2e4'); assert.equal(left(t)?.[0], TEN);
+  assert.equal(put, 2); assert.equal(t.failures.length, 1); assert.equal(t.play.phase, 'setup'); assert.equal(text(stored(t.storage).game.moves), 'e2e4'); assert.equal(left(t)?.[0], TEN);
   t.play.carryOn(); assert.equal(t.play.phase, 'thinking', 'and it can be tried again');
   // Nor is an illegal move played, whatever sent it.
   const u = table({replies: 'e7e4'}); u.play.begin(UNTIMED); u.move('e2e4'); await u.wait(4000); assert.equal(u.failures.length, 1); assert.equal(u.moves, 'e2e4');
@@ -220,7 +220,18 @@ test('your last minute is said once when it begins, and not for dark', async () 
   // Nor again after a reload in that minute, or after taking a move back.
   it.play.hold('hidden', true); const again = table({storage: it.storage, slow: true}); again.play.carryOn(); await again.wait(9000); assert.equal(times(again), 0); again.move('g1f3'); again.crew.answer(); await again.wait(9000); again.play.takeBack(); await again.wait(9000); assert.equal(times(again), 0);
   const dark = timed([600_000, 60_500], 'e2e4'); await dark.wait(4000); assert.ok((dark.play.kept?.left?.[1] ?? 0) < 60_500); assert.equal(times(dark), 0);
-  const whole = timed([60_000, 60_000]); await whole.wait(9000); assert.equal(times(whole), 0, 'it had begun already'); const none = table({storage: browser(kept('e2e4 e7e5')), slow: true}); none.play.carryOn(); await none.wait(5000); assert.equal(times(none), 0);
+  const later = timed([50_000, 60_000]); await later.wait(9000); assert.equal(times(later), 0, 'it had begun long before'); const none = table({storage: browser(kept('e2e4 e7e5')), slow: true}); none.play.carryOn(); await none.wait(5000); assert.equal(times(none), 0);
+});
+test('nor is it lost when the box is folded or the page reloaded while it waits, nor said where nobody hears it', async () => {
+  const LAST = 'You have a minute left.', timed = (left: number) => { const it = table({storage: browser(kept('e2e4 e7e5', {minutes: 10, left: [left, 600_000]})), slow: true}); it.play.carryOn(); it.said.length = 0; return it; };
+  // Just begun, and waiting for something else to be read out.
+  const waiting = async () => { const it = timed(60_300); it.play.spoken(); await it.wait(400); it.play.spoken(); await it.wait(200); assert.deepEqual(it.said, []); return it; };
+  const folded = await waiting(); folded.play.leave(); await folded.wait(5000); assert.doesNotMatch(folded.said.join(' '), /minute/, 'not in the cabin'); folded.said.length = 0; folded.play.carryOn(); assert.deepEqual(folded.said, [`Your move. ${LAST}`]); await folded.wait(20_000); assert.equal(folded.said.length, 1);
+  const {storage, play} = await waiting(); play.hold('hidden', true); const reloaded = table({storage, slow: true}); reloaded.play.carryOn(); assert.deepEqual(reloaded.said, [`Your move. ${LAST}`]); await reloaded.wait(20_000); assert.equal(reloaded.said.length, 1);
+  // Behind an open dialog it isn't heard, and the first words after that are those of the page.
+  const it = await waiting(); it.play.hold('page', true); await it.wait(20_000); assert.deepEqual(it.said, []); it.play.hold('page', false); await it.wait(2900); assert.deepEqual(it.said, []); await it.wait(300); assert.deepEqual(it.said, [LAST]); await it.wait(20_000); assert.equal(it.said.length, 1);
+  // It is as good to know while dark thinks.
+  const dark = table({storage: browser(kept('e2e4', {minutes: 10, left: [59_000, 600_000]})), replies: 'e7e5', slow: true}); dark.play.carryOn(); assert.deepEqual(dark.said, [`The cook is thinking. ${LAST}`]);
 });
 test('and it never cuts a move short', async () => {
   const LAST = 'You have a minute left.', timed = (left: number) => { const it = table({storage: browser(kept('e2e4 e7e5', {minutes: 10, left: [left, 600_000]})), slow: true}); it.play.carryOn(); it.said.length = 0; return it; };

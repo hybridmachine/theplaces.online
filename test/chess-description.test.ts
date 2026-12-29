@@ -94,6 +94,10 @@ test('nothing is claimed that is out of the picture, wherever one looks', t => {
   b.view.dive(28, 1, now()); const ahead = b.seen(STORM); assert.deepEqual([ahead.rain, ahead.swallow, ahead.stars, ahead.moon], [false, false, true, true]);
   b.view.turn(HALF_ROUND, 0, now()); const about = b.seen(STORM); assert.deepEqual([about.rain, about.moon], [false, false]); b.view.rise(now()); assert.equal(b.seen(STORM).swallow, true);
 });
+test('in a drizzle rain is claimed only over enough of the sea to have a ring in it', t => {
+  const b = picture(t), at = (rain: number) => b.seen({rain}).rain; for (const rain of [.07, .3, .9]) assert.equal(at(rain), true, `${rain} round the whole box`);
+  b.cover(0, 30, 800, 570); assert.deepEqual([.07, .11, .9].map(at), [false, false, true], 'above the card');
+});
 test('a lantern or the swallow is claimed only where it shows', t => {
   const b = picture(t), lit = {lanterns: 1};
   // In one near corner of the box, close to, there are lanterns, and in the other the bird as well.
