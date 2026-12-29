@@ -14,8 +14,8 @@ type Profile = readonly (readonly [radius: number, height: number])[];
 /** How tall each stands, in squares. Kept close together, so that a tall piece doesn't hide the head of the one behind it. */
 export const HEIGHTS: Record<Kind, number> = {[PAWN]: .68, [KNIGHT]: 1.08, [BISHOP]: 1.2, [ROOK]: 1.0, [QUEEN]: 1.32, [KING]: 1.5};
 
-/** `at` is the middle of its foot. `lift` is how far it is held above that. `size` is 1 except while it is growing. */
-export interface PieceAt {side: Side; kind: Kind; at: [number, number, number]; lift: number; opacity: number; size?: number}
+/** `at` is the middle of its foot. `lift` is how far it is held above that. `size` is 1 except while it is growing. `anchor` is how far a king has lowered his, from 0 to 1. */
+export interface PieceAt {side: Side; kind: Kind; at: [number, number, number]; lift: number; opacity: number; size?: number; anchor?: number}
 
 interface Paints {wood: Paint; trim: Paint; band: Paint; rope: Paint; flag: Paint; lamp: Paint; eye: Paint}
 const PAINTS: readonly [Paints, Paints] = [{
@@ -190,26 +190,38 @@ const king: Carving = (b, {wood, trim}, dark) => {
   b.ring(.219, .018, .715, trim); b.ring(.26, .013, .165, trim); b.ring(.219, .015, 1.015, trim);
   around(dark ? 6 : 8, (x, z) => { b.rod([x * .2, .715, z * .2], [x * .325, .715, z * .325], .013, dark ? .024 : .018, trim, 5); }, dark ? .3 : 0);
   if (dark) { b.ring(.274, .012, .715, trim); b.ring(.15, .014, 1.066, trim); }
-  // The anchor stands across the board, so its flukes show from either side.
-  const base = 1.05;
+};
+// It stands across the board, so its flukes show from either side. It is cut on its own, since a king who has lost lowers it.
+const base = 1.05, RING = {up: base + .39, wide: .045, thick: .016}, CROWNED = RING.up + RING.wide + RING.thick;
+const anchor: Carving = (b, {trim}) => {
   b.rod([0, base, 0], [0, base + .34, 0], .024, .02, trim, 8); b.arc(.145, .024, base + .175, trim, Math.PI * 1.08, Math.PI * .84);
   for (const x of [-1, 1]) b.rod([x * .134, base + .115, 0], [x * .15, base + .235, 0], .044, .002, trim, 6);
   b.rod([-.105, base + .29, 0], [.105, base + .29, 0], .018, .018, trim); for (const x of [-1, 1]) b.ball(.024, x * .105, base + .29, 0, trim, [1, 1, 1], [0, 0, 0], 6);
-  b.arc(.045, .016, base + .39, trim, 0, TAU);
+  b.arc(RING.wide, RING.thick, RING.up, trim, 0, TAU);
 };
+// It is lifted off his head, carried out over the rim of the wheel on the player's side, and hung there by its ring.
+const HUNG = {high: .7, out: .335, rise: .07};
+// What it hangs by: a mooring post, so that his head isn't bare, and a rope over the rim. Both are drawn out as the anchor goes down.
+const RIM = 1.07;
+const mooringPost: Carving = (b, {trim, rope}) => {
+  b.turn([[.085, RIM - .02], [.06, RIM + .02], [.05, RIM + .09], [.085, RIM + .125], [.1, RIM + .155], [.09, RIM + .185], [0, RIM + .2]], trim, 14); b.rope(.066, .02, RIM + .055, rope);
+  b.limb([[.05, RIM + .055, .03], [.03, RIM + .05, .14], [0, RIM + .01, .25], [0, RIM - .06, HUNG.out - .01], [0, HUNG.high + RING.wide, HUNG.out]], () => .016, rope, 14, 5);
+};
+/** How far up and out it is from where it stands on his head. */
+const lowered = (t: number): [up: number, out: number] => { const down = smoothstep(.42, 1, t); return [HUNG.rise * smoothstep(0, .3, t) * (1 - down) - (RING.up - HUNG.high) * down, HUNG.out * smoothstep(.12, .5, t)]; };
 
 const CARVINGS: Record<Kind, Carving> = {[PAWN]: pawn, [KNIGHT]: knight, [BISHOP]: bishop, [ROOK]: rook, [QUEEN]: queen, [KING]: king};
 const KINDS = [PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING] as const;
 // Enough to one side that the face can be told from behind, and still across the board.
 const KNIGHT_TURN = .95;
 
-function* carve(THREE: Three, side: Side, kind: Kind): Generator<void, BufferGeometry> {
-  const bench = new Bench(THREE); CARVINGS[kind](bench, PAINTS[side], side === 1); yield;
+function* carve(THREE: Three, side: Side, kind: Kind, cut = CARVINGS[kind]): Generator<void, BufferGeometry> {
+  const bench = new Bench(THREE); cut(bench, PAINTS[side], side === 1); yield;
   const geometry = yield* bench.carver.steps(), turn = (kind === KNIGHT ? KNIGHT_TURN : 0) + (side ? Math.PI : 0);
   if (turn) geometry.rotateY(turn);
   // Whatever its details, a kind is exactly as tall on both sides as HEIGHTS says.
   geometry.computeBoundingBox();
-  geometry.scale(1, HEIGHTS[kind] / (geometry.boundingBox?.max.y ?? 1), 1);
+  geometry.scale(1, HEIGHTS[kind] / (kind === KING ? CROWNED : geometry.boundingBox?.max.y ?? 1), 1);
   return geometry;
 }
 
@@ -246,31 +258,37 @@ const LAMP_HIGH = .82, LAMP_LIGHT = [[1, .42, .1], [.3, .85, .72]] as const;
 /** The 32 carvings. `place` says where every piece is, whether standing, moving or laid in its slot, and replaces what it was told before. */
 export const createPieces = (THREE: Three, options: {textures: ChessTextures; shine?: Shine}) => toTheEnd(carveInSteps(THREE, options));
 export function* carveInSteps(THREE: Three, {textures, shine = createShine(THREE)}: {textures: ChessTextures; shine?: Shine}) {
-  const carved: {side: Side; kind: Kind; geometry: BufferGeometry}[] = []; let whole = false;
+  const carved: {side: Side; kind?: Kind; part?: string; geometry: BufferGeometry}[] = []; let whole = false;
   try {
     for (const side of [0, 1] as const) for (const kind of KINDS) { carved.push({side, kind, geometry: yield* carve(THREE, side, kind)}); yield; }
+    for (const cut of [anchor, mooringPost]) for (const side of [0, 1] as const) { carved.push({side, part: cut === anchor ? 'anchor' : 'post', geometry: yield* carve(THREE, side, KING, cut)}); yield; }
     whole = true;
   } finally { if (!whole) for (const {geometry} of carved) geometry.dispose(); }
   const group = new THREE.Group(), material = carvedMaterial(THREE, textures, shine), shadow = fadingShadow(THREE), contact = contactShadows(THREE, shine), glows = createGlows(THREE, MOST * 2, shine, 'beacons'), matrix = new THREE.Matrix4();
   group.name = 'pieces';
-  const sets = carved.map(({side, kind, geometry}) => {
+  const sets = carved.map(({side, kind, part = kind, geometry}) => {
     const fade = new THREE.InstancedBufferAttribute(new Float32Array(MOST), 1), mesh = new THREE.InstancedMesh(geometry, material, MOST);
     geometry.setAttribute('fade', fade);
-    Object.assign(mesh, {name: `${side ? 'dark' : 'light'}-${kind}`, count: 0, castShadow: true, receiveShadow: true, customDepthMaterial: shadow});
+    Object.assign(mesh, {name: `${side ? 'dark' : 'light'}-${part}`, count: 0, castShadow: true, receiveShadow: true, customDepthMaterial: shadow});
     group.add(mesh);
     return {mesh, fade, faces: (geometry.index?.count ?? 0) / 3};
   });
-  const contactFade = contact.geometry.getAttribute('fade'), ray = new THREE.Raycaster(), alone = new THREE.Mesh(sets[0].mesh.geometry, material);
+  const [anchors, posts] = [sets.slice(-4, -2), sets.slice(-2)], contactFade = contact.geometry.getAttribute('fade'), ray = new THREE.Raycaster(), alone = new THREE.Mesh(sets[0].mesh.geometry, material);
   group.add(contact, glows.points); contact.count = 0;
   return {
     group,
     place(squares: readonly PieceAt[]) {
       for (const {mesh} of sets) mesh.count = 0;
       contact.count = 0; glows.start();
-      for (const {side, kind, at: [x, y, z], lift, opacity, size = 1} of squares) {
+      for (const {side, kind, at: [x, y, z], lift, opacity, size = 1, anchor: down = 0} of squares) {
         const {mesh, fade} = sets[side * KINDS.length + kind - 1];
         if (!(opacity > 0) || mesh.count === MOST) continue;
         mesh.setMatrixAt(mesh.count, matrix.makeScale(size, size, size).setPosition(x, y + lift, z)); fade.setX(mesh.count++, opacity);
+        if (kind === KING) {
+          const [up, out] = lowered(down), drawn = clamp01((RIM - RING.up - RING.wide - up) / (RIM - HUNG.high - RING.wide));
+          const put = ({mesh, fade}: typeof sets[number], high: number, over: number, far: number) => { if (mesh.count === MOST) return; mesh.setMatrixAt(mesh.count, matrix.makeScale(size, size * high, size).setPosition(x, y + lift + over * size, z + far * size)); fade.setX(mesh.count++, opacity); };
+          put(anchors[side], 1, up, out); if (drawn > 0) put(posts[side], drawn, RIM * (1 - drawn), 0);
+        }
         if (kind === ROOK) glows.put(x, y + lift + LAMP_HIGH * size, z, LAMP_LIGHT[side], opacity * .7, .5 * size);
         if (contact.count === ALL) continue;
         // Higher up, its shadow is wider and fainter.
@@ -282,9 +300,10 @@ export function* carveInSteps(THREE: Three, {textures, shine = createShine(THREE
     },
     /** How far along a line a carving is first met, as it is drawn, or null if it isn't. Asking all 32 takes well under a millisecond. */
     meets({side, kind, at: [x, y, z], lift}: Omit<PieceAt, 'opacity'>, from: readonly [number, number, number], way: readonly [number, number, number]): number | null {
-      alone.geometry = sets[side * KINDS.length + kind - 1].mesh.geometry; alone.position.set(x, y + lift, z); alone.updateMatrixWorld();
-      ray.ray.origin.set(...from); ray.ray.direction.set(...way).normalize();
-      return ray.intersectObject(alone)[0]?.distance ?? null;
+      alone.position.set(x, y + lift, z); alone.updateMatrixWorld(); ray.ray.origin.set(...from); ray.ray.direction.set(...way).normalize();
+      // A king is only asked about while the game goes on, and then his anchor is up.
+      const met = [sets[side * KINDS.length + kind - 1], ...kind === KING ? [anchors[side]] : []].flatMap(({mesh}) => { alone.geometry = mesh.geometry; return ray.intersectObject(alone)[0]?.distance ?? []; });
+      return met.length ? Math.min(...met) : null;
     },
     /** How many triangles the pieces now placed are made of, once each. */
     get triangles() { return sets.reduce((sum, {mesh, faces}) => sum + mesh.count * faces, contact.count * 2); },

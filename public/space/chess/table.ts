@@ -1,13 +1,16 @@
 // The board as it is played at: the hand, the panel, the marks and the camera, put together once for the ship and for the study page. Whoever
 // owns the renderer says when to draw, and what `leave` means.
 import type {PerspectiveCamera, WebGLRenderer} from 'three';
+import {KING} from '../../../shared/chess/board.ts';
 import {slotOf} from '../../../shared/lakeside-chess.ts';
+import {mooring} from './anchor.ts';
 import type {Eye} from './camera.ts';
 import {ChessHand, type HandElement, type Playable} from './hand.ts';
 import type {Placed} from './motion.ts';
 import {chessPanel} from './panel.ts';
 import type {createPieces} from './pieces.ts';
 import type {ChessPlay} from './play.ts';
+import type {Sandglasses, Time} from './sandglasses.ts';
 import type {createIsland, Marks} from './scene.ts';
 import type {Swallow} from './swallow.ts';
 import type {BoardView} from './view.ts';
@@ -48,6 +51,8 @@ export interface TableOptions {
   island: ReturnType<typeof createIsland>; pieces: ReturnType<typeof createPieces>;
   /** Without one, the swallow's words still work. */
   swallow?: Swallow | null;
+  /** Without them, a timed game has only its figures. */
+  glasses?: Sandglasses | null;
   now(): number; say(text: string): void;
   /** The box is to be folded. */
   leave(): void;
@@ -58,9 +63,12 @@ export interface TableOptions {
   changed?(): void;
 }
 
-export function chessTable(THREE: Three, {play, view, surface, panel: root, island, pieces, swallow = null, now, say, leave, shown = play, marks = own => own, room = () => null, changed = () => {}}: TableOptions) {
+export function chessTable(THREE: Three, {play, view, surface, panel: root, island, pieces, swallow = null, glasses = null, now, say, leave, shown = play, marks = own => own, room = () => null, changed = () => {}}: TableOptions) {
   const camera = new THREE.PerspectiveCamera(42, 1, .05, 600), toBoard = () => surface.focus({preventScroll: true});
-  let width = 1, height = 1, within: Room = {left: 0, top: 0, right: 1, bottom: 1};
+  const moored = mooring();
+  /** What the sandglasses show. They stand there while the figures do. */
+  const time = (): Time | null => { const {kept, phase, running} = play; return glasses && kept?.left && phase !== 'setup' ? {left: kept.left, whole: kept.minutes * 60_000, running} : null; };
+  let width = 1, height = 1, timed = false, within: Room = {left: 0, top: 0, right: 1, bottom: 1};
   /** What the swallow speaks of. An empty square has a small mark, since a piece would hide it. */
   const spoken = (): Partial<Marks> => {
     const {saying, board} = play; if (!saying) return {};
@@ -73,22 +81,28 @@ export function chessTable(THREE: Three, {play, view, surface, panel: root, isla
   const hand: ChessHand = new ChessHand(surface, {play: shown, view, meets: pieces.meets, now, changed: refresh, speak: say, escape: () => { if (!back()) leave(); }});
   const panel = chessPanel(root, play, {
     leave, dive() { hand.dive(); toBoard(); }, rise() { hand.rise(); toBoard(); }, whole() { view.whole(now()); refresh(); }, board: toBoard,
-    get dived() { return hand.dived; }, get changed() { return !view.diving && view.changed; }
+    get dived() { return hand.dived; }, get changed() { return !view.diving && view.changed; }, get glasses() { return time() !== null; }
   });
+  /** Fits the box beside or above what is written, so that nothing covers a square. */
+  const fit = (wide: number, high: number) => {
+    width = wide; height = high; within = room() ?? panel.room(); timed = time() !== null;
+    view.resize(width, height, now(), {left: within.left, top: within.top, right: width - within.right, bottom: height - within.bottom, timed});
+  };
+  /** They are only something to look at, so the game goes on without them. */
+  const lose = (error: unknown) => { console.warn('The sandglasses could not be drawn.', error); glasses?.group.removeFromParent(); glasses = null; refresh(); fit(width, height); };
   return {
-    hand, back, refresh, focus: toBoard,
-    /** The game has changed. */
-    follow() { hand.follow(); refresh(); },
-    /** Fits the box beside or above what is written, so that nothing covers a square. */
-    fit(wide: number, high: number) {
-      width = wide; height = high; within = room() ?? panel.room();
-      view.resize(width, height, now(), {left: within.left, top: within.top, right: width - within.right, bottom: height - within.bottom});
-    },
+    hand, back, refresh, focus: toBoard, fit,
+    /** Whether the sandglasses are there to be seen. */
+    get timed() { return time() !== null; },
+    /** The game has changed. Its glasses come and go with its clocks, though when the box is folded the picture stays as it is for the way out. */
+    follow() { hand.follow(); refresh(); if (play.phase !== 'setup' && timed !== (time() !== null)) fit(width, height); },
     draw(renderer: Pick<WebGLRenderer, 'render'>, seconds: number, shot?: Shot) {
-      const time = now(); play.frame(time); const eye = shot ?? view.eye(time);
+      const at = now(); play.frame(at); const eye = shot ?? view.eye(at), risen = shot?.risen ?? 1, {reduced} = view;
       lookThrough(camera, eye, within, width, height);
-      pieces.place(rising(hand.frame(time), shot?.risen ?? 1)); island.update(seconds);
-      swallow?.frame(play.saying, {eye, now: time, seconds, reduced: view.reduced, risen: shot?.risen ?? 1, stands: at => play.board.at(at) !== null});
+      const down = shown === play ? moored(play, at, {reduced, rests: hand.rests}) : [0, 0];
+      pieces.place(rising(hand.frame(at).map(piece => piece.kind === KING && down[piece.side] ? {...piece, anchor: down[piece.side]} : piece), risen)); island.update(seconds);
+      try { glasses?.frame(time(), {eye, now: at, seconds, reduced, risen}); } catch (error) { lose(error); }
+      swallow?.frame(play.saying, {eye, now: at, seconds, reduced, risen, stands: at => play.board.at(at) !== null});
       renderer.render(island.scene, camera);
     },
     camera,

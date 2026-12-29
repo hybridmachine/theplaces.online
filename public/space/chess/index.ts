@@ -15,6 +15,7 @@ import {carveInSteps} from './pieces.ts';
 import {ChessPlay} from './play.ts';
 import {broken} from './programs.ts';
 import {islandInSteps, type Marks} from './scene.ts';
+import {sandglassesInSteps, type Sandglasses} from './sandglasses.ts';
 import {swallowInSteps, type Swallow} from './swallow.ts';
 import {chessTable, type Shot} from './table.ts';
 import {BoardView} from './view.ts';
@@ -97,10 +98,13 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
       // The swallow's words need no bird.
       let swallow: Swallow | null = null;
       try { swallow = yield* swallowInSteps(THREE, {textures, shine}); made.push(swallow); island.scene.add(swallow.group); } catch (error) { console.warn('The swallow could not be carved.', error); }
-      return {textures, island, pieces, swallow};
+      // Nor do the clocks need sand.
+      let glasses: Sandglasses | null = null;
+      try { glasses = yield* sandglassesInSteps(THREE, island); made.push(glasses); island.scene.add(glasses.group); } catch (error) { console.warn('The sandglasses could not be made.', error); }
+      return {textures, island, pieces, swallow, glasses};
     }(), live, metrics);
     check(); if (!parts) throw new Error('The chess set was not finished.');
-    const {textures, island, pieces, swallow} = parts, uploads: number[] = metrics.uploads = [];
+    const {textures, island, pieces, swallow, glasses} = parts, uploads: number[] = metrics.uploads = [];
     for (const texture of [textures.wood, textures.water, textures.letters]) if (texture) { const since = performance.now(); renderer.initTexture(texture); uploads.push(performance.now() - since); await breath(); check(); }
 
     // ——— The board, not yet to be seen ———
@@ -119,7 +123,7 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
       failed(error) { console.warn('The chess engine stopped.', error); host.chess?.leave(new Stopped(UNABLE)); }
     });
     made.push(play);
-    const table = chessTable(THREE, {play, view, surface, panel: root, island, pieces, swallow, now, say, leave: () => host.chess?.leave(), changed: () => host.shipChanged?.()}); made.push(table);
+    const table = chessTable(THREE, {play, view, surface, panel: root, island, pieces, swallow, glasses, now, say, leave: () => host.chess?.leave(), changed: () => host.shipChanged?.()}); made.push(table);
     const hidden = () => play.hold('hidden', document.hidden);
     document.addEventListener('visibilitychange', hidden, on); addEventListener('pageshow', hidden, on); hidden();
     // Kept whole for the Back button, the page only stops its clocks, which saves the game as well.

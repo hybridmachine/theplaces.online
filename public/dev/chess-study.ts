@@ -33,6 +33,7 @@ import {CHESS_KEY, ChessMemory} from '../space/chess/memory.ts';
 import {createPieces} from '../space/chess/pieces.ts';
 import {ChessPlay} from '../space/chess/play.ts';
 import {createIsland, type Marks} from '../space/chess/scene.ts';
+import {createSandglasses} from '../space/chess/sandglasses.ts';
 import {createSwallow} from '../space/chess/swallow.ts';
 import {chessTable} from '../space/chess/table.ts';
 import {BoardView} from '../space/chess/view.ts';
@@ -47,8 +48,8 @@ document.body.classList.toggle('bare', asked.get('bare') === '1'); tiers.value =
 
 const start = performance.now(), renderer = new THREE.WebGLRenderer({canvas, antialias: true, powerPreference: 'low-power'});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-const textures = asked.get('textures') === '0' ? null : paintTextures(THREE), shine = createShine(THREE), worn = {textures: textures ?? PLAIN, shine}, island = createIsland(THREE, {tier: tiers.value, ...worn}), pieces = createPieces(THREE, worn), swallow = createSwallow(THREE, worn);
-island.scene.add(pieces.group, swallow.group);
+const textures = asked.get('textures') === '0' ? null : paintTextures(THREE), shine = createShine(THREE), worn = {textures: textures ?? PLAIN, shine}, island = createIsland(THREE, {tier: tiers.value, ...worn}), pieces = createPieces(THREE, worn), swallow = createSwallow(THREE, worn), glasses = createSandglasses(THREE, island);
+island.scene.add(pieces.group, swallow.group, glasses.group);
 const built = performance.now() - start, still = asked.get('still') === '1', calm = matchMedia('(prefers-reduced-motion: reduce)');
 const view = new BoardView({reduced: still || calm.matches}), leaving = new AbortController(), {signal} = leaving;
 calm.addEventListener('change', () => { view.reduced = still || calm.matches; }, {signal});
@@ -88,7 +89,7 @@ const men: Kind[] = [1, 1, 3, 2, 4, 5, 3, 2, 1, 4, 1, 1, 1, 1, 1], picture: Play
 const all: Marks = {from: square('c4'), quiet: ['b3', 'b5', 'a6', 'd5', 'e6'].map(square), captures: [square('f7')], last: [square('g8'), square('f6')], check: square('e8'), cursor: square('d5'), told: [square('g5')], reach: [square('h6'), square('b5')]};
 const everything = () => document.body.classList.contains('bare') || study ? {left: 0, top: 0, right: innerWidth, bottom: innerHeight} : null;
 const table = chessTable(THREE, {
-  play, view, surface, panel: find<HTMLElement>('#chess-panel'), island, pieces, swallow, now, say, shown: study ? picture : play, room: everything,
+  play, view, surface, panel: find<HTMLElement>('#chess-panel'), island, pieces, swallow, glasses, now, say, shown: study ? picture : play, room: everything,
   // Here there is nowhere to go when the box is folded, so the game only stops.
   leave() { view.rise(now()); play.leave(); }, marks: own => study && asked.get('marks') === '1' ? all : own,
   changed() { surface.dataset.moves = play.moves.map(({from, to, promotion}) => `${from}-${to}-${promotion}`).join(' '); surface.dataset.state = play.phase; }
@@ -128,5 +129,5 @@ addEventListener('pagehide', ({persisted}) => {
   // Kept whole for the Back button, the page only stops its clocks, which saves the game as well.
   if (persisted) { play.hold('hidden', true); return; }
   leaving.abort(); renderer.setAnimationLoop(null);
-  play.dispose(); table.dispose(); swallow.dispose(); pieces.dispose(); island.dispose(); textures?.dispose(); renderer.dispose();
+  play.dispose(); table.dispose(); glasses.dispose(); swallow.dispose(); pieces.dispose(); island.dispose(); textures?.dispose(); renderer.dispose();
 });

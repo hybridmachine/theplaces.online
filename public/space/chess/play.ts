@@ -87,6 +87,8 @@ export class ChessPlay {
   get phase() { return this.#phase; }
   /** The game with both clocks as they are now. In 'setup' it is the one waiting to be carried on, or one that never began. */
   get kept(): Kept | null { return this.#kept && {...this.#kept, left: this.#left()}; }
+  /** Whose clock is running, or null if neither is. Once a reply has cost dark all it may, its clock stands still. */
+  get running(): Side | null { const {side} = this.#clock; return side === DARK && this.#thought >= LONGEST ? null : side; }
   get selected() { return this.#selected; }
   /** What to offer for the next game: the last choices. */
   get suggested(): Setup { if (!this.#kept) return FIRST; const {opponent, minutes, warnings} = this.#kept; return {opponent, minutes, warnings}; }

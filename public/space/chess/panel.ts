@@ -19,6 +19,8 @@ export interface PanelActions {
   readonly dived: 'above' | 'choosing' | 'beside';
   /** Whether the view from above has been turned or brought closer. */
   readonly changed: boolean;
+  /** Whether sandglasses stand by the box, which then takes a little more room. */
+  readonly glasses?: boolean;
 }
 /** What can be put in beside another, and taken out alone. */
 export interface Part extends TableElement {readonly disabled?: boolean; before(...nodes: (TableElement | Node | string)[]): void; remove(): void}
@@ -161,7 +163,7 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
     write(eyebrow, over); write(title, heading); write(last, lately); write(hint, tip); write(notice, play.notice ?? '');
     card.className = `chess-card ${view}${playing && phase === 'yours' && play.board.inCheck() ? ' check' : phase === 'warned' || phase === 'review' ? ` ${phase}` : view === 'swallow' && swallow.mayChange ? ' asking' : ''}`;
     if (left) { write(yourTime, clockText(left[LIGHT])); write(theirTime, clockText(left[1])); yours.className = phase === 'yours' || phase === 'promoting' || phase === 'warned' ? 'running' : ''; theirs.className = phase === 'thinking' ? 'running' : ''; }
-    const {dived} = actions, mayDive = dived !== 'beside' && phase !== 'setup' && phase !== 'promoting';
+    room.className = `chess-room${actions.glasses ? ' timed' : ''}`; const {dived} = actions, mayDive = dived !== 'beside' && phase !== 'setup' && phase !== 'promoting';
     dive.setAttribute('aria-pressed', String(dived === 'choosing'));
     const history = playing || ended, speaking = view === 'swallow', answers = swallow.update(speaking), listed = root.contains(list), news = history && listing && tellMoves();
     Object.assign(opener, {disabled: !play.told.length});

@@ -6,8 +6,8 @@ import {HEIGHTS} from './pieces.ts';
 
 type Point = [number, number, number];
 export interface Eye {position: Point; target: Point; fov: number}
-/** tilt is the eye's height as an angle, up to straight down. `at` is how far, as [x, z], the view has slid from the board's centre. */
-export interface Nest {turn: number; tilt: number; zoom: number; at?: readonly [number, number]}
+/** tilt is the eye's height as an angle, up to straight down. `at` is how far, as [x, z], the view has slid from the board's centre. A `timed` game has sandglasses to fit in as well. */
+export interface Nest {turn: number; tilt: number; zoom: number; at?: readonly [number, number]; timed?: boolean}
 
 export {BOX, slotOf};
 
@@ -36,12 +36,32 @@ const EDGES: Point[] = [-1, 1].flatMap(x => [-1, 1].flatMap((z): Point[] => [
   [x * BOX.x, BOX.lip, z * BOX.z], [x * BOX.x, BOX.sea, z * BOX.z], [x * 3.8, HEIGHTS[KING], z * 3.6]
 ]));
 
+/**
+ * Where the pair of sandglasses stands: outside the middle of an edge of the box, one `aside` to either side of it and `out` from it, from `foot` up to `top`.
+ * It is always the edge furthest from the eye. Whatever stands beyond that edge can only hide what is further out still, so it never hides a square,
+ * a letter or a slot, and the lanterns are left room between.
+ */
+export const GLASS = {aside: 2.5, out: .42, foot: -.1, top: 1.2, wide: .4};
+/** The four edges, each as the way out of the box, and how far out it is. */
+export const SIDES = [{out: [0, -1], far: BOX.z}, {out: [-1, 0], far: BOX.x}, {out: [0, 1], far: BOX.z}, {out: [1, 0], far: BOX.x}] as const;
+/** How squarely an edge lies on the far side, from 1 down to -1 for the nearest. `heading` is which way the eye is from what it looks at. */
+export const farness = (edge: number, heading: number) => -SIDES[edge].out[0] * Math.sin(heading) - SIDES[edge].out[1] * Math.cos(heading);
+// Near a corner either of two edges will do, and the one they stand on already is kept.
+const KEEP = Math.cos(55 * Math.PI / 180);
+export const farEdge = (heading: number, was: number | null): number =>
+  was !== null && farness(was, heading) >= KEEP ? was : SIDES.reduce((best, _, edge) => farness(edge, heading) > farness(best, heading) ? edge : best, 0);
+/** The tops of the glasses on every edge where they could stand now. One that is coming round rises little by little, so that turning never makes the view jump. */
+const glassTops = (turn: number): Point[] => SIDES.flatMap(({out: [x, z], far}, edge) => {
+  const k = ease(clamp((farness(edge, turn) - .1) / (KEEP - .1), 0, 1)), away = far + (GLASS.out + GLASS.wide) * k, aside = GLASS.aside + GLASS.wide; if (!k) return [];
+  return [-aside, aside].map((side): Point => [x * away + z * side, GLASS.top * k, z * away + x * side]);
+});
+
 /** The view from above. At zoom 1 it holds the whole box, whatever the turn, the tilt or the shape of the screen. */
-export const nestEye = ({turn, tilt, zoom, at: [x, z] = [0, 0]}: Nest, aspect: number): Eye => {
+export const nestEye = ({turn, tilt, zoom, at: [x, z] = [0, 0], timed = false}: Nest, aspect: number): Eye => {
   const out: Point = [Math.sin(turn) * Math.cos(tilt), Math.sin(tilt), Math.cos(turn) * Math.cos(tilt)];
   const position = add([0, 0, 0], out, AWAY), right: Point = [Math.cos(turn), 0, -Math.sin(turn)];
   let forward: Point = [-out[0], -out[1], -out[2]], up = cross(right, forward);
-  const across = () => EDGES.map(edge => { const to = add(edge, position, -1), depth = dot(to, forward); return [Math.abs(dot(to, right)) / depth, dot(to, up) / depth]; });
+  const edges = timed ? [...EDGES, ...glassTops(turn)] : EDGES, across = () => edges.map(edge => { const to = add(edge, position, -1), depth = dot(to, forward); return [Math.abs(dot(to, right)) / depth, dot(to, up) / depth]; });
   // The near edge takes more of the view than the far one. Look a little lower, so that there is as much sea above the box as below it.
   const heights = across().map(([, y]) => Math.atan(y)), lean = (Math.max(...heights) + Math.min(...heights)) / 2;
   forward = add([forward[0] * Math.cos(lean), forward[1] * Math.cos(lean), forward[2] * Math.cos(lean)], up, Math.sin(lean)); up = cross(right, forward);
@@ -52,8 +72,8 @@ export const nestEye = ({turn, tilt, zoom, at: [x, z] = [0, 0]}: Nest, aspect: n
 };
 
 /** Close to, the view can slide until an edge of the box is at the edge of the screen. With all of it in view it stays in the middle. */
-export const clampNest = ({turn, tilt, zoom, at = [0, 0]}: Nest): Nest => {
-  const nest = {turn: turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI)), tilt: clamp(tilt, TILT[0], TILT[1]), zoom: clamp(zoom, ZOOM[0], ZOOM[1])}, free = 1 - 1 / nest.zoom;
+export const clampNest = ({turn, tilt, zoom, at = [0, 0], timed}: Nest): Nest => {
+  const nest: Nest = {...timed && {timed}, turn: turn - 2 * Math.PI * Math.round(turn / (2 * Math.PI)), tilt: clamp(tilt, TILT[0], TILT[1]), zoom: clamp(zoom, ZOOM[0], ZOOM[1])}, free = 1 - 1 / nest.zoom;
   if (!free || !at[0] && !at[1]) return nest;
   // The middle of the screen isn't quite the middle of the board, since the near half takes more of the view.
   const {target: [x, , z]} = nestEye(nest, 1);

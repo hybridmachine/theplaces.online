@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
-import {Board, KNIGHT, QUEEN, START, square, type Kind, type Side} from '../shared/chess/board.ts';
+import {Board, KING, KNIGHT, QUEEN, START, square, type Kind, type Side} from '../shared/chess/board.ts';
 import {HOME, blocking, centreOf, diveEye, nestEye, slotOf, type Eye} from '../public/space/chess/camera.ts';
 import {HEIGHTS, carveInSteps, createPieces, type PieceAt} from '../public/space/chess/pieces.ts';
+import {createSandglasses} from '../public/space/chess/sandglasses.ts';
 import {createIsland, islandInSteps} from '../public/space/chess/scene.ts';
 import {createSwallow} from '../public/space/chess/swallow.ts';
 import {PLAIN, paintInSteps, paintTextures} from '../public/space/chess/finish.ts';
@@ -35,6 +36,8 @@ const carving = (group: THREE.Object3D, side: Side, kind: Kind) => {
   assert.ok(mesh instanceof THREE.InstancedMesh, `no carving for ${side} ${kind}`);
   return mesh;
 };
+/** A king's anchor is a carving of its own, since he may lower it. */
+const carvings = (group: THREE.Object3D, side: Side, kind: Kind) => { const anchor = group.getObjectByName(`${side ? 'dark' : 'light'}-anchor`); assert.ok(anchor instanceof THREE.InstancedMesh); return [carving(group, side, kind), ...kind === KING ? [anchor] : []]; };
 const triangles = (mesh: THREE.Mesh<THREE.BufferGeometry>) => (mesh.geometry.index?.count ?? mesh.geometry.getAttribute('position').count) / 3 * (mesh instanceof THREE.InstancedMesh ? mesh.count : 1);
 
 // The head is the top two fifths of a piece, the same for every kind. Rays are cast over a grid across it as the camera sees it. Those that
@@ -43,10 +46,10 @@ function heads(group: THREE.Group, squares: readonly PieceAt[], camera: THREE.Pe
   group.updateMatrixWorld(true);
   const ray = new THREE.Raycaster(), point = new THREE.Vector3(), GRID = 14, counted = new Map<object, number>();
   return squares.flatMap((piece, index) => {
-    const mesh = carving(group, piece.side, piece.kind), mine = counted.get(mesh) ?? 0; counted.set(mesh, mine + 1);
+    const parts = carvings(group, piece.side, piece.kind), [mesh] = parts, mine = counted.get(mesh) ?? 0; counted.set(mesh, mine + 1);
     if (!only(index)) return [];
-    const from = piece.at[1] + HEIGHTS[piece.kind] * .6, position = mesh.geometry.getAttribute('position'), box = new THREE.Box2();
-    for (let i = 0; i < position.count; i++) {
+    const from = piece.at[1] + HEIGHTS[piece.kind] * .6, box = new THREE.Box2();
+    for (const position of parts.map(({geometry}) => geometry.getAttribute('position'))) for (let i = 0; i < position.count; i++) {
       point.fromBufferAttribute(position, i).add(new THREE.Vector3(...piece.at));
       if (point.y < from) continue;
       point.project(camera); box.expandByPoint(new THREE.Vector2(point.x, point.y));
@@ -54,7 +57,7 @@ function heads(group: THREE.Group, squares: readonly PieceAt[], camera: THREE.Pe
     let whole = 0, seen = 0;
     for (let i = 0; i < GRID; i++) for (let j = 0; j < GRID; j++) {
       ray.setFromCamera(new THREE.Vector2(box.min.x + (box.max.x - box.min.x) * (i + .5) / GRID, box.min.y + (box.max.y - box.min.y) * (j + .5) / GRID), camera);
-      const hits = ray.intersectObject(group, true), own = hits.find(hit => hit.object === mesh && hit.instanceId === mine);
+      const hits = ray.intersectObject(group, true), own = hits.find(hit => parts.some(part => part === hit.object) && hit.instanceId === mine);
       if (!own || own.point.y < from) continue;
       whole++; if (hits[0] === own) seen++;
     }
@@ -108,11 +111,11 @@ test('a dive shows its piece once what fills the lens is hidden', () => {
 test('each carving stands on the board, inside its square, at its own height, facing the other side', () => {
   const {group, dispose} = createPieces(THREE, {textures: PLAIN});
   for (const side of SIDES) for (const kind of KINDS) {
-    const {geometry} = carving(group, side, kind), points = geometry.getAttribute('position'); assert.ok(points instanceof THREE.BufferAttribute);
-    const box = new THREE.Box3().setFromBufferAttribute(points), name = `${side} ${kind}`;
+    const cut = carvings(group, side, kind).map(({geometry}) => geometry), box = new THREE.Box3(), v = new THREE.Vector3(), name = `${side} ${kind}`;
+    for (const points of cut.map(geometry => geometry.getAttribute('position'))) for (let i = 0; i < points.count; i++) box.expandByPoint(v.fromBufferAttribute(points, i));
     assert.ok(Math.abs(box.min.y) < 1e-6 && Math.abs(box.max.y - HEIGHTS[kind]) < 1e-6, `${name} is ${box.min.y} to ${box.max.y}`);
     for (const v of [box.min.x, box.max.x, box.min.z, box.max.z]) assert.ok(Math.abs(v) < .47, `${name} leaves its square`);
-    for (const attribute of Object.keys(geometry.attributes).map(key => geometry.getAttribute(key))) assert.ok(Array.from(attribute.array).every(Number.isFinite), name);
+    for (const attribute of cut.flatMap(geometry => Object.keys(geometry.attributes).map(key => geometry.getAttribute(key)))) assert.ok(Array.from(attribute.array).every(Number.isFinite), name);
   }
   // The nose reaches further from the middle than any spine or fin of the head.
   const nose = (side: Side) => {
@@ -125,8 +128,8 @@ test('each carving stands on the board, inside its square, at its own height, fa
 });
 
 test('the budget holds', t => {
-  const island = createIsland(THREE, {tier: 'full', textures: PLAIN}), pieces = createPieces(THREE, {textures: PLAIN}), swallow = createSwallow(THREE, {textures: PLAIN});
-  pieces.place(standing(Board.fromFen(START))); island.scene.add(pieces.group, swallow.group);
+  const island = createIsland(THREE, {tier: 'full', textures: PLAIN}), pieces = createPieces(THREE, {textures: PLAIN}), swallow = createSwallow(THREE, {textures: PLAIN}), glasses = createSandglasses(THREE, {material: island.material});
+  pieces.place(standing(Board.fromFen(START))); island.scene.add(pieces.group, swallow.group, glasses.group);
   // The full tier draws whatever casts a shadow twice. Far hills and ships are counted although the nest doesn't see them.
   let calls = 0, faces = 0, carved = 0;
   for (const mesh of meshes(island.scene)) { const passes = mesh.castShadow ? 2 : 1; calls += passes; faces += triangles(mesh) * passes; }
@@ -136,7 +139,7 @@ test('the budget holds', t => {
   assert.ok(calls <= 80, `${calls} draw calls`); assert.ok(faces <= 200000, `${faces} triangles`);
   const [bird, arrow, line] = ['swallow', 'arrow', 'attack'].map(name => { const mesh = swallow.group.getObjectByName(name); assert.ok(mesh instanceof THREE.Mesh); return triangles(mesh); });
   t.diagnostic(`the swallow is ${bird} triangles, its arrow ${arrow} and the line of attack ${line}`); assert.ok(bird * 2 <= 2500, `${bird} triangles, drawn twice`); assert.ok(arrow <= 500); assert.ok(line <= 200); assert.equal(swallow.triangles, bird + arrow + line);
-  swallow.dispose(); pieces.dispose(); island.dispose();
+  glasses.dispose(); swallow.dispose(); pieces.dispose(); island.dispose();
 });
 
 test('the sides differ without colour', () => {
@@ -243,10 +246,10 @@ test('building in steps makes the same set, and one given up is cleared away', (
   for (const {count} of [painted, carved, island]) assert.ok(count > 100, `${count} steps`);
   const [one, two] = [whole, carved.value].map(({group}) => meshes(group)); assert.equal(one.length, two.length);
   one.forEach((mesh, i) => { assert.equal(mesh.name, two[i].name); assert.ok(mesh.geometry.getAttribute('position').count); for (const name of Object.keys(mesh.geometry.attributes)) assert.deepEqual(mesh.geometry.getAttribute(name).array, two[i].geometry.getAttribute(name).array, `${mesh.name}: ${name}`); });
-  // Given up when all twelve carvings are finished but not yet stood together, none of them is kept.
+  // Given up when all twelve carvings, the anchors and their posts are finished but not yet stood together, none of them is kept.
   const {dispose} = THREE.BufferGeometry.prototype, gone = new Set<number>(), steps: Iterator<void, unknown> = carveInSteps(THREE, {textures});
   THREE.BufferGeometry.prototype.dispose = function() { gone.add(this.id); dispose.call(this); };
   try { for (let i = 0; i < carved.count; i++) steps.next(); gone.clear(); steps.return?.(); } finally { THREE.BufferGeometry.prototype.dispose = dispose; }
-  assert.equal(gone.size, 12);
+  assert.equal(gone.size, 16);
   whole.dispose(); carved.value.dispose(); island.value.dispose();
 });

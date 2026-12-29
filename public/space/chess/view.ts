@@ -36,7 +36,7 @@ export class BoardView {
   /** Whether the nest has been turned, tilted or zoomed. */
   get changed() { const {turn, tilt, zoom} = this.#nest; return turn !== HOME.turn || tilt !== HOME.tilt || zoom !== HOME.zoom; }
   /** Look from here at once, for captures. */
-  place(nest: Nest) { this.#nest = clampNest(nest); this.#dive = this.#journey = null; }
+  place(nest: Nest) { this.#nest = clampNest({...nest, timed: this.#nest.timed}); this.#dive = this.#journey = null; }
 
   get #aspect() { return this.#width / this.#height; }
   #goal(): Eye { return this.#dive ? diveEye(this.#dive.square, this.#dive.kind, this.#dive.look) : nestEye(this.#nest, this.#aspect); }
@@ -67,19 +67,21 @@ export class BoardView {
   /** Back to the nest as it was left. */
   rise(now: number) { if (this.#dive) this.#travel(TRAVEL, now, () => { this.#dive = null; }); }
   /** The whole board, as at first. */
-  whole(now: number) { this.#travel(this.#dive ? TRAVEL : STEP * 2, now, () => { this.#dive = null; this.#nest = HOME; }); }
+  whole(now: number) { this.#travel(this.#dive ? TRAVEL : STEP * 2, now, () => { this.#dive = null; this.#nest = {...HOME, timed: this.#nest.timed}; }); }
   /** How many px a square is across, near enough, with the whole box in view. */
   #scale() { return this.#height / Math.tan(nestEye({...this.#nest, zoom: 1, at: [0, 0]}, this.#aspect).fov * Math.PI / 360); }
   /**
    * Refits the box. Close to, the squares stay as large as they were: a phone laid on its side would otherwise come much closer still.
-   * `clear` is how much of each edge to keep the box out of, in px.
+   * `clear` is how much of each edge to keep the box out of, in px, and whether there are sandglasses to make room for as well.
    */
-  resize(width: number, height: number, now: number, {top = 0, right = 0, bottom = 0, left = 0}: {top?: number; right?: number; bottom?: number; left?: number} = {}) {
+  resize(width: number, height: number, now: number, {top = 0, right = 0, bottom = 0, left = 0, timed = false}: {top?: number; right?: number; bottom?: number; left?: number; timed?: boolean} = {}) {
     const change = () => {
-      const before = this.#scale(); this.#width = Math.max(1, width - left - right); this.#height = Math.max(1, height - top - bottom); this.#top = top; this.#left = left;
+      const before = this.#scale(); this.#nest = clampNest({...this.#nest, timed}); this.#width = Math.max(1, width - left - right); this.#height = Math.max(1, height - top - bottom); this.#top = top; this.#left = left;
       if (this.#nest.zoom > 1) this.#nest = clampNest({...this.#nest, zoom: this.#nest.zoom * before / this.#scale()});
     }, journey = this.travelling(now) ? this.#journey : null;
-    if (journey) this.#travel(journey.since + journey.ms - now, now, change); else change();
+    // Where the picture itself stays, it only leans a little to let the glasses in.
+    const leans = timed !== !!this.#nest.timed && !this.#dive && width - left - right === this.#width && height - top - bottom === this.#height && top === this.#top && left === this.#left;
+    if (journey) this.#travel(journey.since + journey.ms - now, now, change); else if (leans) this.#travel(STEP * 2, now, change); else change();
   }
 
   turn(dx: number, dy: number, now: number) {

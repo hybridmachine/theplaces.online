@@ -244,7 +244,8 @@ export function* islandInSteps(THREE: Three, {tier, textures, shine = createShin
 
   light(lit); resize(tier); update(0);
   return {
-    scene, mark: marks.set, resize, update, light, without,
+    /** What the box wears, for whatever stands on it. */
+    scene, material, mark: marks.set, resize, update, light, without,
     dispose() {
       for (const geometry of cut) geometry.dispose();
       for (const made of [weather.sky, weather.stars, weather.sea, glows.points, marks.mesh, ...letters ? [letters] : []]) { made.geometry.dispose(); made.material.dispose(); }

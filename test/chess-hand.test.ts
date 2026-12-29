@@ -120,8 +120,8 @@ test('a piece that takes one hidden from the lens stays in sight', async t => {
 function drawn(b: ReturnType<typeof board>) {
   const {size} = b, eye = b.view.eye(b.it.time), camera = new THREE.PerspectiveCamera(eye.fov, size[0] / size[1], .05, 400), ray = new THREE.Raycaster(), shown = createPieces(THREE, {textures: PLAIN});
   camera.position.set(...eye.position); camera.lookAt(...eye.target); camera.updateMatrixWorld();
-  // Each stands alone, so that whatever is met says whose it is.
-  const met = b.pieces.filter(({id}) => id < 64).map(piece => { shown.place([piece]); const solid = shown.group.children.find(child => child.visible && child instanceof THREE.InstancedMesh && child.name !== 'contact' && child.count > 0); assert.ok(solid instanceof THREE.InstancedMesh); return {id: piece.id, solid: new THREE.Mesh(solid.geometry), at: piece.at, lift: piece.lift}; });
+  // Each stands alone, so that whatever is met says whose it is. A king and his anchor are two carvings.
+  const met = b.pieces.filter(({id}) => id < 64).flatMap(piece => { shown.place([piece]); const solids = shown.group.children.filter(child => child.visible && child instanceof THREE.InstancedMesh && child.name !== 'contact' && child.count > 0); assert.equal(solids.length, piece.kind === 6 ? 2 : 1); return solids.flatMap(solid => solid instanceof THREE.InstancedMesh ? [{id: piece.id, solid: new THREE.Mesh(solid.geometry), at: piece.at, lift: piece.lift}] : []); });
   for (const {solid, at: [x, y, z], lift} of met) { solid.position.set(x, y + lift, z); solid.updateMatrixWorld(); }
   return {
     at([x, y]: Spot) { ray.setFromCamera(new THREE.Vector2(x / size[0] * 2 - 1, 1 - y / size[1] * 2), camera); const hits = met.flatMap(({id, solid}) => ray.intersectObject(solid).slice(0, 1).map(({distance}) => ({id, distance}))).sort((p, q) => p.distance - q.distance); return hits[0]?.id ?? null; },

@@ -89,6 +89,8 @@ export class ChessHand {
 
   // ——— For the page ———
 
+  /** When the last piece to be moved comes to rest, or did. */
+  get rests() { return this.#moving?.until ?? -Infinity; }
   /** 'choosing' once Dive has been pressed and until a piece is, and then 'beside' it. */
   get dived(): 'above' | 'choosing' | 'beside' { return this.#options.view.diving ? 'beside' : this.#choosing ? 'choosing' : 'above'; }
   /** The next piece tapped is the one to dive to. Asked again, it isn't. */

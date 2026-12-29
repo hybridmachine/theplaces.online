@@ -89,7 +89,10 @@
 
 /* A narrow window: the buttons above the board and the words below it. The box is .6 as high as it is wide, and keeps its place whatever is said. */
 @media(max-width:800px) and (min-height:520px){
-  #chess-panel{--top:calc(max(10px,env(safe-area-inset-top)) + 52px);--box:min(62vw,46dvh)}
+  .at-chess,#chess-panel{--box:min(62vw,46dvh)}
+  /* Room for the sandglasses beyond it, so that a square is as large as without them. */
+  .at-chess:has(.chess-room.timed),#chess-panel:has(.chess-room.timed){--box:min(65.7vw,48.8dvh)}
+  #chess-panel{--top:calc(max(10px,env(safe-area-inset-top)) + 52px)}
   .chess-room{inset:var(--top) 4px auto;height:var(--box)}
   .chess-pills{left:10px;top:max(10px,env(safe-area-inset-top));bottom:auto;gap:6px}
   #chess-panel .chess-pills>*{padding-inline:13px;font-size:13px}.chess-clocks{gap:10px}
@@ -114,7 +117,7 @@
   .at-chess .wordmark{display:flex;justify-content:center;align-items:center;width:44px;padding:0;font-size:0}.at-chess .wordmark .mark{margin:0}
   .at-chess .notes-trigger{width:44px;padding:0;justify-content:center;gap:0;font-size:0}
   /* There is no room in the row. The card makes some, under the box. */
-  .at-chess .live-status{inset:calc(max(10px,env(safe-area-inset-top)) + 101px + min(62vw,46dvh)) auto auto 10px}
+  .at-chess .live-status{inset:calc(max(10px,env(safe-area-inset-top)) + 101px + var(--box)) auto auto 10px}
   .at-chess:has(#return-live:not([hidden])) .chess-card{max-height:calc(100dvh - var(--top) - var(--box) - 58px);padding-block:7px}
   .at-chess:has(#return-live:not([hidden])) .chess-form fieldset{margin-bottom:4px}
 }
