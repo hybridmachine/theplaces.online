@@ -2,7 +2,7 @@ import {required} from '../../../shared/guards.ts';
 import {disposeMeshes} from './dispose.ts';
 import type {SceneOptions} from './types.ts';
 import {terrainHeight} from '../../../shared/space.ts';
-import {PROUD, cabinFrame} from '../../../shared/lakeside-dressing.ts';
+import {PROUD, cabinFrame, shrubPlan} from '../../../shared/lakeside-dressing.ts';
 import {lifeLayout} from '../../../shared/lakeside-life.ts';
 import {SPACE_ART} from '../../../shared/lakeside-space-art.ts';
 import {basis, cardBatch, cardMaterial, mergeGeometries, sheet, toThree, tube, V} from '../geometry.ts';
@@ -335,7 +335,7 @@ export function buildCabin(THREE: typeof import('three'), {space, dressing, art}
     vine(14, t => [along(fork) + side * .39 * t, height(fork) + .28 * Math.sin(3.4 * t) - .17 * t], .69);
   }
 
-  // ── shrubs at the cabin's foot, at the front corners, beside the door and behind, as clusters of bushy woods cards ──
+  // ── shrubs at the cabin's foot (shrubPlan), as clusters of bushy woods cards ──
   const shrubs = cardBatch(SPACE_ART), q = stream(dressing.seed + 7, 11);
   const shrub = (a: number, b: number, size: number) => {
     const foot = at(a, b, ground(a, b) - .05);
@@ -347,9 +347,7 @@ export function buildCabin(THREE: typeof import('three'), {space, dressing, art}
         {kind: 'shrub', random: hash(shrubs.count, 4, 11)});
     }
   };
-  shrub(-L - .2, front * (W + .45), 1.1); shrub(L + .1, front * (W + .45), 1.0);
-  shrub(-1.25, front * (W + .4), .6); shrub(1.45, front * (W + .4), .65);
-  shrub(-L - .3, -front * (W - .6), 1.0);
+  for (const {a, b, size} of shrubPlan(space, dressing)) shrub(a, b, size);
 
   // ── assembly ──
   const stone = new THREE.MeshLambertMaterial({map: art.surfaces.stone, vertexColors: true}), cards = cardMaterial(THREE, art.cards, SPACE_ART);

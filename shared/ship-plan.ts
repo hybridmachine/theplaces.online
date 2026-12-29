@@ -60,6 +60,8 @@ function flight(letter: string,upper: boolean,entrance: number,landing: number) 
 }
 export const FLIGHTS = freeze(([['A',7.4,10.16],['B',30.4,27.64]] as const).flatMap(([id,a,b])=>
   [flight(id,true,a,b),flight(id,false,a,b)]));
+/** The great cabin's carpet, which lies a little proud of the deck. Its fringe goes on beyond each end. */
+export const CARPET = freeze({surface:'living',s0:1.52,s1:5.14,p0:-1.44,p1:1.44,h:-2.444,fringe:.085});
 export function deckHeight(surface: string,s: number) {
   if (surface==='weather') return STEPS.find(step=>s<step.s)?.before ?? required(STEPS.at(-1), 'bow step').after;
   if (DECKS[surface]) return DECKS[surface].h;
@@ -69,17 +71,24 @@ export function deckHeight(surface: string,s: number) {
   return heights[f.top] - fraction*f.rises*f.rise;
 }
 
+// The rooms of each deck from stern to bow, each running up to `to`. Where a passage has a cabin on each
+// side, the cabins start CABIN_SIDE metres either side of midships.
+export const CABIN_SIDE = 2;
+export interface RoomRun {room: string; to: number; port?: string; starboard?: string}
+export const ROOM_RUNS: Readonly<Record<'weather' | 'living' | 'hold', readonly RoomRun[]>> = freeze({
+  weather: [{room:'01',to:5.85}, {room:'02',to:32}, {room:'03',to:Infinity}],
+  living: [{room:'05',to:6}, {room:'lobby-a',to:11.6}, {room:'corridor-a',to:17,port:'06',starboard:'07'},
+    {room:'08',to:23}, {room:'corridor-b',to:26.2,port:'09',starboard:'10'}, {room:'lobby-b',to:Infinity}],
+  hold: [{room:'11',to:12}, {room:'12',to:32.1}, {room:'13',to:Infinity}],
+});
+
 export function roomAt(surface: string,[s,p]: readonly number[]) {
-  if (surface==='weather') return s<5.85?'01':s<32?'02':'03';
   if (surface==='lookout') return '04';
-  if (surface==='hold') return s<12?'11':s<32.1?'12':'13';
-  if (surface!=='living') return null;
-  if (s<6) return '05';
-  if (s<11.6) return 'lobby-a';
-  if (s<17) return p>=2?'06':p<=-2?'07':'corridor-a';
-  if (s<23) return '08';
-  if (s<26.2) return p>=2?'09':p<=-2?'10':'corridor-b';
-  return 'lobby-b';
+  if (surface!=='weather' && surface!=='living' && surface!=='hold') return null;
+  const runs = ROOM_RUNS[surface];
+  const run = required(runs.find(r => s<r.to) ?? runs.at(-1), 'deck room');
+  if (run.port && p>=CABIN_SIDE) return run.port;
+  return run.starboard && p<=-CABIN_SIDE ? run.starboard : run.room;
 }
 
 export interface ShipBox {surface: string; id: string; kind: string; s0: number; s1: number; p0: number; p1: number; h: number; height: number}

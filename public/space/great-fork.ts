@@ -6,11 +6,11 @@ import {foliageMotion} from '../../shared/foliage.ts';
 import {WIND} from '../../shared/lakeside-life.ts';
 import {cardBatch, sheet} from './geometry.ts';
 import {stream} from './scene/noise.ts';
-import {galleryVoid, flightA, stairPoint, entrance, CANOPY, CROWN, FORK, GALLERY, oakFittings, crownFittings} from '../../shared/oak-rooms.ts';
+import {galleryVoid, flightA, stairPoint, entrance, CANOPY, CROWN, FORK, GALLERY, TABLE_HEIGHT, oakFittings, crownFittings} from '../../shared/oak-rooms.ts';
 
 const walnut = [.34,.16,.078], gold = [1.38,.75,.29], oak = [.82,.43,.20];
 const bark = [2.48,1.67,1.05];
-const tableTop = FORK + .76;
+const tableTop = FORK + TABLE_HEIGHT;
 const arc = <T>(count: number, point: (t: number) => T) => Array.from({length:count+1},(_,i)=>point(i/count));
 
 export function barkProfile(angle: number,z: number) {
@@ -573,9 +573,9 @@ export function setForkTable({box,rod}: Pick<OakKit, 'box' | 'rod'>) {
   block(0,0,-.15,w-.2,d-.2,.09,walnut);
   for(const side of [-1,1]) {
     for(const end of [-1,1]) {
-      lathe(.68*side,.45*end,-.76,[[0,.06],[.04,.07],[.074,.048],[.13,.055],[.25,.036],
+      lathe(.68*side,.45*end,-TABLE_HEIGHT,[[0,.06],[.04,.07],[.074,.048],[.13,.055],[.25,.036],
         [.36,.06],[.39,.073],[.43,.062],[.46,.045],[.52,.08],[.65,.075]],oak,'joinery',10);
-      lathe(.68*side,.45*end,-.76,[[.367,.073],[.391,.073]],brass,'bronze',10);
+      lathe(.68*side,.45*end,-TABLE_HEIGHT,[[.367,.073],[.391,.073]],brass,'bronze',10);
     }
     block(.68*side,0,-.58,.06,.9,.053,walnut);
   }

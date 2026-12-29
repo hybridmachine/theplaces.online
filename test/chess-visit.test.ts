@@ -11,7 +11,14 @@ import {ChessMemory} from '../public/space/chess/memory.ts';
 import {canOpenChess} from '../public/space/chess/index.ts';
 import {lookThrough} from '../public/space/chess/table.ts';
 import {toThree} from '../public/space/geometry.ts';
+import {createPassage} from '../public/space/passage.ts';
+import {shipHome} from '../public/space/place-memory.ts';
 import {SpaceView, verticalFov} from '../public/space/space-view.ts';
+import {Travel} from '../public/space/travel.ts';
+import {LAKESIDE_DRESSING as D} from '../shared/lakeside-dressing.ts';
+import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.ts';
+import {MEMENTOS} from '../shared/lakeside-mementos.ts';
+import {LAKESIDE_SPACE as S} from '../shared/lakeside-space.ts';
 import {browser, kept, stored, table} from './chess-table.ts';
 
 const SCREENS = [[1280, 800], [390, 844]] as const, CUT = .45, ARRIVAL = 4000, LEAVING = 1200, FADE = 350;
@@ -245,4 +252,56 @@ test('a lost 3D view', async t => {
   // And whoever leaves the ship, however it comes about, has left the game first.
   const other = aboard(t); await other.inside(); other.view.finishShip = SpaceView.prototype.finishShip; Object.assign(other.view, {flushPlace() {}, arrival: {position: [0, 0], yaw: 0, pitch: 0}, bottleCheck: null}); Object.assign(other.preview.controls, {liveSettings: {}, mooredLamp: 0});
   other.view.finishShip(); assert.equal(other.worlds[0].disposed, 1); assert.equal(other.view.chessStage, null);
+});
+
+// ——— With the objects that lead from place to place, and the map ———
+
+const arrivalAt = (id: string) => required(MEMENTOS.find(m => m.id === id), id).arrive, FORK = arrivalAt('bell'), WATER = arrivalAt('stone');
+const OAK = {skipped: [], setDoor() {}, update() {}};
+/** The same visitor, standing still, with the ways between places open and the Old Oak still to be built. */
+function able(t: TestContext, options: Parameters<typeof aboard>[1] = {}) {
+  const it = aboard(t, options), {view, preview} = it, home = required(shipHome(I, null), 'Sky Room'), nothing = () => {};
+  Object.assign(view, {space: S, arrival: S.arrival, treehouse: true, shipEnabled: true, interior: I, inside: {pending: [], furnished: true, skipped: [], buildNext: nothing, buildRest: nothing}, oakInside: null, canvas: {...view.canvas, style: {}}, yard: {setDoor: nothing, setOakDoor: nothing}, loadOak: nothing, loadOakPrints: nothing, flushPlace: nothing, bottleCheck: null,
+    passage: createPassage({space: S, dressing: D, interior: I, motion: () => view.motion}), travel: new Travel(view, {clock: () => clock}), keys: {input: () => ({forward: 0, strafe: 0}), moving: () => false, release: nothing}});
+  view.state.home = home; Object.assign(preview.controls, {liveSettings: {}, mooredLamp: 0});
+  return it;
+}
+
+test('opening the chess box ends a journey still being made ready, and none begins until it is folded', async t => {
+  for (const motion of [true, false]) {
+    let arrive = () => {}; const slow = new Promise<void>(done => { arrive = done; }), it = able(t, {motion, load: async () => { await slow; return {openChess: async () => it.world()}; }}), {view, tick, press} = it, seen = new Set<string>();
+    assert.equal(view.travel.go(FORK), true); await tick(200); assert.equal(view.travel.state, 'preparing');
+    // The oak is there a moment after the box is pressed, and would have taken them away.
+    await press(); view.oakInside = OAK; await tick(100); assert.equal(view.chessStage, 'preparing'); assert.equal(view.travel.state, null); assert.equal(view.passage.busy, false); assert.equal(view.travel.takeFailure(), false, 'the way is not closed');
+    const refused = () => { const stage: Stage | null = view.chessStage; if (!stage) return; seen.add(stage); assert.equal(view.travel.go(FORK), false, stage); assert.equal(view.travel.state, null, stage); assert.equal(view.passage.busy, false, stage); };
+    refused(); arrive(); await settle(); await tick(ARRIVAL + 600, refused); assert.equal(view.chessStage, 'inside'); view.foldChess(); await tick(LEAVING + 600, refused); assert.equal(view.chessStage, null); assert.equal(view.state.place, 'ship');
+    assert.deepEqual([...seen], ['preparing', 'arriving', 'inside', 'leaving']); assert.equal(view.travel.go(FORK), true, 'and then they can go'); t.mock.restoreAll();
+  }
+});
+
+test('the box does not open under a fade that is carrying them off, nor without the ship', async t => {
+  const {view, tick, press} = able(t); view.oakInside = OAK; view.travel.go(FORK); view.tendTravel(); assert.equal(view.passage.busy, true); await press(); assert.equal(view.chessStage, null); assert.equal(view.travel.state, 'leaving');
+  view.shipPreview = null; view.passage = null; await press(); assert.deepEqual([view.chess, view.chessStage, view.chessError], [null, null, false]); await tick(0);
+});
+
+test('whoever leaves the ship by a journey has left the game first, with it saved', async t => {
+  const ways: Record<string, [string, (view: ReturnType<typeof able>['view']) => void]> = {'a journey': ['yard', view => view.arriveAt(WATER)], 'the way back': ['cabin', view => view.leaveShip()],
+    'the way back, through the glass': ['ship', view => { Object.assign(view.shipPreview, {path: {cut: false}, atLanding: () => true}); view.leaveShip(); assert.equal(view.shipStage, 'returning'); }]};
+  for (const [name, [place, leave]] of Object.entries(ways)) {
+    const it = able(t), {view, storage} = it, {play} = await it.inside(), on = page(view); on.chessPage.sync(); assert.equal(on.marks.has('at-chess'), true);
+    play.begin({opponent: 'cook', minutes: 10, warnings: false}); play.tryMove(12, 28); storage.removeItem(CHESS_KEY); leave(view);
+    assert.equal(view.chessStage, null, name); assert.equal(it.worlds[0].disposed, 1, name); assert.equal(stored(storage).game.moves.length, 1, name); assert.equal(view.chessError, false, name);
+    on.chessPage.sync(); assert.equal(on.marks.has('at-chess'), false, name); assert.equal(view.state.place, place); t.mock.restoreAll();
+  }
+});
+
+test('nobody is at large while the chess set is opening, open or closing, and then they are again', async t => {
+  for (const motion of [true, false]) {
+    const it = able(t, {motion}), {view, tick, press} = it, seen = new Set<string>(); assert.equal(view.atLarge, true);
+    const check = () => { const stage: Stage | null = view.chessStage; assert.equal(view.atLarge, stage === null, String(stage)); if (stage) seen.add(stage); };
+    // A look down at what was just set down is given up, not kept for afterwards.
+    let turned = 0; view.turning = () => { turned++; return [0, .1]; }; view.step(); assert.equal(turned, 1); await press(); check(); view.turning = () => { turned++; return [0, .1]; };
+    await tick(ARRIVAL + 600, check); assert.equal(turned, 1); assert.equal(view.turning, null); assert.equal(view.chessStage, 'inside'); view.foldChess(); check(); await tick(LEAVING + 600, check);
+    assert.deepEqual([...seen], ['preparing', 'arriving', 'inside', 'leaving']); assert.equal(view.chessStage, null); assert.equal(view.atLarge, true); t.mock.restoreAll();
+  }
 });

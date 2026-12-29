@@ -13,6 +13,8 @@ export interface PuzzleDescription {
 export interface DescriptionOptions {
   ship?: string;
   oak?: string;
+  /** What lies near, from MementoVisit.describe. */
+  things?: string;
   scope?: string | null;
   puzzle?: PuzzleDescription | null;
   study?: string | null;
@@ -37,11 +39,12 @@ import {sampleCoincidence} from '../shared/coincidences.ts';
 
 const list = new Intl.ListFormat('en');
 
-export function sceneText(snapshot: DescriptionSource, now: number, { oak = '', ship = '', scope = null, puzzle = null, study = null, paused = false, disconnected = false, staticCottage = false, reducedMotion = false, birdUnavailable = false, coincidenceActive = false, room = null, lit = null, furnished = false, pictureTitles = [], skippedPieces = [] }: DescriptionOptions = {}) {
+export function sceneText(snapshot: DescriptionSource, now: number, { oak = '', ship = '', things = '', scope = null, puzzle = null, study = null, paused = false, disconnected = false, staticCottage = false, reducedMotion = false, birdUnavailable = false, coincidenceActive = false, room = null, lit = null, furnished = false, pictureTitles = [], skippedPieces = [] }: DescriptionOptions = {}) {
   const { calendar, weather } = viewConditions(snapshot.world.epoch, now, study);
+  const near = things ? things + ' ' : '';
   if (ship) {
     const announcement = 'Aboard the Celestial. ' + ship + (/[.!?…]$/.test(ship) ? '' : '.');
-    return {announcement, description: announcement + ' Drag or use arrows to look around. Walk with WASD or tap a clear deck plank or stair tread. Choose a nearby action, or climb by the mainmast. Back or Escape leaves a close view. Return to Sky Room takes you to the pedestal.'};
+    return {announcement, description: announcement + ' ' + near + 'Drag or use arrows to look around. Walk with WASD or tap a clear deck plank or stair tread. Choose a nearby action, or climb by the mainmast. Back or Escape leaves a close view. Return to Sky Room takes you to the pedestal.'};
   }
   if (scope) {
     const status = scope === 'shaded' ? 'The lens is shaded near the sun.' : calendar.period + '. ' + weather.name + '.';
@@ -69,7 +72,7 @@ export function sceneText(snapshot: DescriptionSource, now: number, { oak = '', 
     ? 'The room displays ' + list.format(pictureTitles.map(t => '“' + t + '”')) + '. ' : '';
   return {
     // Indoors the room comes first, then what is lit in it; the announcement keeps to the world's conditions.
-    description: `${oak}${room ? `Inside the cabin, in the ${room}. ${furnished ? furnishedText(room, skippedPieces) + puzzleText(room, puzzle, skippedPieces) : ''}${pictures}${litText(lit)}` : ''}${prefix}Year ${calendar.year}, day ${calendar.dayOfYear + 1}, ${clockLabel(calendar.hour)}. ${conditions}${surface ? ` ${surface}` : ''}${cottageText}${bird?` ${bird}`:''}${ripple}${paused ? ' This view is paused.' : ''}`,
+    description: `${oak}${room ? `Inside the cabin, in the ${room}. ${furnished ? furnishedText(room, skippedPieces) + puzzleText(room, puzzle, skippedPieces) : ''}${pictures}${litText(lit)}` : ''}${near}${prefix}Year ${calendar.year}, day ${calendar.dayOfYear + 1}, ${clockLabel(calendar.hour)}. ${conditions}${surface ? ` ${surface}` : ''}${cottageText}${bird?` ${bird}`:''}${ripple}${paused ? ' This view is paused.' : ''}`,
     // Keep the exact clock available for inspection without announcing every minute.
     announcement: `${prefix}${conditions}${disconnected ? ' Connection lost; holding the last consistent view.' : ''}`,
   };
@@ -191,19 +194,20 @@ export class SceneDescriber {
   pictures: string | undefined;
   declare ship: string | undefined;
   declare oak: string | undefined;
+  declare things: string | undefined;
   declare scope: string | null | undefined;
   declare puzzle: string;
 
   constructor({describe,announce}: {describe: Write; announce: Write}){this.describe=describe;this.announce=announce;this.ripple=null;this.room=undefined;this.lit=undefined;this.pictures=undefined;}
   update(snapshot: DescriptionSource,now: number,options: DescriptionOptions,{announce=true}={}){
     const {description,announcement}=sceneText(snapshot,now,options);
-    this.ship=options.ship;this.oak=options.oak;this.pictures=picturesKey(options);this.scope=options.scope;this.puzzle=puzzleKey(options);this.ripple=!!options.coincidenceActive;this.room=options.room??null;this.lit=litKey(options.lit);this.describe(description);
+    this.ship=options.ship;this.oak=options.oak;this.things=options.things;this.pictures=picturesKey(options);this.scope=options.scope;this.puzzle=puzzleKey(options);this.ripple=!!options.coincidenceActive;this.room=options.room??null;this.lit=litKey(options.lit);this.describe(description);
     if(announce)this.announce(announcement);
   }
   // Call after each frame with the rendered snapshot and its displayed time.
   // The live announcement keeps the cadence of update().
   rendered(snapshot: DescriptionSource,now: number,options: DescriptionOptions){
-    if(this.ship===options.ship&&this.oak===options.oak&&picturesKey(options)===this.pictures&&options.scope===this.scope&&puzzleKey(options)===this.puzzle&&!!options.coincidenceActive===this.ripple&&(options.room??null)===this.room&&litKey(options.lit)===this.lit)return false;
+    if(this.ship===options.ship&&this.oak===options.oak&&this.things===options.things&&picturesKey(options)===this.pictures&&options.scope===this.scope&&puzzleKey(options)===this.puzzle&&!!options.coincidenceActive===this.ripple&&(options.room??null)===this.room&&litKey(options.lit)===this.lit)return false;
     this.update(snapshot,now,options,{announce:false});return true;
   }
 }

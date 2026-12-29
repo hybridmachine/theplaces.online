@@ -11,7 +11,7 @@ import type {LifeFixture, LifeSample} from './life/types.ts';
 import type {SkyColours} from './scene/types.ts';
 import type {ViewPose} from './place-memory.ts';
 import type {InteriorArt} from './interior-art-loader.ts';
-import {canHostShip, type Preview, type OpeningShip, type ReturningShip, type ShipFrame, type ShipMetrics, type BottleCheck} from './ship-transition.ts';
+import {boardShip, leaveShip, finishShip, drawShip, openChess, resumeVisit, type Preview, type OpeningShip, type ReturningShip, type ShipFrame, type ShipMetrics, type BottleCheck} from './ship-transition.ts';
 
 import {PICTURES} from '../../shared/lakeside-pictures.ts';
 import * as THREE from '../assets/vendor/three-0.170.0.module.js';
@@ -33,14 +33,15 @@ import {createWindowViews, createOakWindows} from './window-views.ts';
 import {createViewBudget} from './view-budget.ts';
 import {doorWanted} from '../../shared/threshold.ts';
 import {oakGlideClear, oakLanding, OAK_BASE, OAK_OUT} from '../../shared/treehouse.ts';
-import {oakNames, onOakDeck, stepOak as stepRooms, oakEye as roomEye} from '../../shared/oak-rooms.ts';
+import {onOakDeck, stepOak as stepRooms, oakEye as roomEye} from '../../shared/oak-rooms.ts';
 import {stepOak, oakEye, WALK, eyePosition, glide, glideClear, indoorEye, stepIndoors, stepWalker} from '../../shared/walker.ts';
 import {SCENES, viewConditions} from '../../shared/world.ts';
 import {sampleCloudLayers, skyBodies} from '../../shared/sky.ts';
 import {SkyDome} from './sky-dome.ts';
-import {pickDestination, tapRoute, tapInput} from './tap-walk.ts';
+import {pickDestination, screenRay, solidHit, tapRoute, tapInput} from './tap-walk.ts';
 import {WalkKeys, walkHint} from './walk-keys.ts';
-import {PlaceMemory, plain as pose, shipHome} from './place-memory.ts';
+import {oakWords, walkWords} from './view-words.ts';
+import {PlaceMemory, plain as pose} from './place-memory.ts';
 import {PainterlyPass, canPaint} from './painterly-pass.ts';
 import {TIERS, createTierMeter} from './tier.ts';
 import {createLife, lifeFrame} from './life/index.ts';
@@ -53,9 +54,11 @@ export type ViewSnapshot = LifeSample['snapshot'] & {world: {cottage?: CottageSt
 type Interior = ReturnType<typeof buildInterior>;
 type OakInterior = ReturnType<typeof import('./oak-rooms.ts').buildOakRooms>;
 type Desk = typeof import('../../shared/lakeside-puzzles.ts');
-import {interiorSwitch, hidingSwitch, puzzleSwitch, PUZZLE_KEY, verticalFov, arrivalForAspect, lightLevels,
+/** What is asked for once the view is up. */
+export type LatePart = 'explorer' | 'travel' | 'mementos';
+import {interiorSwitch, hidingSwitch, puzzleSwitch, chessSwitch, PUZZLE_KEY, verticalFov, arrivalForAspect, lightLevels, sunshine,
   PASS_SCALE, TIER_PASS, MAX_VERTICAL_FOV, FOG_DENSITY, LOOK_PER_PIXEL, STAIR_FLUSH_RADIUS, INTERIOR_PREFETCH_RADIUS,
-  LIGHT, clamp01, LAMP_SEEN, FIRE_SEEN, EMBERS_SEEN, PHONE_CANVAS,
+  LIGHT, clamp01, LAMP_SEEN, FIRE_SEEN, EMBERS_SEEN, PHONE_CANVAS, askAgainAfter,
   type CanvasProbe, type ViewOptions, type IndoorFrame, type WindowDraw, type Overlay} from './view-settings.ts';
 export {interiorSwitch, hidingSwitch, puzzleSwitch, PUZZLE_KEY, verticalFov, lightLevels};
 
@@ -79,14 +82,26 @@ export class SpaceView {
   shipPreview: Preview | null;
   openingShip: OpeningShip | ReturningShip | null;
   shipError: boolean;
-  chess: import('./chess-visit.ts').ChessVisit | null;
-  openingChess: object | null;
-  chessError: boolean;
-  chessReason: string;
+  chess: import('./chess-visit.ts').ChessVisit | null = null;
+  openingChess: object | null = null;
+  chessError = false;
+  chessReason = '';
   treehouse: boolean;
   oakFailure: string | null;
   oakBare: boolean;
   memory: PlaceMemory;
+  mapped: boolean;
+  declare explorer: import('./map/explorer.ts').Explorer | null;
+  declare explorerRequest: Promise<void> | undefined;
+  mementosOn: boolean;
+  declare travel: import('./travel.ts').Travel | null;
+  declare travelRequest: Promise<void> | undefined;
+  declare mementos: import('./mementos/visit.ts').MementoVisit | null;
+  declare mementosRequest: Promise<void> | undefined;
+  /** The requests for those three that failed: how many, and when the next may be made. */
+  declare late: Partial<Record<LatePart, {failures: number; next: number}>> | undefined;
+  /** Where the visitor has been, while the map is still to come. */
+  declare walked: Map<string, ViewPose> | null;
   inside: Interior | null;
   insideFailed: boolean;
   scope: import('./telescope.ts').Telescope | null;
@@ -129,6 +144,8 @@ export class SpaceView {
   look: number[];
   looked: boolean;
   glideFrom: Pose | null;
+  /** Turns the view for a moment: how much further in this step, or null when it is over. Anything the visitor does ends it. */
+  turning: ((from: Pick<Pose, 'yaw' | 'pitch'>) => readonly [number, number] | null) | null;
   glideStart: number | null;
   lastStep: number | null;
   visibility: ()=>void;
@@ -221,11 +238,14 @@ export class SpaceView {
     let storage = null; try { storage = localStorage; } catch {}
     const flags = new URLSearchParams(location.search);
     this.shipEnabled = !!interior && flags.get('ship') !== '0';
+    // The map's memory of where the visitor has stood, loaded once the view is shown.
+    this.mapped = flags.get('map') !== '0'; this.explorer = null; this.walked = this.mapped ? new Map() : null;
+    // The objects that lead from place to place, and what carries the visitor, loaded then too.
+    this.mementosOn = flags.get('mementos') !== '0'; this.travel = this.mementos = null;
     this.resumeShip = null;
     this.shipGlint=0;
     this.shipFailure = flags.has('check') ? flags.get('shipFail') : null;
     this.shipPreview = null; this.openingShip = null; this.shipError = false;
-    this.chess = null; this.openingChess = null; this.chessError = false; this.chessReason = '';
     this.treehouse = !!interior && flags.get('oak') !== '0';
     this.oakFailure = flags.has('check') ? flags.get('oakFail') : null;
     this.oakBare = flags.has('check') && flags.get('bare') === '1';
@@ -249,7 +269,7 @@ export class SpaceView {
     this.openings = null; this.views = null; this.viewDraw = null; this.viewsFailed = false; this.door = 0; this.live = []; this.rainAt = null;
     this.budget = createViewBudget();
     this.passage = interior ? createPassage({space, dressing, interior, motion: () => this.motion}) : null;
-    this.placed = false; this.look = [0, 0]; this.looked = false; this.glideFrom = null; this.glideStart = 0; this.lastStep = null;
+    this.placed = false; this.look = [0, 0]; this.looked = false; this.glideFrom = null; this.turning = null; this.glideStart = 0; this.lastStep = null;
     this.visibility = () => { if (document.hidden) { this.keys.release(); this.stopTapWalk(); } };
     this.blur = () => this.stopTapWalk();
     addEventListener('blur', this.blur);
@@ -318,13 +338,79 @@ export class SpaceView {
         // The clouds come in when their atlas does (load never rejects; a missing atlas leaves a clear sky).
         this.sky?.load();
         // Walking, looking and the tier meter begin only now the view is shown.
-        return this.shown = true;
+        this.shown = true;
+        this.loadExplorer(); this.loadTravel(); this.loadMementos();
+        return true;
       }
     } catch (error) { console.warn('The 3D view could not be built; showing the painting.', error); }
     // The painting is shown instead: give the context back, so a lost-context event cannot report the failure again.
     this.failed = true; this.canvas.removeEventListener('webglcontextlost', this.contextLost);
     this.releaseScene(renderer); gl.getExtension('WEBGL_lose_context')?.loseContext();
     return false;
+  }
+  importExplorer() { return import('./map/explorer.ts'); }
+  importTravel() { return import('./travel.ts'); }
+  importMementos() { return import('./mementos/host.ts'); }
+  // How each of those is asked for, once the view is up. Not awaited: none may delay the view, or fail it. A request that fails can be
+  // made again, at the same address, as for the parts of the page. What throws as it is made or while it runs is not asked for again.
+  askFor<M>(part: LatePart, load: () => Promise<M>, make: (module: M) => void, lost: (error: unknown) => void) {
+    const request = `${part}Request` as const;
+    if (this[request] || this.disposed || this.failed) return;
+    this[request] = load().then(module => {
+      if (!this.disposed && !this.failed) try { make(module); } catch (error) { lost(error); }
+    }, error => {
+      const failures = (this.late?.[part]?.failures ?? 0) + 1;
+      this.late = {...this.late, [part]: {failures, next: performance.now() + askAgainAfter(failures)}}; this[request] = undefined;
+      if (failures === 1) lost(error);
+    });
+  }
+  // The map and the objects are asked for again by themselves. For the ways between places see loadTravel.
+  tendLate() {
+    const now = performance.now(), {explorer, mementos} = this.late ?? {};
+    if (explorer && now >= explorer.next) this.loadExplorer();
+    if (explorer?.next === Infinity) this.walked = null;   // it won't come now
+    if (mementos && now >= mementos.next) this.loadMementos();
+  }
+  loadExplorer() {
+    if (this.mapped) this.askFor('explorer', () => this.importExplorer(), ({Explorer}) => {
+      const {walked} = this; this.walked = null;
+      const explorer = new Explorer({storage: this.storage}); for (const at of walked?.values() ?? []) explorer.note(at);
+      this.explorer = explorer;
+    }, error => console.warn('The map is unavailable.', error));
+  }
+  // Where the visitor stands, for the map. Until it has come one spot is kept for it out of every half metre.
+  noteStanding() {
+    if (this.walked) { const {place, floor, surface, position: [x, y]} = this.state; this.walked.set([place, floor, surface, Math.round(x * 2), Math.round(y * 2)].join(), pose(this.state)); }
+    else this.tellExplorer(explorer => explorer.note(this.state));
+  }
+  // Whatever the map is told, one that throws is dropped, with one warning, and the visit goes on without it.
+  tellExplorer(tell: (explorer: import('./map/explorer.ts').Explorer) => void) {
+    try { if (this.explorer) tell(this.explorer); }
+    catch (error) { this.explorer = null; console.warn('The map is unavailable.', error); }
+  }
+  // Asked for again when something is offered or picked up, since only then is it wanted.
+  loadTravel() {
+    if (this.mementosOn) this.askFor('travel', () => this.importTravel(), ({Travel}) => { this.travel = new Travel(this); }, error => console.warn('The ways between places are unavailable.', error));
+  }
+  tendTravel() {
+    try { this.travel?.frame(); }
+    catch (error) { this.travel = null; console.warn('The ways between places are unavailable.', error); }
+  }
+  loadMementos() {
+    if (this.mementosOn) this.askFor('mementos', () => this.importMementos(), ({openMementos}) => { this.mementos = openMementos(THREE, this); }, error => this.dropMementos(error));
+  }
+  // As for the map: one that throws goes whole, with one warning, and leaves what is saved alone.
+  tellMementos(tell: (visit: import('./mementos/visit.ts').MementoVisit) => void) {
+    try { if (this.mementos) tell(this.mementos); } catch (error) { this.dropMementos(error); }
+  }
+  dropMementos(error: unknown) {
+    const lost = this.mementos;
+    this.mementos = this.turning = null; console.warn('The things to find are unavailable.', error);
+    try { lost?.dispose(); } catch {}
+  }
+  // On their feet with nothing else in hand: not crossing or being carried off, seated, at the telescope or at one of the ship's stations.
+  get atLarge() {
+    return this.captureKind !== null && !this.observing && (this.shipPreview?.controls.state.mode ?? 'walking') === 'walking' && (this.travel?.state ?? 'preparing') === 'preparing';
   }
   // The yard is drawn from its art bundle; without it the painting is shown instead. The renderer is published (and
   // frames drawn) only once the scene exists. False if the art is missing or the view was disposed meanwhile.
@@ -659,6 +745,11 @@ export class SpaceView {
       checked.add(p);
       this.lightChecked = true;
       if (failed) {
+        // Only what a visitor has found asks for a least light, in any of these places. It goes alone, and the place stays lit.
+        if (String(p.cacheKey).includes('-least-')) {
+          if (this.mementos) { this.dropMementos(p.diagnostics); return; }
+          continue;
+        }
         // The mapped cabin, decks and rig share one renderer. Apply a
         // failure only to the materials that actually use this program.
         if (this.aboard) {
@@ -745,29 +836,7 @@ export class SpaceView {
   }
   // Ids of any furniture pieces skipped during build so accessible descriptions omit undrawn pieces.
   get skippedPieces() { return this.inside?.skipped ?? []; }
-  get oakDescription() {
-    if (this.state.place === 'treehouse') {
-      const id = this.state.surface;
-      if (!id) return '';
-      if (id === 'A') return 'Inside the Old Oak, on the curved stair between the Great Fork and the Upper Gallery. ';
-      if (/^[B-H]$/.test(id)) return 'Inside the Old Oak, on stair ' + id + '. ';
-      const name = hasKey(oakNames,id) ? oakNames[id] : id;
-      return 'Inside the Old Oak, in the ' + name + '. ' + (this.oakInside?.printDescription?.({...this.state, surface:id}) ?? '') +
-        (this.live.includes('oak-green') ? 'Leaves fill the little window. ' :
-          this.live.includes('oak-knothole') ? 'The slit looks across the grass. ' :
-          this.live.includes('oak-lake') ? (this.oakInside?.skipped?.includes('table')
-            ? 'Tall arches frame the lake beside the stair. '
-            : 'Tall arches frame the lake beyond the table, beside the stair. ') :
-          this.live.includes('oak-water') ? 'The south window looks over the lake. ' :
-          this.live.includes('oak-lookout') ? 'A window faces the cottage. ' :
-          this.live.includes('oak-nest') ? 'A low window looks onto the nesting branch. ' :
-          (id === '02' || id === '21') && this.live.includes('oak-canopy') ? 'Tall arched windows rise beside the stair under a canopy of oak ribs. ' :
-          onOakDeck(this.state) && this.live.includes('oak-canopy') ? 'The deck opens to the sky above the yard. ' : '');
-    }
-    if (this.state.surface === 'landing') return 'On the Old Oak landing. ';
-    if (this.state.surface === 'stair') return 'On the curved stair of the Old Oak. ';
-    return '';
-  }
+  get oakDescription() { return oakWords(this); }
   get room() { return this.interior && this.state.place === 'cabin' ? roomAt(this.interior, this.state.floor ?? 0, this.state.position)?.name ?? null : null; }
   // What is lit in the room the visitor is in: {room (its name), lamp (its level above LAMP_SEEN of full), fire ('burning', 'embers' or 'cold' in
   // the living room, null elsewhere)}; null in the yard, without the interior, or before the rooms' light was first worked out.
@@ -816,14 +885,18 @@ export class SpaceView {
       r.mesh===hit.object.name && index>=r.first && index<r.first+r.count)) return null;
     return {distance:hit.distance,glass:hit.object.name==='furniture-glass'};
   }
-  get canPreviewShip() {
+  /** Where the ship's bottle is looked at, from near enough to board. */
+  get bottleAt() {
     if(!this.interior?.furniture || !this.shipEnabled || this.aboard || !this.shown || this.disposed || this.failed || this.passage?.busy ||
        this.openingScope || this.observing || this.state.place!=='cabin' || this.state.floor!==1 || !this.furnished ||
-       roomAt(this.interior,1,this.state.position)?.id!=='sky-room') return false;
-    const group=this.bottleGroup;
-    if(!group?.visible) return false;
+       roomAt(this.interior,1,this.state.position)?.id!=='sky-room') return null;
     const stand=this.interior.furniture.find(p=>p.id==='sky-pedestal'), [a,d]=this.state.position;
-    if(!stand?.at || Math.hypot(a-stand.at[0],d-stand.at[1])>1.35) return false;
+    const group=this.bottleGroup;
+    return group?.visible && stand?.at && Math.hypot(a-stand.at[0],d-stand.at[1])<=1.35 ? toThree(group.userData.celestial.knot) : null;
+  }
+  get canPreviewShip() {
+    const at=this.bottleAt, group=this.bottleGroup, [a,d]=this.state.position;
+    if(!at || !group) return false;
     // A restored pose can be offered to the controls before the camera
     // has drawn that pose. Do not cache a ray from the previous frame.
     const eye=this.camera.position;
@@ -835,7 +908,7 @@ export class SpaceView {
        (this.bottleCheck.hit || performance.now()-this.bottleCheck.time<250)) return !!this.bottleCheck.hit;
     this.camera.updateMatrixWorld();
     group.updateWorldMatrix(true,true);
-    const target=new THREE.Vector3(...toThree(group.userData.celestial.knot)).project(this.camera);
+    const target=new THREE.Vector3(...at).project(this.camera);
     const hit=Math.abs(target.x)<.97 && Math.abs(target.y)<.97 && Math.abs(target.z)<1 ? this.bottleHit(group,target) : null;
     this.bottleCheck={group,key,hit,time:performance.now()};
     return !!hit;
@@ -848,124 +921,23 @@ export class SpaceView {
     this.previewShip();
     return true;
   }
-  async previewShip(saved: ViewPose | null=null) {
-    if(this.aboard || !this.canPreviewShip || !canHostShip(this)) return;
-    const check = this.bottleCheck;
-    if(!check?.hit) return;
-    this.resumeShip=null;
-    this.clearMotion();
-    this.shipError=false;
-    const request: OpeningShip = {stage:'preparing',saved,home:pose(this.state),...check, hit: check.hit,
-      start:performance.now(),metrics:{}};
-    this.openingShip = request;
-    try {
-      const {loadShip}=await import('./ship/index.ts');
-      request.metrics.import=performance.now()-request.start;
-      if(request!==this.openingShip) return;
-      const preview=await loadShip(THREE,this,request);
-      if(request!==this.openingShip) { preview?.dispose();return; }
-      if(!preview) { this.finishShip(); return; }
-      request.preview=preview;
-      await new Promise<void>(resolve=>{request.ready=resolve;});
-    } catch(error) {
-      if(request===this.openingShip) this.finishShip(error);
-    }
-  }
-  leaveShip(error?: unknown) {
-    if(!this.aboard) return;
-    this.closeChess();
-    if(error || this.openingShip || !this.motion || !this.shipPreview || this.shipPreview.path.cut)
-      return this.finishShip(error);
-    this.clearMotion();
-    // Away from the knot, keep this exact view until the glass closes.
-    // Reversing the gangway camera here would jump through the cabin walls.
-    this.openingShip={stage:'returning',time:performance.now(),preview:this.shipPreview,
-      holdView:!this.shipPreview.atLanding()};
-  }
-  finishShip(error?: unknown) {
-    const request=this.openingShip, preview=this.shipPreview ?? request?.preview;
-    if(!request && !preview) return;
-    this.closeChess();
-    const home=this.state.place==='ship'?this.state.home:request?.stage !== 'returning' ? request?.home : undefined;
-    if (request?.stage !== 'returning') request?.cancelDecks?.();
-    this.openingShip=null;this.shipPreview=null;this.shipGlint=0;
-    this.state=shipHome(this.walkPlan,home) ?? pose(this.arrival);
-    this.clearMotion();
-    if(preview) {
-      this.shipControls=preview.controls.liveSettings;
-      this.bottleGroup?.userData.celestial.setLamp(preview.controls.mooredLamp);
-      preview.dispose();
-    }
-    if (request?.stage !== 'returning') request?.ready?.();
-    this.bottleCheck=null;
-    if(!this.failed && !this.disposed) this.flushPlace();
-    if(error) {
-      this.shipError=true;
-      console.warn('The Celestial is unavailable.',error);
-    }
-  }
-  drawShip(frame: ShipFrame) {
-    const request=this.openingShip;
-    if(!request) return this.shipPreview?.draw(frame);
-    const preview=request.preview;
-    if(!preview) return;
-    if(request.stage==='preparing') {
-      const t=performance.now();
-      preview.warm(frame);
-      request.time=performance.now();
-      request.metrics.firstDraw=request.time-t;
-      request.metrics.ready=request.time-request.start;
-      request.stage='shrinking';
-      this.clearMotion();
-    }
-    const returning=request.stage==='returning';
-    const progress=(!this.motion || preview.path.cut)?1:Math.min(1,(performance.now()-request.time)/(returning?660:960));
-    const k=returning?1-progress:progress;
-    this.shipGlint=Math.max(0,1-Math.abs(k-.5)*8)+.32*Math.max(0,1-Math.abs(k-.32)*16);
-    if(returning && progress===1) { this.finishShip(); return; }
-    if(k<.5) return preview.path.cabin(k*2);
-    const ids=preview.draw({...frame,paused:true,crossing:k===1||request.holdView?null:k*2-1});
-    if(!returning && progress===1) {
-      this.shipPreview=preview;
-      this.openingShip=null;
-      this.state={place:'ship',...preview.pose,home:request.home};
-      this.clearMotion();
-      request.metrics.started=request.start;
-      request.metrics.arrival=performance.now()-request.start;
-      this.shipMetrics=request.metrics;
-      request.ready?.();
-      this.shipCue?.('rope');
-    }
-    return ids;
-  }
+  previewShip(saved: ViewPose | null=null) { return boardShip(this,saved); }
+  leaveShip(error?: unknown) { leaveShip(this,error); }
+  finishShip(error?: unknown) { finishShip(this,error); }
+  /** Whether the captain's chess set is aboard. */
+  get hasChess() { return this.shipEnabled && chessSwitch(); }
   // The captain's chess set. 'preparing' from the press on the box until the first frame of the way in, and null while it is shut.
   get chessStage() { return this.chess?.stage ?? (this.openingChess ? 'preparing' : null); }
   loadChess() { return import('./chess-visit.ts'); }
-  async openChess() {
-    if (this.chessStage || !this.shipPreview || this.openingShip || !canHostShip(this)) return;
-    const request = this.openingChess = {};
-    this.chessError = false; this.clearMotion();
-    try {
-      const [{ChessVisit}] = await Promise.all([this.loadChess(), this.readyChess?.()]);
-      if (request !== this.openingChess) return;
-      const chess = this.chess = new ChessVisit(this, {changed: () => {
-        if (chess.stage === null && chess === this.chess) { this.chess = null; if (chess.failure) this.chessFailed(chess.failure, chess.reason); }
-        this.shipChanged?.();
-      }});
-      this.openingChess = null;
-      await chess.open();
-    } catch (error) { if (request === this.openingChess) { this.openingChess = null; this.chessFailed(error); } }
-  }
+  openChess() { return openChess(this); }
   chessFailed(error: unknown, reason = 'The chess set won\'t open just now.') { this.chessError = true; this.chessReason = reason; console.warn('The chess set is unavailable.', error); }
   // Escape steps back from whatever is open or held there first.
   foldChess() { if (this.chess?.stage !== 'inside' || !this.chess.world?.back()) this.leaveChess(); }
   leaveChess(error?: unknown) { this.openingChess = null; this.chess?.leave(error); }
   // At once, the game saved: the ship or the whole view is going.
   closeChess() { const {chess} = this; this.openingChess = this.chess = null; chess?.dispose(); }
-  drawAboard(frame: ShipFrame) {
-    this.chess?.draw(frame);   // if it fails the ship is drawn after all
-    return this.chess?.covers ? [] : this.drawShip({...frame, ...this.chess?.cabin});
-  }
+  // If the chess set fails, the ship is drawn after all.
+  drawAboard(frame: ShipFrame) { this.chess?.draw(frame); return this.chess?.covers ? [] : drawShip(this,{...frame, ...this.chess?.cabin}); }
   get canObserve() {
     if (this.aboard) return false;
     if (!this.shown || this.disposed || this.scopeFailed || this.passage?.busy || this.state.floor !== 1 ||
@@ -1229,7 +1201,7 @@ export class SpaceView {
     return s.place !== 'yard' || Math.hypot(s.position[0] - a.position[0], s.position[1] - a.position[1]) > .035
       || Math.abs(Math.sin((s.yaw - a.yaw) / 2)) > .009 || Math.abs(s.pitch - a.pitch) > .018;
   }
-  stopTapWalk() { this.route = null; this.shipPreview?.nav.cancel(); }
+  stopTapWalk() { this.route = this.turning = null; this.shipPreview?.nav.cancel(); }
   readTree(x?: number, y?: number) {
     if (!this.shown || this.state.place !== 'treehouse' || !this.oakTreeArt || !this.oakInside ||
         this.aboard || this.observing || this.openingScope || this.passage?.busy) return null;
@@ -1246,14 +1218,32 @@ export class SpaceView {
   }
   walkToScreen(x: number, y: number) {
     if (this.chessStage) return false;
-    if (this.shipPreview && !this.openingShip) return this.shipPreview.pick(x,y);
+    if (this.shipPreview && !this.openingShip) return !!this.passage?.busy || this.shipPreview.pick(x,y);
     if (!this.shown || this.aboard || this.observing || this.openingScope || this.sitting || this.passage?.busy) return false;
-    this.glideFrom = null;
-    this.route = tapRoute(this, pickDestination(this, x, y));
+    this.glideFrom = this.turning = null;
+    // A thing on furniture is walked to by the place it is reached from. A tap on any other goes through to the floor under it.
+    let thing: ReturnType<typeof pickDestination> = null;
+    this.tellMementos(visit => {
+      const ray = screenRay(this, x, y);
+      if (ray) thing = visit.tapped(ray.ray, () => solidHit(this, ray)?.distance ?? Infinity);
+    });
+    this.route = tapRoute(this, thing ?? pickDestination(this, x, y));
     return !!this.route;
   }
+  // The visitor on the far side of a fade. The ship is left as by any other way, and what comes after it is seen in the same frame.
+  arriveAt(move: ViewPose) {
+    this.stopTapWalk(); this.glideFrom = null;
+    if (move.place === 'ship') {
+      if (!this.shipPreview) return;   // it has failed meanwhile, and left them in the Sky Room
+      const {surface, position, yaw, pitch} = move;
+      this.shipPreview.pose = {surface: required(surface, 'deck'), position: [...position], yaw, pitch};
+      this.state = {place: 'ship', ...this.shipPreview.pose, home: this.state.home};
+    } else { this.finishShip(); this.state = pose(move); }
+    if (move.place === 'treehouse') this.loadOakPrints();
+  }
   returnToArrival() {
-    this.finishShip();
+    this.travel?.cancel();
+    if (!this.passage?.busy) this.finishShip();
     this.stepBack();
     this.unseat();
     this.stopTapWalk();
@@ -1267,21 +1257,7 @@ export class SpaceView {
   }
   // Before init has loaded the remembered place, the arrival pose must not overwrite it.
   // The first-visit hint, naming the walking keys as printed on this keyboard where the browser can tell.
-  async walkHint() {
-    const touch = matchMedia('(pointer: coarse)').matches, indoors = this.state.place !== 'yard';
-    const movement = touch ? `Tap the ${indoors ? 'floor' : 'path'} to walk. Drag to look around.` : await walkHint();
-    if (this.state.place==='ship') return movement+' Follow the blue handrail down to the great cabin. Select a nearby object or its named action. Back or Escape leaves a close view. Return to Sky Room is always available.';
-    if (this.state.place === 'treehouse')
-      return movement + (this.oakTreeArt ? (touch ? ' Tap a tree print to read it.' :
-        ' Click a tree print or face it and press Enter to read it.') : '') + (touch ? ' Tap a tread to climb or descend. Tap the entrance door to go outside.' :
-        ' Walk onto a stair to climb or descend. Walk forward at the entrance door to go outside.');
-    if (this.oakFailed && !indoors) return movement + ' The Old Oak door is closed. Follow the stair back down to the garden.';
-    if (this.treehouse && !indoors && !this.oakFailed)
-      return movement + (touch ? ' Tap a tread to climb the Old Oak or a door to enter.' : ' Walk up the curved stair behind the Old Oak. Face a door and walk forward to enter.');
-    if (!indoors && (!this.interior || this.insideFailed)) return movement;
-    const door = touch ? 'Tap the front door' : 'Face the front door and walk forward';
-    return `${movement} ${door} to ${indoors ? 'leave' : 'enter'}.`;
-  }
+  async walkHint() { const touch = matchMedia('(pointer: coarse)').matches; return walkWords(this, touch, touch ? '' : await walkHint()); }
   get hasPlaceToSave() { return this.placed && (this.awayFromArrival || !!this.memory.written); }
   flushPlace() {
     if (this.disposed || this.passage?.busy || !this.hasPlaceToSave) return;
@@ -1293,12 +1269,19 @@ export class SpaceView {
   step() {
     const t = performance.now(), dt = this.lastStep === null ? 0 : (t - this.lastStep) / 1000;
     this.lastStep = t;
-    let keys: {forward: number; strafe?: number; turn?: number; tilt?: number; atDoor?: boolean} = this.keys.input(), walking = this.keys.moving(), look = this.look;
-    if (this.aboard) {
+    this.tendTravel();
+    let keys: {forward: number; strafe?: number; turn?: number; tilt?: number; atDoor?: boolean} = this.keys.input(), walking = this.keys.moving(), look: readonly number[] = this.look;
+    if (this.turning) {
+      const turn = walking || this.looked || !this.atLarge ? null : this.turning(this.state);
+      if (turn) { look = turn; walking = true; } else this.turning = null;
+    }
+    // A fade aboard goes on below, as any other does.
+    if (this.aboard && !this.passage?.busy) {
       if(this.shipPreview && !this.openingShip && !this.chessStage) {
         this.shipPreview.step({...keys,look},dt);
         this.state={place:'ship',...this.shipPreview.pose,home:this.state.home};
         this.memory.note(this.state,walking||this.looked||this.shipPreview.nav.walking);
+        this.noteStanding();
       }
       this.look = [0,0]; this.looked = false;
       return;
@@ -1357,8 +1340,7 @@ export class SpaceView {
       }
       if (this.treehouse && this.state.place === 'yard' && this.state.surface) this.loadOak();
       const {door, oakDoor, veil, move} = this.passage.frame(this.state, crossing ? {forward: 0} : keys, t / 1000, {ready: !!this.inside, oakReady:!!this.oakInside});
-      if (move) { this.stopTapWalk(); this.state = pose(move); this.glideFrom = null; moved = true; }
-      if (move?.place === 'treehouse') this.loadOakPrints();
+      if (move) { this.arriveAt(move); moved = true; }
       // (floor 0 flushes on entry; floor 1 drains quietly in background frames and flushes when approaching or climbing the stair)
       if (this.state.place === 'cabin' && this.inside && this.interior) {
         const floor = this.state.floor ?? 0;
@@ -1381,13 +1363,16 @@ export class SpaceView {
       this.door = this.inside ? door : 0; this.yard?.setDoor(this.door);
       if ('style' in this.canvas) this.canvas.style.opacity = String(1 - veil);
     }
-    if (!this.passage?.busy && this.hasPlaceToSave) this.memory.note(this.state, walking || looked || moved || this.glideFrom !== null);
+    if (!this.passage?.busy) {
+      if (this.hasPlaceToSave) this.memory.note(this.state, walking || looked || moved || this.glideFrom !== null);
+      this.noteStanding();
+    }
   }
   render(snapshot: ViewSnapshot | null, now: number, study: string | null = null) {
     if (!this.renderer || !this.sky || !this.life || !this.yard || this.disposed || this.failed || !snapshot) return;
     // Lost but not yet told (the event is asynchronous): three would compile on a dead context.
     if (this.renderer.getContext().isContextLost()) return;
-    if (this.shown) this.step();
+    if (this.shown) { this.tendLate(); this.step(); }
     const epoch = snapshot.world.epoch, conditions = viewConditions(epoch, now, study), {calendar: c, weather: w} = conditions;
     // A deliberate study selection may choose a new still sky in reduced motion.
     if (study !== this.celestialStudy) { this.frozenCelestial = null; this.celestialStudy = study; }
@@ -1398,12 +1383,15 @@ export class SpaceView {
     if (!this.motion && this.frozenMotion === null) this.frozenMotion = realSeconds;
     const motionSeconds = this.motion ? realSeconds : this.frozenMotion ?? realSeconds;
     this.lastMotion = motionSeconds;
+    this.tellMementos(visit => visit.time(motionSeconds, sunshine(c, w)));
     const cabin=this.state.place==='ship' ? this.state.home ?? this.state : this.state;
     const indoors = cabin.place === 'cabin' && !!this.inside && !!this.interior;
     if (this.state.place === 'treehouse') {
       try { required(this.oakInside, 'oak rooms').update({...this.state, surface: required(this.state.surface, 'oak room')}); }
       catch (error) { this.dropOak(error); }
     }
+    // Only now is it known whether this frame has built a room.
+    if (this.shown) this.tellMementos(visit => visit.look(this.atLarge ? this.state : null));
     const tree = this.state.place === 'treehouse';
     const eye = tree ? roomEye({...this.state, surface:required(this.state.surface, 'oak room')}, this.space.eyeHeight) : indoors ? indoorEye(required(this.interior, 'cabin'), cabin, this.space.eyeHeight)
       : this.treehouse ? oakEye(this.space, this.state) : eyePosition(this.space, this.state);
@@ -1469,12 +1457,7 @@ export class SpaceView {
     // The flat table covers all of the room, but its light, the sky and everything that is heard go on.
     const ids = this.live = seated?.phase === 'table' ? [] : previewIds ?? (tree ? this.drawOak(c, {zenith,horizon}, w, motionSeconds) : indoors ? this.drawIndoors() : []);
     if (this.ghost && !this.ghost.tried) this.keepGhost();
-    if(this.resumeShip && this.shown && (!this.inside?.pending.length || this.canPreviewShip)) {
-      const saved=this.resumeShip;
-      this.resumeShip=null;
-      this.bottleCheck=null;
-      if(this.canPreviewShip) this.previewShip(saved);
-    }
+    resumeVisit(this);
     if (!indoors && !tree) { if (this.passMode === 'off' || !this.pass) this.renderer.render(this.scene, this.camera); else this.pass.render(this.scene, this.camera, {water: true, views: null}); }
     // Frames across the door are not measured. The rooms are far cheaper to draw than the yard, so frames indoors may step the
     // tier down but never lock it: the yard is still measured the first time the visitor is out there.
@@ -1503,6 +1486,7 @@ export class SpaceView {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this.explorer = this.travel = null;
     this.finishShip();
     this.stepBack();
     this.unseat();
@@ -1516,6 +1500,8 @@ export class SpaceView {
   // Everything init made for the GPU, given back; safe to call again.
   releaseScene(renderer: THREE.WebGLRenderer | null) {
     removeEventListener('resize', this.resize);
+    const visit = this.mementos; this.mementos = null;
+    try { visit?.dispose(); } catch (error) { console.warn('The things to find could not all be put away.', error); }
     for (const part of ['oakWindows', 'oakInside', 'oakTreeArt', 'oakWood', 'views', 'life', 'studyDesk', 'inside', 'yard', 'loadedWallArt', 'explorerAtlas', 'interiorArt', 'art', 'sky', 'hemisphere', 'direct', 'pass'] as const) { this[part]?.dispose?.(); this[part] = null; }
     this.shipDeckTemplate = null;
     this.wallArtRequest = null; this.pictureCache = null;

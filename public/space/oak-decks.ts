@@ -1,6 +1,6 @@
 import {required} from '../../shared/guards.ts';
 import type {OakKit, OakTools, OakRoom, OakFrame, OakUpdate} from './oak-kit.ts';
-import {canopyRooms, highBridgeHeight, oakRooms, outdoors} from '../../shared/oak-rooms.ts';
+import {canopyRooms, crownRose, highBridgeHeight, oakRooms, outdoors} from '../../shared/oak-rooms.ts';
 import {cardBatch, sheet, tube, mergeGeometries} from './geometry.ts';
 import {walkLantern} from './oak-old-walks.ts';
 import {worktop} from './oak-joinery.ts';
@@ -61,15 +61,15 @@ export function bridgeLanterns(kit: OakKit,room: OakRoom) {
 
 export function crownDetails(kit: OakKit,room: OakRoom) {
   if(kit.bare || room.id!=='28') return;
-  const z=room.base, x=-8.2, y=-4.4;
+  const z=room.base, {at:[x,y],radius,bevel,points,star,peak}=crownRose;
   const {turn}=worktop(kit,x,y,z);
   // A single turned bevel stands 2.5 mm above the deck, clear of stair H,
   // and stays pickable as walkable inlaid brass decking.
-  turn(0,0,0,[[.0025,0],[.0025,.654],[.005,.68],[.01,.68],[.014,.652],
-    [.014,.622],[.008,.606],[.008,0]],bronze,'oak-brass-floor',64);
+  turn(0,0,0,[[.0025,0],[.0025,.654],[.005,radius],[.01,radius],[bevel,.652],
+    [bevel,.622],[.008,.606],[.008,0]],bronze,'oak-brass-floor',64);
   kit.lit(sheet(kit.THREE,(s,t)=>{
-    const i=Math.round(s*16), a=tau*s, r=(i%2?.125:i%4?.41:.59)*t;
-    return [x+r*Math.sin(a),y+r*Math.cos(a),z+.0105+.009*(1-t)];
+    const i=Math.round(s*16), a=tau*s, r=(i%2?.125:i%4?.41:points)*t;
+    return [x+r*Math.sin(a),y+r*Math.cos(a),z+star+(peak-star)*(1-t)];
   },{ns:16}),[1.42,.84,.28],'oak-brass-floor');
 
   // Suspend the chimes from the underside of the existing southwest bough.

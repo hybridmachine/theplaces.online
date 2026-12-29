@@ -13,7 +13,7 @@ export interface WindowRenderer {
 }
 export interface OakRenderer extends WindowRenderer {
   setRenderTarget?(target: null): void;
-  getContext?(): {getContextAttributes(): {stencil?: boolean} | null};
+  getContext?(): {getContextAttributes(): {stencil?: boolean} | null; depthRange?(near: number, far: number): void};
   clearDepth?(): void;
 }
 
@@ -32,7 +32,8 @@ export interface OakViews extends ViewHost {
   space: Yard;
   dressing?: Dressing;
   yard: {sky?: Partial<SkyColours>; setTreehouseShown?: Show};
-  inside: {scene: THREE.Scene; outdoors?: boolean; visible?(room: string): boolean};
+  /** `overlay` is what gives light of its own and writes no depth. It lies in the scene while there is any. */
+  inside: {scene: THREE.Scene; outdoors?: boolean; visible?(room: string): boolean; overlay?: THREE.Object3D};
 }
 export interface PreparedView {
   id: string;
@@ -173,6 +174,42 @@ export function createOakWindows(THREE: typeof import('three'), {space, dressing
       scene.background = background;
     }
   }
+  // What floats before live glass would be painted over by the view through it, so then it is drawn after that view, once. The rooms' depth
+  // has to last until then: only the glass itself is taken as far off as can be for the view, and is put back where it is afterwards.
+  let floating: THREE.Scene | null = null, depths: THREE.Scene | null = null;
+  const seen = (o: THREE.Object3D) => o.visible;
+  function setDepth(renderer: OakRenderer, camera: THREE.PerspectiveCamera, ids: readonly string[], near: number) {
+    if (!depths) {
+      depths = new THREE.Scene();
+      for (const {id, mesh, marker} of panes) {
+        const pane = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({side: THREE.DoubleSide, colorWrite: false, depthFunc: THREE.AlwaysDepth,
+          stencilWrite: true, stencilFunc: THREE.EqualStencilFunc, stencilRef: marker.stencilRef}));
+        pane.name = id; depths.add(pane);
+      }
+    }
+    for (const pane of depths.children) pane.visible = ids.includes(pane.name);
+    const gl = renderer.getContext?.();
+    gl?.depthRange?.(near, 1);
+    try { renderer.render(depths, camera); } finally { gl?.depthRange?.(0, 1); }
+  }
+  function drawViews(renderer: OakRenderer, camera: THREE.PerspectiveCamera, ids: readonly string[]) {
+    if (!floating || inside.overlay?.parent !== floating) { renderer.clearDepth?.(); views?.draw(renderer); return; }
+    const {autoClear} = renderer;
+    renderer.autoClear = false;
+    try {
+      setDepth(renderer, camera, ids, 1);
+      views?.draw(renderer);
+      setDepth(renderer, camera, ids, 0);
+      renderer.state.buffers.stencil.setTest(false);
+      renderer.render(floating, camera);
+    } finally { renderer.autoClear = autoClear; }
+  }
+  function float(over: boolean) {
+    const {overlay} = inside;
+    if (!overlay?.parent) return;
+    const into = over && overlay.children.some(seen) ? floating ??= new THREE.Scene() : inside.scene;
+    if (overlay.parent !== into) into.add(overlay);
+  }
   let views: ReturnType<typeof createWindowViews> | null = null, failed = false;
   const drop = (error: unknown) => {
     failed = true; views?.dispose(); views = null;
@@ -210,12 +247,12 @@ export function createOakWindows(THREE: typeof import('three'), {space, dressing
           console.warn('The canopy will keep a plain horizon.', error);
         }
       }
-      mark(ids);
+      mark(ids); float(ids.length > 0);
       drawRooms(renderer, camera, canopy, outdoors);
       if (ids.length) {
-        try { renderer.clearDepth?.(); views?.draw(renderer); }
+        try { drawViews(renderer, camera, ids); }
         catch (error) {
-          drop(error); ids = []; mark(ids);
+          drop(error); ids = []; mark(ids); float(false);
           canopy = false;
           drawRooms(renderer, camera, canopy, outdoors);
         }
@@ -223,7 +260,8 @@ export function createOakWindows(THREE: typeof import('three'), {space, dressing
       return canopy ? ['oak-canopy', ...ids] : ids;
     },
     dispose() {
-      views?.dispose();
+      views?.dispose(); inside.overlay?.removeFromParent();
+      for (const pane of depths?.children ?? []) if (pane instanceof THREE.Mesh) pane.material.dispose();
       for (const {mesh, marker} of panes) {
         mesh.removeFromParent(); mesh.geometry.dispose(); marker.dispose();
       }

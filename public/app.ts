@@ -11,12 +11,15 @@ import {birdDescription} from '/shared/bird.js';
 import {FieldNotes} from './field-notes.ts';
 import {forgetStoredPlace} from './visit-memory.ts';
 import {KeepView} from './keep-view.ts';
+import {part} from './page-part.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => required(document.querySelector<T>(selector),selector);
 const studyNames = {dawn:'First light',day:'Afternoon light',dusk:'The last light',night:'Under the night sky',rain:'Passing rain'};
 const icons={
  bookmark:'<path d="M6 3h12v18l-6-4-6 4Z"/>',
  book:'<path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Z"/><path d="M12 5v15"/>',
+ map:'<path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2Z"/><path d="M9 4v14m6-12v14"/>',
+ bag:'<path d="M5 9h14l1.5 12h-17Z"/><path d="M8.5 12V8a3.5 3.5 0 0 1 7 0v4"/>',
  camera:'<path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/>',
  sound:'<path d="m11 4-5 4H3v8h3l5 4Z"/><path d="M15 9c2 2 2 4 0 6m3-9c4 3 4 9 0 12"/>',
  muted:'<path d="m11 4-5 4H3v8h3l5 4Z"/><path d="m16 9 5 6m0-6-5 6"/>',
@@ -77,7 +80,7 @@ const shipGlint=$('#ship-glint');
 function syncShip() {
   const preview=painter.shipPreview, chess=painter.chessStage ?? null, active=!!preview && !painter.openingShip && !chess;
   if (chess==='preparing' && $('#ship-actions').contains(document.activeElement)) shipButton.focus({preventScroll:true});
-  preview?.controls.sync(preview.pose,active && !isDialogOpen());
+  preview?.controls.sync(preview.pose,active && !painter.passage?.busy && !isDialogOpen());
   shipGlint.hidden=!painter.shipGlint;
   if(!shipGlint.hidden) shipGlint.style.opacity=String(painter.shipGlint);
   const visible = !!(painter.aboard || painter.canPreviewShip);
@@ -125,7 +128,7 @@ shipButton.onclick = () => {
 shipClimb.onclick = () => {
   gesture = null;
   painter.clearMotion?.();
-  painter.shipPreview?.climb();
+  if (!painter.passage?.busy) painter.shipPreview?.climb();
 };
 const scopeButton = $('#scope-button'), eyepiece = $('#eyepiece');
 let focusAfterEscape = false;
@@ -216,6 +219,9 @@ scopeButton.onclick = () => {
   // Both the mask and its description follow the next rendered frame.
   if (painter.openingScope) syncScope();
 };
+const panels = {view: () => painter, toast: (text: string) => toast(text), open: (id: string) => { painter.clearMotion?.(); openPanel(id); }};
+const syncBag = part(() => painter.mementos, () => import('./bag-page.ts'), ({BagPage}) => new BagPage({...panels, cue: name => audio.mementoCue(name), wake}));
+const syncMap = part(() => painter.explorer, () => import('./map-button.ts'), ({MapButton}) => new MapButton(panels));
 // A touch presses whatever is under it when it is lifted. One that began at the desk presses only the button it began on,
 // never what has come there since, however late it is.
 let pressed: {on: Element | null} | null = null;
@@ -297,7 +303,7 @@ function showTree(x?: number, y?: number) {
   return true;
 }
 $('#about-button').onclick=()=>openPanel('#about-dialog');
-$('#notes-button').onclick=()=>{openPanel('#notes-dialog');fieldNotes.open();};
+$('#notes-button').onclick=()=>{fieldNotes.hasMap=!!painter.explorer;fieldNotes.hasBag=!!painter.mementos?.everFound;fieldNotes.hasChess=!!painter.hasChess;openPanel('#notes-dialog');fieldNotes.open();};
 document.querySelectorAll('dialog').forEach(dialog=>{
   required(dialog.querySelector<HTMLElement>('.close-panel'), 'panel close button').onclick=()=>dialog.close();dialog.addEventListener('close',wake);
   dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
@@ -333,7 +339,8 @@ $('#return-live').onclick=()=>{study=null;document.querySelectorAll('[data-light
 
 const setText=(selector: string,text: string)=>{if($(selector).textContent!==text)$(selector).textContent=text;};
 const scene=new SceneDescriber({describe:text=>setText('#scene-description',text),announce:text=>setText('#scene-announcement',text)});
-const sceneOptions=()=>({ship:painter.shipPreview?.describe(),oak:painter.oakDescription,scope:painter.observing?(painter.scope?.shaded?'shaded':'open'):null,puzzle:painter.puzzlesShown??null,study,paused:pausedAt!==null,disconnected:client.isExpired(),staticCottage:!painter.cottageActive,reducedMotion:!painter.motion,birdUnavailable:!painter.birdRenderer.valid,coincidenceActive:painter.coincidenceActive,room:painter.room??null,lit:painter.lit??null,furnished:!!painter.furnished,pictureTitles:painter.pictureTitles??[],skippedPieces:painter.skippedPieces??[]});
+const nearby=()=>{let words='';painter.tellMementos?.(visit=>{words=visit.describe();});return words;};
+const sceneOptions=()=>({things:nearby(),ship:painter.shipPreview?.describe(),oak:painter.oakDescription,scope:painter.observing?(painter.scope?.shaded?'shaded':'open'):null,puzzle:painter.puzzlesShown??null,study,paused:pausedAt!==null,disconnected:client.isExpired(),staticCottage:!painter.cottageActive,reducedMotion:!painter.motion,birdUnavailable:!painter.birdRenderer.valid,coincidenceActive:painter.coincidenceActive,room:painter.room??null,lit:painter.lit??null,furnished:!!painter.furnished,pictureTitles:painter.pictureTitles??[],skippedPieces:painter.skippedPieces??[]});
 function accept(data: ClientSnapshot){
   // WorldClient has checked ordering and anchored the shared clock before this callback.
   snapshot=data;connection='live';
@@ -395,6 +402,8 @@ function frame(timestamp: number){
   if(shipSounds.length) for(const name of shipSounds.splice(0)) audio.shipCue(name);
   const kind=painter.captureKind;
   setKeepDisabled(kind===null || (kind!=='painting' && !rendered));
+  syncBag();
+  syncMap();
   if(keepView.pending)keepView.rendered(painter,rendered,{study,paused:pausedAt!==null,disconnected:client.isExpired(),reconnecting:connection!=='live'});
   if(timestamp-lastLabels>4000){lastLabels=timestamp;updateLabels();}
 }
@@ -450,7 +459,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){painter.flushPlace?.();fieldNotes.visible=false;fieldNotes.cancel();fieldNotes.memory.flush(true);}
   else refresh().catch(()=>{connection='reconnecting';updateLabels();});
 });
-addEventListener('storage',event=>fieldNotes.storageChanged(event));
+addEventListener('storage',event=>{fieldNotes.storageChanged(event);painter.tellExplorer?.(map=>map.storageChanged(event.key));painter.tellMementos?.(visit=>visit.storageChanged(event.key));});
 
 async function openSpace(){
   try{const {SpaceView}=await import('./space/space-view.ts');return new SpaceView($('#space'),{onFailure:()=>usePainting().catch(error=>console.error(error))});}
@@ -483,7 +492,7 @@ function showSpace(on: boolean){
   if (on) refreshWalkingHelp(true);
   for (const id of ['#painting', '#life', '#fallback']) $(id).hidden = on;
 }
-function usePainting(){painter.dispose();showSpace(false);painter=new Painting($('#painting'),$('#life'));syncScope();syncShip();syncChess();syncSeat();return painter.init();}
+function usePainting(){painter.dispose();showSpace(false);painter=new Painting($('#painting'),$('#life'));syncScope();syncShip();syncChess();syncSeat();syncBag();syncMap();return painter.init();}
 async function startPainter(){
   if(painter instanceof Painting)return painter.init();
   const view=painter;

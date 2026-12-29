@@ -16,6 +16,11 @@ import {toThree} from '../public/space/geometry.ts';
 import {createShipActions} from '../public/space/ship/actions.ts';
 import {buildChessBox, chessTarget, createChessBox, waitingGame} from '../public/space/ship/chess-box.ts';
 import {createDecks} from '../public/space/ship/decks.ts';
+import {aboardShelf} from '../public/space/mementos/aboard.ts';
+import {bakeMemento} from '../public/space/mementos/models.ts';
+import {SPARKS, createSparks} from '../public/space/mementos/sparks.ts';
+import {MEMENTOS} from '../shared/lakeside-mementos.ts';
+import {canRest, restHeight} from '../shared/resting.ts';
 import {chessSwitch} from '../public/space/view-settings.ts';
 import {scanSurfaces} from '../scripts/mesh-overlap.ts';
 
@@ -129,6 +134,23 @@ test('a press on the box is for the chess set, and one on bare cushion for the s
     for (const x of [-5, -2, 0, 3, 5.3]) for (const [y, z] of [[.8, .4], [.8, 2.5], [.88, 4.3], [-.3, 4.64]]) assert.equal(press(boxToShip([x, y, z])), 'chess', `${x}, ${y}, ${z}`);
     if (state.waiting) assert.equal(press(boxToShip([1.5, .25, 4.8])), 'chess');
     for (const [s, p] of [[.5, .3], [.6, .5], [.8, .2], [.85, -.25], [.6, .12], [.7, -.63]]) assert.equal(press([s, p, -1.9]), 'seated', `${s}, ${p}`);
+  }
+});
+
+test('what a visitor leaves on the floor before the window seat neither hides the box nor takes a press meant for it', t => {
+  const {decks, scene} = cabin(t), sparks = createSparks(THREE).material, shelf = aboardShelf(THREE, {decks, sparks}), lowest = boxToShip([0, BOX.bottom, 0])[2] - .06, pressed: string[] = [];
+  const spots = MEMENTOS.map(({id}, i) => { const position: [number, number] = [1, -1.5 + i * .27]; while (!canRest({place: 'ship', surface: 'living', position, yaw: 0})) position[0] += .01; assert.ok(position[0] < 1.6, `${id} lies close to the seat`); return {id, spot: {place: 'ship' as const, surface: 'living', position, yaw: 0}}; });
+  for (const {id, spot} of spots) {
+    const height = restHeight(spot), baked = bakeMemento(THREE, id, spot, height, [0, 0, 1]); shelf.add(baked, spot, sparks);
+    // The eye is always above the box, so nothing that stays below it can come between.
+    assert.ok(Math.max(baked.box.max.y, height + SPARKS.low + SPARKS.rise[1] + SPARKS.size[1]) < lowest, id);
+  }
+  const camera = new THREE.PerspectiveCamera(68, 1, .04, 120), canvas = {getBoundingClientRect: () => ({left: 0, top: 0, width: 100, height: 100})};
+  const c = createShipActions(THREE, scene, camera, canvas, {saved: {}, chess: chessTarget, openChess() { pressed.push('chess'); }}); t.after(() => c.dispose());
+  for (const [s, p] of [[1.5, -.25], [1.7, -1], [2.2, .8]]) {
+    const pose = {...seat, position: [s, p], yaw: Math.atan2(CHESS_BOX.centre[0] - s, CHESS_BOX.centre[1] - p), pitch: 0}; c.sync(pose);
+    camera.position.copy(vector(shipEye(pose))); camera.lookAt(vector(boxToShip([0, .8, 2.5]))); camera.updateMatrixWorld(); decks.update({pose, camera}); scene.updateMatrixWorld(true);
+    assert.ok(meshes(decks.scene).filter(({name, visible}) => name === 'memento' && visible).length > 0); pressed.length = 0; c.tap(pose, 50, 50); assert.deepEqual(pressed, ['chess'], `from ${s}, ${p}`);
   }
 });
 

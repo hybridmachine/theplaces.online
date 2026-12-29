@@ -284,7 +284,7 @@ async function pageRules() {
   check(46, 'Slow frames at the table do not lower the quality of the room, though the same frames do once they stand', unlocked && gap_ > 45 && seatedTier === tier && stepped, {tier, unlocked, gap: Math.round(gap_), seatedTier, stepped}); await leave(slow);
 
   const notes = await visit({kept: {cottage: 'started', lanterns: 'hung'}, open: 'cottage'}), all = await texts(notes); await notes.click('#notes-button'); await notes.waitForSelector('#notes-dialog[open]'); const says = await notes.innerText('#notes-dialog'), forget = notes.locator('#notes-dialog button').filter({hasText: /Forget visit memory/i}); const placed = await notes.evaluate(key => localStorage.getItem(key), PLACE); await forget.click(); await wait(400); const place = await notes.evaluate(key => localStorage.getItem(key), PLACE), offers = await notes.textContent('#forget-visits');
-  check(47, 'Forget visit memory says it leaves puzzles alone, and does', /Puzzles and chess are kept separately\./.test(says) && undisturbed(all, await texts(notes)) && await leftOut(notes) === 'cottage' && !!placed && place === null && offers === 'Undo', {placed: !!placed, place, offers}); await leave(notes);
+  check(47, 'Forget visit memory says it leaves puzzles alone, and does', /Puzzles and your map are kept separately\./.test(says) && undisturbed(all, await texts(notes)) && await leftOut(notes) === 'cottage' && !!placed && place === null && offers === 'Undo', {placed: !!placed, place, offers}); await leave(notes);
 }
 
 // Step back, tapped over and over: the visitor gets up, and the page's own buttons come back while the finger is still tapping there.

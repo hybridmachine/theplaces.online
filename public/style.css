@@ -144,16 +144,16 @@ dialog.notes-panel{
 }
 
 /* The same native button keeps focus on both sides of the eyepiece. */
-:is(#scope-button,#seat-button,#ship-button,#ship-climb){
+:is(#scope-button,#seat-button,#ship-button,#ship-climb,#offer button){
   border:1px solid #cdb58988;background:#17251fe6;color:#fff2d5;padding:0 16px;min-height:44px;
   border-radius:24px;letter-spacing:.25px;font-size:13px
 }
-:is(#scope-button,#seat-button,#ship-button,#ship-climb):hover{background:#384439}
+:is(#scope-button,#seat-button,#ship-button,#ship-climb,#offer button):hover{background:#384439}
 #ship-glint{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 44% 41%,#fff7cd63 0%,#fafdebc9 55%,#b6f1edcc 100%),linear-gradient(118deg,transparent 36%,#fff 40%,transparent 42%,#fff9 45%,transparent 52%)}
 .aboard :is(#welcome,.conditions,.eyebrow,.scene-caption h1){display:none}
 .aboard .scene-footer.quiet{opacity:1}
 .aboard .scene-footer.quiet .tools{opacity:0}
-.aboard .scene-footer.quiet :is(#ship-button,#ship-climb){pointer-events:auto}
+.aboard .scene-footer.quiet :is(#ship-button,#ship-climb,#offer button){pointer-events:auto}
 #ship-location{font:italic 17px Georgia,serif;color:#fff5d9;text-shadow:0 1px 4px #0d1615,0 0 8px #0d1615;padding:0 6px}
 .aboard .caption-details{gap:8px;justify-content:flex-start}
 #eyepiece{
@@ -420,3 +420,110 @@ body:not(.puzzling,.risen) .scene-footer{transition:opacity 1.5s,transform 1.5s,
   .puzzling .tools{top:max(8px,env(safe-area-inset-top));left:auto;right:max(16px,env(safe-area-inset-right))}
   .puzzling .tool[data-tip]:hover:after{left:auto;right:0}
 }
+
+/* The visitor's map. Its header stays while a page taller than the window scrolls, like Field notes. */
+#map-button{margin-inline:auto 10px}
+dialog.map-panel{--map-gutter:clamp(12px,4vw,28px);width:780px;margin:auto;padding:0;overflow:hidden}
+.map-panel[open]{display:flex;flex-direction:column}
+.map-header{position:relative;flex:none;padding:18px var(--map-gutter) 8px}
+.map-header h2{margin:0 44px 0 0;font-size:29px}
+.map-body{min-height:0;overflow:hidden auto;overscroll-behavior:contain;padding:4px var(--map-gutter) 14px}
+#map-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:3px}
+.map-group{display:flex;align-items:center;gap:6px}
+.map-label{font-size:12px;color:#596650;white-space:nowrap;margin-right:2px}
+.map-tab{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:44px;padding:0 12px;border:1px solid #cbd2c4;border-radius:5px;background:#e8e6d8;font:14px Georgia,serif;white-space:nowrap}
+.map-tab:hover{background:#dfe2d2}
+.map-tab[aria-selected=true]{background:#405840;border-color:#405840;color:var(--cream)}
+.map-tab:focus-visible{outline-color:#293930;outline-offset:2px}
+.map-here{width:8px;height:8px;border-radius:50%;background:#c14e33;box-shadow:0 0 0 1.5px var(--paper)}
+#map-sheet{margin-top:12px;outline-offset:-2px}
+#map-sheet:focus-visible{outline:2px solid #52634f}
+#map-picture{display:grid;place-items:center}
+#map-picture svg{display:block;max-width:100%}
+.map-foot{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;margin-top:10px;border-top:1px solid var(--line);padding-top:6px}
+.map-panel #map-where{flex:1 1 auto;min-height:1.5em;margin:0;font:italic 14px/1.5 Georgia,serif;color:#405342}
+.map-panel #map-kept{margin:10px 0 0;font-size:13px;line-height:1.5;color:#52634f}
+.map-foot .notes-link{font-size:13px;margin-left:auto}
+#map-ask{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 10px;min-height:44px;margin-left:auto}
+#map-keep{min-width:136px}
+#map-question{font:16px Georgia,serif;margin-right:6px}
+#map-ask button{min-height:44px;padding:0 16px;border:1px solid #a2ad9b;border-radius:6px;background:transparent;font-size:13px}
+#map-ask button:hover{background:#2939300d}
+@media(max-width:600px),(max-height:480px){
+  .map-header{padding-block:12px 4px}
+  .map-header h2{font-size:25px}
+  :is(.map-panel,.bag-panel) .close-panel{top:8px;right:8px}
+  /* One row that scrolls, so that the page itself is not pushed out of sight. */
+  .map-body{padding-top:0}
+  #map-tabs{position:sticky;z-index:1;top:0;background:var(--paper);flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:calc(var(--map-gutter)*-1);padding-inline:var(--map-gutter);gap:14px}
+  .map-group,.map-tab{flex:none}
+}
+@media(max-width:600px){
+  dialog.map-panel{max-width:calc(100vw - 12px)}
+  .map-panel #map-where{flex-basis:100%;text-align:center}
+  #map-question{flex-basis:100%;margin:8px 0 0;text-align:right}
+}
+@media(max-width:460px){#map-button{margin-right:6px}}
+@media(max-width:400px){
+  .topbar:has(#map-button:not([hidden])) .notes-trigger{padding-inline:12px}
+  .topbar:has(#map-button:not([hidden])) .notes-trigger .icon{display:none}
+}
+
+/* What can be done with a thing in reach. */
+#offer{display:flex;flex-wrap:wrap;gap:8px}
+#offer:not(:has(button:not([hidden]))){display:none}
+.caption-details:has(#offer button:not([hidden])){row-gap:7px;justify-content:flex-start}
+/* A passing message must not lie over them. */
+@media(max-width:1100px){body:has(#offer button:not([hidden])) #toast{bottom:205px}}
+@media(max-width:600px){body:has(#offer button:not([hidden])) #toast{bottom:calc(334px + env(safe-area-inset-bottom))}}
+/* On a phone on its side these share two lines at most, so that the title stays clear of the wordmark. The open help needs the room beside them. */
+@media(max-height:480px) and (orientation:landscape){
+  .scene-caption:has(#offer button:not([hidden])) .eyebrow{display:none}
+  .scene-caption:has(#walk-help-button:not([hidden])):has(#offer button:not([hidden])):not(:has(#walking-instructions:not([hidden]))){max-width:100%}
+}
+
+/* Out of sight at a doorway it keeps its room, and at the telescope, the desk and the chess set it doesn't. */
+#bag-button.away{visibility:hidden}
+:is(.observing,.puzzling,.at-chess) #bag-button{display:none}
+/* The words beside the tools give way first. */
+.tools:has(#bag-button:not([hidden])){flex:none}
+/* One more tool in the same row of a phone. */
+@media(max-width:440px){
+  body:not(.observing,.puzzling,.at-chess) .tools:has(#bag-button:not([hidden])){width:auto;margin-inline:-12px;gap:3px}
+  .tools:has(#bag-button:not([hidden])) :is(#arrival-button,#follow-button){padding-inline:6px}
+}
+@media(max-width:389px){
+  #world.walkable ~ .scene-footer .tools:has(#bag-button:not([hidden])) .phone-return-label{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
+  #world.walkable ~ .scene-footer .tools:has(#bag-button:not([hidden])) #arrival-button .icon{display:inline-flex}
+}
+@media(max-width:350px){body:not(.observing,.puzzling,.at-chess) .tools:has(#bag-button:not([hidden])){margin-inline:-16px;gap:0}}
+
+/* The bag, on the map's paper. Its header stays while a long list scrolls. */
+dialog.bag-panel{--map-gutter:clamp(16px,5vw,28px);width:460px;margin-block:auto;padding:0;overflow:hidden}
+.bag-panel[open]{display:flex;flex-direction:column}
+#bag-heading{outline:0}
+.bag-body{min-height:0;overflow:hidden auto;overscroll-behavior:contain;padding:0 var(--map-gutter) 18px}
+#bag-list{list-style:none;margin:0;padding:0}
+/* The button goes below the words where the two are too wide for one line. */
+#bag-list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:13px 0;border-top:1px solid var(--line)}
+.bag-drawing svg{display:block;width:40px;height:40px}
+.bag-words{flex:1 1 7em;min-width:0}
+.bag-words h3{margin:0;font:400 18px/1.3 Georgia,serif}
+.bag-panel .bag-words p{margin:2px 0 0;font-size:13px;line-height:1.45;color:#52634f}
+.bag-panel .bag-words p+p{font-family:Georgia,serif;font-style:italic;color:#754a2f}
+#bag-list button{min-height:44px;margin-left:auto;padding:0 15px;border:1px solid #405840;border-radius:6px;background:#405840;color:var(--cream);font-size:13px}
+#bag-list button:hover{background:#4d674d}
+#bag-list button[aria-disabled]{background:transparent;color:#52634f;border-color:#a2ad9b;border-style:dashed;cursor:default}
+#bag-list button:focus-visible{outline-color:#293930;outline-offset:2px}
+.bag-panel #bag-empty{margin:4px 0 12px;font:italic 16px/1.6 Georgia,serif}
+
+/* Under the page of the map: what is carried, and what was left where. */
+#map-things{display:flex;flex-wrap:wrap;gap:0 40px}
+#map-things section{flex:1 1 240px;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#map-things h3{margin:0 0 2px;font-size:13px;font-weight:600}
+#map-things ul{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.45}
+#map-bag li,#map-left li:not(:has(button)){padding:5px 0}
+.map-line{width:100%;min-height:44px;padding:4px 0;border:0;background:none;text-align:left;text-decoration:underline;text-decoration-color:#a2ad9b;text-underline-offset:4px}
+.map-line:hover{text-decoration-color:currentColor}
+.map-line:focus-visible{outline-offset:1px}
+.map-gold{width:9px;height:9px;border-radius:50%;background:#c1983a;box-shadow:0 0 0 1px var(--ink)}
