@@ -305,3 +305,16 @@ test('nobody is at large while the chess set is opening, open or closing, and th
     assert.deepEqual([...seen], ['preparing', 'arriving', 'inside', 'leaving']); assert.equal(view.chessStage, null); assert.equal(view.atLarge, true); t.mock.restoreAll();
   }
 });
+
+test('the keys that walk do nothing from the press that opens the box until the visitor is back on their feet', t => {
+  // A view as its constructor makes it: what holds the keys back is decided there.
+  const target = new EventTarget(), location = {search: ''}, storage = browser();
+  for (const [name, value] of Object.entries({window: target, document: {addEventListener() {}, querySelectorAll: () => []}, addEventListener() {}, matchMedia: () => target, innerWidth: 800, innerHeight: 600, location, localStorage: storage})) {
+    const before = Object.getOwnPropertyDescriptor(globalThis, name); t.after(() => before ? Object.defineProperty(globalThis, name, before) : Reflect.deleteProperty(globalThis, name)); Object.defineProperty(globalThis, name, {configurable: true, value});
+  }
+  const view = new SpaceView({getContext: () => null}); t.after(() => view.keys.dispose());
+  const press = () => { target.dispatchEvent(Object.assign(new Event('keydown', {cancelable: true}), {code: 'KeyW'})); const walks = view.keys.moving(); view.keys.release(); return walks; };
+  assert.equal(press(), true); view.openingChess = Promise.resolve(); assert.equal(view.chessStage, 'preparing'); assert.equal(press(), false, 'while it is fetched'); view.openingChess = null;
+  for (const stage of ['arriving', 'inside', 'leaving']) { Object.assign(view, {chess: {stage}}); assert.equal(press(), false, stage); }
+  view.chess = null; assert.equal(press(), true);
+});

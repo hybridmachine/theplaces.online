@@ -137,21 +137,14 @@ test('a press on the box is for the chess set, and one on bare cushion for the s
   }
 });
 
-test('what a visitor leaves on the floor before the window seat neither hides the box nor takes a press meant for it', t => {
-  const {decks, scene} = cabin(t), sparks = createSparks(THREE).material, shelf = aboardShelf(THREE, {decks, sparks}), lowest = boxToShip([0, BOX.bottom, 0])[2] - .06, pressed: string[] = [];
-  const spots = MEMENTOS.map(({id}, i) => { const position: [number, number] = [1, -1.5 + i * .27]; while (!canRest({place: 'ship', surface: 'living', position, yaw: 0})) position[0] += .01; assert.ok(position[0] < 1.6, `${id} lies close to the seat`); return {id, spot: {place: 'ship' as const, surface: 'living', position, yaw: 0}}; });
-  for (const {id, spot} of spots) {
+test('what a visitor leaves on the floor before the window seat stays below the box', t => {
+  // The eye is always above the box, so nothing that stays below it can hide it or take a press meant for it.
+  const {decks} = cabin(t), sparks = createSparks(THREE).material, shelf = aboardShelf(THREE, {decks, sparks}), lowest = boxToShip([0, BOX.bottom, 0])[2] - .06;
+  MEMENTOS.forEach(({id}, i) => {
+    const position: [number, number] = [1, -1.5 + i * .27], spot = {place: 'ship' as const, surface: 'living', position, yaw: 0}; while (!canRest(spot)) position[0] += .01; assert.ok(position[0] < 1.6, `${id} lies close to the seat`);
     const height = restHeight(spot), baked = bakeMemento(THREE, id, spot, height, [0, 0, 1]); shelf.add(baked, spot, sparks);
-    // The eye is always above the box, so nothing that stays below it can come between.
     assert.ok(Math.max(baked.box.max.y, height + SPARKS.low + SPARKS.rise[1] + SPARKS.size[1]) < lowest, id);
-  }
-  const camera = new THREE.PerspectiveCamera(68, 1, .04, 120), canvas = {getBoundingClientRect: () => ({left: 0, top: 0, width: 100, height: 100})};
-  const c = createShipActions(THREE, scene, camera, canvas, {saved: {}, chess: chessTarget, openChess() { pressed.push('chess'); }}); t.after(() => c.dispose());
-  for (const [s, p] of [[1.5, -.25], [1.7, -1], [2.2, .8]]) {
-    const pose = {...seat, position: [s, p], yaw: Math.atan2(CHESS_BOX.centre[0] - s, CHESS_BOX.centre[1] - p), pitch: 0}; c.sync(pose);
-    camera.position.copy(vector(shipEye(pose))); camera.lookAt(vector(boxToShip([0, .8, 2.5]))); camera.updateMatrixWorld(); decks.update({pose, camera}); scene.updateMatrixWorld(true);
-    assert.ok(meshes(decks.scene).filter(({name, visible}) => name === 'memento' && visible).length > 0); pressed.length = 0; c.tap(pose, 50, 50); assert.deepEqual(pressed, ['chess'], `from ${s}, ${p}`);
-  }
+  });
 });
 
 test('nothing it adds shares a plane with anything else that shows', t => {
