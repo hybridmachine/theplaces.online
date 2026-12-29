@@ -4,7 +4,9 @@ import type {BufferGeometry, Matrix4} from 'three';
 import {BISHOP, KING, KNIGHT, PAWN, QUEEN, ROOK, type Kind, type Side} from '../../../shared/chess/board.ts';
 import {clamp01, smoothstep} from '../scene/noise.ts';
 import {Carver, carvedMaterial, compassRose, fadingShadow, type ChessTextures, type Paint} from './finish.ts';
+import {createGlows} from './lanterns.ts';
 import {toTheEnd} from './steps.ts';
+import {createShine, type Shine} from './weather.ts';
 
 type Three = typeof import('three');
 type Profile = readonly (readonly [radius: number, height: number])[];
@@ -212,31 +214,44 @@ function* carve(THREE: Three, side: Side, kind: Kind): Generator<void, BufferGeo
 }
 
 // Nine queens is the most a side can have. The rest is room for pieces that are fading out and in at once.
-const MOST = 16, ALL = 64;
+const MOST = 16, ALL = 64, CAST_DARK = .5;
 
-// A soft darkness where each foot meets the board. It is all the shadow the lighter tiers have, and settles the pieces on the full one.
-function contactShadows(THREE: Three) {
+// A soft darkness where each foot meets the board, which settles the pieces on the full tier. The lighter tiers cast no shadows, and there it
+// lies away from the sun or the moon as well, as far as the piece is tall and as dark as they are bright. An instance is as high as its piece, told in
+// feet, which a flat sheet has no other use for.
+function contactShadows(THREE: Three, {uniforms}: Shine) {
   const geometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   geometry.setAttribute('fade', new THREE.InstancedBufferAttribute(new Float32Array(ALL), 1));
   const material = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    vertexShader: 'attribute float fade; varying float vFade; varying vec2 at; void main() { at = position.xz * 2.; vFade = fade; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( position, 1. ); }',
-    fragmentShader: 'varying float vFade; varying vec2 at; void main() { float d = length( at ); gl_FragColor = vec4( .03, .035, .07, vFade * .62 * smoothstep( 1., .42, d ) ); }'
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: {...uniforms},
+    vertexShader: `attribute float fade; uniform vec2 lean; varying float vFade; varying vec2 at, along;
+void main() {
+  along = lean * instanceMatrix[ 1 ][ 1 ]; at = position.xz * 2.; vec2 far = max( at * sign( along ), 0. ) * abs( along ); at += far * sign( along ); vFade = fade;
+  gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4( at.x * .5, 0., at.y * .5, 1. );
+}`,
+    fragmentShader: `uniform float contact; varying float vFade; varying vec2 at, along;
+void main() {
+  float dark = contact * smoothstep( 1., .42, length( at ) ), reach = dot( along, along );
+  if ( reach > .001 ) { float t = clamp( dot( at, along ) / reach, 0., 1. ); dark = 1. - ( 1. - dark ) * ( 1. - ${CAST_DARK} * smoothstep( .85, .25, length( at - along * t ) ) * ( 1. - .55 * t ) ); }
+  gl_FragColor = vec4( .03, .035, .07, vFade * dark );
+}`
   });
   const mesh = new THREE.InstancedMesh(geometry, material, ALL);
   mesh.name = 'contact'; mesh.renderOrder = 1; mesh.frustumCulled = false; mesh.raycast = () => {};
   return mesh;
 }
+// Where the lamp of a lighthouse is, and the light of each side's.
+const LAMP_HIGH = .82, LAMP_LIGHT = [[1, .42, .1], [.3, .85, .72]] as const;
 
 /** The 32 carvings. `place` says where every piece is, whether standing, moving or laid in its slot, and replaces what it was told before. */
-export const createPieces = (THREE: Three, {textures}: {textures: ChessTextures}) => toTheEnd(carveInSteps(THREE, {textures}));
-export function* carveInSteps(THREE: Three, {textures}: {textures: ChessTextures}) {
+export const createPieces = (THREE: Three, options: {textures: ChessTextures; shine?: Shine}) => toTheEnd(carveInSteps(THREE, options));
+export function* carveInSteps(THREE: Three, {textures, shine = createShine(THREE)}: {textures: ChessTextures; shine?: Shine}) {
   const carved: {side: Side; kind: Kind; geometry: BufferGeometry}[] = []; let whole = false;
   try {
     for (const side of [0, 1] as const) for (const kind of KINDS) { carved.push({side, kind, geometry: yield* carve(THREE, side, kind)}); yield; }
     whole = true;
   } finally { if (!whole) for (const {geometry} of carved) geometry.dispose(); }
-  const group = new THREE.Group(), material = carvedMaterial(THREE, textures), shadow = fadingShadow(THREE), contact = contactShadows(THREE), matrix = new THREE.Matrix4();
+  const group = new THREE.Group(), material = carvedMaterial(THREE, textures, shine), shadow = fadingShadow(THREE), contact = contactShadows(THREE, shine), glows = createGlows(THREE, MOST * 2, shine, 'beacons'), matrix = new THREE.Matrix4();
   group.name = 'pieces';
   const sets = carved.map(({side, kind, geometry}) => {
     const fade = new THREE.InstancedBufferAttribute(new Float32Array(MOST), 1), mesh = new THREE.InstancedMesh(geometry, material, MOST);
@@ -246,23 +261,24 @@ export function* carveInSteps(THREE: Three, {textures}: {textures: ChessTextures
     return {mesh, fade, faces: (geometry.index?.count ?? 0) / 3};
   });
   const contactFade = contact.geometry.getAttribute('fade'), ray = new THREE.Raycaster(), alone = new THREE.Mesh(sets[0].mesh.geometry, material);
-  group.add(contact); contact.count = 0;
+  group.add(contact, glows.points); contact.count = 0;
   return {
     group,
     place(squares: readonly PieceAt[]) {
       for (const {mesh} of sets) mesh.count = 0;
-      contact.count = 0;
+      contact.count = 0; glows.start();
       for (const {side, kind, at: [x, y, z], lift, opacity, size = 1} of squares) {
         const {mesh, fade} = sets[side * KINDS.length + kind - 1];
         if (!(opacity > 0) || mesh.count === MOST) continue;
         mesh.setMatrixAt(mesh.count, matrix.makeScale(size, size, size).setPosition(x, y + lift, z)); fade.setX(mesh.count++, opacity);
+        if (kind === ROOK) glows.put(x, y + lift + LAMP_HIGH * size, z, LAMP_LIGHT[side], opacity * .7, .5 * size);
         if (contact.count === ALL) continue;
         // Higher up, its shadow is wider and fainter.
         const wide = (kind === PAWN ? .84 : .98) * (1 + lift * .5) * size;
-        contact.setMatrixAt(contact.count, matrix.makeScale(wide, 1, wide).setPosition(x, y + .004, z)); contactFade.setX(contact.count++, opacity / (1 + lift * 5));
+        contact.setMatrixAt(contact.count, matrix.makeScale(wide, HEIGHTS[kind] * size * 2 / wide, wide).setPosition(x, y + .004, z)); contactFade.setX(contact.count++, opacity / (1 + lift * 5));
       }
       for (const {mesh, fade} of sets) { mesh.visible = mesh.count > 0; mesh.instanceMatrix.needsUpdate = fade.needsUpdate = true; mesh.boundingSphere = null; }
-      contact.instanceMatrix.needsUpdate = contactFade.needsUpdate = true;
+      contact.instanceMatrix.needsUpdate = contactFade.needsUpdate = true; glows.finish();
     },
     /** How far along a line a carving is first met, as it is drawn, or null if it isn't. Asking all 32 takes well under a millisecond. */
     meets({side, kind, at: [x, y, z], lift}: Omit<PieceAt, 'opacity'>, from: readonly [number, number, number], way: readonly [number, number, number]): number | null {
@@ -275,7 +291,7 @@ export function* carveInSteps(THREE: Three, {textures}: {textures: ChessTextures
     dispose() {
       group.removeFromParent();
       for (const mesh of [...sets.map(set => set.mesh), contact]) { mesh.geometry.dispose(); mesh.dispose(); }
-      material.dispose(); shadow.dispose(); contact.material.dispose();
+      material.dispose(); shadow.dispose(); contact.material.dispose(); glows.points.geometry.dispose(); glows.points.material.dispose();
     }
   };
 }

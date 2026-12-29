@@ -1,25 +1,18 @@
 // What everything in the chess world is made of. One material draws wood, brass, rope, velvet and lamps, told apart by each vertex, so a whole
-// carving is one draw call. The textures are painted here from fixed seeds. The daylight every shader reads is here too.
-import type {BufferGeometry, IUniform, Matrix4, MeshDepthMaterial, MeshStandardMaterial, Texture} from 'three';
+// carving is one draw call. The textures are painted here from fixed seeds.
+import type {BufferGeometry, Matrix4, MeshDepthMaterial, MeshStandardMaterial, Texture} from 'three';
 import {roseRim} from '../../../shared/lakeside-chess.ts';
 import {mergeGeometries} from '../geometry.ts';
 import {clamp01, hash, smoothstep, stream} from '../scene/noise.ts';
+import {LAMPS} from './lanterns.ts';
 import {toTheEnd} from './steps.ts';
+import {SKY, type Shine} from './weather.ts';
 
 type Three = typeof import('three');
 
 /** Any of these may be missing. What wears it is then plain: honey wood, indigo, flat water or an unlettered rim. */
 export interface ChessTextures {wood: Texture | null; water: Texture | null; letters: Texture | null}
 export const PLAIN: ChessTextures = Object.freeze({wood: null, water: null, letters: null});
-
-/**
- * A fair afternoon: the one place that says how the world is lit. `sun` points at it. Whoever draws should use ACES tone mapping at an
- * exposure of 1, which these are chosen for, and have shadow maps on for the full tier.
- */
-export const DAYLIGHT = {
-  sun: [-.6, .74, .36] satisfies [number, number, number], sunColour: 0xffdcaa, sunStrength: 3.3, above: 0xe9e6f2, below: 0xa07c58, fill: 1.1,
-  top: 0x3576b0, middle: 0xffc07a, low: 0x4d9a9c, deep: 0x074a60, shallow: 0x2ba59f
-};
 
 // ——— Paint ———
 
@@ -101,20 +94,9 @@ export function* paintInSteps(THREE: Three) {
 
 // ——— The material ———
 
-/** Shared by every shader here, so that the sky, the sea and the shine on brass always agree. */
-export function skyUniforms(THREE: Three): Record<string, IUniform> {
-  const {top, middle, low, sunColour, sun} = DAYLIGHT, colour = (hex: number) => ({value: new THREE.Color(hex)});
-  return {skyTop: colour(top), skyMiddle: colour(middle), skyLow: colour(low), sunColour: colour(sunColour), sunAt: {value: new THREE.Vector3(...sun).normalize()}};
-}
-export const SKY = `uniform vec3 skyTop, skyMiddle, skyLow, sunColour, sunAt;
-vec3 skyTowards( vec3 d ) {
-  vec3 c = mix( skyMiddle, skyTop, pow( clamp( d.y, 0., 1. ), .5 ) );
-  c = mix( c, skyLow, smoothstep( .02, -.2, d.y ) );
-  return c + sunColour * ( pow( max( dot( d, sunAt ), 0. ), 24. ) * .3 );
-}`;
-
-/** `grain` is how strongly the wood shows, `glow` how brightly it shines of itself. */
+/** `grain` is how strongly the wood shows, `glow` how brightly it shines of itself. One below 0 takes the stain that keeps the dark squares dark. */
 export interface Paint {colour: number; grain?: number; metal?: number; rough?: number; glow?: number}
+export const STAINED = -1;
 
 // Pieces fade by leaving out a growing share of their pixels. Nothing needs sorting, and a fading piece still hides what is behind it properly.
 const FADE_VERTEX = `#ifdef USE_INSTANCING
@@ -130,28 +112,40 @@ const FADE_PASS = `#ifdef USE_INSTANCING
 vFade = fade;
 #endif`;
 
-export function carvedMaterial(THREE: Three, {wood}: ChessTextures): MeshStandardMaterial {
-  const material = new THREE.MeshStandardMaterial({vertexColors: true, defines: {STANDARD: '', ...wood ? {CHESS_WOOD: ''} : {}}}), uniforms = {...skyUniforms(THREE), wood: {value: wood}};
+// Where a point is in the world, for the light of the lanterns.
+export const PLACED = `#ifdef USE_INSTANCING
+vPlace = ( modelMatrix * instanceMatrix * vec4( transformed, 1. ) ).xyz;
+#else
+vPlace = ( modelMatrix * vec4( transformed, 1. ) ).xyz;
+#endif`;
+/** The shader lines that lay the lanterns' light on a material with lights of its own. */
+export const LAMPLIT = 'if ( lanterns > 0. ) reflectedLight.indirectDiffuse += lampLight( vPlace, inverseTransformDirection( normal, viewMatrix ) ) * BRDF_Lambert( material.diffuseColor );';
+
+/** `glows` holds how bright the lamps painted on it are. */
+export function carvedMaterial(THREE: Three, {wood}: ChessTextures, {uniforms: shared}: Shine, glows: {value: number} = shared.lamps): MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial({vertexColors: true, defines: {STANDARD: '', ...wood ? {CHESS_WOOD: ''} : {}}}), uniforms = {...shared, wood: {value: wood}, glows};
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\nattribute vec4 finish; varying vec4 vFinish; varying vec2 vGrain;\n${FADE_VERTEX}`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvFinish = finish; vGrain = uv;\n${FADE_PASS}`);
+      .replace('#include <common>', `#include <common>\nattribute vec4 finish; varying vec4 vFinish; varying vec2 vGrain; varying vec3 vPlace;\n${FADE_VERTEX}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvFinish = finish; vGrain = uv;\n${FADE_PASS}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>\n${PLACED}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec4 vFinish; varying vec2 vGrain; uniform sampler2D wood;\n${FADE_FRAGMENT}\n${SKY}`)
+      .replace('#include <common>', `#include <common>\nvarying vec4 vFinish; varying vec2 vGrain; varying vec3 vPlace; uniform sampler2D wood; uniform float glows, stain;\n${FADE_FRAGMENT}\n${SKY}\n${LAMPS}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${FADE}`)
       // Wood darkens along its grain towards a deeper colour of its own, which suits honey and indigo alike.
       .replace('#include <color_fragment>', `#include <color_fragment>
-float grain = 0.;
+float grain = 0.; diffuseColor.rgb *= 1. + min( vFinish.w, 0. ) * stain;
 #ifdef CHESS_WOOD
 grain = texture2D( wood, vGrain ).r * vFinish.x;
 diffuseColor.rgb = mix( diffuseColor.rgb * mix( 1., 1.12, vFinish.x ), diffuseColor.rgb * diffuseColor.rgb * .85, grain );
 #endif`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( vFinish.z + grain * .16, .05, 1. );')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFinish.y;')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vFinish.w;')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * max( vFinish.w, 0. ) * glows;')
       // Brass is only as bright as what it reflects, so it and the varnish are given the sky.
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+${LAMPLIT}
 vec3 mirrored = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
 // What faces down reflects the warm board and rim, not the sea beyond them.
 float under = smoothstep( .05, -.35, mirrored.y ); mirrored.y = abs( mirrored.y );

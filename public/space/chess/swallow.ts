@@ -8,6 +8,7 @@ import {BOX, centreOf, type Eye} from './camera.ts';
 import {Carver, carvedMaterial, type ChessTextures, type Paint} from './finish.ts';
 import {loft} from './scene.ts';
 import {toTheEnd} from './steps.ts';
+import {createShine, type Shine} from './weather.ts';
 
 type Three = typeof import('three');
 type Spot = [number, number, number];
@@ -175,9 +176,9 @@ export function hoverAt(at: Square, others: readonly Square[], {position, target
 const swing = (from: number, to: number, k: number) => { const turn = to - from; return from + (turn - Math.PI * 2 * Math.round(turn / (Math.PI * 2))) * k; };
 
 export type Swallow = ReturnType<typeof createSwallow>;
-export const createSwallow = (THREE: Three, options: {textures: ChessTextures}) => toTheEnd(swallowInSteps(THREE, options));
-export function* swallowInSteps(THREE: Three, {textures}: {textures: ChessTextures}) {
-  const geometry: BufferGeometry = yield* carveBird(THREE), material = carvedMaterial(THREE, textures), bird: Mesh = Object.assign(new THREE.Mesh(geometry, material), {name: 'swallow', castShadow: true, receiveShadow: true, frustumCulled: false});
+export const createSwallow = (THREE: Three, options: {textures: ChessTextures; shine?: Shine}) => toTheEnd(swallowInSteps(THREE, options));
+export function* swallowInSteps(THREE: Three, {textures, shine = createShine(THREE)}: {textures: ChessTextures; shine?: Shine}) {
+  const geometry: BufferGeometry = yield* carveBird(THREE), material = carvedMaterial(THREE, textures, shine), bird: Mesh = Object.assign(new THREE.Mesh(geometry, material), {name: 'swallow', castShadow: true, receiveShadow: true, frustumCulled: false});
   const {mesh: arrow, uniforms} = buildArrow(THREE), {mesh: line, uniforms: strips} = buildAttack(THREE), group = new THREE.Group(); group.name = 'guide'; group.add(bird, arrow, line); bird.rotation.order = 'YXZ';
   bird.raycast = arrow.raycast = line.raycast = () => {};
   let going: {from: Spot; heading: number; to: Square | null; since: number} | null = null, bound: Square | null = null, drawn: Move | null = null, since = 0;

@@ -1,6 +1,8 @@
 // The world inside the captain's chess box, for a visitor aboard the Celestial. Loaded only when the box is opened. It draws with the view's own
 // renderer, whose settings it puts back after each picture, so that the cabin never shows that it has been away.
-import type {Mesh} from 'three';
+import type {Mesh, Points} from 'three';
+import {blankLight, chessLight, windOver} from '../../../shared/chess-light.ts';
+import {integratedWind} from '../../../shared/wind.ts';
 import type {BrowserStorage} from '../../visit-memory.ts';
 import {Stopped} from '../chess-visit.ts';
 import {assemble} from '../ship/index.ts';
@@ -15,6 +17,7 @@ import {islandInSteps, type Marks} from './scene.ts';
 import {swallowInSteps, type Swallow} from './swallow.ts';
 import {chessTable, type Shot} from './table.ts';
 import {BoardView} from './view.ts';
+import {createShine} from './weather.ts';
 
 type Three = typeof import('three');
 export interface ChessMetrics extends ShipMetrics {compiled?: number; warmed?: number; uploads?: number[]}
@@ -85,14 +88,14 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
   try {
     await dressed(); check();
     // ——— The world, a little at a time ———
-    let {tier} = host;
+    let {tier} = host; const shine = createShine(THREE), light = blankLight(), over = {cloud: 0, rain: 0, wind: 0};
     const parts = await assemble(function* () {
       const textures = yield* paintInSteps(THREE); made.push(textures);
-      const island = yield* islandInSteps(THREE, {tier, textures}); made.push(island);
-      const pieces = yield* carveInSteps(THREE, {textures}); made.push(pieces); island.scene.add(pieces.group);
+      const island = yield* islandInSteps(THREE, {tier, textures, shine}); made.push(island);
+      const pieces = yield* carveInSteps(THREE, {textures, shine}); made.push(pieces); island.scene.add(pieces.group);
       // The swallow's words need no bird.
       let swallow: Swallow | null = null;
-      try { swallow = yield* swallowInSteps(THREE, {textures}); made.push(swallow); island.scene.add(swallow.group); } catch (error) { console.warn('The swallow could not be carved.', error); }
+      try { swallow = yield* swallowInSteps(THREE, {textures, shine}); made.push(swallow); island.scene.add(swallow.group); } catch (error) { console.warn('The swallow could not be carved.', error); }
       return {textures, island, pieces, swallow};
     }(), live, metrics);
     check(); if (!parts) throw new Error('The chess set was not finished.');
@@ -130,12 +133,16 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
     await asIsland(tier, () => renderer.compileAsync(island.scene, table.camera)); check();
     metrics.compiled = now() - compiling;
 
-    const shapes: Mesh[] = []; island.scene.traverse(shape => { if (shape instanceof THREE.Mesh) shapes.push(shape); });
-    // Two materials to a frame, which is long enough for the cabin to wait, and then everything together.
-    const materials = [...new Set(shapes.map(({material}) => material))], cold = materials.filter((_, i) => !(i % 2)).map((_, i) => materials.slice(i * 2, i * 2 + 2));
+    const shapes: (Mesh | Points)[] = []; island.scene.traverse(shape => { if (shape instanceof THREE.Mesh || shape instanceof THREE.Points) shapes.push(shape); });
+    // One material to a frame, since the graphics card may only now make its program ready, and then everything together.
+    const materials = [...new Set(shapes.map(({material}) => material))], cold = materials.map(material => [material]);
     let first: number | null = null, warming = true;
     const draw = (frame: ShipFrame, shot?: Shot) => {
       if (frame.tier !== tier) { ({tier} = frame); island.resize(tier); }
+      // The calendar and the weather are those of a private light study while one is chosen, and stand still while the view is paused. The wind is
+      // taken from the motion clock, which reduced motion holds, and so is the time that the sky is shown at.
+      const {calendar, weather: {cloud, rain}, motionSeconds} = frame; Object.assign(over, {cloud, rain, wind: windOver(motionSeconds)});
+      island.light(chessLight(calendar, over, {worldMs: host.lastCelestial ?? calendar.total, into: light}), integratedWind(motionSeconds));
       view.reduced = frame.reducedMotion; first ??= frame.motionSeconds;
       asIsland(tier, () => table.draw(renderer, START + frame.motionSeconds - first!, shot));
     };

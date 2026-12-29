@@ -1,11 +1,14 @@
 // The opened box afloat as an island, with the sea, sky and far shores round it. The pieces are not here (see pieces.ts).
 import type {BufferGeometry, Texture} from 'three';
 import type {Square} from '../../../shared/chess/board.ts';
+import {LAMP, type ChessLight} from '../../../shared/chess-light.ts';
 import {BOX_COLOURS, ROSE, TILE, leafPlanks, type Plank} from '../../../shared/lakeside-chess.ts';
 import {hash, stream} from '../scene/noise.ts';
 import {BOX, MARKS, centreOf, slotOf} from './camera.ts';
-import {Carver, DAYLIGHT, LETTERS, SKY, carvedMaterial, compassRose, skyUniforms, type ChessTextures, type Paint} from './finish.ts';
+import {Carver, LAMPLIT, LETTERS, PLACED, STAINED, carvedMaterial, compassRose, type ChessTextures, type Paint} from './finish.ts';
+import {LAMPS, LANTERNS, createGlows, hangLanterns} from './lanterns.ts';
 import {toTheEnd} from './steps.ts';
+import {buildWeather, createShine, fairLight, type Shine} from './weather.ts';
 
 type Three = typeof import('three');
 
@@ -13,7 +16,7 @@ type Three = typeof import('three');
 export interface Marks {from: Square | null; quiet: Square[]; captures: Square[]; last: [Square, Square] | null; check: Square | null; cursor: Square | null; told?: Square[]; reach?: Square[]}
 
 const MAHOGANY: Paint = {colour: BOX_COLOURS.mahogany, grain: .85, rough: .42}, BRASS: Paint = {colour: BOX_COLOURS.brass, metal: .75, rough: .32}, VELVET: Paint = {colour: BOX_COLOURS.velvet, rough: 1},
-  HONEY: Paint = {colour: BOX_COLOURS.honey, grain: .75, rough: .5}, SEA_GREEN: Paint = {colour: BOX_COLOURS.seaGreen, grain: .75, rough: .5};
+  HONEY: Paint = {colour: BOX_COLOURS.honey, grain: .75, rough: .5}, SEA_GREEN: Paint = {colour: BOX_COLOURS.seaGreen, grain: .75, rough: .5, glow: STAINED};
 const PAINTS: Record<Plank['of'], Paint> = {mahogany: MAHOGANY, brass: BRASS, velvet: VELVET};
 
 /** How the boards of the box lie: each is a plank with its grain along one axis. */
@@ -51,7 +54,7 @@ function* buildBox(THREE: Three) {
 }
 
 // Files along light's edge and ranks up the left, all from one painted sheet.
-function buildLetters(THREE: Three, map: Texture) {
+function buildLetters(THREE: Three, map: Texture, {uniforms}: Shine) {
   const position: number[] = [], uv: number[] = [], normal: number[] = [], index: number[] = [], half = .19;
   [...LETTERS].forEach((_, i) => {
     const x = i < 8 ? i - 3.5 : -4.17, z = i < 8 ? 4.27 : 3.5 - (i - 8), column = i % 4, row = i >> 2, base = i * 4;
@@ -61,6 +64,12 @@ function buildLetters(THREE: Three, map: Texture) {
   const geometry = new THREE.BufferGeometry(); geometry.setIndex(index);
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)); geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1}));
+  mesh.material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace;').replace('#include <project_vertex>', `#include <project_vertex>\n${PLACED}`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPlace;\n${LAMPS}`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${LAMPLIT}`);
+  };
+  mesh.material.customProgramCacheKey = () => 'chess-letters';
   return Object.assign(mesh, {name: 'letters', receiveShadow: true, renderOrder: 1});
 }
 
@@ -105,82 +114,6 @@ void main() {
     squares.needsUpdate = true; mesh.visible = data.some(Boolean);
   };
   return {mesh, set, dispose() { squares.dispose(); }};
-}
-
-// ——— Sea and sky ———
-
-const detailOf = (tier: string) => tier === 'full' ? 2 : tier === 'light' ? 1 : 0;
-
-function buildSea(THREE: Three, water: Texture | null, tier: string) {
-  const colour = (hex: number) => ({value: new THREE.Color(hex)});
-  const material = new THREE.ShaderMaterial({
-    defines: {DETAIL: detailOf(tier), ...water ? {CHESS_WATER: ''} : {}},
-    uniforms: {...skyUniforms(THREE), water: {value: water}, seconds: {value: 0}, deep: colour(DAYLIGHT.deep), shallow: colour(DAYLIGHT.shallow)},
-    vertexShader: 'varying vec3 world; void main() { world = ( modelMatrix * vec4( position, 1. ) ).xyz; gl_Position = projectionMatrix * viewMatrix * vec4( world, 1. ); }',
-    fragmentShader: `varying vec3 world; uniform sampler2D water; uniform float seconds; uniform vec3 deep, shallow;
-${SKY}
-float fromBox( vec2 p ) { vec2 q = abs( p ) - vec2( ${BOX.x.toFixed(2)}, ${BOX.z.toFixed(2)} ); return length( max( q, 0. ) ); }
-void main() {
-  vec2 p = world.xz; vec3 ray = world - cameraPosition; float far = length( ray ), shoal = .5, height = .5; ray /= far;
-  vec3 up = vec3( 0., 1., 0. );
-#ifdef CHESS_WATER
-  vec2 drift = seconds * vec2( .0065, .004 );
-  vec4 swell = texture2D( water, p * .047 + drift );
-  vec2 slope = ( swell.rg - .5 ) * .8; height = swell.b;
-  // The same patches at two sizes, bent by the swell so that their edges wander.
-  shoal = texture2D( water, p * .016 + drift * .25 + slope * .12 ).a * .6 + texture2D( water, p * .043 - drift * .4 + slope * .2 ).a * .4;
-#if DETAIL > 0
-  vec4 ripple = texture2D( water, p * .15 - drift * 2.1 + .37 ); slope += ( ripple.rg - .5 ) * .9; height = mix( height, ripple.b, .45 );
-#endif
-#if DETAIL > 1
-  slope += ( texture2D( water, p.yx * .43 + drift * 4. ).rg - .5 ) * .8 + ( texture2D( water, p * 1.27 - drift * 9. ).rg - .5 ) * .6;
-#endif
-  slope *= 1.1 / ( 1. + far * .03 );
-  up = normalize( vec3( - slope.x, 1., - slope.y ) );
-#endif
-  vec3 colour = mix( deep, shallow, smoothstep( .33, .68, shoal + ( height - .5 ) * .7 ) );
-  colour *= .68 + .65 * height;
-  // The box darkens the water beside it, most on the side away from the sun, and the sea breaks along it in a thin line.
-  float beside = fromBox( p ), shaded = fromBox( p + sunAt.xz / sunAt.y * .75 );
-  colour *= mix( .5, 1., smoothstep( 0., .9, shaded ) ) * mix( .72, 1., smoothstep( 0., 1.5, beside ) );
-  vec3 mirrored = reflect( ray, up ); mirrored.y = abs( mirrored.y ) + .015;
-  float fresnel = .025 + .975 * pow( 1. - max( dot( - ray, up ), 0. ), 5. );
-  colour = mix( colour, skyTowards( mirrored ), clamp( fresnel, 0., 1. ) );
-  colour += sunColour * pow( max( dot( mirrored, sunAt ), 0. ), 110. ) * .75;
-#ifdef CHESS_WATER
-  float lap = .22 * height + .03 * sin( seconds * .9 + ( p.x + p.y ) * 1.7 );
-  colour = mix( colour, vec3( .62, .85, .8 ), .55 * ( 1. - smoothstep( .01, .05, abs( beside - lap ) ) ) * smoothstep( .42, .62, height ) );
-#endif
-  colour = mix( colour, skyTowards( normalize( vec3( ray.x, .01, ray.z ) ) ), smoothstep( 40., 210., far ) );
-  gl_FragColor = vec4( colour, 1. );
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`
-  });
-  return Object.assign(new THREE.Mesh(new THREE.PlaneGeometry(520, 520).rotateX(-Math.PI / 2).translate(0, BOX.sea, 0), material), {name: 'sea'});
-}
-
-function buildSky(THREE: Three, water: Texture | null) {
-  const material = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, defines: water ? {CHESS_WATER: ''} : {}, uniforms: {...skyUniforms(THREE), water: {value: water}, seconds: {value: 0}},
-    vertexShader: 'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }',
-    fragmentShader: `varying vec3 way; uniform sampler2D water; uniform float seconds;
-${SKY}
-void main() {
-  vec3 d = normalize( way ), colour = skyTowards( d );
-#ifdef CHESS_WATER
-  vec2 q = d.xz / ( max( d.y, 0. ) + .16 ) * .085 + seconds * .0004;
-  float thick = texture2D( water, q ).a * .7 + texture2D( water, q * 2.7 + .4 ).a * .3, lit = texture2D( water, q + sunAt.xz * .012 ).a;
-  float cloud = smoothstep( .46, .66, thick ) * smoothstep( .015, .2, d.y );
-  colour = mix( colour, mix( skyMiddle * 1.08 + sunColour * .12, mix( skyTop, skyMiddle, .55 ) * .82, smoothstep( .42, .72, lit ) ), cloud );
-#endif
-  colour += sunColour * smoothstep( .9986, .9993, dot( d, sunAt ) ) * 3.;
-  gl_FragColor = vec4( colour, 1. );
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`
-  });
-  return Object.assign(new THREE.Mesh(new THREE.SphereGeometry(255, 32, 20), material), {name: 'sky', renderOrder: -1});
 }
 
 // ——— Far shores and passing ships ———
@@ -242,50 +175,63 @@ const PASSING = [{away: 64, from: -.5, scale: 8, speed: .16}, {away: 56, from: .
 
 // ——— All together ———
 
-/**
- * The world without its pieces. Its one sun casts shadows on the full tier only. `update` takes the shared motion clock, and holding that
- * clock still holds the sea and the ships still too.
- */
-export const createIsland = (THREE: Three, options: {tier: string; textures: ChessTextures}) => toTheEnd(islandInSteps(THREE, options));
-export function* islandInSteps(THREE: Three, {tier, textures}: {tier: string; textures: ChessTextures}) {
-  const cut: BufferGeometry[] = []; let whole = false;
-  try { for (const build of [buildBox, buildShores, buildShip]) cut.push(yield* build(THREE)); whole = true; } finally { if (!whole) for (const geometry of cut) geometry.dispose(); }
-  const [boards, hills, hull] = cut, scene = new THREE.Scene(), material = carvedMaterial(THREE, textures);
-  const carved = (geometry: BufferGeometry, name: string) => { const mesh = Object.assign(new THREE.Mesh(geometry, material), {name}); scene.add(mesh); return mesh; };
-  scene.name = 'chess'; scene.fog = new THREE.Fog(new THREE.Color(DAYLIGHT.middle).lerp(new THREE.Color(DAYLIGHT.top), .35), 60, 330);
+function* buildLanterns(THREE: Three) { const carver = new Carver(THREE); hangLanterns(THREE, carver); return yield* carver.steps(); }
+const [WICK, GLOW] = [LAMP.map(v => v * .9), .62];
 
-  const {sun: way, sunColour, sunStrength, above, below, fill} = DAYLIGHT, sun = new THREE.DirectionalLight(sunColour, sunStrength), {shadow} = sun;
-  sun.position.set(...way).normalize().multiplyScalar(16);
+/**
+ * The world without its pieces. `light` says what time and weather it is, for everything that wears the same `shine`. Its one sun casts shadows on
+ * the full tier only. `update` takes the shared motion clock, and holding that clock still holds the sea, the ships and the flames still too.
+ */
+export const createIsland = (THREE: Three, options: {tier: string; textures: ChessTextures; shine?: Shine}) => toTheEnd(islandInSteps(THREE, options));
+export function* islandInSteps(THREE: Three, {tier, textures, shine = createShine(THREE)}: {tier: string; textures: ChessTextures; shine?: Shine}) {
+  const cut: BufferGeometry[] = []; let whole = false;
+  try { for (const build of [buildBox, buildShores, buildShip, buildLanterns]) cut.push(yield* build(THREE)); whole = true; } finally { if (!whole) for (const geometry of cut) geometry.dispose(); }
+  const [boards, hills, hull, lamps] = cut, scene = new THREE.Scene(), material = carvedMaterial(THREE, textures, shine), burning = carvedMaterial(THREE, textures, shine, shine.uniforms.lanterns), fog = new THREE.Fog(0, 60, 330);
+  const carved = (geometry: BufferGeometry, name: string, worn = material) => { const mesh = Object.assign(new THREE.Mesh(geometry, worn), {name}); scene.add(mesh); return mesh; };
+  scene.name = 'chess'; scene.fog = fog;
+
+  const sun = new THREE.DirectionalLight(), sky = new THREE.HemisphereLight(), {shadow} = sun;
   shadow.mapSize.set(2048, 2048); shadow.radius = 4; shadow.bias = -.0004; shadow.normalBias = .02; shadow.intensity = .82;
   Object.assign(shadow.camera, {left: -7, right: 7, top: 6.6, bottom: -6.6, near: 4, far: 28});
-  scene.add(sun, new THREE.HemisphereLight(above, below, fill));
+  scene.add(sun, sky);
 
   const box = carved(boards, 'box'); box.castShadow = box.receiveShadow = true;
-  carved(hills, 'shores');
-  const ships = PASSING.map(({scale}, i) => { const ship = carved(hull, `ship-${i}`); ship.scale.setScalar(scale); return ship; });
-  const sea = buildSea(THREE, textures.water, tier), sky = buildSky(THREE, textures.water), marks = buildMarks(THREE), letters = textures.letters && buildLetters(THREE, textures.letters);
-  scene.add(sky, sea, marks.mesh); if (letters) scene.add(letters);
+  carved(hills, 'shores'); carved(lamps, 'lanterns', burning).raycast = () => {};
+  const ships = PASSING.map(({scale}, i) => { const ship = carved(hull, `ship-${i}`); ship.scale.setScalar(scale); return ship; }), glows = createGlows(THREE, LANTERNS.length + ships.length, shine, 'glows');
+  const weather = buildWeather(THREE, {water: textures.water, tier, shine}), marks = buildMarks(THREE), letters = textures.letters && buildLetters(THREE, textures.letters, shine);
+  scene.add(weather.sky, weather.stars, weather.sea, marks.mesh, glows.points); if (letters) scene.add(letters);
 
+  let lit = fairLight();
+  /** Everything takes its light from this, at once. `blown` is how far the wind has carried the clouds by now (integratedWind). */
+  const light = (to: ChessLight, blown = 0) => {
+    lit = to; shine.set(to); weather.drift(blown);
+    sun.position.set(...to.keyAt).multiplyScalar(16); sun.color.setRGB(...to.key); sun.intensity = to.strength;
+    sky.color.setRGB(...to.above); sky.groundColor.setRGB(...to.below); sky.intensity = to.fill; fog.color.setRGB(...to.mist); fog.far = to.haze;
+  };
   const update = (seconds: number) => {
-    sea.material.uniforms.seconds.value = sky.material.uniforms.seconds.value = seconds;
-    for (const [i, {away, from, speed}] of PASSING.entries()) {
-      const a = from + seconds * speed / away, ahead = Math.sign(speed);
-      ships[i].position.set(Math.sin(a) * away, BOX.sea - .1 + .12 * Math.sin(seconds * .6 + i * 2), -Math.cos(a) * away);
-      ships[i].rotation.set(0, Math.atan2(-Math.cos(a) * ahead, -Math.sin(a) * ahead), .025 * Math.sin(seconds * .5 + i));
+    shine.uniforms.seconds.value = seconds; glows.start();
+    for (const [i, [x, y, z]] of LANTERNS.entries()) glows.put(x, y, z, WICK, 1 + .06 * Math.sin(seconds * 2.3 + i * 1.9) + .04 * Math.sin(seconds * 5.1 + i), GLOW);
+    for (const [i, {away, from, speed, scale}] of PASSING.entries()) {
+      const a = from + seconds * speed / away, ahead = Math.sign(speed), {position, rotation} = ships[i];
+      position.set(Math.sin(a) * away, BOX.sea - .1 + .12 * Math.sin(seconds * .6 + i * 2) * shine.uniforms.swell.value, -Math.cos(a) * away);
+      rotation.set(0, Math.atan2(-Math.cos(a) * ahead, -Math.sin(a) * ahead), .025 * Math.sin(seconds * .5 + i) * shine.uniforms.swell.value);
+      // The lantern at her stern, which is at the other end from her bow.
+      glows.put(position.x + Math.sin(rotation.y) * scale * .45, position.y + scale * .36, position.z + Math.cos(rotation.y) * scale * .45, WICK, 1, 1.7);
     }
+    glows.finish();
   };
   const resize = (next: string) => {
-    sun.castShadow = next === 'full';
+    sun.castShadow = next === 'full'; shine.painted = !sun.castShadow; shine.set(lit);
     if (!sun.castShadow) { shadow.map?.dispose(); shadow.map = null; }
-    if (sea.material.defines.DETAIL !== detailOf(next)) { sea.material.defines.DETAIL = detailOf(next); sea.material.needsUpdate = true; }
+    weather.resize(next);
   };
-  resize(tier); update(0);
+  light(lit); resize(tier); update(0);
   return {
-    scene, mark: marks.set, resize, update,
+    scene, mark: marks.set, resize, update, light,
     dispose() {
       for (const geometry of cut) geometry.dispose();
-      for (const mesh of [sea, sky, marks.mesh, ...letters ? [letters] : []]) { mesh.geometry.dispose(); mesh.material.dispose(); }
-      material.dispose(); marks.dispose(); sun.dispose(); scene.clear();
+      for (const made of [weather.sky, weather.stars, weather.sea, glows.points, marks.mesh, ...letters ? [letters] : []]) { made.geometry.dispose(); made.material.dispose(); }
+      material.dispose(); burning.dispose(); marks.dispose(); sun.dispose(); scene.clear();
     }
   };
 }

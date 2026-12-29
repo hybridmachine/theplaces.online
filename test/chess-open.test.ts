@@ -1,17 +1,18 @@
 import test, {type TestContext} from 'node:test';
 import assert from 'node:assert/strict';
-import type {Camera, Material, Mesh, Object3D, Scene} from 'three';
+import type {Camera, Material, Mesh, Object3D, Points, Scene} from 'three';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {required} from '../shared/guards.ts';
+import {WORLD_DAY, calendar, realTime, weather} from '../shared/world.ts';
 import {Stopped} from '../public/space/chess-visit.ts';
 import {openChess} from '../public/space/chess/index.ts';
 import type {ShipFrame} from '../public/space/ship-transition.ts';
 import {browser} from './chess-table.ts';
 import {StubElement} from './jigsaw-page.ts';
 
-const FRAME = {tier: 'full', motionSeconds: 3, reducedMotion: false, paused: false} as unknown as ShipFrame;
+const FRAME = {tier: 'full', calendar: calendar(0, 0), weather: weather(0, 0), motionSeconds: 3, reducedMotion: false, paused: false} as unknown as ShipFrame;
 const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(done => setImmediate(done)); };
-type Drawn = {meshes: Mesh[]; materials: Set<unknown>};
+type Drawn = {meshes: (Mesh | Points)[]; materials: Set<unknown>};
 type Sheet = StubElement & {rel: string; onload(): void; onerror(): void};
 const isSheet = (node: StubElement): node is Sheet => 'rel' in node;
 
@@ -52,7 +53,7 @@ function cabin(t: TestContext, {slow = false} = {}) {
     getScissor: (to: typeof state.scissor) => to.copy(state.scissor), setScissor(to: typeof state.scissor) { state.scissor.copy(to); }, initTexture() {}, compileAsync: async () => { may('compileAsync'); },
     render(scene: Scene, camera: Camera) {
       assert.equal(renderer.toneMapping, THREE.ACESFilmicToneMapping); assert.equal(state.target, null); may('render');
-      const meshes: Mesh[] = [], look = (node: Object3D) => { if (!node.visible) return; if (node instanceof THREE.Mesh && node.layers.test(camera.layers) && !(node instanceof THREE.InstancedMesh && !node.count)) meshes.push(node); node.children.forEach(look); }; look(scene);
+      const meshes: (Mesh | Points)[] = [], look = (node: Object3D) => { if (!node.visible) return; if ((node instanceof THREE.Mesh || node instanceof THREE.Points) && node.layers.test(camera.layers) && !(node instanceof THREE.InstancedMesh && !node.count)) meshes.push(node); node.children.forEach(look); }; look(scene);
       drawn.push({meshes, materials: new Set(meshes.map(({material}) => material))});
     }
   };
@@ -62,7 +63,7 @@ function cabin(t: TestContext, {slow = false} = {}) {
     const said: {world?: Awaited<ReturnType<typeof openChess>>; error?: unknown} = {}, done = openChess(THREE, host as unknown as Parameters<typeof openChess>[1], {storage: browser(), reduced: false, signal: closing.signal}).then(made => { said.world = made; worlds.push(made); }, (error: unknown) => { said.error = error; });
     return {closing, said, done, async world() { await done; assert.equal(said.error, undefined); return required(said.world, 'a world'); }};
   };
-  return {body, page, panel, workers, listening, renderer, drawn, left, asking, sheets, settings, open, breaking(what: string | null) { fail = what; }, ids: () => body.children.map(({id}) => id).filter(Boolean)};
+  return {host, body, page, panel, workers, listening, renderer, drawn, left, asking, sheets, settings, open, breaking(what: string | null) { fail = what; }, ids: () => body.children.map(({id}) => id).filter(Boolean)};
 }
 
 test('every opening waits for the style sheet, and one that fails is asked for again', async t => {
@@ -74,11 +75,11 @@ test('every opening waits for the style sheet, and one that fails is asked for a
   const fourth = it.open(); await fourth.world(); assert.equal(it.sheets().length, 1, 'and is kept');
 });
 
-test('the warm-up draws two materials to a frame, and then everything', async t => {
+test('the warm-up draws one material to a frame, and then everything', async t => {
   const it = cabin(t), world = await it.open().world(); assert.equal(it.drawn.length, 0);
   while (world.warming) { assert.ok(it.drawn.length < 30); world.warm(FRAME); }
   const last = required(it.drawn.pop(), 'a picture'), parts = it.drawn; assert.ok(last.materials.size > 4); assert.ok(last.meshes.filter(mesh => /^(light|dark)-\d$/.test(mesh.name)).length === 12, 'with every carving');
-  for (const {materials, meshes} of parts) assert.ok(materials.size <= 2, `${materials.size}: ${meshes.map(({name}) => name).join(' ')}`);
+  for (const {materials, meshes} of parts) assert.ok(materials.size <= 1, `${materials.size}: ${meshes.map(({name}) => name).join(' ')}`);
   assert.deepEqual(new Set(parts.flatMap(({materials}) => [...materials])), last.materials, 'and each has had its turn');
   world.draw(FRAME); assert.equal(it.drawn.at(-1)?.meshes.length, last.meshes.length - 3, 'all but the marks, the arrow and the line of attack, afterwards');
 });
@@ -108,4 +109,14 @@ test('a set given up while it is made leaves nothing behind', async t => {
     const {closing, done, said} = it.open(); if (wait === 'shaders') it.renderer.compileAsync = async () => { closing.abort(); }; else { let asked = 0; it.asking.each = () => { if (++asked === wait) closing.abort(); }; }
     await done; assert.match(String(said.error), /closed before it had opened/, `after ${wait}`); it.asking.each = () => {}; assert.equal(kept.size, 0); assert.deepEqual(it.ids(), ['world', 'chess-panel']); assert.ok(it.listening.every(signal => signal.aborted)); assert.equal(it.panel.className, '');
   }
+});
+
+test('the shared hour and weather light the board, and a pause holds the sea but not a piece on its way', async t => {
+  const it = cabin(t), host: {lastCelestial: number | null} = Object.assign(it.host, {lastCelestial: null as number | null}), {play, draw} = await it.open().world(), at = (hour: number) => calendar(0, realTime(0, (135 + hour / 24) * WORLD_DAY));
+  const frame = (hour: number, more: Partial<ShipFrame> = {}) => { draw({...FRAME, calendar: at(hour), weather: {...FRAME.weather, cloud: .1, rain: 0}, ...more}); const drawn = required(it.drawn.at(-1), 'a picture').meshes, sea = required(drawn.find(({name}) => name === 'sea'), 'the sea').material, pawns = required(drawn.find(({name}) => name === 'light-1'), 'the pawns');
+    assert.ok(sea instanceof THREE.ShaderMaterial && pawns instanceof THREE.InstancedMesh); const {swell, seconds, lanterns, cloudDrift, sunAt} = sea.uniforms; return {sea: [swell.value, seconds.value, cloudDrift.value.x], lanterns: lanterns.value, sun: sunAt.value.toArray().join(), pawns: [...pawns.instanceMatrix.array].join()}; };
+  const day = frame(15), later = frame(15, {motionSeconds: 9}), night = frame(22); assert.equal(day.lanterns, 0); assert.equal(night.lanterns, 1); for (const i of [0, 1, 2]) assert.notEqual(day.sea[i], later.sea[i]);
+  play.begin({opponent: 'boy', minutes: 0, warnings: false}); play.tap(12); play.tap(28); const going = frame(15, {paused: true}); await new Promise(done => setTimeout(done, 90)); const on = frame(15, {paused: true}); assert.deepEqual(on.sea, going.sea, 'the sea is held'); assert.notEqual(on.pawns, going.pawns, 'the piece goes on');
+  // Reduced motion holds the motion clock, and the view says when it keeps the sky at. The hour goes on.
+  host.lastCelestial = at(15).total; const [a, b] = [15, 22].map(hour => frame(hour, {reducedMotion: true, motion: false})); assert.deepEqual(a.sea, b.sea); assert.equal(a.sun, b.sun); assert.equal(b.lanterns, 1);
 });
