@@ -81,6 +81,32 @@ test('the oracle knows a warning about the wrong piece', () => {
   }
 });
 
+// In each of these a queen or a rook is simply taken. The swallow has told the lesser loss that comes last.
+const GREATER: readonly [fen: string, move: string, told: string, reply: string, doing: string, lesser: string][] = [
+  ['rnbq1bnr/ppppk3/5ppp/4p2Q/1P6/2N1P2N/P1PP1PPP/R1B1KB1R w KQ - 0 6', 'h3f4', 'Their pawn on g6 could then take your queen on h5.', 'e5f4', 'move that knight', 'Their pawn on e5 could then take it. Even if you took back, you\'d have given a knight for a pawn.'],
+  ['1n2k1nr/1B5p/2p1b2b/2Pp4/6p1/4R3/2Q2P1P/1N2K1NR w Kk - 1 16', 'c2c4', 'Their pawn on d5 could then take it.', 'h6e3', 'move that queen', 'Their bishop on h6 could then take your rook on e3. Even if you took back, you\'d have given a rook for a bishop.'],
+  ['r1r4Q/2pn1pp1/1p1kp3/6B1/8/P2B3P/P1P2PP1/1R3RK1 w - - 7 24', 'g5f6', 'Their rook on c8 could then take your queen on h8.', 'g7f6', 'move that bishop', 'Their pawn on g7 could then take it. You\'d lose a bishop.'],
+  ['r1bqk2r/pp1p2pp/2n1p3/4Np2/1b1Pn3/1PN1P3/1BP2PPP/R2QKBR1 w Qkq - 3 10', 'a1a7', 'It\'s guarded by the knight on c6 and the rook on a8.', 'b4c3', 'take that pawn', 'Their bishop on b4 could then take your knight on c3. You\'d win a pawn and lose a knight.'],
+  ['3rr1k1/1pp2pp1/1n1b2bp/1P1p4/3p4/p1N1PN1q/P1PBBP2/1RQ1R1K1 w - - 0 24', 'b1b2', 'Their pawn on a3 could then take it.', 'd4c3', 'move that rook', 'Their pawn on d4 could then take your knight on c3. Even if you took back, you\'d have given a knight for a pawn.'],
+  ['r4rk1/p4ppp/1p1B1b2/P1pb4/4p3/1N2P3/P2P1PPP/R3KB1R w KQ - 1 19', 'b3c5', 'Their bishop on f6 could then take your rook on a1.', 'b6c5', 'take that pawn', 'It\'s guarded by the pawn on b6. Even if you took back, you\'d have given a knight for a pawn and a pawn.'],
+  ['rnb1k1n1/1ppp2pr/4P3/p4p2/8/2N1b3/PPP2PP1/R1BQKBN1 w Qq - 0 9', 'd1d6', 'Their pawn on c7 could then take it.', 'e3f2', 'move that queen', 'Their bishop on e3 could then take your pawn on f2. You\'d lose more than a pawn.']
+];
+
+test('the greatest loss is the one told', () => {
+  for (const [fen, move, told] of GREATER) assert.equal(says(fen, move).text.split(/(?<=\.) /)[0], told, move);
+});
+
+test('the oracle knows a greater loss that is passed over', () => {
+  for (const [fen, move, , reply, doing, text] of GREATER) {
+    const way = parseMove(reply); assert.equal(isTrueWarning(from(fen), parseMove(move), {kind: 'loses', piece: 3, reply: way, title: `Look again before you ${doing}.`, text, at: way.to, squares: [], strikes: [{from: way.from, on: way.to}]}), false, text);
+  }
+});
+
+test('a queen is lost though a pawn is won back', () => {
+  assert.equal(says('r2qkb1r/1p3ppp/1nn5/2p1P1P1/1p4N1/3P4/P1PNp2P/R1BQ1RK1 w kq - 0 15', 'g4e3').text, 'Their pawn on e2 could then take your queen on d1 and become a queen. You\'d lose a queen.');
+  assert.equal(says('rnbqkbnr/p1pppppp/8/1p6/2P5/8/PP1PPPPP/RNBQKBNR w KQkq b6 0 2', 'd1a4').text, 'Their pawn on b5 could then take it. You\'d lose a queen.');
+});
+
 test('an attack on several pieces is not what matters if the attacker is simply taken', () => {
   assert.equal(says('rnbq1rk1/p1p2ppp/1p1ppn2/4N3/Pb6/2NPB3/1PP1PPPP/R2QKB1R w KQ - 0 7', 'h2h3').text, 'Their pawn on d6 could then take your knight on e5. You\'d lose a knight.', 'and not the bishop, by taking on c3');
 });

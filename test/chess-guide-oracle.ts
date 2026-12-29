@@ -3,7 +3,7 @@
 import {BISHOP, KING, KNIGHT, LIGHT, PAWN, QUEEN, ROOK, nameOf, square} from '../shared/chess/board.ts';
 import type {Board, Kind, Move, Square} from '../shared/chess/board.ts';
 import type {Fact} from '../shared/chess/facts.ts';
-import type {Line} from '../shared/chess/search.ts';
+import {search, type Line} from '../shared/chess/search.ts';
 import type {Warning} from '../shared/chess/warnings.ts';
 import {
   COUNTS, NAMES, bears, canMate, cannotSaveAll, further, gains, hasPaid, ifPassed, isCrowned, isDoomed, isForNothing, isLost, isNoSwap, isPrize, isSafe, isSwap, isThere, isWon,
@@ -129,7 +129,7 @@ export const isTrueThreat = (board: Board, text: string): boolean => {
 // ——— Warnings, about a move of light's that hasn't been made ———
 
 /** `won` is what the move itself gains, in pawns, and `reply` is what dark would answer. If the move `takes` something, that is what the title calls it. */
-interface Try {made: Board; move: Move; reply: Move; won: number; takes: boolean}
+interface Try {board: Board; made: Board; move: Move; reply: Move; won: number; takes: boolean}
 const isBig = ({made, reply, won}: Try) => [2, 3, 4, 5].every(depth => gains(made, reply, won + 2, depth));
 const sameWay = (a: Move, b: Move) => a.from === b.from && a.to === b.to && a.promotion === b.promotion;
 const takersOn = (board: Board, at: Square) => [...new Set(board.moves().filter(move => victim(board, move) === at).map(({from}) => from))];
@@ -185,12 +185,25 @@ const isGuarded = (tried: Try, text: string) => {
   const found = takersOn(tried.made, tried.move.to), named = [...list.matchAll(/(their king)|the (\w+) on (\w\d)/g)].map(([, king, piece, on]) => king ? tried.made.kingOf(1) : isThere(tried.made, square(on), 1, NAMES[piece]) ? square(on) : -1);
   return new Set(named).size === named.length && named.every(at => found.includes(at)) && (/ and others$/.test(list) ? named.length === 3 && found.length > 3 : named.length === found.length);
 };
-// Whether no capture would win a big enough piece outright, which would then have to be told instead.
-const isAllThereIs = ({made, won}: Try) => !winners(made, won + 2).some(take => {
-  const worth = [0, 1, 3, 3, 5, 9, 0][made.at(victim(made, take))?.kind ?? PAWN]; return worth >= won + 2 && wonThere(made, take) >= worth && [2, 3, 4, 5].every(depth => gains(made, take, worth, depth));
-});
+const worthAt = (board: Board, at: Square) => [0, 1, 3, 3, 5, 9, 0][board.at(at)?.kind ?? KING];
+// Lost for its full worth where it stands, and with at most a pawn won back by all that follows. A pawn that promotes is itself no more than that pawn.
+const isLostWhole = (made: Board, take: Move) => {
+  const worth = worthAt(made, victim(made, take)); return wonThere(made, take) >= worth - (take.promotion ? 1 : 0) && [2, 3, 4, 5].every(depth => gains(made, take, worth - 1, depth));
+};
+// Whether no capture would win as great a piece outright, which would then have to be told instead.
+const isAllThereIs = ({made, reply, won}: Try) => !winners(made, won + 2).some(take => worthAt(made, victim(made, take)) >= Math.max(won + 2, worthAt(made, victim(made, reply))) && isLostWhole(made, take));
+/**
+ * The capture that wins something greater than what is told, and that the words don't mention, or null. A piece told of is worth what it is, and of
+ * several attacked at once the one that can't be saved is the second best, or the best if the king is another. It must leave dark ahead by enough, and
+ * light worse off than before by a search of its own, as a queen that is taken at the cost of being mated is no danger.
+ */
+const passedOver = ({board, made, reply, won}: Try, squares: readonly Square[]): Move | null => {
+  const others = squares.filter(at => at !== made.kingOf(LIGHT)).map(at => worthAt(made, at)).sort((a, b) => b - a), told = squares.length > 1 && others.length === squares.length ? others[1] : others[0] ?? 0;
+  const score = (at: Board) => search(at, {nodes: 30_000}).lines[0]?.score ?? -30_000;
+  return winners(made, won + 2).find(take => !sameWay(take, reply) && worthAt(made, victim(made, take)) > told && !squares.includes(victim(made, take)) && score(board) - tried(made, take, () => score(made)) >= 50) ?? null;
+};
 const OUTCOMES: [words: string, isSo: (tried: Try, words: string[]) => boolean][] = [
-  ['You\'d lose a {piece}.', ({made, reply, won}, [lost]) => isThere(made, victim(made, reply), LIGHT, NAMES[lost]) && worthOf(lost) >= won + 2 && wonThere(made, reply) >= worthOf(lost) && [2, 3, 4, 5].every(depth => gains(made, reply, worthOf(lost), depth))],
+  ['You\'d lose a {piece}.', ({made, reply, won}, [lost]) => isThere(made, victim(made, reply), LIGHT, NAMES[lost]) && worthOf(lost) >= won + 2 && isLostWhole(made, reply)],
   ['Even if you took back, you\'d have given a {piece} for a {piece}.', ({made, reply}, [lost, got]) => isThere(made, victim(made, reply), LIGHT, NAMES[lost]) && isThere(made, reply.from, 1, NAMES[got])
     && tried(made, reply, () => takersOn(made, reply.to).length > 0) && wonThere(made, reply) >= worthOf(lost) - worthOf(got) && [2, 3, 4, 5].every(depth => gains(made, reply, worthOf(lost) - worthOf(got), depth))],
   ['You\'d lose more than you could win back.', isAllThereIs]
@@ -201,15 +214,17 @@ export const isTrueWarning = (board: Board, move: Move, found: Warning): boolean
   const doing = mover === KING && Math.abs(move.to - move.from) === 2 ? 'castle' : prize ? `take that ${prize}` : mover === KING ? 'move your king' : `move that ${Object.keys(NAMES).find(name => NAMES[name] === mover) ?? ''}`;
   if (found.title !== `Look again before you ${doing}.`) return false;
   made.make(move); const {reply, text} = found; if (!made.moves().some(way => sameWay(way, reply))) return false;
-  const tried: Try = {made, move, reply, takes: prize !== null, won: (prize ? worthOf(prize) : 0) + (move.promotion ? [0, 1, 3, 3, 5, 9, 0][move.promotion] - 1 : 0)};
+  const tried: Try = {board, made, move, reply, takes: prize !== null, won: (prize ? worthOf(prize) : 0) + (move.promotion ? [0, 1, 3, 3, 5, 9, 0][move.promotion] - 1 : 0)};
   const isSo = (claims: Danger[], words: string) => claims.some(([claim, holds]) => { const parts = read(claim, words); return parts !== null && holds(tried, parts); });
   if (found.kind === 'mate') return isSo(MATES, text) && found.at === reply.to;
-  if (isBegun(tried, text)) return found.at === reply.to && isBig(tried);
+  if (isBegun(tried, text)) {
+    const end = /could then .*?((?:and attack|couldn't save) .*)$/.exec(text)?.[1]; return found.at === reply.to && isBig(tried) && !passedOver(tried, end ? aimedAt(tried, end) : [victim(made, reply)]);
+  }
   const [first, ...more] = text.split(/(?<=\.) /), end = more.join(' '), {strikes} = found;
   if (found.at !== victim(made, reply) || !strikes.length || strikes.length > 3 || !strikes.every(({from, on}) => on === found.at && takersOn(made, on).includes(from))) return false;
   // What the move wins is told first where it wins anything, and nothing is told of where it doesn't.
   const told = prize ? end.replace(`You'd win a ${prize} and lose`, 'You\'d lose').replace(` for a ${prize} and a `, ' for a ') : end; if (prize && told === end && !/more than/.test(end)) return false;
-  return isBig(tried) && (isGuarded(tried, first) || isSo(TAKES, first)) && OUTCOMES.some(([claim, holds]) => { const parts = read(claim, told); return parts !== null && holds(tried, parts); });
+  return isBig(tried) && !passedOver(tried, [found.at]) && (isGuarded(tried, first) || isSo(TAKES, first)) && OUTCOMES.some(([claim, holds]) => { const parts = read(claim, told); return parts !== null && holds(tried, parts); });
 };
 
 // ——— What a piece does ———

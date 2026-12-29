@@ -166,8 +166,8 @@ const isWin = (board: Board, take: Move, gain: number, by: typeof nets) =>
   winsPiece(board, take) && by(board, take, isMore(board, take) ? gain : Math.max(gain, POINTS[taken(board, take) ?? PAWN]));
 // Whether the side to move could win the piece on `at`.
 const canWin = (board: Board, at: Square, by = nets) => takersOf(board, at).some(move => isWin(board, move, 1, by));
-// The captures there are, of the most valuable piece first.
-const captures = (board: Board) => {
+/** The captures there are, of the most valuable piece first. */
+export const captures = (board: Board) => {
   const worth = (move: Move) => POINTS[taken(board, move) ?? KING];
   // One that can't be answered is the plainest. Then by the least piece that can, and a pawn that lands on the last row as a queen.
   const cost = (move: Move) => (isAnswered(board, move) ? 100 : 0) + POINTS[board.codes[move.from] & 7] * 10 - move.promotion;

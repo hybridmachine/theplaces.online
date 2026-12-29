@@ -1,6 +1,6 @@
-import {DARK, KING, LIGHT, PAWN, nameOf, pack} from './board.ts';
+import {DARK, KING, LIGHT, PAWN, QUEEN, nameOf, pack} from './board.ts';
 import type {Board, Kind, Move, Square} from './board.ts';
-import {FARTHEST, PATIENCE, POINTS, aimsOf, factsOf, falls, greatestWin, lasts, leadOf, matesIn, once, takersOf, winsPiece, winsThere} from './facts.ts';
+import {FARTHEST, PATIENCE, POINTS, aimsOf, captures, factsOf, falls, lasts, leadOf, matesIn, once, takersOf, winsPiece, winsThere} from './facts.ts';
 import {taken, victimOf} from './game.ts';
 import {MOST_ATTACKS, type Attack} from './guide.ts';
 import {PIECE_NAMES} from './notation.ts';
@@ -41,7 +41,7 @@ export const warningFor = (board: Board, move: Move, before: Line, after: Line):
   const [first] = after.moves;
   // With one move to make, or nothing left to lose, a warning helps nobody.
   if (!first || board.moves().length < 2 || before.mate !== null && before.mate < 0 || before.score < WARN.lost) return null;
-  const say = {board, made, move};
+  const say = {board, made, move, leaves: ledgerOf(made)};
 
   const mates = matesIn(made), within = mates.length ? 1 : after.mate ?? 0;
   if (mates.length || within > 1 && within <= FARTHEST && once(made, first, () => falls(made, within - 1, {count: PATIENCE}))) {
@@ -54,31 +54,50 @@ export const warningFor = (board: Board, move: Move, before: Line, after: Line):
   const best = before.mate === null ? before.score : leadOf(board) * 100;
   if (after.mate !== null && after.mate < 0 || best + after.score < WARN.loss) return null;
   const prize = taken(board, move), won = (prize ? POINTS[prize] : 0) + (move.promotion ? POINTS[move.promotion] - 1 : 0);
-  // Taking back as much as was taken is only the other half of a swap. If more goes than that, it goes elsewhere.
-  const isBig = (take: Move) => POINTS[taken(made, take) ?? KING] >= won + LEAST, isPlain = (take: Move) => isBig(take) && outcome(say, take) !== null;
   // How light would stand after a reply. One other than the expected one may be a mistake of its own, and no danger at all.
   const stood = new Map<number, number>([[pack(first), -after.score]]);
   const stands = (reply: Move) => {
     const key = pack(reply), score = stood.get(key) ?? once(made, reply, () => search(made, {nodes: WARN.check}).lines[0]?.score ?? -Infinity); stood.set(key, score); return score;
   };
   const hurts = (reply: Move) => best - stands(reply) >= WARN.harm;
-  const wins = (counts: (take: Move) => boolean) => greatestWin(made, won + LEAST - 1, counts), isEnough = lasts(made, first, won + LEAST);
-  // The reply that is expected is told if it wins a piece outright, then another that does, unless the expected one leads to a greater loss.
-  if (isEnough && isPlain(first) && winsPiece(made, first)) return takes(say, first);
-  const plain = wins(take => isPlain(take) && hurts(take)), begun = isEnough ? begins(say, after) : null;
-  if (plain && !(begun?.kind === 'loses' && POINTS[begun.piece] > POINTS[taken(made, plain) ?? KING])) return takes(say, plain);
-  if (begun) return begun;
-  if (isEnough && !won && taken(made, first) === PAWN && !first.promotion) return opens(say, first);
+  const worth = (take: Move) => POINTS[taken(made, take) ?? KING], takings = captures(made).filter(take => worth(take) > POINTS[PAWN]), found = new Map<number, boolean>();
+  // Whether a capture wins what it takes, and leaves light worse off by enough. What it comes to is asked first, as that often settles the rest.
+  const isLoss = (take: Move) => {
+    let is = found.get(pack(take)); if (is !== undefined) return is;
+    is = winsPiece(made, take); if (is && worth(take) >= won + LEAST) outcome(say, take);
+    is &&= say.leaves(take, won + LEAST) && hurts(take); found.set(pack(take), is); return is;
+  };
+  // The greatest loss is the one told, or a queen would go while the swallow spoke of a knight. Of two as great, the one that can be put in pieces is
+  // the plainer, and then the reply that is expected. Taking back as much as was taken is only the other half of a swap, and more goes elsewhere.
+  const top = takings.find(isLoss), isBig = top !== undefined && worth(top) >= won + LEAST;
+  const equals = top ? takings.filter(take => worth(take) === worth(top)).sort((a, b) => Number(sameMove(b, first)) - Number(sameMove(a, first))) : [];
+  const isEnough = say.leaves(first, won + LEAST), plain = isBig ? equals.find(take => isLoss(take) && outcome(say, take) !== null) : undefined;
+  const greatest = plain ?? (isBig || isEnough ? equals.find(isLoss) : undefined);
+  // What a reply begins is told if more is lost by it. With a queen gone, or no more than that attacked, there is no need to look.
+  const least = greatest ? worth(greatest) : 0, isMore = (other: Warning) => other.kind === 'loses' && POINTS[other.piece] > least;
+  const mayBe = (reply: Move) => least < POINTS[QUEEN] && (!greatest || !taken(made, reply) || POINTS[lostOf(made, once(made, reply, () => aimsOf(made, reply.to)))] > least);
+  const begun = isEnough && mayBe(first) ? begins(say, after) : null; if (begun && isMore(begun)) return begun;
+  if (plain) return takes(say, plain);
+  if (!greatest && isEnough && !won && taken(made, first) === PAWN && !first.promotion) return opens(say, first);
   // Then another that attacks two things at once, or gives check on the way to something.
-  for (const reply of made.moves()) {
+  if (least < POINTS[QUEEN]) for (const reply of made.moves()) {
     if (taken(made, reply) || reply.promotion || !once(made, reply, () => made.inCheck() || aimsOf(made, reply.to).length > 1) || !lasts(made, reply, won + LEAST)) continue;
-    const other = begins(say, {...after, mate: null, moves: [reply]}); if (other && hurts(reply)) return other;
+    const other = begins(say, {...after, mate: null, moves: [reply]}); if (other && isMore(other) && hurts(reply)) return other;
   }
   // What is only swapped may be named if no more is said of it than that worse follows.
-  const vague = wins(take => isBig(take) && hurts(take)) ?? (isEnough && taken(made, first) ? first : null); return vague && takes(say, vague, VAGUE);
+  const vague = greatest ?? (isEnough && taken(made, first) ? first : null); return vague && takes(say, vague, VAGUE);
 };
 
-interface Case {board: Board; made: Board; move: Move}
+/** `leaves` is `lasts` for the replies to the move. */
+interface Case {board: Board; made: Board; move: Move; leaves: (take: Move, gain: number) => boolean}
+// What has been proved of a reply isn't worked out again for as much or less, nor what has failed for as much or more.
+const ledgerOf = (made: Board) => {
+  const known = new Map<number, {most: number; over: number}>();
+  return (take: Move, gain: number) => {
+    const key = pack(take), so = known.get(key) ?? {most: -Infinity, over: Infinity}; known.set(key, so); if (gain <= so.most) return true; if (gain >= so.over) return false;
+    const is = lasts(made, take, gain); if (is) so.most = gain; else so.over = gain; return is;
+  };
+};
 /** Before the move it is about, so what has yet to be done is named and nothing else. */
 const titleFor = ({board, move}: Case) => {
   const prize = taken(board, move), mover = kindOn(board, move.from);
@@ -129,22 +148,27 @@ const start = (say: Case, reply: Move, piece: Kind, end: string, on: readonly Sq
   };
 };
 const opens = (say: Case, reply: Move) => start(say, reply, PAWN, '. You\'d lose more than a pawn.', []);
+// Of several pieces attacked at once the best can be saved, unless it is the king that must be.
+const lostOf = (made: Board, targets: readonly Square[]): Kind => {
+  const others = targets.map(at => kindOn(made, at)).filter(kind => kind !== KING).sort((a, b) => POINTS[b] - POINTS[a]); return others[others.length === targets.length ? 1 : 0] ?? PAWN;
+};
 // Where no one capture wins that much, but the reply leads to more.
 const begins = (say: Case, line: Line): Warning | null => {
   const {made} = say, [reply] = line.moves; if (reply.promotion) return null;
   for (const fact of factsOf(made, line)) {
-    if (fact.kind === 'fork') return start(say, reply, kindOn(made, fact.targets.find(at => kindOn(made, at) !== KING) ?? fact.targets[0]), ` and attack ${listed(fact.targets.map(at => mine(say, at)))} at once. You couldn't save everything.`, fact.targets);
+    if (fact.kind === 'fork') return start(say, reply, lostOf(made, fact.targets), ` and attack ${listed(fact.targets.map(at => mine(say, at)))} at once. You couldn't save everything.`, fact.targets);
     if (fact.kind === 'wins-soon' && !taken(made, reply) && fact.piece !== PAWN) return start(say, reply, fact.piece, `, and you couldn't save ${mine(say, fact.on)}.`, [fact.on]);
   }
   return null;
 };
 
 // What the capture comes to, in pieces, or null if that isn't certain.
-const outcome = ({board, made, move}: Case, take: Move): string | null => {
+const outcome = ({board, made, move, leaves}: Case, take: Move): string | null => {
   const piece = taken(made, take) ?? PAWN, prize = taken(board, move), taker = kindOn(made, take.from), worth = POINTS[piece], lost = `a ${PIECE_NAMES[piece]}`;
   // The piece named has to be lost on its own square, and not only paid for by what follows elsewhere.
-  if (winsThere(made, take, worth) && lasts(made, take, worth)) return `You'd ${prize ? `win a ${PIECE_NAMES[prize]} and ` : ''}lose ${lost}.`;
+  // A pawn won back doesn't change that, nor does the loss of the pawn that took it by becoming a queen.
+  if (winsThere(made, take, worth - (take.promotion ? 1 : 0)) && leaves(take, worth - 1)) return `You'd ${prize ? `win a ${PIECE_NAMES[prize]} and ` : ''}lose ${lost}.`;
   const isBack = once(made, take, () => takersOf(made, take.to).length > 0);
-  if (!isBack || take.promotion || taker === KING || POINTS[taker] >= worth || !lasts(made, take, worth - POINTS[taker])) return null;
+  if (!isBack || take.promotion || taker === KING || POINTS[taker] >= worth || !leaves(take, worth - POINTS[taker])) return null;
   return `Even if you took back, you'd have given ${lost} for ${prize ? `a ${PIECE_NAMES[prize]} and ` : ''}a ${PIECE_NAMES[taker]}.`;
 };
