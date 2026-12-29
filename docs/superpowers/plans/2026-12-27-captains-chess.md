@@ -466,7 +466,7 @@ export const arrivalEye: (t: number, from: Eye, aspect: number) => {place: 'cabi
 // SpaceView: `chess: ChessVisit | null`, `chessError: boolean`
 ```
 
-`space-view.ts` has two lines left under its lint cap of 1340 and `app.ts` about 35 under 500, so they get only calls. Raise the first to at most 1375 in `eslint.config.mjs`; leave the second alone. Arrival is 4,000 ms, leaving 1,200 ms, and with reduced motion each is one 350 ms cross-fade. Draw the existing sky with the chess camera, as `telescope.ts` does.
+`space-view.ts` has two lines left under its lint cap of 1340 and `app.ts` about 35 under 500, so they get only calls. Leave both caps alone. (The first stood at 1375 until main's journeys were merged, and is 1340 again.) Arrival is 4,000 ms, leaving 1,200 ms, and with reduced motion each is one 350 ms cross-fade. Draw the existing sky with the chess camera, as `telescope.ts` does.
 
 - [ ] **Step 1: Write the failing tests:**
   - `the cut can't be seen`: at `t = .45` the board's corners, projected from the cabin through `boxToShip` and from the deck, agree within half a pixel at 1280 × 800 and 390 × 844.
