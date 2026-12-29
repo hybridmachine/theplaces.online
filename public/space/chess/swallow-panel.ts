@@ -47,7 +47,7 @@ export function swallowPanel({play, actions, make, button, fill, changed}: Swall
   // The board is set out anew at each step, so whoever is down beside a piece is taken up first. Each is a button of its own: one that is
   // still held from the step before must not answer the next.
   const fromAbove = (act: () => void) => () => { if (actions.dived === 'beside') actions.rise(); act(); };
-  const look = button('Look back', fromAbove(() => void play.lookBack())), stop = button('Never mind', () => play.closeReview(), '', true), later = button('Next', fromAbove(() => play.reviewStep(1)), 'main', true), earlier = button('Previous', fromAbove(() => play.reviewStep(-1)), '', true), close = button('That\'s enough', fromAbove(() => play.closeReview()), '', true);
+  const look = button('Look back', fromAbove(() => void play.lookBack()), 'main'), stop = button('Never mind', () => play.closeReview(), '', true), later = button('Next', fromAbove(() => play.reviewStep(1)), 'main', true), earlier = button('Previous', fromAbove(() => play.reviewStep(-1)), '', true), close = button('That\'s enough', fromAbove(() => play.closeReview()), '', true);
   const isLater = () => { const {review} = play; return !!review && review.at < review.points.length - 1; };
 
   const mayAsk = () => play.phase === 'yours' || play.phase === 'over' && play.terms.length > 0;
@@ -86,7 +86,8 @@ export function swallowPanel({play, actions, make, button, fill, changed}: Swall
     get speaking() { if (!mayAsk()) listing = false; return listing || play.saying !== null || play.wondering !== null || play.pointing || play.review !== null; },
     /** Puts its words in, or takes them out. Returns the buttons to go with them. */
     update(speaking: boolean): (Part | false)[] {
-      Object.assign(ask, {disabled: !mayAsk()});
+      // At the end of a game it is what goes on from there that stands out.
+      Object.assign(ask, {disabled: !mayAsk(), className: play.phase === 'over' ? '' : 'main'});
       if (!speaking) { fill(words, []); return []; }
       const {say, buttons, enough} = now(), told = following === play.saying && !!say.next?.length;
       write(label, say.label ?? 'The swallow'); write(title, say.title); write(text, say.text ?? ''); write(mind, say.caution ?? ''); write(instead, say.better ?? ''); write(then, say.next?.join(' ') ?? ''); if (enough) write(done, enough);

@@ -213,3 +213,24 @@ test('it lets go of everything, and saves first', async () => {
   t.crew.answer('e7e5'); await t.wait(5000); t.play.begin(UNTIMED); t.play.carryOn(); t.tap('e2'); t.play.takeBack(); t.play.resign(); t.play.hold('hidden', true); t.play.leave(); t.play.lookAgain(); t.play.dispose();
   assert.equal(t.changes, changes); assert.equal(t.moves, 'e2e4'); assert.equal(t.crew.disposed, 1); assert.deepEqual(t.failures, []);
 });
+
+test('your last minute is said once when it begins, and not for dark', async () => {
+  const LAST = 'You have a minute left.', timed = (left: [number, number], moves = 'e2e4 e7e5', more: object = {}) => { const it = table({storage: browser(kept(moves, {minutes: 10, left})), slow: true, ...more}); it.play.carryOn(); it.said.length = 0; return it; }, times = (it: ReturnType<typeof table>) => it.said.join(' ').split(LAST).length - 1;
+  const it = timed([61_000, 600_000]); await it.wait(900); assert.equal(times(it), 0); await it.wait(6000); assert.deepEqual(it.said, [LAST]); assert.equal(it.play.notice, null, 'and nowhere on the page'); await it.wait(20_000); assert.equal(times(it), 1);
+  // Nor again after a reload in that minute, or after taking a move back.
+  it.play.hold('hidden', true); const again = table({storage: it.storage, slow: true}); again.play.carryOn(); await again.wait(9000); assert.equal(times(again), 0); again.move('g1f3'); again.crew.answer(); await again.wait(9000); again.play.takeBack(); await again.wait(9000); assert.equal(times(again), 0);
+  const dark = timed([600_000, 60_500], 'e2e4'); await dark.wait(4000); assert.ok((dark.play.kept?.left?.[1] ?? 0) < 60_500); assert.equal(times(dark), 0);
+  const whole = timed([60_000, 60_000]); await whole.wait(9000); assert.equal(times(whole), 0, 'it had begun already'); const none = table({storage: browser(kept('e2e4 e7e5')), slow: true}); none.play.carryOn(); await none.wait(5000); assert.equal(times(none), 0);
+});
+test('and it never cuts a move short', async () => {
+  const LAST = 'You have a minute left.', timed = (left: number) => { const it = table({storage: browser(kept('e2e4 e7e5', {minutes: 10, left: [left, 600_000]})), slow: true}); it.play.carryOn(); it.said.length = 0; return it; };
+  // It begins just as the move is made, with no frame between.
+  const it = timed(60_100); it.sleep(300); it.move('g1f3'); assert.deepEqual(it.said, ['You: Knight to f3. You have a minute left.']);
+  // It begins just after dark's move has been read out, and waits for the end of that.
+  const next = timed(62_000); next.move('g1f3'); next.crew.answer(); while (next.play.phase === 'thinking') await next.wait(50); assert.match(next.said.at(-1) ?? '', /^The cook: /); const {length} = next.said, left = next.play.kept?.left?.[0] ?? 0; assert.ok(left > 60_000);
+  await next.wait(left - 60_000 + 100); assert.equal(next.said.length, length); await next.wait(4000); assert.deepEqual(next.said.slice(length), [LAST]);
+  // What else is read out, as the square the marker has come to, is let finish as well, but not for ever.
+  const busy = timed(60_100); for (let i = 0; i < 30; i++) { busy.play.spoken(); await busy.wait(200); if (i === 12) assert.deepEqual(busy.said, []); } for (let i = 0; i < 60; i++) { busy.play.spoken(); await busy.wait(200); } assert.deepEqual(busy.said, [LAST]);
+  // With the game over there is nothing to be said of it.
+  const over = timed(60_100); over.play.spoken(); await over.wait(300); over.play.resign(); await over.wait(5000); assert.doesNotMatch(over.said.join(' '), /minute/);
+});

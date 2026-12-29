@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {Board, KING, KNIGHT, QUEEN, START, square, type Kind, type Side} from '../shared/chess/board.ts';
+import {BOX} from '../shared/lakeside-chess.ts';
 import {HOME, blocking, centreOf, diveEye, nestEye, slotOf, type Eye} from '../public/space/chess/camera.ts';
 import {HEIGHTS, carveInSteps, createPieces, type PieceAt} from '../public/space/chess/pieces.ts';
 import {createSandglasses} from '../public/space/chess/sandglasses.ts';
@@ -129,14 +130,16 @@ test('each carving stands on the board, inside its square, at its own height, fa
 
 test('the budget holds', t => {
   const island = createIsland(THREE, {tier: 'full', textures: PLAIN}), pieces = createPieces(THREE, {textures: PLAIN}), swallow = createSwallow(THREE, {textures: PLAIN}), glasses = createSandglasses(THREE, {material: island.material});
-  pieces.place(standing(Board.fromFen(START))); island.scene.add(pieces.group, swallow.group, glasses.group);
+  // The most there ever is: a timed game that is drawn with everything still on the board, so that both kings have lowered their anchors.
+  pieces.place(standing(Board.fromFen(START)).map(piece => piece.kind === KING ? {...piece, anchor: 1} : piece)); for (const name of ['light-post', 'dark-post', 'light-anchor', 'dark-anchor']) { const mesh = pieces.group.getObjectByName(name); assert.ok(mesh instanceof THREE.InstancedMesh && mesh.count === 1 && mesh.castShadow, name); }
+  island.scene.add(pieces.group, swallow.group, glasses.group);
   // The full tier draws whatever casts a shadow twice. Far hills and ships are counted although the nest doesn't see them.
   let calls = 0, faces = 0, carved = 0;
   for (const mesh of meshes(island.scene)) { const passes = mesh.castShadow ? 2 : 1; calls += passes; faces += triangles(mesh) * passes; }
   pieces.group.traverse(o => { if (o instanceof THREE.InstancedMesh) carved += triangles(o); });
   t.diagnostic(`${calls} draw calls and ${faces} triangles with shadows; the pieces alone are ${pieces.triangles}`);
   assert.equal(pieces.triangles, carved);
-  assert.ok(calls <= 80, `${calls} draw calls`); assert.ok(faces <= 200000, `${faces} triangles`);
+  assert.ok(calls <= 80, `${calls} draw calls`); assert.ok(faces <= 199000, `${faces} triangles, of 200,000 with 1,000 left over`);
   const [bird, arrow, line] = ['swallow', 'arrow', 'attack'].map(name => { const mesh = swallow.group.getObjectByName(name); assert.ok(mesh instanceof THREE.Mesh); return triangles(mesh); });
   t.diagnostic(`the swallow is ${bird} triangles, its arrow ${arrow} and the line of attack ${line}`); assert.ok(bird * 2 <= 2500, `${bird} triangles, drawn twice`); assert.ok(arrow <= 500); assert.ok(line <= 200); assert.equal(swallow.triangles, bird + arrow + line);
   glasses.dispose(); swallow.dispose(); pieces.dispose(); island.dispose();
@@ -252,4 +255,16 @@ test('building in steps makes the same set, and one given up is cleared away', (
   try { for (let i = 0; i < carved.count; i++) steps.next(); gone.clear(); steps.return?.(); } finally { THREE.BufferGeometry.prototype.dispose = dispose; }
   assert.equal(gone.size, 16);
   whole.dispose(); carved.value.dispose(); island.value.dispose();
+});
+
+test('the far hills are left open behind, where nobody at the board can see it', () => {
+  const island = createIsland(THREE, {tier: 'light', textures: PLAIN}), hills = island.scene.getObjectByName('shores'); assert.ok(hills instanceof THREE.Mesh); hills.material = new THREE.MeshBasicMaterial({side: THREE.DoubleSide}); hills.updateMatrixWorld();
+  const {position} = hills.geometry.attributes, index = hills.geometry.index, points = Array.from({length: position.count}, (_, i) => new THREE.Vector3().fromBufferAttribute(position, i)), edges = new Map<string, {n: number; at: InstanceType<typeof THREE.Vector3>}>();
+  const key = (v: InstanceType<typeof THREE.Vector3>) => v.toArray().map(n => n.toFixed(3)).join(), corner = (i: number) => points[index ? index.getX(i) : i] ?? assert.fail();
+  for (let i = 0; i < (index?.count ?? position.count); i += 3) for (const [m, n] of [[0, 1], [1, 2], [2, 0]] as const) { const a = corner(i + m), b = corner(i + n), name = [key(a), key(b)].sort().join(' '), edge = edges.get(name) ?? {n: 0, at: a.clone().add(b).divideScalar(2)}; edge.n++; edges.set(name, edge); }
+  // What belongs to one face alone is the edge of the opening, or the foot, which is under water or just above it.
+  const open = [...edges.values()].filter(({n, at}) => n === 1 && at.y > BOX.sea + 1).map(({at}) => at), ray = new THREE.Raycaster(); assert.ok(open.length > 60);
+  for (let turn = 0; turn < 12; turn++) for (const [far, high] of [[5, .3], [12, 17], [21, 7]] as const) { const eye = new THREE.Vector3(Math.sin(turn / 6 * Math.PI) * far, high, Math.cos(turn / 6 * Math.PI) * far);
+    for (const at of open) { const way = at.clone().sub(eye), long = way.length(); ray.set(eye, way.normalize()); assert.ok((ray.intersectObject(hills)[0]?.distance ?? Infinity) < long - .05, `seen from ${key(eye)}: ${key(at)}`); } }
+  island.dispose();
 });

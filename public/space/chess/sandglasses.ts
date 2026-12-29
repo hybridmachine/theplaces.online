@@ -102,6 +102,11 @@ export function* sandglassesInSteps(THREE: Three, {material}: {material: Materia
   let edge: number | null = null, size = 0, before = 0, last: Time | null = null;
   return {
     group,
+    /** Points up the middle of each of the two, or none while they aren't there. */
+    get at(): (readonly [number, number, number])[][] {
+      if (!group.visible || !group.parent || size < 1) return [];
+      const {position: {x, y, z}, rotation: {y: turn}} = group; return stands.map(({position: {x: aside}}) => [.25, .5, .75].map(k => [x + aside * Math.cos(turn), y + HIGH * k, z - aside * Math.sin(turn)] as const));
+    },
     get triangles() { return made.reduce((sum, geometry) => sum + (geometry.index?.count ?? 0) / 3, 0); },
     /** Shows them as they are at this moment, or sees them off when there is no `time`. */
     frame(time: Time | null, {eye: {position: [x, , z], target: [a, , b]}, now, seconds, reduced, risen}: GlassFrame) {

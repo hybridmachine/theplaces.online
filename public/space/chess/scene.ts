@@ -7,6 +7,7 @@ import {hash, stream} from '../scene/noise.ts';
 import {BOX, MARKS, centreOf, slotOf} from './camera.ts';
 import {Carver, LAMPLIT, LETTERS, PLACED, STAINED, carvedMaterial, compassRose, type ChessTextures, type Paint} from './finish.ts';
 import {LAMPS, LANTERNS, createGlows, hangLanterns} from './lanterns.ts';
+import type {Scenery} from './sight.ts';
 import {toTheEnd} from './steps.ts';
 import {buildWeather, createShine, fairLight, type Drawn, type Shine} from './weather.ts';
 
@@ -133,13 +134,17 @@ export function loft(THREE: Three, across: number, along: number, point: (u: num
   return geometry;
 }
 
-const SHORES = [[-58, -88, 15], [-20, -122, 20], [62, -92, 18], [96, -56, 11], [-112, -20, 14], [-84, 74, 17], [28, 116, 20], [104, 58, 14]] as const;
+// Where each far hill stands and how high it is. Of the 36 parts it would have all round, it has only those that can be seen from the board or above it, and one
+// more at either end: from which to which, counted from the one that faces the board. Their flanks are uneven, so it isn't the same for all.
+const SHORES = [
+  [-58, -88, 15, -13, 14], [-20, -122, 20, -10, 8], [62, -92, 18, -14, 12], [96, -56, 11, -16, 13], [-112, -20, 14, -11, 13], [-84, 74, 17, -10, 14], [28, 116, 20, -12, 11], [104, 58, 14, -15, 12]
+] as const;
 function* buildShores(THREE: Three) {
   const carver = new Carver(THREE);
-  for (const [i, [x, z, high]] of SHORES.entries()) {
+  for (const [i, [x, z, high, from, to]] of SHORES.entries()) {
     const random = stream(63, i), phase = [random() * 6, random() * 6, random() * 6], wide = high * (1.7 + random() * .7);
-    const hill = loft(THREE, 36, 8, (u, v) => {
-      const a = u * Math.PI * 2, t = 1 - v, ridge = 1 + (.22 * Math.sin(a * 3 + phase[0]) + .12 * Math.sin(a * 7 + phase[1]) + .06 * Math.sin(a * 13 + phase[2] + t * 9)) * Math.min(1, t * 2.5);
+    const first = Math.round(Math.atan2(-z, x) / Math.PI * 18) + from, parts = to - from + 1, hill = loft(THREE, parts, 8, (u, v) => {
+      const a = (first + u * parts) / 18 * Math.PI, t = 1 - v, ridge = 1 + (.22 * Math.sin(a * 3 + phase[0]) + .12 * Math.sin(a * 7 + phase[1]) + .06 * Math.sin(a * 13 + phase[2] + t * 9)) * Math.min(1, t * 2.5);
       return [x - Math.cos(a) * wide * t * ridge, BOX.sea - .5 + high * (1 - t ** .74) + high * .05 * Math.sin(a * 5 + t * 11 + phase[1]) * t, z + Math.sin(a) * wide * t * ridge];
     });
     carver.add(hill, {colour: i % 2 ? 0x7fa79c : 0x6f9c92, rough: 1}); yield;
@@ -196,7 +201,7 @@ export function* islandInSteps(THREE: Three, {tier, textures, shine = createShin
   scene.add(sun, sky);
 
   const box = carved(boards, 'box'); box.castShadow = box.receiveShadow = true;
-  carved(hills, 'shores'); carved(lamps, 'lanterns', burning).raycast = () => {};
+  const shores = carved(hills, 'shores'), ray = new THREE.Raycaster(); carved(lamps, 'lanterns', burning).raycast = () => {};
   const ships = PASSING.map(({scale}, i) => { const ship = carved(hull, `ship-${i}`); ship.scale.setScalar(scale); return ship; }), glows = createGlows(THREE, LANTERNS.length + ships.length, shine, 'glows');
   const weather = buildWeather(THREE, {water: textures.water, tier, shine}), marks = buildMarks(THREE), letters = textures.letters && buildLetters(THREE, textures.letters, shine);
   scene.add(weather.sky, weather.stars, weather.sea, marks.mesh, glows.points); if (letters) scene.add(letters);
@@ -245,10 +250,10 @@ export function* islandInSteps(THREE: Three, {tier, textures, shine = createShin
   light(lit); resize(tier); update(0);
   const isShown = (mesh: Drawn) => mesh.material instanceof THREE.ShaderMaterial;
   return {
-    /** What is drawn of the night and the weather, for whoever puts it into words. The stars and the moon are only in the sky, wherever the camera looks. */
-    get seen() {
-      const {lanterns, rain, stars, moon, moonAt, clouds} = lit, open = clouds[3] < .5;
-      return {lanterns: lanterns > .05, rain: rain > .02 && isShown(weather.sea), stars: stars > .3 && open && weather.stars.parent !== null, moon: moon > .1 && moonAt[1] > .02 && open && isShown(weather.sky) ? moonAt : null};
+    /** What there is of the night and the weather, wherever the camera looks. What of it is in the picture is worked out in sight.ts. */
+    get seen(): Scenery {
+      const {lanterns, rain, stars, moon, moonAt, clouds} = lit;   // under a cover of cloud as thick as that of rain, only a few faint stars are left
+      return {lanterns: lanterns > .05, rain: rain > .02 && isShown(weather.sea), stars: stars > .3 && clouds[3] < .3 && weather.stars.parent !== null, moon: moon > .1 && moonAt[1] > .02 && isShown(weather.sky) ? moonAt : null, clearTowards: weather.clearTowards, hillTowards(eye, way) { ray.ray.origin.set(...eye); ray.ray.direction.set(...way).normalize(); return ray.intersectObject(shores).length > 0; }};
     },
     /** What the box wears, for whatever stands on it. */
     scene, material, mark: marks.set, resize, update, light, without,

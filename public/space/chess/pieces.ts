@@ -62,9 +62,8 @@ class Bench {
     this.carver.add(geometry, paint);
   }
   /** One turn of rope. Its strands are only painted, but wind the right way round. */
-  rope(radius: number, thick: number, y: number, paint: Paint) {
-    const round = 42, sides = 5;
-    this.carver.add(new this.THREE.TorusGeometry(radius, thick, sides, round), paint, {matrix: this.place(0, y, 0, Math.PI / 2), shade: i => .76 + .3 * Math.cos((i % (round + 1) / round * 14 + Math.floor(i / (round + 1)) / sides) * TAU)});
+  rope(radius: number, thick: number, y: number, paint: Paint, round = 42, sides = 5) {
+    this.carver.add(new this.THREE.TorusGeometry(radius, thick, sides, round), paint, {matrix: this.place(0, y, 0, Math.PI / 2), shade: i => .76 + .3 * Math.cos((i % (round + 1) / 3 + Math.floor(i / (round + 1)) / sides) * TAU)});
   }
   ball(radius: number, x: number, y: number, z: number, paint: Paint, [sx, sy, sz] = [1, 1, 1], [rx, ry, rz] = [0, 0, 0], round = 10) {
     this.carver.add(new this.THREE.SphereGeometry(radius, round, Math.ceil(round * .7)), paint, {matrix: this.place(x, y, z, rx, ry, rz, sx, sy, sz)});
@@ -193,7 +192,9 @@ const king: Carving = (b, {wood, trim}, dark) => {
 };
 // It stands across the board, so its flukes show from either side. It is cut on its own, since a king who has lost lowers it.
 const base = 1.05, RING = {up: base + .39, wide: .045, thick: .016}, CROWNED = RING.up + RING.wide + RING.thick;
-const anchor: Carving = (b, {trim}) => {
+const anchor: Carving = (b, {trim: all}, dark) => {
+  // Bare copper has only a dark sky to mirror at night, and would be lost against indigo. Dark's is duller, so that it takes the light of the lanterns.
+  const trim = dark ? {...all, metal: .45, rough: .36, glow: .05} : all;
   b.rod([0, base, 0], [0, base + .34, 0], .024, .02, trim, 8); b.arc(.145, .024, base + .175, trim, Math.PI * 1.08, Math.PI * .84);
   for (const x of [-1, 1]) b.rod([x * .134, base + .115, 0], [x * .15, base + .235, 0], .044, .002, trim, 6);
   b.rod([-.105, base + .29, 0], [.105, base + .29, 0], .018, .018, trim); for (const x of [-1, 1]) b.ball(.024, x * .105, base + .29, 0, trim, [1, 1, 1], [0, 0, 0], 6);
@@ -201,14 +202,18 @@ const anchor: Carving = (b, {trim}) => {
 };
 // It is lifted off his head, carried out over the rim of the wheel on the player's side, and hung there by its ring.
 const HUNG = {high: .7, out: .335, rise: .07};
-// What it hangs by: a mooring post, so that his head isn't bare, and a rope over the rim. Both are drawn out as the anchor goes down.
-const RIM = 1.07;
+// What it hangs by: a mooring post, so that his head isn't bare, and a rope over the rim. Both are drawn out as the anchor goes down. They are
+// plainer than the rest of him, being drawn beside everything else on the board when a game is drawn.
+const RIM = 1.07, TAUT = .06;   // the least they are drawn out: the ring has come down to the rim, and the rope goes straight across to it
 const mooringPost: Carving = (b, {trim, rope}) => {
-  b.turn([[.085, RIM - .02], [.06, RIM + .02], [.05, RIM + .09], [.085, RIM + .125], [.1, RIM + .155], [.09, RIM + .185], [0, RIM + .2]], trim, 14); b.rope(.066, .02, RIM + .055, rope);
-  b.limb([[.05, RIM + .055, .03], [.03, RIM + .05, .14], [0, RIM + .01, .25], [0, RIM - .06, HUNG.out - .01], [0, HUNG.high + RING.wide, HUNG.out]], () => .016, rope, 14, 5);
+  b.turn([[.085, RIM - .02], [.06, RIM + .02], [.05, RIM + .09], [.085, RIM + .125], [.1, RIM + .155], [.09, RIM + .185], [0, RIM + .2]], trim, 12); b.rope(.066, .02, RIM + .055, rope, 18, 4);
+  b.limb([[.05, RIM + .055, .03], [.03, RIM + .05, .14], [0, RIM + .01, .25], [0, RIM - .06, HUNG.out - .01], [0, HUNG.high + RING.wide, HUNG.out]], () => .016, rope, 10, 4);
 };
 /** How far up and out it is from where it stands on his head. */
 const lowered = (t: number): [up: number, out: number] => { const down = smoothstep(.42, 1, t); return [HUNG.rise * smoothstep(0, .3, t) * (1 - down) - (RING.up - HUNG.high) * down, HUNG.out * smoothstep(.12, .5, t)]; };
+
+/** Some points of a king's anchor, from its ring to its flukes, as he stands. */
+export const anchorAt = ({at: [x, y, z], lift, anchor: down = 0}: Pick<PieceAt, 'at' | 'lift' | 'anchor'>) => { const [up, out] = lowered(down); return ([[0, RING.up], [0, base + .1], [-.14, base + .15], [.14, base + .15]] as const).map(([aside, high]) => [x + aside, y + lift + high + up, z + out] as const); };
 
 const CARVINGS: Record<Kind, Carving> = {[PAWN]: pawn, [KNIGHT]: knight, [BISHOP]: bishop, [ROOK]: rook, [QUEEN]: queen, [KING]: king};
 const KINDS = [PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING] as const;
@@ -217,7 +222,7 @@ const KNIGHT_TURN = .95;
 
 function* carve(THREE: Three, side: Side, kind: Kind, cut = CARVINGS[kind]): Generator<void, BufferGeometry> {
   const bench = new Bench(THREE); cut(bench, PAINTS[side], side === 1); yield;
-  const geometry = yield* bench.carver.steps(), turn = (kind === KNIGHT ? KNIGHT_TURN : 0) + (side ? Math.PI : 0);
+  const geometry = yield* bench.carver.steps(), turn = (kind === KNIGHT ? KNIGHT_TURN : 0) + (side && cut !== mooringPost ? Math.PI : 0);   // whoever loses, the rope hangs on the player's side
   if (turn) geometry.rotateY(turn);
   // Whatever its details, a kind is exactly as tall on both sides as HEIGHTS says.
   geometry.computeBoundingBox();
@@ -285,9 +290,9 @@ export function* carveInSteps(THREE: Three, {textures, shine = createShine(THREE
         if (!(opacity > 0) || mesh.count === MOST) continue;
         mesh.setMatrixAt(mesh.count, matrix.makeScale(size, size, size).setPosition(x, y + lift, z)); fade.setX(mesh.count++, opacity);
         if (kind === KING) {
-          const [up, out] = lowered(down), drawn = clamp01((RIM - RING.up - RING.wide - up) / (RIM - HUNG.high - RING.wide));
+          const [up, out] = lowered(down), isHung = up <= RIM - RING.up + RING.wide, drawn = Math.max(TAUT, clamp01((RIM - RING.up - RING.wide - up) / (RIM - HUNG.high - RING.wide)));
           const put = ({mesh, fade}: typeof sets[number], high: number, over: number, far: number) => { if (mesh.count === MOST) return; mesh.setMatrixAt(mesh.count, matrix.makeScale(size, size * high, size).setPosition(x, y + lift + over * size, z + far * size)); fade.setX(mesh.count++, opacity); };
-          put(anchors[side], 1, up, out); if (drawn > 0) put(posts[side], drawn, RIM * (1 - drawn), 0);
+          put(anchors[side], 1, up, out); if (isHung) put(posts[side], drawn, RIM * (1 - drawn), 0);
         }
         if (kind === ROOK) glows.put(x, y + lift + LAMP_HIGH * size, z, LAMP_LIGHT[side], opacity * .7, .5 * size);
         if (contact.count === ALL) continue;

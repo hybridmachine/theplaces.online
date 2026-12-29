@@ -322,3 +322,14 @@ test('a move that is looked over shows at once, and only then is made or taken b
   await c.tap('d2'); await c.tap(c.at('d4')); c.key('Enter'); await c.wait(500); assert.equal(c.play.phase, 'warned'); c.down(SEA); c.drag([140, 60]); await c.wait(50); c.up([140, 60]); assert.ok(c.view.changed, 'but the board can be turned');
   c.play.answerWarning('anyway'); await c.wait(100); const [x] = c.piece('g5')?.at ?? [0]; assert.ok(x < centreOf(square('g5'))[0], 'it sets out from its own square'); await c.wait(2000); assert.deepEqual(c.piece('g5')?.at, centreOf(square('g5')));
 });
+
+test('picking up and putting back by keyboard is said, with how many squares there are to go to', async t => {
+  const b = board(t), last = () => b.spoken.at(-1); await b.start();
+  b.key('Enter'); assert.equal(last(), 'Pawn on e2 picked up. It can go to 2 squares.'); b.key('Enter'); assert.equal(last(), 'Pawn on e2 put back.'); b.key(' '); b.key('Escape'); assert.equal(last(), 'Pawn on e2 put back.'); assert.equal(b.escapes, 0);
+  b.key('Enter'); b.key('ArrowLeft'); b.key('Enter'); assert.equal(last(), 'Pawn on d2 picked up. It can go to 2 squares.', 'another in its place'); b.key('ArrowDown'); b.key('Enter'); assert.equal(last(), 'Queen on d1 picked up. It has nowhere to go just now.');
+  b.key('ArrowUp'); b.key('Enter'); b.key('ArrowUp'); b.key('ArrowUp'); b.key('ArrowUp'); b.key('Enter'); assert.equal(b.play.selected, null); assert.equal(last(), 'Pawn on d2 put back.', 'where it can\'t go');
+  // What a pointer does can be seen, and a move is read out by the game.
+  const {length} = b.spoken; await b.tap('e2'); await b.wait(600); await b.tap('e2'); await b.wait(600); assert.equal(b.play.selected, null); assert.equal(b.spoken.length, length); b.key('Enter'); b.key('ArrowUp'); b.key('ArrowUp'); const before = b.spoken.length; b.key('Enter'); assert.equal(b.it.moves, 'e2e4'); assert.equal(b.spoken.length, before);
+  // A pawn that may become four things goes to one square all the same.
+  const c = board(t, {moves: 'a2a4 b7b5 a4b5 a7a6 b5a6 c8b7 a6b7 g7g6'}); await c.start(); for (const key of [...Array<string>(4).fill('ArrowLeft').slice(1), ...Array<string>(5).fill('ArrowUp')]) c.key(key); c.key('Enter'); assert.equal(c.spoken.at(-1), 'Pawn on b7 picked up. It can go to 1 square.');
+});

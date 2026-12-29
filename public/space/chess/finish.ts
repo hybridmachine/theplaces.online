@@ -1,6 +1,6 @@
 // What everything in the chess world is made of. One material draws wood, brass, rope, velvet and lamps, told apart by each vertex, so a whole
 // carving is one draw call. The textures are painted here from fixed seeds.
-import type {BufferGeometry, Matrix4, MeshDepthMaterial, MeshStandardMaterial, Texture} from 'three';
+import type {BufferGeometry, DataTexture, Matrix4, MeshDepthMaterial, MeshStandardMaterial, Texture} from 'three';
 import {roseRim} from '../../../shared/lakeside-chess.ts';
 import {mergeGeometries} from '../geometry.ts';
 import {clamp01, hash, smoothstep, stream} from '../scene/noise.ts';
@@ -11,7 +11,7 @@ import {SKY, type Shine} from './weather.ts';
 type Three = typeof import('three');
 
 /** Any of these may be missing. What wears it is then plain: honey wood, indigo, flat water or an unlettered rim. */
-export interface ChessTextures {wood: Texture | null; water: Texture | null; letters: Texture | null}
+export interface ChessTextures {wood: Texture | null; water: DataTexture | null; letters: Texture | null}
 export const PLAIN: ChessTextures = Object.freeze({wood: null, water: null, letters: null});
 
 // ——— Paint ———

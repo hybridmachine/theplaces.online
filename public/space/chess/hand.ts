@@ -1,8 +1,8 @@
 // The player's hand: turns presses, drags and keys into what `ChessPlay` is asked to do, and carries the pieces while they are held or on
 // their way. Turns, the chosen piece and the rules belong to `ChessPlay`. The page calls `frame` and draws what `pieces` and `marks` say.
-import {DARK, LIGHT, type Board, type Kind, type Move, type Square} from '../../../shared/chess/board.ts';
+import {DARK, LIGHT, nameOf, type Board, type Kind, type Move, type Square} from '../../../shared/chess/board.ts';
 import {taken} from '../../../shared/chess/game.ts';
-import {describeSquare} from '../../../shared/chess/notation.ts';
+import {PIECE_NAMES, describeSquare} from '../../../shared/chess/notation.ts';
 import {MARKS, centreOf} from './camera.ts';
 import {BoardInput, type BoardElement, type Intentions, type Point} from './input.ts';
 import {BoardKeys} from './keys.ts';
@@ -72,7 +72,7 @@ export class ChessHand {
     };
     this.#input = new BoardInput(element, {pick: (x, y) => this.#pick({x, y}), alone: (point, picked) => this.#alone(point, picked), on});
     this.#keys = new BoardKeys(element, {
-      on: {...on, tap: at => { this.#marker = true; this.#tap(at, true); }, dive: at => this.#dive(at, now()), turn: (dx, dy) => this.#turn(dx, dy), cancel: () => options.escape()},
+      on: {...on, tap: at => { this.#marker = true; this.#telling(() => { this.#tap(at, true); }); }, dive: at => this.#dive(at, now()), turn: (dx, dy) => this.#turn(dx, dy), cancel: () => { this.#telling(() => { options.escape(); }); }},
       look: () => ({turn: view.turned, diving: view.diving}), speak: at => this.#speak(at)
     });
     // After the input's own listeners, so by the time a press ends here it has been given its meaning.
@@ -266,6 +266,13 @@ export class ChessHand {
   }
   #settle({square, at, lift}: Carried) { this.#held = this.#aim = null; this.#moving = settle(square, {at, lift}, this.#options.now(), this.#options.view.reduced); }
   #turn(dx: number, dy: number) { this.#options.view.turn(dx, dy, this.#options.now()); this.#options.changed(); }
+  /** Does what a key asks for, and says so if that picked a piece up or put one back. A move is read out by the game. */
+  #telling(act: () => void) {
+    const {play, speak} = this.#options, was = play.selected, {length} = play.moves; act(); const is = play.selected; if (is === was || play.phase !== 'yours' || play.moves.length !== length) return;
+    const at = is ?? was, piece = at === null ? null : play.board.at(at); if (at === null || !piece) return;
+    const name = `${PIECE_NAMES[piece.kind].replace(/^./, letter => letter.toUpperCase())} on ${nameOf(at)}`, ways = new Set(play.ways(is).map(({to}) => to)).size;
+    speak(is === null ? `${name} put back.` : `${name} picked up. ${ways ? `It can go to ${ways} square${ways === 1 ? '' : 's'}.` : 'It has nowhere to go just now.'}`);
+  }
   #speak(at: Square) { const {play, speak} = this.#options; speak(describeSquare(play.board, at) + (play.selected === at ? ', picked up' : this.#legal(play.selected, at) ? ', you can move here' : '')); }
 
   #press(event: Event) {

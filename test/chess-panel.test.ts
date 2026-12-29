@@ -109,3 +109,8 @@ test('the list of moves opens at the latest', () => {
 test('it leaves nothing behind', () => {
   const p = open(); p.panel.dispose(); assert.equal(p.root.hidden, true); assert.equal(p.root.children.length, 0);
 });
+
+test('at the end what goes on from there is filled, and the rest is outlined', () => {
+  const p = open(kept(MATE)), filled = () => p.buttons().filter(name => /\bmain\b/.test(p.find(name).className ?? '')); assert.deepEqual(filled(), ['Look back', 'Set up again']);
+  p.press('Take back'); assert.deepEqual(filled(), ['Ask the swallow'], 'as always while one plays');
+});

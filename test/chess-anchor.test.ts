@@ -50,3 +50,15 @@ test('a king holds his anchor up exactly as he always did, and lowered it stays 
   const king = {side: 0, kind: KING, at: centreOf(4), lift: 0} as const, [x, , z] = centreOf(4); assert.ok(pieces.meets(king, [x, 1.35, z + 5], [0, 0, -1]) !== null); assert.equal(pieces.meets(king, [x + .25, 1.35, z + 5], [0, 0, -1]), null);
   pieces.dispose();
 });
+
+test('the rope and the ring that hangs from it meet, on the side that the visitor sees', () => {
+  const pieces = createPieces(THREE, {textures: PLAIN}), matrix = new THREE.Matrix4();
+  const points = (name: string) => { const mesh = pieces.group.getObjectByName(name); assert.ok(mesh instanceof THREE.InstancedMesh && mesh.count === 1, name); mesh.getMatrixAt(0, matrix); const p = mesh.geometry.getAttribute('position'); return Array.from({length: p.count}, (_, i) => new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(matrix)); };
+  for (const anchor of [1, .85, .71]) for (const side of [0, 1] as const) {
+    pieces.place([{side, kind: KING, at: [0, 0, 0], lift: 0, opacity: 1, anchor}]); const [hung, rope] = ['anchor', 'post'].map(part => points(`${side ? 'dark' : 'light'}-${part}`)), name = `${side} at ${anchor}`;
+    // The end of the rope is what lies furthest out, and the ring is the highest part of the anchor.
+    const high = hung.reduce((most, {y}) => Math.max(most, y), 0), ring = hung.filter(({y}) => y > high - .11), far = rope.reduce((most, {z}) => Math.max(most, z), 0), end = rope.filter(({z}) => z > far - .05).reduce((low, v) => v.y < low.y ? v : low), gap = Math.min(...ring.map(v => v.distanceTo(end)));
+    assert.ok(far > .3, `${name}: it hangs on the other side`); assert.ok(rope.every(({z}) => z > -.2), name); assert.ok(gap < .04, `${name}: the rope ends ${gap.toFixed(3)} short of the ring`);
+  }
+  pieces.dispose();
+});

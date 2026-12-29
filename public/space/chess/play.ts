@@ -43,6 +43,8 @@ export interface PlayOptions {
 // The most a reply costs the computer, in ms, so that nobody wins by having a slow phone.
 const LONGEST = 4000;
 export const LAST_MINUTE = 60_000;
+// How long whatever was read out last is given before the player hears that their last minute has begun, and how long that waits at most. In ms.
+const READ = 3000, PATIENCE = 9000;
 const FIRST: Setup = {opponent: 'boy', minutes: 0, warnings: false};
 const ELSEWHERE = 'This game has gone on in another tab. Here is how it stands.', UNKEPT = 'This browser isn\'t keeping the game, so it lasts only for this visit.';
 const AIMS = ['The aim', 'Who moves first', 'How to move', 'If you wonder'];
@@ -68,6 +70,8 @@ export class ChessPlay {
   #clock: Clock = startClock(0, 0); #thought = 0; #had = 0;   // how much of LONGEST this reply has used, and what dark had before it
   readonly #holds = new Set<string>();
   #selected: Square | null = null; #wanted: Square | null = null; #promoting: {from: Square; to: Square} | null = null;
+  // When the player's last minute began, until that has been said, and when something was read out last.
+  #minute: number | null = null; #read = -Infinity;
   #asked = 0; #reply: {move: Move; ready: number} | null = null;
   // The swallow: what it says, the steps still to come, and what it is thinking about. All of it goes when the board changes.
   #saying: Saying | null = null; #steps: readonly Saying[] = []; #wondering: 'hint' | 'threat' | null = null;
@@ -334,8 +338,10 @@ export class ChessPlay {
     if (this.#closed) return;
     this.#charge(now); this.#settle();
     const reply = this.#reply; if (reply && !this.#holds.size && now >= reply.ready) { this.#make(reply.move); this.#stale = true; }
-    if (this.#stale) this.#done();
+    if (this.#stale || this.#isDue(now)) this.#done(now);
   }
+  /** Something else has been read out by the same voice, which is let finish. */
+  spoken() { this.#read = this.#options.now(); }
   /** Another tab has written to the browser's storage. If it went further with the game, so does this one. */
   lookAgain() {
     if (this.#closed) return;
@@ -431,6 +437,7 @@ export class ChessPlay {
     this.#clock = clock; if (side === null || !this.#kept) return;
     const before = was.left[side], left = clock.left[side];
     if (Math.ceil(before / 1000) !== Math.ceil(left / 1000)) this.#stale = true;
+    if (side === LIGHT && before > LAST_MINUTE && left <= LAST_MINUTE) this.#minute = this.#clock.at;
     if (left <= 0) this.#finish(runOut(this.#kept.game, side));
   }
 
@@ -453,7 +460,7 @@ export class ChessPlay {
   /** Sets out a game as it was kept. */
   #take(kept: Kept) {
     this.#kept = kept; this.#board = boardOf(newGame()); this.#legal = this.#terms = null; this.#lost = [[], []]; this.#told = []; this.#stood = [];
-    this.#selected = this.#promoting = this.#wanted = null; this.#clock = {left: kept.left ?? [Infinity, Infinity], side: null, at: this.#options.now()};
+    this.#selected = this.#promoting = this.#wanted = this.#minute = null; this.#clock = {left: kept.left ?? [Infinity, Infinity], side: null, at: this.#options.now()};
     for (const move of kept.game.moves) this.#record(move);
   }
   #record(move: Move) {
@@ -466,10 +473,14 @@ export class ChessPlay {
 
   #say(text: string) { this.#words.push(text); }
   #tell(notice: string) { if (this.#notice !== notice) this.#say(notice); this.#notice = notice; }
+  #isDue(now: number) { return this.#minute !== null && (now >= this.#read + READ || now >= this.#minute + PATIENCE); }
   /** What was said on the way is read out together, or each would cut the last one short. */
-  #done() {
+  #done(frame: number | null = null) {
+    // That the last minute has begun follows a move that is read out just now, and otherwise waits for a frame and for silence.
+    if (this.#minute !== null && !this.#under) this.#minute = null;
+    if (this.#minute !== null && (this.#words.length || frame !== null && this.#isDue(frame))) { this.#minute = null; const last = this.#words.pop(); this.#words.push(...last ? [/[.!?]$/.test(last) ? last : `${last}.`] : [], 'You have a minute left.'); }
     const words = this.#words.join(' '); this.#words = []; this.#stale = false; if (this.#closed) return;
-    if (words) this.#options.announce(words);
+    if (words) { this.spoken(); this.#options.announce(words); }
     this.#options.changed();
   }
 }

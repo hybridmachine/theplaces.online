@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {SceneDescriber, sceneText} from '../public/scene-description.ts';
 import {ChessPage} from '../public/chess-page.ts';
-import {PLAIN} from '../public/space/chess/finish.ts';
+import {PLAIN, paintTextures, type ChessTextures} from '../public/space/chess/finish.ts';
 import {createPieces} from '../public/space/chess/pieces.ts';
 import {createSandglasses} from '../public/space/chess/sandglasses.ts';
 import {createIsland} from '../public/space/chess/scene.ts';
@@ -12,12 +12,13 @@ import {chessTable} from '../public/space/chess/table.ts';
 import {BoardView} from '../public/space/chess/view.ts';
 import {createShine, fairLight} from '../public/space/chess/weather.ts';
 import {chessWords, type Seen} from '../public/space/chess/words.ts';
-import type {ChessLight} from '../shared/chess-light.ts';
+import {cloudsOver, type ChessLight} from '../shared/chess-light.ts';
 import {boardOf} from '../shared/chess/game.ts';
 import {moveText} from '../shared/chess/board.ts';
 import {open} from './chess-page.ts';
 import {browser, kept, played, table} from './chess-table.ts';
 
+const SNAPSHOT = {world: {epoch: 0}}, SHIP = 'The great cabin';
 const NOTHING: Seen = {glasses: false, anchors: false, swallow: false, lanterns: false, rain: false, stars: false, moon: false}, ALL: Seen = {glasses: true, anchors: true, swallow: true, lanterns: true, rain: true, stars: true, moon: true};
 const TEN = {minutes: 10, left: [600_000, 600_000]} as const, TIME = /clock|\btime\b|minute|sand|hour/i;
 const begun = (moves: string, over: Parameters<typeof kept>[1] = {}, options: object = {}) => { const it = table({storage: browser(kept(moves, over)), slow: true, ...options}); it.play.carryOn(); return it; };
@@ -60,24 +61,57 @@ test('lanterns, rain, the swallow, the stars and the moon are claimed only when 
 });
 
 /** The world as it is put together, with nothing really drawn. */
-function picture(t: TestContext, {minutes = 0}: {minutes?: 0 | 10} = {}) {
-  const {page} = open(), it = begun('e2e4 e7e5', minutes ? {minutes, left: [600_000, 600_000]} : {}), worn = {textures: PLAIN, shine: createShine(THREE)}, island = createIsland(THREE, {tier: 'plain', ...worn}), pieces = createPieces(THREE, worn), swallow = createSwallow(THREE, worn), glasses = createSandglasses(THREE, island), view = new BoardView({reduced: true});
+function picture(t: TestContext, {minutes = 0, moves = 'e2e4 e7e5', textures = PLAIN}: {minutes?: 0 | 10; moves?: string; textures?: ChessTextures} = {}) {
+  const {page} = open(), it = begun(moves, minutes ? {minutes, left: [600_000, 600_000]} : {}), worn = {textures, shine: createShine(THREE)}, island = createIsland(THREE, {tier: 'plain', ...worn}), pieces = createPieces(THREE, worn), swallow = createSwallow(THREE, worn), glasses = createSandglasses(THREE, island), view = new BoardView({reduced: true});
   island.scene.add(swallow.group, glasses.group); const surface = Object.assign(new EventTarget(), {ownerDocument: page, style: {cursor: ''}, setPointerCapture() {}, releasePointerCapture() {}, getBoundingClientRect: () => ({left: 0, top: 0}), matches: () => false, focus() {}});
-  const board = chessTable(THREE, {play: it.play, view, surface, panel: Object.assign(page.createElement('section'), {id: 'chess-panel'}), island, pieces, swallow, glasses, now: () => it.time, say() {}, leave() {}, room: () => ({left: 0, top: 0, right: 800, bottom: 600})}); board.fit(800, 600);
+  const root = Object.assign(page.createElement('section'), {id: 'chess-panel'}), board = chessTable(THREE, {play: it.play, view, surface, panel: root, island, pieces, swallow, glasses, now: () => it.time, say() {}, leave() {}, room: () => ({left: 0, top: 0, right: 800, bottom: 600})}); board.fit(800, 600);
   t.after(() => { board.dispose(); glasses.dispose(); swallow.dispose(); pieces.dispose(); island.dispose(); });
   const materialOf = (name: string) => { const part = island.scene.getObjectByName(name); assert.ok(part instanceof THREE.Mesh || part instanceof THREE.Points, name); return part.material; };
-  return {it, island, view, swallow, glasses, seen(over: Partial<ChessLight> = {}) { island.light({...fairLight(), clouds: [.6, .1, 0, 0], ...over}); board.draw({render: (_scene, camera) => { camera.updateMatrixWorld(); }}, 40); return board.seen; }, lose(name: string) { island.without(new Set([materialOf(name)])); }};
+  /** Lays what is written over this much of the picture. */
+  const cover = (left: number, top: number, width: number, height: number) => { const card = root.children.find(({className}) => /chess-card/.test(className ?? '')); assert.ok(card); card.getBoundingClientRect = () => ({left, top, width, height}); };
+  return {it, island, view, swallow, glasses, cover, seen(over: Partial<ChessLight> = {}) { island.light({...fairLight(), clouds: [.6, .1, 0, 0], ...over}); board.draw({render: (_scene, camera) => { camera.updateMatrixWorld(); }}, 40); return board.seen; }, lose(name: string) { island.without(new Set([materialOf(name)])); }};
 }
 test('what is claimed was in the last picture', t => {
-  const b = picture(t, {minutes: 10}), NIGHT: Partial<ChessLight> = {lanterns: 1, stars: 1, moon: 1, moonAt: [.745, .1, -.66]}; assert.deepEqual(b.seen(), {...NOTHING, glasses: true, swallow: true});
+  const b = picture(t, {minutes: 10}), NIGHT: Partial<ChessLight> = {lanterns: 1, stars: 1, moon: 1, moonAt: [.62, .2, -.757]}; assert.deepEqual(b.seen(), {...NOTHING, glasses: true, swallow: true});
   assert.deepEqual(b.seen(NIGHT), {...NOTHING, glasses: true, swallow: true, lanterns: true}, 'nobody sees the sky from above the board'); assert.equal(b.seen({rain: .5}).rain, true);
-  b.view.dive(4, 6, b.it.time); const down = b.seen(NIGHT); assert.equal(down.stars, true); assert.equal(down.moon, true); assert.equal(b.seen({...NIGHT, moonAt: [-.745, .1, .66]}).moon, false, 'behind whoever looks'); assert.equal(b.seen({...NIGHT, clouds: [.4, .1, 1, .9]}).stars, false); assert.equal(b.seen({...NIGHT, stars: 0}).stars, false);
-  b.lose('stars'); b.lose('sky'); b.lose('sea'); assert.deepEqual([b.seen(NIGHT).stars, b.seen(NIGHT).moon, b.seen({rain: 1}).rain, b.seen(NIGHT).lanterns], [false, false, false, true]);
+  b.view.dive(4, 6, b.it.time); const down = b.seen(NIGHT); assert.equal(down.stars, true); assert.equal(down.moon, true); assert.equal(b.seen({...NIGHT, moonAt: [-.745, .1, .66]}).moon, false, 'behind whoever looks');
+  // Here no piece is in the way, only the foot of one of the far hills.
+  const over = (high: number): Partial<ChessLight> => ({...NIGHT, moonAt: [Math.sin(.7) * Math.cos(high), Math.sin(high), -Math.cos(.7) * Math.cos(high)]}); assert.equal(b.seen(over(.05)).moon, false, 'behind a hill'); assert.equal(b.seen(over(.1)).moon, true, 'above it');
+  assert.equal(b.seen({...NIGHT, clouds: [.4, .1, 1, .9]}).stars, false); assert.equal(b.seen({...NIGHT, stars: 0}).stars, false);
+  b.lose('stars'); b.lose('sky'); b.lose('sea'); assert.deepEqual([b.seen(NIGHT).stars, b.seen(NIGHT).moon], [false, false]); b.view.rise(b.it.time); assert.deepEqual([b.seen({rain: 1}).rain, b.seen(NIGHT).lanterns], [false, true]);
   t.mock.method(console, 'warn', () => {}); b.glasses.frame = () => { throw new Error('no glass'); }; b.seen(); assert.equal(b.seen().glasses, false); b.swallow.group.removeFromParent(); assert.equal(b.seen().swallow, false);
   assert.equal(b.seen().anchors, false); b.it.play.resign(); assert.equal(b.seen().anchors, true);
 });
 
-const SNAPSHOT = {world: {epoch: 0}}, SHIP = 'The great cabin';
+const HALF_ROUND = Math.PI / .006;   // px of a drag beside a piece
+const STORM: Partial<ChessLight> = {lanterns: 1, rain: .9, stars: 1, moon: 1, moonAt: [.62, .2, -.757]};
+test('nothing is claimed that is out of the picture, wherever one looks', t => {
+  const b = picture(t, {minutes: 10}), now = () => b.it.time, middle = {x: 400, y: 300};
+  assert.deepEqual(b.seen(STORM), {...NOTHING, glasses: true, swallow: true, lanterns: true, rain: true}, 'the whole board');
+  b.view.zoom(3.5, middle, undefined, now()); assert.deepEqual(b.seen(STORM), NOTHING, 'nothing but squares'); assert.match(chessWords(b.it.play, b.seen(STORM)), /The game is timed, and your clock is running\./);
+  b.view.whole(now()); assert.equal(b.seen(STORM).rain, true);
+  // Beside a piece the rain's rings are too fine to be drawn, and the swallow is behind whoever looks.
+  b.view.dive(28, 1, now()); const ahead = b.seen(STORM); assert.deepEqual([ahead.rain, ahead.swallow, ahead.stars, ahead.moon], [false, false, true, true]);
+  b.view.turn(HALF_ROUND, 0, now()); const about = b.seen(STORM); assert.deepEqual([about.rain, about.moon], [false, false]); b.view.rise(now()); assert.equal(b.seen(STORM).swallow, true);
+});
+test('a lantern or the swallow is claimed only where it shows', t => {
+  const b = picture(t), lit = {lanterns: 1};
+  // In one near corner of the box, close to, there are lanterns, and in the other the bird as well.
+  for (const [corner, lanterns, swallow] of [[{x: 40, y: 560}, true, false], [{x: 760, y: 560}, true, true], [{x: 400, y: 300}, false, false]] as const) { b.view.zoom(2, corner, undefined, b.it.time); const seen = b.seen(lit); assert.deepEqual([seen.lanterns, seen.swallow], [lanterns, swallow], JSON.stringify(corner)); b.view.whole(b.it.time); }
+});
+test('the card hides what is under it, and what shows beside it counts', t => {
+  const b = picture(t, {minutes: 10}); assert.deepEqual(b.seen(STORM), {...NOTHING, glasses: true, swallow: true, lanterns: true, rain: true}); b.cover(0, 0, 800, 300); assert.deepEqual(b.seen(STORM), {...NOTHING, swallow: true, lanterns: true, rain: true}, 'the glasses are under it');
+  b.cover(0, 300, 800, 300); assert.deepEqual(b.seen(STORM), {...NOTHING, glasses: true, lanterns: true, rain: true}, 'and here the swallow'); b.cover(0, 0, 800, 600); assert.deepEqual(b.seen(STORM), NOTHING);
+});
+test('no stars are out where cloud hides nearly all of them', t => {
+  const b = picture(t, {textures: paintTextures(THREE)}), over = (cloud: number, rain: number): Partial<ChessLight> => ({stars: 1, clouds: cloudsOver({cloud, rain}, [0, 0, 0, 0])}); b.view.dive(4, 6, b.it.time);
+  assert.equal(b.seen(over(.1, 0)).stars, true); assert.equal(b.seen(over(.28, 0)).stars, true); for (let i = 0; i < 12; i++) { for (const [cloud, rain] of [[.76, .97], [.9, .8]] as const) assert.equal(b.seen(over(cloud, rain)).stars, false, `${i}`); assert.equal(b.seen(over(0, 0)).stars, true); b.view.turn(HALF_ROUND / 6, 0, b.it.time); }
+});
+test('looking about changes what can be read and announces nothing', t => {
+  const b = picture(t, {minutes: 10}), told: string[] = [], announced: string[] = [], scene = new SceneDescriber({describe: text => told.push(text), announce: text => announced.push(text)}), show = () => ({ship: SHIP, chess: chessWords(b.it.play, b.seen(STORM))});
+  scene.update(SNAPSHOT, 0, show()); const {length} = announced; b.view.zoom(3.5, {x: 400, y: 300}, undefined, b.it.time); assert.equal(scene.rendered(SNAPSHOT, 1, show()), true); assert.doesNotMatch(told.at(-1) ?? '', /lantern|rain|swallow|sandglass/i); assert.equal(announced.length, length);
+});
+
 test('the ordinary text aboard gives way to it, and is back when the box is folded', () => {
   const at = (chess: string | null, more: object = {}) => sceneText(SNAPSHOT, 0, {ship: SHIP, things: 'A shell lies near.', chess, ...more}), {description, announcement} = at('It is your move.');
   assert.match(description, /^Inside the captain's chess box\. It is your move\./); assert.doesNotMatch(description, /Aboard|WASD|shell|cabin\./i); assert.equal(announcement, 'Inside the captain\'s chess box.');

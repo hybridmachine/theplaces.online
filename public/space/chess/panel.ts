@@ -200,6 +200,8 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
     },
     /** Where the box may be drawn, in CSS px of the page. */
     room: () => bounds(room),
+    /** What of the picture is written over. Those that aren't in the page now have no size. */
+    covers: () => [card, clocks, dive, rise, whole, fold].map(bounds),
     dispose() { root.replaceChildren(); root.hidden = true; }
   };
 }

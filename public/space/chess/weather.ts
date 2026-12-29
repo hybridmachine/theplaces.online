@@ -1,10 +1,11 @@
 // The sky over the chess world and the sea round it, as shared/chess-light.ts says they are. What holds the light is here too: every material that
 // shines is given the same values once, and they change under all of them together. Nothing is made or compiled again from one hour to the next.
-import type {BufferGeometry, IUniform, Material, Mesh, Texture, WebGLRenderer} from 'three';
+import type {BufferGeometry, DataTexture, IUniform, Material, Mesh, Texture, WebGLRenderer} from 'three';
 import {CELESTIAL_MODEL, starCatalog} from '../../../shared/celestial.ts';
 import {FAIR, STAR_FADE, chessLight, linear, turnStars, type ChessLight} from '../../../shared/chess-light.ts';
 import {BOX} from '../../../shared/lakeside-chess.ts';
 import {calendar, realTime, WORLD_DAY} from '../../../shared/world.ts';
+import {smoothstep} from '../scene/noise.ts';
 import {LAMPS} from './lanterns.ts';
 
 type Three = typeof import('three');
@@ -141,6 +142,8 @@ void main() {
 
 // ——— Sea ———
 
+/** Beyond this far the rain makes no rings, and none where a pixel holds so much of the sea that one couldn't be told: they begin to fade at `fades`, and are gone at `gone`. */
+export const RINGS = {far: 60, fades: .03, gone: .1};
 export const detailOf = (tier: string) => tier === 'full' ? 2 : tier === 'light' ? 1 : 0;
 
 function buildSea(THREE: Three, water: Texture | null, tier: string, {uniforms}: Shine) {
@@ -194,13 +197,13 @@ void main() {
   float glancing = 1. - max( dot( - ray, up ), 0. );
   colour += sunColour * pow( max( dot( mirrored, sunAt ), 0. ), 110. ) * .75 * mix( .12, 1., smoothstep( 0., .5, glancing ) ) * sunShown * sunShown + MOON * pow( max( dot( mirrored, moonAt ), 0. ), 60. ) * .14 * moonGlow;
   if ( lanterns > 0. && beside < 14. ) colour += lampsOnWater( world, mirrored, fresnel, height, shallow ) * mix( .35, 1., smoothstep( 0., .5, beside ) );
-  if ( rain > .02 && far < 60. ) {
+  if ( rain > .02 && far < ${RINGS.far.toFixed(1)} ) {
     // The two layers lie askew. Where a ring is too fine to be seen as one, there is none, or their cells would show as a weave.
     float fine = length( fwidth( p ) ), drops = rings( p * 1.4, 0., max( .03, fine * 1.4 ) );
 #if DETAIL > 0
     drops += rings( mat2( .8, .6, -.6, .8 ) * p * 2.1 + .37, 41., max( .03, fine * 2.1 ) );
 #endif
-    colour += ( foam * .16 + skyMiddle * .16 ) * drops * ( 1. - smoothstep( .03, .1, fine ) );
+    colour += ( foam * .16 + skyMiddle * .16 ) * drops * ( 1. - smoothstep( ${RINGS.fades}, ${RINGS.gone}, fine ) );
   }
 #ifdef CHESS_WATER
   float lap = .22 * height + .03 * sin( seconds * .9 + ( p.x + p.y ) * 1.7 );
@@ -216,12 +219,19 @@ void main() {
 }
 
 /** The sky, its stars and the sea. They wear the same painted `water`, and are flat and plain without it. */
-export function buildWeather(THREE: Three, {water, tier, shine}: {water: Texture | null; tier: string; shine: Shine}) {
-  const sky = buildSky(THREE, water, shine), stars = buildStars(THREE, water, shine), sea = buildSea(THREE, water, tier, shine), {material} = sea, {cloudDrift} = shine.uniforms;
+export function buildWeather(THREE: Three, {water, tier, shine}: {water: DataTexture | null; tier: string; shine: Shine}) {
+  const sky = buildSky(THREE, water, shine), stars = buildStars(THREE, water, shine), sea = buildSea(THREE, water, tier, shine), {material} = sea, {clouds, cloudDrift} = shine.uniforms;
+  /** How thick the cloud is painted at a point of the atlas, from the same numbers that the graphics card was given. */
+  const thickAt = ({image: {data, width}}: DataTexture, u: number, v: number) => data[((Math.floor(v * width) % width + width) % width * width + (Math.floor(u * width) % width + width) % width) * 4 + 3] / 255;
   return {
     sky: sky as Drawn, stars, sea: sea as Drawn,
     /** `blown` is how far the wind has carried the clouds, as shared/wind.ts sums it. It grows without end, so only what is left over from whole turns is kept. */
     drift(blown: number) { const along = blown * .0014, more = along * 2.7 + .4; cloudDrift.value.set(along % 1, along % 1, more % 1, more % 1); },
+    /** How little cloud there is that way, from 0 to 1, as `cloudAhead` has it. */
+    clearTowards([x, y, z]: readonly [number, number, number]) {
+      const {x: edge, y: soft, z: solid, w: least} = clouds.value, {x: a, y: b, z: c, w: d} = cloudDrift.value, k = .085 / (Math.max(y, 0) + .16), u = x * k, v = z * k; if (!water) return 1 - least;
+      return 1 - Math.max(smoothstep(edge - soft, edge + soft, thickAt(water, u + a, v + b) * .7 + thickAt(water, u * 2.7 + c, v * 2.7 + d) * .3) * solid, least);
+    },
     resize(next: string) { if (material.defines.DETAIL !== detailOf(next)) { material.defines.DETAIL = detailOf(next); material.needsUpdate = true; } }
   };
 }
