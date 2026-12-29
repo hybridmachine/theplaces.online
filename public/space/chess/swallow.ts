@@ -197,7 +197,7 @@ export function* swallowInSteps(THREE: Three, {textures}: {textures: ChessTextur
       const at = talk?.at ?? null, move = talk?.arrow ?? null, attacks = move ? talk?.attacks ?? [] : [];
       if (at !== bound) { going = {from: [...here.at], heading: here.heading, to: at, since: now}; bound = at; }
       const k = going && !reduced ? clamp01((now - going.since) / FLIGHT) : 1, t = ease(k), wave = Math.sin(seconds * Math.PI * 2 * (k < 1 ? BEATS : HOVER));
-      const to = at === null ? PERCH.at : hoverAt(at, move ? [move.from, ...attacks.map(({on}) => on)] : talk?.squares ?? [], eye), [cx, , cz] = at === null ? [0, 0, 0] : centreOf(at), towards = at === null ? PERCH.heading : Math.atan2(to[0] - cx, to[2] - cz);
+      const to = at === null ? PERCH.at : hoverAt(at, move ? [move.from, ...attacks.flatMap(({from, on}) => [from, on]).filter(other => other !== at), ...talk?.squares ?? []] : talk?.squares ?? [], eye), [cx, , cz] = at === null ? [0, 0, 0] : centreOf(at), towards = at === null ? PERCH.heading : Math.atan2(to[0] - cx, to[2] - cz);
       if (going && k < 1) {
         const {from} = going, away = Math.hypot(to[0] - from[0], to[2] - from[2]), ahead = away > .3 ? Math.atan2(from[0] - to[0], from[2] - to[2]) : towards;
         here.at = [mix(from[0], to[0], t), mix(from[1], to[1], t) + Math.sin(Math.PI * t) * (.35 + away * .1), mix(from[2], to[2], t)];

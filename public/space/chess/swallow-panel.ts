@@ -8,7 +8,8 @@ import type {ChessPlay, Saying, Term} from './play.ts';
 export interface SwallowTools {
   play: ChessPlay; actions: PanelActions;
   make(tag: string, props?: object, attributes?: Record<string, string>): Part;
-  button(text: string, act: () => void, className?: string): Part;
+  /** One that is `careful` takes no press that comes too soon after a press on another. */
+  button(text: string, act: () => void, className?: string, careful?: boolean): Part;
   fill(node: TableElement, parts: (Part | false)[]): void;
   /** The list of questions has been opened or closed. */
   changed(): void;
@@ -23,7 +24,7 @@ export function swallowPanel({play, actions, make, button, fill, changed}: Swall
   let listing = false, following: Saying | null = null;
   // The region is always in the page, or what is put in it might not be read out.
   const words = make('div', {className: 'chess-swallow'}, {role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true'});
-  const label = make('p', {className: 'chess-eyebrow'}), title = make('h2', {id: 'swallow-title'}), text = make('p'), caution = make('p'), mind = make('span'), next = make('p'), then = make('span');
+  const label = make('p', {className: 'chess-eyebrow', id: 'swallow-label'}), title = make('h2', {id: 'swallow-title'}), text = make('p'), caution = make('p'), mind = make('span'), next = make('p'), then = make('span');
   caution.append(make('b', {textContent: 'Keep in mind: '}), mind); next.append(make('b', {textContent: 'What might follow: '}), then);
 
   const pick = (act: () => void) => () => { listing = false; act(); };
@@ -39,6 +40,7 @@ export function swallowPanel({play, actions, make, button, fill, changed}: Swall
   const follow = button('Show the next few moves', () => { following = play.saying; changed(); });
   // The move is seen best from above, which is also where the next one is made.
   const playIt = button('Play it', () => { if (actions.dived === 'beside') actions.rise(); play.playHint(); }, 'main');
+  const back = button('Take it back', () => play.answerWarning('back'), 'main', true), anyway = button('Play it anyway', () => { if (actions.dived === 'beside') actions.rise(); play.answerWarning('anyway'); }, '', true);
   // One button ends whatever this is, so that it keeps the focus while an answer comes.
   const done = button('Never mind', () => { listing = false; play.hush(); }), goBack = button('Go back', () => { play.goBack(); }, 'main');
 
@@ -52,6 +54,7 @@ export function swallowPanel({play, actions, make, button, fill, changed}: Swall
       const yours = play.phase === 'yours'; write(piece, play.selected === null ? 'What does a piece do?' : `What does this ${PIECE_NAMES[play.board.at(play.selected)?.kind ?? 1]} do?`);
       return {say: {title: 'What would you like to know?'}, buttons: [yours && hint, yours && threat, yours && piece, ...termsNow()], enough: 'Never mind'};
     }
+    if (play.warning) return {say: saying, buttons: [back, anyway], enough: ''};
     if (saying.intro) { const last = !play.unsaid; write(onward, last ? 'Let\'s play' : 'Next'); return {say: saying, buttons: [onward], enough: last ? '' : 'Skip all this'}; }
     if (saying.step === 3) return {say: saying, buttons: [playIt, saying.next.length > 0 && following !== saying && follow], enough: 'I\'ll choose my own'};
     if (saying.step) { write(onward, saying.step === 1 ? 'Show me where to look' : 'Show me the move'); return {say: saying, buttons: [onward], enough: 'That\'s enough'}; }
@@ -68,7 +71,9 @@ export function swallowPanel({play, actions, make, button, fill, changed}: Swall
       write(wrong, `Your ${PIECE_NAMES[piece.kind]} can't go there.`); return wrong;
     },
     /** Where the focus goes when what had it is gone: never to the button that plays a move. */
-    get first(): Part { return play.interrupted ? goBack : play.saying?.intro ? onward : listing ? play.phase === 'yours' ? hint : termsNow()[0] ?? done : done; },
+    get first(): Part { return play.warning ? back : play.interrupted ? goBack : play.saying?.intro ? onward : listing ? play.phase === 'yours' ? hint : termsNow()[0] ?? done : done; },
+    /** Whether how much it speaks up may be changed here: beside a warning, and beside the list of questions. */
+    get mayChange() { return play.phase === 'warned' || play.phase === 'yours' && listing && !play.saying && !play.wondering && !play.pointing; },
     /** Whether it has the card to itself. */
     get speaking() { if (!mayAsk()) listing = false; return listing || play.saying !== null || play.wondering !== null || play.pointing; },
     /** Puts its words in, or takes them out. Returns the buttons to go with them. */

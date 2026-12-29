@@ -154,12 +154,15 @@ const isWin = (board: Board, take: Move, gain: number, by: typeof nets) =>
   by(board, take, isMore(board, take) ? gain : Math.max(gain, POINTS[taken(board, take) ?? PAWN]));
 // Whether the side to move could win the piece on `at`.
 const canWin = (board: Board, at: Square, by = nets) => takersOf(board, at).some(move => isWin(board, move, 1, by));
-/** The capture by which the side to move would win the most valuable piece it can, if any leaves it more than `owed` pawns better off. */
-export const greatestWin = (board: Board, owed = 0): Move | null => {
+/**
+ * The capture by which the side to move would win the most valuable piece it can, if any leaves it more than `owed` pawns better off. Only those
+ * that `counts` allows are looked at.
+ */
+export const greatestWin = (board: Board, owed = 0, counts: (take: Move) => boolean = () => true): Move | null => {
   const worth = (move: Move) => POINTS[taken(board, move) ?? KING];
   // By the least piece that can, and a pawn that lands on the last row as a queen.
   const cost = ({from, promotion}: Move) => POINTS[board.codes[from] & 7] * 10 - promotion;
-  return board.moves().filter(worth).sort((a, b) => worth(b) - worth(a) || cost(a) - cost(b)).find(take => isWin(board, take, owed + 1, lasts)) ?? null;
+  return board.moves().filter(move => worth(move) && counts(move)).sort((a, b) => worth(b) - worth(a) || cost(a) - cost(b)).find(take => isWin(board, take, owed + 1, lasts)) ?? null;
 };
 // Whether taking it might leave that side better off in any way at all.
 const mayWin = (board: Board, at: Square) => takersOf(board, at).some(move => mayNet(board, move, 1));

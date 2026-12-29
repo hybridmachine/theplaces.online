@@ -8,10 +8,11 @@ import {PIECE_NAMES, describeEnding, inNotation, inWords} from '../../../shared/
 import {OPPONENTS, type OpponentId} from '../../../shared/chess/opponents.ts';
 import {NO_REASON} from '../../../shared/chess/reasons.ts';
 import type {Kept, Setup} from '../../../shared/chess/record.ts';
+import {WARN, type Warning} from '../../../shared/chess/warnings.ts';
 import {Cancelled, pauseFor, type Engine} from './engine.ts';
 import type {ChessMemory} from './memory.ts';
 
-/** 'checking', 'warned' and 'review' are for the warnings and the look back, which are still to come. */
+/** In 'checking' a move has been chosen and is being looked over, and in 'warned' it waits for an answer. 'review' is for the look back, which is still to come. */
 export type Phase = 'setup' | 'yours' | 'checking' | 'warned' | 'promoting' | 'thinking' | 'over' | 'review';
 export type ChessCue = 'move' | 'capture' | 'chirp' | 'bell' | 'sand' | 'open' | 'fold';
 /** A move as it is read out and as it is written down. */
@@ -40,7 +41,7 @@ export interface PlayOptions {
   cue(name: ChessCue): void;
   /** The opponent can't go on. The game is saved, and has been left. */
   failed(error: unknown): void;
-  /** The swallow couldn't answer, though nobody withdrew the question. The game goes on. */
+  /** The swallow couldn't answer, or look a move over, though nobody withdrew the question. The game goes on. */
   unanswered(error: unknown): void;
 }
 
@@ -54,6 +55,8 @@ const WORDS: Record<Term, string> = {check: 'Check', checkmate: 'Checkmate', sta
 const UNDER_WAY: readonly Phase[] = ['yours', 'checking', 'warned', 'promoting', 'thinking'];
 
 export const nameOfOpponent = (id: OpponentId) => OPPONENTS.find(one => one.id === id)?.name ?? '';
+/** A move that is being looked over: how long it has waited, and what came of it, once something has. */
+interface Trial {readonly move: Move; waited: number; found?: Warning | null}
 /** For the middle of a sentence. */
 export const inPassing = (name: string) => name.slice(0, 1).toLowerCase() + name.slice(1);
 const sameGame = (a: Kept, b: Kept) => a.opponent === b.opponent && a.minutes === b.minutes && a.seed === b.seed && a.game.moves.length === b.game.moves.length
@@ -75,6 +78,7 @@ export class ChessPlay {
   #saying: Saying | null = null; #steps: readonly Saying[] = []; #wondering: 'hint' | 'threat' | null = null;
   #aside: {saying: Saying; steps: readonly Saying[]} | null = null;   // what it was in the middle of when asked why a move isn't allowed
   #refused: readonly [Square, Square] | null = null; #pointing = false; #terms: readonly Term[] | null = null;
+  #trial: Trial | null = null; #warning: Warning | null = null;
   #notice: string | null = null; #unkept = false; #words: string[] = []; #stale = false; #closed = false;
 
   constructor(options: PlayOptions) {
@@ -101,9 +105,13 @@ export class ChessPlay {
   /** Kept, and can be carried on. That is so before the first move too, while there is still something to teach. */
   get waiting() { return this.#phase === 'setup' && (this.unfinished || !!this.#kept?.intro && !this.#kept.game.ending); }
   get canTakeBack() { return !!this.#kept && !this.#kept.minutes && (this.#under || this.#phase === 'over') && canTakeBack(this.#kept.game); }
+  /** Where a move comes from and goes to while it is being looked over. It hasn't been made yet. */
+  get trying(): {readonly from: Square; readonly to: Square} | null { return this.#trial && {from: this.#trial.move.from, to: this.#trial.move.to}; }
+  /** What the swallow has against the move just chosen, until that is answered. `saying` holds the same in words. */
+  get warning() { return this.#warning; }
   /** One quiet line that isn't about the moves, until the next move. */
   get notice() { return this.#notice; }
-  /** What the swallow says. It speaks only when it is asked, and at the start of a gentle game. */
+  /** What the swallow says. It speaks only when it is asked, at the start of a gentle game, and before a serious mistake if that is wanted. */
   get saying() { return this.#saying; }
   /** How many more steps there are to what it is saying. */
   get unsaid() { return this.#steps.length; }
@@ -145,7 +153,7 @@ export class ChessPlay {
   tap(square: Square | null) {
     if (this.#late()) return;
     if (this.#phase === 'promoting') { this.#promoting = null; this.#to('yours'); this.#done(); return; }
-    if (this.#phase === 'thinking') { this.#wanted = this.#mine(square) ? square : null; return; }
+    if (this.#phase === 'thinking' || this.#phase === 'checking') { this.#wanted = this.#mine(square) ? square : null; return; }
     if (this.#phase !== 'yours') return;
     if (this.#pointing) {
       if (square === null) { this.#pointing = false; this.#done(); } else if (this.#board.at(square)) void this.ask({piece: square});
@@ -159,17 +167,18 @@ export class ChessPlay {
   tryMove(from: Square, to: Square) {
     if (this.#late() || this.#phase !== 'yours' || this.#holds.size) return;
     const [move, ...others] = this.ways(from).filter(way => way.to === to); if (!move) return;
-    if (others.length) { this.#selected = null; this.#promoting = {from, to}; this.#to('promoting'); } else this.#make(move);
+    if (others.length) { this.#selected = null; this.#promoting = {from, to}; this.#to('promoting'); } else this.#send(move);
     this.#done();
   }
   promote(kind: Kind) {
     if (this.#late() || this.#phase !== 'promoting' || this.#holds.size) return;
     const pawn = this.#promoting, move = this.#board.moves().find(({from, to, promotion}) => from === pawn?.from && to === pawn.to && promotion === kind);
-    if (move) { this.#make(move); this.#done(); }
+    if (move) { this.#send(move); this.#done(); }
   }
-  /** Undoes the player's last move and any reply to it. */
+  /** Undoes the player's last move and any reply to it, or only the move that hasn't been made yet. */
   takeBack() {
     const kept = this.#kept; if (this.#closed || !kept || !this.canTakeBack) return;
+    if (this.#withdraw()) return;
     this.#stop(); this.#notice = this.#wanted = null; const game = takeBack(kept.game), {length} = game.moves;
     if (this.#keep({...kept, game})) {
       this.#board = boardOf(game); this.#legal = this.#terms = null; this.#lost = [lost(game, LIGHT), lost(game, DARK)]; this.#told.length = this.#stood.length = length;
@@ -180,6 +189,44 @@ export class ChessPlay {
   resign() {
     if (this.#late() || !this.#kept || !this.#under) return;
     this.#finish(resign(this.#kept.game, LIGHT)); this.#done();
+  }
+
+  // ——— Warnings ———
+
+  /** Whether the swallow should speak up before a serious mistake. A warning that is already there still has to be answered. */
+  setWarnings(on: boolean) {
+    const kept = this.#kept; if (this.#closed || !kept || kept.warnings === on) return;
+    this.#keep({...kept, warnings: on, left: this.#unspent()}); this.#done();
+  }
+  /** Takes the move back, which can also be done while it is still being looked over, or plays it all the same. */
+  answerWarning(choice: 'back' | 'anyway') {
+    if (this.#late()) return;
+    if (choice === 'back') this.#withdraw();
+    else { const move = this.#saying?.arrow; if (this.#phase === 'warned' && move && !this.#holds.size) { this.#make(move); this.#done(); } }
+  }
+  /** False if no move was waiting. */
+  #withdraw(): boolean {
+    if (this.#phase !== 'checking' && this.#phase !== 'warned') return false;
+    this.#stop(); this.#wanted = null; this.#to('yours'); this.#say('Taken back. Your move.'); this.#done(); return true;
+  }
+  /** Makes the player's move, once it has been looked over if that is wanted. A move the swallow is showing needs no such look, nor does the only one, nor one that ends the game. */
+  #send(move: Move) {
+    const kept = this.#kept, shown = this.#saying?.arrow; if (!kept) return;
+    if (!kept.warnings || shown && moveText(shown) === moveText(move) || this.#board.moves().length < 2 || play(kept.game, move).ending) { this.#make(move); return; }
+    if (!this.#quieten()) return;
+    const trial: Trial = {move, waited: 0}, asked = ++this.#asked; this.#trial = trial; this.#selected = this.#promoting = null; this.#to('checking');
+    // The answer is only put down here, and one that comes too late with a trial nobody holds any more. `frame` acts on it, so that nothing happens while the game is held.
+    this.#options.engine.warn(this.moves, move).then(found => { trial.found = found; }).catch((error: unknown) => {
+      if (asked !== this.#asked || error instanceof Cancelled) return;
+      this.#options.unanswered(error); trial.found = null;
+    });
+  }
+  /** Goes on with the move that is being looked over, if there is an answer or it has waited long enough for one. */
+  #settle() {
+    const trial = this.#trial; if (!trial || this.#holds.size || trial.found === undefined && trial.waited < WARN.wait) return;
+    const {move, found} = trial; if (!found) { this.#make(move); this.#stale = true; return; }
+    const {title, text, at, squares, strikes} = found; this.#trial = this.#wanted = null; this.#warning = found; this.#to('warned');
+    this.#saying = speech(title, text, {label: 'Watching over you', ring: at, squares: [...squares], at, arrow: move, attacks: strikes}); this.#options.cue('chirp'); this.#stale = true;
   }
 
   // ——— The swallow ———
@@ -220,7 +267,7 @@ export class ChessPlay {
   /** Plays the move that is drawn on the board. */
   playHint() {
     const move = this.#saying?.arrow; if (!move || this.#late() || this.#phase !== 'yours' || this.#holds.size) return;
-    this.#make(move); this.#done();
+    this.#send(move); this.#done();
   }
   /** Lets the next piece tapped, of either side, be the one asked about. */
   point() {
@@ -232,15 +279,15 @@ export class ChessPlay {
     if (this.#closed || this.#phase !== 'yours' || from === to || !this.#mine(from) || this.ways(from).some(way => way.to === to)) return;
     this.#refused = [from, to]; this.#done();
   }
-  /** Ends whatever it is saying, thinking about or waiting to be shown. */
-  hush() { if (!this.#closed) { this.#quieten(); this.#done(); } }
+  /** Ends whatever it is saying, thinking about or waiting to be shown. A warning has to be answered instead. */
+  hush() { if (!this.#closed && this.#phase !== 'checking' && this.#phase !== 'warned') { this.#quieten(); this.#done(); } }
 
   /** False if another tab turned out to have gone further, and its game is on the board now. */
   #quieten(): boolean {
     if (this.#wondering) { this.#asked++; this.#options.engine.cancel(); }
     this.#forget(); const kept = this.#kept; return !kept?.intro || this.#phase === 'setup' || this.#keep({...kept, intro: false, left: this.#left()});
   }
-  #forget() { this.#saying = this.#aside = this.#wondering = this.#refused = null; this.#steps = []; this.#pointing = false; }
+  #forget() { this.#trial = this.#warning = this.#saying = this.#aside = this.#wondering = this.#refused = null; this.#steps = []; this.#pointing = false; }
   #inSteps({nudge, look, move: {move, reason, caution, next, attacks}}: Hint): Saying[] {
     const text = moveText(move), piece = this.#board.at(move.from); if (!piece || !this.#board.moves().some(way => moveText(way) === text)) throw new RangeError(`light can't play ${text}`);
     return [
@@ -267,7 +314,7 @@ export class ChessPlay {
   }
   frame(now: number) {
     if (this.#closed) return;
-    this.#charge(now);
+    this.#charge(now); this.#settle();
     const reply = this.#reply; if (reply && !this.#holds.size && now >= reply.ready) { this.#make(reply.move); this.#stale = true; }
     if (this.#stale) this.#done();
   }
@@ -304,14 +351,14 @@ export class ChessPlay {
     return !!was?.game.ending;
   }
 
-  /** Withdraws the question put to the opponent or to the swallow, and any answer. */
+  /** Withdraws the question put to the opponent or to the swallow, any answer, and a move that hasn't been made yet. */
   #stop() { this.#asked++; this.#reply = null; this.#forget(); this.#options.engine.cancel(); }
   #to(phase: Phase) { this.#phase = phase; this.#clock = {...this.#clock, side: this.#side()}; }
   /** On to whoever has the move. `last` is the move just made, if it took something. */
   #goOn(last: Move | null = null) {
     const wanted = this.#wanted; this.#selected = this.#promoting = this.#wanted = null;
     if (this.#kept?.game.ending) this.#to('over');
-    else if (this.#board.turn === DARK) this.#think(last);
+    else if (this.#board.turn === DARK) { this.#think(last); this.#wanted = wanted; }   // tapped while the move was looked over
     else {
       this.#to('yours'); if (this.#mine(wanted)) this.#selected = wanted;
       if (this.#kept?.intro && !this.moves.length) [this.#saying, ...this.#steps] = GENTLE_START.map((text, i) => speech(AIMS[i], text, {intro: true, label: `New to chess, ${i + 1} of ${GENTLE_START.length}`}));
@@ -356,7 +403,8 @@ export class ChessPlay {
   }
   /** Charges whoever is to move, and ends the game if that was the last of their time. */
   #charge(now = this.#options.now()) {
-    const was = this.#clock, {side} = was; let clock = tick(was, Math.max(now, was.at));
+    const was = this.#clock, {side} = was; if (this.#trial && !this.#holds.size) this.#trial.waited += Math.max(0, now - was.at);
+    let clock = tick(was, Math.max(now, was.at));
     if (side === DARK) {
       // Never more than LONGEST, even for a moment: a game saved just then would keep the overcharge.
       const thought = this.#thought + was.left[DARK] - clock.left[DARK]; if (thought > LONGEST) clock = give(clock, DARK, thought - LONGEST);

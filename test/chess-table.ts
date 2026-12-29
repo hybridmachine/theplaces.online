@@ -5,6 +5,7 @@ import {hintFrom, threatFrom} from '../shared/chess/guide.ts';
 import {pack, unpack, type Kept} from '../shared/chess/record.ts';
 import {OPPONENTS, chooseMove} from '../shared/chess/opponents.ts';
 import {search} from '../shared/chess/search.ts';
+import {warningFor} from '../shared/chess/warnings.ts';
 import {required} from '../shared/guards.ts';
 import {Cancelled, type Engine} from '../public/space/chess/engine.ts';
 import {CHESS_KEY, ChessMemory} from '../public/space/chess/memory.ts';
@@ -20,8 +21,8 @@ export const stored = (storage: Pick<Storage, 'getItem'> | null | undefined) => 
 export const text = (moves: readonly Move[]) => moves.map(moveText).join(' ');
 
 export type Question = {fen: string; opponent: string; seed: number; history: string[]};
-/** Something the swallow was asked: which, and after which moves. */
-export interface Wonder {what: 'hint' | 'threat'; moves: string}
+/** Something the swallow was asked: which, and after which moves. To look a move over, it is told that as well. */
+export interface Wonder {what: 'hint' | 'threat' | 'warn'; moves: string; move?: string}
 /** Answers when told to: from a list, or as the real opponent would. */
 export function opponent(replies = '') {
   const list = replies.split(' ').filter(Boolean), asked: Question[] = [], wondered: Wonder[] = [];
@@ -29,8 +30,8 @@ export function opponent(replies = '') {
   // A question from the swallow. Without words of the test's own, it is answered as the worker would, only sooner.
   let wondering: {tell(found?: unknown): void; reject(error: unknown): void} | null = null;
   const cancel = () => { const was = waiting ?? wondering; waiting = wondering = null; if (was) { cancelled++; was.reject(new Cancelled()); } };
-  const wonder = <T>(what: 'hint' | 'threat', moves: readonly Move[], think: (board: Board) => T) => new Promise<T>((resolve, reject) => {
-    cancel(); wondered.push({what, moves: text(moves)}); const board = Board.fromFen(START); for (const move of moves) board.make(move);
+  const wonder = <T>(what: Wonder['what'], moves: readonly Move[], think: (board: Board) => T, more: Partial<Wonder> = {}) => new Promise<T>((resolve, reject) => {
+    cancel(); wondered.push({what, moves: text(moves), ...more}); const board = Board.fromFen(START); for (const move of moves) board.make(move);
     wondering = {tell: found => { resolve(found === undefined ? think(board) : found as T); }, reject};
   });
   const best = (board: Board) => search(board, {nodes: 2000, lines: 1}).lines;
@@ -38,6 +39,7 @@ export function opponent(replies = '') {
     chooseMove: (fen, opponent, seed, history) => new Promise((resolve, reject) => { cancel(); const question = {fen, opponent, seed, history}; asked.push(question); waiting = {question, resolve, reject}; }),
     hint: moves => wonder('hint', moves, board => hintFrom(board, best(board))),
     threat: moves => wonder('threat', moves, board => { const passed = board.clone(); if (board.inCheck()) return threatFrom(board, []); passed.pass(); return threatFrom(board, best(passed)); }),
+    warn: (moves, move) => wonder('warn', moves, board => { const made = board.clone(); made.make(move); return warningFor(board, move, best(board)[0], best(made)[0]); }, {move: moveText(move)}),
     lines: () => Promise.resolve([]), cancel, dispose() { disposed++; cancel(); }
   };
   return {

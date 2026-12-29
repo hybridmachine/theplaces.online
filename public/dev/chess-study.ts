@@ -3,6 +3,7 @@ import {required} from '../../shared/guards.ts';
 // here, which is kept nowhere. Any of these can be asked for together:
 //   ?opponent=boy|cook|carpenter|naturalist|captain
 //   ?moves=e2e4,e7e5           a game that has begun so
+//   ?warnings=1                with a word before a serious mistake
 //   ?minutes=10&left=9,600     a timed one, with so many seconds left to light and dark
 //   ?tier=full|light|plain     how much is drawn
 //   ?turn=0&tilt=.9&zoom=1     where the crow's nest looks from
@@ -47,12 +48,12 @@ calm.addEventListener('change', () => { view.reduced = still || calm.matches; },
 
 // ——— The game ———
 
-const now = () => performance.now(), study = asked.get('fen'), wanted = ['opponent', 'moves', 'minutes', 'left'].some(name => asked.has(name));
+const now = () => performance.now(), study = asked.get('fen'), wanted = ['opponent', 'moves', 'minutes', 'left', 'warnings'].some(name => asked.has(name));
 /** What was asked for in the address, as if this browser had kept it. */
 const begun = (): BrowserStorage => {
   const kept = new Map<string, string>(), minutes = MINUTES.find(each => each === number('minutes', 0)) ?? 0, [light = minutes * 60, dark = light] = (asked.get('left') ?? '').split(',').filter(Boolean).map(Number);
   const game = (asked.get('moves') ?? '').split(',').filter(Boolean).reduce((so, move) => playMove(so, parseMove(move)), newGame()), opponent = OPPONENTS.find(({id}) => id === asked.get('opponent'))?.id ?? 'boy';
-  kept.set(CHESS_KEY, JSON.stringify(pack({opponent, minutes, warnings: false, game, left: minutes ? [light * 1000, dark * 1000] : null, seed: Math.floor(Math.random() * 2 ** 32), intro: false}, 1)));
+  kept.set(CHESS_KEY, JSON.stringify(pack({opponent, minutes, warnings: asked.get('warnings') === '1', game, left: minutes ? [light * 1000, dark * 1000] : null, seed: Math.floor(Math.random() * 2 ** 32), intro: false}, 1)));
   return {getItem: key => kept.get(key) ?? null, setItem: (key, text) => { kept.set(key, text); }, removeItem: key => { kept.delete(key); }};
 };
 let storage: BrowserStorage | null = null; try { storage = wanted ? begun() : localStorage; } catch {}
@@ -64,7 +65,7 @@ const play = new ChessPlay({
 });
 // A position to look at stands in for a game: nothing in it can be moved.
 const men: Kind[] = [1, 1, 3, 2, 4, 5, 3, 2, 1, 4, 1, 1, 1, 1, 1], picture: Playable = {
-  phase: 'over', selected: null, board: Board.fromFen(study ?? play.board.fen()), moves: [], lost: asked.get('lost') === '1' ? [men, men] : [[], []], promoting: null, kept: null, ways: () => [], pointing: false, tap() {}, tryMove() {}, refuse() {}
+  phase: 'over', selected: null, board: Board.fromFen(study ?? play.board.fen()), moves: [], lost: asked.get('lost') === '1' ? [men, men] : [[], []], promoting: null, trying: null, kept: null, ways: () => [], pointing: false, tap() {}, tryMove() {}, refuse() {}
 };
 const all: Marks = {from: square('c4'), quiet: ['b3', 'b5', 'a6', 'd5', 'e6'].map(square), captures: [square('f7')], last: [square('g8'), square('f6')], check: square('e8'), cursor: square('d5'), told: [square('g5')], reach: [square('h6'), square('b5')]};
 const everything = () => document.body.classList.contains('bare') || study ? {left: 0, top: 0, right: innerWidth, bottom: innerHeight} : null;

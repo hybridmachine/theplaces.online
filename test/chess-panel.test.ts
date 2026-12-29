@@ -19,7 +19,7 @@ test('each phase has its own buttons', async () => {
   const pawn = open(kept(PAWN)); pawn.press('Carry on'); pawn.it.move('b7a8'); assert.deepEqual(pawn.buttons(), ['Fold the box', 'Queen', 'Rook', 'Bishop', 'Knight']); pawn.press('Knight'); assert.equal(pawn.play.told.at(-1)?.notation, 'bxa8=N');
   const over = open(kept(MATE)); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Set up again', 'Take back', 'Ask the swallow']); over.press('Take back'); assert.equal(over.play.phase, 'yours');
   over.press('Lower your anchor'); over.press('Lower your anchor'); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Set up again', 'Ask the swallow']); over.press('Set up again'); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Begin', 'I\'m new to chess', 'Not now']);
-  for (const unbuilt of [/Look back/, /warn/i, /speak up/, /score|rating|streak|wins?:/i]) assert.doesNotMatch(p.text() + over.text() + open().text(), unbuilt);
+  for (const unbuilt of [/Look back/, /score|rating|streak|wins?:/i]) assert.doesNotMatch(p.text() + over.text() + open().text(), unbuilt);
 });
 
 test('the whole board is offered only once the view has been changed', () => {
@@ -49,9 +49,9 @@ test('a double click presses one button, not the next one to stand there', () =>
 });
 
 test('the last choices are offered again', () => {
-  const p = open({...kept(MATE), opponent: 'captain'}); p.press('Set up again'); const chosen = () => p.all(node => Reflect.get(node, 'checked') === true).map(node => Reflect.get(node, 'value')); assert.deepEqual(chosen(), ['captain', '0']);
+  const p = open({...kept(MATE), opponent: 'captain'}); p.press('Set up again'); const chosen = () => p.all(node => Reflect.get(node, 'checked') === true).map(node => Reflect.get(node, 'value')); assert.deepEqual(chosen(), ['captain', '0', 'asked']);
   const pick = (value: string) => { const input = required(p.all(node => Reflect.get(node, 'value') === value)[0], value); input.dispatchEvent(new Event('change')); }; pick('naturalist'); pick('30'); p.press('Begin'); assert.deepEqual(p.play.suggested, {opponent: 'naturalist', minutes: 30, warnings: false});
-  assert.deepEqual(open().all(node => Reflect.get(node, 'checked') === true).map(node => Reflect.get(node, 'value')), ['boy', '0']);
+  assert.deepEqual(open().all(node => Reflect.get(node, 'checked') === true).map(node => Reflect.get(node, 'value')), ['boy', '0', 'asked']);
 });
 
 test('back closes the topmost thing', () => {

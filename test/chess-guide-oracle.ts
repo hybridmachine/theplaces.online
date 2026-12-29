@@ -1,9 +1,10 @@
-// Reads what the swallow says besides its reasons: nudges, threats, what a piece does and why a move can't be made. Each sentence is judged
+// Reads what the swallow says besides its reasons: nudges, threats, warnings, what a piece does and why a move can't be made. Each sentence is judged
 // from its words and the board, with the rules of `Board` and the oracle's own sums, never with the code that wrote it.
 import {BISHOP, KING, KNIGHT, LIGHT, PAWN, QUEEN, ROOK, nameOf, square} from '../shared/chess/board.ts';
 import type {Board, Kind, Move, Square} from '../shared/chess/board.ts';
 import type {Fact} from '../shared/chess/facts.ts';
 import type {Line} from '../shared/chess/search.ts';
+import type {Warning} from '../shared/chess/warnings.ts';
 import {
   COUNTS, NAMES, bears, canMate, cannotSaveAll, costsNothing, further, gains, hasPaid, ifPassed, isCrowned, isDoomed, isLost, isNoSwap, isPrize, isSafe, isSwap, isThere, lead,
   mates, mustFall, passes, pawnsOn, reach, read, sceneOf, tried, victim, wasThreatened, type Scene
@@ -120,6 +121,75 @@ export const isTrueThreat = (board: Board, text: string): boolean => {
   }
   const passed = board.clone(); passed.pass();
   return THREATS.some(([words, isSo]) => { const found = read(words, text); return found !== null && isSo(passed, found); });
+};
+
+// ——— Warnings, about a move of light's that hasn't been made ———
+
+/** `won` is what the move itself gains, in pawns, and `reply` is what dark would answer. */
+interface Try {made: Board; move: Move; reply: Move; won: number}
+const isBig = ({made, reply, won}: Try) => [2, 3, 4, 5].every(depth => gains(made, reply, won + 2, depth));
+const sameWay = (a: Move, b: Move) => a.from === b.from && a.to === b.to && a.promotion === b.promotion;
+const takersOn = (board: Board, at: Square) => [...new Set(board.moves().filter(move => victim(board, move) === at).map(({from}) => from))];
+type Danger = [words: string, isSo: (tried: Try, words: string[]) => boolean];
+const from = ({made, reply}: Try, piece: string, on: string) => square(on) === reply.from && isThere(made, reply.from, 1, NAMES[piece]);
+// Looked at from each distance, since from farther off only checks are tried.
+const isTrap = ({made, reply}: Try) => [1, 2, 3].some(within => mustFall(made, reply, within));
+const MATES: Danger[] = [
+  ['Their {piece} on {square} could then give checkmate on {square}.', (tried, [piece, on, to]) => from(tried, piece, on) && nameOf(tried.reply.to) === to && !tried.reply.promotion && mates(tried.made, tried.reply)],
+  ['Their king could then give checkmate on {square}.', (tried, [to]) => tried.reply.from === tried.made.kingOf(1) && nameOf(tried.reply.to) === to && mates(tried.made, tried.reply)],
+  ['Their pawn on {square} could then give checkmate on {square}, where it becomes a {piece}.', (tried, [on, to, kind]) => from(tried, 'pawn', on) && nameOf(tried.reply.to) === to && tried.reply.promotion === NAMES[kind] && mates(tried.made, tried.reply)],
+  ['Their {piece} on {square} could then go to {square}, and you couldn\'t stop checkmate.', (tried, [piece, on, to]) => from(tried, piece, on) && nameOf(tried.reply.to) === to && isTrap(tried)],
+  ['Their king could then go to {square}, and you couldn\'t stop checkmate.', (tried, [to]) => tried.reply.from === tried.made.kingOf(1) && nameOf(tried.reply.to) === to && isTrap(tried)]
+];
+const takesMover = ({made, move, reply}: Try) => victim(made, reply) === move.to;
+const TAKES: Danger[] = [
+  ['Their {piece} on {square} could then take it.', (tried, [piece, on]) => from(tried, piece, on) && takesMover(tried) && !tried.reply.promotion],
+  ['Their king could then take it.', tried => tried.reply.from === tried.made.kingOf(1) && takesMover(tried)],
+  ['Their pawn on {square} could then take it and become a {piece}.', (tried, [on, kind]) => from(tried, 'pawn', on) && takesMover(tried) && tried.reply.promotion === NAMES[kind]],
+  ['Their {piece} on {square} could then take your {piece} on {square}.', (tried, [piece, on, prey, at]) => from(tried, piece, on) && !takesMover(tried) && victim(tried.made, tried.reply) === square(at) && isThere(tried.made, square(at), LIGHT, NAMES[prey]) && !tried.reply.promotion],
+  ['Their king could then take your {piece} on {square}.', (tried, [prey, at]) => tried.reply.from === tried.made.kingOf(1) && !takesMover(tried) && victim(tried.made, tried.reply) === square(at) && isThere(tried.made, square(at), LIGHT, NAMES[prey])],
+  ['Their pawn on {square} could then take your {piece} on {square} and become a {piece}.', (tried, [on, prey, at, kind]) => from(tried, 'pawn', on) && !takesMover(tried) && victim(tried.made, tried.reply) === square(at) && isThere(tried.made, square(at), LIGHT, NAMES[prey]) && tried.reply.promotion === NAMES[kind]]
+];
+// By what the reply attacks from there, or by what it takes first. None of these says what it comes to, so that is only judged by `isBig`.
+const aimedAt = ({made, move}: Try, list: string) => [...list.matchAll(/(your king)|(?:your (\w+) on (\w\d))|(?:that (\w+))/g)].map(([, king, piece, on, that]) => king ? made.kingOf(LIGHT) : that ? isThere(made, move.to, LIGHT, NAMES[that]) ? move.to : -1 : isThere(made, square(on), LIGHT, NAMES[piece]) ? square(on) : -1);
+const isFork = (tried: Try, list: string) => {
+  const {made, reply} = tried, scene = sceneOf(made, [reply], 2), on = aimedAt(tried, list); return on.length > 1 && on.every(at => at >= 0 && bears(scene.after, reply.to, at)) && cannotSaveAll(scene, on);
+};
+const isBegun = (tried: Try, text: string) => {
+  const {made, move, reply} = tried, said = /^Their (?:(king)|(\w+) on (\w\d)) could then (?:go to (\w\d)|take (it|(?:your|that) \w+(?: on \w\d)?))(.*)$/.exec(text); if (!said || reply.promotion) return false;
+  const [, king, piece, on, to, prey, rest] = said, taken = victim(made, reply); if (king ? reply.from !== made.kingOf(1) : !from(tried, piece, on)) return false;
+  if (to ? nameOf(reply.to) !== to || taken >= 0 : prey === 'it' ? taken !== move.to : taken < 0 || aimedAt(tried, prey)[0] !== taken) return false;
+  const list = /^ and attack (.+) at once\. You couldn't save everything\.$/.exec(rest)?.[1]; if (list) return isFork(tried, list);
+  const doomed = /^, and you couldn't save (.+)\.$/.exec(rest)?.[1]; if (doomed) return !!to && isDoomed(sceneOf(made, [reply], 2), aimedAt(tried, doomed)[0]);
+  return rest === '. You\'d lose more than a pawn.' && !to && isThere(made, taken, LIGHT, PAWN) && [2, 3, 4, 5].every(depth => gains(made, reply, 2, depth));
+};
+// Every guard is named, or three of them "and others". A king needs no square.
+const isGuarded = (tried: Try, text: string) => {
+  const list = /^It's guarded by (.+)\.$/.exec(text)?.[1]; if (!list || !takesMover(tried)) return false;
+  const found = takersOn(tried.made, tried.move.to), named = [...list.matchAll(/(their king)|the (\w+) on (\w\d)/g)].map(([, king, piece, on]) => king ? tried.made.kingOf(1) : isThere(tried.made, square(on), 1, NAMES[piece]) ? square(on) : -1);
+  return new Set(named).size === named.length && named.every(at => found.includes(at)) && (/ and others$/.test(list) ? named.length === 3 && found.length > 3 : named.length === found.length);
+};
+const OUTCOMES: [words: string, isSo: (tried: Try, words: string[]) => boolean][] = [
+  ['You\'d lose a {piece}.', ({made, reply}, [lost]) => isThere(made, victim(made, reply), LIGHT, NAMES[lost]) && [2, 3, 4, 5].every(depth => gains(made, reply, worthOf(lost), depth))],
+  ['Even if you took back, you\'d have given a {piece} for a {piece}.', ({made, reply}, [lost, got]) => isThere(made, victim(made, reply), LIGHT, NAMES[lost]) && isThere(made, reply.from, 1, NAMES[got])
+    && tried(made, reply, () => takersOn(made, reply.to).length > 0) && [2, 3, 4, 5].every(depth => gains(made, reply, worthOf(lost) - worthOf(got), depth))],
+  ['You\'d lose more than you could win back.', () => true]
+];
+/** Whether all of it is so. What the move takes must be told, and what is lost must outweigh it by two pawns or more. */
+export const isTrueWarning = (board: Board, move: Move, found: Warning): boolean => {
+  const made = board.clone(), prey = victim(board, move), prize = prey < 0 ? null : Object.keys(NAMES).find(name => NAMES[name] === board.at(prey)?.kind) ?? '', mover = board.at(move.from)?.kind;
+  const doing = mover === KING && Math.abs(move.to - move.from) === 2 ? 'castle' : prize ? `take that ${prize}` : mover === KING ? 'move your king' : `move that ${Object.keys(NAMES).find(name => NAMES[name] === mover) ?? ''}`;
+  if (found.title !== `Look again before you ${doing}.`) return false;
+  made.make(move); const {reply, text} = found; if (!made.moves().some(way => sameWay(way, reply))) return false;
+  const tried: Try = {made, move, reply, won: (prize ? worthOf(prize) : 0) + (move.promotion ? [0, 1, 3, 3, 5, 9, 0][move.promotion] - 1 : 0)};
+  const isSo = (claims: Danger[], words: string) => claims.some(([claim, holds]) => { const parts = read(claim, words); return parts !== null && holds(tried, parts); });
+  if (found.kind === 'mate') return isSo(MATES, text) && found.at === reply.to;
+  if (isBegun(tried, text)) return found.at === reply.to && isBig(tried);
+  const [first, ...more] = text.split(/(?<=\.) /), end = more.join(' '), {strikes} = found;
+  if (found.at !== victim(made, reply) || !strikes.length || strikes.length > 3 || !strikes.every(({from, on}) => on === found.at && takersOn(made, on).includes(from))) return false;
+  // What the move wins is told first where it wins anything, and nothing is told of where it doesn't.
+  const told = prize ? end.replace(`You'd win a ${prize} and lose`, 'You\'d lose').replace(` for a ${prize} and a `, ' for a ') : end; if (prize && told === end && !/more than/.test(end)) return false;
+  return isBig(tried) && (isGuarded(tried, first) || isSo(TAKES, first)) && OUTCOMES.some(([claim, holds]) => { const parts = read(claim, told); return parts !== null && holds(tried, parts); });
 };
 
 // ——— What a piece does ———

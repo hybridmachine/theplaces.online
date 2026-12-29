@@ -13,7 +13,7 @@ import type {Marks} from './scene.ts';
 import type {BoardView} from './view.ts';
 
 /** What the hand needs of the game. */
-export type Playable = Pick<ChessPlay, 'phase' | 'selected' | 'board' | 'moves' | 'lost' | 'promoting' | 'ways' | 'tap' | 'tryMove' | 'refuse' | 'pointing'> & {readonly kept: {readonly seed: number} | null};
+export type Playable = Pick<ChessPlay, 'phase' | 'selected' | 'board' | 'moves' | 'lost' | 'promoting' | 'trying' | 'ways' | 'tap' | 'tryMove' | 'refuse' | 'pointing'> & {readonly kept: {readonly seed: number} | null};
 export interface HandElement extends BoardElement {matches(selector: string): boolean}
 export interface HandOptions {
   play: Playable; view: BoardView;
@@ -38,7 +38,7 @@ const REACH = {x: 5.3, z: 4.6};
 
 /** A piece's square, and where it was let go or waits. */
 interface Aim {readonly from: Square; readonly to: Square}
-/** `off` is how far the piece was from the pointer when picked up, which it makes good in the first moments. `over` is for a pawn that waits above its last square, which is `to`. */
+/** `off` is how far the piece was from the pointer when picked up, which it makes good in the first moments. `over` is for a piece that waits above the square it is going to, which is `to`. */
 interface Carried {square: Square; at: [number, number, number]; lift: number; off: [number, number]; since: number; over: boolean; to?: Square}
 
 export class ChessHand {
@@ -108,7 +108,7 @@ export class ChessHand {
     const {play} = this.#options, {board, selected} = play, legal = play.ways(selected), last = play.moves.at(-1), captures = legal.filter(move => taken(board, move)).map(({to}) => to);
     return {
       from: selected, quiet: legal.map(({to}) => to).filter(to => !captures.includes(to)), captures, last: last ? [last.from, last.to] : null,
-      check: board.inCheck() ? board.kingOf(board.turn) : null, cursor: this.#aim ?? this.#waiting?.to ?? play.promoting?.to ?? (this.#marker ? this.#keys.square : null)
+      check: board.inCheck() ? board.kingOf(board.turn) : null, cursor: this.#aim ?? this.#waiting?.to ?? this.#over?.to ?? (this.#marker ? this.#keys.square : null)
     };
   }
   /** Every piece at this moment, in the hand or out of it. Call it once a frame. */
@@ -135,14 +135,16 @@ export class ChessHand {
       this.#held = this.#letGo = this.#moving = null; this.#forget(); this.#raised.clear(); this.#input.cancel();
       if (next.seed !== was.seed) { this.#choosing = false; view.rise(now()); }
     } else if (moves.length > count) this.#glide(was.board, moves[count]);
-    const pawn = play.promoting, held = this.#held;
-    if (pawn && !held?.over) this.#offer(pawn, was.board);
-    else if (held && (held.over ? !pawn : play.phase !== 'yours')) { this.#settle(held); this.#input.cancel(); }
+    const over = this.#over, held = this.#held;
+    if (over && !held?.over) this.#offer(over, was.board);
+    else if (held && (held.over ? !over : play.phase !== 'yours')) { this.#settle(held); this.#input.cancel(); }
   }
 
   // ——— What is so just now ———
 
   #look() { const {board, moves, kept} = this.#options.play; return {board, moves, seed: kept?.seed}; }
+  /** A move that has been chosen and can't be made yet, by a pawn that is to say what it becomes or by a piece whose move is being looked over. */
+  get #over() { const {promoting, trying} = this.#options.play; return promoting ?? trying; }
   get #gliding() { return this.#moving !== null && this.#options.now() < this.#moving.until; }
   /** Whether a piece may be touched. */
   get #yours() { return this.#options.play.phase === 'yours' && !this.#gliding && !this.#options.view.diving && !this.#held; }
@@ -285,7 +287,7 @@ export class ChessHand {
     view.renumber(renumbered(before, move, play.lost[before.turn === DARK ? LIGHT : DARK].length - 1));
     this.#moving = animate(before, move, now(), view.reduced, from);
   }
-  /** The pawn waits above the square it is going to, while the player says what it is to become. */
+  /** The piece waits above the square it is going to, so that the choice shows at once. If it isn't to go there after all, `follow` sends it home. */
   #offer({from, to}: {from: Square; to: Square}, board: Board) {
     const victim: Kind | undefined = board.at(to)?.kind, [x, , z] = centreOf(to), at = this.#letGo?.at ?? centreOf(from); this.#letGo = null;
     this.#held = {square: from, at: [x, 0, z], lift: victim ? HEIGHTS[victim] + .04 : HAND.mouse, off: [at[0] - x, at[2] - z], since: this.#options.now(), over: true, to};

@@ -50,6 +50,10 @@
 .chess-form small{color:#6d6552;font-size:12px}.chess-form :checked~small{color:#dfe5f3}
 .chess-minutes{grid-template-columns:repeat(4,1fr)}.chess-minutes legend{grid-column:1/-1}
 .chess-form .chess-minutes label{justify-content:center;padding-inline:4px;white-space:nowrap}
+/* How much the swallow speaks up, for the game that is being played. */
+.chess-volume{margin-top:16px;padding-top:12px;border-top:1px solid #dcc79a}
+.chess-volume fieldset{margin:0}
+.chess-volume legend{font-size:15px}
 .form .chess-said{min-height:0;margin-bottom:12px}.form .chess-buttons{padding-top:4px}
 
 /* On the ship the page's own buttons stand in one row at the top left, and the box keeps below them. */
@@ -78,9 +82,13 @@
   .chess-card h2{margin:2px 0 6px;font-size:21px}
   .chess-said{min-height:92px}
   .chess-buttons{padding-top:12px}
-  .chess-opponent{grid-template-columns:1fr 1fr}.chess-opponent legend{grid-column:1/-1}
+  .chess-opponent{grid-template-columns:repeat(3,1fr)}.chess-opponent legend{grid-column:1/-1}
   .chess-form legend{font-size:15px}.chess-form fieldset{margin-bottom:10px}
-  .chess-opponent label{flex-direction:column;align-items:flex-start;justify-content:center}
+  .chess-form .chess-opponent label{flex-direction:column;align-items:flex-start;justify-content:center;padding-inline:9px;font-size:13px}
+  .chess-volume{margin-top:12px;padding-top:10px}
+  /* Side by side, and the opponents in two rows, or Begin would be out of sight. */
+  .chess-form :is(.chess-speak,.chess-speak-now){grid-template-columns:2fr 3fr}.chess-form :is(.chess-speak,.chess-speak-now) legend{grid-column:1/-1}
+  .chess-form :is(.chess-speak,.chess-speak-now) label{padding-inline:10px;font-size:13px}
   #chess-panel .chess-whole{position:fixed;right:10px;top:calc(var(--top) + var(--box) + 4px)}
   #chess-panel.visiting{--row:calc(max(10px,env(safe-area-inset-top)) + 50px);--top:calc(var(--row) + 50px)}
   .visiting .chess-room{top:var(--top)}.visiting .chess-pills{top:var(--row)}
@@ -103,6 +111,11 @@
   #chess-panel.visiting{--row:calc(max(6px,env(safe-area-inset-top)) + 48px)}
   .at-chess .tools{top:max(6px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left))}
   .at-chess .topbar{top:max(6px,env(safe-area-inset-top));left:calc(max(8px,env(safe-area-inset-left)) + 150px)}.at-chess:has(#fullscreen-button[hidden]) .topbar{left:calc(max(8px,env(safe-area-inset-left)) + 100px)}
+  /* There is only room for the warning itself. This can still be changed among the swallow's questions. */
+  .warned .chess-volume{display:none}
+  /* Its heading shows at the foot of the questions, so that it is seen that there is more. */
+  .asking .chess-eyebrow{display:none}.asking .chess-volume{margin-top:10px;padding-top:8px}
+  #chess-panel .asking .chess-buttons{position:static;margin-bottom:0;padding-bottom:0}
   /* However little of the card there is room for, these can be pressed. */
   .chess-card{scroll-padding-bottom:70px}.chess-moves{min-height:44px}
   #chess-panel .chess-buttons{position:sticky;z-index:1;bottom:-12px;margin-bottom:-12px;padding-bottom:12px;background:#f7efdc}

@@ -303,6 +303,9 @@ test('a caution is about the likely reply', () => {
     ['6k1/8/8/8/8/P7/r4PPP/6K1 w - - 0 1', 'a3a4 a2a1', 'Their rook on a2 can answer with checkmate on a1.'],
     ['1r5k/8/8/8/8/r7/8/4K3 w - - 0 1', 'e1e2 b8b2', 'Their rook on b8 can go to b2, and then you can\'t stop checkmate.', -2],
     ['4k3/8/8/8/8/8/p7/4K3 w - - 0 1', 'e1d2 a2a1q', 'Their pawn on a2 can go to a1 and become a queen.'],
+    // Nor is it when the line expects something else, as the swap can still be finished.
+    ['r3k1nr/p2q1ppp/1p6/1pb1nP2/4N3/6P1/PPP4P/R1B1K1NR w kq - 0 13', 'e4c5 g8f6', null],
+    ['r3k1nr/p2q1ppp/1p6/1pb1nP2/4N3/6P1/PPP4P/R1B1K1NR w kq - 0 13', 'e4c5 d7d5', 'Their queen on d7 can go to d5 and attack your rook on h1 and your knight on c5 at once.'],
     // Pawn for pawn. It costs nothing, and would only sound alarming.
     ['rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', 'b1c3 d5e4 c3e4', null],
     // The queen may take the pawn, but the rook then has her.

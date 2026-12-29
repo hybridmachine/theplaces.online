@@ -142,14 +142,15 @@ export const cautionFor = (board: Board, line: Line): string | null => {
   const victim = victimOf(after, reply), crowned = reply.promotion ? ` and become a ${PIECE_NAMES[reply.promotion]}` : '';
   const warned = (take: Move, by: string, more = '') =>
     `${by} can take ${named(after, victimOf(after, take), 'your')}${more}${canTakeBack(after, take) ? ', but you can take back' : ''}.`;
-  const prey = victimOf(board, move), prize = prey < 0 ? 0 : worthOn(board, prey);
+  const prey = victimOf(board, move), prize = prey < 0 ? 0 : worthOn(board, prey), isEven = prize > 0 && !move.promotion && prize === worthOn(board, move.from);
   if (victim >= 0) {
     // The other half of an even swap is no surprise, and told on its own it would sound like one.
-    if (victim === move.to && !move.promotion && prize === worthOn(board, move.from) && !crowned) return null;
+    if (victim === move.to && isEven && !crowned) return null;
     if (crowned || nets(after, reply, 1)) return warned(reply, who, crowned);
   } else if (crowned) return `${who} can go to ${to}${crowned}.`;
   // What the move has just taken isn't lost again unless more than that is.
-  const loss = greatestWin(after, prize);
+  // Nor is the mover, where it took its own worth: that is the same even swap, whatever reply the line expects.
+  const loss = greatestWin(after, prize, take => !isEven || !!take.promotion || victimOf(after, take) !== move.to);
   if (loss) return warned(loss, whoIs(loss.from), loss.promotion ? ` and become a ${PIECE_NAMES[loss.promotion]}` : '');
   if (victim >= 0) return null;
   const seen = (at: Square) => attacks(after, reply.from, at), known = new Set(Array.from({length: 64}, (_, at) => at).filter(seen));

@@ -4,6 +4,7 @@ import {taken} from '../../../shared/chess/game.ts';
 import {MOST_ATTACKS, type Attack, type Hint, type Threat} from '../../../shared/chess/guide.ts';
 import type {OpponentId} from '../../../shared/chess/opponents.ts';
 import type {Limits, Line} from '../../../shared/chess/search.ts';
+import type {Warning} from '../../../shared/chess/warnings.ts';
 import {isRecord, safeInteger} from '../../../shared/guards.ts';
 import type {Question} from './engine-worker.ts';
 
@@ -15,6 +16,8 @@ export interface Engine {
   /** What to say about the best move after these, from the start of the game, and about the worst the other side could do. */
   hint(moves: readonly Move[]): Promise<Hint>;
   threat(moves: readonly Move[]): Promise<Threat>;
+  /** What to say before `move` is made after these, or null if it is no serious mistake. */
+  warn(moves: readonly Move[], move: Move): Promise<Warning | null>;
   cancel(): void;
   dispose(): void;
 }
@@ -36,6 +39,8 @@ const isHint = (value: unknown): value is Hint => {
   return isText(nudge) && isSquare(look.square) && areSquares(look.reach) && isText(look.text)
     && isMove(move.move) && isText(move.reason) && (move.caution === null || isText(move.caution)) && Array.isArray(move.next) && move.next.every(isText) && areAttacks(move.attacks);
 };
+const isWarning = (value: unknown): value is Warning => isRecord(value) && isMove(value.reply) && isText(value.title) && isText(value.text) && isSquare(value.at) && areSquares(value.squares) && areAttacks(value.strikes)
+  && (value.kind === 'mate' ? safeInteger(value.in) && value.in > 0 : value.kind === 'loses' && [1, 2, 3, 4, 5].some(kind => kind === value.piece));
 
 interface Asked {id: number; question: Question; tries: number; settle(data: Record<string, unknown>): boolean; reject(error: unknown): void}
 
@@ -78,6 +83,8 @@ export function createEngine(spawn: () => EngineWorker = startWorker): Engine {
     lines: (fen, limits) => ask({ask: 'lines', fen, limits}, ({lines}) => areLines(lines) ? lines : null),
     hint: moves => ask({ask: 'hint', moves}, ({hint}) => isHint(hint) ? hint : null),
     threat: moves => ask({ask: 'threat', moves}, ({threat}) => isThreat(threat) ? threat : null),
+    // Nothing to say is an answer too, so it comes wrapped.
+    warn: async (moves, move) => (await ask({ask: 'warn', moves, move}, ({warning}) => warning === null || isWarning(warning) ? {warning} : null)).warning,
     cancel, dispose() { closed = true; cancel(); stop(); }
   };
 }

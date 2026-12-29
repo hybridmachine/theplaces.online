@@ -17,10 +17,10 @@ const carvings = createPieces(THREE, {textures: PLAIN}); after(() => carvings.di
 beforeEach(() => mock.timers.enable({apis: ['setTimeout']})); afterEach(() => mock.timers.reset());
 type Spot = readonly [number, number];
 /** The board as the page has it, with real presses and keys, and a game that has begun with these moves. */
-function board(t: TestContext, {moves = '', minutes = 0, reduced = false, touch = false, replies = '', size = SIZE}: {moves?: string; minutes?: 0 | 10; reduced?: boolean; touch?: boolean; replies?: string; size?: Spot} = {}) {
+function board(t: TestContext, {moves = '', minutes = 0, reduced = false, touch = false, replies = '', size = SIZE, warnings = false}: {warnings?: boolean; moves?: string; minutes?: 0 | 10; reduced?: boolean; touch?: boolean; replies?: string; size?: Spot} = {}) {
   const page = new EventTarget(), doc = Object.assign(new EventTarget(), {hidden: false, defaultView: page}), spoken: string[] = []; let escapes = 0;
   const element = Object.assign(new EventTarget(), {ownerDocument: doc, style: {cursor: ''}, setPointerCapture() {}, releasePointerCapture() {}, getBoundingClientRect: () => ({left: 0, top: 0}), matches: () => true});
-  const it = table({slow: true, replies, storage: browser(kept(moves, minutes ? {minutes, left: [600_000, 600_000]} : {})), changed: () => hand.follow()}), {play} = it, view = new BoardView({reduced}); view.resize(...size, 0);
+  const it = table({slow: true, replies, storage: browser(kept(moves, {warnings, ...minutes ? {minutes, left: [600_000, 600_000]} : {}})), changed: () => hand.follow()}), {play} = it, view = new BoardView({reduced}); view.resize(...size, 0);
   const hand: ChessHand = new ChessHand(element, {play, view, meets: carvings.meets, now: () => it.time, changed() {}, speak: text => { spoken.push(text); }, escape: () => { if (!hand.back()) escapes++; }}); t.after(() => hand.dispose());
   let pieces: Placed[] = [];
   const send = (type: string, [clientX, clientY]: Spot, pointerId = 1) => element.dispatchEvent(Object.defineProperty(Object.assign(new Event(type, {cancelable: true}), {
@@ -299,4 +299,14 @@ test('the piece asked about is the one that was touched, from above or beside an
 
 test('a capture that waits is not played after the swallow\'s move', async t => {
   const b = board(t, {moves: 'e2e4 d7d5'}); await b.start(); void b.play.ask('hint'); await b.it.crew.tell(); b.play.nextStep(); b.play.nextStep(); await b.tap('e4'); await b.tap('d5'); b.play.playHint(); const {length} = b.play.moves; assert.equal(length, 3); await b.wait(3000); assert.equal(b.play.moves.length, 3);
+});
+
+test('a move that is looked over shows at once, and only then is made or taken back', async t => {
+  const b = board(t, {moves: 'e2e4 e7e5', warnings: true}); await b.start(); await b.tap('g1'); await b.tap(b.at('g5')); assert.equal(b.play.selected, null); await b.tap('g1'); await b.tap(b.at('f3')); assert.equal(b.play.phase, 'checking'); assert.equal(b.hand.marks().cursor, square('f3'));
+  await b.wait(400); assert.deepEqual(b.piece('g1')?.at, centreOf(square('f3')), 'it waits above the square'); assert.ok((b.piece('g1')?.lift ?? 0) > .2); await b.it.crew.tell(null); await b.wait(100); assert.equal(b.it.moves, 'e2e4 e7e5 g1f3'); await b.wait(1500); assert.deepEqual(b.piece('f3')?.at, centreOf(square('f3'))); assert.equal(b.piece('f3')?.lift, 0);
+  // Dragged there, it stays where it was let go. If there is something to say it goes home, and can be moved from there.
+  const c = board(t, {moves: 'e2e4 e7e5 g1f3 b8c6', warnings: true}); await c.start(); c.down(c.head('f3')); c.drag(c.at('g5')); await c.wait(300); c.up(c.at('g5')); assert.equal(c.play.phase, 'checking'); await c.wait(100); assert.ok(Math.abs((c.piece('f3')?.at[0] ?? 0) - centreOf(square('g5'))[0]) < .2);
+  await c.it.crew.tell(); await c.wait(50); assert.equal(c.play.phase, 'warned'); assert.equal(c.hand.marks().cursor, null); await c.wait(1000); assert.deepEqual(c.piece('f3')?.at, centreOf(square('f3'))); assert.equal(c.piece('f3')?.lift, 0);
+  await c.tap('d2'); await c.tap(c.at('d4')); c.key('Enter'); await c.wait(500); assert.equal(c.play.phase, 'warned'); c.down(SEA); c.drag([140, 60]); await c.wait(50); c.up([140, 60]); assert.ok(c.view.changed, 'but the board can be turned');
+  c.play.answerWarning('anyway'); await c.wait(100); const [x] = c.piece('g5')?.at ?? [0]; assert.ok(x < centreOf(square('g5'))[0], 'it sets out from its own square'); await c.wait(2000); assert.deepEqual(c.piece('g5')?.at, centreOf(square('g5')));
 });

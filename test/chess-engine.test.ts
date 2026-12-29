@@ -89,3 +89,17 @@ test('a hint or a threat that makes no sense is not passed on', async () => {
     await assert.rejects(crew(says({hint: wrong}), says({hint: wrong})).engine.hint([]), /made no sense/);
   for (const wrong of [{text: 'Boo.'}, {text: 'Boo.', squares: [-1]}, {squares: []}]) await assert.rejects(crew(says({threat: wrong}), says({threat: wrong})).engine.threat([]), /made no sense/);
 });
+
+test('the worker looks a move over', () => {
+  const look = (moves: string, move: string) => { const said = answer({id: 1, ask: 'warn', moves: moves ? game(moves) : [], move: parseMove(move)}); assert.ok('warning' in said, JSON.stringify(said)); return said.warning; };
+  const mate = look('f2f3 e7e5', 'g2g4'); assert.ok(mate?.kind === 'mate' && mate.in === 1); assert.equal(moveText(mate.reply), 'd8h4');
+  assert.equal(look('', 'e2e4'), null); assert.equal(look('e2e4 e7e5 d1h5 b8c6 f1c4 g8f6', 'h5f7'), null, 'the best there is');
+});
+
+test('a warning that makes no sense is not passed on, and none at all is an answer', async () => {
+  const says = (data: object) => (q: Record<string, unknown>, w: FakeWorker) => w.say({id: q.id, ...data});
+  const loses = {kind: 'loses', piece: 5, reply: E4, title: 'Look.', text: 'Look again.', at: 28, squares: [], strikes: [{from: 28, on: 35}]}, mate = {...loses, kind: 'mate', in: 2};
+  for (const warning of [loses, mate, null]) { const {engine, made} = crew(says({warning})); assert.deepEqual(await engine.warn([D4], E4), warning); assert.deepEqual(made[0].heard.map(({ask, moves, move}) => [ask, moves, move]), [['warn', [D4], E4]]); }
+  for (const warning of [undefined, {}, {...loses, kind: 'odd'}, {...loses, piece: 0}, {...loses, piece: 6}, {...mate, in: 0}, {...mate, in: 'two'}, {...loses, reply: 'e2e4'}, {...loses, text: 4}, {...loses, title: undefined}, {...loses, at: 64}, {...loses, squares: [-1]}, {...loses, strikes: Array(4).fill({from: 28, on: 35})}])
+    await assert.rejects(crew(says({warning}), says({warning})).engine.warn([], E4), /made no sense/);
+});

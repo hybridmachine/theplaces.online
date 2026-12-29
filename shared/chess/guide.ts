@@ -312,5 +312,5 @@ export const GENTLE_START: readonly string[] = [
   'The aim is to trap the other king: to attack it so that it has no way out. That is called checkmate, and it wins the game.',
   'You play the light pieces, at the near side of the board, and light always moves first. Then you take turns.',
   'Tap one of your pieces, and the board shows you every square where it can go. Then tap one of those.',
-  'Ask me about anything, whenever it\'s your turn: what to play, what dark is up to, or what a piece does.'
+  'Ask me about anything, whenever it\'s your turn: what to play, what dark is up to, or what a piece does. If I see that a move would cost you dearly, I\'ll speak up first.'
 ];

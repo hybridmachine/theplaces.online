@@ -275,7 +275,7 @@ test('the gentle start goes in the order it was given', () => {
   assert.equal(GENTLE_START.length, 4);
   for (const [i, about] of [/king.*checkmate/s, /light.*first/s, /[Tt]ap .*where it can go/s, /[Aa]sk me/].entries()) assert.match(GENTLE_START[i], about);
   // Nothing warns anybody yet.
-  assert.doesNotMatch(GENTLE_START.join(' '), /warn/i);
+  assert.match(GENTLE_START[3], /If I see .*I'll speak up first\.$/, 'it doesn\'t promise to see everything'); assert.doesNotMatch(GENTLE_START.join(' '), /warn/i);
 });
 
 test('the swallow\'s words are plain', () => {

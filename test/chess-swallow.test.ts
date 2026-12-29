@@ -153,7 +153,7 @@ test('the gentle start teaches the aim', async () => {
   assert.deepEqual(play.suggested, NEW, 'and the same is suggested another time');
   // All of it can be skipped at once, or by simply playing.
   play.begin(NEW, {gentle: true}); play.nextStep(); play.hush(); assert.equal(play.saying, null); assert.equal(stored(storage).intro, false);
-  play.begin(NEW, {gentle: true}); it.tap('e2'); assert.equal(spoken(it)?.intro, true, 'a piece can be looked at meanwhile'); it.tap('e4'); assert.equal(play.saying, null); assert.equal(it.moves, 'e2e4'); assert.equal(stored(storage).intro, false);
+  play.begin(NEW, {gentle: true}); it.tap('e2'); assert.equal(spoken(it)?.intro, true, 'a piece can be looked at meanwhile'); it.tap('e4'); assert.equal(play.saying, null); await it.crew.tell(null); await it.wait(50); assert.equal(it.moves, 'e2e4'); assert.equal(stored(storage).intro, false);
   play.takeBack(); assert.equal(play.saying, null, 'once is enough');
   // Asking about anything is what the last of it invites.
   play.begin(NEW, {gentle: true}); void play.ask('hint'); assert.equal(stored(storage).intro, false); await it.crew.tell(); assert.equal(saying(it).step, 1);
