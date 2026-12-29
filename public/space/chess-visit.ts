@@ -9,7 +9,7 @@ import type {ChessWorld} from './chess/index.ts';
 import type {Shot} from './chess/table.ts';
 import {toThree} from './geometry.ts';
 import {waitingGame} from './ship/chess-box.ts';
-import type {ShipFrame, ShipHost} from './ship-transition.ts';
+import {inTime, type ShipFrame, type ShipHost} from './ship-transition.ts';
 import {verticalFov} from './view-settings.ts';
 
 export type Stage = 'preparing' | 'arriving' | 'inside' | 'leaving';
@@ -111,7 +111,7 @@ export class ChessVisit {
   async open() {
     const host = this.#host, {signal} = this.#opening;
     try {
-      const {openChess} = await this.#load(); if (signal.aborted) return;
+      const {openChess} = await inTime(this.#load(), 'The chess set'); if (signal.aborted) return;
       const world = await openChess(THREE, host, {storage: host.storage, reduced: !host.motion, signal});
       if (signal.aborted) { world.dispose(); return; }
       this.#world = world;   // the next frame of the view sets out

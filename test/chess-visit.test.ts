@@ -14,6 +14,7 @@ import {toThree} from '../public/space/geometry.ts';
 import {createPassage} from '../public/space/passage.ts';
 import {shipHome} from '../public/space/place-memory.ts';
 import {SpaceView, verticalFov} from '../public/space/space-view.ts';
+import {LATEST} from '../public/space/ship-transition.ts';
 import {Travel} from '../public/space/travel.ts';
 import {LAKESIDE_DRESSING as D} from '../shared/lakeside-dressing.ts';
 import {LAKESIDE_INTERIOR as I} from '../shared/lakeside-interior.ts';
@@ -239,6 +240,18 @@ test('a failure leaves you in the cabin', async t => {
   assert.ok(worlds.length === 2 && worlds.every(world => world.disposed === 1)); assert.equal(signal.aborted, false);
   // Then it opens after all.
   next = async () => fine; await it.inside(); assert.equal(view.chessError, false);
+});
+
+test('a part that never comes is given up after a while, and the box can be opened again', async t => {
+  let come: ((part: unknown) => void) | null = null, silent = true; const never = () => new Promise<unknown>(done => { come = done; }), whole = {openChess: async () => it.world()};
+  const it = aboard(t, {load: () => silent ? never() : Promise.resolve(whole)}), {view, press} = it, own = view.loadChess; t.mock.timers.enable({apis: ['setTimeout']}); const pass = async (ms: number) => { t.mock.timers.tick(ms); await settle(); };
+  for (const way of ['the set', 'the way into it', 'what the page needs']) {
+    view.chessError = false; if (way === 'the way into it') view.loadChess = never; else if (way !== 'the set') { view.loadChess = own; view.readyChess = never; }
+    await press(); await pass(LATEST - 1); assert.equal(view.chessStage, 'preparing', way); await pass(1); assert.equal(view.chessStage, null, way); assert.equal(view.chess, null); assert.equal(view.chessError, true); assert.equal(view.chessReason, 'The chess set won\'t open just now.');
+    // It comes after all, when nobody is waiting for it any more.
+    required<(part: unknown) => void>(come, way)(way === 'the set' ? whole : {}); await settle(); assert.equal(view.chessStage, null); assert.equal(it.worlds.length, 0);
+  }
+  silent = false; view.readyChess = undefined; view.chessError = false; t.mock.timers.reset(); await it.inside(); assert.equal(view.chessError, false);
 });
 
 test('an engine that fails puts them back in the cabin, and says why', async t => {

@@ -71,7 +71,8 @@ function* paintWater(THREE: Three) {
 
 export const LETTERS = 'ABCDEFGH12345678';
 // Sixteen cells, four across. Lettering needs the browser's own fonts, so there is none without a page.
-function paintLetters(THREE: Three) {
+function* paintLetters(THREE: Three): Generator<void, Texture | null> {
+  yield;
   if (typeof document === 'undefined') return null;
   const canvas = Object.assign(document.createElement('canvas'), {width: 512, height: 512}), pen = canvas.getContext('2d');
   if (!pen) return null;
@@ -87,8 +88,12 @@ function paintLetters(THREE: Three) {
 
 /** Everything painted for this world. Whoever calls this disposes of it, after the scene and the pieces that wear it. */
 export const paintTextures = (THREE: Three) => toTheEnd(paintInSteps(THREE));
-export function* paintInSteps(THREE: Three) {
-  const painted = {wood: yield* paintWood(THREE), water: yield* paintWater(THREE), letters: paintLetters(THREE)};
+/** One that can't be painted is done without. `fails` has that happen to all of them: see chessFault. */
+export function* paintInSteps(THREE: Three, fails = false) {
+  function* trying<T>(paint: (THREE: Three) => Iterable<void, T>) {
+    try { if (fails) throw new Error('Asked to fail.'); return yield* paint(THREE); } catch (error) { console.warn('A texture of the chess set could not be painted.', error); return null; }
+  }
+  const painted = {wood: yield* trying(paintWood), water: yield* trying(paintWater), letters: yield* trying(paintLetters)};
   return {...painted, dispose() { for (const texture of Object.values(painted)) texture?.dispose(); }};
 }
 

@@ -6,9 +6,10 @@ import {integratedWind} from '../../../shared/wind.ts';
 import type {BrowserStorage} from '../../visit-memory.ts';
 import {Stopped} from '../chess-visit.ts';
 import {assemble} from '../ship/index.ts';
-import type {ShipFrame, ShipHost, ShipMetrics} from '../ship-transition.ts';
+import {inTime, type ShipFrame, type ShipHost, type ShipMetrics} from '../ship-transition.ts';
+import {chessFault} from '../view-settings.ts';
 import type {Eye} from './camera.ts';
-import {createEngine} from './engine.ts';
+import {createEngine, workersThat} from './engine.ts';
 import {paintInSteps} from './finish.ts';
 import {CHESS_KEY, ChessMemory} from './memory.ts';
 import {carveInSteps} from './pieces.ts';
@@ -62,20 +63,32 @@ export function canOpenChess(memory: Pick<ChessMemory, 'locked'>) {
 }
 
 /** What is written beside the board has its own style sheet, which has to be there before anything is measured. */
-let sheet: Promise<void> | null = null;
-/** Every opening waits for the same one, which may still be on its way for an opening that was given up. One that fails is asked for again. */
-const dressed = () => sheet ??= new Promise<void>((resolve, reject) => {
-  const link = Object.assign(document.createElement('link'), {rel: 'stylesheet', href: '/space/chess/chess.css'});
-  link.onload = () => resolve(); link.onerror = () => { link.remove(); sheet = null; reject(new Error('The chess style sheet could not be loaded.')); };
-  document.head.append(link);
-});
+let sheet: {link: HTMLLinkElement; coming: Promise<void>} | null = null, late = 0;
+/** Every opening waits for the same one, which may still be on its way for an opening that was given up. One that fails, or never comes, is asked for again,
+ * under another name if it is late, or the browser would only wait for the first. */
+const dressed = async (fault: string | null, signal: AbortSignal) => {
+  const forget = (link: HTMLLinkElement) => { link.remove(); if (sheet?.link === link) sheet = null; };
+  sheet ??= (() => {
+    const link = Object.assign(document.createElement('link'), {rel: 'stylesheet', href: `/space/chess/${fault === 'load' ? 'missing' : 'chess'}.css${late ? `?again=${late}` : ''}`});
+    const coming = new Promise<void>((resolve, reject) => { link.onload = () => resolve(); link.onerror = () => { forget(link); reject(new Error('The chess style sheet could not be loaded.')); }; });
+    document.head.append(link); return {link, coming};
+  })();
+  const {link, coming} = sheet; try { await inTime(coming, 'The chess style sheet'); } catch (error) { if (!signal.aborted && sheet?.link === link) { forget(link); late++; } throw error; }
+};
 const breath = () => new Promise(resolve => { setTimeout(resolve, 0); });
 const nextFrame = () => new Promise(requestAnimationFrame);
+// How long the work may go on, in ms, before the cabin is drawn again. Yielding is not enough for that: the browser comes back to the work first.
+const STRETCH = 10;
+const rests = () => {
+  let drawn = performance.now();
+  return async () => { if (performance.now() - drawn < STRETCH) await breath(); else { await nextFrame(); drawn = performance.now(); } };
+};
 
 export async function openChess(THREE: Three, host: ShipHost, {storage, reduced, signal}: {storage: BrowserStorage | null | undefined; reduced: boolean; signal: AbortSignal}): Promise<ChessWorld> {
   const memory = new ChessMemory({storage}), made: {dispose(): void}[] = [], metrics: ChessMetrics = {started: performance.now()};
   const release = () => { for (const part of made.splice(0).reverse()) try { part.dispose(); } catch (error) { console.warn('Part of the chess set could not be put away.', error); } };
   const live = () => !signal.aborted && !host.failed && !host.disposed, check = () => { if (!live()) throw new Error('The box was closed before it had opened.'); };
+  let fault = chessFault(); if (fault === 'worker') Reflect.deleteProperty(globalThis, 'Worker');
   canOpenChess(memory);
   const {renderer} = host, viewport = new THREE.Vector4(), scissor = new THREE.Vector4();
   /** Does something with the renderer as the island needs it, and leaves it as it was found whatever happens. */
@@ -93,12 +106,14 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
   };
 
   try {
-    await dressed(); check();
+    // Whoever is to think comes aboard while the rest is made, since nobody can be sent for later without a connection.
+    const engine = createEngine(workersThat(fault)); made.push(engine); const manned = inTime(engine.ready(), 'The chess engine'); manned.catch(() => {});
+    await dressed(fault, signal); check();
     // ——— The world, a little at a time ———
     let {tier} = host; const shine = createShine(THREE), light = blankLight(), over = {cloud: 0, rain: 0, wind: 0};
     const parts = await assemble(function* () {
-      const textures = yield* paintInSteps(THREE); made.push(textures);
-      const island = yield* islandInSteps(THREE, {tier, textures, shine}); made.push(island);
+      const textures = yield* paintInSteps(THREE, fault === 'texture'); made.push(textures);
+      const island = yield* islandInSteps(THREE, {tier, textures, shine}); made.push(island); if (fault === 'scene') throw new Error('Asked to fail.');
       const pieces = yield* carveInSteps(THREE, {textures, shine}); made.push(pieces); island.scene.add(pieces.group);
       // The swallow's words need no bird.
       let swallow: Swallow | null = null;
@@ -107,8 +122,9 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
       let glasses: Sandglasses | null = null;
       try { glasses = yield* sandglassesInSteps(THREE, island); made.push(glasses); island.scene.add(glasses.group); } catch (error) { console.warn('The sandglasses could not be made.', error); }
       return {textures, island, pieces, swallow, glasses};
-    }(), live, metrics);
+    }(), live, metrics, rests());
     check(); if (!parts) throw new Error('The chess set was not finished.');
+    await manned; check();
     const {textures, island, pieces, swallow, glasses} = parts, uploads: number[] = metrics.uploads = [];
     for (const texture of [textures.wood, textures.water, textures.letters]) if (texture) { const since = performance.now(); renderer.initTexture(texture); uploads.push(performance.now() - since); await breath(); check(); }
 
@@ -123,7 +139,7 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
 
     const now = () => performance.now(), say = (text: string) => { spoken.textContent = text; }, view = new BoardView({reduced}), ear = createEar(); let heard: Hear = () => {};
     const play: ChessPlay = new ChessPlay({
-      engine: createEngine(), memory, now, random: Math.random, changed: () => table.follow(), announce: say, cue: name => { ear.cue(name, now()); },
+      engine, memory, now, random: Math.random, changed: () => table.follow(), announce: say, cue: name => { ear.cue(name, now()); },
       unanswered(error) { console.warn('The swallow could not answer.', error); },
       failed(error) { console.warn('The chess engine stopped.', error); host.chess?.leave(new Stopped(UNABLE)); }
     });
@@ -164,6 +180,7 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
       island.light(chessLight(calendar, over, {worldMs: host.lastCelestial ?? calendar.total, into: light}), integratedWind(motionSeconds));
       view.reduced = frame.reducedMotion; first ??= frame.motionSeconds;
       asIsland(tier, () => table.draw(renderer, START + frame.motionSeconds - first!, shot));
+      if (fault === 'context' && play.phase === 'thinking') { fault = null; renderer.forceContextLoss(); }
       ear.frame({now: now(), moving: table.hand.moving, left: play.kept?.left ?? null, running: play.running}, heard);
       // Another tier has some shaders of its own.
       if (stepped && !warming) mend();
@@ -173,8 +190,7 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
       warm(frame) {
         const since = now(), some = cold.shift(), others = some ? shapes.filter(({material}) => !some.includes(material)) : []; island.mark(MARKS); if (swallow) swallow.warming = true;
         // Out of the camera's sight and not hidden, since drawing decides for itself which pieces and marks are there to be seen.
-        try { for (const {layers} of others) layers.disableAll(); draw(frame); } finally { for (const {layers} of others) layers.enable(0); }
-        if (swallow) swallow.warming = false;
+        try { for (const {layers} of others) layers.disableAll(); draw(frame); } finally { for (const {layers} of others) layers.enable(0); if (swallow) swallow.warming = false; }
         // Whatever took the place of a shader is drawn once out of sight as well.
         if (!some && !mend()) { warming = false; table.refresh(); }
         metrics.warmed = Math.max(metrics.warmed ?? 0, now() - since); metrics.ready = now() - (metrics.started ?? since);

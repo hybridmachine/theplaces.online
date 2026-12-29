@@ -58,7 +58,8 @@ type DeckData = Partial<NonNullable<Awaited<ReturnType<typeof loadDecks>>>> & {
   study?: Awaited<ReturnType<typeof loadStudy>>;
 };
 
-export async function assemble<T>(steps: Iterator<void, T>,live: () => boolean,metrics: ShipMetrics) {
+/** `rest` lets everything else have a turn between two stretches of the work. */
+export async function assemble<T>(steps: Iterator<void, T>,live: () => boolean,metrics: ShipMetrics,rest: () => Promise<unknown>=pause) {
   metrics.build=metrics.maxSlice=metrics.slices=0;
   while(live()) {
     const start=performance.now();
@@ -71,7 +72,7 @@ export async function assemble<T>(steps: Iterator<void, T>,live: () => boolean,m
     metrics.build+=elapsed;
     metrics.maxSlice=Math.max(metrics.maxSlice,elapsed);
     if(result.done) return result.value;
-    await pause();
+    await rest();
   }
   steps.return?.();
   return null;

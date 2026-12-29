@@ -242,6 +242,12 @@ test('the paint is the same every time', () => {
   a.dispose(); b.dispose();
 });
 
+test('a texture that can\'t be painted is done without, and the others are not', t => {
+  const warn = t.mock.method(console, 'warn', () => {}), short = (nth: number) => ({...THREE, DataTexture: class extends THREE.DataTexture { constructor(...given: ConstructorParameters<typeof THREE.DataTexture>) { super(...given); if (!nth--) throw new Error('no room for it'); } }});
+  for (const [nth, missing] of ['wood', 'water'].entries()) { const {dispose, ...painted} = paintTextures(short(nth) as unknown as typeof THREE); assert.deepEqual(Object.entries(painted).filter(([key, texture]) => key !== 'letters' && !texture).map(([key]) => key), [missing]); dispose(); }
+  assert.equal(warn.mock.callCount(), 2);
+});
+
 test('building in steps makes the same set, and one given up is cleared away', () => {
   // The set is made while its visitor is still in the cabin, which has to go on being drawn in between.
   const textures = paintTextures(THREE), whole = createPieces(THREE, {textures}), many = <T>(steps: Iterator<void, T>) => { let count = 0; for (;;) { const {done, value} = steps.next(); if (done) return {count, value}; count++; } };

@@ -6,7 +6,8 @@ import {required} from '../shared/guards.ts';
 import {WORLD_DAY, calendar, realTime, weather} from '../shared/world.ts';
 import {Stopped} from '../public/space/chess-visit.ts';
 import {openChess} from '../public/space/chess/index.ts';
-import type {ShipFrame} from '../public/space/ship-transition.ts';
+import {LATEST, type ShipFrame} from '../public/space/ship-transition.ts';
+import {chessFault} from '../public/space/view-settings.ts';
 import {browser} from './chess-table.ts';
 import {StubElement} from './jigsaw-page.ts';
 
@@ -27,8 +28,12 @@ class Part extends StubElement {
   getContext() { return null as unknown as ReturnType<StubElement['getContext']>; }
 }
 
+type Module = typeof import('../public/space/chess/index.ts');
+/** The module as it is before any box has been opened, when it has no style sheet. */
+const fresh = async (): Promise<Module> => await import(`../public/space/chess/index.ts?${Math.random()}`) as Module;
+
 /** The real chess world, on a page, a graphics card and a computer to play against that are all made up. */
-function cabin(t: TestContext, {slow = false} = {}) {
+function cabin(t: TestContext, {slow = false, search = '', from = {openChess}}: {slow?: boolean; search?: string; from?: Pick<Module, 'openChess'>} = {}) {
   const page = Object.assign(new EventTarget(), {
     hidden: false, activeElement: null as StubElement | null, elementFromPoint: () => null, defaultView: Object.assign(new EventTarget(), {devicePixelRatio: 1}), createElement: (tag: string): Part => new Part(tag, page),
     querySelector(selector: string) { const all = (node: StubElement): StubElement[] => [node, ...node.children.flatMap(all)]; return all(body).find(node => selector[0] === '#' ? node.id === selector.slice(1) : 'rel' in node) ?? null; }
@@ -36,11 +41,15 @@ function cabin(t: TestContext, {slow = false} = {}) {
   const worlds: {dispose(): void}[] = []; t.after(() => { for (const made of worlds) made.dispose(); });   // before the page goes
   world.id = 'world'; panel.id = 'chess-panel'; panel.hidden = true; body.append(head, world, panel);
   if (!slow) head.append = (...nodes) => { StubElement.prototype.append.apply(head, nodes); for (const node of nodes) if (isSheet(node)) setImmediate(() => node.onload()); };
-  const workers: (EventTarget & {ended: boolean})[] = [], heard = new EventTarget();
+  const workers: (EventTarget & {ended: boolean; url: string; put: number; come(): void})[] = [], heard = new EventTarget(), crew = {comes: true};
   const values = {
     document: Object.assign(page, {head, body}), innerWidth: 1280, innerHeight: 800, requestAnimationFrame: (act: () => void) => setImmediate(act),
     addEventListener: (type: string, act: EventListener, options: AddEventListenerOptions) => { if (options?.signal) listening.push(options.signal); heard.addEventListener(type, act, options); },
-    Worker: class extends EventTarget { ended = false; constructor() { super(); workers.push(this); } postMessage() {} terminate() { this.ended = true; } }
+    location: {search},
+    Worker: class extends EventTarget {
+      ended = false; put = 0; url: string; constructor(url: URL) { super(); this.url = `${url}`; workers.push(this); if (crew.comes) setImmediate(() => this.come()); }
+      come() { this.dispatchEvent(Object.assign(new Event('message'), {data: {ready: true}})); } postMessage() { this.put++; } terminate() { this.ended = true; }
+    }
   };
   for (const [name, value] of Object.entries(values)) { const was = Object.getOwnPropertyDescriptor(globalThis, name); t.after(() => was ? Object.defineProperty(globalThis, name, was) : Reflect.deleteProperty(globalThis, name)); Object.defineProperty(globalThis, name, {configurable: true, writable: true, value}); }
   // What the renderer was left with by the ship, none of it as the island wants it.
@@ -49,7 +58,9 @@ function cabin(t: TestContext, {slow = false} = {}) {
   // As three has it: what is wrong with a program is known only after something has been drawn with it.
   const programs = new Map<unknown, {programs: Map<string, {diagnostics?: {runnable: boolean}}>}>();
   const wear = (worn: unknown, name: string) => { if (!(worn instanceof THREE.MeshBasicMaterial) && dead.has(worn instanceof THREE.MeshStandardMaterial ? 'carved' : name)) programs.set(worn, {programs: new Map([['whole', {}], ['broken', {diagnostics: {runnable: false}}]])}); };
+  let lost = 0;
   const renderer = {
+    forceContextLoss() { lost++; },
     properties: {get: (worn: unknown) => programs.get(worn) ?? {}},
     toneMapping: THREE.NoToneMapping, toneMappingExposure: .7, clippingPlanes: [plane], autoClear: false, shadowMap: {enabled: false, type: THREE.BasicShadowMap},
     getRenderTarget: () => state.target, setRenderTarget(next: unknown) { state.target = next; }, getScissorTest: () => state.scissorTest, setScissorTest(on: boolean) { state.scissorTest = on; },
@@ -65,10 +76,10 @@ function cabin(t: TestContext, {slow = false} = {}) {
   const settings = () => structuredClone({...state, viewport: state.viewport.toArray(), scissor: state.scissor.toArray(), tone: renderer.toneMapping, exposure: renderer.toneMappingExposure, planes: renderer.clippingPlanes.length, own: renderer.clippingPlanes[0] === plane, clear: renderer.autoClear, shadow: {...renderer.shadowMap}});
   const left: Error[] = [], asking = {each() {}}, host = {renderer, tier: 'full', failed: false, get disposed() { asking.each(); return false; }, chess: {leave: (why: Error) => { left.push(why); }}}, sheets = () => head.children.filter(isSheet);
   const open = (closing = new AbortController()) => {
-    const said: {world?: Awaited<ReturnType<typeof openChess>>; error?: unknown} = {}, done = openChess(THREE, host as unknown as Parameters<typeof openChess>[1], {storage: browser(), reduced: false, signal: closing.signal}).then(made => { said.world = made; worlds.push(made); }, (error: unknown) => { said.error = error; });
+    const said: {world?: Awaited<ReturnType<typeof openChess>>; error?: unknown} = {}, done = from.openChess(THREE, host as unknown as Parameters<typeof openChess>[1], {storage: browser(), reduced: false, signal: closing.signal}).then(made => { said.world = made; worlds.push(made); }, (error: unknown) => { said.error = error; });
     return {closing, said, done, async world() { await done; assert.equal(said.error, undefined); return required(said.world, 'a world'); }};
   };
-  return {host, body, page, panel, workers, listening, renderer, drawn, left, asking, sheets, settings, open, breaking(what: string | null) { fail = what; }, killing(...names: string[]) { for (const name of names) dead.add(name); }, ids: () => body.children.map(({id}) => id).filter(Boolean)};
+  return {host, crew, get lost() { return lost; }, body, page, panel, workers, listening, renderer, drawn, left, asking, sheets, settings, open, breaking(what: string | null) { fail = what; }, killing(...names: string[]) { for (const name of names) dead.add(name); }, ids: () => body.children.map(({id}) => id).filter(Boolean)};
 }
 
 test('every opening waits for the style sheet, and one that fails is asked for again', async t => {
@@ -89,6 +100,12 @@ test('the warm-up draws one material to a frame, and then everything', async t =
   world.draw(FRAME); assert.equal(it.drawn.at(-1)?.meshes.length, last.meshes.length - 3, 'all but the marks, the arrow and the line of attack, afterwards');
 });
 
+test('the cabin is drawn again and again while the set is made', async t => {
+  const it = cabin(t); let pictures = 0; const frame = globalThis.requestAnimationFrame; globalThis.requestAnimationFrame = act => { pictures++; return frame(act); }; const world = await it.open().world(); assert.ok(world);
+  // Making it takes 60 ms on a fast machine, and one picture was all there was, after all of that.
+  assert.ok(pictures > 3, `${pictures}`);
+});
+
 test('whatever goes wrong in a picture, the renderer is left as it was found', async t => {
   const it = cabin(t), found = it.settings(), world = await it.open().world(); assert.deepEqual(it.settings(), found, 'after the shaders');
   world.warm(FRAME); assert.deepEqual(it.settings(), found); world.draw(FRAME); assert.deepEqual(it.settings(), found);
@@ -97,9 +114,41 @@ test('whatever goes wrong in a picture, the renderer is left as it was found', a
 });
 
 test('a computer that gives up twice asks for the box to be folded, with the game kept', async t => {
-  t.mock.method(console, 'warn', () => {}); const it = cabin(t), {play} = await it.open().world(); play.begin({opponent: 'boy', minutes: 0, warnings: false}); play.tap(12); play.tap(28); assert.equal(it.workers.length, 1);
-  it.workers[0].dispatchEvent(new Event('error', {cancelable: true})); await settle(); assert.equal(it.workers.length, 2, 'another is asked first'); assert.equal(it.left.length, 0);
-  it.workers[1].dispatchEvent(new Event('error', {cancelable: true})); await settle(); const [why] = it.left; assert.ok(why instanceof Stopped); assert.equal(why.message, 'The computer can\'t go on just now. Your game is kept.'); assert.equal(it.left.length, 1); assert.ok(it.workers.every(({ended}) => ended)); assert.equal(play.moves.length, 1);
+  t.mock.method(console, 'warn', () => {}); const it = cabin(t), {play} = await it.open().world(); assert.equal(it.workers.length, 2, 'both are there before anything is asked'); play.begin({opponent: 'boy', minutes: 0, warnings: false}); play.tap(12); play.tap(28); assert.deepEqual(it.workers.map(({put}) => put), [1, 0]);
+  it.workers[0].dispatchEvent(new Event('error', {cancelable: true})); await settle(); assert.equal(it.workers[1].put, 1, 'the other is asked first'); assert.equal(it.left.length, 0);
+  it.workers[1].dispatchEvent(new Event('error', {cancelable: true})); await settle(); const [why] = it.left; assert.ok(why instanceof Stopped); assert.equal(why.message, 'The computer can\'t go on just now. Your game is kept.'); assert.equal(it.left.length, 1); assert.equal(play.moves.length, 1); play.dispose(); assert.ok(it.workers.every(({ended}) => ended));
+});
+
+test('the box waits for the computer to come, and stays shut if it can\'t', async t => {
+  const it = cabin(t); it.crew.comes = false; const first = it.open(); await new Promise(done => setTimeout(done, 300)); assert.deepEqual(first.said, {}); assert.equal(it.workers.length, 1); assert.deepEqual(it.ids(), ['world', 'chess-panel']); it.crew.comes = true; it.workers[0].come(); await first.world();
+  it.crew.comes = false; const second = it.open(); await settle(); it.workers.at(-1)?.dispatchEvent(new Event('error', {cancelable: true})); await second.done; assert.match(String(second.said.error), /stopped working/); assert.deepEqual(it.ids().filter(id => id === 'chess-board').length, 1, 'only that of the first');
+  const third = it.open(); await settle(); third.closing.abort(); it.workers.at(-1)?.come(); await third.done; assert.ok(it.workers.slice(2).every(({ended}) => ended), 'nobody is left behind');
+});
+
+test('what never comes is given up after a while, and asked for again', async t => {
+  const it = cabin(t, {slow: true, from: await fresh()}), pass = async (ms: number) => { t.mock.timers.tick(ms); await settle(); }; t.mock.timers.enable({apis: ['setTimeout']});
+  const first = it.open(); await settle(); assert.equal(it.sheets().length, 1); await pass(LATEST - 1); assert.deepEqual(first.said, {}); await pass(1); await first.done; assert.match(String(first.said.error), /style sheet never came/); assert.equal(it.sheets().length, 0); const address = () => String(Reflect.get(it.sheets()[0], 'href')); assert.ok(it.workers.every(({ended}) => ended)); assert.deepEqual(it.ids(), ['world', 'chess-panel']);
+  // One that was cancelled takes nothing from the next, which has all of the time for itself.
+  const second = it.open(); await settle(); assert.notEqual(address(), '/space/chess/chess.css', 'or the browser would wait for the same answer again'); assert.match(address(), /^\/space\/chess\/chess\.css\?/); second.closing.abort(); await pass(LATEST / 2); const third = it.open(); await pass(LATEST / 2); await second.done; assert.equal(it.sheets().length, 1); assert.deepEqual(third.said, {}); t.mock.timers.reset(); it.sheets()[0].onload(); await third.world();
+  it.crew.comes = false; t.mock.timers.enable({apis: ['setTimeout']}); const fourth = it.open(); for (let i = 0; i < 400; i++) await pass(1); assert.deepEqual(fourth.said, {}); await pass(LATEST); await fourth.done; assert.match(String(fourth.said.error), /engine never came/);
+});
+
+test('?chessFail= breaks one thing at a time, and only with ?check', async t => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  for (const search of ['?chessFail=scene', '?check', '']) assert.equal(chessFault(search), null); assert.equal(chessFault('?check&chessFail=scene'), 'scene');
+  const at = (fault: string) => cabin(t, {search: `?check&chess=1&chessFail=${fault}`}), clean = (it: ReturnType<typeof cabin>) => { assert.deepEqual(it.ids(), ['world', 'chess-panel']); assert.ok(it.workers.every(({ended}) => ended)); };
+  for (const [fault, why] of [['worker', /needs a Worker/], ['scene', /Asked to fail/]] as const) { const it = at(fault), opening = it.open(); await opening.done; assert.match(String(opening.said.error), why, fault); clean(it); }
+  const load = cabin(t, {slow: true, search: '?check&chessFail=load', from: await fresh()}), opening = load.open(); await settle(); assert.match(String(Reflect.get(load.sheets()[0], 'href')), /missing/); load.sheets()[0].onerror(); await opening.done; assert.match(String(opening.said.error), /style sheet/); clean(load);
+  for (const [fault, urls] of [['engine', [/fail=stop/, /worker\.js$/]], ['engine-twice', [/fail=stop/, /fail=stop/]], ['search', [/fail=search/, /fail=search/]], ['other', [/worker\.js$/, /worker\.js$/]]] as const) { const it = at(fault); await it.open().world(); for (const [i, url] of urls.entries()) assert.match(it.workers[i].url, url, fault); }
+  warn.mock.resetCalls(); const plain = at('texture'), world = await plain.open().world(); assert.equal(warn.mock.callCount(), 3); warmed(world); world.draw(FRAME); const last = required(plain.drawn.at(-1), 'a picture'); assert.ok(!named(last, 'letters')); assert.ok(named(last, 'sea') && named(last, 'dark-6'));
+  // The view is lost over dark's first move, and not twice.
+  const it = at('context'), seen = await it.open().world(); warmed(seen); seen.draw(FRAME); assert.equal(it.lost, 0); seen.play.begin({opponent: 'boy', minutes: 0, warnings: false}); seen.draw(FRAME); assert.equal(it.lost, 0); seen.play.tap(12); seen.play.tap(28); seen.draw(FRAME); seen.draw(FRAME); assert.equal(it.lost, 1);
+});
+
+test('a warm-up that throws leaves every part where the camera can see it', async t => {
+  const it = cabin(t), world = await it.open().world(); world.warm(FRAME); let root: Object3D = required(it.drawn[0]?.meshes[0], 'something drawn'); while (root.parent) root = root.parent;
+  const unseen = () => { const names: string[] = []; root.traverse(part => { if (part.layers.mask !== 1) names.push(part.name); }); return names; }; assert.deepEqual(unseen(), []);
+  let hidden = 0; it.renderer.render = () => { hidden = unseen().length; throw new Error('render'); }; assert.throws(() => world.warm(FRAME), /render/); assert.ok(hidden > 3, 'all but one material were out of sight'); assert.deepEqual(unseen(), []);
 });
 
 test('a set given up while it is made leaves nothing behind', async t => {

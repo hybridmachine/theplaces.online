@@ -94,6 +94,15 @@ export function mementoFault(search = typeof location !== 'undefined' ? location
   const params = new URLSearchParams(search);
   return params.has('check') ? params.get('mementoFail') : null;
 }
+// With ?check, &chessFail= has that part of the captain's chess set fail, each time the box is opened, to see what is left; ignored without ?check.
+//   load: its style sheet can't be fetched          worker: the browser has no Worker
+//   engine: whoever is asked first stops over it     engine-twice: so does everybody asked after that
+//   search: whatever the swallow asks fails         scene: the island can't be finished
+//   texture: none of its textures can be painted    context: the 3D view is lost as soon as dark has a move to think about
+export function chessFault(search = typeof location !== 'undefined' ? location.search : '') {
+  const params = new URLSearchParams(search);
+  return params.has('check') ? params.get('chessFail') : null;
+}
 /** How long to wait, in ms, before asking again for a part whose request has failed this many times: 2, 4, 8 and 16 s, and then for ever. */
 export const askAgainAfter = (failures: number) => failures > 4 ? Infinity : 1000 * 2 ** failures;
 export const PHONE_CANVAS = 760;   // px: a canvas no wider than this the short way has a use for only half the desk's detail
