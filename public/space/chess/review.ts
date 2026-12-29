@@ -49,7 +49,7 @@ export class ChessReview {
       }
       const {points, end} = await engine.look(game, this.#before, this.#after); if (isOver()) return;
       const stood = points.map((point, i) => standing(game, point, i, points.length)); if (this.#held) await this.#free(); if (isOver()) return;
-      this.#stood = stood; this.#end = speech(end.title, end.text, {label: END}); this.#points = points; found();
+      this.#stood = stood; this.#end = end && speech(end.title, end.text, {label: END}); this.#points = points; found();
     } catch (error) { if (!isOver()) { this.close(); failed(error); } }
   }
   step(by: 1 | -1) { if (this.#points?.[this.#at + by]) this.#at += by; }

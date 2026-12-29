@@ -9,9 +9,13 @@ import {faultOf, faultsOf, isTrueEnd} from './chess-look-back-oracle.ts';
 import {played} from './chess-table.ts';
 
 /** The whole of it, as the page and the worker do it between them. */
-const looked = (game: Game, nodes = LOOK.nodes) => {
+const searched = (game: Game, nodes = LOOK.nodes) => {
   const found: {before: Line[]; after: Line[]} = {before: [], after: []};
   for (const {board, history} of positionsOf(game)) found[board.turn ? 'after' : 'before'].push(search(board, {nodes, history}).lines[0]);
+  return found;
+};
+const looked = (game: Game, nodes = LOOK.nodes) => {
+  const found = searched(game, nodes);
   const points = turningPoints(game, found.before, found.after); assert.deepEqual(faultsOf(game, points), []); return {...found, points, end: closingOf(game, found.before, found.after)};
 };
 const told = ({ply, played, better, kind}: TurningPoint) => `${ply} ${moveText(played)} ${moveText(better)} ${kind}`;
@@ -29,7 +33,7 @@ test('what dark missed is told as what it could have done', () => {
   assert.match(points[1].ledTo, /^Their queen on d8 took your queen\. You won a bishop and lost a queen\.$/);
 });
 
-test('a win with nothing amiss has nothing to tell', () => { const {points, end} = looked(played(CLEAN)); assert.deepEqual(points, []); assert.deepEqual(end, {title: 'Nothing went badly wrong.', text: ''}); assert.ok(isTrueEnd(played(CLEAN), end)); });
+test('a win with nothing amiss has nothing to tell', () => { const {points, end} = looked(played(CLEAN)); assert.deepEqual(points, []); assert.deepEqual(end, {title: 'I didn\'t see anything go badly wrong.', text: ''}); assert.ok(isTrueEnd(played(CLEAN), end)); });
 
 test('a mate not given is a chance', () => {
   const {points: [point]} = looked(resign(played(UNGIVEN), 0));
@@ -41,11 +45,24 @@ test('a won game that ends in stalemate says so', () => {
   assert.equal(point.ply, 18); assert.equal(point.kind, 'mistake'); assert.equal(point.ledTo, 'That left them with no move to make, though their king wasn\'t attacked. This is stalemate, so the game was drawn.');
 });
 
-test('a game given up, or lost on time, that was not going badly', () => {
+const SEEN = 'I didn\'t see anything go badly wrong.', SLIPPED = {title: 'I didn\'t see one move that lost it.', text: 'I think it slipped away a little at a time.'}, sound = (by: string) => `It didn't look lost to me when ${by}.`;
+test('a game given up, or lost on time, that didn\'t look lost', () => {
   const even = 'e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6';
-  for (const [game, text] of [[resign(played(even), 0), 'Dark wasn\'t winning when you resigned.'], [runOut(played(even), 0), 'Dark wasn\'t winning when your time ran out.']] as const) {
-    const {points, end} = looked(game); assert.equal(canTakeBack(game), false); assert.deepEqual(points, []); assert.deepEqual(end, {title: 'Nothing went badly wrong.', text}); assert.ok(isTrueEnd(game, end));
+  for (const [game, by] of [[resign(played(even), 0), 'you resigned'], [resign(played(`${even} e1g1`), 0), 'you resigned'], [runOut(played(even), 0), 'your time ran out']] as const) {
+    const {points, end} = looked(game); assert.equal(canTakeBack(game), false); assert.deepEqual(points, []); assert.deepEqual(end, {title: SEEN, text: sound(by)}); assert.ok(isTrueEnd(game, end));
   }
+});
+
+// Light has given a knight for two pawns, and either side is to move. The search thinks little of the difference.
+const GIVEN = ['e2e4 e7e5 g1f3 g8f6 f3e5 d7d6 e5f7 e8f7', 'e2e4 e7e5 g1f3 g8f6 f3e5 d7d6 e5f7 e8f7 d2d4'], RETAKEN = 'e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f3d4 c6d4';
+test('nothing is said of how the end looked when the search and the pieces don\'t agree', () => {
+  const end = (game: Game, score?: number) => { const {before, after} = searched(game), last = game.moves.length % 2 ? after : before; if (score !== undefined) last.push({...required(last.pop(), 'a line'), score}); const said = closingOf(game, before, after); assert.ok(isTrueEnd(game, said), JSON.stringify(said)); return said; };
+  for (const moves of GIVEN) for (const game of [resign(played(moves), 0), runOut(played(moves), 0)]) {
+    assert.deepEqual(end(game), {title: SEEN, text: ''}); for (const by of ['you resigned', 'your time ran out']) assert.equal(isTrueEnd(game, {title: SEEN, text: sound(by)}), false, 'nor does the judge believe it');
+  }
+  assert.deepEqual(end(resign(played(RETAKEN), 0)), {title: SEEN, text: sound('you resigned')}, 'a knight that can be taken back is not lost');
+  // The first look and the longer one have to agree that it wasn't lost.
+  assert.deepEqual(end(resign(played(RETAKEN), 0), -LOOK.loss), {title: SEEN, text: ''}); assert.deepEqual(end(resign(played(QUEEN), 0), 0), SLIPPED);
 });
 
 test('the judge sees through every kind of false word', () => {
@@ -70,7 +87,12 @@ test('the judge sees through every kind of false word', () => {
   for (const ledTo of ['That brought up the same position for the third time, so the game was drawn.', 'Dark\'s answer left neither side enough pieces to give checkmate, so the game was drawn.', 'That made it fifty moves each with no piece taken and no pawn moved, so the game was drawn.']) caught(drawn, last, {ledTo}, LED);
   assert.ok(faultsOf(drawn, points.slice(0, -1)).some(fault => /stalemate/.test(fault))); assert.ok(faultsOf(drawn, []).some(fault => /stalemate/.test(fault)));
   assert.ok(faultsOf(missed, [did, could]).includes('out of order')); assert.ok(faultsOf(missed, [could, did, did, did]).includes('more than three'));
-  assert.equal(isTrueEnd(taken, {title: 'Nothing went badly wrong.', text: 'Dark wasn\'t winning when you resigned.'}), false); assert.equal(isTrueEnd(given, {title: 'No single move went badly wrong.', text: 'The game was lost a little at a time.'}), false);
+  // What is said when there is nothing to show: never a fact, and nothing that doesn't fit the end of the game.
+  const even = resign(played('e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6'), 0), won = played(CLEAN);
+  for (const [game, title, text] of [
+    [even, 'Nothing went badly wrong.', ''], [won, 'Nothing went badly wrong.', ''], [even, SEEN, 'Dark wasn\'t winning when you resigned.'], [even, SEEN, 'It wasn\'t lost when you resigned.'], [taken, 'No single move went badly wrong.', 'The game was lost a little at a time.'], [taken, SLIPPED.title, 'The game was lost a little at a time.'], [taken, 'No single move lost it.', SLIPPED.text],
+    [taken, SEEN, sound('you resigned')], [taken, SEEN, ''], [even, SEEN, sound('your time ran out')], [won, SEEN, sound('you resigned')], [even, SLIPPED.title, SLIPPED.text], [won, SLIPPED.title, SLIPPED.text], [taken, SLIPPED.title, '']
+  ] as const) assert.equal(isTrueEnd(game, {title, text}), false, `${title} ${text}`);
 });
 
 // ——— Of games that were played ———
@@ -112,7 +134,7 @@ test('a loss that can\'t be proved is told as an opinion, and never as nothing',
 });
 
 test('a game that was lost with no one move to blame', () => {
-  const game = resign(played(QUEEN), 0), {before, after} = looked(game), end = closingOf(game, before, after); assert.deepEqual(end, {title: 'No single move went badly wrong.', text: 'The game was lost a little at a time.'}); assert.ok(isTrueEnd(game, end));
+  const game = resign(played(QUEEN), 0), {before, after} = looked(game), end = closingOf(game, before, after); assert.deepEqual(end, SLIPPED); assert.ok(isTrueEnd(game, end));
 });
 
 test('every sentence about these games is true', () => {

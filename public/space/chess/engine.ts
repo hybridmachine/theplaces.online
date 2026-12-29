@@ -46,7 +46,8 @@ const isWarning = (value: unknown): value is Warning => isRecord(value) && isMov
   && (value.kind === 'mate' ? safeInteger(value.in) && value.in > 0 : value.kind === 'loses' && [1, 2, 3, 4, 5].some(kind => kind === value.piece));
 const isPoint = (value: unknown): value is TurningPoint => isRecord(value) && safeInteger(value.ply) && value.ply >= 0 && value.ply % 2 === 0 && isMove(value.played) && isMove(value.better) && (value.kind === 'mistake' || value.kind === 'chance')
   && isText(value.title) && isText(value.ledTo) && isText(value.instead) && typeof value.sure === 'boolean' && isSquare(value.at) && areSquares(value.squares) && areAttacks(value.strikes);
-const isLook = (value: unknown): value is Look => isRecord(value) && Array.isArray(value.points) && value.points.length <= LOOK.told && value.points.every(isPoint) && isRecord(value.end) && isText(value.end.title) && isText(value.end.text);
+const isLook = (value: unknown): value is Look => isRecord(value) && Array.isArray(value.points) && value.points.length <= LOOK.told && value.points.every(isPoint)
+  && (value.points.length ? value.end === null : isRecord(value.end) && isText(value.end.title) && isText(value.end.text));
 
 interface Asked {id: number; question: Question; tries: number; settle(data: Record<string, unknown>): boolean; reject(error: unknown): void}
 

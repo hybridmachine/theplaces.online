@@ -98,8 +98,11 @@ test('the worker looks a finished game over, and only what makes sense is passed
   const said = answer({id: 2, ask: 'look', game: ended, before, after}); assert.ok('look' in said, JSON.stringify(said)); const {look} = said, [point] = look.points; assert.equal(look.points.length, 1); assert.equal(point.ply, 4); assert.equal(point.ledTo, 'Their king took your queen. You won a pawn and lost a queen.');
   const says = (data: object) => (q: Record<string, unknown>, w: FakeWorker) => w.say({id: q.id, ...data});
   const {engine, made} = crew(says({look})); assert.deepEqual(await engine.look(ended, before, after), look); assert.deepEqual(made[0].heard.map(({ask}) => ask), ['look']);
+  // What to say when there is nothing to show comes only then.
+  assert.equal(look.end, null); const short = {moves: game('e2e4 e7e5 g1f3 b8c6'), ending: ended.ending}, even = {score: 0, mate: null, moves: []}, none = answer({id: 3, ask: 'look', game: short, before: [even, even, even], after: [even, even]});
+  assert.ok('look' in none, JSON.stringify(none)); assert.deepEqual(none.look, {points: [], end: {title: 'I didn\'t see anything go badly wrong.', text: 'It didn\'t look lost to me when you resigned.'}}); assert.deepEqual(await crew(says({look: none.look})).engine.look(short, [], []), none.look);
   const {end} = look, one = (wrong: object) => ({points: [{...point, ...wrong}], end});
-  for (const wrong of [null, {points: []}, {points: {}, end}, {points: Array(4).fill(point), end}, {points: [], end: {title: 'Nothing.'}}, one({ply: 3}), one({ply: -2}), one({ply: '4'}), one({played: 'h5f7'}), one({better: null}), one({kind: 'blunder'}), one({title: 4}), one({ledTo: undefined}), one({instead: null}), one({sure: 1}), one({at: 64}), one({squares: [-1]}), one({strikes: Array(4).fill({from: 28, on: 35})})])
+  for (const wrong of [null, {points: []}, {points: {}, end}, {points: Array(4).fill(point), end}, {points: [], end: {title: 'Nothing.'}}, {points: [], end}, {points: [point], end: {title: 'Nothing.', text: ''}}, one({ply: 3}), one({ply: -2}), one({ply: '4'}), one({played: 'h5f7'}), one({better: null}), one({kind: 'blunder'}), one({title: 4}), one({ledTo: undefined}), one({instead: null}), one({sure: 1}), one({at: 64}), one({squares: [-1]}), one({strikes: Array(4).fill({from: 28, on: 35})})])
     await assert.rejects(crew(says({look: wrong}), says({look: wrong})).engine.look(ended, before, after), /made no sense/, JSON.stringify(wrong));
 });
 

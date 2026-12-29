@@ -152,10 +152,29 @@ export const faultsOf = (game: Game, points: readonly TurningPoint[]): string[] 
   const last = game.moves.length - 1; if (game.ending?.kind === 'stalemate' && last % 2 === 0 && lead(boardAt(game, last), LIGHT) >= 3 && points.at(-1)?.ply !== last) faults.push('the stalemate is not told');
   return faults;
 };
-/** Whether what is said when there is nothing to show is so. `wins` is whether dark was winning at the end. */
+// The pieces and the pawns light has beyond dark, in pawns, once neither side cares to take anything more. Whoever is to move may leave a capture alone.
+interface Beyond {pieces: number; pawns: number}
+const beyond = (board: Board): Beyond => {
+  let pawns = 0; for (let at = 0; at < 64; at++) { const piece = board.at(at); if (piece?.kind === NAMES.pawn) pawns += piece.side === LIGHT ? 1 : -1; } return {pieces: lead(board, LIGHT) - pawns, pawns};
+};
+const settled = (board: Board, low = -1000, high = 1000): Beyond => {
+  const side = board.turn === LIGHT ? 1 : -1, worth = ({pieces, pawns}: Beyond) => side * (pieces + pawns); let best = beyond(board);
+  for (const move of board.moves()) {
+    if (worth(best) >= high) break; if (victim(board, move) < 0 && !move.promotion) continue;
+    const one = settled(after(board, move), -high, -Math.max(low, worth(best))); if (worth(one) > worth(best)) best = one;
+  }
+  return best;
+};
+/** Whether light has lost a piece for less than it is worth in pawns. */
+const isPieceDown = (board: Board) => { const {pieces, pawns} = settled(board); return pieces <= -3 && pieces + pawns < 0; };
+/**
+ * Whether what is said when there is nothing to show is so. It may only tell what the swallow saw, since no search can prove that nothing went wrong. That
+ * the end didn't look lost is not left to a search either: the pieces have to bear it out.
+ */
 export const isTrueEnd = (game: Game, {title, text}: {title: string; text: string}) => {
-  const {ending, moves} = game, board = boardAt(game, moves.length), isLost = ending?.winner === 1, by = ending?.kind === 'resigned' ? 'you resigned' : ending?.kind === 'time' ? 'your time ran out' : null;
-  if (!isLost) return title === 'Nothing went badly wrong.' && !text;
-  const score = board.moves().length ? search(board, {nodes: 100_000}).lines[0].score * (board.turn ? -1 : 1) : -30_000;
-  return title === 'Nothing went badly wrong.' ? !!by && text === `Dark wasn't winning when ${by}.` && score > -200 : title === 'No single move went badly wrong.' && text === 'The game was lost a little at a time.' && score < -100;
+  const {ending, moves} = game, board = boardAt(game, moves.length), by = ending?.kind === 'resigned' ? 'you resigned' : ending?.kind === 'time' ? 'your time ran out' : null;
+  const isSeen = title === 'I didn\'t see anything go badly wrong.'; if (!isSeen && title !== 'I didn\'t see one move that lost it.') return false; if (ending?.winner !== 1) return isSeen && !text;
+  const score = board.moves().length ? search(board, {nodes: 300_000}).lines[0].score * (board.turn ? -1 : 1) : -30_000;
+  if (!isSeen) return text === 'I think it slipped away a little at a time.' && score < -100;
+  return !!by && score > -200 && (!text || text === `It didn't look lost to me when ${by}.` && !isPieceDown(board));
 };

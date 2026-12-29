@@ -76,7 +76,7 @@ test('an engine that fails leaves the game as it was', async () => {
   }
   // Nor is an answer believed that isn't about this game.
   const {points} = required((await looked()).play.review, 'a look back');
-  for (const wrong of [{...points[0], ply: 0}, {...points[0], better: {from: 0, to: 63, promotion: 0 as const}}, {...points[0], ply: 40}]) { const it = begun(); void it.play.lookBack(); while (it.crew.wondered.at(-1)?.what !== 'look') await it.crew.tell(); await it.crew.tell({points: [wrong], end: {title: '', text: ''}}); assert.equal(it.play.phase, 'over'); assert.equal(it.lost.length, 1); }
+  for (const wrong of [{...points[0], ply: 0}, {...points[0], better: {from: 0, to: 63, promotion: 0 as const}}, {...points[0], ply: 40}]) { const it = begun(); void it.play.lookBack(); while (it.crew.wondered.at(-1)?.what !== 'look') await it.crew.tell(); await it.crew.tell({points: [wrong], end: null}); assert.equal(it.play.phase, 'over'); assert.equal(it.lost.length, 1); }
 });
 
 test('nothing can be played in a look back', async () => {
@@ -118,7 +118,7 @@ test('Escape closes it, and whoever is beside a piece comes up first', async () 
 });
 
 test('a game with nothing amiss is told so, and one that can\'t be seen', async () => {
-  const p = open(kept('e2e4 e7e5 f1c4 b8c6 d1h5 g8f6 h5f7')); p.press('Look back'); await finish(p.it.crew); assert.equal(words(p), 'Looking back Nothing went badly wrong.'); assert.deepEqual(p.buttons().slice(2), ['Thank you']); assert.equal(p.play.moves.length, 7);
+  const p = open(kept('e2e4 e7e5 f1c4 b8c6 d1h5 g8f6 h5f7')); p.press('Look back'); await finish(p.it.crew); assert.equal(words(p), 'Looking back I didn\'t see anything go badly wrong.'); assert.deepEqual(p.buttons().slice(2), ['Thank you']); assert.equal(p.play.moves.length, 7);
   const q = open(ended()); q.press('Look back'); q.it.crew.fail(new Error('gone')); await q.it.wait(50); assert.match(words(q), /I can't tell I can't see clearly just now\. The game is as you left it, and you can ask me again\./); q.press('Thank you'); assert.ok(q.buttons().includes('Look back'));
 });
 

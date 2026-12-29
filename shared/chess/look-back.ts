@@ -1,8 +1,8 @@
-import {Board, KING, LIGHT, PAWN, START, nameOf} from './board.ts';
+import {Board, KING, KNIGHT, LIGHT, PAWN, START, nameOf} from './board.ts';
 import type {Move, Square} from './board.ts';
 import {FARTHEST, PATIENCE, POINTS, factsOf, falls, isMate, lastLoss, lasts, leadOf, matesIn, mayNet, once} from './facts.ts';
 import type {Fact} from './facts.ts';
-import {taken, victimOf} from './game.ts';
+import {boardOf, taken, victimOf} from './game.ts';
 import type {Ending, Game} from './game.ts';
 import {attacksIn, type Attack} from './guide.ts';
 import {PIECE_NAMES, asDone, inWords} from './notation.ts';
@@ -233,9 +233,21 @@ export const turningPoints = (game: Game, before: readonly Line[], after: readon
   return points.sort((a, b) => a.ply - b.ply);
 };
 
-/** What to say of a game in which no such move was found. */
+// Whether light has given a piece for less than it is worth in pawns, once the captures that the line begins with have been made. No search is asked
+// what that is worth: a beginner would call it lost.
+const isPieceDown = (board: Board, moves: readonly Move[]) => {
+  const quiet = board.clone(); for (const move of moves) { if (!quiet.inCheck() && victimOf(quiet, move) < 0 && !move.promotion) break; quiet.make(move); }
+  let pieces = 0; for (let at = 0; at < 64; at++) { const piece = quiet.at(at); if (piece && piece.kind !== PAWN) pieces += piece.side === LIGHT ? POINTS[piece.kind] : -POINTS[piece.kind]; }
+  return pieces <= -POINTS[KNIGHT] && (quiet.turn === LIGHT ? leadOf(quiet) : -leadOf(quiet)) < 0;
+};
+
+/**
+ * What to say of a game in which no such move was found. A search can't prove that nothing went wrong, so this only tells what the swallow saw. How the
+ * end looked is said only if a longer look agrees with the first, and the pieces with both.
+ */
 export const closingOf = ({moves, ending}: Game, before: readonly Line[], after: readonly Line[]): {title: string; text: string} => {
-  const title = 'Nothing went badly wrong.', by = ending?.kind === 'resigned' ? 'you resigned' : ending?.kind === 'time' ? 'your time ran out' : null; if (ending?.winner !== 1) return {title, text: ''};
-  const last = moves.length % 2 ? -(after.at(-1)?.score ?? 0) : before.at(-1)?.score ?? 0;
-  return by && last > -LOOK.loss ? {title, text: `Dark wasn't winning when ${by}.`} : {title: 'No single move went badly wrong.', text: 'The game was lost a little at a time.'};
+  const title = 'I didn\'t see anything go badly wrong.', by = ending?.kind === 'resigned' ? 'you resigned' : ending?.kind === 'time' ? 'your time ran out' : null; if (ending?.winner !== 1) return {title, text: ''};
+  const board = boardOf({moves, ending}), forLight = ({score}: Line) => board.turn === LIGHT ? score : -score, first = (board.turn === LIGHT ? before : after).at(-1), line = by ? search(board, {nodes: LOOK.check}).lines[0] : null;
+  if (!line || !first || forLight(line) <= -LOOK.loss) return {title: 'I didn\'t see one move that lost it.', text: 'I think it slipped away a little at a time.'};
+  return {title, text: forLight(first) <= -LOOK.loss || isPieceDown(board, line.moves) ? '' : `It didn't look lost to me when ${by}.`};
 };

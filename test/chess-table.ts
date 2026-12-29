@@ -27,7 +27,8 @@ export interface Wonder {what: 'hint' | 'threat' | 'warn' | 'look'; moves: strin
 // What is said of a game is worked out once for all the tests that look back at it.
 const known = new Map<string, Awaited<ReturnType<Engine['look']>>>();
 const lookAt: Engine['look'] = async (game, before, after) => {
-  const key = JSON.stringify([game, before, after]), look = known.get(key) ?? {points: turningPoints(game, before, after), end: closingOf(game, before, after)}; known.set(key, look); return look;
+  const key = JSON.stringify([game, before, after]), found = known.get(key); if (found) return found;
+  const points = turningPoints(game, before, after), look = {points, end: points.length ? null : closingOf(game, before, after)}; known.set(key, look); return look;
 };
 /** Answers when told to: from a list, or as the real opponent would. */
 export function opponent(replies = '') {
