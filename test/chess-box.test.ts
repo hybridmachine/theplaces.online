@@ -16,6 +16,7 @@ import {toThree} from '../public/space/geometry.ts';
 import {createShipActions} from '../public/space/ship/actions.ts';
 import {buildChessBox, chessTarget, createChessBox, waitingGame} from '../public/space/ship/chess-box.ts';
 import {createDecks} from '../public/space/ship/decks.ts';
+import {PATIENCE, unlessLate} from '../public/space/ship/index.ts';
 import {aboardShelf} from '../public/space/mementos/aboard.ts';
 import {bakeMemento} from '../public/space/mementos/models.ts';
 import {SPARKS, createSparks} from '../public/space/mementos/sparks.ts';
@@ -253,6 +254,15 @@ test('the panel names the chess set, before the seat it lies on',t=>{
   assert.deepEqual(on[at+1],['seat','Sit at the windows']);
   assert.deepEqual(on.filter(([id])=>id!=='chess'),off);
   t.diagnostic(on.map(([,text])=>text).join(', '));
+});
+
+test('a box whose file never comes keeps nobody off the ship', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']}); const warned = t.mock.method(console, 'warn', () => {}), here = {box: 'here'}; let got: unknown = 'nothing yet';
+  void unlessLate(new Promise(() => {})).then(value => { got = value; });
+  t.mock.timers.tick(PATIENCE - 1); await Promise.resolve(); await Promise.resolve(); assert.equal(got, 'nothing yet', 'it is waited for a little');
+  t.mock.timers.tick(1); await new Promise(setImmediate); assert.equal(got, null); assert.equal(warned.mock.callCount(), 1);
+  assert.equal(await unlessLate(Promise.resolve(here)), here); assert.equal(await unlessLate(null), null);
+  t.mock.timers.tick(PATIENCE); assert.equal(warned.mock.callCount(), 1, 'one that came is not said to be late');
 });
 
 /** The least of a page that the ship's panel can be shown on. */

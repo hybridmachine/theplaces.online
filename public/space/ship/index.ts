@@ -151,6 +151,14 @@ async function prepareRenderer(THREE: typeof import('three'),view: ShipHost,prev
   metrics.pipeline=performance.now()-compiling;
 }
 
+// For how long, in ms, the chess box may still be on its way once all else is here. Without it the ship is as it was before it.
+export const PATIENCE=5000;
+export async function unlessLate<T>(coming: Promise<T> | null) {
+  let bell: ReturnType<typeof setTimeout> | undefined;
+  const late=new Promise<null>(resolve=>{ bell=setTimeout(()=>{ console.warn('The chess box never came.'); resolve(null); },PATIENCE); });
+  try { return await Promise.race([coming,late]); } finally { clearTimeout(bell); }
+}
+
 export async function loadShip(THREE: typeof import('three'),view: ShipHost,request: OpeningShip) {
   const live=()=>view.openingShip===request && !view.failed && !view.disposed;
   if(!live() || (request.saved && !validShipPose(request.saved))) return null;
@@ -182,7 +190,7 @@ export async function loadShip(THREE: typeof import('three'),view: ShipHost,requ
   if(!template) metrics.archives=[data,study].map(item=>({
     ...item?.timing,bytes:item?.bytes??0,fetch:item?.fetchMs??0,inflate:item?.inflateMs??0,decode:item?.ms??0
   }));
-  const chess=await box;
+  const chess=await unlessLate(box);
   metrics.prepared=performance.now()-start;
   if(!live()) { art.dispose(); return null; }
   let partial: BasePreview | undefined;
