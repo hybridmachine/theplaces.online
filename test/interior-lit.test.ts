@@ -113,3 +113,17 @@ test('a glossy or metallic material adds view-dependent sheen modulated by vLigh
   assert.equal(sGlass.uniforms.lamps, light.uniforms.lamps);
   light.dispose();
 });
+
+test('a material may ask for a least light, which only the dark calls for', () => {
+  const light = createInteriorLight(THREE, {rooms: I.rooms.length}), plain = light.material({}), least = {above: .127, below: .032};
+  const dim = light.material({least}), brass = light.material({least, sheen: .28, gloss: 24, metallic: .65}), s = compile(dim);
+  // It lifts the sum the weights make, all three channels alike, and by nothing where there is as much already.
+  const lift = 'vLight *= max( 1.0, mix( 0.0320, 0.1270, 0.5 + 0.5 * normalize( mat3( modelMatrix ) * normal ).y ) / max( dot( vLight, vec3( 0.2126, 0.7152, 0.0722 ) ), 1e-4 ) );';
+  assert.ok(s.vertexShader.includes(lift)); assert.ok(s.vertexShader.indexOf(lift) > s.vertexShader.indexOf('vLight = day'));
+  assert.ok(compile(brass).vertexShader.includes(lift));
+  assert.ok(!compile(plain).vertexShader.includes('vLight *='), 'nobody else has one');
+  assert.equal(plain.customProgramCacheKey(), `interior-light-${I.rooms.length}`, 'nor another program');
+  assert.equal(new Set([plain, dim, brass].map(m => m.customProgramCacheKey())).size, 3);
+  assert.match(dim.customProgramCacheKey(), /^interior-light-/); assert.equal('least' in dim, false);
+  assert.equal(s.uniforms.lamps, light.uniforms.lamps); light.dispose();
+});

@@ -20,7 +20,7 @@ export interface Save {
   state: PuzzleState;
 }
 
-export type VisitPage = Page & {touch: boolean; asked: string[]; errors: string[]; base: string};
+export type VisitPage = Page & {touch: boolean; asked: string[]; errors: string[]; warnings: string[]; base: string};
 export interface VisitOptions extends Partial<Device> {
   still?: boolean;
   tier?: string | null;
@@ -73,11 +73,16 @@ export {isComplete, tipOut};
 // finds whatever the visitor has done since. `ready: false` does not wait for the desk.
 export async function arrive(browser: Browser, base: string, {width = 1440, height = 900, touch = false, still = false, density = 1, tier = 'plain', query = '', kept = {}, open = null, place = AT_DESK, light = 'day', before = undefined, ready = true, greeting = false, context = undefined}: VisitOptions = {}) {
   context ??= await browser.newContext({viewport: {width, height}, deviceScaleFactor: density, hasTouch: touch, isMobile: touch, reducedMotion: still ? 'reduce' : 'no-preference'});
-  const asked: string[] = [], errors: string[] = [];
-  const page = Object.assign(await context.newPage(), {asked, errors, base, touch});
+  const asked: string[] = [], errors: string[] = [], warnings: string[] = [];
+  const page = Object.assign(await context.newPage(), {asked, errors, warnings, base, touch});
   page.on('request', request => asked.push(new URL(request.url()).pathname));
   page.on('pageerror', error => errors.push(error.message));
-  page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) errors.push(message.text()); });
+  // A part that fails is only warned of, since the page goes on without it.
+  page.on('console', message => {
+    const unsent = /Failed to load resource/.test(message.text());
+    if (message.type() === 'error' && !unsent) errors.push(message.text());
+    if (message.type() === 'warning' || unsent) warnings.push(unsent ? `${message.text()} ${message.location().url}` : message.text());
+  });
   const seeds: Record<string,string> = {[PLACE]: place ? JSON.stringify(place) : ''};
   for (const [id, kind] of Object.entries(kept)) seeds[`${KEY}:${id}`] = kind === 'hung' ? record(id, whole(), {done: 1}) : typeof kind === 'string' && KINDS[kind] ? record(id, KINDS[kind]()) : typeof kind === 'string' ? kind : record(id, kind.state, kind);
   if (Object.keys(kept).length || open) seeds[KEY] = JSON.stringify({version: 1, open});

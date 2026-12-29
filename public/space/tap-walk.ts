@@ -8,6 +8,8 @@ export interface Destination {
   point: readonly number[];
   height?: number;
   heading?: number;
+  /** The way to turn on arriving. */
+  face?: number;
   surface?: string;
   portrait?: never;
 }
@@ -48,6 +50,7 @@ interface SearchNode {
 export interface TapRoute {
   points: (readonly number[])[];
   heading?: number;
+  face?: number;
   oak?: boolean;
 }
 
@@ -63,14 +66,20 @@ import {glideClear, WALK} from '../../shared/walker.ts';
 
 const distance = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
-export function pickDestination(view: PickView, x: number, y: number): Destination | PortraitHit | null {
+/** The way into the scene under a point of the screen. */
+export function screenRay(view: Pick<PickView, 'canvas' | 'camera'>, x: number, y: number): Raycaster | null {
   if (!('getBoundingClientRect' in view.canvas)) return null;
   const rect = view.canvas.getBoundingClientRect();
-  const inside = view.state.place === 'cabin';
-  if (!(rect.width > 0 && rect.height > 0) || (inside && !view.inside)) return null;
+  if (!(rect.width > 0 && rect.height > 0)) return null;
   const ray = new Raycaster();
   ray.setFromCamera(new Vector2(2 * (x - rect.left) / rect.width - 1, 1 - 2 * (y - rect.top) / rect.height), view.camera);
-  if (!view.yard) return null;
+  return ray;
+}
+
+/** The first solid thing it meets, in whatever place the visitor is in. */
+export function solidHit(view: PickView, ray: Raycaster) {
+  const inside = view.state.place === 'cabin';
+  if (!view.yard || (inside && !view.inside)) return null;
   const {terrain, wall, cabin, lake, oak, garden, wheelbarrow} = view.yard.parts;
   const tree = view.state.place === 'treehouse';
   const surfaces: Object3D[] = tree ? view.oakInside?.scene.children ?? [] : inside ? view.inside?.scene.children ?? [] : [terrain, wall, cabin, lake, oak, garden, wheelbarrow];
@@ -78,14 +87,19 @@ export function pickDestination(view: PickView, x: number, y: number): Destinati
   // An alpha-cut leaf card can be transparent at the tap, or behind the near plane.
   // Keep solid branches and guard rails in the pick so a tap cannot cross them.
   if (view.treehouse) ray.near = view.camera.near;
-  const hit = ray.intersectObjects(surfaces).find(({object}) => {
+  return ray.intersectObjects(surfaces).find(({object}) => {
     if (view.treehouse && object.name === 'leaves') return false;
     for (let part: Object3D | null = object; part; part = part.parent) {
       if (!part.visible || (inside && ['grounding', 'lamp-light', 'fire-light'].includes(part.name))) return false;
     }
     return 'isMesh' in object && object.isMesh;
-  });
-  if (!hit) return null;
+  }) ?? null;
+}
+
+export function pickDestination(view: PickView, x: number, y: number): Destination | PortraitHit | null {
+  const ray = screenRay(view, x, y), hit = ray && solidHit(view, ray);
+  if (!hit || !view.yard) return null;
+  const inside = view.state.place === 'cabin', tree = view.state.place === 'treehouse';
   if (tree) return view.pickOak?.(hit) ?? null;
   if (view.treehouse && !inside) {
     for (let part: Object3D | null = hit.object; part; part = part.parent) {
@@ -102,7 +116,7 @@ export function pickDestination(view: PickView, x: number, y: number): Destinati
     return {point: [x + .54 * ox, y + .54 * oy], heading: Math.atan2(-ox, -oy)};
   }
   const point = [hit.point.x, -hit.point.z];
-  if (!inside) return hit.object === terrain && walkable(view.space, point) ? {point} : null;
+  if (!inside) return hit.object === view.yard.parts.terrain && walkable(view.space, point) ? {point} : null;
   const {face} = hit;
   if (!face) return null;
   const ranges: {first: number; count: number}[] | undefined = hit.object.userData.walkOverRanges;
@@ -160,11 +174,11 @@ export function tapRoute(view: RouteView, target: Destination | PortraitHit | nu
   if (view.state.place === 'treehouse' || (view.state.place === 'yard' && view.treehouse)) {
     const tree = view.state.place === 'treehouse';
     const points = tree ? view.state.surface && view.oakInside ? roomRoute({...view.state, surface: view.state.surface}, {...target, point:[...target.point]}, view.oakInside.skipped) : null : oakRoute(view, target, yardRoute);
-    return points && {points, heading: target.heading, oak: tree || !!target.surface};
+    return points && {points, heading: target.heading, face: target.face, oak: tree || !!target.surface};
   }
   const points = view.state.place === 'yard' ? yardRoute(view.space, view.state.position, target.point)
     : view.walkPlan && view.state.floor != null && indoorSegment(view.walkPlan, {position: view.state.position, floor: view.state.floor}, target) ? [target.point] : null;
-  return points && {points, heading: target.heading};
+  return points && {points, heading: target.heading, face: target.face};
 }
 
 export function tapInput(route: TapRoute, state: Pose, dt: number): (WalkInput & {forward: number; look?: number[]; atDoor?: boolean}) | null {
@@ -172,11 +186,13 @@ export function tapInput(route: TapRoute, state: Pose, dt: number): (WalkInput &
   const remaining = Math.hypot(dx, dy);
   if (remaining < .035) {
     if (route.points.length > 1) { route.points.shift(); return tapInput(route, state, dt); }
-    if (route.heading === undefined) return null;
-    // Face the door and continue the existing passage's forward intent while the leaf swings.
-    const difference = route.heading - state.yaw;
+    const heading = route.heading ?? route.face;
+    if (heading === undefined) return null;
+    const difference = heading - state.yaw;
     const angle = Math.atan2(Math.sin(difference), Math.cos(difference));
     const limit = WALK.turn * Math.min(dt, WALK.maxStep);
+    if (route.heading === undefined) return Math.abs(angle) < .02 ? null : {look: [Math.max(-limit, Math.min(limit, angle)), 0], forward: 0, atDoor: true};
+    // Face the door and continue the existing passage's forward intent while the leaf swings.
     return {look: [Math.max(-limit, Math.min(limit, angle)), 0], forward: Math.abs(angle) < .12 ? 1 : 0, atDoor: true};
   }
   const scale = 1 / Math.max(remaining, WALK.speed * Math.min(dt, WALK.maxStep));

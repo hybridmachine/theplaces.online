@@ -1,8 +1,8 @@
-import type {BufferGeometry, Material, Object3D, MeshBasicMaterial, MeshLambertMaterial} from 'three';
+import type {BufferGeometry, Material, Object3D, MeshBasicMaterial, MeshLambertMaterial, Sphere} from 'three';
 import type {InteriorPlan} from '../../../shared/interior-plan.ts';
 import type {CabinPane} from '../../../shared/window-views.ts';
 import type {doorBoxes, seenFrom} from '../../../shared/sight.ts';
-import type {Art, Colour, Face, FurnitureKit, InteriorLight, Lit, Materials, Recipes} from './model.ts';
+import type {Art, Colour, Face, FurnitureKit, InteriorLight, Lit, Recipes} from './model.ts';
 
 export interface InteriorOptions {
   interior: InteriorPlan; art: Art; interiorArt?: Art | null; openings: readonly CabinPane[];
@@ -20,9 +20,14 @@ export interface SetStats {rooms: string[]; vertices: number; meshes: number; ms
 export type Furniture = ReturnType<typeof import('./furniture.ts').buildFurniture>;
 
 /** A room may own extra geometry which shares the cabin lighting and visibility. */
-export interface Attachment {
-  THREE: typeof import('three'); kit: FurnitureKit; face: Face; lit: Lit;
-  material(options: Finish | string): Material; dark: Colour; interior: InteriorPlan;
+export interface Attachment extends Attaching {
+  THREE: typeof import('three'); kit: FurnitureKit; face: Face; lit: Lit; dark: Colour; interior: InteriorPlan;
+}
+/** What every place with painted-in light gives for a thing that is put in it. */
+export interface Attaching {
+  material(options: Finish | string): Material;
+  /** Adds what gives light of its own, all of it inside `sphere`: drawn over whatever is seen through the windows, which would else be
+   * drawn over it. It comes, goes and is hidden with the thing. Its materials are the caller's own, and its renderOrder above the panes'. */
+  over(object: Object3D, sphere: Sphere): void;
 }
 export type Attach = (context: Attachment) => Object3D;
-export interface Attached {object: Object3D; room: string; fallBack?: (materials: Materials) => void}

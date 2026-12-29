@@ -302,6 +302,12 @@ The [lintel and sills](docs/space-validation/README.md#under-the-cottage-eaves) 
 
 The Old Oak displays sixteen public-domain tree plates and photographs. See the [per-image credits, rights statements, conservation references and offline export instructions](artwork/old-oak-trees-v1/README.md). The packed WebP is local to the treehouse.
 
+## Things to carry
+
+The objects a visitor can pick up have no artwork files. Their shapes and colours are made in code in `public/space/mementos/models.ts`, one model each, and take the light of the place they lie in. The soft light and the sparks round them are drawn by a shader in `sparks.ts` beside it. The small drawings in the bag are shapes drawn in `public/bag-drawings.ts`, and the two sounds are made in code as the others are. No image was generated for any of it.
+
+The three cues the owner chose from are kept with [the design](docs/superpowers/specs/2026-12-27-mementos-and-map-design.md#finding-one). They are throwaway mockups and are not shipped.
+
 ## Library jigsaws
 
 Each picture is cut into 200 pieces at the study desk. Exported to `public/assets/lakeside-puzzles-v1/`:

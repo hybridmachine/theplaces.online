@@ -7,6 +7,9 @@ const tau=2*Math.PI;
 const clamp=(x: number,a: number,b: number)=>Math.min(b,Math.max(a,x));
 const tint=(c: readonly number[],k: number)=>c.map(v=>v*k);
 
+/** How light a face is by the way it turns: `n` is its normal, in ship metres. What a visitor sets down here is shaded the same. */
+export const litBy=([a,b,c]: readonly number[])=>.48+.37*Math.abs(c)+.23*a+.115*b+.08*c;
+
 // Write a small number of indexed meshes directly, one per cell, finish and
 // pick surface. The UV basis follows the wood on horizontal and vertical faces.
 const perVertex = (c: Paint): c is Path => Array.isArray(c[0]);
@@ -26,7 +29,7 @@ export function batches(weatherWidth: (s: number) => number, brass: number[], co
     const n=V.norm(V.cross(V.sub(b,a),V.sub(d,a)));
     const first=batch.position.length/3;
     const [x,y,z]=n.map(Math.abs), wall=z<.5;
-    const shade=.48+.37*z+.23*n[0]+.115*n[1]+.08*n[2];
+    const shade=litBy(n);
     const metal=c===brass || c===copper;
     for (const p of e?[a,b,d,e]:[a,b,d]) {
       const [s,q,h]=p;

@@ -1,4 +1,4 @@
-import type {DeckBatch, DeckFrame, Path} from './model.ts';
+import type {DeckBatch, DeckFrame, DeckGuest, Path} from './model.ts';
 import type {ShipPoint} from '../../../shared/ship-walk.ts';
 import type {ShipOpening, ShipObstacle} from '../../../shared/ship-plan.ts';
 import {required} from '../../../shared/guards.ts';
@@ -9,10 +9,11 @@ import type {ShipKit, DeckOptions, InstallOptions} from './model.ts';
 import {GUARD, HEADROOM, DECKS, FLIGHTS, STEPS, OPENINGS, OBSTACLES, deckHeight, halfWidth, roomAt} from '../../../shared/ship-plan.ts';
 import {V} from '../geometry.ts';
 import {createInteriorLight} from '../interior/light.ts';
+import type {Finish} from '../interior/construction.ts';
 import {boards} from './study.ts';
 import {mainTop} from './lookout.ts';
 import {shipLighting} from './lighting.ts';
-import {batches} from './deck-batches.ts';
+import {batches,litBy} from './deck-batches.ts';
 import {fitOut, setHardware} from './joinery.ts';
 import {forecastle, netWalk, setBowHardware} from './forecastle.ts';
 import {watchFittings,updateWatchFittings} from './watch-fittings.ts';
@@ -565,14 +566,14 @@ export function* buildDecks(THREE: typeof import('three'),{art = undefined,buffe
 }
 
 function* installDecks(THREE: typeof import('three'),{scene,light,map,masks,art,batches,reuse,dispose}: InstallOptions) {
+  const receivers=shipLighting(), metal: Finish={side:THREE.DoubleSide,sheen:.68,gloss:35,metallic:.72};
   const materials: Record<string, MeshBasicMaterial>={stencil:light.material({map:masks,side:THREE.DoubleSide}),
     bottle:light.material({side:THREE.FrontSide,transparent:true,opacity:.16,depthWrite:false,sheen:.78,gloss:72,fresnelAlpha:.56}),
     paint:light.material({side:THREE.DoubleSide,sheen:.12,gloss:45}),
     boards:light.material({map,side:THREE.DoubleSide}),
     fittings:light.material({map:art?.fittings??null,side:THREE.DoubleSide,sheen:.09}),
     papers:light.material({map:art?.papers??null,side:THREE.DoubleSide}),
-    metal:light.material({side:THREE.DoubleSide,sheen:.68,gloss:35,metallic:.72})};
-  const receivers=shipLighting();
+    metal:light.material(metal)};
   for(const m of Object.values(materials)) receivers.shade(m);
   for(const b of batches) {
     // Treat the worker's template as immutable. Only moving hardware
@@ -613,6 +614,8 @@ function* installDecks(THREE: typeof import('three'),{scene,light,map,masks,art,
   let flat=false,visible=[...edges.keys()];
   return {
     scene,get visible(){return visible;},get lit(){return !flat;},
+    // For what lies here that is a visitor's own. The guest is null unless there is any.
+    guest:null as DeckGuest | null,metal,litBy,material:(finish: Finish={})=>receivers.shade(light.material(finish)),
     update(frame: DeckFrame) {
       const {pose,camera,calendar,weather,allVisible=false,actions={},variant='final'}=frame;
       const day=(calendar?.light??1)*(1-.35*(weather?.cloud??0));
@@ -636,10 +639,11 @@ function* installDecks(THREE: typeof import('three'),{scene,light,map,masks,art,
           throughOpening(mesh,spans.get(shipRoom),vp,clip)) &&
           (!(variant==='bare'||variant==='lit')||!shipPart);
       }
+      this.guest?.show();
     },
     fallBack(){
       if(flat) return;
-      flat=true;
+      flat=true; this.guest?.fallBack();
       const flats=new Map<MeshBasicMaterial | Texture | null, MeshBasicMaterial>();
       for(const mesh of meshes) {
         if(mesh.material===materials.bottle) {

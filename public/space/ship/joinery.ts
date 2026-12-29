@@ -3,7 +3,7 @@ import type {ShipKit, Parts, Surface, Point} from './model.ts';
 import type {ShipControls} from '../../../shared/ship-actions.ts';
 // The Celestial's carved work, in ship metres. Static parts go straight into
 // the room's indexed batches. Only working hardware gets its own pivot.
-import {halfWidth} from '../../../shared/ship-plan.ts';
+import {CARPET,halfWidth} from '../../../shared/ship-plan.ts';
 
 const navy=[.014,.048,.096], lapis=[.028,.102,.277], teal=[.026,.185,.21];
 const gold=[.98,.56,.107], brass=[.57,.231,.034], copper=[.66,.158,.036];
@@ -575,10 +575,10 @@ export function fitOut(kit: ShipKit) {
 
 function cabin({use,panel,box,face,rod}: ShipKit,{curve,turned,lamp,star,ledge}: ReturnType<typeof tools>) {
   use('05','fittings','living','carpet');
-  const carpet=(x: number,p: number)=>[x,p,-2.444];
-  panel('panel',[.53,.68,.97],[carpet(1.52,-1.44),carpet(5.14,-1.44),carpet(5.14,1.44),carpet(1.52,1.44)]);
+  const {s0,s1,p0,p1,h}=CARPET, carpet=(x: number,p: number)=>[x,p,h];
+  panel('panel',[.53,.68,.97],[carpet(s0,p0),carpet(s1,p0),carpet(s1,p1),carpet(s0,p1)]);
   use('05','paint','living','carpet');
-  for(const x of [1.52,5.14])for(let i=0;i<75;i++){
+  for(const x of [s0,s1])for(let i=0;i<75;i++){
     const p=-1.431+.03825*i;
     const end=x+(x<2?-1:1)*(.065+.02*Math.sin(19*i));
     face(i%6===0?navy:linen,[x,p,-2.445],[x,p+.024,-2.445],[end,p+.03,-2.446],[end,p+.007,-2.446]);

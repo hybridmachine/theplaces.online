@@ -74,6 +74,17 @@ function terrainGeometry(THREE: typeof import('three'), space: SceneOptions['spa
   return g;
 }
 
+/** The terrain as it is drawn under a point of the yard: how high it is there, and which way is up from that triangle, as
+ * [x, y, up]. Its first vertices are the grid's, row by row from the south-west, and each square is cut from there to the north-east. */
+export function drawnGround(terrain: import('three').Mesh, [x, y]: readonly number[]): {height: number; normal: number[]} {
+  const {x0, x1, y0, y1} = GRID, at = terrain.geometry.getAttribute('position');
+  const i = Math.max(0, Math.min(x1 - x0 - 1, Math.floor(x - x0))), j = Math.max(0, Math.min(y1 - y0 - 1, Math.floor(y - y0)));
+  const h = (di: number, dj: number) => at.getY((j + dj) * (x1 - x0 + 1) + i + di), u = x - x0 - i, v = y - y0 - j;
+  const low = h(0, 0), high = h(1, 1), corner = u > v ? h(1, 0) : h(0, 1);
+  const [east, north] = u > v ? [corner - low, high - corner] : [high - corner, corner - low];
+  return {height: low + east * u + north * v, normal: V.norm([-east, -north, 1])};
+}
+
 // Lambert, so it takes the yard's lights and fog like every other surface; only the colour it starts from is changed.
 // The meadow is sampled twice (the second turned and larger) and the two mixed in patches, so its repeat does not show.
 // Path and shore edges are pushed in and out by the brushwork's own light and dark, so they break like paint.

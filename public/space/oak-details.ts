@@ -6,7 +6,7 @@ import {rootwork} from './oak-old-walks.ts';
 import {sheet, tube, toThree} from './geometry.ts';
 import {libraryCase, writingDesk, herbarium, rainBowls} from './oak-fittings.ts';
 import {stream} from './scene/noise.ts';
-import {spiralHeight, spiralPoint} from '../../shared/oak-heartwood.ts';
+import {HEART, spiralHeight, spiralPoint} from '../../shared/oak-heartwood.ts';
 import {OAK_PANES} from '../../shared/window-views.ts';
 
 // The small fittings of the upper boughs use the same lit timber batches as their rooms.
@@ -313,7 +313,7 @@ export function wallLantern(rod: OakKit['rod'], [x,y,z]: readonly number[], acro
   rod([point(0,.224,.012,-.11),point(0,.255,.011,-.035),point(0,.25,.01,.019),point(0,.232,.006,.028)],ink,undefined,5);
 }
 
-const rootFloor=spiralHeight(72), wall=-4.7;
+const rootFloor=spiralHeight(72), wall=-HEART.far;
 export const rootLamp=[1.135,wall+.067,rootFloor+1.56];
 
 // A narrow rim of chipped stone turns into a ring of voussoirs at the

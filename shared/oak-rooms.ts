@@ -151,6 +151,8 @@ export const oakRooms = freeze<OakRoom[]>([
   room('17', [-3.5, 3.5, 5.5, 10], {south: gap(0)}),
 ]);
 
+/** The hall table's top above the hall floor, in metres. */
+export const TABLE_HEIGHT = .76;
 // Footprints as centre, width and depth, in metres.
 export const oakFittings = freeze({
   table: [4.12, -1.56, 1.56, 1.1], chair: [-5.1, -.65, .65, .65], shelves: [-6.7, -1.3, .48, 2.4],
@@ -214,6 +216,9 @@ export const canopyFittings = freeze({
   telescope: [-19.4, -2, .95, .95], weather: [-13.5, -4, .7, 1.8],
 });
 export const crownFittings = freeze({crownBench: [-14.35, -2, .9, 2.6]});
+/** The brass compass rose let into the Crown's boards, walked over like them: its middle, its rim, and how far it stands above them, at the
+ * bevel round it and over the star inside, which is as high as `star` where its points begin and as `peak` in the middle. */
+export const crownRose = freeze({at: [-8.2, -4.4], radius: .68, bevel: .014, points: .59, star: .0105, peak: .0195});
 
 /**
  * Static parabola, shared with the rails and boards. The 16 m chord

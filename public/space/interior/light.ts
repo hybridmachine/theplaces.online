@@ -35,18 +35,23 @@ export const CLEAR_GLASS = Object.freeze({
   legacy: Object.freeze({transparent: true, opacity: .16, depthWrite: false, sheen: .60, gloss: 56, fresnelAlpha: .48}),
   lambert: Object.freeze({vertexColors: true, transparent: true, opacity: .24, depthWrite: false}),
 });
+// How the cabin's own brass, copper and iron take the light, with its realistic textures.
+export const METAL = Object.freeze({sheen: .28, gloss: 24, metallic: .65});
 
 export function createInteriorLight(THREE: typeof import('three'), {rooms}: {rooms: number}) {
   const n = Math.max(1, rooms | 0), made = new Set<{dispose(): void}>();
   const uniforms = {day: {value: new THREE.Vector3()}, fill: {value: new THREE.Vector3()}, lamps: {value: new Float32Array(n)}, fire: {value: 0},
     warm: {value: new THREE.Vector3(...DIALS.warm)}, fireWarm: {value: new THREE.Vector3(...DIALS.fireWarm)}};
   const glsl = (v: readonly number[]) => v.map(x => Number(x).toFixed(4)).join(', ');
-  const patch = ({base, sheen, gloss, metallic, fresnelAlpha}: {base: number[] | null; sheen: number; gloss: number; metallic: number; fresnelAlpha: number}) => (shader: LightShader) => {
+  // Raises a vertex's light to its least, in its own hue, where the weights and dials give it less; times exactly 1 anywhere else.
+  const lift = ({above, below}: Least) => `
+	vLight *= max( 1.0, mix( ${below.toFixed(4)}, ${above.toFixed(4)}, 0.5 + 0.5 * normalize( mat3( modelMatrix ) * normal ).y ) / max( dot( vLight, vec3( 0.2126, 0.7152, 0.0722 ) ), 1e-4 ) );`;
+  const patch = ({base, sheen, gloss, metallic, fresnelAlpha, least}: {base: number[] | null; sheen: number; gloss: number; metallic: number; fresnelAlpha: number; least: Least | null}) => (shader: LightShader) => {
     Object.assign(shader.uniforms, uniforms);
     const sheenVertDecl = sheen > 0 ? '\nvarying vec3 vSheenNormal;\nvarying vec3 vSheenView;' : '';
     const sheenFragDecl = sheen > 0 ? '\nvarying vec3 vSheenNormal;\nvarying vec3 vSheenView;' : '';
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${vertexDeclarations(n)}${sheenVertDecl}`)
-      .replace('#include <color_vertex>', `#include <color_vertex>${vertexSum(n)}`);
+      .replace('#include <color_vertex>', `#include <color_vertex>${vertexSum(n)}${least ? lift(least) : ''}`);
     if (sheen > 0) {
       shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
 	vSheenNormal = normalize( mat3( modelMatrix ) * normal );
@@ -76,14 +81,15 @@ export function createInteriorLight(THREE: typeof import('three'), {rooms}: {roo
   return {uniforms,
     // A basic material with vertex colours, lit by the weights; `base` (linear [r, g, b], optional) is added to its map and tint before
     // the light; `sheen` (0–1), `gloss` (specular exponent), `metallic` (0–1 tint pull), and `fresnelAlpha` (0–1 grazing-angle alpha boost
-    // for blown glass) add lightweight view-dependent highlights modulated by vLight; the other `options` pass through.
-    material({base = null, sheen = 0, gloss = 24, metallic = 0, fresnelAlpha = 0, ...options}: import('three').MeshBasicMaterialParameters & {base?: number[] | null; sheen?: number; gloss?: number; metallic?: number; fresnelAlpha?: number} = {}) {
+    // for blown glass) add lightweight view-dependent highlights modulated by vLight; `least` is the least light it is seen by, for a
+    // surface facing up and one facing down; the other `options` pass through.
+    material({base = null, sheen = 0, gloss = 24, metallic = 0, fresnelAlpha = 0, least = null, ...options}: import('three').MeshBasicMaterialParameters & {base?: number[] | null; sheen?: number; gloss?: number; metallic?: number; fresnelAlpha?: number; least?: Least | null} = {}) {
       const m = new THREE.MeshBasicMaterial({...options, vertexColors: true});
       const finish = sheen > 0
         ? `-sheen-${Number(sheen).toFixed(3)}-${Number(gloss).toFixed(1)}-${Number(metallic).toFixed(2)}${fresnelAlpha > 0 ? `-fa-${Number(fresnelAlpha).toFixed(3)}` : ''}`
         : '';
-      const key = `interior-light-${n}${base ? `-base-${glsl(base)}` : ''}${finish}`;
-      const lit = Object.assign(m, {onBeforeCompile: patch({base, sheen, gloss, metallic, fresnelAlpha})}); m.customProgramCacheKey = () => key;
+      const key = `interior-light-${n}${base ? `-base-${glsl(base)}` : ''}${finish}${least ? `-least-${glsl([least.above, least.below])}` : ''}`;
+      const lit = Object.assign(m, {onBeforeCompile: patch({base, sheen, gloss, metallic, fresnelAlpha, least})}); m.customProgramCacheKey = () => key;
       made.add(lit); return lit;
     },
     // A frame's dials (shared/interior-light.js's interiorDials) into the shared uniforms; a room the dials do not name is dark.
@@ -96,6 +102,7 @@ export function createInteriorLight(THREE: typeof import('three'), {rooms}: {roo
 }
 
 
+export interface Least {above: number; below: number}
 export type LightShader = Pick<import('three').WebGLProgramParametersWithUniforms, 'uniforms' | 'vertexShader' | 'fragmentShader'>;
 
 /** Interior shaders don't depend on a renderer and can be inspected before compilation. */

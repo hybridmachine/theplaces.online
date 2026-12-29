@@ -34,6 +34,8 @@ export interface DeckFrame {
 }
 export interface ShipArt {surfaces?: Texture; fittings?: Texture; papers?: Texture}
 export interface DeckOptions {art?: ShipArt | null; buffers?: DeckBatch[] | null}
+/** What a visitor has brought aboard: shown with the rooms it is in, and given up to flat colour with them. */
+export interface DeckGuest {show(): void; fallBack(): void}
 export interface InstallOptions {
   scene: Group; light: InteriorLight; map: Texture; masks: Texture; art?: ShipArt | null;
   batches: DeckBatch[]; reuse: boolean; dispose(): void;

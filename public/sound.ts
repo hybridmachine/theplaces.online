@@ -48,7 +48,13 @@ const puzzleSounds: Record<string, Strike[]> = {
     .flatMap(([delay,hz,gain]): Strike[] =>[[delay,1.02,hz,hz*.999,gain,.035],[delay,.5,hz*2,hz*1.998,gain*.2,.03]])
 };
 
-// Even noise, two seconds of it, for the jigsaw's envelopes to shape.
+// The bag. Something is lifted, or it meets the floor.
+const bagSounds: Record<'take' | 'set', Strike[]> = {
+  take:[[0,.09,248,318,.022,.02]],
+  set:[[0,.11,172,104,.04,.004],[0,.03,820,.8,.026,.002,'noise']]
+};
+
+// Even noise, two seconds of it, for the envelopes of both to shape.
 function plainNoise(ctx: SoundContext){
   const buffer=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),data=buffer.getChannelData(0);let seed=2711;
   for(let i=0;i<data.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=seed/2147483648-1;}
@@ -214,10 +220,11 @@ export class Ambience {
         type:wood?'triangle':'sine',cutoff:wood?(bright?1400:750):3300});
     }
   }
+  get canStrike(){return this.enabled&&!this.transition&&this.context?.state==='running'&&!this.isHidden();}
   // The visitor's own hands, not the world's: they sound in a paused view and a light study too, so hold() leaves them alone.
   puzzleCue(name?: string){
     if (!name) return;
-    if(!this.enabled||this.transition||this.context?.state!=='running'||this.isHidden()||!Object.hasOwn(puzzleSounds,name))return;
+    if(!this.canStrike||!this.context||!Object.hasOwn(puzzleSounds,name))return;
     const time=this.context.currentTime,piece=name==='join'||name==='rest',last=this.lastPiece,sounds=puzzleSounds[name],voices: Voice[]=[];
     const together=piece&&last&&time-last.time<PIECE_GAP;
     if(together&&(name==='rest'||last.name==='join')||this.puzzleNodes.size+sounds.length>24)return;
@@ -227,6 +234,13 @@ export class Ambience {
       for(const sound of sounds)voices.push(this.strike(time,sound,pitch));
       if(piece)this.lastPiece={name,time,voices};
     }catch{for(const voice of voices)this.releaseVoice(this.puzzleNodes,voice,true);}
+  }
+  // Their hands again, and so among the same voices.
+  mementoCue(name: 'take' | 'set'){
+    const sounds=bagSounds[name],voices: Voice[]=[];
+    if(!this.canStrike||!this.context||this.puzzleNodes.size+sounds.length>24)return;
+    try{for(const sound of sounds)voices.push(this.strike(this.context.currentTime,sound,1));}
+    catch{for(const voice of voices)this.releaseVoice(this.puzzleNodes,voice,true);}
   }
   // One sound that rises quickly and dies away, from nothing and back to nothing, so that neither end clicks.
   strike(start: number,[delay,length,...sound]: Strike,pitch: number){

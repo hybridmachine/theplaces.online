@@ -21,10 +21,12 @@
     <div class="edge-shade" aria-hidden="true"></div>
     <p id="scene-description" class="sr-only">Connecting to Stillwater Valley.</p>
     <p id="scene-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+    <p id="visit-said" class="sr-only" role="status"></p>
   </main>
 
   <header class="chrome topbar">
     <button class="wordmark" id="about-button" aria-label="About A View"><span class="mark" aria-hidden="true">◒</span> a view<span class="wordmark-dot">.</span></button>
+    <button class="notes-trigger" id="map-button" aria-haspopup="dialog" aria-controls="map-dialog" hidden><span class="icon" data-icon="map" aria-hidden="true"></span>Map</button>
     <button class="notes-trigger" id="notes-button" aria-haspopup="dialog" aria-controls="notes-dialog"><span class="icon" data-icon="book" aria-hidden="true"></span>Field notes<span id="note-dot" hidden></span></button>
   </header>
 
@@ -46,6 +48,7 @@
         <span id="scope-help" hidden>Drag or use the arrow keys to aim. Escape to step back.</span>
         <button id="seat-button" hidden>Sit at the desk</button>
         <span id="seat-line" role="status" hidden></span>
+        <span id="offer"><button id="offer-go" hidden></button><button id="offer-take" hidden></button></span>
         <button id="walk-help-button" aria-expanded="false" aria-controls="walking-instructions" hidden>Walking help</button>
       </div>
       <p id="walking-instructions" hidden></p>
@@ -57,6 +60,7 @@
         <span class="phone-return-label">Back to view</span>
       </button>
       <button class="tool" id="follow-button" aria-label="Follow this place" aria-pressed="false" data-tip="Follow this place"><span class="icon" data-icon="bookmark"></span><span class="tool-label">Follow</span></button>
+      <button class="tool" id="bag-button" aria-haspopup="dialog" aria-controls="bag-dialog" aria-label="Bag" hidden><span class="icon" data-icon="bag"></span><span class="tool-label">Bag</span></button>
       <button class="tool" id="keep-button" aria-label="Keep this view" aria-haspopup="dialog" aria-controls="keep-dialog" data-tip="Keep this view" disabled><span class="icon" data-icon="camera"></span><span class="tool-label">Keep this view</span></button>
       <span class="tool-divider"></span>
       <button class="tool icon-only" id="sound-button" aria-label="Turn on sound" aria-pressed="false" data-tip="Sound off"><span class="icon" data-icon="sound"></span></button>
@@ -138,6 +142,46 @@
       <ol id="event-list" class="event-list"></ol>
       <p id="visit-storage" class="subtle" role="status">Visit memory stays in this browser.</p>
       <button id="forget-visits" class="notes-link" aria-describedby="visit-storage">Forget visit memory</button>
+    </div>
+  </dialog>
+
+  <dialog id="map-dialog" class="panel map-panel" aria-labelledby="map-heading">
+    <header class="map-header">
+      <button class="close-panel" aria-label="Close"><span class="icon" data-icon="close"></span></button>
+      <h2 id="map-heading">Your map</h2>
+    </header>
+    <div class="map-body">
+      <div id="map-tabs" role="tablist" aria-labelledby="map-heading"></div>
+      <div id="map-sheet" role="tabpanel" tabindex="0">
+        <p id="map-words" class="sr-only"></p>
+        <div id="map-picture"></div>
+      </div>
+      <div id="map-things">
+        <section hidden><h3>In your bag</h3><ul id="map-bag"></ul></section>
+        <section hidden><h3>Where you left things</h3><ul id="map-left"></ul></section>
+      </div>
+      <p id="map-said" class="sr-only" role="status"></p>
+      <p id="map-kept" hidden>This browser isn't keeping your map. It lasts for this visit.</p>
+      <div class="map-foot">
+        <p id="map-where" aria-hidden="true"></p>
+        <button id="map-restart" class="notes-link">Start the map again</button>
+        <div id="map-ask" role="group" aria-labelledby="map-question" hidden>
+          <span id="map-question">Clear your map?</span>
+          <button id="map-clear">Clear it</button>
+          <button id="map-keep">Keep it</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="bag-dialog" class="panel bag-panel" aria-labelledby="bag-heading">
+    <header class="map-header">
+      <button class="close-panel" aria-label="Close"><span class="icon" data-icon="close"></span></button>
+      <h2 id="bag-heading" tabindex="-1" autofocus>Your bag</h2>
+    </header>
+    <div class="bag-body">
+      <ul id="bag-list"></ul>
+      <p id="bag-empty" hidden>Your bag is empty.</p>
     </div>
   </dialog>
 

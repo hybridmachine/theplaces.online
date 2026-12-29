@@ -2,6 +2,13 @@ import type {OakPoint, OakTarget} from './oak-rooms.ts';
 // A06–08. An unwrapped step number increases clockwise from the south seam.
 // The visible tread is discrete, but the visitor follows the continuous ramp.
 const sector = Math.PI / 12;
+/**
+ * Where the walls stand, in metres, shared with the visitor's map: the ring from the newel to the shaft; the neck
+ * out to the Great Fork; an alcove's half width and back; the Root Landing's half width and its near and far edges
+ * south of the middle; and `end`, the steps of flat return beyond each end of the stair.
+ */
+export const HEART = Object.freeze({newel: 1, shaft: 2.4, neck: .7, neckEnd: 2.6, alcove: .75, back: 3.9,
+  landing: 2, lip: 1.7, far: 4.7, end: 1.5, step: sector});
 export function spiralPoint(step: number, radius = 1.7, offset = 0) {
   const sin = Math.sin(step * sector), cos = Math.cos(step * sector);
   return [-radius * sin - offset * cos, -radius * cos + offset * sin];
@@ -38,39 +45,40 @@ function coordinates([x, y]: readonly number[], step: number) {
 // The top of Green protrudes above the hall floor, outside the shaft.
 export function heartBlocks(p: readonly number[], r: number) {
   const [x, y] = p;
-  if (Math.abs(x) <= .7 - r && y < -2.6) return false;
+  if (Math.abs(x) <= HEART.neck - r && y < -HEART.neckEnd) return false;
   const [depth, side] = coordinates(p, 8);
-  return Math.hypot(x, y) < 2.4 + r || (Math.abs(x) < .85 + r && y < 0 && y > -2.6 - r)
-    || (depth > 2.25 - r && depth < 3.9 + r && Math.abs(side) < .75 + r);
+  return Math.hypot(x, y) < HEART.shaft + r || (Math.abs(x) < .85 + r && y < 0 && y > -HEART.neckEnd - r)
+    || (depth > 2.25 - r && depth < HEART.back + r && Math.abs(side) < HEART.alcove + r);
 }
 
 function surfaceAt(p: readonly number[], step: number, r: number) {
   const [x, y] = p, radius = Math.hypot(x, y);
-  if (radius < 1 + r) return null;
-  if (radius <= 2.4 - r) {
+  const {newel, shaft, neck, neckEnd, alcove, back, landing, lip, far} = HEART;
+  if (radius < newel + r) return null;
+  if (radius <= shaft - r) {
     // A short flat return behind each end lets a visitor turn both ways.
-    const end = 1.5 - Math.asin(r / radius) / sector;
+    const end = HEART.end - Math.asin(r / radius) / sector;
     if (step <= 0) return step >= -end ? '29' : null;
     if (step >= 72) return step <= 72 + end ? '31' : null;
     return turns[Math.floor(step / 24)];
   }
-  if (Math.abs(step) < 2 && y >= -2.6 && Math.abs(x) <= .7 - r) return '29';
-  if (step > 68 && y <= -1.7 && y >= -4.7 + r && Math.abs(x) <= 2 - r &&
-      ((y <= -1.7 - r && radius >= 2.4 + r) || Math.abs(x) <= .7 - r)) return '31';
+  if (Math.abs(step) < 2 && y >= -neckEnd && Math.abs(x) <= neck - r) return '29';
+  if (step > 68 && y <= -lip && y >= -far + r && Math.abs(x) <= landing - r &&
+      ((y <= -lip - r && radius >= shaft + r) || Math.abs(x) <= neck - r)) return '31';
   for (const n of niches) {
     if (Math.abs(n.step - step) > 2) continue;
     const [depth, side] = coordinates(p, n.step);
-    if (depth <= 3.9 - r - (n.id === 'keeper' ? .18 : 0) && Math.abs(side) <= .75 - r) return n.id;
+    if (depth <= back - r - (n.id === 'keeper' ? .18 : 0) && Math.abs(side) <= alcove - r) return n.id;
   }
   return null;
 }
 export function heartNext(state: OakPoint, p: readonly number[], r: number) {
   const [x, y] = p;
   if (state.surface === '02') {
-    if (state.position[1] < -2.6 && y >= -2.6 && Math.abs(x) <= .7 - r) return '29';
+    if (state.position[1] < -HEART.neckEnd && y >= -HEART.neckEnd && Math.abs(x) <= HEART.neck - r) return '29';
     return null;
   }
-  if (state.surface === '29' && y < -2.6 && Math.abs(x) <= .7 - r) return '02';
+  if (state.surface === '29' && y < -HEART.neckEnd && Math.abs(x) <= HEART.neck - r) return '02';
   return surfaceAt(p, nearestStep(p, stepOf(state)), r);
 }
 export function validHeart(state: OakPoint, r: number) {

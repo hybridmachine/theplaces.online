@@ -84,6 +84,13 @@ export function hidingSwitch(search = typeof location !== 'undefined' ? location
 }
 // ?puzzle=0 leaves the study desk an ordinary desk: no button and nothing asked for.
 export const puzzleSwitch = (search = typeof location !== 'undefined' ? location.search : '') => new URLSearchParams(search).get('puzzle') !== '0';
+// With ?check, &mementoFail=load|model|draw|map has that part of the objects or the map fail, to see what is left; ignored without ?check.
+export function mementoFault(search = typeof location !== 'undefined' ? location.search : '') {
+  const params = new URLSearchParams(search);
+  return params.has('check') ? params.get('mementoFail') : null;
+}
+/** How long to wait, in ms, before asking again for a part whose request has failed this many times: 2, 4, 8 and 16 s, and then for ever. */
+export const askAgainAfter = (failures: number) => failures > 4 ? Infinity : 1000 * 2 ** failures;
 export const PHONE_CANVAS = 760;   // px: a canvas no wider than this the short way has a use for only half the desk's detail
 // Something is kept here once a box has been opened. memory.js has the same name, but a new visitor does not load it.
 export const PUZZLE_KEY = 'a-view:jigsaw:lakeside-cottage';
@@ -105,3 +112,5 @@ export function lightLevels(calendar: Pick<Calendar, 'light'>, weather: Pick<Wea
   const handover = Math.min(1, Math.abs(blend - .5) / .15);
   return {blend, sun, hemisphere, direct: (sun ? day.direct : night.direct) * (1 - weather.cloud * CLOUD_SHADE) * handover};
 }
+/** How much of the sun there is, from none at dusk or under full cloud to 1. */
+export const sunshine = (calendar: Pick<Calendar, 'light'>, weather: Pick<Weather,'cloud'>) => Math.max(0, Math.min(1, 2 * calendar.light - 1)) * (1 - overcast(weather));

@@ -349,11 +349,15 @@ test('undo merges newer read progress while preserving the original visit interv
 test('the storage sentence includes the remembered position only in the walkable view',()=>{
   const {a}=snapshots(),root=fakeRoot(),panel=new FieldNotes({root,memory:new VisitMemory({local:storage(),session:storage()})});
   panel.update(a,{live:true,valid:true});
-  assert.equal(root.querySelector('#visit-storage').textContent,'This browser remembers your visit for your next field notes. Puzzles are kept separately.');
+  const says=()=>root.querySelector('#visit-storage').textContent,next='This browser remembers your visit for your next field notes.';
+  // No map in the painting, with ?map=0, or when it could not be loaded.
+  assert.equal(says(),`${next} Puzzles are kept separately.`);
+  panel.hasMap=true;panel.render();assert.equal(says(),`${next} Puzzles and your map are kept separately.`);
   panel.inYard=true;panel.render();
-  assert.equal(root.querySelector('#visit-storage').textContent,'This browser remembers your visit and where you stopped. Puzzles are kept separately.');
-  panel.inYard=false;panel.render();
-  assert.equal(root.querySelector('#visit-storage').textContent,'This browser remembers your visit for your next field notes. Puzzles are kept separately.');
+  assert.equal(says(),'This browser remembers your visit and where you stopped. Puzzles and your map are kept separately.');
+  panel.inYard=false;panel.render();assert.equal(says(),`${next} Puzzles and your map are kept separately.`);
+  panel.hasBag=true;panel.render();assert.equal(says(),`${next} Puzzles, your map and your bag are kept separately.`);
+  panel.hasMap=false;panel.render();assert.equal(says(),`${next} Puzzles and your bag are kept separately.`);
   const unavailable=new FieldNotes({root:fakeRoot(),memory:new VisitMemory({})});unavailable.inYard=true;unavailable.update(a,{live:true,valid:true});
   assert.equal(required(unavailable.root.querySelector('#visit-storage'), 'element').textContent,'Visits cannot be remembered on this browser. These notes are available for this visit.');
 });
