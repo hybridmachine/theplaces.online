@@ -102,11 +102,12 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
   const shown = new Map<TableElement, readonly Part[]>();
   /**
    * Puts these in, and nothing else. What isn't shown isn't in the page at all. What stays is never touched, or a browser would take the focus
-   * from it. So whatever two lists share must be in the same order in both.
+   * from it. Where two lists have them in another order, all are put in again but the one with the focus.
    */
   const fill = (node: TableElement, parts: (Part | false)[]) => {
-    const next = parts.filter(part => part !== false), was = shown.get(node) ?? []; shown.set(node, next);
-    for (const part of was) if (!next.includes(part)) part.remove();
+    const next = parts.filter(part => part !== false), old = shown.get(node) ?? [], shared = old.filter(part => next.includes(part)), isInOrder = next.filter(part => shared.includes(part)).every((part, i) => part === shared[i]);
+    const was = isInOrder ? shared : shared.filter(part => part.contains(page.activeElement)); shown.set(node, next);
+    for (const part of old) if (!was.includes(part)) part.remove();
     let after: Part | null = null;
     for (const part of [...next].reverse()) { if (!was.includes(part)) { if (after) after.before(part); else node.append(part); } after = part; }
   };
@@ -169,7 +170,7 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
     fill(pills, [left !== null && phase !== 'setup' && clocks, mayDive && dive, dived === 'beside' && rise, actions.changed && whole, fold]);
     fill(said, [eyebrow, title, last, !!tip && hint, play.notice !== null && notice]);
     fill(buttons, view === 'form' ? [begin, newcomer, (phase !== 'setup' || play.waiting) && notNow] : view === 'waiting' ? [carryOn, fresh] : view === 'putAway' ? [keep, putAway] : view === 'anchor' ? [playOn, lower]
-      : view === 'promoting' ? become : speaking ? answers : ended ? [again, play.canLookBack && swallow.look, play.canTakeBack && takeBack, play.terms.length > 0 && swallow.ask]
+      : view === 'promoting' ? become : speaking ? answers : ended ? [play.canLookBack && swallow.look, again, play.canTakeBack && takeBack, play.terms.length > 0 && swallow.ask]
       : [play.refused !== null && phase === 'yours' && swallow.why, swallow.ask, kept?.minutes === 0 && takeBack, anchor, fresh]);
     card.setAttribute('aria-labelledby', phase === 'warned' || phase === 'review' ? 'swallow-label' : speaking ? 'swallow-title' : 'chess-title');   // the focus goes in with the words, which are to be read once
     fill(card, [swallow.words, speaking && swallow.wrong, !speaking && said, view === 'form' && form, history && opener, history && listing && play.told.length > 0 && list, buttons, speaking && swallow.mayChange && volume]);

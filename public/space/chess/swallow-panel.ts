@@ -26,7 +26,7 @@ export function swallowPanel({play, actions, make, button, fill, changed}: Swall
   // The region is always in the page, or what is put in it might not be read out.
   const words = make('div', {className: 'chess-swallow'}, {role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true'});
   const label = make('p', {className: 'chess-eyebrow', id: 'swallow-label'}), title = make('h2', {id: 'swallow-title'}), text = make('p'), caution = make('p'), mind = make('span'), next = make('p'), then = make('span'), better = make('p'), instead = make('span');
-  caution.append(make('b', {textContent: 'Keep in mind: '}), mind); next.append(make('b', {textContent: 'What might follow: '}), then); better.append(make('b', {textContent: 'Better: '}), instead);
+  caution.append(make('b', {textContent: 'Keep in mind: '}), mind); next.append(make('b', {textContent: 'What might follow: '}), then); better.append(make('b', {textContent: 'I\'d have played: '}), instead);
 
   const pick = (act: () => void) => () => { listing = false; act(); };
   const ask = button('Ask the swallow', () => { play.hush(); listing = true; changed(); }, 'main'), why = button('Why can\'t it go there?', () => { listing = false; if (play.refused) void play.ask({refused: play.refused}); });

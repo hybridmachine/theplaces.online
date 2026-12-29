@@ -46,13 +46,13 @@ export const warningFor = (board: Board, move: Move, before: Line, after: Line):
 };
 /**
  * What `move` lets the other side do, or null if it is nothing serious, or nothing that can be proved. `before` is the best line there is,
- * and `after` the other side's best once `move` is made.
+ * and `after` the other side's best once `move` is made. Below `lost` there is nothing left to lose.
  */
-export const dangerOf = (board: Board, move: Move, before: Line, after: Line): Danger | null => {
+export const dangerOf = (board: Board, move: Move, before: Line, after: Line, lost = WARN.lost): Danger | null => {
   const scene = sceneOf(board, move), {made} = scene;
   const [first] = after.moves;
   // With one move to make, or nothing left to lose, a warning helps nobody.
-  if (!first || board.moves().length < 2 || before.mate !== null && before.mate < 0 || before.score < WARN.lost) return null;
+  if (!first || board.moves().length < 2 || before.mate !== null && before.mate < 0 || before.score < lost) return null;
   const say = {...scene, leaves: ledgerOf(made)};
 
   const mates = matesIn(made), within = mates.length ? 1 : after.mate ?? 0;

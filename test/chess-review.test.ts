@@ -86,6 +86,11 @@ test('nothing can be played in a look back', async () => {
 
 test('a game taken up after a reload can still be looked back at', async () => { const it = await looked(begun()), again = begun(stored(it.storage)); assert.equal(again.play.phase, 'over'); assert.equal(again.play.canLookBack, true); await looked(again); assert.deepEqual(again.play.review?.points.map(({better}) => moveText(better)), it.play.review?.points.map(({better}) => moveText(better))); });
 
+test('what can be asked about is what the end of the game brought up', async () => {
+  // Dark castles last, and light has long lost its queen.
+  const game = ended('e2e4 e7e5 d1h5 g8f6 a2a3 f6h5 a3a4 f8e7 b2b3 e8g8'), {terms} = begun(game).play; assert.ok(terms.length); const {play} = await looked(begun(game)); assert.ok(play.review?.points.length); assert.deepEqual(play.terms, terms); play.closeReview(); assert.deepEqual(play.terms, terms);
+});
+
 // ——— The panel ———
 
 const at = (p: ReturnType<typeof open>) => p.page.activeElement === p.surface ? 'the board' : p.page.activeElement?.textContent;
@@ -93,13 +98,18 @@ const words = (p: ReturnType<typeof open>) => p.all(node => node.className === '
 const pause = () => new Promise(resolve => { setTimeout(resolve, 400); });
 
 test('the panel steps through it and keeps the focus where it helps', async () => {
-  const p = open(ended()); assert.deepEqual(p.buttons(), ['Dive', 'Fold the box', 'Set up again', 'Look back', 'Ask the swallow']); p.find('Look back').focus(); p.press('Look back', 0);
+  const p = open(ended()); assert.deepEqual(p.buttons(), ['Dive', 'Fold the box', 'Look back', 'Set up again', 'Ask the swallow']); p.find('Look back').focus(); p.press('Look back', 0);
   assert.deepEqual(p.buttons(), ['Dive', 'Fold the box', 'Never mind']); assert.equal(at(p), 'Never mind'); assert.equal(p.title(), 'Let me look…'); assert.match(words(p), /I'm going back over your game\./); await finish(p.it.crew);
-  const {points} = required(p.play.review, 'a look back'); assert.deepEqual(p.buttons().slice(2), ['Next', 'That\'s enough']); assert.equal(at(p), 'Next'); assert.equal(words(p), `One of two, at move ${points[0].ply / 2 + 1} ${points[0].title} ${points[0].ledTo} Better: ${points[0].instead}`); assert.ok(!p.it.said.some(line => line.includes(points[0].title)), 'nor is it read out a second time');
+  const {points} = required(p.play.review, 'a look back'); assert.deepEqual(p.buttons().slice(2), ['Next', 'That\'s enough']); assert.equal(at(p), 'Next'); assert.equal(words(p), `One of two, at move ${points[0].ply / 2 + 1} ${points[0].title} ${points[0].ledTo} I'd have played: ${points[0].instead}`); assert.ok(!p.it.said.some(line => line.includes(points[0].title)), 'nor is it read out a second time');
   // The group round the focus goes by the number, so that the words aren't read twice.
   const [card] = p.all(node => /^chess-card/.test(node.className ?? '')); assert.equal(card.attributes['aria-labelledby'], 'swallow-label'); assert.match(card.className ?? '', / review$/);
   await pause(); p.press('Next', 0); assert.deepEqual(p.buttons().slice(2), ['Previous', 'Thank you']); assert.equal(at(p), 'Thank you', 'there is nothing more to go on to'); assert.match(words(p), /^Two of two/);
   await pause(); p.find('Previous').focus(); p.press('Previous', 0); assert.equal(at(p), 'Next'); await pause(); p.press('Next', 0); await pause(); p.press('Thank you', 0); assert.equal(p.play.phase, 'over'); assert.equal(at(p), 'Look back'); assert.equal(p.title(), 'The game is over'); assert.equal(p.text().match(/One of two|Two of two/), null);
+});
+
+test('the choices keep one order from the end of the game on', async () => {
+  const p = open(kept('a2a3 a7a6 f2f3 e7e5'), 'd8h4'), order = ['Look back', 'Set up again', 'Take back', 'Ask the swallow']; p.press('Carry on'); p.it.move('g2g4'); p.it.crew.answer(); await p.it.wait(4000); assert.equal(p.play.phase, 'over'); assert.deepEqual(p.buttons().slice(2), order);
+  p.press('Look back'); await finish(p.it.crew); p.play.closeReview(); assert.deepEqual(p.buttons().slice(2), order); p.press('Take back'); assert.equal(p.play.phase, 'yours'); assert.ok(p.buttons().includes('Take back'));
 });
 
 test('no press answers what it wasn\'t meant for', async () => {

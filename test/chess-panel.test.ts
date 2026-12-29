@@ -17,8 +17,8 @@ test('each phase has its own buttons', async () => {
   const waiting = open(kept('e2e4 e7e5')); assert.deepEqual(waiting.buttons(), ['Fold the box', 'Carry on', 'New game']); waiting.press('Carry on'); assert.equal(waiting.play.phase, 'yours');
   const timed = open(kept('e2e4 e7e5', TIMED)); timed.press('Carry on'); assert.deepEqual(timed.buttons(), ['Dive', 'Fold the box', 'Ask the swallow', 'Lower your anchor', 'New game']);
   const pawn = open(kept(PAWN)); pawn.press('Carry on'); pawn.it.move('b7a8'); assert.deepEqual(pawn.buttons(), ['Fold the box', 'Queen', 'Rook', 'Bishop', 'Knight']); pawn.press('Knight'); assert.equal(pawn.play.told.at(-1)?.notation, 'bxa8=N');
-  const over = open(kept(MATE)); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Set up again', 'Look back', 'Take back', 'Ask the swallow']); over.press('Take back'); assert.equal(over.play.phase, 'yours');
-  over.press('Lower your anchor'); over.press('Lower your anchor'); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Set up again', 'Look back', 'Ask the swallow']); over.press('Set up again'); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Begin', 'I\'m new to chess', 'Not now']);
+  const over = open(kept(MATE)); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Look back', 'Set up again', 'Take back', 'Ask the swallow']); over.press('Take back'); assert.equal(over.play.phase, 'yours');
+  over.press('Lower your anchor'); over.press('Lower your anchor'); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Look back', 'Set up again', 'Ask the swallow']); over.press('Set up again'); assert.deepEqual(over.buttons(), ['Dive', 'Fold the box', 'Begin', 'I\'m new to chess', 'Not now']);
   assert.doesNotMatch(p.text() + open().text(), /Look back/); assert.doesNotMatch(p.text() + over.text() + open().text(), /score|rating|streak|wins?:/i);
 });
 

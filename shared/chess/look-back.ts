@@ -1,12 +1,12 @@
-import {Board, KING, KNIGHT, LIGHT, PAWN, START, nameOf} from './board.ts';
+import {Board, KING, KNIGHT, LIGHT, PAWN, START, moveText, nameOf} from './board.ts';
 import type {Move, Square} from './board.ts';
-import {FARTHEST, PATIENCE, POINTS, factsOf, falls, isMate, lastLoss, lasts, leadOf, matesIn, mayNet, once} from './facts.ts';
+import {FARTHEST, PATIENCE, POINTS, captures, factsOf, falls, isMate, lastLoss, lasts, leadOf, matesIn, mayNet, once} from './facts.ts';
 import type {Fact} from './facts.ts';
 import {boardOf, taken, victimOf} from './game.ts';
 import type {Ending, Game} from './game.ts';
 import {attacksIn, type Attack} from './guide.ts';
 import {PIECE_NAMES, asDone, inWords} from './notation.ts';
-import {NO_REASON, listed, sentence} from './reasons.ts';
+import {listed, sentence} from './reasons.ts';
 import {search, type Line} from './search.ts';
 import {WARN, crowned, dangerOf, itOr, lostTo, mine, pictureOf, sceneOf, who, type Danger, type Scene} from './warnings.ts';
 
@@ -27,13 +27,14 @@ export interface TurningPoint {
 }
 
 /**
- * How many positions each search may look at. `check` is for the second look at a move about to be told of, whose better one has to be better by
- * `margin`. In hundredths of a pawn, a drop of `loss` is worth a word, though what can be proved needs no more than a warning's. A game is `decided`
- * when one side is that far ahead, on both sides of the move. `most` is as far ahead as anybody is counted, so that what matters is who was winning.
- * `mate` is the longest that counts as passed over while light stayed far ahead, `fewest` the moves there must be for anything to look back at, and
- * `told` the most that are told.
+ * How many positions each search may look at. `check` is for the second look at a move about to be told of, and at each of the `lines` that might have
+ * been played instead, of which the best has to be better by `margin`. In hundredths of a pawn, a drop of `loss` is worth a word, though what can be
+ * proved needs no more than a warning's. A game is `decided` when one side is that far ahead, on both sides of the move. Of that, only what is proved
+ * to have been lost is told, after all the rest if light is ahead, and if light is behind only where there is nothing else. `most` is as far ahead as
+ * anybody is counted, so that what matters is who was winning. `mate` is the longest that counts as passed over while light stayed
+ * far ahead, `fewest` the moves there must be for anything to look back at, and `told` the most that are told.
  */
-export const LOOK = {nodes: 40_000, check: 150_000, loss: 150, margin: 100, decided: 700, most: 1000, mate: 2, fewest: 3, told: 3};
+export const LOOK = {nodes: 28_000, check: 120_000, loss: 150, lines: 3, margin: 100, decided: 700, most: 1000, mate: 2, fewest: 3, told: 3};
 
 const same = (a: Move, b: Move | undefined) => a.from === b?.from && a.to === b.to && a.promotion === b.promotion;
 const clamp = (score: number) => Math.max(-LOOK.most, Math.min(LOOK.most, score));
@@ -64,12 +65,18 @@ interface Case extends Scene {
   danger: Danger | null; isDone: boolean; replied: Move | undefined;
   /** Whether what dark's reply began came to pass: it did, or dark let it go, or the game ended first. */
   came: Came;
+  /** What light could have taken for good, if that was worth more than what `danger` names. */
+  passed: Move | null; isBack: boolean;
+  /** Whether light was far ahead all the same, or far behind before it. */
+  isAhead: boolean; isBehind: boolean;
+  /** The positions there had been. */
+  past: ReadonlySet<string>;
   /** Whether dark did something else, and took the piece it could have taken with the very next move. */
   isLate: boolean;
   /** How the game was drawn, by this move or by the answer to it. */
   drawn: Drawn | null; isMissed: boolean;
-  /** Two that share it are about the same danger, or the same chance. */
-  about: string;
+  /** Two that share it are about the same danger, or the same chance. The same move from the same position is the same `slip`. */
+  about: string; slip: string;
 }
 
 // `rest` begins with what dark did instead.
@@ -100,27 +107,41 @@ const cameOf = ({made}: Scene, danger: Danger, rest: readonly Move[], isMated: b
   return otherwise;
 };
 
-const casesOf = (game: Game, before: readonly Line[], after: readonly Line[]): Case[] => {
-  const {moves, ending} = game, board = Board.fromFen(START), draw = drawOf(ending), cases: Case[] = [];
+// How many pawns are lost by it, at most.
+const costOf = (made: Board, danger: Danger) => danger.kind === 'mate' ? Infinity : POINTS[made.at(lostTo(made, danger))?.kind ?? PAWN];
+// The capture that wins the most for good, if that is more than `cost` and the move played can't have won as much. Taking back what has just taken
+// something is the plainer thing to tell of, so of that as much will do.
+const passedOver = ({board, move}: Scene, cost: number, back: Square | undefined): Move | null => captures(board).filter(take => !same(take, move)).find(take => {
+  const least = cost + (victimOf(board, take) === back ? 0 : 1);
+  for (let gain = POINTS[taken(board, take) ?? PAWN]; gain >= Math.max(1, least); gain--) if (lasts(board, take, gain)) return !mayNet(board, move, gain);
+  return false;
+}) ?? null;
+
+// `isBehind` asks for the moves made when light was already hopelessly behind, and only for those.
+const casesOf = (game: Game, before: readonly Line[], after: readonly Line[], isBehind = false): Case[] => {
+  const {moves, ending} = game, board = Board.fromFen(START), draw = drawOf(ending), cases: Case[] = [], past = new Set<string>();
   // When whatever stands on each square came there.
   const since = new Array<number>(64).fill(-1);
   for (const [ply, move] of moves.entries()) {
-    const nth = ply >> 1, best = before[nth], isLast = ply === moves.length - 1, scene = sceneOf(board, move), {made} = scene;
+    past.add(board.placement()); const nth = ply >> 1, best = before[nth], isLast = ply === moves.length - 1, scene = sceneOf(board, move), {made} = scene;
     if (board.turn === LIGHT && best?.moves.length && board.moves().length > 1) {
       const next = before[nth + 1], replied: Move | undefined = moves[ply + 1], drawn = isLast || ply === moves.length - 2 ? draw : null, line = after[nth] ?? null, ended = isLast && !made.moves().length;
       // Light stood no better after its move than it did after dark's answer, which was looked into one move farther.
       const stands = drawn ? 0 : ended ? Infinity : line ? Math.min(-line.score, next?.score ?? Infinity) : best.score, fell = clamp(best.score) - clamp(stands), isMissed = missesMate(scene, best, isLast ? null : line);
-      const isDecided = stands > LOOK.decided || best.score < -LOOK.decided, isWorth = fell >= WARN.loss && !isDecided || isMissed && (best.mate ?? 0) <= LOOK.mate;
-      if (isWorth) {
+      // Of a game that is decided the whole fall counts, as a queen may go without anybody's winning any less.
+      const isAhead = stands > LOOK.decided, isDecided = isAhead || best.score < -LOOK.decided, isIdle = isMissed && (best.mate ?? 0) <= LOOK.mate, isWorth = (isDecided ? best.score - stands : fell) >= WARN.loss || isIdle;
+      if (isWorth && isBehind === best.score < -LOOK.decided) {
         // What dark did is asked about first, as if it had been expected.
         const did: Line | null = !replied || drawn ? null : next ? {moves: [replied, ...next.moves], score: -next.score, mate: next.mate === null ? null : next.mate < 0 ? 1 - next.mate : -next.mate}
           : ending?.kind === 'checkmate' ? {moves: [replied], score: -best.score, mate: 1} : null;
-        const real = did && dangerOf(board, move, best, did), isDone = !!real && same(real.reply, replied), danger = isDone ? real : drawn || !line ? null : dangerOf(board, move, best, line), on = danger && lostTo(made, danger);
-        const prey = victimOf(board, best.moves[0]), about = isMissed ? 'mate' : danger?.kind === 'mate' ? 'danger' : danger && on !== null ? `lost ${on} ${on === move.to ? ply : since[on]}` : prey >= 0 ? `prey ${prey} ${since[prey]}` : `${ply}`;
+        const lost = isBehind ? -Infinity : WARN.lost, real = did && dangerOf(board, move, best, did, lost), isDone = !!real && same(real.reply, replied), danger = isDone ? real : drawn || !line ? null : dangerOf(board, move, best, line, lost), on = danger && lostTo(made, danger);
+        const back = lastLoss(board).loss?.by, passed = danger && !isMissed ? passedOver(scene, costOf(made, danger), back) : null, isBack = !!passed && victimOf(board, passed) === back;
+        const prey = victimOf(board, passed ?? best.moves[0]), about = isMissed ? 'mate' : passed ? `prey ${prey} ${since[prey]}` : danger?.kind === 'mate' ? 'danger' : danger && on !== null ? `lost ${on} ${on === move.to ? ply : since[on]}` : prey >= 0 ? `prey ${prey} ${since[prey]}` : `${ply}`;
         // The search makes less of a piece given for a pawn than there is in it, so one that is proved lost needs no more than a warning does.
-        if (fell >= LOOK.loss || danger || isMissed) {
+        if (danger || isIdle || !isDecided && (fell >= LOOK.loss || isMissed)) {
           const isReal = isDone || !!danger && same(danger.reply, replied);
-          cases.push({...scene, board: board.clone(), ply, best, stands, fell, danger, isDone: isReal, came: isReal && danger ? cameOf(scene, danger, moves.slice(ply + 1), ending?.kind === 'checkmate' && ending.winner === 1) : 'yes', isLate: !isReal && !!danger && isLateIn(scene, danger, moves.slice(ply + 1)), replied, drawn, isMissed, about});
+          cases.push({...scene, board: board.clone(), ply, best, stands, fell, danger, isDone: isReal, came: isReal && danger ? cameOf(scene, danger, moves.slice(ply + 1), ending?.kind === 'checkmate' && ending.winner === 1) : 'yes', isLate: !isReal && !!danger && isLateIn(scene, danger, moves.slice(ply + 1)), replied, drawn, isMissed, about,
+            passed, isBack, isAhead, isBehind, past: new Set(past), slip: `${board.placement()} ${moveText(move)}`});
         }
       }
     }
@@ -138,7 +159,7 @@ const ledToOf = (scene: Case, danger: Danger): string => {
   const crown = (words: string) => crowned(reply, words), goes = prey >= 0 ? did('took', 'taken') + ` ${itOr(scene, prey)}` : did('went', 'gone') + ` to ${to}`;
   const words = (): string => {
     switch (danger.kind) {
-      case 'mate': return danger.within === 1 ? `${did('gave', 'given')} checkmate on ${to}${crown(', where it became')}.` : `${did('went', 'gone')} to ${to}${crown(isDone ? ' and became' : ' and become')}, and you couldn't ${isSo ? 'stop' : 'have stopped'} checkmate.`;
+      case 'mate': return danger.within === 1 ? `${did('gave', 'given')} checkmate on ${to}${crown(isDone ? ', where it became' : ', where it would have become')}.` : `${did('went', 'gone')} to ${to}${crown(isDone ? ' and became' : ' and become')}, and you couldn't ${isSo ? 'stop' : 'have stopped'} checkmate.`;
       case 'fork': return `${goes} and attacked ${listed(danger.targets.map(at => mine(scene, at)))} at once. You couldn't ${isSo ? 'save' : 'have saved'} everything.`;
       case 'dooms': return `${goes}, and you couldn't ${isSo ? 'save' : 'have saved'} ${mine(scene, danger.on)}.`;
       case 'opens': return `${goes}. ${isSo ? 'You couldn\'t help losing' : 'You\'d have lost'} more than a pawn.`;
@@ -174,62 +195,80 @@ const GAINS: readonly Fact['kind'][] = ['mate', 'promotes', 'wins', 'takes', 'sw
 // Whether the better move wins more, for good, than the one that was played can have won.
 const passesOver = ({board, move}: Scene, {moves: [better]}: Line, fact: Fact | null) => fact !== null && GAINS.includes(fact.kind) && [1, 2, 3, 4, 5, 6, 7, 8, 9].some(gain => lasts(board, better, gain) && !mayNet(board, move, gain));
 const chanceIn = (scene: Case, line: Line, fact: Fact | null) => {
-  const {board, move, isMissed} = scene; if (isMissed) return MATE; if (scene.danger || !passesOver(scene, line, fact)) return null;
+  const {board, move, isMissed, passed, isBack} = scene; if (isMissed) return MATE; if (passed) return isBack ? NOT_BACK : CHANCE; if (scene.danger || !passesOver(scene, line, fact)) return null;
   const by = lastLoss(board).loss?.by; return by !== undefined && victimOf(board, line.moves[0]) === by && victimOf(board, move) !== by ? NOT_BACK : CHANCE;
 };
 
 // These already say why the move is no mistake. Beside the others, it is worth saying that it isn't one.
 const TELLING: readonly Fact['kind'][] = [...GAINS, 'stops-mate', 'saves', 'stops-loss', 'only', 'loses-anyway', 'falls'];
-const insteadIn = ({board, danger}: Case, line: Line, fact: Fact | null) => {
-  const [move] = line.moves, reason = fact && sentence(board, line, fact), isSafe = danger && !(fact && TELLING.includes(fact.kind)) && lasts(board, move, 0) && once(board, move, () => !matesIn(board).length);
-  return `${inWords(board, move).replace(/^Castles/, 'Castle')}. ${isSafe ? `This loses nothing.${reason ? ` ${reason}` : ''}` : reason ?? NO_REASON}`;
+const AGAIN = 'The same position would have come round again, towards a draw.';
+const isAgain = ({board, past}: Case, move: Move) => once(board, move, () => past.has(board.placement()));
+// Told as what the swallow would have played, so there is no more to say of a move that has no reason.
+const insteadIn = (scene: Case, line: Line, fact: Fact | null) => {
+  const {board, danger} = scene, [move] = line.moves, reason = fact && sentence(board, line, fact), isSafe = danger && !(fact && TELLING.includes(fact.kind)) && lasts(board, move, 0) && once(board, move, () => !matesIn(board).length);
+  return [`${inWords(board, move).replace(/^Castles/, 'Castle')}.`, isSafe && 'This loses nothing.', reason, isAgain(scene, move) && AGAIN].filter(Boolean).join(' ');
 };
 const PAST: Record<string, string> = {move: 'moved', take: 'took', castle: 'castled'};
 const titleOf = ({board, move}: Scene) => asDone(board, move, 'You').replace(/^You (\w+)/, (_, does: string) => `You ${PAST[does]}`).replace('where it becomes', 'where it became');
 
 // ——— Which are told ———
 
-// How light stands after a move, by a longer look.
-const standing = (board: Board, move: Move) => once(board, move, () => board.moves().length ? -search(board, {nodes: LOOK.check}).lines[0].score : board.inCheck() ? Infinity : 0);
-/** The best line that is surely better than what was played, with how light stands after each, or null if a longer look finds none. */
-const betterThan = ({board, move, best, drawn}: Case): {line: Line; stands: number; stood: number} | null => {
-  const stood = drawn ? 0 : standing(board, move), found = (line: Line) => { const stands = same(line.moves[0], move) ? -Infinity : standing(board, line.moves[0]); return stands - stood >= LOOK.margin ? {line, stands, stood} : null; };
-  const first = found(best); if (first) return first;
-  for (const line of search(board, {nodes: LOOK.check, lines: 3}).lines) { const other = found(line); if (other) return other; }
-  return null;
+// How light stands after a move, by a longer look. A mate that is given is far better than one that is still to come.
+const GIVEN = 100_000, standing = (board: Board, move: Move) => once(board, move, () => board.moves().length ? -search(board, {nodes: LOOK.check}).lines[0].score : board.inCheck() ? GIVEN : 0);
+/**
+ * The best line there was instead of what was played, by a longer look at each that might be, with how light stands after either. Null if none is better
+ * by `margin`. One that only goes back to a position there has been waits until there is no other.
+ */
+const betterThan = (scene: Case, margin: number): {line: Line; stands: number; stood: number} | null => {
+  const {board, move, best, drawn} = scene, stood = drawn ? 0 : standing(board, move), {lines} = search(board, {nodes: LOOK.check, lines: LOOK.lines}), [top] = lines;
+  // What this look already puts far behind its own first choice needs no other.
+  const near = lines.filter(({score}) => score > top.score - LOOK.loss), all = near.some(({moves: [other]}) => same(other, best.moves[0])) ? near : [...near, best];
+  const weighed = all.filter(({moves: [other]}) => !same(other, move)).map(line => ({line, stands: standing(board, line.moves[0]), stood})).filter(({stands}) => stands - stood >= margin)
+    // Two looks at each are less often mistaken than one.
+    .sort((a, b) => b.stands + b.line.score - a.stands - a.line.score);
+  return weighed.find(({line}) => !isAgain(scene, line.moves[0])) ?? weighed[0] ?? null;
 };
 const factIn = (board: Board, line: Line): Fact | null => factsOf(board, line)[0] ?? null;
 
-const pointOf = (scene: Case): TurningPoint | null => {
-  const {board, ply, move, danger} = scene, seen = betterThan(scene); if (!seen) return null;
-  const {line, stands, stood} = seen, [better] = line.moves, fact = factIn(board, line), draw = drawnBy(scene), chance = draw ? null : chanceIn(scene, line, fact), led = danger && ledToOf(scene, danger);
-  // An opinion is worth nothing of a game that the longer look finds as good as won, or where next to nothing was lost by it.
-  const isSure = !!(draw ?? chance ?? led); if (!isSure && (clamp(stands) - clamp(stood) < LOOK.margin || stood > LOOK.decided)) return null;
-  const picture = danger ? pictureOf(scene, danger) : {at: better.to, squares: [], strikes: draw ? [] : attacksIn(fact, better)};
+const pointOf = (scene: Case, margin = LOOK.margin): TurningPoint | null => {
+  const {board, ply, move, danger, passed} = scene, seen = betterThan(scene, margin); if (!seen) return null;
+  const {line, stands, stood} = seen, [better] = line.moves, fact = factIn(board, line), draw = drawnBy(scene), chance = draw ? null : chanceIn(scene, line, fact), led = danger && !passed && ledToOf(scene, danger);
+  // An opinion is worth nothing of a game that the longer look finds as good as won or lost either way, or where next to nothing was lost by it.
+  const isSure = !!(draw ?? chance ?? led); if (!isSure && (clamp(stands) - clamp(stood) < LOOK.margin || stood > LOOK.decided || stands < -LOOK.decided)) return null;
+  const picture = danger && !passed ? pictureOf(scene, danger) : {at: passed ? victimOf(board, passed) : better.to, squares: [], strikes: draw ? [] : attacksIn(fact, better)};
   return {ply, played: move, better, kind: chance === CHANCE || chance === MATE ? 'chance' : 'mistake', title: titleOf(scene), ledTo: draw ?? ([chance, led].filter(Boolean).join(' ') || OPINION), instead: insteadIn(scene, line, fact), sure: isSure, ...picture};
 };
 
-/** The three moves at most on which the game turned, in the order they were played. `before` and `after` have the best line before and after each of light's moves. */
-export const turningPoints = (game: Game, before: readonly Line[], after: readonly Line[]): TurningPoint[] => {
-  const groups = new Map<string, Case[]>();
-  for (const [i, one] of casesOf(game, before, after).entries()) {
-    // A mate that hangs over light for several moves, or waits to be given, is one thing only while it lasts.
-    const about = one.about === 'mate' || one.about === 'danger' ? [...groups.keys()].find(key => key.startsWith(one.about) && groups.get(key)?.at(-1)?.ply === one.ply - 2) ?? `${one.about} ${i}` : one.about;
-    groups.set(about, [...groups.get(about) ?? [], one]);
+// The groups of moves that are about one thing, the first to be told first.
+const rankedOf = (cases: readonly Case[]) => {
+  const groups = new Map<string, Case[]>(), slips = new Map<string, string>();
+  for (const [i, one] of cases.entries()) {
+    // A mate that waits to be given is one thing only while it lasts. One that hangs over light is so for as long, or as often as it is given by the same move.
+    const about = slips.get(one.slip) ?? (one.about === 'mate' || one.about === 'danger' ? [...groups].find(([key, group]) => key.startsWith(one.about) && (group.at(-1)?.ply === one.ply - 2 || one.about === 'danger' && group.some(({danger}) => danger && same(danger.reply, one.danger?.reply))))?.[0] ?? `${one.about} ${i}` : one.about);
+    slips.set(one.slip, about); groups.set(about, [...groups.get(about) ?? [], one]);
   }
-  // Of one danger, the move after which it came to pass is told, or else the first that let it in. Of one mate, the quickest.
-  const ranked = [...groups.values()].map(cases => {
-    const told = [...cases].sort((a, b) => Number(b.isDone) - Number(a.isDone) || (a.isMissed && b.isMissed ? (a.best.mate ?? 0) - (b.best.mate ?? 0) : 0) || a.ply - b.ply), [first] = told;
-    const {board, best, stands, fell, danger, drawn, isMissed, move} = first, isSure = !!drawnBy(first) || isMissed || !!danger || !same(best.moves[0], move) && !!chanceIn(first, best, factIn(board, best));
-    // What was given away comes first, then whatever can be proved, by how much it cost. A mate that made no difference waits for all that changed who was winning.
-    const rank = drawn === 'stalemate' ? 0 : isMissed && stands > LOOK.decided ? 3 : isSure ? 1 : winning(best.score) !== winning(stands) ? 2 : 4;
+  // Of one slip, the move that drew the game is told. Of one danger, the move after which it came to pass, or else the first that let it in. Of one mate,
+  // the quickest.
+  return [...groups.values()].map(cases => {
+    const told = [...cases].sort((a, b) => Number(!!drawnBy(b)) - Number(!!drawnBy(a)) || Number(b.isDone) - Number(a.isDone) || (a.isMissed && b.isMissed ? (a.best.mate ?? 0) - (b.best.mate ?? 0) : 0) || a.ply - b.ply), [first] = told;
+    const {board, best, stands, danger, drawn, isMissed, move, made, isAhead, isBehind} = first, isSure = !!drawnBy(first) || isMissed || !!danger || !same(best.moves[0], move) && !!chanceIn(first, best, factIn(board, best));
+    // What was given away comes first, then whatever can be proved, by how much it cost. What made no difference waits for all that changed who was
+    // winning, and of that the greatest piece comes first.
+    const isIdle = isAhead || isBehind, rank = drawn === 'stalemate' ? 0 : isIdle ? 3 : isSure ? 1 : winning(best.score) !== winning(stands) ? 2 : 4, fell = isIdle ? danger && !isMissed ? Math.min(costOf(made, danger), LOOK.most) : 0 : first.fell;
     return {told, rank, fell, ply: first.ply};
   }).sort((a, b) => a.rank - b.rank || b.fell - a.fell || a.ply - b.ply);
-  const points: TurningPoint[] = [];
-  for (const {told} of ranked) {
-    if (points.length === LOOK.told) break;
-    for (const one of told) { const point = pointOf(one); if (point) { points.push(point); break; } }
-  }
+};
+// Whether a piece, and not only a pawn, was proved to be lost, or a mate let in.
+const isPieceLost = ({danger, made}: Case) => !!danger && costOf(made, danger) >= POINTS[KNIGHT];
+
+/** The three moves at most on which the game turned, in the order they were played. `before` and `after` have the best line before and after each of light's moves. */
+export const turningPoints = (game: Game, before: readonly Line[], after: readonly Line[]): TurningPoint[] => {
+  const points: TurningPoint[] = [], tell = (cases: readonly Case[], most: number, margin?: number) => {
+    for (const {told} of rankedOf(cases)) { if (points.length === most) return; for (const one of told) { const point = pointOf(one, margin); if (point) { points.push(point); break; } } }
+  };
+  const cases = casesOf(game, before, after); tell(cases, LOOK.told);
+  // A piece that was thrown away is told of even if there was next to nothing in it, or nothing left to lose, before nothing is told at all.
+  if (!points.length) tell(cases.filter(isPieceLost), 1, 1); if (!points.length) tell(casesOf(game, before, after, true), 1);
   return points.sort((a, b) => a.ply - b.ply);
 };
 
@@ -243,11 +282,12 @@ const isPieceDown = (board: Board, moves: readonly Move[]) => {
 
 /**
  * What to say of a game in which no such move was found. A search can't prove that nothing went wrong, so this only tells what the swallow saw. How the
- * end looked is said only if a longer look agrees with the first, and the pieces with both.
+ * end looked is said only if a longer look agrees with the first, and the pieces with both. Nor does it say that it saw nothing where a piece was lost that
+ * nothing better would have saved.
  */
 export const closingOf = ({moves, ending}: Game, before: readonly Line[], after: readonly Line[]): {title: string; text: string} => {
-  const title = 'I didn\'t see anything go badly wrong.', by = ending?.kind === 'resigned' ? 'you resigned' : ending?.kind === 'time' ? 'your time ran out' : null; if (ending?.winner !== 1) return {title, text: ''};
+  const isLost = [false, true].some(isBehind => casesOf({moves, ending}, before, after, isBehind).some(isPieceLost)), title = isLost ? 'I didn\'t see one move to point to.' : 'I didn\'t see anything go badly wrong.', by = ending?.kind === 'resigned' ? 'you resigned' : ending?.kind === 'time' ? 'your time ran out' : null; if (ending?.winner !== 1) return {title, text: ''};
   const board = boardOf({moves, ending}), forLight = ({score}: Line) => board.turn === LIGHT ? score : -score, first = (board.turn === LIGHT ? before : after).at(-1), line = by ? search(board, {nodes: LOOK.check}).lines[0] : null;
   if (!line || !first || forLight(line) <= -LOOK.loss) return {title: 'I didn\'t see one move that lost it.', text: 'I think it slipped away a little at a time.'};
-  return {title, text: forLight(first) <= -LOOK.loss || isPieceDown(board, line.moves) ? '' : `It didn't look lost to me when ${by}.`};
+  return {title, text: isLost || forLight(first) <= -LOOK.loss || isPieceDown(board, line.moves) ? '' : `It didn't look lost to me when ${by}.`};
 };

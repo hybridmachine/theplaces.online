@@ -121,8 +121,8 @@ export class ChessPlay {
   get refused() { return this.#refused; }
   /** Whether the next piece tapped is the one to be asked about. */
   get pointing() { return this.#pointing; }
-  /** The words that have come up in the game and can be explained. */
-  get terms(): readonly Term[] { return this.#terms ??= termsIn(this.#board, this.moves.at(-1) ?? null); }
+  /** The words that have come up in the game and can be explained, whatever is being looked back at. */
+  get terms(): readonly Term[] { return this.#terms ??= termsIn(this.#board, this.#kept?.game.moves.at(-1) ?? null); }
   /** Where the piece on this square may go, while it is the player's move. */
   ways(from: Square | null): readonly Move[] {
     if (from === null || this.#phase !== 'yours') return [];
