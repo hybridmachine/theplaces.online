@@ -1,5 +1,5 @@
 // The opened box afloat as an island, with the sea, sky and far shores round it. The pieces are not here (see pieces.ts).
-import type {BufferGeometry, Texture} from 'three';
+import type {BufferGeometry, Color, Object3D, Texture} from 'three';
 import type {Square} from '../../../shared/chess/board.ts';
 import {LAMP, type ChessLight} from '../../../shared/chess-light.ts';
 import {BOX_COLOURS, ROSE, TILE, leafPlanks, type Plank} from '../../../shared/lakeside-chess.ts';
@@ -8,7 +8,7 @@ import {BOX, MARKS, centreOf, slotOf} from './camera.ts';
 import {Carver, LAMPLIT, LETTERS, PLACED, STAINED, carvedMaterial, compassRose, type ChessTextures, type Paint} from './finish.ts';
 import {LAMPS, LANTERNS, createGlows, hangLanterns} from './lanterns.ts';
 import {toTheEnd} from './steps.ts';
-import {buildWeather, createShine, fairLight, type Shine} from './weather.ts';
+import {buildWeather, createShine, fairLight, type Drawn, type Shine} from './weather.ts';
 
 type Three = typeof import('three');
 
@@ -81,7 +81,7 @@ const MARK = {from: 1, quiet: 2, capture: 4, last: 8, check: 16, cursor: 32, tol
 function buildMarks(THREE: Three) {
   const data = new Uint8Array(64 * 4), squares = Object.assign(new THREE.DataTexture(data, 8, 8), {name: 'chess-marks', needsUpdate: true});
   const material = new THREE.ShaderMaterial({
-    uniforms: {squares: {value: squares}}, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+    name: 'chess-marks', uniforms: {squares: {value: squares}}, transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
     vertexShader: 'varying vec2 at; void main() { at = uv * 8.; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }',
     fragmentShader: `uniform sampler2D squares; varying vec2 at; vec4 ink; float blur;
 void lay( vec3 colour, float alpha ) { ink.rgb = mix( ink.rgb, colour, alpha / max( alpha + ink.a * ( 1. - alpha ), 1e-4 ) ); ink.a = alpha + ink.a * ( 1. - alpha ); }
@@ -201,12 +201,13 @@ export function* islandInSteps(THREE: Three, {tier, textures, shine = createShin
   const weather = buildWeather(THREE, {water: textures.water, tier, shine}), marks = buildMarks(THREE), letters = textures.letters && buildLetters(THREE, textures.letters, shine);
   scene.add(weather.sky, weather.stars, weather.sea, marks.mesh, glows.points); if (letters) scene.add(letters);
 
-  let lit = fairLight();
+  let lit = fairLight(); const horizon = new THREE.Color(), open = new THREE.Color();
   /** Everything takes its light from this, at once. `blown` is how far the wind has carried the clouds by now (integratedWind). */
   const light = (to: ChessLight, blown = 0) => {
     lit = to; shine.set(to); weather.drift(blown);
     sun.position.set(...to.keyAt).multiplyScalar(16); sun.color.setRGB(...to.key); sun.intensity = to.strength;
     sky.color.setRGB(...to.above); sky.groundColor.setRGB(...to.below); sky.intensity = to.fill; fog.color.setRGB(...to.mist); fog.far = to.haze;
+    horizon.setRGB(...to.mist); open.setRGB(...to.deep).lerp(shine.uniforms.shallow.value, .45);
   };
   const update = (seconds: number) => {
     shine.uniforms.seconds.value = seconds; glows.start();
@@ -220,14 +221,30 @@ export function* islandInSteps(THREE: Three, {tier, textures, shine = createShin
     }
     glows.finish();
   };
+  let casting = true, drawnAs = tier;
   const resize = (next: string) => {
-    sun.castShadow = next === 'full'; shine.painted = !sun.castShadow; shine.set(lit);
+    drawnAs = next; sun.castShadow = casting && next === 'full'; shine.painted = !sun.castShadow; shine.set(lit);
     if (!sun.castShadow) { shadow.map?.dispose(); shadow.map = null; }
     weather.resize(next);
   };
+  /** One colour in the place of a shader that won't run. It goes on following the hour. */
+  const flatten = (mesh: Drawn, color: Color, fogged: boolean) => { mesh.material.dispose(); mesh.material = Object.assign(new THREE.MeshBasicMaterial({side: THREE.DoubleSide, fog: fogged, depthWrite: fogged}), {color}); };
+  /** Does without the shaders of these materials: the sky and the sea are plain, and what only adds to the picture goes. Throws if nobody could play without them. */
+  const without = (lost: ReadonlySet<unknown>) => {
+    const gone: Object3D[] = [];
+    scene.traverse(part => {
+      if (!(part instanceof THREE.Mesh || part instanceof THREE.Points)) return;
+      // With no shadow cast, the painted ones do.
+      if (lost.has(part.customDepthMaterial)) { casting = false; part.customDepthMaterial = undefined; }
+      if (lost.has(part.material)) if (part.material instanceof THREE.MeshStandardMaterial || part === marks.mesh) throw new Error('The chess board cannot be drawn.'); else gone.push(part);
+    });
+    for (const part of gone) if (part === weather.sky) flatten(weather.sky, horizon, false); else if (part === weather.sea) flatten(weather.sea, open, true); else part.removeFromParent();
+    resize(drawnAs);
+  };
+
   light(lit); resize(tier); update(0);
   return {
-    scene, mark: marks.set, resize, update, light,
+    scene, mark: marks.set, resize, update, light, without,
     dispose() {
       for (const geometry of cut) geometry.dispose();
       for (const made of [weather.sky, weather.stars, weather.sea, glows.points, marks.mesh, ...letters ? [letters] : []]) { made.geometry.dispose(); made.material.dispose(); }

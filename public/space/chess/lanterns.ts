@@ -3,6 +3,7 @@
 import type {BufferAttribute, BufferGeometry} from 'three';
 import {LAMP} from '../../../shared/chess-light.ts';
 import {BOX, BOX_COLOURS} from '../../../shared/lakeside-chess.ts';
+import {smooth} from '../../../shared/world.ts';
 import type {Carver, Paint} from './finish.ts';
 import type {Shine} from './weather.ts';
 
@@ -17,6 +18,8 @@ export const LANTERNS: readonly (readonly [number, number, number])[] = [[1, 1],
 
 // How their light falls off, and how strong it is.
 const FALL = .3, REACH = 4;
+// The wood right beside one is given less than that, since otherwise the red rim would shine brighter than the flames.
+const BESIDE = {least: .45, from: .9, to: 2.2};
 const float = (v: number) => v.toFixed(4);
 /** What the lanterns' light does. `lampLight` is what falls on a point that faces `n`, and `lampsOnWater` how they shine in the sea. */
 export const LAMPS = `uniform float lanterns;
@@ -24,7 +27,7 @@ const vec3 LAMP = vec3( ${LAMP.map(float).join(', ')} );
 const vec3 HUNG[ ${LANTERNS.length} ] = vec3[ ${LANTERNS.length} ]( ${LANTERNS.map(at => `vec3( ${at.map(float).join(', ')} )`).join(', ')} );
 vec3 lampLight( vec3 at, vec3 n ) {
   float sum = 0.;
-  for ( int i = 0; i < ${LANTERNS.length}; i ++ ) { vec3 to = HUNG[ i ] + vec3( 0., .9, 0. ) - at; float d = dot( to, to ); sum += max( .5 + .5 * dot( n, to ) * inversesqrt( d ), 0. ) / ( 1. + d * ${FALL} ); }
+  for ( int i = 0; i < ${LANTERNS.length}; i ++ ) { vec3 to = HUNG[ i ] + vec3( 0., .9, 0. ) - at; float d = dot( to, to ); sum += max( .5 + .5 * dot( n, to ) * inversesqrt( d ), 0. ) / ( 1. + d * ${FALL} ) * mix( ${BESIDE.least}, 1., smoothstep( ${float(BESIDE.from)}, ${float(BESIDE.to)}, sqrt( d ) ) ); }
   return LAMP * ( sum * ${REACH.toFixed(3)} * lanterns );
 }
 vec3 lampsOnWater( vec3 at, vec3 mirrored, float fresnel, float height, vec3 water ) {
@@ -37,7 +40,7 @@ vec3 lampsOnWater( vec3 at, vec3 mirrored, float fresnel, float height, vec3 wat
 }`;
 
 /** The same sum as `lampLight`, for a point of the board that faces up. For the tests, which can't ask a shader. */
-export const lampOnBoard = (x: number, z: number) => REACH * LANTERNS.reduce((sum, [a, b, c]) => { const [dx, dy, dz] = [a - x, b + .9, c - z], d = dx * dx + dy * dy + dz * dz; return sum + (.5 + .5 * dy / Math.sqrt(d)) / (1 + d * FALL); }, 0);
+export const lampOnBoard = (x: number, z: number) => REACH * LANTERNS.reduce((sum, [a, b, c]) => { const [dx, dy, dz] = [a - x, b + .9, c - z], d = dx * dx + dy * dy + dz * dz, far = Math.sqrt(d); return sum + (.5 + .5 * dy / far) / (1 + d * FALL) * (BESIDE.least + (1 - BESIDE.least) * smooth(BESIDE.from, BESIDE.to, far)); }, 0);
 
 const BRASS: Paint = {colour: BOX_COLOURS.brass, metal: .8, rough: .32}, GLASS: Paint = {colour: 0xffc46a, rough: .3, glow: 1.5};
 /** Gathers all of them into one shape, for a material that glows only as they do. */
@@ -60,7 +63,7 @@ export function createGlows(THREE: Three, most: number, {uniforms}: Shine, name:
   const geometry = new THREE.BufferGeometry(), position: BufferAttribute = new THREE.BufferAttribute(new Float32Array(most * 3), 3), look: BufferAttribute = new THREE.BufferAttribute(new Float32Array(most * 4), 4), high = {value: 1}, size = new THREE.Vector2();
   geometry.setAttribute('position', position); geometry.setAttribute('look', look); geometry.setDrawRange(0, 0);
   const material = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: {...uniforms, high},
+    name: 'chess-glows', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: {...uniforms, high},
     vertexShader: `attribute vec4 look; uniform float lanterns, high; varying vec3 colour;
 void main() {
   vec4 seen = modelViewMatrix * vec4( position, 1. ); float far = length( seen.xyz ); colour = look.rgb * lanterns;

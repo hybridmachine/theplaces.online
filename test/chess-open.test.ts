@@ -44,9 +44,13 @@ function cabin(t: TestContext, {slow = false} = {}) {
   };
   for (const [name, value] of Object.entries(values)) { const was = Object.getOwnPropertyDescriptor(globalThis, name); t.after(() => was ? Object.defineProperty(globalThis, name, was) : Reflect.deleteProperty(globalThis, name)); Object.defineProperty(globalThis, name, {configurable: true, writable: true, value}); }
   // What the renderer was left with by the ship, none of it as the island wants it.
-  const target = {name: 'the ship\'s own'}, plane = {}, state = {target: target as unknown, viewport: new THREE.Vector4(1, 2, 3, 4), scissor: new THREE.Vector4(5, 6, 7, 8), scissorTest: true}, drawn: Drawn[] = []; let fail: string | null = null;
+  const target = {name: 'the ship\'s own'}, plane = {}, state = {target: target as unknown, viewport: new THREE.Vector4(1, 2, 3, 4), scissor: new THREE.Vector4(5, 6, 7, 8), scissorTest: true}, drawn: Drawn[] = []; let fail: string | null = null; const dead = new Set<string>();
   const may = (what: string) => { if (fail === what) throw new Error(what); };
+  // As three has it: what is wrong with a program is known only after something has been drawn with it.
+  const programs = new Map<unknown, {programs: Map<string, {diagnostics?: {runnable: boolean}}>}>();
+  const wear = (worn: unknown, name: string) => { if (!(worn instanceof THREE.MeshBasicMaterial) && dead.has(worn instanceof THREE.MeshStandardMaterial ? 'carved' : name)) programs.set(worn, {programs: new Map([['whole', {}], ['broken', {diagnostics: {runnable: false}}]])}); };
   const renderer = {
+    properties: {get: (worn: unknown) => programs.get(worn) ?? {}},
     toneMapping: THREE.NoToneMapping, toneMappingExposure: .7, clippingPlanes: [plane], autoClear: false, shadowMap: {enabled: false, type: THREE.BasicShadowMap},
     getRenderTarget: () => state.target, setRenderTarget(next: unknown) { state.target = next; }, getScissorTest: () => state.scissorTest, setScissorTest(on: boolean) { state.scissorTest = on; },
     getViewport: (to: typeof state.viewport) => to.copy(state.viewport), setViewport(x: number | typeof state.viewport, y = 0, z = 0, w = 0) { if (typeof x === 'number') state.viewport.set(x, y, z, w); else state.viewport.copy(x); },
@@ -54,6 +58,7 @@ function cabin(t: TestContext, {slow = false} = {}) {
     render(scene: Scene, camera: Camera) {
       assert.equal(renderer.toneMapping, THREE.ACESFilmicToneMapping); assert.equal(state.target, null); may('render');
       const meshes: (Mesh | Points)[] = [], look = (node: Object3D) => { if (!node.visible) return; if ((node instanceof THREE.Mesh || node instanceof THREE.Points) && node.layers.test(camera.layers) && !(node instanceof THREE.InstancedMesh && !node.count)) meshes.push(node); node.children.forEach(look); }; look(scene);
+      for (const mesh of meshes) { wear(mesh.material, mesh.name); if (renderer.shadowMap.enabled && mesh instanceof THREE.Mesh && mesh.castShadow && scene.children.some(o => o instanceof THREE.DirectionalLight && o.castShadow)) wear(mesh.customDepthMaterial, 'shadow'); }
       drawn.push({meshes, materials: new Set(meshes.map(({material}) => material))});
     }
   };
@@ -63,7 +68,7 @@ function cabin(t: TestContext, {slow = false} = {}) {
     const said: {world?: Awaited<ReturnType<typeof openChess>>; error?: unknown} = {}, done = openChess(THREE, host as unknown as Parameters<typeof openChess>[1], {storage: browser(), reduced: false, signal: closing.signal}).then(made => { said.world = made; worlds.push(made); }, (error: unknown) => { said.error = error; });
     return {closing, said, done, async world() { await done; assert.equal(said.error, undefined); return required(said.world, 'a world'); }};
   };
-  return {host, body, page, panel, workers, listening, renderer, drawn, left, asking, sheets, settings, open, breaking(what: string | null) { fail = what; }, ids: () => body.children.map(({id}) => id).filter(Boolean)};
+  return {host, body, page, panel, workers, listening, renderer, drawn, left, asking, sheets, settings, open, breaking(what: string | null) { fail = what; }, killing(...names: string[]) { for (const name of names) dead.add(name); }, ids: () => body.children.map(({id}) => id).filter(Boolean)};
 }
 
 test('every opening waits for the style sheet, and one that fails is asked for again', async t => {
@@ -119,4 +124,36 @@ test('the shared hour and weather light the board, and a pause holds the sea but
   play.begin({opponent: 'boy', minutes: 0, warnings: false}); play.tap(12); play.tap(28); const going = frame(15, {paused: true}); await new Promise(done => setTimeout(done, 90)); const on = frame(15, {paused: true}); assert.deepEqual(on.sea, going.sea, 'the sea is held'); assert.notEqual(on.pawns, going.pawns, 'the piece goes on');
   // Reduced motion holds the motion clock, and the view says when it keeps the sky at. The hour goes on.
   host.lastCelestial = at(15).total; const [a, b] = [15, 22].map(hour => frame(hour, {reducedMotion: true, motion: false})); assert.deepEqual(a.sea, b.sea); assert.equal(a.sun, b.sun); assert.equal(b.lanterns, 1);
+});
+
+const warmed = (world: Awaited<ReturnType<typeof openChess>>) => { let frames = 0; while (world.warming) { assert.ok(frames++ < 40); world.warm(FRAME); } };
+const named = (drawn: Drawn, name: string) => drawn.meshes.find(mesh => mesh.name === name);
+
+test('without the shader of the stars, the glows, the letters or the foot shadows there is a game without them', async t => {
+  const it = cabin(t); it.killing('stars', 'glows', 'beacons', 'contact', 'arrow'); const world = await it.open().world(); warmed(world); world.draw(FRAME);
+  const last = required(it.drawn.at(-1), 'a picture'); for (const name of ['stars', 'glows', 'beacons', 'contact', 'arrow']) assert.ok(!named(last, name), name);
+  for (const name of ['sky', 'sea', 'box', 'shores', 'light-1', 'dark-6']) assert.ok(named(last, name), name);
+  world.dispose(); assert.deepEqual(it.ids(), ['world', 'chess-panel']);
+});
+
+test('without their shaders the sky and the sea are plain, and follow the hour', async t => {
+  const it = cabin(t); it.killing('sky', 'sea'); const world = await it.open().world(); warmed(world);
+  const at = (hour: number, tier = 'full') => { world.draw({...FRAME, tier, calendar: calendar(0, realTime(0, (135 + hour / 24) * WORLD_DAY)), weather: {...FRAME.weather, cloud: .1, rain: 0}} as unknown as ShipFrame); const last = required(it.drawn.at(-1), 'a picture'); return ['sky', 'sea'].map(name => { const material = named(last, name)?.material; assert.ok(material instanceof THREE.MeshBasicMaterial, name); return material.color.toArray(); }); };
+  const [day, night] = [at(12), at(0)]; for (const i of [0, 1]) assert.ok(day[i][2] > night[i][2] * 2, `${day[i].join()} by day and ${night[i].join()} at night`);
+  // Stepping down has nothing left to change in them.
+  at(12, 'light'); at(12, 'plain');
+});
+
+for (const [name, what] of [['carved', 'the board'], ['marks', 'its marks']]) test(`without the shader of ${what} the box won't open`, async t => {
+  const it = cabin(t), found = it.settings(); it.killing(name); const world = await it.open().world(); assert.throws(() => { warmed(world); }, /board cannot be drawn/); assert.equal(world.warming, true); assert.deepEqual(it.settings(), found);
+});
+
+test('without the shader of the cast shadows they are painted', async t => {
+  const it = cabin(t); it.killing('shadow'); const world = await it.open().world(); warmed(world); world.draw(FRAME);
+  const lean = () => { const material = named(required(it.drawn.at(-1), 'a picture'), 'contact')?.material; assert.ok(material instanceof THREE.ShaderMaterial); return material.uniforms.lean.value.length(); };
+  assert.ok(lean() > 0); world.draw({...FRAME, tier: 'light'} as ShipFrame); world.draw(FRAME); assert.ok(lean() > 0, 'and stay so');
+});
+
+test('a board that fails when the tier steps down ends the visit', async t => {
+  const it = cabin(t), world = await it.open().world(); warmed(world); world.draw(FRAME); it.killing('carved'); assert.throws(() => { world.draw({...FRAME, tier: 'light'} as ShipFrame); }, /board cannot be drawn/);
 });

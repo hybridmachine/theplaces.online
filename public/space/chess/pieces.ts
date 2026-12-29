@@ -223,7 +223,7 @@ function contactShadows(THREE: Three, {uniforms}: Shine) {
   const geometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   geometry.setAttribute('fade', new THREE.InstancedBufferAttribute(new Float32Array(ALL), 1));
   const material = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: {...uniforms},
+    name: 'chess-contact', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: {...uniforms},
     vertexShader: `attribute float fade; uniform vec2 lean; varying float vFade; varying vec2 at, along;
 void main() {
   along = lean * instanceMatrix[ 1 ][ 1 ]; at = position.xz * 2.; vec2 far = max( at * sign( along ), 0. ) * abs( along ); at += far * sign( along ); vFade = fade;

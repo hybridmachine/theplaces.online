@@ -13,14 +13,16 @@ import {required} from '../../shared/guards.ts';
 //   ?textures=0                as if no texture could be painted
 //   ?still=1, ?bare=1          a sea held still, and no controls over the picture
 //   ?hour=21.5&day=135         the hour and the day of the year, with ?cloud=.2&rain=0&wind=.28 for the weather
+//   ?at=86400000               a moment of the shared world instead, in ms since it began: its hour, its weather, and how far its wind has blown
 //   ?study=dusk                a private light study: dawn, day, dusk, night or rain. Without any of these it is the fair afternoon
 import * as THREE from '../assets/vendor/three-0.170.0.module.js';
 import {Board, parseMove, square, type Kind} from '../../shared/chess/board.ts';
 import {MINUTES} from '../../shared/chess/clock.ts';
 import {newGame, play as playMove} from '../../shared/chess/game.ts';
-import {FAIR, blankLight, chessLight} from '../../shared/chess-light.ts';
+import {FAIR, blankLight, chessLight, windOver} from '../../shared/chess-light.ts';
 import {OPPONENTS} from '../../shared/chess/opponents.ts';
 import {pack} from '../../shared/chess/record.ts';
+import {integratedWind} from '../../shared/wind.ts';
 import {WORLD_DAY, calendar, clockLabel, realTime, viewConditions} from '../../shared/world.ts';
 import type {BrowserStorage} from '../visit-memory.ts';
 import {HOME} from '../space/chess/camera.ts';
@@ -56,6 +58,7 @@ calm.addEventListener('change', () => { view.reduced = still || calm.matches; },
 const hours = find<HTMLInputElement>('#hour'), skies = find<HTMLSelectElement>('#sky'), light = blankLight(), WEATHERS = {asked: {cloud: number('cloud', FAIR.weather.cloud), rain: number('rain', 0)}, clear: {cloud: 0, rain: 0}, cloudy: {cloud: .5, rain: 0}, rain: {cloud: .79, rain: 1}};
 hours.value = String(number('hour', FAIR.hour));
 const shone = () => {
+  if (asked.has('at')) { const now = number('at', 0), {calendar: c, weather: w} = viewConditions(0, now, null); island.light(chessLight(c, {...w, wind: windOver(now / 1000)}, {into: light}), integratedWind(now / 1000)); find('#clock').textContent = clockLabel(c.hour); return; }
   const day = number('day', FAIR.day), now = realTime(0, (day + Number(hours.value) / 24) * WORLD_DAY), private_ = asked.get('study'), of = private_ ? viewConditions(0, now, private_) : null, sky = Object.entries(WEATHERS).find(([name]) => name === skies.value)?.[1] ?? WEATHERS.asked;
   island.light(chessLight(of?.calendar ?? calendar(0, now), {...of?.weather ?? sky, wind: number('wind', FAIR.weather.wind)}, {into: light})); find('#clock').textContent = clockLabel(of?.calendar.hour ?? Number(hours.value));
 };

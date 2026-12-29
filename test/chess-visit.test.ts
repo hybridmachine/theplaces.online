@@ -30,7 +30,7 @@ const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(done 
 
 let clock = 1000;
 type Lens = {display: {position: number[]; eyeHeight: number; yaw: number; pitch: number}};
-interface Shown {way: 'cabin' | 'deck'; eye?: Eye & {risen?: number; framed?: number}; lens?: Lens}
+interface Shown {way: 'cabin' | 'deck'; seconds?: number; eye?: Eye & {risen?: number; framed?: number}; lens?: Lens}
 interface World {disposed: number; steps: string[]; escapes: number}
 /**
  * A visitor in the great cabin with everything heavy made up: the ship and the chess world only note what they were asked to draw. The view, the
@@ -43,7 +43,7 @@ function aboard(t: TestContext, {motion = true, load, storage = browser(), size 
   const world = () => {
     const it = table({storage, slow: true}), made: World & Record<string, unknown> & {play: typeof it.play} = {
       disposed: 0, steps: [], escapes: 0, play: it.play, metrics: {},
-      eye: nestEye(HOME, size[0] / size[1]), warm() { made.steps.push('warm'); }, draw(_: unknown, eye?: Shown['eye']) { drawn.push({way: 'deck', eye}); },
+      eye: nestEye(HOME, size[0] / size[1]), warm() { made.steps.push('warm'); }, draw({motionSeconds: seconds}: {motionSeconds: number}, eye?: Shown['eye']) { drawn.push({way: 'deck', eye, seconds}); },
       resize() { made.steps.push('resize'); }, use(on: boolean) { made.steps.push(on ? 'use' : 'rest'); }, focus() { made.steps.push('focus'); }, back: () => made.escapes-- > 0, describe: () => '', dispose() { made.disposed++; it.play.dispose(); }
     };
     worlds.push(made); return made;
@@ -61,15 +61,16 @@ function aboard(t: TestContext, {motion = true, load, storage = browser(), size 
   });
   // What `keepGhost` leaves behind, with no canvas to copy.
   const ghosts: {style: {opacity: string}}[] = [];
+  const moment: {stale?: boolean; paused?: boolean; motionSeconds?: number} = {};
   const frame = () => {
-    view.step(); view.drawTable(); const ids = view.drawAboard({tier: 'full', motionSeconds: clock / 1000});
+    view.step(); view.drawTable(); const ids = view.drawAboard({tier: 'full', motionSeconds: clock / 1000, ...moment});
     if (view.ghost && !view.ghost.tried) { const node = {style: {opacity: '1'}, width: 1, height: 1, remove() {}}; view.ghost = {node, tried: true}; ghosts.push(node); }
     if (stages.at(-1) !== view.chessStage) stages.push(view.chessStage);
     return ids;
   };
   const tick = async (ms: number, each = () => {}) => { for (const end = clock + ms; clock < end;) { clock = Math.min(end, clock + 25); frame(); each(); await settle(); } };
   const press = async () => { void view.openChess(); await settle(); };
-  return {view, preview, storage, drawn, lids, notes, stages, worlds, warnings, ghosts, world, tick, frame, press, async inside() { await press(); await tick(ARRIVAL + 600); assert.equal(view.chessStage, 'inside'); return required(worlds.at(-1), 'a world'); }};
+  return {moment, view, preview, storage, drawn, lids, notes, stages, worlds, warnings, ghosts, world, tick, frame, press, async inside() { await press(); await tick(ARRIVAL + 600); assert.equal(view.chessStage, 'inside'); return required(worlds.at(-1), 'a world'); }};
 }
 
 /** Keys and presses reach the window on the way down, then what they are aimed at if nothing has stopped them. */
@@ -317,4 +318,11 @@ test('the keys that walk do nothing from the press that opens the box until the 
   assert.equal(press(), true); view.openingChess = Promise.resolve(); assert.equal(view.chessStage, 'preparing'); assert.equal(press(), false, 'while it is fetched'); view.openingChess = null;
   for (const stage of ['arriving', 'inside', 'leaving']) { Object.assign(view, {chess: {stage}}); assert.equal(press(), false, stage); }
   view.chess = null; assert.equal(press(), true);
+});
+
+test('the sea goes on between the frames of the view, but not while the view is paused or has lost the world', async t => {
+  const it = aboard(t); await it.inside();
+  const over = (moment: typeof it.moment) => { Object.assign(it.moment, {stale: false, paused: false}, moment, {motionSeconds: 50}); it.frame(); const from = it.drawn.length; for (let i = 0; i < 4; i++) { clock += 8; it.view.chess.refresh(); } return it.drawn.slice(from).map(({seconds = 0}) => Math.round((seconds - 50) * 1000)); };
+  const going = over({}); assert.equal(going.length, 4); assert.deepEqual(going, [8, 16, 24, 32]);
+  assert.deepEqual(over({paused: true}), [0, 0, 0, 0]); assert.deepEqual(over({stale: true}), [0, 0, 0, 0]);
 });

@@ -143,7 +143,7 @@ export class ChessVisit {
     const frame = this.#frame; if (!this.#covers || !this.#world || !frame || this.#next) return;
     try {
       const now = performance.now(); this.#advance(now, null); if (!this.#covers) return;
-      this.#world.draw(frame.paused || frame.reducedMotion ? frame : {...frame, motionSeconds: frame.motionSeconds + (now - this.#frameAt) / 1000}, this.#shot); this.#fresh = true;
+      this.#world.draw(frame.paused || frame.stale || frame.reducedMotion ? frame : {...frame, motionSeconds: frame.motionSeconds + (now - this.#frameAt) / 1000}, this.#shot); this.#fresh = true;
     } catch (error) { this.#finish(error); }
   }
   /** Ends it here and now, with the game saved. */

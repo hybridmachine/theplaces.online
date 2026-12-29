@@ -15,6 +15,7 @@ import {createPieces} from '../public/space/chess/pieces.ts';
 import {createIsland} from '../public/space/chess/scene.ts';
 import {createSwallow} from '../public/space/chess/swallow.ts';
 import {createShine} from '../public/space/chess/weather.ts';
+import {chessClouds, share, yardClouds} from './chess-clouds.ts';
 import {seen} from './chess-seen.ts';
 
 const at = (day: number, hour: number) => calendar(0, realTime(0, (day + hour / 24) * WORLD_DAY));
@@ -47,8 +48,9 @@ test('the board can be read at every hour, in every season and weather', t => {
   for (const [what, {value, when}] of Object.entries(worst)) t.diagnostic(`${what}: at worst ${value.toFixed(3)}, on ${when}`);
   const least = (what: string, value: number) => { assert.ok(worst[what].value >= value, `${what}: ${worst[what].value} on ${worst[what].when}`); };
   for (const what of ['light and dark squares', 'light and dark pieces', 'a light piece on a dark square', 'a dark piece on a light square']) least(what, 3);
-  // Navy on sea green, the one pair that darker squares bring together. At its worst it is a midsummer noon.
-  least('a dark piece on a dark square', 2.7);
+  // Navy on sea green, the one pair that darker squares bring together. At its worst it is a midsummer noon, when what is drawn is nearer to 2.9, since
+  // a piece is round and catches the sun on its shoulders.
+  least('a dark piece on a dark square', 3.4);
   assert.ok(worst['the darkest square'].value >= .07); assert.ok(worst['the lightest square, at its dimmest'].value >= .2);
   });
 
@@ -56,7 +58,7 @@ test('the sky is the one over the cottage', () => {
   const same = (a: Triple, b: Triple) => { near(a, b, 1e-9); };
   for (const [day, hour] of [[135, 15.5], [3, 23], [16, 1], [200, 5], [355, 17]] as const) {
     const c = at(day, hour), light = chessLight(c, SKIES.clear), bodies = skyBodies(c), turned = turnStars(light.sidereal, new Array<number>(9).fill(0));
-    same(light.sunAt, toBoard(bodies.sun.direction)); same(light.moonAt, toBoard(bodies.moon.direction)); same(light.sunFrom, toBoard(bodies.sunDirection)); assert.equal(light.cloud, SKIES.clear.cloud);
+    same(light.sunAt, toBoard(bodies.sun.direction)); same(light.moonAt, toBoard(bodies.moon.direction)); same(light.sunFrom, toBoard(bodies.sunDirection));
     for (const [i, {rightAscension: a, declination: d}] of starCatalog(617, 320).entries()) {
       const place = [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)], [x, y, z] = [0, 1, 2].map(row => place.reduce((sum, v, column) => sum + v * turned[column * 3 + row], 0));
       near([x, y, z], toBoard(bodies.stars[i].direction), 1e-9, `star ${i}`);
@@ -66,6 +68,22 @@ test('the sky is the one over the cottage', () => {
   assert.ok(toBoard([0, 1, 0])[2] < -.9); assert.ok(toBoard([1, 0, 0])[0] > .9); near(toBoard([0, 0, 1]), [0, 1, 0], 0);
   // While the sky is held for reduced motion it is told when from, and the light goes on.
   const c = at(135, 21), held = chessLight(c, SKIES.clear, {worldMs: at(135, 15.5).total}); same(held.sunAt, toBoard(skyBodies(at(135, 15.5)).sun.direction)); assert.equal(held.lanterns, 1);
+});
+
+test('as much of the sky is covered as over the cottage, and as thickly', () => {
+  const shine = createShine(THREE), island = createIsland(THREE, {tier: 'light', textures: PLAIN, shine}), hours = Array.from({length: 10}, (_, i) => i * 1700);
+  for (const cloud of [0, .1, .18, .28, .45, .62, .79, .9]) for (const rain of cloud > .7 ? [0, 1] : [0]) {
+    const light = chessLight(at(135, 15), {cloud, rain, wind: .28}), yard = hours.flatMap(s => yardClouds(cloud, rain, s)), here = hours.flatMap(s => { island.light(light, integratedWind(s)); return chessClouds(shine.uniforms.clouds.value.toArray(), shine.uniforms.cloudDrift.value.toArray()); });
+    assert.ok(Math.abs(share(here) - share(yard)) < .06, `at ${cloud}, ${share(here)} of it is covered and ${share(yard)} over the cottage`);
+    const [thickest, there] = [here, yard].map(all => all.reduce((most, v) => Math.max(most, v), 0)); assert.ok(Math.abs(thickest - there) < .08, `at ${cloud} the thickest of it is ${thickest}, and ${there} over the cottage`);
+  }
+  island.dispose();
+});
+
+test('the moon glows no more than it is lit, and its disc is as bright as ever', () => {
+  const shine = createShine(THREE), of = (hours: number) => { const c = at(0, hours), light = chessLight(c, SKIES.clear), {moon} = skyBodies(c); shine.set(light); return {...moon, disc: shine.uniforms.moonShown.value, glow: shine.uniforms.moonGlow.value}; };
+  let least = 1, most = 0; for (let hours = 0; hours < 30 * 24; hours++) { const {illumination, disc, glow} = of(hours); assert.ok(Math.abs(glow - disc * illumination) < 1e-9); if (disc > .9) { least = Math.min(least, glow); most = Math.max(most, glow); } }
+  assert.ok(least < .2 && most > .9, `${least} to ${most}`);
 });
 
 test('what casts the shadows is where the sun or the moon is, but never so low that a king\'s shadow crosses two squares', () => {
@@ -89,7 +107,7 @@ test('a private light study is seen here as everywhere', () => {
 });
 
 test('nothing jumps as the world goes round', () => {
-  const into = blankLight(), keys = ['strength', 'fill', 'lanterns', 'swell', 'rain', 'haze', 'stain', 'cast', 'sun', 'moon', 'stars', 'cloud'] as const;
+  const into = blankLight(), keys = ['strength', 'fill', 'lanterns', 'swell', 'rain', 'haze', 'stain', 'cast', 'sun', 'moon', 'glow', 'stars'] as const;
   let last: ChessLight | null = null, most = 0;
   // Two days of the world, a second at a time.
   for (let seconds = 0; seconds < 2 * 86400 / (365 / 30); seconds++) {
@@ -103,6 +121,30 @@ test('nothing jumps as the world goes round', () => {
     last = light;
   }
   assert.ok(most < .02, `${most}`);
+});
+
+test('nothing that a shader reads jumps when the light passes from the sun to the moon or back', () => {
+  const shine = createShine(THREE), island = createIsland(THREE, {tier: 'light', textures: PLAIN, shine}), step = 1 / 30, sun = island.scene.children.find(o => o instanceof THREE.DirectionalLight); assert.ok(sun instanceof THREE.DirectionalLight);
+  /** All of it, with the strength of the one light in its direction, which three gives to the shaders itself. */
+  const read = (seconds: number) => {
+    const now = seconds * 1000, {cloud, rain} = weather(0, now); island.light(chessLight(calendar(0, now), {cloud, rain, wind: windOver(seconds)}), integratedWind(seconds));
+    const values: Record<string, number[]> = {sun: sun.position.clone().normalize().multiplyScalar(sun.intensity).toArray()};
+    for (const [name, {value}] of Object.entries(shine.uniforms)) values[name] = typeof value === 'number' ? [value] : [...'elements' in value ? value.elements : value.toArray()];
+    return values;
+  };
+  // Mornings and evenings of days on some of which there is a moon to take over from the sun.
+  let handovers = 0;
+  for (const day of [3, 14, 16, 135, 150]) for (const [from, to] of [[1, 12], [12, 23]]) {
+    let a = realTime(0, (day + from / 24) * WORLD_DAY) / 1000, b = realTime(0, (day + to / 24) * WORLD_DAY) / 1000;
+    const light = (s: number) => calendar(0, s * 1000).light >= .5, first = light(a); assert.notEqual(first, light(b)); while (b - a > step / 4) { const m = (a + b) / 2; if (light(m) === first) a = m; else b = m; }
+    handovers++; let last = read(a - 40 * step);
+    for (let i = -39; i <= 40; i++) {
+      const next = read(a + i * step);
+      for (const [name, values] of Object.entries(next)) for (const [j, v] of values.entries()) { const off = Math.abs(v - last[name][j]), by = name === 'cloudDrift' ? Math.min(off, 1 - off) : off; assert.ok(by < (name === 'swell' ? .02 : .003), `${name} goes from ${last[name][j]} to ${v} on day ${day} at ${from < 12 ? 'dawn' : 'dusk'}`); }
+      last = next;
+    }
+  }
+  assert.equal(handovers, 10); island.dispose();
 });
 
 test('the wind raises the swell, which follows the gusts in the yard and never the clock', () => {

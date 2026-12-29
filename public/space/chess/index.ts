@@ -13,6 +13,7 @@ import {paintInSteps} from './finish.ts';
 import {CHESS_KEY, ChessMemory} from './memory.ts';
 import {carveInSteps} from './pieces.ts';
 import {ChessPlay} from './play.ts';
+import {broken} from './programs.ts';
 import {islandInSteps, type Marks} from './scene.ts';
 import {swallowInSteps, type Swallow} from './swallow.ts';
 import {chessTable, type Shot} from './table.ts';
@@ -124,6 +125,8 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
     // Kept whole for the Back button, the page only stops its clocks, which saves the game as well.
     addEventListener('pagehide', ({persisted}) => { if (persisted) play.hold('hidden', true); }, on);
     addEventListener('storage', event => { if (event.key === CHESS_KEY || event.key === null) play.lookAgain(); }, on);
+    // The page's button for leaving a light study goes when it is pressed, and the keyboard would be left nowhere.
+    document.querySelector('#return-live')?.addEventListener('click', () => { table.focus(); }, on);
     const resize = () => table.fit(innerWidth, innerHeight);
     addEventListener('resize', resize, on); resize(); table.refresh();
 
@@ -137,14 +140,23 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
     // One material to a frame, since the graphics card may only now make its program ready, and then everything together.
     const materials = [...new Set(shapes.map(({material}) => material))], cold = materials.map(material => [material]);
     let first: number | null = null, warming = true;
+    let mends = 0;
+    /** Does without what can't be drawn, if anything can't, and says so. Throws if there could be no game then. */
+    const mend = () => {
+      const lost = broken(THREE, renderer, island.scene); if (!lost.size) return false;
+      if (mends++ > 4) throw new Error('The chess set cannot be drawn.');
+      console.warn('Part of the chess world cannot be drawn.'); island.without(lost); return true;
+    };
     const draw = (frame: ShipFrame, shot?: Shot) => {
-      if (frame.tier !== tier) { ({tier} = frame); island.resize(tier); }
+      const stepped = frame.tier !== tier; if (stepped) { ({tier} = frame); island.resize(tier); }
       // The calendar and the weather are those of a private light study while one is chosen, and stand still while the view is paused. The wind is
       // taken from the motion clock, which reduced motion holds, and so is the time that the sky is shown at.
       const {calendar, weather: {cloud, rain}, motionSeconds} = frame; Object.assign(over, {cloud, rain, wind: windOver(motionSeconds)});
       island.light(chessLight(calendar, over, {worldMs: host.lastCelestial ?? calendar.total, into: light}), integratedWind(motionSeconds));
       view.reduced = frame.reducedMotion; first ??= frame.motionSeconds;
       asIsland(tier, () => table.draw(renderer, START + frame.motionSeconds - first!, shot));
+      // Another tier has some shaders of its own.
+      if (stepped && !warming) mend();
     };
     return {
       play, metrics, get warming() { return warming; }, get eye() { return view.eye(now()); }, draw, resize,
@@ -153,7 +165,8 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
         // Out of the camera's sight and not hidden, since drawing decides for itself which pieces and marks are there to be seen.
         try { for (const {layers} of others) layers.disableAll(); draw(frame); } finally { for (const {layers} of others) layers.enable(0); }
         if (swallow) swallow.warming = false;
-        if (!some) { warming = false; table.refresh(); }
+        // Whatever took the place of a shader is drawn once out of sight as well.
+        if (!some && !mend()) { warming = false; table.refresh(); }
         metrics.warmed = Math.max(metrics.warmed ?? 0, now() - since); metrics.ready = now() - (metrics.started ?? since);
       },
       use(on) { root.className = on ? 'visiting' : 'visiting waiting'; root.inert = !on; surface.hidden = !on; if (on) resize(); else if (surface.contains(document.activeElement)) surface.blur(); },

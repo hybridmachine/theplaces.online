@@ -3,9 +3,9 @@
 import {CELESTIAL_MODEL} from './celestial.ts';
 import {foliageMotion} from './foliage.ts';
 import {pathLightLevel} from './path-lights.ts';
-import {overcast, skyBodies, skyLighting} from './sky.ts';
+import {cloudDensity, overcast, skyBodies, skyLighting} from './sky.ts';
 import {sampleWind} from './wind.ts';
-import {smooth, type Calendar, type Weather} from './world.ts';
+import {SCENES, smooth, type Calendar, type Weather} from './world.ts';
 
 export type Triple = [number, number, number];
 
@@ -27,7 +27,7 @@ const palette = (top: number, middle: number, low: number, key: number, above: n
   ({top: linear(top), middle: linear(middle), low: linear(low), key: linear(key), above: linear(above), below: linear(below), deep: linear(deep), shallow: linear(shallow)});
 
 // The fair afternoon came first, and the others are told from it.
-const AFTERNOON = palette(0x3576b0, 0xffc07a, 0x4d9a9c, 0xffdcaa, 0xe9e6f2, 0xa07c58, 0x074a60, 0x2ba59f), NOON = palette(0x2f78bd, 0xd2e2e4, 0x55a2a8, 0xfff0d6, 0xe6eaf4, 0xa08462, 0x074a66, 0x2aa7a6),
+const AFTERNOON = palette(0x3576b0, 0xffc07a, 0x4d9a9c, 0xffdcaa, 0xe9e6f2, 0xa07c58, 0x074a60, 0x2ba59f), NOON = palette(0x1f66b8, 0xa9cde2, 0x55a2a8, 0xfff0d6, 0xe6eaf4, 0xa08462, 0x074a66, 0x2aa7a6),
   DAWN = palette(0x5a7bb4, 0xffb79c, 0x6a929e, 0xffc19a, 0xefd0c4, 0x9c7a68, 0x0a3f5a, 0x3a9490), DUSK = palette(0x40508e, 0xff9558, 0x656f88, 0xffa25c, 0xd3bccb, 0x9c6c50, 0x083a62, 0x2c8c98),
   NIGHT = palette(0x0b1a40, 0x2c4d7a, 0x0e2e42, 0xb9ccf6, 0x86a0dc, 0x4a4660, 0x07264c, 0x0f5064),
   GREY = palette(0x647886, 0x9ba7a9, 0x64878a, 0xf4efe4, 0xe6e6e2, 0x988a76, 0x0c4456, 0x3a8c8a), GREY_NIGHT = palette(0x18202f, 0x323f54, 0x16262f, 0xa9b6d0, 0x8a9cc4, 0x4a4758, 0x0a2436, 0x1a4f5a);
@@ -42,8 +42,10 @@ export interface ChessLight extends Palette {
   sunFrom: Triple;
   /** How strong the one light is, and that of the whole sky. */
   strength: number; fill: number;
-  /** How much of each disc and of the stars is seen in a clear sky, from 0 to 1, and how much of the sky is covered. */
-  sun: number; moon: number; stars: number; cloud: number;
+  /** How much of each disc and of the stars is seen in a clear sky, from 0 to 1, and how much the moon glows, which is less the thinner it is. */
+  sun: number; moon: number; stars: number; glow: number;
+  /** Where in the painted clouds their edge is and how soft it is, and then how solid the cloud is, and what lies over the whole sky. */
+  clouds: [number, number, number, number];
   /** How far the stars have turned, in radians. */
   sidereal: number;
   /** The colour of the cloud where the light catches it and where it doesn't. */
@@ -64,7 +66,7 @@ export interface ChessLight extends Palette {
 const zero = (): Triple => [0, 0, 0];
 export const blankLight = (): ChessLight => ({
   top: zero(), middle: zero(), low: zero(), key: zero(), above: zero(), below: zero(), deep: zero(), shallow: zero(), lit: zero(), shade: zero(), mist: zero(),
-  sunAt: zero(), moonAt: zero(), keyAt: zero(), sunFrom: zero(), strength: 0, fill: 0, sun: 0, moon: 0, stars: 0, cloud: 0, sidereal: 0, haze: 0, lanterns: 0, swell: 0, rain: 0, onBoard: zero(), stain: 0, cast: 0
+  sunAt: zero(), moonAt: zero(), keyAt: zero(), sunFrom: zero(), strength: 0, fill: 0, sun: 0, moon: 0, stars: 0, glow: 0, clouds: [0, 0, 0, 0], sidereal: 0, haze: 0, lanterns: 0, swell: 0, rain: 0, onBoard: zero(), stain: 0, cast: 0
 });
 
 /**
@@ -86,7 +88,7 @@ const SEEN = [.2126, .7152, .0722] as const;
 export const bright = (colour: Triple) => SEEN[0] * colour[0] + SEEN[1] * colour[1] + SEEN[2] * colour[2];
 /** The colour of lantern light, and how much of it falls on the middle of the board when all of them burn (see lanterns.ts). */
 export const LAMP = linear(0xffb765), AMID = .484;
-const ENOUGH = .42, STAIN = {from: .2, fair: .8, least: .21, more: .5};
+const ENOUGH = .42, PALE = linear(0xfff0dc), STAIN = {from: .2, fair: .8, least: .21, more: .7};
 
 const STRONGEST = {sun: 3.3, moon: 1.5}, NO_STARS = {...CELESTIAL_MODEL, starCount: 0};
 /** How far above the horizon a star is seen whole, as the height of its direction. */
@@ -97,6 +99,15 @@ export function turnStars(sidereal: number, into: number[]) {
   const c = Math.cos(sidereal), s = Math.sin(sidereal);
   for (const [i, east, north, up] of [[0, -s, -c * NORTH, c * LEVEL], [3, c, -s * NORTH, s * LEVEL], [6, 0, LEVEL, NORTH]]) { into[i] = east * COS + north * SIN; into[i + 1] = up; into[i + 2] = east * SIN - north * COS; }
   return into;
+}
+
+// The clouds follow the rule of those over the cottage, whose two layers are one here. Theirs are painted on another picture, in which more is solid
+// cloud, so the edge of these is put where the same share of the sky is covered.
+const EDGE = {clear: .583, by: -.19, soft: .09}, {layers} = SCENES[0].sky;
+/** Fills `into` with what `ChessLight` says of the clouds. */
+export function cloudsOver({cloud, rain}: Pick<Weather, 'cloud' | 'rain'>, into: ChessLight['clouds']) {
+  let thin = 1, open = 1; for (const {density} of layers) { const {opacity, floor} = cloudDensity(cloud, rain, density); thin *= 1 - opacity; open *= 1 - floor; }
+  into[0] = EDGE.clear + EDGE.by * cloud; into[1] = EDGE.soft; into[2] = 1 - thin; into[3] = 1 - open; return into;
 }
 
 /** The wind over the island at a moment of the world's own motion: that of the yard, with the same gusts that pass through its leaves. */
@@ -125,17 +136,21 @@ export function chessLight(calendar: Calendar, weather: Pick<Weather, 'cloud' | 
   const [x, y, z] = sunny ? into.sunAt : into.moonAt, across = Math.hypot(x, z) || 1, height = keyHeight(Math.asin(Math.max(-1, Math.min(1, y))));
   into.keyAt[0] = x / across * Math.cos(height); into.keyAt[1] = Math.sin(height); into.keyAt[2] = z / across * Math.cos(height);
 
+  // A cloud in the sun is brighter than the sky behind it. In the dark, or with no sun, it is hardly told from it.
+  const sunlit = day * (1 - .9 * grey);
   for (let i = 0; i < 3; i++) {
-    into.lit[i] = into.middle[i] * 1.08 + into.key[i] * .12 * blend(.35, 1, day); into.shade[i] = blend(into.top[i], into.middle[i], .55) * .82;
+    into.lit[i] = into.middle[i] * blend(1.12, .5, sunlit) + into.key[i] * blend(.04, .85, sunlit); into.shade[i] = blend(into.top[i], into.middle[i], .5) * blend(.72, .95, sunlit);
     into.mist[i] = blend(into.middle[i], into.top[i], .35);
   }
-  into.sun = bodies.sun.opacity * (1 - grey); into.moon = bodies.moon.opacity / .75 * (1 - grey); into.sidereal = bodies.siderealAngle;
+  into.sun = bodies.sun.opacity * (1 - grey); into.moon = bodies.moon.opacity / .75 * (1 - grey); into.glow = into.moon * bodies.moon.illumination; into.sidereal = bodies.siderealAngle;
   into.stars = 1 - smooth(-16 * Math.PI / 180, -4 * Math.PI / 180, calendar.elevation);
-  into.cloud = weather.cloud; into.rain = rain; into.haze = 330 - 150 * rain - 40 * grey;
+  cloudsOver(weather, into.clouds); into.rain = rain; into.haze = 330 - 150 * rain - 40 * grey;
   into.lanterns = pathLightLevel(calendar); into.swell = .45 + .55 * weather.wind / .28;
   // Eyes get used to the dark. However little there is, in the hour when the lanterns are out and the sun isn't up, the sky gives enough to play by.
   const lamps = into.lanterns * bright(LAMP) * AMID, sky = bright(into.above) / Math.PI, given = into.strength * into.keyAt[1] * bright(into.key) / Math.PI + lamps;
-  into.fill = Math.max(into.fill, (ENOUGH - given) / sky);
+  // That light is hardly coloured, or the deep blue of the hour would turn the sea-green squares blue.
+  const fill = Math.max(into.fill, (ENOUGH - given) / sky), added = 1 - into.fill / fill, level = bright(into.above) / bright(PALE); into.fill = fill;
+  for (let i = 0; i < 3; i++) into.above[i] = blend(into.above[i], PALE[i] * level, added);
   const whole = given + into.fill * sky; for (let i = 0; i < 3; i++) into.onBoard[i] = (into.strength * into.key[i] * into.keyAt[1] + into.fill * into.above[i]) / Math.PI;
   into.cast = into.strength * into.keyAt[1] * bright(into.key) / Math.PI / whole;
   into.stain = STAIN.least * smooth(STAIN.from, STAIN.fair, whole) + STAIN.more * Math.max(0, whole - STAIN.fair);
