@@ -107,15 +107,19 @@ export const mustFall = (board: Board, move: Move, within: number) => {
 
 const sameMove = (one: Move, two: Move) => one.from === two.from && one.to === two.to && one.promotion === two.promotion;
 // The captures of the piece on `at` that leave the taker better off than before.
-const profits = (board: Board, at: Square, depth: number) =>
-  board.moves().filter(move => victim(board, move) === at && gains(board, move, 1, depth));
+const profits = (board: Board, at: Square, depth: number) => board.moves().filter(move => victim(board, move) === at && gains(board, move, 1, depth));
+/**
+ * What the mover wins on that one square, in pawns, if both sides go on taking there and nowhere else, each for as long as it pays. To be ahead by
+ * as much as a piece is worth doesn't show that this piece was won: it may have been swapped, and another one lost somewhere else.
+ */
+export const wonThere = (board: Board, move: Move): number => prize(board, move)
+  - tried(board, move, () => Math.max(0, ...board.moves().filter(back => victim(board, back) === move.to).map(back => wonThere(board, back))));
+const worthTaken = (board: Board, move: Move) => VALUE[board.at(victim(board, move))?.kind ?? KING];
+/** Whether the piece the move takes is won by it, there and then, or at least costs less than it is worth. */
+export const isWon = (board: Board, move: Move) => isNoSwap(board, move, worthTaken(board, move)) || wonThere(board, move) >= worthTaken(board, move);
 // Whether one of those wins the piece itself. A swap for something as valuable, with the gain made elsewhere, does not.
-export const isPrize = (board: Board, at: Square, depth: number) => profits(board, at, depth).some(move => {
-  const worth = VALUE[board.at(at)?.kind ?? PAWN];
-  return isNoSwap(board, move, worth) || gains(board, move, worth, depth);
-});
-export const isNoSwap = (board: Board, move: Move, worth: number) =>
-  VALUE[board.at(move.from)?.kind ?? PAWN] < worth || tried(board, move, () => !board.moves().some(back => victim(board, back) === move.to));
+export const isPrize = (board: Board, at: Square, depth: number) => profits(board, at, depth).some(move => isWon(board, move));
+export const isNoSwap = (board: Board, move: Move, worth: number) => VALUE[board.at(move.from)?.kind ?? PAWN] < worth || tried(board, move, () => !board.moves().some(back => victim(board, back) === move.to));
 
 /** Asks `question` of the position with the turn given away, or answers false when in check, where that means nothing. */
 export const ifPassed = (board: Board, question: () => boolean) => {
@@ -181,7 +185,7 @@ const heldInFront = ({board, after, me, depth}: Scene, by: Square, front: Square
   if (!leaves.length) return isKing;
   return leaves.every(reply => {
     after.make(reply);
-    const takes = after.moves().some(move => move.from === by && move.to === behind && gains(after, move, 1, depth - 1))
+    const takes = after.moves().some(move => move.from === by && move.to === behind && isWon(after, move) && gains(after, move, 1, depth - 1))
       && sure(after, depth - 1, wanted - 1, wanted, me) >= wanted;
     after.unmake();
     return takes;
@@ -227,7 +231,7 @@ export const holds = (board: Board, line: Line, fact: Fact, depth = DEPTH): bool
     case 'promotes': return move.promotion === fact.piece && move.to === fact.on && ahead(1);
     case 'wins': case 'takes':
       return isThere(board, fact.on, them, fact.piece) && victim(board, move) === fact.on && ahead(fact.kind === 'takes' ? 1 : realGain(scene))
-        && (fact.kind === 'takes' || !hasLost(scene)) && (fact.kind === 'takes' || isNoSwap(scene.board, move, VALUE[fact.piece]) || costsNothing(scene, VALUE[fact.piece]));
+        && (fact.kind === 'takes' || !hasLost(scene)) && (fact.kind === 'takes' || isNoSwap(scene.board, move, VALUE[fact.piece]) || isForNothing(scene));
     case 'swaps-well': return victim(board, move) >= 0 && ahead(realGain(scene));
     case 'swaps': return isEven(scene) && board.at(victim(board, move))?.kind === fact.piece;
     case 'saves':
@@ -367,9 +371,8 @@ export const further = (scene: Scene): Scene => ({...scene, depth: Math.max(scen
 const isLostAfter = (scene: Scene, reply: Move, at: Square, gain: number) => tried(scene.after, reply, () => {
   const {after, board, me, them, depth} = scene, now = reply.from === at ? reply.to : at, piece = after.at(now);
   if (piece?.side !== them) return false;
-  const need = lead(board, me) + gain - lead(after, me), worth = VALUE[piece.kind];
-  return after.moves().some(take => victim(after, take) === now && prize(after, take) >= need && gains(after, take, Math.max(1, need), depth)
-    && (isNoSwap(after, take, worth) || gains(after, take, worth, depth)));
+  const need = lead(board, me) + gain - lead(after, me);
+  return after.moves().some(take => victim(after, take) === now && prize(after, take) >= need && gains(after, take, Math.max(1, need), depth) && isWon(after, take));
 });
 export const cannotSaveAll = (scene: Scene, targets: readonly Square[]) => {
   const replies = scene.after.moves();
@@ -400,6 +403,9 @@ export const costsNothing = ({board, after, move, answer, depth}: Scene, gain: n
   return gains(board, move, gain, depth)
     && after.moves().filter(reply => victim(after, reply) === move.to || (answer && sameMove(reply, answer) && victim(after, reply) >= 0)).every(repaid);
 };
+
+/** Whether what the move takes is had for nothing: won on its own square, and not paid for anywhere else. */
+export const isForNothing = (scene: Scene) => victim(scene.board, scene.move) >= 0 && wonThere(scene.board, scene.move) >= worthTaken(scene.board, scene.move) && costsNothing(scene, worthTaken(scene.board, scene.move));
 
 // The square now held by whatever has just taken the mover's piece on `at`, or -1 when no such thing happened.
 const takerOf = ({board, me, them}: Scene, piece: string, at: Square): Square => {
@@ -480,6 +486,11 @@ const isBetter = (scene: Scene, taken: string, lost: string) => scene.board.at(v
   && VALUE[NAMES[taken]] > VALUE[NAMES[lost]] && gains(scene.board, scene.move, realGain(scene), scene.depth)
   && !scene.after.moves().some(back => victim(scene.after, back) === scene.move.to && gains(scene.after, back, 0, scene.depth));
 
+// Whether the piece that the reply takes is what the mover loses. If it is only swapped, no other may be there to be won.
+const isWhatIsLost = ({board, after, move}: Scene, reply: Move) => isWon(after, reply) || !winners(after, prize(board, move) + 1).length;
+/** The captures that win what they take, and leave the taker at least so much better off however far this looks. */
+export const winners = (board: Board, gain: number) => board.moves().filter(take => victim(board, take) >= 0 && isWon(board, take) && [2, 3, 4, 5].every(depth => gains(board, take, gain, depth)));
+
 const CLAIMS: Claim[] = [
   ['This is checkmate. Their king is attacked and has no way out.', ({board, move}) => mates(board, move)],
   ['However they answer, you can give checkmate on your next move.', ({board, move}) => mustFall(board, move, 1)],
@@ -490,9 +501,9 @@ const CLAIMS: Claim[] = [
   ['Your pawn reaches the far side of the board and becomes a {piece}.', ({after, me, move}, piece) =>
     move.promotion > 0 && isThere(after, move.to, me, NAMES[piece])],
   ['This takes their {piece} on {square} for free.', (scene, piece, on) =>
-    takesOn(scene, piece, on) && !hasLost(scene) && costsNothing(scene, VALUE[NAMES[piece]]) && gains(scene.board, scene.move, realGain(scene), scene.depth)],
+    takesOn(scene, piece, on) && !hasLost(scene) && isForNothing(scene) && gains(scene.board, scene.move, realGain(scene), scene.depth)],
   ['This takes their {piece} on {square}, and you lose nothing in return.', (scene, piece, on) =>
-    takesOn(scene, piece, on) && !hasLost(scene) && costsNothing(scene, VALUE[NAMES[piece]])],
+    takesOn(scene, piece, on) && !hasLost(scene) && isForNothing(scene)],
   ['This takes their {piece} on {square}. What you may lose in return is worth less.', (scene, piece, on) =>
     takesOn(scene, piece, on) && !hasLost(scene) && gains(scene.board, scene.move, 1, scene.depth) && isNoSwap(scene.board, scene.move, VALUE[NAMES[piece]])],
   ['This starts a swap that leaves you better off: what you take in all is worth more than what you lose.', scene =>
@@ -519,11 +530,11 @@ const CLAIMS: Claim[] = [
     holdsInFront(scene, piece, front, on, scene.after.kingOf(scene.them)) && !scene.after.moves().some(move => move.from === square(on))],
   ['Your {piece} attacks their {piece} on {square}, which can\'t leave that line: their king is behind it.', (scene, piece, front, on) =>
     holdsInFront(scene, piece, front, on, scene.after.kingOf(scene.them))],
-  ['Your {piece} attacks their {piece} on {square}. If it moves away, you can take their {piece} on {square} behind it.',
-    (scene, piece, front, on, behind, further) => named(scene.after, scene.them, behind, further) && holdsInFront(scene, piece, front, on, square(further))],
-  ['Your {piece} attacks their {piece} on {square}. When it moves away, you can take their {piece} on {square} behind it.',
-    (scene, piece, front, on, behind, further) => named(scene.after, scene.them, behind, further) && holdsInFront(scene, piece, front, on, square(further))],
-  ['Your {piece} attacks their king. When it moves away, you can take their {piece} on {square} behind it.', (scene, piece, behind, on) =>
+  ['Your {piece} attacks their {piece} on {square}. If their {piece} moves away, you can take their {piece} on {square} behind it.',
+    (scene, piece, front, on, same, behind, further) => same === front && named(scene.after, scene.them, behind, further) && holdsInFront(scene, piece, front, on, square(further))],
+  ['Your {piece} attacks their {piece} on {square}. When their {piece} moves away, you can take their {piece} on {square} behind it.',
+    (scene, piece, front, on, same, behind, further) => same === front && named(scene.after, scene.them, behind, further) && holdsInFront(scene, piece, front, on, square(further))],
+  ['Your {piece} attacks their king. When their king moves away, you can take their {piece} on {square} behind it.', (scene, piece, behind, on) =>
     named(scene.after, scene.them, behind, on) && holdsInFront(scene, piece, 'king', nameOf(scene.after.kingOf(scene.them)), square(on))],
   ['This uncovers your {piece} on {square}, which now attacks their {piece} on {square}.', ({board, after, move, me, them}, piece, by, target, on) =>
     named(board, me, piece, by) && named(after, me, piece, by) && named(after, them, target, on)
@@ -539,7 +550,7 @@ const CLAIMS: Claim[] = [
     lead(board, me) > 0 && named(board, me, mine, nameOf(move.from)) && named(board, them, taken, nameOf(move.to))
     && after.moves().some(reply => reply.to === move.to)],
   ['Castling tucks your king behind its pawns and brings your rook towards the middle.', scene => castled(scene) && shelter(scene) > 1],
-  ['Castling takes your king away from the middle and brings your rook towards it.', castled],
+  ['Castling takes your king to the side and brings your rook towards the middle.', castled],
   ['No enemy pawn is ahead of your pawn on {square} or beside its path. It needs {count} more {step} to become a queen.', ({after, me}, on, count, step) =>
     named(after, me, 'pawn', on) && passes(after, square(on), me) && (me ? square(on) >> 3 : 7 - (square(on) >> 3)) === COUNTS.indexOf(count)
     && (count === 'one') === (step === 'step')],
@@ -573,7 +584,7 @@ const CLAIMS: Claim[] = [
     repliesOf(scene, piece, from, to).some(reply => [1, 2, 3].some(within => mustFall(scene.after, reply, within)))],
   // The end of an even swap is no surprise, and told like this it would sound like one. So would a capture that gains nothing.
   ['Their {piece} on {square} can take your {piece} on {square}.', (scene, piece, from, taken, on) =>
-    named(scene.after, scene.me, taken, on) && takersOf(scene, piece, from, on).some(reply => !reply.promotion && gains(scene.after, reply, 1, scene.depth))
+    named(scene.after, scene.me, taken, on) && takersOf(scene, piece, from, on).some(reply => !reply.promotion && gains(scene.after, reply, 1, scene.depth) && isWhatIsLost(scene, reply))
     && !(square(on) === scene.move.to && isSwap(scene))],
   ['Their pawn on {square} can take your {piece} on {square} and become a {piece}.', (scene, from, taken, on, made) =>
     named(scene.after, scene.me, taken, on) && takersOf(scene, 'pawn', from, on).some(({promotion}) => promotion === NAMES[made])],
@@ -581,7 +592,7 @@ const CLAIMS: Claim[] = [
     named(scene.after, scene.me, taken, on) && takersOf(scene, 'pawn', from, on).some(reply => reply.promotion === NAMES[made]
       && tried(scene.after, reply, () => scene.after.moves().some(back => victim(scene.after, back) === reply.to)))],
   ['Their {piece} on {square} can take your {piece} on {square}, but you can take back.', (scene, piece, from, taken, on) =>
-    named(scene.after, scene.me, taken, on) && takersOf(scene, piece, from, on).some(reply => !reply.promotion && gains(scene.after, reply, 1, scene.depth)
+    named(scene.after, scene.me, taken, on) && takersOf(scene, piece, from, on).some(reply => !reply.promotion && gains(scene.after, reply, 1, scene.depth) && isWhatIsLost(scene, reply)
       && tried(scene.after, reply, () => scene.after.moves().some(back => victim(scene.after, back) === reply.to)))],
   ['Their pawn on {square} can go to {square} and become a {piece}.', (scene, from, to, made) =>
     repliesOf(scene, 'pawn', from, to).some(({promotion}) => promotion === NAMES[made])],

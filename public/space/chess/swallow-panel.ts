@@ -8,7 +8,7 @@ import type {ChessPlay, Saying, Term} from './play.ts';
 export interface SwallowTools {
   play: ChessPlay; actions: PanelActions;
   make(tag: string, props?: object, attributes?: Record<string, string>): Part;
-  /** One that is `careful` takes no press that comes too soon after a press on another. */
+  /** One that is `careful` takes no press that comes too soon after a press on another, nor does another too soon after one on it. */
   button(text: string, act: () => void, className?: string, careful?: boolean): Part;
   fill(node: TableElement, parts: (Part | false)[]): void;
   /** The list of questions has been opened or closed. */

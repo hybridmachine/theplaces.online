@@ -143,27 +143,44 @@ const remembered = <T>(ask: (about: number) => T) => {
 
 /** The moves that take the piece on `at`. */
 export const takersOf = (board: Board, at: Square) => board.moves().filter(move => victimOf(board, move) === at);
-// Whether the capture is more than a swap: the taker is worth less, or nothing can take it. Otherwise what is gained may
-// be some other piece, and to say that this one was won would mislead.
-const isMore = (board: Board, take: Move) => POINTS[board.codes[take.from] & 7] < POINTS[taken(board, take) ?? PAWN]
-  || once(board, take, () => !takersOf(board, take.to).length);
+const isAnswered = (board: Board, take: Move) => once(board, take, () => takersOf(board, take.to).length > 0);
+/**
+ * Whether the capture is still worth `least` pawns once both sides have gone on taking on that one square, each for as long as it pays. Being ahead
+ * after all that follows doesn't show that this piece was won: it may have been swapped, and another lost somewhere else.
+ */
+export const winsThere = (board: Board, take: Move, least: number): boolean => {
+  const gain = POINTS[taken(board, take) ?? KING] + (take.promotion ? POINTS[take.promotion] - 1 : 0);
+  if (gain < least) return false;
+  // At worst the taker is lost, and nothing more.
+  if (gain - POINTS[take.promotion || board.codes[take.from] & 7] >= least) return true;
+  return once(board, take, () => takersOf(board, take.to).every(back => !winsThere(board, back, gain - least + 1)));
+};
+// Whether the capture is more than a swap: the taker is worth less, or nothing can take it.
+const isMore = (board: Board, take: Move) => POINTS[board.codes[take.from] & 7] < POINTS[taken(board, take) ?? PAWN] || !isAnswered(board, take);
+/** Whether it wins the piece it takes, there and then. */
+export const winsPiece = (board: Board, take: Move) => isMore(board, take) || winsThere(board, take, POINTS[taken(board, take) ?? PAWN]);
 /** The same as `nets`, asked at `LONGER` too. */
 export const lasts = (board: Board, move: Move, gain: number) => nets(board, move, gain) && surely(() => netsAt(board, move, gain, LONGER));
 // Whether the capture wins at least `gain` pawns, and the piece it takes, by the measure of `nets` or `lasts`.
 const isWin = (board: Board, take: Move, gain: number, by: typeof nets) =>
-  by(board, take, isMore(board, take) ? gain : Math.max(gain, POINTS[taken(board, take) ?? PAWN]));
+  winsPiece(board, take) && by(board, take, isMore(board, take) ? gain : Math.max(gain, POINTS[taken(board, take) ?? PAWN]));
 // Whether the side to move could win the piece on `at`.
 const canWin = (board: Board, at: Square, by = nets) => takersOf(board, at).some(move => isWin(board, move, 1, by));
+// The captures there are, of the most valuable piece first.
+const captures = (board: Board) => {
+  const worth = (move: Move) => POINTS[taken(board, move) ?? KING];
+  // One that can't be answered is the plainest. Then by the least piece that can, and a pawn that lands on the last row as a queen.
+  const cost = (move: Move) => (isAnswered(board, move) ? 100 : 0) + POINTS[board.codes[move.from] & 7] * 10 - move.promotion;
+  return board.moves().filter(worth).map(move => ({move, worth: worth(move), cost: cost(move)})).sort((a, b) => b.worth - a.worth || a.cost - b.cost).map(({move}) => move);
+};
 /**
  * The capture by which the side to move would win the most valuable piece it can, if any leaves it more than `owed` pawns better off. Only those
  * that `counts` allows are looked at.
  */
-export const greatestWin = (board: Board, owed = 0, counts: (take: Move) => boolean = () => true): Move | null => {
-  const worth = (move: Move) => POINTS[taken(board, move) ?? KING];
-  // By the least piece that can, and a pawn that lands on the last row as a queen.
-  const cost = ({from, promotion}: Move) => POINTS[board.codes[from] & 7] * 10 - promotion;
-  return board.moves().filter(move => worth(move) && counts(move)).sort((a, b) => worth(b) - worth(a) || cost(a) - cost(b)).find(take => isWin(board, take, owed + 1, lasts)) ?? null;
-};
+export const greatestWin = (board: Board, owed = 0, counts: (take: Move) => boolean = () => true): Move | null =>
+  captures(board).find(take => counts(take) && isWin(board, take, owed + 1, lasts)) ?? null;
+/** The capture that only swaps one piece for another, but leaves its side better off by as much as that piece through what follows. */
+export const greatestSwap = (board: Board): Move | null => captures(board).find(take => !winsPiece(board, take) && lasts(board, take, POINTS[taken(board, take) ?? PAWN])) ?? null;
 // Whether taking it might leave that side better off in any way at all.
 const mayWin = (board: Board, at: Square) => takersOf(board, at).some(move => mayNet(board, move, 1));
 
@@ -175,7 +192,7 @@ export const canTakeBack = (board: Board, capture: Move) =>
  * Whether the move, a capture, costs its side nothing it would notice: neither what took the piece nor whatever the line
  * expects to be taken next is lost without being taken back.
  */
-export const isFree = (board: Board, [move, answer]: readonly Move[], worth: number) => nets(board, move, worth)
+export const isFree = (board: Board, [move, answer]: readonly Move[], worth: number) => winsThere(board, move, worth) && nets(board, move, worth)
   && once(board, move, () => takersOf(board, move.to).every(reply => canTakeBack(board, reply)) && !isCostly(board, answer));
 // Whether the reply takes something for good.
 const isCostly = (board: Board, reply: Move | undefined) => reply !== undefined && victimOf(board, reply) >= 0 && !canTakeBack(board, reply);
@@ -243,7 +260,7 @@ export const hasPaid = (board: Board, at: Square) => {
 // Whether the capture or promotion is itself worth at least so much, and wins it.
 const isPrize = (board: Board, move: Move, gain: number) => {
   const worth = POINTS[taken(board, move) ?? KING], all = worth + (move.promotion ? POINTS[move.promotion] - 1 : 0), least = Math.max(1, gain);
-  return all >= least && nets(board, move, least) && (!worth || isMore(board, move) || nets(board, move, worth));
+  return all >= least && nets(board, move, least) && (!worth || isMore(board, move) || winsThere(board, move, worth) && nets(board, move, worth));
 };
 // What is asked about each of the replies: whether the piece that stood on `at` before it can be won now, or the pawn
 // there queened. `wanted` is the lead it has to leave.
@@ -412,7 +429,7 @@ const isHeld = (after: Board, by: Square, front: Square, behind: Square, ray: re
   const leaves = after.moves().filter(reply => reply.from === front && !ray.includes(reply.to) && !(pinned && reply.to === by));
   if (!leaves.length) return pinned;
   return leaves.every(reply => once(after, reply, () => after.moves().some(take =>
-    take.from === by && take.to === behind && nets(after, take, 1)
+    take.from === by && take.to === behind && winsPiece(after, take) && nets(after, take, 1)
       && once(after, take, () => -settle(after, leadOf(after), 1, -wanted, 1 - wanted, false)) >= wanted)));
 };
 

@@ -28,9 +28,9 @@ type View = 'form' | 'waiting' | 'playing' | 'swallow' | 'promoting' | 'over' | 
 type Asking = 'form' | 'putAway' | 'anchor' | null;
 
 const write = (node: TableElement, text: string) => { if (node.textContent !== text) node.textContent = text; };
-/** For somebody who has never played: the gentlest opponent, no hurry, and a word before a serious mistake. */
 // The second tap of a double tap comes sooner than this, in ms.
 const AGAIN = 350;
+/** For somebody who has never played: the gentlest opponent, no hurry, and a word before a serious mistake. */
 const NEWCOMER: Setup = {opponent: 'boy', minutes: 0, warnings: true};
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 
@@ -41,13 +41,14 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
     return node;
   };
   // The buttons change places as the game goes on, so the second click of a double click must not press whatever has come under it.
-  let pressed: TableElement | null = null, since = -AGAIN;
+  let pressed: TableElement | null = null, since = -AGAIN, hasty = false;
   const button = (textContent: string, act: () => void, className = '', careful = false) => {
     const node = make('button', {type: 'button', textContent, className});
     node.addEventListener('click', event => {
-      // Two quick taps of a finger are not always counted as one double tap. Where that would matter, the time between them is looked at as well.
-      if (pressed !== node && ('detail' in event && Number(event.detail) > 1 || careful && event.timeStamp - since < AGAIN)) return;
-      pressed = node; since = event.timeStamp; act();
+      // Two quick taps of a finger are not always counted as one double tap. Where that would matter, the time between them is looked at as well:
+      // for a careful button, and for whatever takes the place of one.
+      if (pressed !== node && ('detail' in event && Number(event.detail) > 1 || (careful || hasty) && event.timeStamp - since < AGAIN)) return;
+      pressed = node; since = event.timeStamp; hasty = careful; act();
     });
     // Enter held down on the board would otherwise press the button that has just taken the focus.
     node.addEventListener('keydown', event => { if ('repeat' in event && event.repeat && 'key' in event && (event.key === 'Enter' || event.key === ' ')) event.preventDefault(); });
@@ -79,14 +80,14 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
     return set;
   };
   // Asked in the form for the game to come, and beside the swallow's words for the one that is being played.
-  const speakUp = (name: string, pick: (on: boolean) => void, now: () => boolean, into = radios) =>
-    group('How much should it speak up?', name, [{value: 'asked', text: 'Only when I ask'}, {value: 'warned', text: 'Also before a serious mistake'}], value => pick(value === 'warned'), value => now() === (value === 'warned'), into);
+  const speakUp = (legend: string, name: string, pick: (on: boolean) => void, now: () => boolean, into = radios) =>
+    group(legend, name, [{value: 'asked', text: 'Only when I ask'}, {value: 'warned', text: 'Also before a serious mistake'}], value => pick(value === 'warned'), value => now() === (value === 'warned'), into);
   const form = make('div', {className: 'chess-form'}), volume = make('div', {className: 'chess-form chess-volume'});
-  volume.append(speakUp('speak-now', on => play.setWarnings(on), () => !!play.kept?.warnings, volumes));
+  volume.append(speakUp('How much should it speak up?', 'speak-now', on => play.setWarnings(on), () => !!play.kept?.warnings, volumes));
   form.append(
     group('Who will you play?', 'opponent', OPPONENTS.map(({id, name, label}) => ({value: id, text: name, small: label})), opponent => { choice = {...choice, opponent}; }, id => id === choice.opponent),
     group('How long does each side have?', 'minutes', MINUTES.map(minutes => ({value: minutes, text: minutes ? `${minutes} min` : 'No clock'})), minutes => { choice = {...choice, minutes}; }, minutes => minutes === choice.minutes),
-    speakUp('speak', warnings => { choice = {...choice, warnings}; }, () => choice.warnings)
+    speakUp('How much should the swallow speak up?', 'speak', warnings => { choice = {...choice, warnings}; }, () => choice.warnings)
   );
 
   const begin = button('Begin', () => { asking = null; play.begin(choice); update(); }, 'main'), newcomer = button('I\'m new to chess', () => { asking = null; play.begin(NEWCOMER, {gentle: true}); update(); }), notNow = button('Not now', () => ask(null));

@@ -113,10 +113,12 @@
   .at-chess .topbar{top:max(6px,env(safe-area-inset-top));left:calc(max(8px,env(safe-area-inset-left)) + 150px)}.at-chess:has(#fullscreen-button[hidden]) .topbar{left:calc(max(8px,env(safe-area-inset-left)) + 100px)}
   /* There is only room for the warning itself. This can still be changed among the swallow's questions. */
   .warned .chess-volume{display:none}
-  /* Its heading shows at the foot of the questions, so that it is seen that there is more. */
-  .asking .chess-eyebrow{display:none}.asking .chess-volume{margin-top:10px;padding-top:8px}
-  #chess-panel .asking .chess-buttons{position:static;margin-bottom:0;padding-bottom:0}
+  /* Its whole heading shows at the foot of the questions, so that it is seen that there is more. */
+  .asking .chess-eyebrow{display:none}.asking .chess-volume{margin-top:6px;padding-top:5px}
+  #chess-panel .asking .chess-buttons{position:static;margin-bottom:0;padding-block:4px 0;row-gap:4px}
   /* However little of the card there is room for, these can be pressed. */
   .chess-card{scroll-padding-bottom:70px}.chess-moves{min-height:44px}
   #chess-panel .chess-buttons{position:sticky;z-index:1;bottom:-12px;margin-bottom:-12px;padding-bottom:12px;background:#f7efdc}
 }
+/* On the smallest of those there isn't room for that heading, and half of it would be worse than none. */
+@media(max-height:380px){.asking .chess-volume{margin-top:22px}}

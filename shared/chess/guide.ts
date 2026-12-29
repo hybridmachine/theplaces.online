@@ -1,7 +1,7 @@
 import {isHome} from './aims.ts';
 import {BISHOP, DARK, KING, KNIGHT, LIGHT, PAWN, QUEEN, ROOK, nameOf} from './board.ts';
 import type {Board, Kind, Move, Side, Square} from './board.ts';
-import {POINTS, factsOf, greatestWin, hasPaid, isFree, lastLoss, lasts, matesIn, once, takersOf} from './facts.ts';
+import {POINTS, factsOf, greatestSwap, greatestWin, hasPaid, isFree, lastLoss, lasts, matesIn, once, takersOf} from './facts.ts';
 import type {Fact} from './facts.ts';
 import {attacks, taken, victimOf, whyNot} from './game.ts';
 import {RAYS} from './geometry.ts';
@@ -162,7 +162,7 @@ export const threatFrom = (board: Board, lines: readonly Line[]): Threat => {
     return {text: `They could force checkmate within ${COUNTS[forced.in]} moves, starting with ${named(passed, first.from, 'their')}${kindOn(passed, first.from) === KING ? ` on ${nameOf(first.from)}` : ''} going to ${nameOf(first.to)}.`, squares: [first.from, first.to]};
   }
 
-  const take = greatestWin(passed), crowning = passed.moves().find(move => move.promotion === QUEEN && !taken(passed, move) && lasts(passed, move, 1));
+  const take = greatestWin(passed) ?? greatestSwap(passed), crowning = passed.moves().find(move => move.promotion === QUEEN && !taken(passed, move) && lasts(passed, move, 1));
   const prize = take ? POINTS[taken(passed, take) ?? PAWN] + (take.promotion ? POINTS[take.promotion] - 1 : 0) : 0;
   if (crowning && prize < POINTS[QUEEN] - 1) return {text: `${who(crowning.from)} could go to ${nameOf(crowning.to)}${crownedAs(crowning)}.`, squares: [crowning.from, crowning.to]};
   if (take) {

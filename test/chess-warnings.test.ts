@@ -40,10 +40,72 @@ test('the piece lost need not be the one that moves', () => {
 });
 
 test('it sees what a reply begins, as well as what it takes', () => {
-  const says = (fen: string, move: string) => { const board = from(fen), found = required(judged(board, move), 'a warning'); assert.ok(isTrueWarning(board, parseMove(move), found), found.text); return {found, text: found.text}; };
-  const fork = says('r1bk1b1r/ppp2ppp/7n/4p3/Pn6/2N1P3/1PP1BPPP/R1B1K1NR w KQ - 2 8', 'c3a2'); assert.equal(fork.text, 'Their knight on b4 could then take your pawn on c2 and attack your king and your rook on a1 at once. You couldn\'t save everything.'); assert.equal(strikes(fork.found), 'b4c2 c2e1 c2a1'); assert.equal(fork.found.at, square('c2'));
+  const fork = says('r1bk1b1r/ppp2ppp/7n/4p3/Pn6/2N1P3/1PP1BPPP/R1B1K1NR w KQ - 2 8', 'c3a2'); assert.equal(fork.text, 'Their knight on b4 could then take your pawn on c2 and attack your king and your rook on a1 at once. You couldn\'t save everything.'); assert.equal(fork.strikes, 'b4c2 c2e1 c2a1'); assert.equal(fork.at, 'c2');
   assert.equal(says('r2qkb1r/1pp2ppp/p3bn2/3p4/8/2N1PQ2/PPP2PPP/R1B1KB1R w KQkq - 1 9', 'e1e2').text, 'Their bishop on e6 could then go to g4, and you couldn\'t save your queen on f3.');
   assert.equal(says('r1bq1rk1/pp1n1ppp/1bp5/3pp3/1P2PBn1/2PP1N1P/P2NBPP1/R2Q1RK1 w - - 0 11', 'd1e1').text, 'Their knight on g4 could then take your pawn on f2. You\'d lose more than a pawn.');
+});
+
+// What it says of a move, which has to be true.
+const says = (fen: string, move: string) => {
+  const board = from(fen), found = required(judged(board, move), `a warning about ${move}`); assert.ok(isTrueWarning(board, parseMove(move), found), `${move}: ${found.title} ${found.text}`);
+  return {text: found.text, strikes: strikes(found), at: nameOf(found.at)};
+};
+
+test('it names the piece that is really lost', () => {
+  // In each of these another piece could be taken, and taken back for as much.
+  assert.deepEqual(says('rnbqk1nr/pppp1p1p/6p1/4b3/4P3/2N5/PPP2PPP/R1BQKBNR w KQkq - 0 5', 'c1g5'), {text: 'Their queen on d8 could then take it. You\'d lose a bishop.', strikes: 'd8g5', at: 'g5'});
+  assert.equal(says('r2qkb1r/ppp3pp/2n2p2/4P3/3n4/3B1N2/PPP2PPP/R1BQK2R w KQkq - 3 10', 'd3h7').text, 'It\'s guarded by the rook on h8. You\'d win a pawn and lose a bishop.');
+  assert.equal(says('2r2rk1/pp4b1/5p2/3p2pp/3Pb3/2P1BN1P/PP2R1P1/3R2K1 w - - 0 22', 'e3g5').text, 'Their bishop on e4 could then take your knight on f3. You\'d lose more than you could win back.', 'the knight would take back if the bishop went first');
+  assert.equal(says('rnb1k2r/p1pp1ppp/4p3/1P6/1b1P4/2N2PP1/PP6/R1BQKBNq w Qkq - 0 9', 'e1d2').text, 'Their queen on h1 could then take your knight on g1. You\'d lose a knight.');
+  for (const move of ['f1e2', 'f1h3']) assert.match(says('4k3/3b3p/1pp3n1/3pN3/1b1P2P1/4P3/r6P/3K1B1R w - - 1 23', move).text, /your rook on h1/, move);
+  assert.match(says('2kr1r2/p1p3pp/2p1b3/3pP3/3Pn2b/2N4P/PPP2P2/R1B1KBR1 w Q - 0 16', 'a2a4').text, /^Their bishop on h4 could then take your pawn on f2 and attack your king, /);
+});
+
+test('the oracle knows a warning about the wrong piece', () => {
+  // The swallow has said each of these.
+  const F1 = 'Their bishop on e5 could then take your knight on c3. You\'d lose a knight.', E5 = 'Their knight on g6 could then take your knight on e5. You\'d lose a knight.', H1 = '4k3/3b3p/1pp3n1/3pN3/1b1P2P1/4P3/r6P/3K1B1R w - - 1 23';
+  for (const [fen, move, reply, doing, text] of [
+    ['rnbqk1nr/pppp1p1p/6p1/4b3/4P3/2N5/PPP2PPP/R1BQKBNR w KQkq - 0 5', 'c1g5', 'e5c3', 'move that bishop', F1],
+    ['r2qkb1r/ppp3pp/2n2p2/4P3/3n4/3B1N2/PPP2PPP/R1BQK2R w KQkq - 3 10', 'd3h7', 'd4f3', 'take that pawn', 'Their knight on d4 could then take your knight on f3. You\'d win a pawn and lose a knight.'],
+    ['2r2rk1/pp4b1/5p2/3p2pp/3Pb3/2P1BN1P/PP2R1P1/3R2K1 w - - 0 22', 'e3g5', 'e4f3', 'take that pawn', 'Their bishop on e4 could then take your knight on f3. You\'d win a pawn and lose a knight.'],
+    [H1, 'f1e2', 'g6e5', 'move that bishop', E5], [H1, 'f1h3', 'g6e5', 'move that bishop', E5],
+    ['rnb1k2r/p1pp1ppp/4p3/1P6/1b1P4/2N2PP1/PP6/R1BQKBNq w Qkq - 0 9', 'e1d2', 'b4c3', 'move your king', 'Their bishop on b4 could then take your knight on c3. You\'d lose a knight.'],
+    ['2kr1r2/p1p3pp/2p1b3/3pP3/3Pn2b/2N4P/PPP2P2/R1B1KBR1 w Q - 0 16', 'a2a4', 'e4c3', 'move that pawn', 'Their knight on e4 could then take your knight on c3. You\'d lose a knight.'],
+    ['2R2q2/2Q2pb1/p3pP2/2p3P1/P7/q2PK1p1/5P2/k1nN2B1 w - - 0 1', 'c7c5', 'f8c5', 'take that pawn', 'Their queen on f8 could then take it and attack your king, your rook on c8 and your pawn on g5 at once. You couldn\'t save everything.'],
+    ['4kbQ1/p4p1p/3p2p1/8/8/P4q2/1PP1N1PP/R3R1K1 w - - 0 24', 'g8g6', 'f3e3', 'take that pawn', 'Their queen on f3 could then go to e3, and you couldn\'t save that queen.'],
+    ['2k5/1pb2p1Q/p5p1/8/8/2Nn4/PP1r1PPP/5K2 w - - 1 29', 'h7f7', 'd2f2', 'take that pawn', 'Their rook on d2 could then take your pawn on f2 and attack your king, that queen and your pawn on b2 at once. You couldn\'t save everything.'],
+    ['8/P3RP2/1b3P1k/5prp/p3P3/8/3p3B/1K6 w - - 0 1', 'a7a8q', 'd2d1q', 'move that pawn', 'Their pawn on d2 could then go to d1, and you couldn\'t stop checkmate.']
+  ]) {
+    const way = parseMove(reply), base = {reply: way, title: `Look again before you ${doing}.`, text, at: way.to, squares: [], strikes: [{from: way.from, on: way.to}]}, board = from(fen);
+    assert.equal(isTrueWarning(board, parseMove(move), reply === 'd2d1q' ? {...base, kind: 'mate', in: 2} : {...base, kind: 'loses', piece: 2}), false, text);
+  }
+});
+
+test('an attack on several pieces is not what matters if the attacker is simply taken', () => {
+  assert.equal(says('rnbq1rk1/p1p2ppp/1p1ppn2/4N3/Pb6/2NPB3/1PP1PPPP/R2QKB1R w KQ - 0 7', 'h2h3').text, 'Their pawn on d6 could then take your knight on e5. You\'d lose a knight.', 'and not the bishop, by taking on c3');
+});
+
+test('the simplest of two equal losses is the one told', () => {
+  // The knight could win a rook too, by attacking it and the king, and the search likes that better.
+  assert.equal(says('1k1rr3/ppp2pp1/8/7p/3bnN1P/8/PP1B2P1/2RR3K w - - 0 21', 'c1c6').text, 'Their pawn on b7 could then take it. You\'d lose a rook.');
+});
+
+test('no word could mean another piece', () => {
+  assert.match(says('2R2q2/2Q2pb1/p3pP2/2p3P1/P7/q2PK1p1/5P2/k1nN2B1 w - - 0 1', 'c7c5').text, /^Their queen on (f8|a3) could then take your queen/, 'after "that pawn", "it" would be the pawn');
+  assert.equal(says('4kbQ1/p4p1p/3p2p1/8/8/P4q2/1PP1N1PP/R3R1K1 w - - 0 24', 'g8g6').text, 'Their queen on f3 could then go to e3, and you couldn\'t save your queen.');
+  assert.match(says('2k5/1pb2p1Q/p5p1/8/8/2Nn4/PP1r1PPP/5K2 w - - 1 29', 'h7f7').text, /attack your king, your queen and your pawn on b2 at once/);
+});
+
+test('it tells the reply that is expected, if that is enough', () => {
+  // Here nothing the likely reply does can be proved. The pawn could take the knight, but would lose by it, so that is no danger.
+  assert.equal(judged(from('r1bqkb1r/pp1n1ppp/2p5/3p4/2BQN2P/5N2/PPP2PP1/R1B1K2R w KQkq - 0 9'), 'c2c3'), null);
+  // One that does harm is told, though the search would play something else.
+  assert.equal(says('rn1qkb1r/pp2pppp/5n2/8/3pp1B1/2N5/PPPP1PPP/R1BQK2R w KQkq - 0 7', 'a2a4').text, 'Their pawn on d4 could then take your knight on c3. Even if you took back, you\'d have given a knight for a pawn.');
+  assert.equal(says('8/P3RP2/1b3P1k/5prp/p3P3/8/3p3B/1K6 w - - 0 1', 'a7a8q').text, 'Their pawn on d2 could then go to d1 and become a queen, and you couldn\'t stop checkmate.');
+});
+
+test('a pawn alone is not worth a warning', () => {
+  assert.equal(says('r1b1kb1r/pp3ppp/1qn1pn2/3p4/8/3P1NP1/PPP1PPBP/RN1QK2R w KQkq - 2 7', 'g3g4').text, 'Their knight on f6 could then take it. You\'d lose more than a pawn.');
 });
 
 test('it lets good moves pass', () => {
@@ -198,9 +260,15 @@ test('a double tap on what a pawn becomes does not answer the warning', async ()
   p.press('Play it anyway', 2); p.press('Play it anyway', 1); p.press('Take it back', 1); assert.equal(p.play.phase, 'warned'); await new Promise(resolve => { setTimeout(resolve, 400); }); p.press('Play it anyway'); assert.equal(p.play.moves.length, 9);
 });
 
+test('a double tap on "Play it anyway" does not press what comes next there', async () => {
+  // Without a clock, that may be "Take back".
+  const p = page(); await warn(p); p.press('Play it anyway'); assert.equal(p.play.moves.length, 3); p.press('Take back'); assert.equal(p.play.moves.length, 3); await new Promise(resolve => { setTimeout(resolve, 400); });
+  p.press('Take back'); assert.ok(p.play.moves.length < 3);
+});
+
 test('how much it should speak up is asked where it matters', async () => {
-  const p = open(); assert.deepEqual(ticked(p), ['asked']); assert.match(p.text(), /How much should it speak up\?.*Only when I ask.*Also before a serious mistake/); required(speaks(p)[1], 'a choice').dispatchEvent(new Event('change')); p.press('Begin'); assert.equal(p.play.kept?.warnings, true); assert.equal(speaks(p).length, 0, 'and not beside the game');
-  p.press('Ask the swallow'); assert.deepEqual(ticked(p), ['warned']); speaks(p)[0].dispatchEvent(new Event('change')); assert.equal(p.play.kept?.warnings, false); assert.deepEqual(ticked(p), ['asked']); assert.ok(p.buttons().includes('What should I play?'), 'the list stays open');
+  const p = open(); assert.deepEqual(ticked(p), ['asked']); assert.match(p.text(), /How much should the swallow speak up\?.*Only when I ask.*Also before a serious mistake/); required(speaks(p)[1], 'a choice').dispatchEvent(new Event('change')); p.press('Begin'); assert.equal(p.play.kept?.warnings, true); assert.equal(speaks(p).length, 0, 'and not beside the game');
+  p.press('Ask the swallow'); assert.match(p.text(), /How much should it speak up\?/); assert.deepEqual(ticked(p), ['warned']); speaks(p)[0].dispatchEvent(new Event('change')); assert.equal(p.play.kept?.warnings, false); assert.deepEqual(ticked(p), ['asked']); assert.ok(p.buttons().includes('What should I play?'), 'the list stays open');
   const q = page(); await warn(q); assert.deepEqual(ticked(q), ['warned']); speaks(q)[0].dispatchEvent(new Event('change')); assert.equal(q.play.phase, 'warned'); assert.deepEqual(ticked(q), ['asked']); q.press('Take it back'); assert.equal(q.play.suggested.warnings, false);
 });
 

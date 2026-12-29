@@ -138,6 +138,17 @@ test('threats are real', () => {
   assert.deepEqual(wrong, []); assert.ok(named > 40 && quiet > 40 && checks > 3, `${named} named, ${quiet} quiet, ${checks} checks`);
 });
 
+test('a threat, a danger or a caution names the piece that would be lost', () => {
+  const boardAt = (fen: string) => Board.fromFen(fen), threat = (fen: string, plan: string) => { const board = boardAt(fen), {text} = threatFrom(board, [lineOf(plan)]); assert.ok(isTrueThreat(board, text), text); return text; };
+  // The bishop on f4 hangs to the rook, by way of b2. The pawn on e4 would only be swapped.
+  assert.doesNotMatch(threat('1rbqkbnr/p1p2ppp/p3p3/3p4/3PPB2/2N5/PPP2PPP/R2QK1NR w KQk - 2 6', 'd5e4 c3e4 b8b2 g1f3'), /pawn on e4/);
+  const hint = (fen: string, line: string) => { const board = boardAt(fen), found = lineOf(line), {move: {reason, caution}} = hintFrom(board, [found]); assert.ok(reason === NO_REASON || isTrue(board, found, reason), reason); assert.ok(!caution || isTrue(board, found, caution), caution ?? ''); return {reason, caution}; };
+  // The knight on c3 is guarded, and they would only swap one for it. What they threatened was the pawn on f2.
+  assert.doesNotMatch(hint('3r1rk1/1p3pp1/pqpR3p/4P3/P2nn3/1PN5/1BP1BPPP/2R3K1 w - - 7 22', 'c3e4 d4e2 g1f1 e2c1 b2c1').reason, /threatening to win your knight/);
+  assert.doesNotMatch(hint('r1bqk2r/ppp2ppp/2n1p3/3pP3/1b1PnB2/2N2N2/PPP2PPP/R2QKB1R w KQkq - 3 7', 'f4d2 b4c3 d2c3 e8g8 f1d3').reason, /threatening to win your knight on c3/);
+  assert.doesNotMatch(hint('3q1r1k/1p1bbpp1/p1rp1n1p/P7/B2QPB2/2N2P2/1PP3PP/R2R2K1 b - - 8 19', 'c6c8 a4d7 d8d7 f4d6 e7d6').caution ?? '', /bishop on d7/);
+});
+
 test('the most serious threat is the one named', () => {
   const says: [from: string, text: string, squares: string, line?: string, mate?: number][] = [
     [START, 'I can\'t see anything they\'re threatening just now.', ''],
@@ -274,7 +285,7 @@ test('words come up when they mean something here', () => {
 test('the gentle start goes in the order it was given', () => {
   assert.equal(GENTLE_START.length, 4);
   for (const [i, about] of [/king.*checkmate/s, /light.*first/s, /[Tt]ap .*where it can go/s, /[Aa]sk me/].entries()) assert.match(GENTLE_START[i], about);
-  // Nothing warns anybody yet.
+  // Whoever is told this has warnings on.
   assert.match(GENTLE_START[3], /If I see .*I'll speak up first\.$/, 'it doesn\'t promise to see everything'); assert.doesNotMatch(GENTLE_START.join(' '), /warn/i);
 });
 

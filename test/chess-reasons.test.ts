@@ -1,13 +1,13 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {Board, PAWN, START} from '../shared/chess/board.ts';
+import {Board, PAWN, START, parseMove} from '../shared/chess/board.ts';
 import type {Move} from '../shared/chess/board.ts';
 import {factsOf} from '../shared/chess/facts.ts';
 import type {Fact} from '../shared/chess/facts.ts';
 import {cautionFor, reasonFor, sentence} from '../shared/chess/reasons.ts';
 import {search} from '../shared/chess/search.ts';
 import type {Line} from '../shared/chess/search.ts';
-import {DEPTH, holds, isTrue, lead} from './chess-oracle.ts';
+import {DEPTH, holds, isTrue, lead, wonThere} from './chess-oracle.ts';
 import {FOUND, lineOf, next, played, sampled, told} from './chess-positions.ts';
 
 const NONE = 'This is the move I\'d choose, but I can\'t give you a simple reason.';
@@ -350,10 +350,19 @@ test('the oracle knows a false sentence', () => {
   assert.ok(!holds(board, line, {kind: 'wins', piece: PAWN, on: 43}));
   for (const text of [
     'This takes their pawn on d6 for free.', 'This takes their rook on d6 for free.', 'This is checkmate. Their king is attacked and has no way out.',
-    'Castling takes your king away from the middle and brings your rook towards it.', 'Something else.', NONE
+    'Castling takes your king to the side and brings your rook towards the middle.', 'Something else.', NONE
   ]) assert.ok(!isTrue(board, line, text), text);
   assert.ok(isTrue(board, line, 'Their pawn on c7 can take your queen on d6.'));
   assert.ok(!isTrue(board, line, 'Their pawn on c7 can take your queen on d6, but you can take back.'));
+});
+
+test('the oracle knows a piece that is won from one that is swapped', () => {
+  const at = (fen: string, move: string) => wonThere(Board.fromFen(fen), parseMove(move));
+  assert.equal(at('4k3/8/8/3n4/8/2N5/8/4K3 w - - 0 1', 'c3d5'), 3, 'nothing guards it'); assert.equal(at('4k3/8/4p3/3n4/8/2N5/8/4K3 w - - 0 1', 'c3d5'), 0, 'taken back');
+  assert.equal(at('4k3/8/4p3/3n4/8/2N5/8/3RK3 w - - 0 1', 'c3d5'), 1, 'and the pawn that took it back is taken'); assert.equal(at('3qk3/8/8/3n4/8/2N5/8/3RK3 w - - 0 1', 'c3d5'), 3, 'taking back would cost a queen');
+  assert.equal(at('4k3/8/4p3/3r4/8/2N5/8/4K3 w - - 0 1', 'c3d5'), 2, 'a rook for a knight'); assert.equal(at('4k3/8/8/3n4/8/2N5/8/4K3 b - - 0 1', 'd5c3'), 3);
+  // A guard that can't leave its line guards nothing.
+  assert.equal(at('4k3/4n3/8/3n4/8/2N5/4R3/4K3 w - - 0 1', 'c3d5'), 3);
 });
 
 test('the oracle knows what a last move took, what the next can take, and what was guarded before', () => {

@@ -2,7 +2,7 @@ import {isClear} from './aims.ts';
 import {DARK, KING, LIGHT, PAWN, nameOf} from './board.ts';
 import type {Board, Move, Square} from './board.ts';
 import {
-  FARTHEST, PATIENCE, POINTS, aimsOf, canTakeBack, factsOf, falls, greatestWin, hasPaid, isFree, isMate, lastLoss, matesIn, mayNet, nets, once, takersOf
+  FARTHEST, PATIENCE, POINTS, aimsOf, canTakeBack, factsOf, falls, greatestWin, hasPaid, isFree, isMate, lastLoss, matesIn, mayNet, nets, once, takersOf, winsPiece
 } from './facts.ts';
 import type {Fact} from './facts.ts';
 import {attacks, victimOf} from './game.ts';
@@ -67,7 +67,7 @@ export const sentence = (board: Board, line: Line, fact: Fact): string => {
     case 'fork': return `Your ${moved} attacks ${listed(fact.targets.map(theirs))} at once. They can't save everything.`;
     case 'pin': case 'skewer': {
       const opening = `Your ${moved} attacks ${theirs(fact.front)}`;
-      if (after.at(fact.behind)?.kind !== KING) return `${opening}. ${fact.kind === 'pin' ? 'If' : 'When'} it moves away, you can take ${theirs(fact.behind)} behind it.`;
+      if (after.at(fact.behind)?.kind !== KING) return `${opening}. ${fact.kind === 'pin' ? 'If' : 'When'} their ${pieceOn(after, fact.front)} moves away, you can take ${theirs(fact.behind)} behind it.`;
       return `${opening}, which can't ${after.moves().some(({from}) => from === fact.front) ? 'leave that line' : 'move'}: their king is behind it.`;
     }
     case 'discovers': return `This uncovers ${named(after, fact.by, 'your')}, which now attacks ${theirs(fact.target)}.`;
@@ -85,7 +85,7 @@ export const sentence = (board: Board, line: Line, fact: Fact): string => {
     case 'frees': return `This opens the way for ${named(after, fact.on, 'your')}, which had nowhere to go before.`;
     case 'king-walks': return 'With so few pieces left, your king can come out and help. This brings it nearer the middle.';
     case 'castles': return isSheltered(after, move.to) ? 'Castling tucks your king behind its pawns and brings your rook towards the middle.'
-      : 'Castling takes your king away from the middle and brings your rook towards it.';
+      : 'Castling takes your king to the side and brings your rook towards the middle.';
     case 'passed-pawn': {
       const steps = board.turn ? fact.square >> 3 : 7 - (fact.square >> 3);
       return `No enemy pawn is ahead of ${named(after, fact.square, 'your')} or beside its path. `
@@ -146,13 +146,14 @@ export const cautionFor = (board: Board, line: Line): string | null => {
   if (victim >= 0) {
     // The other half of an even swap is no surprise, and told on its own it would sound like one.
     if (victim === move.to && isEven && !crowned) return null;
-    if (crowned || nets(after, reply, 1)) return warned(reply, who, crowned);
+    if (crowned || winsPiece(after, reply) && nets(after, reply, 1)) return warned(reply, who, crowned);
   } else if (crowned) return `${who} can go to ${to}${crowned}.`;
   // What the move has just taken isn't lost again unless more than that is.
   // Nor is the mover, where it took its own worth: that is the same even swap, whatever reply the line expects.
   const loss = greatestWin(after, prize, take => !isEven || !!take.promotion || victimOf(after, take) !== move.to);
   if (loss) return warned(loss, whoIs(loss.from), loss.promotion ? ` and become a ${PIECE_NAMES[loss.promotion]}` : '');
-  if (victim >= 0) return null;
+  // What is only swapped is told if nothing is won outright.
+  if (victim >= 0) return nets(after, reply, 1) ? warned(reply, who) : null;
   const seen = (at: Square) => attacks(after, reply.from, at), known = new Set(Array.from({length: 64}, (_, at) => at).filter(seen));
   return once(after, reply, () => {
     const targets = aimsOf(after, reply.to).filter(at => !known.has(at)).slice(0, 3).map(at => named(after, at, 'your'));
