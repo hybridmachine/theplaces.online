@@ -14,6 +14,7 @@ import type {Sandglasses, Time} from './sandglasses.ts';
 import type {createIsland, Marks} from './scene.ts';
 import type {Swallow} from './swallow.ts';
 import type {BoardView} from './view.ts';
+import type {Seen} from './words.ts';
 
 type Three = typeof import('three');
 export interface Room {left: number; top: number; right: number; bottom: number}
@@ -30,7 +31,7 @@ export function lookThrough(camera: PerspectiveCamera, {position, target, fov, f
   camera.setViewOffset(wide, high, -left, -top, width, height);
 }
 
-const SPREAD = .55, ARC = .9, UNSEEN = .02;
+const SPREAD = .55, ARC = .9, UNSEEN = .02, SKYWARD = .14;   // the last is how high the top of the picture has to look for stars
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t)), ease = (t: number) => t * t * (3 - 2 * t);
 /** The same pieces on their way out of the velvet, from nothing at 0 to where they stand at 1. The nearest to the hinge set out first. */
 export function rising(pieces: readonly Placed[], risen: number): readonly Placed[] {
@@ -65,7 +66,7 @@ export interface TableOptions {
 
 export function chessTable(THREE: Three, {play, view, surface, panel: root, island, pieces, swallow = null, glasses = null, now, say, leave, shown = play, marks = own => own, room = () => null, changed = () => {}}: TableOptions) {
   const camera = new THREE.PerspectiveCamera(42, 1, .05, 600), toBoard = () => surface.focus({preventScroll: true});
-  const moored = mooring();
+  const moored = mooring(), way = new THREE.Vector3(); let down: readonly [number, number] = [0, 0];
   /** What the sandglasses show. They stand there while the figures do. */
   const time = (): Time | null => { const {kept, phase, running} = play; return glasses && kept?.left && phase !== 'setup' ? {left: kept.left, whole: kept.minutes * 60_000, running} : null; };
   let width = 1, height = 1, timed = false, within: Room = {left: 0, top: 0, right: 1, bottom: 1};
@@ -94,12 +95,18 @@ export function chessTable(THREE: Three, {play, view, surface, panel: root, isla
     hand, back, refresh, focus: toBoard, fit,
     /** Whether the sandglasses are there to be seen. */
     get timed() { return time() !== null; },
+    /** What was in the last picture, for whoever puts it into words. */
+    get seen(): Seen {
+      const {lanterns, rain, stars, moon} = island.seen, isInRoom = () => { const x = (way.x + 1) / 2 * width, y = (1 - way.y) / 2 * height; return way.z < 1 && x > within.left && x < within.right && y > within.top && y < within.bottom; };
+      const high = way.set(0, 1, .5).unproject(camera).sub(camera.position).normalize().y > SKYWARD;
+      return {glasses: time() !== null, anchors: down.includes(1), swallow: !!swallow?.seen, lanterns, rain, stars: stars && high, moon: moon !== null && (way.set(...moon).multiplyScalar(100).add(camera.position).project(camera), isInRoom())};
+    },
     /** The game has changed. Its glasses come and go with its clocks, though when the box is folded the picture stays as it is for the way out. */
     follow() { hand.follow(); refresh(); if (play.phase !== 'setup' && timed !== (time() !== null)) fit(width, height); },
     draw(renderer: Pick<WebGLRenderer, 'render'>, seconds: number, shot?: Shot) {
       const at = now(); play.frame(at); const eye = shot ?? view.eye(at), risen = shot?.risen ?? 1, {reduced} = view;
       lookThrough(camera, eye, within, width, height);
-      const down = shown === play ? moored(play, at, {reduced, rests: hand.rests}) : [0, 0];
+      down = shown === play ? moored(play, at, {reduced, rests: hand.rests}) : [0, 0];
       pieces.place(rising(hand.frame(at).map(piece => piece.kind === KING && down[piece.side] ? {...piece, anchor: down[piece.side]} : piece), risen)); island.update(seconds);
       try { glasses?.frame(time(), {eye, now: at, seconds, reduced, risen}); } catch (error) { lose(error); }
       swallow?.frame(play.saying, {eye, now: at, seconds, reduced, risen, stands: at => play.board.at(at) !== null});

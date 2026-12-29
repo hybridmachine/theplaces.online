@@ -17,7 +17,8 @@ import {speech, type Saying} from './saying.ts';
 
 /** In 'checking' a move has been chosen and is being looked over, and in 'warned' it waits for an answer. In 'review' a finished game is looked back at. */
 export type Phase = 'setup' | 'yours' | 'checking' | 'warned' | 'promoting' | 'thinking' | 'over' | 'review';
-export type ChessCue = 'move' | 'capture' | 'chirp' | 'bell' | 'sand' | 'open' | 'fold';
+/** Something that can be heard has happened. The last minute can be told from `kept` and `running`. */
+export type ChessCue = 'move' | 'capture' | 'chirp' | 'bell';
 /** A move as it is read out and as it is written down. */
 export interface Told {readonly words: string; readonly notation: string}
 export type Term = keyof typeof TERMS;
@@ -40,7 +41,8 @@ export interface PlayOptions {
 }
 
 // The most a reply costs the computer, in ms, so that nobody wins by having a slow phone.
-const LONGEST = 4000, LAST_MINUTE = 60_000;
+const LONGEST = 4000;
+export const LAST_MINUTE = 60_000;
 const FIRST: Setup = {opponent: 'boy', minutes: 0, warnings: false};
 const ELSEWHERE = 'This game has gone on in another tab. Here is how it stands.', UNKEPT = 'This browser isn\'t keeping the game, so it lasts only for this visit.';
 const AIMS = ['The aim', 'Who moves first', 'How to move', 'If you wonder'];
@@ -182,7 +184,7 @@ export class ChessPlay {
     this.#stop(); this.#notice = this.#wanted = null; const game = takeBack(kept.game), {length} = game.moves;
     if (this.#keep({...kept, game})) {
       this.#board = boardOf(game); this.#legal = this.#terms = null; this.#lost = [lost(game, LIGHT), lost(game, DARK)]; this.#told.length = this.#stood.length = length;
-      this.#say('Taken back. Your move.'); this.#goOn();
+      this.#options.cue('move'); this.#say('Taken back. Your move.'); this.#goOn();
     }
     this.#done();
   }
@@ -429,7 +431,7 @@ export class ChessPlay {
     this.#clock = clock; if (side === null || !this.#kept) return;
     const before = was.left[side], left = clock.left[side];
     if (Math.ceil(before / 1000) !== Math.ceil(left / 1000)) this.#stale = true;
-    if (left <= 0) this.#finish(runOut(this.#kept.game, side)); else if (before > LAST_MINUTE && left <= LAST_MINUTE) this.#options.cue('sand');
+    if (left <= 0) this.#finish(runOut(this.#kept.game, side));
   }
 
   // ——— What is kept ———

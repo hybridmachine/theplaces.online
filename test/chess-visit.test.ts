@@ -44,7 +44,7 @@ function aboard(t: TestContext, {motion = true, load, storage = browser(), size 
     const it = table({storage, slow: true}), made: World & Record<string, unknown> & {play: typeof it.play} = {
       disposed: 0, steps: [], escapes: 0, play: it.play, metrics: {},
       eye: nestEye(HOME, size[0] / size[1]), warm() { made.steps.push('warm'); }, draw({motionSeconds: seconds}: {motionSeconds: number}, eye?: Shown['eye']) { drawn.push({way: 'deck', eye, seconds}); },
-      resize() { made.steps.push('resize'); }, use(on: boolean) { made.steps.push(on ? 'use' : 'rest'); }, focus() { made.steps.push('focus'); }, back: () => made.escapes-- > 0, describe: () => '', dispose() { made.disposed++; it.play.dispose(); }
+      resize() { made.steps.push('resize'); }, use(on: boolean) { made.steps.push(on ? 'use' : 'rest'); }, focus() { made.steps.push('focus'); }, back: () => made.escapes-- > 0, hear() {}, describe: () => '', dispose() { made.disposed++; it.play.dispose(); }
     };
     worlds.push(made); return made;
   };
@@ -78,7 +78,7 @@ function page(view: unknown) {
   const window = new EventTarget(), marks = new Set<string>(), body = {classList: {toggle(name: string, on: boolean) { if (on) marks.add(name); else marks.delete(name); }}};
   const asked: string[] = [], button = {focus() { asked.push('the box'); }}, document = {body, activeElement: null, querySelector: (selector: string) => selector.includes('chess') ? button : null};
   let dialog = false;
-  const chessPage = new ChessPage({view: () => view, dialogOpen: () => dialog, window, document} as unknown as ConstructorParameters<typeof ChessPage>[0]);
+  const chessPage = new ChessPage({view: () => view, dialogOpen: () => dialog, cue() {}, window, document} as unknown as ConstructorParameters<typeof ChessPage>[0]);
   const send = (type: string, props: object = {}, {control = false, at = performance.now()} = {}) => {
     const event = Object.assign(new Event(type, {cancelable: true}), props); let through = true;
     Object.defineProperties(event, {timeStamp: {value: at}, target: {value: {closest: () => control ? {} : null}}, stopImmediatePropagation: {value: () => { through = false; }}});

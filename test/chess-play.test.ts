@@ -202,10 +202,6 @@ test('a pawn asks what to become, and may be put back', () => {
   t.tap('c4'); assert.equal(t.play.phase, 'yours'); assert.equal(t.play.promoting, null); assert.equal(t.play.moves.length, 8); t.move('b7a8'); t.play.promote(5); t.play.promote(5); assert.equal(t.play.moves.length, 9); assert.equal(t.play.told.at(-1)?.notation, 'bxa8=Q');
 });
 
-test('sand runs in the last minute', async () => {
-  const t = table({storage: browser(kept('e2e4 e7e5', {minutes: 10, left: [60_500, TEN]}))}); t.play.carryOn(); await t.wait(5000); assert.deepEqual(t.cues, ['sand']);
-});
-
 test('what is shown is told of only when it changes', async () => {
   const t = table({storage: browser(kept('e2e4 e7e5', {minutes: 10, left: [TEN, TEN]}))}); t.play.carryOn(); const before = t.changes; await t.wait(5000); assert.ok(t.changes - before <= 6, `${t.changes - before} changes in 5 s`);
   const calm = table({storage: browser(kept('e2e4 e7e5'))}); calm.play.carryOn(); const still = calm.changes; await calm.wait(5000); assert.equal(calm.changes, still); assert.deepEqual(calm.play.kept?.left, null);

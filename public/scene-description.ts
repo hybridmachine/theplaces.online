@@ -12,6 +12,8 @@ export interface PuzzleDescription {
 }
 export interface DescriptionOptions {
   ship?: string;
+  /** The captain's chess set, while the visitor is inside its box and it is what is drawn (ChessPage.describe). */
+  chess?: string | null;
   oak?: string;
   /** What lies near, from MementoVisit.describe. */
   things?: string;
@@ -39,9 +41,14 @@ import {sampleCoincidence} from '../shared/coincidences.ts';
 
 const list = new Intl.ListFormat('en');
 
-export function sceneText(snapshot: DescriptionSource, now: number, { oak = '', ship = '', things = '', scope = null, puzzle = null, study = null, paused = false, disconnected = false, staticCottage = false, reducedMotion = false, birdUnavailable = false, coincidenceActive = false, room = null, lit = null, furnished = false, pictureTitles = [], skippedPieces = [] }: DescriptionOptions = {}) {
+export function sceneText(snapshot: DescriptionSource, now: number, { oak = '', ship = '', chess = null, things = '', scope = null, puzzle = null, study = null, paused = false, disconnected = false, staticCottage = false, reducedMotion = false, birdUnavailable = false, coincidenceActive = false, room = null, lit = null, furnished = false, pictureTitles = [], skippedPieces = [] }: DescriptionOptions = {}) {
   const { calendar, weather } = viewConditions(snapshot.world.epoch, now, study);
   const near = things ? things + ' ' : '';
+  // The box covers the cabin, so nothing aboard is claimed. Its moves are read out by the board itself, so the announcement speaks of none.
+  if (chess !== null) {
+    const announcement = (study ? 'Private light study. ' : '') + 'Inside the captain\'s chess box.' + (paused ? ' View paused.' : '') + (disconnected ? ' Connection lost.' : '');
+    return {announcement, description: announcement + ' ' + chess};
+  }
   if (ship) {
     const announcement = 'Aboard the Celestial. ' + ship + (/[.!?…]$/.test(ship) ? '' : '.');
     return {announcement, description: announcement + ' ' + near + 'Drag or use arrows to look around. Walk with WASD or tap a clear deck plank or stair tread. Choose a nearby action, or climb by the mainmast. Back or Escape leaves a close view. Return to Sky Room takes you to the pedestal.'};
@@ -193,6 +200,7 @@ export class SceneDescriber {
   lit: string | undefined;
   pictures: string | undefined;
   declare ship: string | undefined;
+  declare chess: string | null | undefined;
   declare oak: string | undefined;
   declare things: string | undefined;
   declare scope: string | null | undefined;
@@ -201,13 +209,13 @@ export class SceneDescriber {
   constructor({describe,announce}: {describe: Write; announce: Write}){this.describe=describe;this.announce=announce;this.ripple=null;this.room=undefined;this.lit=undefined;this.pictures=undefined;}
   update(snapshot: DescriptionSource,now: number,options: DescriptionOptions,{announce=true}={}){
     const {description,announcement}=sceneText(snapshot,now,options);
-    this.ship=options.ship;this.oak=options.oak;this.things=options.things;this.pictures=picturesKey(options);this.scope=options.scope;this.puzzle=puzzleKey(options);this.ripple=!!options.coincidenceActive;this.room=options.room??null;this.lit=litKey(options.lit);this.describe(description);
+    this.ship=options.ship;this.chess=options.chess;this.oak=options.oak;this.things=options.things;this.pictures=picturesKey(options);this.scope=options.scope;this.puzzle=puzzleKey(options);this.ripple=!!options.coincidenceActive;this.room=options.room??null;this.lit=litKey(options.lit);this.describe(description);
     if(announce)this.announce(announcement);
   }
   // Call after each frame with the rendered snapshot and its displayed time.
   // The live announcement keeps the cadence of update().
   rendered(snapshot: DescriptionSource,now: number,options: DescriptionOptions){
-    if(this.ship===options.ship&&this.oak===options.oak&&this.things===options.things&&picturesKey(options)===this.pictures&&options.scope===this.scope&&puzzleKey(options)===this.puzzle&&!!options.coincidenceActive===this.ripple&&(options.room??null)===this.room&&litKey(options.lit)===this.lit)return false;
+    if(this.ship===options.ship&&this.chess===options.chess&&this.oak===options.oak&&this.things===options.things&&picturesKey(options)===this.pictures&&options.scope===this.scope&&puzzleKey(options)===this.puzzle&&!!options.coincidenceActive===this.ripple&&(options.room??null)===this.room&&litKey(options.lit)===this.lit)return false;
     this.update(snapshot,now,options,{announce:false});return true;
   }
 }

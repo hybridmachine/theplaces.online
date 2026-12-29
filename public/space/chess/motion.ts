@@ -19,7 +19,7 @@ export interface Moving {
 
 // In ms: along the board, over other pieces, away to a slot, from a hand to the square under it, and back to where it was lifted from. A pawn
 // becomes something else once it has arrived.
-const GLIDE = 450, LEAP = 600, TAKE = 700, SET_DOWN = 160, RETURN = 280, BECOME = 250, FADE = 150;
+const GLIDE = 450, LEAP = 600, TAKE = 700, SET_DOWN = 160, RETURN = 280, BECOME = 250, FADE = 150, APART = 90;
 // A taken piece goes over everything, a leaping seahorse included. A leap clears the tallest piece, and a glide only the grain of the wood.
 const OVER = 2.5, HOP = 1.75, SKIM = .06;
 
@@ -54,6 +54,13 @@ export const animate = (before: Board, move: Move, now: number, reduced: boolean
     since: now, reduced, tracks, until: now + (reduced ? FADE : Math.max(longest + (promotion ? BECOME : 0), prize ? TAKE : 0)),
     taken: prize && piece ? {side: piece.side ? 0 : 1, from: centreOf(prizeAt(before, move))} : null
   };
+};
+/** When each piece that is on its way comes down, and whether that is into the velvet, one after another so that no two are heard as one. */
+export const contactsOf = ({since, tracks, taken, until, reduced}: Moving): {at: number; soft: boolean}[] => {
+  // What a pawn becomes is set down in its place.
+  const down = tracks.flatMap(({ms, was}) => [{at: since + ms, soft: false}, ...was === null ? [] : [{at: until, soft: false}]]);
+  if (taken) down.push({at: since + (reduced ? FADE : TAKE), soft: true});
+  let last = -Infinity; return down.map(({at, soft}) => ({at: last = Math.max(at, last + APART), soft}));
 };
 /** Sends a piece that was let go where it can't stand back to `square`. */
 export const settle = (square: Square, held: Held, now: number, reduced: boolean): Moving => {

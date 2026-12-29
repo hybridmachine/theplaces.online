@@ -89,6 +89,8 @@ export class ChessHand {
 
   // ——— For the page ———
 
+  /** The last pieces to be set going, which may be at rest by now. */
+  get moving() { return this.#moving; }
   /** When the last piece to be moved comes to rest, or did. */
   get rests() { return this.#moving?.until ?? -Infinity; }
   /** 'choosing' once Dive has been pressed and until a piece is, and then 'beside' it. */

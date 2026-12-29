@@ -188,6 +188,8 @@ export function* swallowInSteps(THREE: Three, {textures, shine = createShine(THR
   pose(0, 0);
   return {
     group,
+    /** Whether the bird itself is drawn. Beside a piece it may not be. */
+    get seen() { return bird.visible && group.parent !== null; },
     /** Shows the arrow and the line whatever is being said, so that the graphics card can get them ready. */
     set warming(on: boolean) { warming = on; },
     /**

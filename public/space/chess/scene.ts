@@ -243,7 +243,13 @@ export function* islandInSteps(THREE: Three, {tier, textures, shine = createShin
   };
 
   light(lit); resize(tier); update(0);
+  const isShown = (mesh: Drawn) => mesh.material instanceof THREE.ShaderMaterial;
   return {
+    /** What is drawn of the night and the weather, for whoever puts it into words. The stars and the moon are only in the sky, wherever the camera looks. */
+    get seen() {
+      const {lanterns, rain, stars, moon, moonAt, clouds} = lit, open = clouds[3] < .5;
+      return {lanterns: lanterns > .05, rain: rain > .02 && isShown(weather.sea), stars: stars > .3 && open && weather.stars.parent !== null, moon: moon > .1 && moonAt[1] > .02 && open && isShown(weather.sky) ? moonAt : null};
+    },
     /** What the box wears, for whatever stands on it. */
     scene, material, mark: marks.set, resize, update, light, without,
     dispose() {

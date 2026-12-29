@@ -16,10 +16,12 @@ import {ChessPlay} from './play.ts';
 import {broken} from './programs.ts';
 import {islandInSteps, type Marks} from './scene.ts';
 import {sandglassesInSteps, type Sandglasses} from './sandglasses.ts';
+import {createEar, type Hear} from './sounds.ts';
 import {swallowInSteps, type Swallow} from './swallow.ts';
 import {chessTable, type Shot} from './table.ts';
 import {BoardView} from './view.ts';
 import {createShine} from './weather.ts';
+import {chessWords} from './words.ts';
 
 type Three = typeof import('three');
 export interface ChessMetrics extends ShipMetrics {compiled?: number; warmed?: number; uploads?: number[]}
@@ -39,6 +41,9 @@ export interface ChessWorld {
   focus(): void;
   /** Steps back from whatever is open or held. False if the box may be folded. */
   back(): boolean;
+  /** Who is to be told when a sound is to be heard. Until somebody is, there are none. */
+  hear(hear: Hear): void;
+  /** The game and what was in the last picture, in words. */
   describe(): string;
   dispose(): void;
 }
@@ -116,9 +121,9 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
     made.push({dispose() { surface.remove(); document.querySelector('#chess-keys')?.remove(); spoken.remove(); root.className = ''; root.inert = false; }});
     root.className = 'visiting waiting'; root.inert = true;
 
-    const now = () => performance.now(), say = (text: string) => { spoken.textContent = text; }, view = new BoardView({reduced});
+    const now = () => performance.now(), say = (text: string) => { spoken.textContent = text; }, view = new BoardView({reduced}), ear = createEar(); let heard: Hear = () => {};
     const play: ChessPlay = new ChessPlay({
-      engine: createEngine(), memory, now, random: Math.random, changed: () => table.follow(), announce: say, cue() {},
+      engine: createEngine(), memory, now, random: Math.random, changed: () => table.follow(), announce: say, cue: name => { ear.cue(name, now()); },
       unanswered(error) { console.warn('The swallow could not answer.', error); },
       failed(error) { console.warn('The chess engine stopped.', error); host.chess?.leave(new Stopped(UNABLE)); }
     });
@@ -159,6 +164,7 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
       island.light(chessLight(calendar, over, {worldMs: host.lastCelestial ?? calendar.total, into: light}), integratedWind(motionSeconds));
       view.reduced = frame.reducedMotion; first ??= frame.motionSeconds;
       asIsland(tier, () => table.draw(renderer, START + frame.motionSeconds - first!, shot));
+      ear.frame({now: now(), moving: table.hand.moving, left: play.kept?.left ?? null, running: play.running}, heard);
       // Another tier has some shaders of its own.
       if (stepped && !warming) mend();
     };
@@ -175,7 +181,7 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
       },
       use(on) { root.className = on ? 'visiting' : 'visiting waiting'; root.inert = !on; surface.hidden = !on; if (on) resize(); else if (surface.contains(document.activeElement)) surface.blur(); },
       focus: table.focus, back: table.back,
-      describe: () => play.phase === 'setup' ? 'The captain\'s chess set, opened out on a small sea' : `The captain's chess set, with a game under way`,
+      hear(hear) { heard = hear; }, describe: () => chessWords(play, table.seen),
       dispose: release
     };
   } catch (error) { release(); throw error; }

@@ -1,10 +1,13 @@
 // What the page does while the captain's chess box is open: which of its buttons stay, where the keyboard goes, and who a press belongs to on the
 // way in and out. Loaded with the chess set. The board and what is written beside it look after themselves.
 import type {ChessVisit} from './space/chess-visit.ts';
+import type {Hear} from './space/chess/sounds.ts';
 
 export interface ChessPageOptions {
-  view(): {readonly chessStage?: ChessVisit['stage']; readonly chess?: Pick<ChessVisit, 'skip' | 'world'> | null};
+  view(): {readonly chessStage?: ChessVisit['stage']; readonly chess?: Pick<ChessVisit, 'skip' | 'world' | 'covers'> | null};
   dialogOpen(): boolean;
+  /** Plays a sound of the board, if there is to be any. */
+  cue: Hear;
   window?: EventTarget; document?: Document;
 }
 type Press = Event & Partial<Pick<PointerEvent, 'pointerId'>> & Partial<Pick<KeyboardEvent, 'key' | 'code' | 'repeat' | 'ctrlKey' | 'altKey' | 'metaKey'>>;
@@ -20,6 +23,7 @@ export class ChessPage {
   readonly #options: ChessPageOptions;
   readonly #page: Document;
   #stage: ChessVisit['stage'] = null;
+  #world: ChessVisit['world'] = null; #isMute = false;
   // The press that skipped the way: until when another is taken for the rest of it, and the finger that is still down.
   #until = -Infinity; #finger: number | null = null;
   // The keys pressed while the chess set was there, by where they are on the keyboard, since Shift changes what they are called. Held on after
@@ -37,10 +41,16 @@ export class ChessPage {
   /** Once for each frame of the view, after the ship's own buttons have been brought up to date. */
   sync() {
     const {chessStage: stage = null, chess} = this.#options.view(), {body} = this.#page, was = this.#stage;
-    chess?.world?.play.hold('page', this.#options.dialogOpen()); if (stage === was) return;
+    const {world = null} = chess ?? {}; if (world !== this.#world) { this.#world = world; world?.hear(this.#options.cue); }
+    world?.play.hold('page', this.#options.dialogOpen()); if (stage === was) return;
     this.#stage = stage; body.classList.toggle('at-chess', stage !== null && stage !== 'preparing');
-    if (stage === 'inside') { if (this.#adrift) chess?.world?.focus(); }
+    if (stage === 'inside') { if (this.#adrift) world?.focus(); }
     else if (!stage && this.#adrift) this.#page.querySelector<HTMLElement>('#ship-actions [data-ship-action="chess"]')?.focus({preventScroll: true});
+  }
+  /** The board and the game in words while they are what is seen, and otherwise null: on the way in and out the cabin may be. */
+  describe(): string | null {
+    const {chess} = this.#options.view(); if (!chess?.covers || !chess.world) return null;
+    try { return chess.world.describe(); } catch (error) { if (!this.#isMute) console.warn('The chess board could not be described.', error); this.#isMute = true; return null; }
   }
   /** Whether the keyboard has been left nowhere, or on what has only been standing in for this. */
   get #adrift() { const {activeElement: at, body} = this.#page; return !at || at === body || at.id === 'ship-button' || at.id === 'chess-board' || !at.getClientRects().length; }

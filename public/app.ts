@@ -6,6 +6,7 @@ import { Painting } from './painting.ts';
 import { Ambience } from './sound.ts';
 import { WorldClient, keepStream } from './world-client.ts';
 import { SceneDescriber } from './scene-description.ts';
+import { HeldKeys } from './held-keys.ts';
 import {cottageDescription} from '/shared/cottage.js';
 import {birdDescription} from '/shared/bird.js';
 import {FieldNotes} from './field-notes.ts';
@@ -105,11 +106,12 @@ function syncShip() {
   if (visible) wake();
 }
 // The chess set brings its own code for the page, before it opens.
-let chessPage: import('./chess-page.ts').ChessPage | null = null, chessAsked = -Infinity, chessKey = false;
+let chessPage: import('./chess-page.ts').ChessPage | null = null, chessAsked = -Infinity;
+const chessKeys = new HeldKeys();
 async function readyChess() {
   chessAsked = performance.now();
   const {ChessPage} = await import('./chess-page.ts');
-  chessPage ??= new ChessPage({view:()=>painter, dialogOpen:isDialogOpen});
+  chessPage ??= new ChessPage({view:()=>painter, dialogOpen:isDialogOpen, cue:name=>audio.chessCue(name)});
 }
 function syncChess() {
   chessPage?.sync();
@@ -234,11 +236,11 @@ document.addEventListener('click', event => {
 // chess set, folded it or gave up opening it does nothing more aboard. ChessPage sees to that too, once it is there, for the keys it keeps.
 let keyDownOn: EventTarget | null = null;
 document.addEventListener('keydown', event => {
-  if (!event.repeat) { keyDownOn = event.target; chessKey = !!painter.chessStage || buttonOf(event)?.getAttribute('data-ship-action') === 'chess'; }
-  else if (chessKey && !painter.chessStage) { event.preventDefault(); event.stopImmediatePropagation(); }
+  if (chessKeys.mine(event, !!painter.chessStage || !event.repeat && buttonOf(event)?.getAttribute('data-ship-action') === 'chess')) { event.preventDefault(); event.stopImmediatePropagation(); }
+  else if (!event.repeat) keyDownOn = event.target;
   else if ((event.key === 'Enter' || event.key === ' ') && (event.target === seatButton || event.target !== keyDownOn)) event.preventDefault();
 }, true);
-document.addEventListener('keyup', event => { if (event.key === ' ' && event.target !== keyDownOn) event.preventDefault(); }, true);
+document.addEventListener('keyup', event => { chessKeys.mine(event, false); if (event.key === ' ' && event.target !== keyDownOn) event.preventDefault(); }, true);
 document.addEventListener('keydown', event => {
   if (painter.sitting && !isDialogOpen()) { seatKey(event); return; }
   if(event.key==='Enter' && !event.repeat && !isDialogOpen() && (event.target===document.body || event.target instanceof Node && world.contains(event.target)) && painter.canPreviewShip) {
@@ -340,7 +342,7 @@ $('#return-live').onclick=()=>{study=null;document.querySelectorAll('[data-light
 const setText=(selector: string,text: string)=>{if($(selector).textContent!==text)$(selector).textContent=text;};
 const scene=new SceneDescriber({describe:text=>setText('#scene-description',text),announce:text=>setText('#scene-announcement',text)});
 const nearby=()=>{let words='';painter.tellMementos?.(visit=>{words=visit.describe();});return words;};
-const sceneOptions=()=>({things:nearby(),ship:painter.shipPreview?.describe(),oak:painter.oakDescription,scope:painter.observing?(painter.scope?.shaded?'shaded':'open'):null,puzzle:painter.puzzlesShown??null,study,paused:pausedAt!==null,disconnected:client.isExpired(),staticCottage:!painter.cottageActive,reducedMotion:!painter.motion,birdUnavailable:!painter.birdRenderer.valid,coincidenceActive:painter.coincidenceActive,room:painter.room??null,lit:painter.lit??null,furnished:!!painter.furnished,pictureTitles:painter.pictureTitles??[],skippedPieces:painter.skippedPieces??[]});
+const sceneOptions=()=>({things:nearby(),ship:painter.shipPreview?.describe(),chess:chessPage?.describe() ?? null,oak:painter.oakDescription,scope:painter.observing?(painter.scope?.shaded?'shaded':'open'):null,puzzle:painter.puzzlesShown??null,study,paused:pausedAt!==null,disconnected:client.isExpired(),staticCottage:!painter.cottageActive,reducedMotion:!painter.motion,birdUnavailable:!painter.birdRenderer.valid,coincidenceActive:painter.coincidenceActive,room:painter.room??null,lit:painter.lit??null,furnished:!!painter.furnished,pictureTitles:painter.pictureTitles??[],skippedPieces:painter.skippedPieces??[]});
 function accept(data: ClientSnapshot){
   // WorldClient has checked ordering and anchored the shared clock before this callback.
   snapshot=data;connection='live';
