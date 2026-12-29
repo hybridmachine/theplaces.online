@@ -194,10 +194,11 @@ export function drawShip(view: SpaceView,frame: ShipFrame) {
 // For how long, in ms, to wait for each part of the chess set that is on its way. At 150 kbit/s all of them come in time. A slower connection may take
 // a second press, for which whatever has come by then is kept.
 export const LATEST = 30_000;
-/** What is coming, or an error if it hasn't come by the latest. A request that is neither answered nor refused would otherwise be waited for for ever. */
-export const inTime = <T>(coming: Promise<T>, what: string) => new Promise<T>((resolve, reject) => {
-  const bell = setTimeout(() => reject(new Error(`${what} never came.`)), LATEST);
-  coming.then(resolve, reject).finally(() => clearTimeout(bell));
+/** What is coming, or an error if it hasn't come by the latest, or as soon as nobody wants it any more. A request that is neither answered nor refused would otherwise be waited for for ever. */
+export const inTime = <T>(coming: Promise<T>, what: string, signal?: AbortSignal) => new Promise<T>((resolve, reject) => {
+  const closed = () => reject(new Error('The box was closed before it had opened.')), bell = setTimeout(() => reject(new Error(`${what} never came.`)), LATEST);
+  if (signal?.aborted) closed(); else signal?.addEventListener('abort', closed, {once: true});
+  coming.then(resolve, reject).finally(() => { clearTimeout(bell); signal?.removeEventListener('abort', closed); });
 });
 // The chess set is asked for when its box is pressed. Not in a fade, which may be taking the visitor somewhere else.
 export async function openChess(view: SpaceView) {

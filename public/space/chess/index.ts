@@ -73,7 +73,7 @@ const dressed = async (fault: string | null, signal: AbortSignal) => {
     const coming = new Promise<void>((resolve, reject) => { link.onload = () => resolve(); link.onerror = () => { forget(link); reject(new Error('The chess style sheet could not be loaded.')); }; });
     document.head.append(link); return {link, coming};
   })();
-  const {link, coming} = sheet; try { await inTime(coming, 'The chess style sheet'); } catch (error) { if (!signal.aborted && sheet?.link === link) { forget(link); late++; } throw error; }
+  const {link, coming} = sheet; try { await inTime(coming, 'The chess style sheet', signal); } catch (error) { if (!signal.aborted && sheet?.link === link) { forget(link); late++; } throw error; }
 };
 const breath = () => new Promise(resolve => { setTimeout(resolve, 0); });
 const nextFrame = () => new Promise(requestAnimationFrame);
@@ -107,7 +107,7 @@ export async function openChess(THREE: Three, host: ShipHost, {storage, reduced,
 
   try {
     // Whoever is to think comes aboard while the rest is made, since nobody can be sent for later without a connection.
-    const engine = createEngine(workersThat(fault)); made.push(engine); const manned = inTime(engine.ready(), 'The chess engine'); manned.catch(() => {});
+    const engine = createEngine(workersThat(fault)); made.push(engine); const manned = inTime(engine.ready(), 'The chess engine', signal); manned.catch(() => {});
     await dressed(fault, signal); check();
     // ——— The world, a little at a time ———
     let {tier} = host; const shine = createShine(THREE), light = blankLight(), over = {cloud: 0, rain: 0, wind: 0};

@@ -111,7 +111,7 @@ export class ChessVisit {
   async open() {
     const host = this.#host, {signal} = this.#opening;
     try {
-      const {openChess} = await inTime(this.#load(), 'The chess set'); if (signal.aborted) return;
+      const {openChess} = await inTime(this.#load(), 'The chess set', signal); if (signal.aborted) return;
       const world = await openChess(THREE, host, {storage: host.storage, reduced: !host.motion, signal});
       if (signal.aborted) { world.dispose(); return; }
       this.#world = world;   // the next frame of the view sets out

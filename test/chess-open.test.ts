@@ -133,6 +133,12 @@ test('what never comes is given up after a while, and asked for again', async t 
   it.crew.comes = false; t.mock.timers.enable({apis: ['setTimeout']}); const fourth = it.open(); for (let i = 0; i < 400; i++) await pass(1); assert.deepEqual(fourth.said, {}); await pass(LATEST); await fourth.done; assert.match(String(fourth.said.error), /engine never came/);
 });
 
+test('an opening that is cancelled lets go of everything at once', async t => {
+  const it = cabin(t, {slow: true, from: await fresh()});
+  for (let i = 0; i < 4; i++) { const opening = it.open(); await settle(); opening.closing.abort(); await settle(); assert.match(String(opening.said.error), /closed/); assert.equal(it.workers.filter(({ended}) => !ended).length, 0, `${i}, waiting for the style sheet`); }
+  assert.equal(it.sheets().length, 1, 'which is still on its way'); it.sheets()[0].onload(); it.crew.comes = false; const opening = it.open(); await new Promise(done => setTimeout(done, 300)); assert.deepEqual(opening.said, {}); opening.closing.abort(); await settle(); assert.match(String(opening.said.error), /closed/); assert.ok(it.workers.every(({ended}) => ended)); assert.deepEqual(it.ids(), ['world', 'chess-panel']);
+});
+
 test('?chessFail= breaks one thing at a time, and only with ?check', async t => {
   const warn = t.mock.method(console, 'warn', () => {});
   for (const search of ['?chessFail=scene', '?check', '']) assert.equal(chessFault(search), null); assert.equal(chessFault('?check&chessFail=scene'), 'scene');
