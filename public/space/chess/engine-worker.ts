@@ -1,4 +1,5 @@
-// Thinks off the page's own thread, so that the sea keeps moving. It answers one question after another and remembers nothing between them.
+// Thinks off the page's own thread, so that the sea keeps moving. It says when it is there, answers one question after another
+// and remembers nothing between them.
 import {Board, START, moveText, type Move} from '../../../shared/chess/board.ts';
 import type {Game} from '../../../shared/chess/game.ts';
 import {HINT_NODES, hintFrom, threatFrom, type Hint, type Threat} from '../../../shared/chess/guide.ts';
@@ -37,9 +38,11 @@ const lookOver = (moves: readonly Move[], move: Move): Warning | null => {
   const [after] = search(made.board, {nodes, history: made.history}).lines; return after ? warningFor(board, move, before, after) : null;
 };
 
-export const answer = (question: Question & {id: number}): Answer => {
+/** `blind` has whatever the swallow asks fail, and nothing else. */
+export const answer = (question: Question & {id: number}, blind = false): Answer => {
   const {id} = question;
   try {
+    if (blind && question.ask !== 'move') throw new Error('Asked to fail.');
     if (question.ask === 'hint' || question.ask === 'threat') return {id, ...guide(question.ask, question.moves)};
     if (question.ask === 'warn') return {id, warning: lookOver(question.moves, question.move)};
     if (question.ask === 'look') { const {game, before, after} = question, points = turningPoints(game, before, after); return {id, look: {points, end: points.length ? null : closingOf(game, before, after)}}; }
@@ -51,4 +54,8 @@ export const answer = (question: Question & {id: number}): Answer => {
 };
 
 // Only as a worker: the tests ask `answer` directly.
-if ('WorkerGlobalScope' in globalThis) self.addEventListener('message', ({data}: MessageEvent<Question & {id: number}>) => self.postMessage(answer(data)));
+if ('WorkerGlobalScope' in globalThis) {
+  const fail = new URLSearchParams(self.location.search).get('fail');   // see workersThat
+  self.addEventListener('message', ({data}: MessageEvent<Question & {id: number}>) => { const said = answer(data, fail === 'search'); if (fail === 'stop') throw new Error('Asked to fail.'); self.postMessage(said); });
+  self.postMessage({ready: true});
+}

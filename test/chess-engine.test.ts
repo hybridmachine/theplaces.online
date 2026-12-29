@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {isRecord} from '../shared/guards.ts';
 import {Board, START, moveText, parseMove, square} from '../shared/chess/board.ts';
-import {Cancelled, createEngine, pauseFor, type EngineWorker} from '../public/space/chess/engine.ts';
+import {Cancelled, PATIENCE, createEngine, pauseFor, type EngineWorker} from '../public/space/chess/engine.ts';
 import {answer} from '../public/space/chess/engine-worker.ts';
 import {positionsOf} from '../shared/chess/look-back.ts';
 import type {Line} from '../shared/chess/search.ts';
@@ -20,46 +20,86 @@ class FakeWorker extends EventTarget implements EngineWorker {
 const E4 = parseMove('e2e4'), D4 = parseMove('d2d4'), replies = (move = E4) => (q: Record<string, unknown>, w: FakeWorker) => w.say({id: q.id, move}), dies = (_: unknown, w: FakeWorker) => w.die(), silent = () => {};
 const crew = (...scripts: ((q: Record<string, unknown>, w: FakeWorker) => void)[]) => { const made: FakeWorker[] = [], engine = createEngine(() => { const w = new FakeWorker(scripts[made.length] ?? silent); made.push(w); return w; }); return {made, engine}; };
 
+/** Whoever was sent for has come aboard. */
+const aboard = async (...made: FakeWorker[]) => { for (const worker of made) worker.say({ready: true}); await settled(); };
+const settled = () => new Promise<void>(resolve => { setImmediate(resolve); });
+
 test('the engine recovers once', async () => {
   const {made, engine} = crew(dies, replies()); assert.equal(made.length, 0, 'nothing is started before it is needed');
-  assert.deepEqual(await engine.chooseMove(START, 'cook', 7, ['a']), E4); assert.equal(made.length, 2); assert.ok(made[0].ended);
-  assert.deepEqual({...made[1].heard[0], id: 0}, {...made[0].heard[0], id: 0}, 'the same question again');
-  const twice = crew(dies, dies, replies()); await assert.rejects(twice.engine.chooseMove(START, 'cook', 7, []), (error: unknown) => error instanceof Error && !(error instanceof Cancelled)); assert.equal(twice.made.length, 2);
-  assert.deepEqual(await twice.engine.chooseMove(START, 'cook', 7, []), E4, 'and it can be asked again');
+  assert.deepEqual(await engine.chooseMove(START, 'cook', 7, ['a']), E4); assert.ok(made[0].ended); assert.equal(made[0].heard.length, 1);
+  assert.deepEqual({...made[1].heard[0], id: 0}, {...made[0].heard[0], id: 0}, 'the same question again'); engine.dispose();
+  const twice = crew(dies, dies, replies()); await assert.rejects(twice.engine.chooseMove(START, 'cook', 7, []), (error: unknown) => error instanceof Error && !(error instanceof Cancelled)); assert.deepEqual(twice.made.filter(({heard}) => heard.length).length, 2);
+  assert.deepEqual(await twice.engine.chooseMove(START, 'cook', 7, []), E4, 'and it can be asked again'); twice.engine.dispose();
 });
 
 test('a worker that cannot even start counts as dead', async () => {
   let tries = 0; const engine = createEngine(() => { tries++; throw new Error('no workers here'); });
-  await assert.rejects(engine.lines(START, {nodes: 1}), /no workers here/); assert.equal(tries, 2);
+  await assert.rejects(engine.lines(START, {nodes: 1}), /no workers here/); assert.equal(tries, 2); await assert.rejects(engine.ready(), /no workers here/);
+});
+
+test('one is there from the opening on, and another in reserve once the first has come', async () => {
+  const {made, engine} = crew(replies()); let isReady = false; const ready = engine.ready().then(() => { isReady = true; }); await settled(); assert.equal(made.length, 1); assert.equal(isReady, false);
+  await aboard(made[0]); await ready; assert.equal(made.length, 2); await aboard(made[1]); assert.deepEqual(await engine.chooseMove(START, 'boy', 1, []), E4); assert.deepEqual(made.map(({heard}) => heard.length), [1, 0]); engine.dispose(); assert.ok(made.every(({ended}) => ended));
+  // If its code can't be had, the box had better stay shut. And whoever gives up opening it waits for nobody.
+  const none = crew(); const never = none.engine.ready(); none.made[0].die(); await assert.rejects(never, /stopped working/); assert.equal(none.made.length, 1); none.engine.dispose();
+  const left = crew(), gone = left.engine.ready(); left.engine.dispose(); await assert.rejects(gone, Cancelled); assert.ok(left.made[0].ended);
+});
+
+test('without a connection it goes on after a question is withdrawn, again and again, and after one stops', async () => {
+  // Only the two that came with the opening can ever be had.
+  const made: FakeWorker[] = [], script = (q: Record<string, unknown>, w: FakeWorker) => { if (q.opponent !== 'captain') w.say({id: q.id, move: E4}); };
+  const engine = createEngine(() => { const w = new FakeWorker(script); made.push(w); if (made.length > 2) queueMicrotask(() => w.die()); return w; }), withdrawn = async () => { const asked = engine.chooseMove(START, 'captain', 1, []); engine.cancel(); await assert.rejects(asked, Cancelled); };
+  const ready = engine.ready(); await aboard(made[0]); await ready; await aboard(made[1]);
+  await withdrawn(); assert.deepEqual(await engine.chooseMove(START, 'boy', 1, []), E4); await withdrawn(); assert.deepEqual(made.map(({heard}) => heard.length), [1, 2]); assert.ok(made.every(({ended}) => !ended));
+  // Both are still at work on what nobody wants now, so the next question waits for whoever is done first. One withdrawn while it waits is never put.
+  await withdrawn(); const waits = engine.chooseMove(START, 'boy', 2, []); await settled(); assert.deepEqual(made.map(({heard}) => heard.length), [1, 2]); made[1].say({id: made[1].heard[1].id, move: D4}); assert.deepEqual(await waits, E4); assert.equal(made[1].heard.length, 3);
+  made[0].say({id: made[0].heard[0].id, move: D4});
+  // One dies over a question, and the other takes it up. What is sent for in its place never comes.
+  const asked = engine.chooseMove(START, 'captain', 3, []); await settled(); assert.equal(made[0].heard.length, 2); made[0].die(); await settled(); assert.equal(made.length, 3); assert.ok(made[2].ended); assert.equal(made[2].heard.length, 0); assert.equal(made[1].heard.at(-1)?.seed, 3); made[1].say({id: made[1].heard.at(-1)?.id, move: D4}); assert.deepEqual(await asked, D4);
+  await withdrawn(); const last = engine.chooseMove(START, 'boy', 4, []); await settled(); made[1].say({id: made[1].heard.at(-1)?.id, move: D4}); assert.deepEqual(await last, E4); engine.dispose();
+});
+
+test('one that never answers is given up', async t => {
+  t.mock.timers.enable({apis: ['setInterval']}); const pass = async (seconds: number) => { for (let i = 0; i < seconds; i++) { t.mock.timers.tick(1000); await settled(); } };
+  const {made, engine} = crew(silent, silent, replies()), ready = engine.ready(); await aboard(made[0]); await ready; await aboard(made[1]); let why: unknown = null; engine.hint([]).catch((error: unknown) => { why = error; });
+  await pass(PATIENCE - 1); assert.equal(made[0].ended, false); await pass(1); assert.equal(made[0].ended, true); assert.equal(made[1].heard.length, 1, 'the other is asked'); await pass(PATIENCE - 1); assert.equal(why, null); await pass(1); assert.match(String(why), /never answered/); assert.ok(made[1].ended);
+  assert.deepEqual(await engine.chooseMove(START, 'boy', 1, []), E4); await pass(PATIENCE * 2); assert.equal(made[2].ended, false, 'nobody is hurried who has nothing to do'); engine.dispose();
+  // Nor does one that was forgotten hold up the next question for ever.
+  const both = crew(silent, silent, replies()); for (let i = 0; i < 2; i++) { const asked = both.engine.threat([]); both.engine.cancel(); await assert.rejects(asked, Cancelled); } const waits = both.engine.chooseMove(START, 'boy', 1, []); await pass(PATIENCE); assert.deepEqual(await waits, E4); both.engine.dispose();
 });
 
 test('cancel rejects with Cancelled, and a late message is ignored', async () => {
   const {made, engine} = crew(silent, silent); engine.cancel();
-  const first = engine.chooseMove(START, 'captain', 1, []); engine.cancel(); await assert.rejects(first, Cancelled); assert.ok(made[0].ended, 'it stops working');
-  const second = engine.chooseMove(START, 'captain', 1, []); made[0].say({id: made[0].heard[0].id, move: D4}); made[1].say({id: made[0].heard[0].id, move: D4}); made[1].say('nonsense');
-  made[1].say({id: made[1].heard[0].id, move: E4}); assert.deepEqual(await second, E4); made[1].say({id: made[1].heard[0].id, move: D4}); made[0].die(); assert.equal(made.length, 2);
+  const first = engine.chooseMove(START, 'captain', 1, []); engine.cancel(); await assert.rejects(first, Cancelled);
+  const second = engine.chooseMove(START, 'captain', 1, []); assert.equal(made[1].heard.length, 1, 'the other is asked at once'); made[0].say({id: made[0].heard[0].id, move: D4}); made[1].say({id: made[0].heard[0].id, move: D4}); made[1].say('nonsense');
+  made[1].say({id: made[1].heard[0].id, move: E4}); assert.deepEqual(await second, E4); made[1].say({id: made[1].heard[0].id, move: D4}); made[0].die(); assert.equal(made[1].ended, false); engine.dispose();
 });
 
 test('there is one question at a time', async () => {
   const {made, engine} = crew(silent, replies()), first = engine.chooseMove(START, 'boy', 1, []), second = engine.chooseMove(START, 'boy', 2, []);
   await assert.rejects(first, Cancelled); assert.deepEqual(await second, E4); assert.equal(made.length, 2);
-  assert.deepEqual(await engine.chooseMove(START, 'boy', 3, []), E4); assert.equal(made.length, 2, 'a worker that is doing well is kept');
+  assert.deepEqual(await engine.chooseMove(START, 'boy', 3, []), E4); assert.equal(made.length, 2, 'a worker that is doing well is kept'); engine.dispose();
 });
 
 test('a question the engine refuses is refused at once, and an answer that makes no sense is not passed on', async () => {
-  const refuses = crew((q, w) => w.say({id: q.id, error: 'the game is over'})); await assert.rejects(refuses.engine.chooseMove(START, 'boy', 1, []), /the game is over/); assert.equal(refuses.made.length, 1);
-  const muddled = crew((q, w) => w.say({id: q.id, move: {from: 'e2'}}), (q, w) => w.say({id: q.id, lines: [{}]})); await assert.rejects(muddled.engine.chooseMove(START, 'boy', 1, []), /answer/); assert.equal(muddled.made.length, 2);
+  const refuses = crew((q, w) => w.say({id: q.id, error: 'the game is over'})); await assert.rejects(refuses.engine.chooseMove(START, 'boy', 1, []), /the game is over/); assert.equal(refuses.made.filter(({heard}) => heard.length).length, 1);
+  const muddled = crew((q, w) => w.say({id: q.id, move: {from: 'e2'}}), (q, w) => w.say({id: q.id, lines: [{}]})); await assert.rejects(muddled.engine.chooseMove(START, 'boy', 1, []), /answer/); assert.equal(muddled.made.filter(({heard}) => heard.length).length, 2);
 });
 
 test('nothing is left running', async () => {
-  const {made, engine} = crew(silent), asked = engine.lines(START, {nodes: 10}); engine.dispose(); await assert.rejects(asked, Cancelled); assert.ok(made[0].ended);
-  await assert.rejects(engine.lines(START, {nodes: 10}), Cancelled); assert.equal(made.length, 1);
+  const {made, engine} = crew(silent), asked = engine.lines(START, {nodes: 10}); engine.dispose(); await assert.rejects(asked, Cancelled); assert.ok(made.every(({ended}) => ended)); const {length} = made;
+  await assert.rejects(engine.lines(START, {nodes: 10}), Cancelled); assert.equal(made.length, length);
 });
 
 test('the worker answers both questions, from the shared rules', () => {
   const move = answer({id: 4, ask: 'move', fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1', opponent: 'captain', seed: 3, history: []}); assert.ok('move' in move); assert.equal(moveText(move.move), 'a1a8'); assert.equal(move.id, 4);
   const lines = answer({id: 5, ask: 'lines', fen: START, limits: {nodes: 300, lines: 3}}); assert.ok('lines' in lines); assert.equal(lines.lines.length, 3);
   assert.deepEqual(answer({id: 6, ask: 'move', fen: '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1', opponent: 'boy', seed: 3, history: []}), {id: 6, error: 'the game is over'});
+});
+
+test('a search that fails for the swallow is told as one, and the opponent\'s goes on', () => {
+  for (const question of [{ask: 'hint', moves: []}, {ask: 'threat', moves: []}, {ask: 'warn', moves: [], move: E4}, {ask: 'lines', fen: START, limits: {nodes: 10}}] as const) assert.deepEqual(answer({id: 3, ...question}, true), {id: 3, error: 'Asked to fail.'});
+  assert.ok('move' in answer({id: 3, ask: 'move', fen: START, opponent: 'boy', seed: 1, history: []}, true));
 });
 
 test('a reply waits as someone thinking would, less when there is little to think about', () => {
