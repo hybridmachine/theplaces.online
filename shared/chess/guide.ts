@@ -113,7 +113,7 @@ const whatFollows = (board: Board, {moves: [first, ...rest]}: Line): string[] =>
 };
 
 // The squares are the fact's own, so that nothing is drawn but what was proved.
-const attacksIn = (fact: Fact | null, {to}: Move): Attack[] => {
+export const attacksIn = (fact: Fact | null, {to}: Move): Attack[] => {
   switch (fact?.kind) {
     case 'pin': case 'skewer': return [{from: fact.by, on: fact.behind}];
     case 'fork': return fact.targets.slice(0, MOST_ATTACKS).map(on => ({from: fact.by, on}));

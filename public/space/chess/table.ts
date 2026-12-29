@@ -62,9 +62,10 @@ export function chessTable(THREE: Three, {play, view, surface, panel: root, isla
   const camera = new THREE.PerspectiveCamera(42, 1, .05, 600), toBoard = () => surface.focus({preventScroll: true});
   let width = 1, height = 1, within: Room = {left: 0, top: 0, right: 1, bottom: 1};
   /** What the swallow speaks of. An empty square has a small mark, since a piece would hide it. */
-  const spoken = (): Pick<Marks, 'told' | 'reach'> => {
+  const spoken = (): Partial<Marks> => {
     const {saying, board} = play; if (!saying) return {};
-    const {ring, squares} = saying; return {told: [...ring === null ? [] : [ring], ...squares.filter(at => board.at(at))], reach: squares.filter(at => !board.at(at))};
+    // In a look back, the marks of the last move are those of the move that was made from here.
+    const {ring, squares, made} = saying; return {...made && {last: [made.from, made.to]}, told: [...ring === null ? [] : [ring], ...squares.filter(at => board.at(at))], reach: squares.filter(at => !board.at(at))};
   };
   const refresh = () => { island.mark(marks({...hand.marks(), ...spoken()})); panel.update(); changed(); };
   /** Whatever is open goes first, then a piece is let go of, and then a dive is over. False if there was nothing to step back from. */

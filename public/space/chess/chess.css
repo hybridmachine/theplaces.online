@@ -108,6 +108,8 @@
   .chess-card{position:static;flex:0 1 auto;width:auto;min-height:0;max-height:none;margin-top:auto;padding:12px 14px;transform:none}
   .chess-card h2{margin:0 0 4px;font-size:19px}.chess-said{min-height:0}.chess-buttons{gap:6px;padding-top:10px}
   #chess-panel .chess-card button{padding-inline:13px}
+  /* All three in one row, or the longest of what is said there would have to be scrolled. */
+  #chess-panel .review button{padding-inline:10px}
   #chess-panel.visiting{--row:calc(max(6px,env(safe-area-inset-top)) + 48px)}
   .at-chess .tools{top:max(6px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left))}
   .at-chess .topbar{top:max(6px,env(safe-area-inset-top));left:calc(max(8px,env(safe-area-inset-left)) + 150px)}.at-chess:has(#fullscreen-button[hidden]) .topbar{left:calc(max(8px,env(safe-area-inset-left)) + 100px)}

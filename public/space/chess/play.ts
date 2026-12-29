@@ -3,7 +3,8 @@
 import {DARK, LIGHT, moveText, type Board, type Kind, type Move, type Side, type Square} from '../../../shared/chess/board.ts';
 import {give, startClock, tick, type Clock} from '../../../shared/chess/clock.ts';
 import {boardOf, canTakeBack, lost, newGame, play, resign, runOut, takeBack, taken, type Game} from '../../../shared/chess/game.ts';
-import {GENTLE_START, TERMS, explainPiece, explainRefusal, preyOf, termsIn, type Attack, type Hint} from '../../../shared/chess/guide.ts';
+import {GENTLE_START, TERMS, explainPiece, explainRefusal, preyOf, termsIn, type Hint} from '../../../shared/chess/guide.ts';
+import {canLookBack} from '../../../shared/chess/look-back.ts';
 import {PIECE_NAMES, describeEnding, inNotation, inWords} from '../../../shared/chess/notation.ts';
 import {OPPONENTS, type OpponentId} from '../../../shared/chess/opponents.ts';
 import {NO_REASON} from '../../../shared/chess/reasons.ts';
@@ -11,23 +12,16 @@ import type {Kept, Setup} from '../../../shared/chess/record.ts';
 import {WARN, type Warning} from '../../../shared/chess/warnings.ts';
 import {Cancelled, pauseFor, type Engine} from './engine.ts';
 import type {ChessMemory} from './memory.ts';
+import {ChessReview, type Review} from './review.ts';
+import {speech, type Saying} from './saying.ts';
 
-/** In 'checking' a move has been chosen and is being looked over, and in 'warned' it waits for an answer. 'review' is for the look back, which is still to come. */
+/** In 'checking' a move has been chosen and is being looked over, and in 'warned' it waits for an answer. In 'review' a finished game is looked back at. */
 export type Phase = 'setup' | 'yours' | 'checking' | 'warned' | 'promoting' | 'thinking' | 'over' | 'review';
 export type ChessCue = 'move' | 'capture' | 'chirp' | 'bell' | 'sand' | 'open' | 'fold';
 /** A move as it is read out and as it is written down. */
 export interface Told {readonly words: string; readonly notation: string}
 export type Term = keyof typeof TERMS;
 export type Question = 'hint' | 'threat' | {piece: Square} | {refused: readonly [Square, Square]} | {term: Term};
-/** What the swallow is saying, about the board as it stands. */
-export interface Saying {
-  readonly label: string; readonly title: string; readonly text: string;
-  /** One thing to keep in mind about the move, and what might follow one that has no reason. */
-  readonly caution: string | null; readonly next: readonly string[];
-  /** The piece it is about, the other squares it speaks of, and the square to look at first. */
-  readonly ring: Square | null; readonly squares: Square[]; readonly at: Square | null;
-  readonly arrow: Move | null; readonly attacks: readonly Attack[]; readonly step: 1 | 2 | 3 | null; readonly intro: boolean;
-}
 export interface PlayOptions {
   engine: Engine; memory: ChessMemory;
   /** Steadily rising, in ms. */
@@ -49,8 +43,8 @@ export interface PlayOptions {
 const LONGEST = 4000, LAST_MINUTE = 60_000;
 const FIRST: Setup = {opponent: 'boy', minutes: 0, warnings: false};
 const ELSEWHERE = 'This game has gone on in another tab. Here is how it stands.', UNKEPT = 'This browser isn\'t keeping the game, so it lasts only for this visit.';
-const AIMS = ['The aim', 'Who moves first', 'How to move', 'If you wonder'], SWALLOW = 'The swallow';
-const UNCLEAR = {title: 'I can\'t tell', text: 'I can\'t see clearly just now. You can go on playing, or ask me again.'};
+const AIMS = ['The aim', 'Who moves first', 'How to move', 'If you wonder'];
+const UNCLEAR = {title: 'I can\'t tell', text: 'I can\'t see clearly just now. You can go on playing, or ask me again.'}, UNSEEN = 'I can\'t see clearly just now. The game is as you left it, and you can ask me again.';
 const WORDS: Record<Term, string> = {check: 'Check', checkmate: 'Checkmate', stalemate: 'Stalemate', castling: 'Castling', 'en-passant': 'En passant', promotion: 'Promotion', pin: 'A pin'};
 const UNDER_WAY: readonly Phase[] = ['yours', 'checking', 'warned', 'promoting', 'thinking'];
 
@@ -61,7 +55,6 @@ interface Trial {readonly move: Move; waited: number; found?: Warning | null}
 export const inPassing = (name: string) => name.slice(0, 1).toLowerCase() + name.slice(1);
 const sameGame = (a: Kept, b: Kept) => a.opponent === b.opponent && a.minutes === b.minutes && a.seed === b.seed && a.game.moves.length === b.game.moves.length
   && a.game.moves.every((move, i) => moveText(move) === moveText(b.game.moves[i])) && a.game.ending?.kind === b.game.ending?.kind && a.game.ending?.winner === b.game.ending?.winner;
-const speech = (title: string, text: string, more: Partial<Saying> = {}): Saying => ({label: SWALLOW, title, text, caution: null, next: [], ring: null, squares: [], at: null, arrow: null, attacks: [], step: null, intro: false, ...more});
 
 export class ChessPlay {
   readonly #options: PlayOptions;
@@ -79,10 +72,15 @@ export class ChessPlay {
   #aside: {saying: Saying; steps: readonly Saying[]} | null = null;   // what it was in the middle of when asked why a move isn't allowed
   #refused: readonly [Square, Square] | null = null; #pointing = false; #terms: readonly Term[] | null = null;
   #trial: Trial | null = null; #warning: Warning | null = null;
+  readonly #review: ChessReview;
   #notice: string | null = null; #unkept = false; #words: string[] = []; #stale = false; #closed = false;
 
   constructor(options: PlayOptions) {
     this.#options = options; const kept = options.memory.load();
+    this.#review = new ChessReview({
+      engine: options.engine, found: () => { options.cue('chirp'); this.#done(); },
+      failed: error => { options.unanswered(error); this.#to('over'); this.#saying = speech(UNCLEAR.title, UNSEEN); this.#done(); }
+    });
     if (kept) { this.#take(kept); if (kept.game.ending) this.#phase = 'over'; }
   }
 
@@ -92,19 +90,19 @@ export class ChessPlay {
   get selected() { return this.#selected; }
   /** What to offer for the next game: the last choices. */
   get suggested(): Setup { if (!this.#kept) return FIRST; const {opponent, minutes, warnings} = this.#kept; return {opponent, minutes, warnings}; }
-  /** As it stands. A move puts another board in its place and leaves this one alone. */
-  get board(): Board { return this.#board; }
-  get moves(): readonly Move[] { return this.#kept?.game.moves ?? []; }
-  get told(): readonly Told[] { return this.#told; }
+  /** As it stands, or as it stood at the moment that is being looked back at, like all that is told of it here. A move puts another board in its place and leaves this one alone. */
+  get board(): Board { return this.#review.stood?.board ?? this.#board; }
+  get moves(): readonly Move[] { return this.#review.stood?.moves ?? this.#kept?.game.moves ?? []; }
+  get told(): readonly Told[] { const {stood} = this.#review; return stood ? this.#told.slice(0, stood.moves.length) : this.#told; }
   /** The pieces each side has had taken. */
-  get lost(): readonly [Kind[], Kind[]] { return this.#lost; }
+  get lost(): readonly [Kind[], Kind[]] { return this.#review.stood?.lost ?? this.#lost; }
   /** The pawn that is waiting to become something. */
   get promoting() { return this.#promoting; }
   /** Begun and not over. */
   get unfinished() { return this.moves.length > 0 && !this.#kept?.game.ending; }
   /** Kept, and can be carried on. That is so before the first move too, while there is still something to teach. */
   get waiting() { return this.#phase === 'setup' && (this.unfinished || !!this.#kept?.intro && !this.#kept.game.ending); }
-  get canTakeBack() { return !!this.#kept && !this.#kept.minutes && (this.#under || this.#phase === 'over') && canTakeBack(this.#kept.game); }
+  get canTakeBack() { return !!this.#kept && !this.#kept.minutes && (this.#under || this.#phase === 'over' || this.#phase === 'review') && canTakeBack(this.#kept.game); }
   /** Where a move comes from and goes to while it is being looked over. It hasn't been made yet. */
   get trying(): {readonly from: Square; readonly to: Square} | null { return this.#trial && {from: this.#trial.move.from, to: this.#trial.move.to}; }
   /** What the swallow has against the move just chosen, until that is answered. `saying` holds the same in words. */
@@ -112,7 +110,7 @@ export class ChessPlay {
   /** One quiet line that isn't about the moves, until the next move. */
   get notice() { return this.#notice; }
   /** What the swallow says. It speaks only when it is asked, at the start of a gentle game, and before a serious mistake if that is wanted. */
-  get saying() { return this.#saying; }
+  get saying(): Saying | null { return this.#review.saying ?? this.#saying; }
   /** How many more steps there are to what it is saying. */
   get unsaid() { return this.#steps.length; }
   /** Whether it is explaining a move that isn't allowed, and was in the middle of something else. */
@@ -280,7 +278,7 @@ export class ChessPlay {
     this.#refused = [from, to]; this.#done();
   }
   /** Ends whatever it is saying, thinking about or waiting to be shown. A warning has to be answered instead. */
-  hush() { if (!this.#closed && this.#phase !== 'checking' && this.#phase !== 'warned') { this.#quieten(); this.#done(); } }
+  hush() { if (this.#phase === 'review') this.closeReview(); else if (!this.#closed && this.#phase !== 'checking' && this.#phase !== 'warned') { this.#quieten(); this.#done(); } }
 
   /** False if another tab turned out to have gone further, and its game is on the board now. */
   #quieten(): boolean {
@@ -303,12 +301,28 @@ export class ChessPlay {
     return speech(title, explainPiece(this.#board, what.piece), {ring: what.piece, at: what.piece, squares: piece?.side === DARK ? preyOf(this.#board, what.piece) : this.ways(what.piece).map(({to}) => to)});
   }
 
+  // ——— Looking back ———
+
+  /** What is being looked back at, or null. */
+  get review(): Review | null { return this.#review.state; }
+  /** Whether the game has ended and there is enough of it to look back at. */
+  get canLookBack() { return this.#phase === 'over' && !!this.#kept && canLookBack(this.#kept.game); }
+  /** Looks the game over for the moves on which it turned, and shows the first. Resolves once there is something to show, or it was closed. */
+  async lookBack() {
+    const game = this.#kept?.game; if (this.#closed || !game || !this.canLookBack) return;
+    this.#stop(); this.#to('review'); this.#review.hold(this.#holds.size > 0); const looking = this.#review.open(game); this.#done(); await looking;
+  }
+  reviewStep(by: 1 | -1) { if (this.#closed || this.#phase !== 'review') return; this.#review.step(by); this.#done(); }
+  /** Back to the end of the game, whether or not it had found anything. */
+  closeReview() { if (this.#closed || this.#phase !== 'review') return; this.#stop(); this.#to('over'); this.#done(); }
+
   // ——— What happens round it ———
 
   /** Stops the clocks and holds back every move, the reply too, until every reason has gone: 'hidden', 'page' or 'away'. */
   hold(reason: string, held: boolean) {
     if (this.#closed || held === this.#holds.has(reason)) return;
     this.#charge(); if (held) this.#holds.add(reason); else this.#holds.delete(reason);
+    this.#review.hold(this.#holds.size > 0);
     this.#to(this.#phase); if (held && this.#under && this.#kept) this.#keep({...this.#kept, left: this.#unspent()});
     this.#done();
   }
@@ -328,7 +342,7 @@ export class ChessPlay {
   /** Saves the game and leaves it waiting. A finished one stays as it ended. */
   leave() {
     if (this.#closed) return;
-    this.#charge(); this.#selected = this.#promoting = this.#wanted = null; if (!this.#under) this.#forget();
+    this.#charge(); this.#selected = this.#promoting = this.#wanted = null; if (this.#phase === 'review') this.closeReview(); if (!this.#under) this.#forget();
     if (this.#under && this.#kept) { const left = this.#unspent(); this.#stop(); this.#to('setup'); if (left) this.#clock = {...this.#clock, left}; this.#keep({...this.#kept, left}); }
     this.#done();
   }
@@ -352,7 +366,7 @@ export class ChessPlay {
   }
 
   /** Withdraws the question put to the opponent or to the swallow, any answer, and a move that hasn't been made yet. */
-  #stop() { this.#asked++; this.#reply = null; this.#forget(); this.#options.engine.cancel(); }
+  #stop() { this.#asked++; this.#reply = null; this.#forget(); this.#review.close(); this.#options.engine.cancel(); }
   #to(phase: Phase) { this.#phase = phase; this.#clock = {...this.#clock, side: this.#side()}; }
   /** On to whoever has the move. `last` is the move just made, if it took something. */
   #goOn(last: Move | null = null) {

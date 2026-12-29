@@ -4,6 +4,8 @@ import {isRecord} from '../shared/guards.ts';
 import {Board, START, moveText, parseMove, square} from '../shared/chess/board.ts';
 import {Cancelled, createEngine, pauseFor, type EngineWorker} from '../public/space/chess/engine.ts';
 import {answer} from '../public/space/chess/engine-worker.ts';
+import {positionsOf} from '../shared/chess/look-back.ts';
+import type {Line} from '../shared/chess/search.ts';
 
 /** A worker whose script is given here. `heard` is every question it was asked. */
 class FakeWorker extends EventTarget implements EngineWorker {
@@ -88,6 +90,17 @@ test('a hint or a threat that makes no sense is not passed on', async () => {
   for (const wrong of [{...hint, nudge: 3}, {...hint, look: {...hint.look, square: 64}}, {...hint, look: {...hint.look, reach: ['e4']}}, {...hint, move: {...hint.move, move: 'e2e4'}}, {...hint, move: {...hint.move, caution: 1}}, {...hint, move: {...hint.move, next: [4]}}, {...hint, move: {...hint.move, attacks: undefined}}, {...hint, move: {...hint.move, attacks: [{from: 28, on: 64}]}}, {...hint, move: {...hint.move, attacks: Array(4).fill({from: 28, on: 35})}}, {nudge: 'Look.'}, null])
     await assert.rejects(crew(says({hint: wrong}), says({hint: wrong})).engine.hint([]), /made no sense/);
   for (const wrong of [{text: 'Boo.'}, {text: 'Boo.', squares: [-1]}, {squares: []}]) await assert.rejects(crew(says({threat: wrong}), says({threat: wrong})).engine.threat([]), /made no sense/);
+});
+
+test('the worker looks a finished game over, and only what makes sense is passed on', async () => {
+  const moves = game('e2e4 e7e5 d1h5 b8c6 h5f7 e8f7 g1f3 g8f6'), ended = {moves, ending: {kind: 'resigned' as const, winner: 1 as const}}, before: Line[] = [], after: Line[] = [];
+  for (const {board, history} of positionsOf(ended)) { const said = answer({id: 1, ask: 'lines', fen: board.fen(), limits: {nodes: 5000, history}}); assert.ok('lines' in said); (board.turn ? after : before).push(said.lines[0]); }
+  const said = answer({id: 2, ask: 'look', game: ended, before, after}); assert.ok('look' in said, JSON.stringify(said)); const {look} = said, [point] = look.points; assert.equal(look.points.length, 1); assert.equal(point.ply, 4); assert.equal(point.ledTo, 'Their king took your queen. You won a pawn and lost a queen.');
+  const says = (data: object) => (q: Record<string, unknown>, w: FakeWorker) => w.say({id: q.id, ...data});
+  const {engine, made} = crew(says({look})); assert.deepEqual(await engine.look(ended, before, after), look); assert.deepEqual(made[0].heard.map(({ask}) => ask), ['look']);
+  const {end} = look, one = (wrong: object) => ({points: [{...point, ...wrong}], end});
+  for (const wrong of [null, {points: []}, {points: {}, end}, {points: Array(4).fill(point), end}, {points: [], end: {title: 'Nothing.'}}, one({ply: 3}), one({ply: -2}), one({ply: '4'}), one({played: 'h5f7'}), one({better: null}), one({kind: 'blunder'}), one({title: 4}), one({ledTo: undefined}), one({instead: null}), one({sure: 1}), one({at: 64}), one({squares: [-1]}), one({strikes: Array(4).fill({from: 28, on: 35})})])
+    await assert.rejects(crew(says({look: wrong}), says({look: wrong})).engine.look(ended, before, after), /made no sense/, JSON.stringify(wrong));
 });
 
 test('the worker looks a move over', () => {

@@ -59,7 +59,7 @@ export class ChessHand {
   // What the last tap chose, if that is all it did.
   #chose: Square | null = null;
   #choosing = false; #marker = false; #touch = false; #early = false; #before: number;
-  #seen: {board: Board; moves: readonly Move[]; seed: number | undefined};
+  #seen: {board: Board; moves: readonly Move[]; seed: number | undefined; looksBack: boolean};
 
   constructor(element: HandElement, options: HandOptions) {
     this.#element = element; this.#options = options; this.#before = options.now(); this.#seen = this.#look();
@@ -131,9 +131,11 @@ export class ChessHand {
   /** Call it whenever the game says that it has changed. A move sets a piece going, whoever made it. Anything else is simply set out as it now stands. */
   follow() {
     const {play, view, now} = this.#options, was = this.#seen, next = this.#look(), {moves} = next, count = was.moves.length; this.#seen = next;
-    if (next.seed !== was.seed || moves !== was.moves && !(moves.length >= count && moves.length <= count + 1 && was.moves.every((move, i) => same(move, moves[i])))) {
+    const looksBack = next.looksBack || was.looksBack;
+    if (next.seed !== was.seed || moves !== was.moves && (looksBack || !(moves.length >= count && moves.length <= count + 1 && was.moves.every((move, i) => same(move, moves[i]))))) {
       this.#held = this.#letGo = this.#moving = null; this.#forget(); this.#raised.clear(); this.#input.cancel();
-      if (next.seed !== was.seed) { this.#choosing = false; view.rise(now()); }
+      // Whoever is down beside a piece would find another there, or none.
+      if (next.seed !== was.seed || looksBack) { this.#choosing = false; view.rise(now()); }
     } else if (moves.length > count) this.#glide(was.board, moves[count]);
     const over = this.#over, held = this.#held;
     if (over && !held?.over) this.#offer(over, was.board);
@@ -142,7 +144,7 @@ export class ChessHand {
 
   // ——— What is so just now ———
 
-  #look() { const {board, moves, kept} = this.#options.play; return {board, moves, seed: kept?.seed}; }
+  #look() { const {board, moves, kept, phase} = this.#options.play; return {board, moves, seed: kept?.seed, looksBack: phase === 'review'}; }
   /** A move that has been chosen and can't be made yet, by a pawn that is to say what it becomes or by a piece whose move is being looked over. */
   get #over() { const {promoting, trying} = this.#options.play; return promoting ?? trying; }
   get #gliding() { return this.#moving !== null && this.#options.now() < this.#moving.until; }

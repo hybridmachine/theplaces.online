@@ -1,14 +1,19 @@
 // Thinks off the page's own thread, so that the sea keeps moving. It answers one question after another and remembers nothing between them.
 import {Board, START, moveText, type Move} from '../../../shared/chess/board.ts';
+import type {Game} from '../../../shared/chess/game.ts';
 import {HINT_NODES, hintFrom, threatFrom, type Hint, type Threat} from '../../../shared/chess/guide.ts';
+import {closingOf, turningPoints, type TurningPoint} from '../../../shared/chess/look-back.ts';
 import {OPPONENTS, chooseMove, type OpponentId} from '../../../shared/chess/opponents.ts';
 import {search, type Limits, type Line} from '../../../shared/chess/search.ts';
 import {WARN, warningFor, type Warning} from '../../../shared/chess/warnings.ts';
 
+/** The moves on which a game turned, and what to say if there were none. */
+export interface Look {points: TurningPoint[]; end: {title: string; text: string}}
 /** What the swallow says is worked out here too, from the moves of the game: only they tell taking back from taking for nothing. */
-export type Question = {ask: 'move'; fen: string; opponent: OpponentId; seed: number; history: string[]} | {ask: 'lines'; fen: string; limits: Limits} | {ask: 'hint'; moves: readonly Move[]} | {ask: 'threat'; moves: readonly Move[]} | {ask: 'warn'; moves: readonly Move[]; move: Move};
+export type Question = {ask: 'move'; fen: string; opponent: OpponentId; seed: number; history: string[]} | {ask: 'lines'; fen: string; limits: Limits} | {ask: 'hint'; moves: readonly Move[]} | {ask: 'threat'; moves: readonly Move[]} | {ask: 'warn'; moves: readonly Move[]; move: Move}
+  | {ask: 'look'; game: Game; before: readonly Line[]; after: readonly Line[]};
 /** `error` is for a question that has no answer. */
-export type Answer = {id: number} & ({move: Move} | {lines: Line[]} | {hint: Hint} | {threat: Threat} | {warning: Warning | null} | {error: string});
+export type Answer = {id: number} & ({move: Move} | {lines: Line[]} | {hint: Hint} | {threat: Threat} | {warning: Warning | null} | {look: Look} | {error: string});
 
 /** The board after these moves, and every position before it. */
 const replay = (moves: readonly Move[]) => {
@@ -37,6 +42,7 @@ export const answer = (question: Question & {id: number}): Answer => {
   try {
     if (question.ask === 'hint' || question.ask === 'threat') return {id, ...guide(question.ask, question.moves)};
     if (question.ask === 'warn') return {id, warning: lookOver(question.moves, question.move)};
+    if (question.ask === 'look') { const {game, before, after} = question; return {id, look: {points: turningPoints(game, before, after), end: closingOf(game, before, after)}}; }
     const board = Board.fromFen(question.fen);
     if (question.ask === 'lines') return {id, lines: search(board, question.limits).lines};
     const opponent = OPPONENTS.find(one => one.id === question.opponent); if (!opponent) throw new RangeError(`nobody called ${question.opponent}`);

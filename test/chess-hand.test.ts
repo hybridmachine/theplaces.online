@@ -51,6 +51,18 @@ test('a tap, a drag and the keys each move a piece', async t => {
   b.key('ArrowUp'); b.key('ArrowRight'); assert.equal(b.spoken.at(-1), 'light pawn, h2'); b.key('Enter'); b.key('Enter', {repeat: true}); const from = b.play.selected; assert.notEqual(from, null); b.key('ArrowUp'); assert.match(b.spoken.at(-1) ?? '', /you can move here/); b.key('Enter'); assert.equal(b.play.moves.length, 5);
 });
 
+// Dark's queen has just been moved to where light's next takes it, and light gives up.
+const GIVEN_UP = 'e2e4 e7e5 d1h5 g8f6 a2a3 a7a6 h5e5 f8e7 e5e7 d8e7';
+test('in a look back the pieces stand where they stood, and a tap or a key moves none of them', async t => {
+  const b = board(t, {moves: GIVEN_UP}); await b.start(); b.play.resign(); await b.wait(2000); const end = b.pieces.map(({id, kind, at}) => ({id, kind, at}));
+  b.hand.dive(); await b.tap('e7'); await b.wait(2000); assert.equal(b.hand.dived, 'beside'); void b.play.lookBack(); while (b.it.crew.wondering) await b.it.crew.tell(); assert.equal(b.play.review?.points.length, 2); await b.wait(2000); assert.equal(b.hand.dived, 'above', 'whoever was beside a piece would be beside another');
+  const {played} = b.play.review?.points[0] ?? {played: null}; assert.equal(played?.from, square('a2')); assert.deepEqual(b.piece('h5')?.at, centreOf(square('h5'))); assert.equal(b.pieces.filter(({id}) => id >= 64).length, 0, 'nothing had been taken');
+  await b.tap('d2'); await b.tap(b.at('d4')); b.down(b.head('g1')); b.drag(b.at('f3')); await b.wait(300); b.up(b.at('f3')); for (const key of ['ArrowUp', 'Enter', 'ArrowUp', 'Enter']) b.key(key); await b.wait(1000); assert.equal(b.play.selected, null); assert.equal(b.play.phase, 'review'); assert.equal(b.play.moves.length, 4);
+  // They can still be looked at from beside them, but not from one moment to the next.
+  b.hand.dive(); await b.tap('e1'); await b.wait(2000); const wasBeside = b.hand.dived; b.play.reviewStep(1); await b.wait(2000); assert.equal(wasBeside, 'beside'); assert.equal(b.hand.dived, 'above');
+  b.play.closeReview(); await b.wait(3000); assert.deepEqual(b.pieces.map(({id, kind, at}) => ({id, kind, at})), end);
+});
+
 test('a capture waits to see whether the tap is one of two', async t => {
   const b = board(t, {moves: 'e2e4 d7d5'}); await b.start(); await b.tap('e4'); await b.tap('d5'); assert.equal(b.play.moves.length, 2); assert.equal(b.hand.marks().cursor, square('d5'), 'the square answers at once'); await b.wait(300); assert.equal(b.play.moves.length, 2); await b.wait(100); assert.equal(b.it.moves, 'e2e4 d7d5 e4d5');
   const c = board(t, {moves: 'e2e4 d7d5'}); await c.start(); await c.tap('e4'); await c.tap('d5'); await c.wait(100); await c.tap('d5'); await c.wait(3000); assert.equal(c.play.moves.length, 2); assert.ok(c.view.diving); assert.equal(c.play.selected, null);

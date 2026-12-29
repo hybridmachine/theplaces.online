@@ -3,7 +3,8 @@
 import {PIECE_NAMES} from '../../../shared/chess/notation.ts';
 import type {TableElement} from '../jigsaw/dom.ts';
 import type {PanelActions, Part} from './panel.ts';
-import type {ChessPlay, Saying, Term} from './play.ts';
+import type {ChessPlay, Term} from './play.ts';
+import type {Saying} from './saying.ts';
 
 export interface SwallowTools {
   play: ChessPlay; actions: PanelActions;
@@ -24,8 +25,8 @@ export function swallowPanel({play, actions, make, button, fill, changed}: Swall
   let listing = false, following: Saying | null = null;
   // The region is always in the page, or what is put in it might not be read out.
   const words = make('div', {className: 'chess-swallow'}, {role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true'});
-  const label = make('p', {className: 'chess-eyebrow', id: 'swallow-label'}), title = make('h2', {id: 'swallow-title'}), text = make('p'), caution = make('p'), mind = make('span'), next = make('p'), then = make('span');
-  caution.append(make('b', {textContent: 'Keep in mind: '}), mind); next.append(make('b', {textContent: 'What might follow: '}), then);
+  const label = make('p', {className: 'chess-eyebrow', id: 'swallow-label'}), title = make('h2', {id: 'swallow-title'}), text = make('p'), caution = make('p'), mind = make('span'), next = make('p'), then = make('span'), better = make('p'), instead = make('span');
+  caution.append(make('b', {textContent: 'Keep in mind: '}), mind); next.append(make('b', {textContent: 'What might follow: '}), then); better.append(make('b', {textContent: 'Better: '}), instead);
 
   const pick = (act: () => void) => () => { listing = false; act(); };
   const ask = button('Ask the swallow', () => { play.hush(); listing = true; changed(); }, 'main'), why = button('Why can\'t it go there?', () => { listing = false; if (play.refused) void play.ask({refused: play.refused}); });
@@ -43,11 +44,18 @@ export function swallowPanel({play, actions, make, button, fill, changed}: Swall
   const back = button('Take it back', () => play.answerWarning('back'), 'main', true), anyway = button('Play it anyway', () => { if (actions.dived === 'beside') actions.rise(); play.answerWarning('anyway'); }, '', true);
   // One button ends whatever this is, so that it keeps the focus while an answer comes.
   const done = button('Never mind', () => { listing = false; play.hush(); }), goBack = button('Go back', () => { play.goBack(); }, 'main');
+  // The board is set out anew at each step, so whoever is down beside a piece is taken up first. Each is a button of its own: one that is
+  // still held from the step before must not answer the next.
+  const fromAbove = (act: () => void) => () => { if (actions.dived === 'beside') actions.rise(); act(); };
+  const look = button('Look back', fromAbove(() => void play.lookBack())), stop = button('Never mind', () => play.closeReview(), '', true), later = button('Next', fromAbove(() => play.reviewStep(1)), 'main', true), earlier = button('Previous', fromAbove(() => play.reviewStep(-1)), '', true), close = button('That\'s enough', fromAbove(() => play.closeReview()), '', true);
+  const isLater = () => { const {review} = play; return !!review && review.at < review.points.length - 1; };
 
   const mayAsk = () => play.phase === 'yours' || play.phase === 'over' && play.terms.length > 0;
   /** The words, and the buttons under them. */
   const now = (): {say: Partial<Saying> & {title: string}; buttons: (Part | false)[]; enough: string} => {
-    const {saying} = play;
+    const {saying, review} = play;
+    if (review?.looking) return {say: {title: 'Let me look…', text: 'I\'m going back over your game.'}, buttons: [stop], enough: ''};
+    if (review && saying) { write(close, isLater() ? 'That\'s enough' : 'Thank you'); return {say: saying, buttons: [isLater() && later, review.at > 0 && earlier, close], enough: ''}; }
     if (play.wondering) return {say: {title: 'Let me look…', text: play.wondering === 'hint' ? 'I\'m looking for a move.' : 'I\'m looking at what dark could do.'}, buttons: [], enough: 'Never mind'};
     if (play.pointing) return {say: {title: 'Which piece?', text: 'Tap any piece, yours or theirs, and I\'ll tell you what it does.'}, buttons: [], enough: 'Never mind'};
     if (!saying) {
@@ -64,25 +72,25 @@ export function swallowPanel({play, actions, make, button, fill, changed}: Swall
   // Offered beside whatever it is saying, but not while it thinks: the question it has in hand would be lost.
   const mayWonder = () => play.refused !== null && play.phase === 'yours' && !play.wondering;
   return {
-    words, ask, why,
+    words, ask, why, look,
     /** That a move isn't allowed, to be written under its words. */
     get wrong(): Part | false {
       const piece = mayWonder() && play.refused ? play.board.at(play.refused[0]) : null; if (!piece) return false;
       write(wrong, `Your ${PIECE_NAMES[piece.kind]} can't go there.`); return wrong;
     },
     /** Where the focus goes when what had it is gone: never to the button that plays a move. */
-    get first(): Part { return play.warning ? back : play.interrupted ? goBack : play.saying?.intro ? onward : listing ? play.phase === 'yours' ? hint : termsNow()[0] ?? done : done; },
+    get first(): Part { return play.review?.looking ? stop : play.review ? isLater() ? later : close : play.warning ? back : play.interrupted ? goBack : play.saying?.intro ? onward : listing ? play.phase === 'yours' ? hint : termsNow()[0] ?? done : done; },
     /** Whether how much it speaks up may be changed here: beside a warning, and beside the list of questions. */
     get mayChange() { return play.phase === 'warned' || play.phase === 'yours' && listing && !play.saying && !play.wondering && !play.pointing; },
     /** Whether it has the card to itself. */
-    get speaking() { if (!mayAsk()) listing = false; return listing || play.saying !== null || play.wondering !== null || play.pointing; },
+    get speaking() { if (!mayAsk()) listing = false; return listing || play.saying !== null || play.wondering !== null || play.pointing || play.review !== null; },
     /** Puts its words in, or takes them out. Returns the buttons to go with them. */
     update(speaking: boolean): (Part | false)[] {
       Object.assign(ask, {disabled: !mayAsk()});
       if (!speaking) { fill(words, []); return []; }
       const {say, buttons, enough} = now(), told = following === play.saying && !!say.next?.length;
-      write(label, say.label ?? 'The swallow'); write(title, say.title); write(text, say.text ?? ''); write(mind, say.caution ?? ''); write(then, say.next?.join(' ') ?? ''); if (enough) write(done, enough);
-      fill(words, [label, title, !!say.text && text, !!say.caution && caution, told && next]);
+      write(label, say.label ?? 'The swallow'); write(title, say.title); write(text, say.text ?? ''); write(mind, say.caution ?? ''); write(instead, say.better ?? ''); write(then, say.next?.join(' ') ?? ''); if (enough) write(done, enough);
+      fill(words, [label, title, !!say.text && text, !!say.better && better, !!say.caution && caution, told && next]);
       return [mayWonder() && why, ...buttons, !!enough && done];
     },
     /** Hushes it. False if there was nothing to hush. */

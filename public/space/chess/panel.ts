@@ -54,7 +54,7 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
     node.addEventListener('keydown', event => { if ('repeat' in event && event.repeat && 'key' in event && (event.key === 'Enter' || event.key === ' ')) event.preventDefault(); });
     return node;
   };
-  let asking: Asking = null, view: View | null = null, listing = false, warned = false, choice: Setup = play.suggested;
+  let asking: Asking = null, view: View | null = null, listing = false, warned = false, reviewed = false, choice: Setup = play.suggested;
   const ask = (next: Asking) => { asking = next; update(); };
 
   // ——— The parts ———
@@ -113,7 +113,7 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
   const current = (): View => {
     const {phase} = play, under = phase === 'yours' || phase === 'checking' || phase === 'thinking', {unfinished} = play;
     // It waits for an answer, so nothing else may stand in front of it.
-    if (phase === 'warned') { asking = null; return 'swallow'; }
+    if (phase === 'warned' || phase === 'review') { asking = null; return 'swallow'; }
     if (phase === 'promoting' || asking === 'anchor' && !under || asking === 'putAway' && !unfinished) asking = null;
     if (asking) return asking;
     if (swallow.speaking && (under || phase === 'over')) return 'swallow';
@@ -158,7 +158,7 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
     tick(volumes);
     const rival = kept ? nameOfOpponent(kept.opponent) : '', [over, heading] = headings(rival)[view], [lately, tip] = lines(rival), {left = null} = kept ?? {}, playing = view === 'playing', ended = view === 'over';
     write(eyebrow, over); write(title, heading); write(last, lately); write(hint, tip); write(notice, play.notice ?? '');
-    card.className = `chess-card ${view}${playing && phase === 'yours' && play.board.inCheck() ? ' check' : phase === 'warned' ? ' warned' : view === 'swallow' && swallow.mayChange ? ' asking' : ''}`;
+    card.className = `chess-card ${view}${playing && phase === 'yours' && play.board.inCheck() ? ' check' : phase === 'warned' || phase === 'review' ? ` ${phase}` : view === 'swallow' && swallow.mayChange ? ' asking' : ''}`;
     if (left) { write(yourTime, clockText(left[LIGHT])); write(theirTime, clockText(left[1])); yours.className = phase === 'yours' || phase === 'promoting' || phase === 'warned' ? 'running' : ''; theirs.className = phase === 'thinking' ? 'running' : ''; }
     const {dived} = actions, mayDive = dived !== 'beside' && phase !== 'setup' && phase !== 'promoting';
     dive.setAttribute('aria-pressed', String(dived === 'choosing'));
@@ -169,14 +169,14 @@ export function chessPanel(root: PanelRoot, play: ChessPlay, actions: PanelActio
     fill(pills, [left !== null && phase !== 'setup' && clocks, mayDive && dive, dived === 'beside' && rise, actions.changed && whole, fold]);
     fill(said, [eyebrow, title, last, !!tip && hint, play.notice !== null && notice]);
     fill(buttons, view === 'form' ? [begin, newcomer, (phase !== 'setup' || play.waiting) && notNow] : view === 'waiting' ? [carryOn, fresh] : view === 'putAway' ? [keep, putAway] : view === 'anchor' ? [playOn, lower]
-      : view === 'promoting' ? become : speaking ? answers : ended ? [again, play.canTakeBack && takeBack, play.terms.length > 0 && swallow.ask]
+      : view === 'promoting' ? become : speaking ? answers : ended ? [again, play.canLookBack && swallow.look, play.canTakeBack && takeBack, play.terms.length > 0 && swallow.ask]
       : [play.refused !== null && phase === 'yours' && swallow.why, swallow.ask, kept?.minutes === 0 && takeBack, anchor, fresh]);
-    card.setAttribute('aria-labelledby', phase === 'warned' ? 'swallow-label' : speaking ? 'swallow-title' : 'chess-title');   // the focus goes into a warning, and its words are to be read once
+    card.setAttribute('aria-labelledby', phase === 'warned' || phase === 'review' ? 'swallow-label' : speaking ? 'swallow-title' : 'chess-title');   // the focus goes in with the words, which are to be read once
     fill(card, [swallow.words, speaking && swallow.wrong, !speaking && said, view === 'form' && form, history && opener, history && listing && play.told.length > 0 && list, buttons, speaking && swallow.mayChange && volume]);
     // Whoever is using the keyboard is taken to the question, and afterwards back to the board. What they were on may have gone, or be of no use now.
-    const asked = view === 'promoting' && was !== 'promoting' && active?.matches?.(':focus-visible'), warns = phase === 'warned', answered = warned && !warns, stopped = warns && !warned; warned = warns;
+    const asked = view === 'promoting' && was !== 'promoting' && active?.matches?.(':focus-visible'), warns = phase === 'warned', answered = warned && !warns, stopped = warns && !warned, wasBack = reviewed && phase === 'over'; warned = warns; reviewed = phase === 'review';
     if (asked || stopped || answered && view === 'playing' || inside && active && (!root.contains(active) || 'disabled' in active && active.disabled)) {
-      if (view === 'playing') actions.board(); else (speaking ? swallow.first : view === 'form' ? radios.find(({on}) => on())?.input : shown.get(buttons)?.[0])?.focus({preventScroll: true});
+      if (view === 'playing') actions.board(); else (speaking ? swallow.first : wasBack ? swallow.look : view === 'form' ? radios.find(({on}) => on())?.input : shown.get(buttons)?.[0])?.focus({preventScroll: true});
     }
     // It can be scrolled only once it is in the page.
     if ((news || !listed) && root.contains(list) && 'scrollTop' in list && 'scrollHeight' in list) Object.assign(list, {scrollTop: list.scrollHeight});

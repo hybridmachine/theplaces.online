@@ -2,9 +2,10 @@
 import {Board, START, moveText, parseMove, square, type Move} from '../shared/chess/board.ts';
 import {newGame, play as playMove} from '../shared/chess/game.ts';
 import {hintFrom, threatFrom} from '../shared/chess/guide.ts';
+import {closingOf, turningPoints} from '../shared/chess/look-back.ts';
 import {pack, unpack, type Kept} from '../shared/chess/record.ts';
 import {OPPONENTS, chooseMove} from '../shared/chess/opponents.ts';
-import {search} from '../shared/chess/search.ts';
+import {search, type Line} from '../shared/chess/search.ts';
 import {warningFor} from '../shared/chess/warnings.ts';
 import {required} from '../shared/guards.ts';
 import {Cancelled, type Engine} from '../public/space/chess/engine.ts';
@@ -22,10 +23,15 @@ export const text = (moves: readonly Move[]) => moves.map(moveText).join(' ');
 
 export type Question = {fen: string; opponent: string; seed: number; history: string[]};
 /** Something the swallow was asked: which, and after which moves. To look a move over, it is told that as well. */
-export interface Wonder {what: 'hint' | 'threat' | 'warn'; moves: string; move?: string}
+export interface Wonder {what: 'hint' | 'threat' | 'warn' | 'look'; moves: string; move?: string}
+// What is said of a game is worked out once for all the tests that look back at it.
+const known = new Map<string, Awaited<ReturnType<Engine['look']>>>();
+const lookAt: Engine['look'] = async (game, before, after) => {
+  const key = JSON.stringify([game, before, after]), look = known.get(key) ?? {points: turningPoints(game, before, after), end: closingOf(game, before, after)}; known.set(key, look); return look;
+};
 /** Answers when told to: from a list, or as the real opponent would. */
 export function opponent(replies = '') {
-  const list = replies.split(' ').filter(Boolean), asked: Question[] = [], wondered: Wonder[] = [];
+  const list = replies.split(' ').filter(Boolean), asked: Question[] = [], wondered: Wonder[] = [], searched: string[] = [];
   let waiting: {question: Question; resolve(move: Move): void; reject(error: unknown): void} | null = null, cancelled = 0, disposed = 0;
   // A question from the swallow. Without words of the test's own, it is answered as the worker would, only sooner.
   let wondering: {tell(found?: unknown): void; reject(error: unknown): void} | null = null;
@@ -40,10 +46,13 @@ export function opponent(replies = '') {
     hint: moves => wonder('hint', moves, board => hintFrom(board, best(board))),
     threat: moves => wonder('threat', moves, board => { const passed = board.clone(); if (board.inCheck()) return threatFrom(board, []); passed.pass(); return threatFrom(board, best(passed)); }),
     warn: (moves, move) => wonder('warn', moves, board => { const made = board.clone(); made.make(move); return warningFor(board, move, best(board)[0], best(made)[0]); }, {move: moveText(move)}),
-    lines: () => Promise.resolve([]), cancel, dispose() { disposed++; cancel(); }
+    // A look back asks for one position after another, and then what to say of them all.
+    lines: (fen, {history}) => new Promise((resolve, reject) => { cancel(); searched.push(fen); wondering = {tell: found => { resolve(found === undefined ? search(Board.fromFen(fen), {nodes: 2000, history}).lines : found as Line[]); }, reject}; }),
+    look: (game, before, after) => wonder('look', game.moves, () => lookAt(game, before, after)).then(look => look),
+    cancel, dispose() { disposed++; cancel(); }
   };
   return {
-    engine, asked, wondered, get wondering() { return wondering !== null; },
+    engine, asked, wondered, searched, get wondering() { return wondering !== null; },
     /** The swallow's answer comes. */
     async tell(found?: unknown) { const was = wondering; wondering = null; was?.tell(found); await settled(); },
     get waiting() { return waiting !== null; }, get cancelled() { return cancelled; }, get disposed() { return disposed; },

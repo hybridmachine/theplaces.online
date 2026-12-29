@@ -1,12 +1,13 @@
 // Asks the worker what to play. A worker that dies is replaced once and asked again.
 import type {Board, Move, Square} from '../../../shared/chess/board.ts';
-import {taken} from '../../../shared/chess/game.ts';
+import {taken, type Game} from '../../../shared/chess/game.ts';
 import {MOST_ATTACKS, type Attack, type Hint, type Threat} from '../../../shared/chess/guide.ts';
+import {LOOK, type TurningPoint} from '../../../shared/chess/look-back.ts';
 import type {OpponentId} from '../../../shared/chess/opponents.ts';
 import type {Limits, Line} from '../../../shared/chess/search.ts';
 import type {Warning} from '../../../shared/chess/warnings.ts';
 import {isRecord, safeInteger} from '../../../shared/guards.ts';
-import type {Question} from './engine-worker.ts';
+import type {Look, Question} from './engine-worker.ts';
 
 /** One question at a time: asking another, like `cancel`, rejects the first with `Cancelled`. The same question always has the same answer. */
 export interface Engine {
@@ -18,6 +19,8 @@ export interface Engine {
   threat(moves: readonly Move[]): Promise<Threat>;
   /** What to say before `move` is made after these, or null if it is no serious mistake. */
   warn(moves: readonly Move[], move: Move): Promise<Warning | null>;
+  /** What to say of a finished game, from the best line before and after each of light's moves. */
+  look(game: Game, before: readonly Line[], after: readonly Line[]): Promise<Look>;
   cancel(): void;
   dispose(): void;
 }
@@ -41,6 +44,9 @@ const isHint = (value: unknown): value is Hint => {
 };
 const isWarning = (value: unknown): value is Warning => isRecord(value) && isMove(value.reply) && isText(value.title) && isText(value.text) && isSquare(value.at) && areSquares(value.squares) && areAttacks(value.strikes)
   && (value.kind === 'mate' ? safeInteger(value.in) && value.in > 0 : value.kind === 'loses' && [1, 2, 3, 4, 5].some(kind => kind === value.piece));
+const isPoint = (value: unknown): value is TurningPoint => isRecord(value) && safeInteger(value.ply) && value.ply >= 0 && value.ply % 2 === 0 && isMove(value.played) && isMove(value.better) && (value.kind === 'mistake' || value.kind === 'chance')
+  && isText(value.title) && isText(value.ledTo) && isText(value.instead) && typeof value.sure === 'boolean' && isSquare(value.at) && areSquares(value.squares) && areAttacks(value.strikes);
+const isLook = (value: unknown): value is Look => isRecord(value) && Array.isArray(value.points) && value.points.length <= LOOK.told && value.points.every(isPoint) && isRecord(value.end) && isText(value.end.title) && isText(value.end.text);
 
 interface Asked {id: number; question: Question; tries: number; settle(data: Record<string, unknown>): boolean; reject(error: unknown): void}
 
@@ -85,6 +91,7 @@ export function createEngine(spawn: () => EngineWorker = startWorker): Engine {
     threat: moves => ask({ask: 'threat', moves}, ({threat}) => isThreat(threat) ? threat : null),
     // Nothing to say is an answer too, so it comes wrapped.
     warn: async (moves, move) => (await ask({ask: 'warn', moves, move}, ({warning}) => warning === null || isWarning(warning) ? {warning} : null)).warning,
+    look: (game, before, after) => ask({ask: 'look', game: {moves: game.moves, ending: game.ending}, before, after}, ({look}) => isLook(look) ? look : null),
     cancel, dispose() { closed = true; cancel(); stop(); }
   };
 }
