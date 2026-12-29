@@ -261,15 +261,30 @@ const rankedOf = (cases: readonly Case[]) => {
 // Whether a piece, and not only a pawn, was proved to be lost, or a mate let in.
 const isPieceLost = ({danger, made}: Case) => !!danger && costOf(made, danger) >= POINTS[KNIGHT];
 
-/** The three moves at most on which the game turned, in the order they were played. `before` and `after` have the best line before and after each of light's moves. */
-export const turningPoints = (game: Game, before: readonly Line[], after: readonly Line[]): TurningPoint[] => {
-  const points: TurningPoint[] = [], tell = (cases: readonly Case[], most: number, margin?: number) => {
-    for (const {told} of rankedOf(cases)) { if (points.length === most) return; for (const one of told) { const point = pointOf(one, margin); if (point) { points.push(point); break; } } }
-  };
-  const cases = casesOf(game, before, after); tell(cases, LOOK.told);
+type Weighing<T> = Generator<() => TurningPoint | null, T, TurningPoint | null>;
+/** Hands out one move after another to be weighed, which takes long, and is told what was found of each: the point it makes, or null. */
+function* choosing(game: Game, before: readonly Line[], after: readonly Line[]): Weighing<TurningPoint[]> {
+  const points: TurningPoint[] = [];
+  function* tell(cases: readonly Case[], most: number, margin?: number): Weighing<void> {
+    for (const {told} of rankedOf(cases)) { if (points.length === most) return; for (const one of told) { const point = yield () => pointOf(one, margin); if (point) { points.push(point); break; } } }
+  }
+  const cases = casesOf(game, before, after); yield* tell(cases, LOOK.told);
   // A piece that was thrown away is told of even if there was next to nothing in it, or nothing left to lose, before nothing is told at all.
-  if (!points.length) tell(cases.filter(isPieceLost), 1, 1); if (!points.length) tell(casesOf(game, before, after, true), 1);
+  if (!points.length) yield* tell(cases.filter(isPieceLost), 1, 1); if (!points.length) yield* tell(casesOf(game, before, after, true), 1);
   return points.sort((a, b) => a.ply - b.ply);
+}
+/**
+ * The three moves at most on which the game turned, in the order they were played. `before` and `after` have the best line before and after each of
+ * light's moves. It is done one move at a time: with what has been `weighed` so far, in order, this weighs the next, until there are the `points`.
+ */
+export const lookOn = (game: Game, before: readonly Line[], after: readonly Line[], weighed: readonly (TurningPoint | null)[]): {weighed: TurningPoint | null} | {points: TurningPoint[]} => {
+  const steps = choosing(game, before, after); let step = steps.next();
+  for (const point of weighed) { if (step.done) break; step = steps.next(point); }
+  return step.done ? {points: step.value} : {weighed: step.value()};
+};
+/** All of it at once. */
+export const turningPoints = (game: Game, before: readonly Line[], after: readonly Line[]): TurningPoint[] => {
+  const steps = choosing(game, before, after); let step = steps.next(); while (!step.done) step = steps.next(step.value()); return step.value;
 };
 
 // Whether light has given a piece for less than it is worth in pawns, once the captures that the line begins with have been made. No search is asked

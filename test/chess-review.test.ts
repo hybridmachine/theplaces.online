@@ -47,7 +47,7 @@ test('one position is asked about at a time, and none while the page is hidden o
   await crew.tell(); assert.equal(crew.searched.length, 2); play.hold('hidden', true); play.hold('page', true); await crew.tell(); await it.wait(2000); assert.equal(crew.searched.length, 2); play.hold('hidden', false); await it.wait(100); assert.equal(crew.searched.length, 2);
   play.hold('page', false); await it.wait(50); assert.equal(crew.searched.length, 3); assert.equal(new Set(crew.searched).size, 3); await finish(crew); assert.equal(it.play.review?.points.length, 2);
   // What is found while it is covered waits as well.
-  const other = begun(); void other.play.lookBack(); while (other.crew.wondered.at(-1)?.what !== 'look') await other.crew.tell(); other.play.hold('page', true); await other.crew.tell(); assert.equal(other.play.review?.looking, true); other.play.hold('page', false); await other.wait(50); assert.equal(other.play.review?.looking, false);
+  const other = begun(); void other.play.lookBack(); while (other.crew.wondered.filter(({what}) => what === 'look').length < 3) await other.crew.tell(); other.play.hold('page', true); await other.crew.tell(); assert.equal(other.play.review?.looking, true); other.play.hold('page', false); await other.wait(50); assert.equal(other.play.review?.looking, false);
   const covered = begun(); covered.play.hold('page', true); void covered.play.lookBack(); await covered.wait(500); assert.equal(covered.crew.searched.length, 0); covered.play.hold('page', false); await covered.wait(50); assert.equal(covered.crew.searched.length, 1);
 });
 
@@ -69,6 +69,12 @@ test('a search that was stopped goes on where it was', async () => {
   const it = begun(), {play, crew} = it; void play.lookBack(); await crew.tell(); await crew.tell(); play.closeReview(); void play.lookBack(); await finish(crew); assert.equal(play.review?.points.length, 2); assert.equal(crew.searched.length, TWO.split(' ').length + 2, 'only the one it was in the middle of is asked again');
 });
 
+test('one move is weighed at a time, and none twice', async () => {
+  const it = begun(), {play, crew} = it, looks = () => crew.wondered.filter(({what}) => what === 'look').length; void play.lookBack(); while (!looks()) await crew.tell(); assert.equal(looks(), 1);
+  await crew.tell(); assert.equal(looks(), 2); assert.equal(play.review?.looking, true); play.hold('page', true); await crew.tell(); await it.wait(500); assert.equal(looks(), 2, 'none while the page is covered'); play.hold('page', false); await it.wait(50); assert.equal(looks(), 3);
+  const whole = looks(); play.closeReview(); void play.lookBack(); assert.equal(looks(), whole + 1, 'the one it was in the middle of'); await finish(crew); assert.equal(looks(), 4); assert.equal(play.review?.points.length, 2); assert.equal(crew.searched.length, TWO.split(' ').length + 1);
+});
+
 test('an engine that fails leaves the game as it was', async () => {
   for (const after of [0, 4, 11]) {
     const it = begun(), {play, crew} = it, end = stands(it); void play.lookBack(); for (let i = 0; i < after; i++) await crew.tell(); crew.fail(new Error('gone')); await it.wait(50);
@@ -76,7 +82,7 @@ test('an engine that fails leaves the game as it was', async () => {
   }
   // Nor is an answer believed that isn't about this game.
   const {points} = required((await looked()).play.review, 'a look back');
-  for (const wrong of [{...points[0], ply: 0}, {...points[0], better: {from: 0, to: 63, promotion: 0 as const}}, {...points[0], ply: 40}]) { const it = begun(); void it.play.lookBack(); while (it.crew.wondered.at(-1)?.what !== 'look') await it.crew.tell(); await it.crew.tell({points: [wrong], end: null}); assert.equal(it.play.phase, 'over'); assert.equal(it.lost.length, 1); }
+  for (const wrong of [{...points[0], ply: 0}, {...points[0], better: {from: 0, to: 63, promotion: 0 as const}}, {...points[0], ply: 40}]) for (const said of [{points: [wrong], end: null}, {weighed: wrong}]) { const it = begun(); void it.play.lookBack(); while (it.crew.wondered.at(-1)?.what !== 'look') await it.crew.tell(); await it.crew.tell(said); assert.equal(it.play.phase, 'over'); assert.equal(it.lost.length, 1); }
 });
 
 test('nothing can be played in a look back', async () => {

@@ -7,7 +7,7 @@ import type {OpponentId} from '../../../shared/chess/opponents.ts';
 import type {Limits, Line} from '../../../shared/chess/search.ts';
 import type {Warning} from '../../../shared/chess/warnings.ts';
 import {isRecord, safeInteger} from '../../../shared/guards.ts';
-import type {Look, Question} from './engine-worker.ts';
+import type {Look, Question, Weighed} from './engine-worker.ts';
 
 /** One question at a time: asking another, like `cancel`, rejects the first with `Cancelled`. The same question always has the same answer. */
 export interface Engine {
@@ -19,8 +19,11 @@ export interface Engine {
   threat(moves: readonly Move[]): Promise<Threat>;
   /** What to say before `move` is made after these, or null if it is no serious mistake. */
   warn(moves: readonly Move[], move: Move): Promise<Warning | null>;
-  /** What to say of a finished game, from the best line before and after each of light's moves. */
-  look(game: Game, before: readonly Line[], after: readonly Line[]): Promise<Look>;
+  /**
+   * What to say of a finished game, from the best line before and after each of light's moves. It is asked again and again, with all that has been
+   * `weighed` so far, in order, until there is nothing more to weigh.
+   */
+  look(game: Game, before: readonly Line[], after: readonly Line[], weighed: readonly Weighed['weighed'][]): Promise<Look | Weighed>;
   cancel(): void;
   dispose(): void;
 }
@@ -49,7 +52,8 @@ const isPoint = (value: unknown): value is TurningPoint => isRecord(value) && sa
 const isLook = (value: unknown): value is Look => isRecord(value) && Array.isArray(value.points) && value.points.length <= LOOK.told && value.points.every(isPoint)
   && (value.points.length ? value.end === null : isRecord(value.end) && isText(value.end.title) && isText(value.end.text));
 
-interface Asked {id: number; question: Question; tries: number; settle(data: Record<string, unknown>): boolean; reject(error: unknown): void}
+/** `waited` is for how many seconds, whoever it was waiting for. */
+interface Asked {id: number; question: Question; tries: number; waited: number; settle(data: Record<string, unknown>): boolean; reject(error: unknown): void}
 
 /** One of those who can think, with the question it was given. It goes on with that even if nobody wants the answer any more. */
 interface Hand {readonly worker: EngineWorker; busy: Asked | null; waited: number; isAboard: boolean}
@@ -57,9 +61,14 @@ interface Hand {readonly worker: EngineWorker; busy: Asked | null; waited: numbe
 // Two, so that there is one to ask while the other finishes what was withdrawn, or in the place of one that has stopped. Both come with the
 // opening, since neither could be had later without a connection.
 const CREW = 2;
-/** For how many seconds a question may go unanswered. Then whoever has it is taken to have stopped. The longest, a look back over a whole game, takes
- * 2 s on a laptop, and a phone may be ten times slower. */
+/**
+ * For how many seconds a question may go unanswered. Then whoever has it is taken to have stopped. On an M1 the longest in 260 games was to weigh one
+ * move of a look back, 1.2 s. The longest hint and threat took .4 s, a warning .12 and a move .01. So a phone may be more than twenty times slower.
+ */
 export const PATIENCE = 30;
+
+// How often a question is put before it is given up. So nobody waits longer than twice as long for an answer that never comes.
+const TRIES = 2;
 
 /** `fail` stands for what can go wrong with a worker: see chessFault. */
 export const workersThat = (fail: string | null = null) => {
@@ -79,7 +88,12 @@ export function createEngine(spawn: () => EngineWorker = workersThat()): Engine 
   /** Counts only the seconds in which the page is awake: a phone that sleeps stops its workers too. */
   const keepWatch = () => {
     if (!crew.some(({busy}) => busy)) { if (watch !== null) clearInterval(watch); watch = null; return; }
-    watch ??= setInterval(() => { for (const hand of crew.filter(one => one.busy && ++one.waited >= PATIENCE)) lose(hand, new Error('the engine never answered')); }, 1000);
+    watch ??= setInterval(() => {
+      const error = new Error('the engine never answered'), question = asked, isLate = !!question && ++question.waited >= TRIES * PATIENCE;
+      for (const hand of crew.filter(one => one.busy && ++one.waited >= PATIENCE)) lose(hand, error);
+      // It may have had to wait for somebody else's turn to be over first, or for one who never came.
+      if (isLate && question === asked) { asked = null; question.reject(error); }
+    }, 1000);
   };
   const dismiss = (hand: Hand) => { crew.splice(crew.indexOf(hand), 1); hand.worker.terminate(); };
   const lose = (hand: Hand, error: unknown) => {
@@ -99,7 +113,12 @@ export function createEngine(spawn: () => EngineWorker = workersThat()): Engine 
   const reserve = () => { while (!closed && crew.length < CREW) try { hire(); } catch { return; } };
   const hear = (hand: Hand, data: unknown) => {
     if (!isRecord(data)) return;
-    if (data.ready === true) { hand.isAboard = true; if (opening) { opening.resolve(); opening = null; reserve(); } put(); return; }
+    if (data.ready === true) {
+      hand.isAboard = true; if (opening) { opening.resolve(); opening = null; reserve(); }
+      // One more than there should be came for one who is busy with what nobody wants. If there no longer is such a one, it isn't needed itself.
+      if (crew.length > CREW) dismiss(crew.find(({busy}) => busy && busy !== asked) ?? hand);
+      put(); keepWatch(); return;
+    }
     const {busy} = hand; if (!busy || data.id !== busy.id) return;
     if (busy === asked) {
       if (typeof data.error === 'string') { asked = null; busy.reject(new Error(data.error)); }
@@ -108,7 +127,7 @@ export function createEngine(spawn: () => EngineWorker = workersThat()): Engine 
     }
     hand.busy = null; put(); keepWatch();
   };
-  const again = (question: Asked, error: unknown) => { if (question.tries < 2) put(); else { asked = null; question.reject(error); } };
+  const again = (question: Asked, error: unknown) => { if (question.tries < TRIES) put(); else { asked = null; question.reject(error); } };
   /** Gives the question in hand to somebody who is free. If nobody is, it waits for whoever is done first, or comes first. Only where nobody has come yet is it given to one on the way. */
   const put = () => {
     const question = asked; if (!question || crew.some(({busy}) => busy === question)) return;
@@ -118,12 +137,14 @@ export function createEngine(spawn: () => EngineWorker = workersThat()): Engine 
     try { hand ??= hire(); hand.busy = question; hand.waited = 0; hand.worker.postMessage({...question.question, id: question.id}); } catch (error) { if (hand) lose(hand, error); else again(question, error); return; }
     keepWatch();
   };
-  /** Rejects the question in hand. A search can't be interrupted, so whoever has it goes on to the end, and the other is asked next. */
+  /** Rejects the question in hand. A search can't be interrupted, so whoever has it goes on to the end, unless it is replaced, and the other is asked next. */
   const cancel = () => { const dropped = asked; asked = null; dropped?.reject(new Cancelled()); };
   const ask = <T>(question: Question, read: (data: Record<string, unknown>) => T | null) => new Promise<T>((resolve, reject) => {
     cancel(); if (closed) { reject(new Cancelled()); return; }
-    asked = {id: ++count, question, tries: 0, reject, settle: data => { const found = read(data); if (found === null) return false; resolve(found); return true; }};
-    put(); if (asked) reserve();
+    asked = {id: ++count, question, tries: 0, waited: 0, reject, settle: data => { const found = read(data); if (found === null) return false; resolve(found); return true; }};
+    put(); if (!asked) return; reserve();
+    // Nobody is free, as they are busy with what nobody wants. Another is sent for, and it is seen who is ready first: it, or one of them.
+    if (crew.length === CREW && !crew.some(({busy}) => busy === asked)) { try { hire(); } catch { return; } put(); }
   });
   return {
     chooseMove: (fen, opponent, seed, history) => ask({ask: 'move', fen, opponent, seed, history}, ({move}) => isMove(move) ? move : null),
@@ -132,7 +153,7 @@ export function createEngine(spawn: () => EngineWorker = workersThat()): Engine 
     threat: moves => ask({ask: 'threat', moves}, ({threat}) => isThreat(threat) ? threat : null),
     // Nothing to say is an answer too, so it comes wrapped.
     warn: async (moves, move) => (await ask({ask: 'warn', moves, move}, ({warning}) => warning === null || isWarning(warning) ? {warning} : null)).warning,
-    look: (game, before, after) => ask({ask: 'look', game: {moves: game.moves, ending: game.ending}, before, after}, ({look}) => isLook(look) ? look : null),
+    look: (game, before, after, weighed) => ask({ask: 'look', game: {moves: game.moves, ending: game.ending}, before, after, weighed}, ({look, weighed: found}): Look | Weighed | null => isLook(look) ? look : found === null || isPoint(found) ? {weighed: found} : null),
     ready: () => new Promise((resolve, reject) => { if (closed) { reject(new Cancelled()); return; } opening = {resolve, reject}; try { hire(); } catch (error) { opening = null; reject(error); } }),
     cancel, dispose() { closed = true; cancel(); opening?.reject(new Cancelled()); opening = null; for (const hand of [...crew]) dismiss(hand); keepWatch(); }
   };

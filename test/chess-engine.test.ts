@@ -4,7 +4,7 @@ import {isRecord} from '../shared/guards.ts';
 import {Board, START, moveText, parseMove, square} from '../shared/chess/board.ts';
 import {Cancelled, PATIENCE, createEngine, pauseFor, type EngineWorker} from '../public/space/chess/engine.ts';
 import {answer} from '../public/space/chess/engine-worker.ts';
-import {positionsOf} from '../shared/chess/look-back.ts';
+import {positionsOf, turningPoints, type TurningPoint} from '../shared/chess/look-back.ts';
 import type {Line} from '../shared/chess/search.ts';
 
 /** A worker whose script is given here. `heard` is every question it was asked. */
@@ -52,11 +52,21 @@ test('without a connection it goes on after a question is withdrawn, again and a
   const ready = engine.ready(); await aboard(made[0]); await ready; await aboard(made[1]);
   await withdrawn(); assert.deepEqual(await engine.chooseMove(START, 'boy', 1, []), E4); await withdrawn(); assert.deepEqual(made.map(({heard}) => heard.length), [1, 2]); assert.ok(made.every(({ended}) => !ended));
   // Both are still at work on what nobody wants now, so the next question waits for whoever is done first. One withdrawn while it waits is never put.
-  await withdrawn(); const waits = engine.chooseMove(START, 'boy', 2, []); await settled(); assert.deepEqual(made.map(({heard}) => heard.length), [1, 2]); made[1].say({id: made[1].heard[1].id, move: D4}); assert.deepEqual(await waits, E4); assert.equal(made[1].heard.length, 3);
+  await withdrawn(); const waits = engine.chooseMove(START, 'boy', 2, []); await settled(); assert.deepEqual(made.slice(0, 2).map(({heard}) => heard.length), [1, 2]); made[1].say({id: made[1].heard[1].id, move: D4}); assert.deepEqual(await waits, E4); assert.equal(made[1].heard.length, 3);
   made[0].say({id: made[0].heard[0].id, move: D4});
   // One dies over a question, and the other takes it up. What is sent for in its place never comes.
-  const asked = engine.chooseMove(START, 'captain', 3, []); await settled(); assert.equal(made[0].heard.length, 2); made[0].die(); await settled(); assert.equal(made.length, 3); assert.ok(made[2].ended); assert.equal(made[2].heard.length, 0); assert.equal(made[1].heard.at(-1)?.seed, 3); made[1].say({id: made[1].heard.at(-1)?.id, move: D4}); assert.deepEqual(await asked, D4);
-  await withdrawn(); const last = engine.chooseMove(START, 'boy', 4, []); await settled(); made[1].say({id: made[1].heard.at(-1)?.id, move: D4}); assert.deepEqual(await last, E4); engine.dispose();
+  const asked = engine.chooseMove(START, 'captain', 3, []); await settled(); assert.equal(made[0].heard.length, 2); made[0].die(); await settled(); assert.equal(made[1].heard.at(-1)?.seed, 3); made[1].say({id: made[1].heard.at(-1)?.id, move: D4}); assert.deepEqual(await asked, D4);
+  await withdrawn(); assert.ok(made.length > 2); assert.ok(made.slice(2).every(({ended, heard}) => ended && !heard.length)); const last = engine.chooseMove(START, 'boy', 4, []); await settled(); made[1].say({id: made[1].heard.at(-1)?.id, move: D4}); assert.deepEqual(await last, E4); engine.dispose();
+});
+
+test('dark doesn\'t wait for two who are busy with what nobody wants, if another can be had', async () => {
+  const {made, engine} = crew(silent, silent, replies(), silent), ready = engine.ready(); await aboard(made[0]); await ready; await aboard(made[1]);
+  const withdrawn = async () => { const asked = engine.hint([]); engine.cancel(); await assert.rejects(asked, Cancelled); }; await withdrawn(); await withdrawn(); assert.equal(made.length, 2, 'nobody is sent for before there is a question');
+  const asked = engine.chooseMove(START, 'boy', 1, []); assert.equal(made.length, 3); assert.equal(made[2].heard.length, 0); assert.ok(made.every(({ended}) => !ended), 'nobody leaves before the other is there'); await aboard(made[2]); assert.deepEqual(await asked, E4);
+  assert.deepEqual(made.map(({ended}) => ended), [true, false, false], 'and then there are two again'); assert.deepEqual(await engine.chooseMove(START, 'boy', 2, []), E4); assert.equal(made.length, 3); engine.dispose();
+  // If one of the two is done first, the one that comes isn't needed. Nor are more than one sent for.
+  const it = crew(silent, replies(), silent), {engine: other} = it, there = other.ready(); await aboard(it.made[0]); await there; await aboard(it.made[1]); const first = other.hint([]); other.cancel(); const second = other.hint([]); other.cancel(); await Promise.all([assert.rejects(first, Cancelled), assert.rejects(second, Cancelled)]);
+  const one = other.chooseMove(START, 'boy', 1, []), two = other.chooseMove(START, 'boy', 2, []); assert.equal(it.made.length, 3); await assert.rejects(one, Cancelled); it.made[1].say({id: it.made[1].heard[0].id, error: 'late'}); assert.deepEqual(await two, E4); it.made[0].say({id: it.made[0].heard[0].id, error: 'late'}); await aboard(it.made[2]); assert.deepEqual(it.made.map(({ended}) => ended), [false, false, true]); other.dispose();
 });
 
 test('one that never answers is given up', async t => {
@@ -66,6 +76,15 @@ test('one that never answers is given up', async t => {
   assert.deepEqual(await engine.chooseMove(START, 'boy', 1, []), E4); await pass(PATIENCE * 2); assert.equal(made[2].ended, false, 'nobody is hurried who has nothing to do'); engine.dispose();
   // Nor does one that was forgotten hold up the next question for ever.
   const both = crew(silent, silent, replies()); for (let i = 0; i < 2; i++) { const asked = both.engine.threat([]); both.engine.cancel(); await assert.rejects(asked, Cancelled); } const waits = both.engine.chooseMove(START, 'boy', 1, []); await pass(PATIENCE); assert.deepEqual(await waits, E4); both.engine.dispose();
+});
+
+test('no question waits longer than two of them may take, whatever it waited for', async t => {
+  t.mock.timers.enable({apis: ['setInterval']}); const pass = async (seconds: number) => { for (let i = 0; i < seconds; i++) { t.mock.timers.tick(1000); await settled(); } };
+  // One is busy with what nobody wants, and the other is on its way for ever.
+  const {made, engine} = crew(), ready = engine.ready(); await aboard(made[0]); await ready; const first = engine.hint([]); engine.cancel(); await assert.rejects(first, Cancelled);
+  let why: unknown = null; engine.threat([]).catch((error: unknown) => { why = error; }); await pass(PATIENCE * 2 - 1); assert.equal(why, null); await pass(1); assert.match(String(why), /never answered/);
+  // The next has all of the time for itself.
+  let next: unknown = null; engine.threat([]).catch((error: unknown) => { next = error; }); await pass(PATIENCE); assert.equal(next, null); engine.dispose(); await settled(); assert.match(String(next), /withdrawn/);
 });
 
 test('cancel rejects with Cancelled, and a late message is ignored', async () => {
@@ -135,15 +154,19 @@ test('a hint or a threat that makes no sense is not passed on', async () => {
 test('the worker looks a finished game over, and only what makes sense is passed on', async () => {
   const moves = game('e2e4 e7e5 d1h5 b8c6 h5f7 e8f7 g1f3 g8f6'), ended = {moves, ending: {kind: 'resigned' as const, winner: 1 as const}}, before: Line[] = [], after: Line[] = [];
   for (const {board, history} of positionsOf(ended)) { const said = answer({id: 1, ask: 'lines', fen: board.fen(), limits: {nodes: 5000, history}}); assert.ok('lines' in said); (board.turn ? after : before).push(said.lines[0]); }
-  const said = answer({id: 2, ask: 'look', game: ended, before, after}); assert.ok('look' in said, JSON.stringify(said)); const {look} = said, [point] = look.points; assert.equal(look.points.length, 1); assert.equal(point.ply, 4); assert.equal(point.ledTo, 'Their king took your queen. You won a pawn and lost a queen.');
+  // One move is weighed to a question, and the last tells what came of them all.
+  const weighed: (TurningPoint | null)[] = [], ask = () => answer({id: 2, ask: 'look', game: ended, before, after, weighed: structuredClone(weighed)}); let said = ask(); while ('weighed' in said) { weighed.push(said.weighed); said = ask(); }
+  assert.ok('look' in said, JSON.stringify(said)); const {look} = said, [point] = look.points; assert.deepEqual(look.points, weighed.filter(Boolean)); assert.deepEqual(look.points, turningPoints(ended, before, after)); assert.equal(look.points.length, 1); assert.equal(point.ply, 4); assert.equal(point.ledTo, 'Their king took your queen. You won a pawn and lost a queen.');
   const says = (data: object) => (q: Record<string, unknown>, w: FakeWorker) => w.say({id: q.id, ...data});
-  const {engine, made} = crew(says({look})); assert.deepEqual(await engine.look(ended, before, after), look); assert.deepEqual(made[0].heard.map(({ask}) => ask), ['look']);
+  const {engine, made} = crew(says({look})); assert.deepEqual(await engine.look(ended, before, after, weighed), look); assert.deepEqual(made[0].heard.map(({ask, weighed}) => [ask, weighed]), [['look', weighed]]);
+  for (const one of [point, null]) assert.deepEqual(await crew(says({weighed: one})).engine.look(ended, before, after, []), {weighed: one});
+  for (const wrong of [undefined, {}, {...point, ply: 3}, [point]]) await assert.rejects(crew(says({weighed: wrong}), says({weighed: wrong})).engine.look(ended, before, after, []), /made no sense/);
   // What to say when there is nothing to show comes only then.
-  assert.equal(look.end, null); const short = {moves: game('e2e4 e7e5 g1f3 b8c6'), ending: ended.ending}, even = {score: 0, mate: null, moves: []}, none = answer({id: 3, ask: 'look', game: short, before: [even, even, even], after: [even, even]});
-  assert.ok('look' in none, JSON.stringify(none)); assert.deepEqual(none.look, {points: [], end: {title: 'I didn\'t see anything go badly wrong.', text: 'It didn\'t look lost to me when you resigned.'}}); assert.deepEqual(await crew(says({look: none.look})).engine.look(short, [], []), none.look);
+  assert.equal(look.end, null); const short = {moves: game('e2e4 e7e5 g1f3 b8c6'), ending: ended.ending}, even = {score: 0, mate: null, moves: []}, none = answer({id: 3, ask: 'look', game: short, before: [even, even, even], after: [even, even], weighed: []});
+  assert.ok('look' in none, JSON.stringify(none)); assert.deepEqual(none.look, {points: [], end: {title: 'I didn\'t see anything go badly wrong.', text: 'It didn\'t look lost to me when you resigned.'}}); assert.deepEqual(await crew(says({look: none.look})).engine.look(short, [], [], []), none.look);
   const {end} = look, one = (wrong: object) => ({points: [{...point, ...wrong}], end});
   for (const wrong of [null, {points: []}, {points: {}, end}, {points: Array(4).fill(point), end}, {points: [], end: {title: 'Nothing.'}}, {points: [], end}, {points: [point], end: {title: 'Nothing.', text: ''}}, one({ply: 3}), one({ply: -2}), one({ply: '4'}), one({played: 'h5f7'}), one({better: null}), one({kind: 'blunder'}), one({title: 4}), one({ledTo: undefined}), one({instead: null}), one({sure: 1}), one({at: 64}), one({squares: [-1]}), one({strikes: Array(4).fill({from: 28, on: 35})})])
-    await assert.rejects(crew(says({look: wrong}), says({look: wrong})).engine.look(ended, before, after), /made no sense/, JSON.stringify(wrong));
+    await assert.rejects(crew(says({look: wrong}), says({look: wrong})).engine.look(ended, before, after, []), /made no sense/, JSON.stringify(wrong));
 });
 
 test('the worker looks a move over', () => {
