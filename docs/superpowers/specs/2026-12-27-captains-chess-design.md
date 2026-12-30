@@ -475,7 +475,7 @@ The owner tried the board and the swallow on 27 and 28 December 2026, and had th
 | A hint, a threat, a warning | 1 s, 2 s slowed | at most 0.8 s and 1.6 s |
 | Longest gap between frames while the engine thinks | 50 ms | 21 ms |
 | A look back at 40 moves | 10 s, 20 s slowed | 3.6 s and 15.2 s in the middle, 6.7 s and **27.5 s** at the longest known |
-| Longest gap between frames while it opens | | 45 ms, or 87 ms on the very first opening. An earlier run had 125 |
+| Longest gap between frames while it opens | | 45 ms, or with shaders the browser has never seen 87 ms on the very first opening and 56 ms on one other. An earlier run had 125 |
 
 **Over budget.** On the full tier the board takes about a quarter of a millisecond longer to draw than the ship, mostly for its sea. A frame has 33 ms.
 
