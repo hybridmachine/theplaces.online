@@ -235,6 +235,10 @@ export async function trouble(on: Page | BrowserContext, pattern: RegExp, what: 
 }
 /** Lets what has come up settle, so that a second press isn't taken for part of the first. */
 export const settled = () => wait(420);
+/** Does this for each of them, two at a time: more than about four pages at once and all of them grow too slow to say anything about. */
+export async function each<T>(list: Iterable<T>, act: (one: T) => Promise<unknown>) {
+  const waiting = [...list], hand = async () => { for (let one = waiting.shift(); one !== undefined; one = waiting.shift()) await act(one); }; await Promise.all([hand(), hand()]);
+}
 export const leave = (page: Page) => page.context().close();
 
 // ——— What every group is given ———

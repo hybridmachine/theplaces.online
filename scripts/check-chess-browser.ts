@@ -2,7 +2,7 @@
 // Every check has a number of its own, whatever is run. Name one or more groups to run only those:
 //   --games --saving --swallow --page --failures --layouts --motion --requests --captures --budgets
 // CHESS_ONLY=byKeys,hints runs only the parts of a group with these names, for whoever is working on one.
-// The groups that measure no times run side by side. --budgets runs last and alone, so keep the machine quiet for it.
+// The parts of a group run two at a time, and none has more than two pages at work, so that the machine keeps up. The groups run one after another. --budgets runs last and alone, so keep the machine quiet for it.
 import {mkdir, writeFile} from 'node:fs/promises';
 import {cpus, loadavg} from 'node:os';
 import {chromium} from 'playwright';
@@ -14,7 +14,7 @@ import {saving} from './chess-saving-browser.ts';
 import {pages} from './chess-page-browser.ts';
 import {senses} from './chess-senses-browser.ts';
 import {swallow} from './chess-swallow-browser.ts';
-import {leave, visit, type Kit} from './chess-visitor.ts';
+import {each, leave, visit, type Kit} from './chess-visitor.ts';
 
 const base = process.env.SKY_PREVIEW_URL ?? 'http://127.0.0.1:4190', dir = process.env.CHESS_VALIDATION_DIR ?? 'docs/chess-validation';
 const args = process.argv.slice(2), only = process.env.CHESS_ONLY?.split(','), results: {number: number; name: string; passed: boolean; detail: unknown}[] = [], stopped: {group: string; error: string}[] = [];
@@ -36,7 +36,7 @@ const attempt = async (group: string, run: () => Promise<void>) => {
   const late = new Promise<never>((_, fail) => { setTimeout(() => { fail(new Error('Not over after eight minutes')); }, 480_000).unref(); });
   try { await Promise.race([run(), late]); } catch (cause) { const error = cause instanceof Error ? cause.stack ?? cause.message : String(cause); stopped.push({group: `${group}: ${run.name}`, error}); console.log(`STOPPED ${group}: ${run.name} · ${error.split('\n').filter(line => !/node_modules|node:internal/.test(line)).slice(0, 5).join(' ')}`); }
 };
-for (const [name, runs] of Object.entries(GROUPS)) if (wanted(name)) { const since = Date.now(); await Promise.all(runs.filter(run => !only || only.includes(run.name)).map(run => attempt(name, run))); took[name] = Math.round((Date.now() - since) / 1000); }
+for (const [name, runs] of Object.entries(GROUPS)) if (wanted(name)) { const since = Date.now(); await each(runs.filter(run => !only || only.includes(run.name)), run => attempt(name, run)); took[name] = Math.round((Date.now() - since) / 1000); }
 
 if (wanted('budgets')) {
   const since = Date.now(), load = loadavg().map(v => +v.toFixed(1)); measured.loadBefore = load;

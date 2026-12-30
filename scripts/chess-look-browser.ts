@@ -1,7 +1,7 @@
 // How the captain's chess set lies in windows of many sizes, how it moves, and how well it can be read, for check-chess-browser.ts --layouts, --motion and --captures.
 import {writeFile} from 'node:fs/promises';
 import {eyes, shot, type VisitPage} from './puzzle-visitor.ts';
-import {SIZES, answered, card, dive, headed, inside, move, openBox, panel, press, pressBox, reaches, save, settled, spots, stage, turn, wait, type ChessVisitOptions, type Kit, type Ready} from './chess-visitor.ts';
+import {SIZES, answered, card, dive, each, headed, inside, move, openBox, panel, press, pressBox, reaches, save, settled, spots, stage, turn, wait, type ChessVisitOptions, type Kit, type Ready} from './chess-visitor.ts';
 import {boardClip} from './chess-saving-browser.ts';
 import {readable} from './chess-readable-browser.ts';
 
@@ -44,7 +44,7 @@ export function layouts(kit: Kit) {
       const pawn = await come({...base, game: {moves: PAWN}}); await openBox(pawn); await press(pawn, 'Carry on'); await settled(); await move(pawn, 'h7g8'); await headed(pawn, 'What will your pawn become?'); await note(pawn, 'a pawn become'); await gone(pawn, `layout ${size}`);
       squares[size] = {timed: withClock, untimed: without};
     };
-    const all = Object.entries(WINDOWS); for (let i = 0; i < all.length; i += 4) await Promise.all(all.slice(i, i + 4).map(([size, options]) => run(size, options)));
+    await each(Object.entries(WINDOWS), ([size, options]) => run(size, options));
     measured.squares = squares; measured.scrolls = scrolls;
     check(95, 'In eleven sizes of window and eleven states of the game, no button lies over another or off the page, none is cut or smaller than 40 px, and nothing covers a square', !Object.keys(problems).length, problems);
     check(96, 'Begin is in sight without scrolling in every one of them', !Object.keys(scrolls).some(name => name.endsWith(', Begin')), scrolls);

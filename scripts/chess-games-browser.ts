@@ -4,7 +4,7 @@ import {boardOf, newGame, play} from '../shared/chess/game.ts';
 import {inNotation, inWords} from '../shared/chess/notation.ts';
 import {OPPONENTS, chooseMove} from '../shared/chess/opponents.ts';
 import {eyes, shot, type VisitPage} from './puzzle-visitor.ts';
-import {OPEN, SIZES, answered, buttons, card, dive, focus, fold, headed, heading, heard, move, openBox, panel, pose, press, save, settled, spoken, spot, tabTo, tap, tapPiece, turn, usable, wait, wise, words, type Kit} from './chess-visitor.ts';
+import {OPEN, SIZES, answered, buttons, card, dive, each, focus, fold, headed, heading, heard, move, openBox, panel, pose, press, save, settled, spoken, spot, tabTo, tap, tapPiece, turn, usable, wait, wise, words, type Kit} from './chess-visitor.ts';
 
 const MATE = ['e2e4', 'f1c4', 'd1h5', 'h5f7'], TWO_TO_32 = 2 ** 32;
 /** A number for chance to come up with, with which the ship's boy lets himself be mated in four moves, and how that game goes. */
@@ -134,10 +134,10 @@ export function games(kit: Kit) {
   };
   async function endings() {
     const BACK_AND_FORTH = 'e2e4 e7e5 e1e2 g8f6 e2e1 f6g8 e1e2 g8f6 e2e1 f6g8', [long, last] = wandering(), found: Record<string, unknown> = {};
-    await Promise.all(([['repetition', BACK_AND_FORTH, 'e1e2', /third time|three times/i], ['fifty', long, last, /fifty|50/i], ['stalemate', 'e2e3 a7a5 d1h5 a8a6 h5a5 h7h5 h2h4 a6h6 a5c7 f7f6 c7d7 e8f7 d7b7 d8d3 b7b8 d3h7 b8c8 f7g6', 'c8e6', /stalemate|no legal move|can't move/i]] as const).map(async ([name, moves, way, says]) => {
+    await each(([['repetition', BACK_AND_FORTH, 'e1e2', /third time|three times/i], ['fifty', long, last, /fifty|50/i], ['stalemate', 'e2e3 a7a5 d1h5 a8a6 h5a5 h7h5 h2h4 a6h6 a5c7 f7f6 c7d7 e8f7 d7b7 d8d3 b7b8 d3h7 b8c8 f7g6', 'c8e6', /stalemate|no legal move|can't move/i]] as const), async ([name, moves, way, says]) => {
       const page = await come({...SIZES.laptop, still: true, game: {moves}}); await openBox(page); await press(page, 'Carry on'); await settled(); await move(page, way, 'drag'); await headed(page, 'The game is over', 5000).catch(() => {}); await wait(500);
       const {ending, winner} = await save(page), told = await card(page), anchors = /Both kings have lowered their anchors\./.test(await words(page).then(async text => /Both kings/.test(text) ? text : (await wait(1500), words(page)))); found[name] = {ending, winner, told, anchors, right: ending !== null && winner === null && says.test(told) && /draw/i.test(told) && anchors}; await gone(page, name);
-    }));
+    });
     check(20, 'A third repetition, fifty moves each without progress and stalemate end the game as a draw, for a reason that is given, and both kings lower their anchors', Object.values(found).every(v => typeof v === 'object' && v && 'right' in v && v.right), found);
 
     const page = await come({...SIZES.landscape, game: {moves: 'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5'}}); await openBox(page); await press(page, 'Carry on'); await settled();
@@ -150,10 +150,10 @@ export function games(kit: Kit) {
     const mated = await come({...SIZES.laptop, game: {moves: 'f2f3 e7e5 g2g4 d8h4'}}); await openBox(mated); const lost = await card(mated); await press(mated, 'Take back'); await headed(mated, 'Your move');
     check(23, 'After an untimed game is lost by checkmate, the last move can still be taken back', /Checkmate: dark wins/.test(lost) && (await save(mated)).moves === 'f2f3 e7e5' && (await save(mated)).ending === null, lost); await gone(mated, 'mated');
 
-    const times: Record<string, unknown> = {}; await Promise.all(([['lost', 'e2e4 e7e5', [2500, 600_000], 'time', 1], ['drawn', 'e2e4 b7b5 f1b5 h7h5 b5d7 e8d7 d1h5 c8b7 h5h8 d7e8 h8g8 d8d4 g8g7 e8d8 g7f7 e7e6 f7e6 d4e4 e6e4 b7a6 e4a8 a6c4 a8b8 d8e7 b8a7 c4d3 a7c7 e7f6 c2d3 f8e7 c7e7', [2500, 600_000], 'time-draw', null]] as const).map(async ([name, moves, left, ending, winner]) => {
+    const times: Record<string, unknown> = {}; await each(([['lost', 'e2e4 e7e5', [2500, 600_000], 'time', 1], ['drawn', 'e2e4 b7b5 f1b5 h7h5 b5d7 e8d7 d1h5 c8b7 h5h8 d7e8 h8g8 d8d4 g8g7 e8d8 g7f7 e7e6 f7e6 d4e4 e6e4 b7a6 e4a8 a6c4 a8b8 d8e7 b8a7 c4d3 a7c7 e7f6 c2d3 f8e7 c7e7', [2500, 600_000], 'time-draw', null]] as const), async ([name, moves, left, ending, winner]) => {
       const page = await come({...SIZES.laptop, still: true, game: {moves, minutes: 10, left: [...left]}}); await openBox(page); await press(page, 'Carry on'); const during = await buttons(page); await headed(page, 'The game is over', 15_000).catch(() => {});
       const now = await save(page), told = await card(page); times[name] = {ending: now.ending, winner: now.winner, told, left: now.left, right: now.ending === ending && now.winner === winner && now.left?.[0] === 0 && /time/i.test(told) && !during.includes('Take back') && !(await buttons(page)).includes('Take back')}; await gone(page, `time ${name}`);
-    }));
+    });
     check(24, 'Running out of time loses the game, or draws it where the other side could never win. A timed game has no taking back', Object.values(times).every(v => typeof v === 'object' && v && 'right' in v && v.right), times);
   }
 

@@ -1,6 +1,6 @@
 // What goes wrong around the captain's chess set, and what is asked of the server for it, for check-chess-browser.ts --failures and --requests.
 import {eyes, shot, type VisitPage} from './puzzle-visitor.ts';
-import {OPEN, SIZES, answered, card, fold, headed, heading, heard, kept, move, openBox, panel, pose, press, pressBox, reaches, save, saved, settled, spoken, spots, stage, toast, toasted, trouble, turn, wait, words, type Kit} from './chess-visitor.ts';
+import {OPEN, SIZES, answered, card, each, fold, headed, heading, heard, kept, move, openBox, panel, pose, press, pressBox, reaches, save, saved, settled, spoken, spots, stage, toast, toasted, trouble, turn, wait, words, type Kit} from './chess-visitor.ts';
 import {boardClip} from './chess-saving-browser.ts';
 
 const SHUT = 'The chess set won\'t open just now.', STOPPED = 'The computer can\'t go on just now. Your game is kept.', GAME = {moves: 'e2e4 e7e5 g1f3 b8c6'};
@@ -13,25 +13,25 @@ export function failures(kit: Kit) {
   const quietly = async (page: VisitPage, name: string) => { const errors = page.errors.filter(text => !/chess\/missing\.css/.test(text)); if (errors.length) kit.wrong[name] = errors; await page.context().close(); };
 
   async function shut() {
-    const found: Record<string, unknown> = {}; await Promise.all(['load', 'worker', 'scene'].map(async fail => {
+    const found: Record<string, unknown> = {}; await each(['load', 'worker', 'scene'], async fail => {
       const page = await come({...SIZES.laptop, fail, game: GAME}), before = await pose(page), text = await kept(page); await pressBox(page); const told = await toasted(page, SHUT); await reaches(page, null, 5000).catch(() => {}); await wait(300); const back = await inCabin(page, before);
       await wait(5000); await pressBox(page); const again = await toasted(page, SHUT); await reaches(page, null, 5000).catch(() => {}); await page.locator('#ship-actions button', {hasText: 'Sit at the windows'}).click(); await wait(500); const sits = await page.evaluate(() => window.__space.shipPreview?.controls.state.mode) !== 'walking';
       found[fail] = told && back && again && sits && await kept(page) === text || {told, back, again, sits}; await quietly(page, `chessFail=${fail}`);
-    }));
+    });
     check(80, 'If the code, the scene or the workers can\'t be had, a visitor stays in the cabin, reads that it won\'t open just now, and may try again. The game that waited is untouched', Object.values(found).every(v => v === true), found);
   }
 
   async function network() {
-    const found: Record<string, unknown> = {}; await Promise.all(([['the visit', /space\/chess-visit\.js/], ['the page\'s part', /\/chess-page\.js/], ['the world', /space\/chess\/index\.js/], ['a part of it', /space\/chess\/pieces\.js/], ['the rules', /shared\/chess\/play|shared\/chess\/game\.js/], ['the styles', /chess\.css/], ['the worker', /engine-worker\.js/]] as const).map(async ([name, pattern]) => {
+    const found: Record<string, unknown> = {}; await each(([['the visit', /space\/chess-visit\.js/], ['the page\'s part', /\/chess-page\.js/], ['the world', /space\/chess\/index\.js/], ['a part of it', /space\/chess\/pieces\.js/], ['the rules', /shared\/chess\/play|shared\/chess\/game\.js/], ['the styles', /chess\.css/], ['the worker', /engine-worker\.js/]] as const), async ([name, pattern]) => {
       const page = await come({...SIZES.laptop}), before = await pose(page), net = await trouble(page, pattern, 'blocked'); await pressBox(page); const told = await toasted(page, SHUT); await reaches(page, null, 5000).catch(() => {}); const back = await inCabin(page, before); net.over(); await wait(400);
       await openBox(page).catch(() => {}); const opens = await heading(page) === 'Set up a game'; if (opens) { await press(page, 'Begin'); await headed(page, 'Your move'); await turn(page, 'e2e4'); } found[name] = net.asked.length > 0 && told && back && opens && (await save(page)).count === 2 || {asked: net.asked, told, back, opens}; await quietly(page, `blocked: ${name}`);
-    }));
+    });
     check(81, 'If any file of it can\'t be fetched the same is said, and once the connection is back the box opens and can be played', Object.values(found).every(v => v === true), found);
-    const never: Record<string, unknown> = {}; await Promise.all(([['the visit', /space\/chess-visit\.js/], ['a part of the world', /space\/chess\/pieces\.js/], ['the styles', /chess\.css/], ['the worker', /engine-worker\.js/], ['the letters\' fonts', /\.woff2/]] as const).map(async ([name, pattern]) => {
+    const never: Record<string, unknown> = {}; await each(([['the visit', /space\/chess-visit\.js/], ['a part of the world', /space\/chess\/pieces\.js/], ['the styles', /chess\.css/], ['the worker', /engine-worker\.js/], ['the letters\' fonts', /\.woff2/]] as const), async ([name, pattern]) => {
       const page = await come({...SIZES.laptop, still: true}), before = await pose(page), net = await trouble(page, pattern, 'held'), since = Date.now(); await pressBox(page);
       if (name.includes('fonts')) { await reaches(page, 'inside', 40_000).catch(() => {}); never[name] = await heading(page) === 'Set up a game' || await stage(page); } else { await wait(2000); const says = await page.locator('#ship-button').textContent(), told = await toasted(page, SHUT, 45_000), took = Date.now() - since; await reaches(page, null, 5000).catch(() => {}); never[name] = told && /Cancel/.test(says ?? '') && await inCabin(page, before) && took < 40_000 || {told, says, took}; }
       net.over(); await quietly(page, `never answered: ${name}`);
-    }));
+    });
     check(82, 'If a file never comes, the wait can be cancelled, and is given up after half a minute with the same words', Object.values(never).every(v => v === true), never);
   }
 

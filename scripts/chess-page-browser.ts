@@ -2,7 +2,7 @@
 import {MEMENTOS_KEY} from '../public/space/mementos/visit.ts';
 import {EXPLORED_KEY} from '../public/space/map/explorer.ts';
 import {eyes, shot, type VisitPage} from './puzzle-visitor.ts';
-import {BY_BOX, OPEN, SIZES, atBox, buttons, focus, fold, headed, heading, heard, inside, move, openBox, panel, pose, press, pressBox, reaches, save, settled, stage, tapPiece, trouble, turn, wait, words, type Kit} from './chess-visitor.ts';
+import {BY_BOX, OPEN, SIZES, atBox, buttons, each, focus, fold, headed, heading, heard, inside, move, openBox, panel, pose, press, pressBox, reaches, save, settled, stage, tapPiece, trouble, turn, wait, words, type Kit} from './chess-visitor.ts';
 
 const CHESS = /chess-visit|chess-page|space\/chess\//, GAME = {moves: 'e2e4 e7e5 g1f3 b8c6'};
 /** Holds Escape as a keyboard would, repeating, with another key tapped meanwhile. Whether they are still aboard. */
@@ -22,12 +22,12 @@ export function pages(kit: Kit) {
       const now = await stage(page); stages[name] = aboard && now === wants && !!await focus(page) || {aboard, now, focus: await focus(page)}; await gone(page, `Escape held: ${name}`);
     };
     const enter = (page: VisitPage) => pressBox(page, 'keys');
-    await Promise.all([
-      at('nothing has come yet', async page => { await enter(page); await wait(150); }, null, GAME, CHESS), at('only the styles are missing', async page => { await enter(page); await wait(900); }, null, GAME, /chess\.css/),
-      at('on the way in', async page => { await enter(page); await reaches(page, 'arriving'); }, 'inside'), at('a game waits', page => openBox(page, {how: 'keys'}), null)]);
-    await Promise.all([
-      at('setting up', page => openBox(page, {how: 'keys'}), null, undefined), at('it is their move', async page => { await openBox(page, {how: 'keys'}); await press(page, 'Carry on'); await settled(); }, null),
-      at('the computer thinks', async page => { await openBox(page, {how: 'keys'}); await press(page, 'Carry on'); await settled(); await move(page, 'f1c4', 'keys'); }, null), at('on the way out', async page => { await openBox(page, {how: 'keys'}); await press(page, 'Fold the box'); await reaches(page, 'leaving'); }, null)]);
+    await each([
+      () => at('nothing has come yet', async page => { await enter(page); await wait(150); }, null, GAME, CHESS), () => at('only the styles are missing', async page => { await enter(page); await wait(900); }, null, GAME, /chess\.css/),
+      () => at('on the way in', async page => { await enter(page); await reaches(page, 'arriving'); }, 'inside'), () => at('a game waits', page => openBox(page, {how: 'keys'}), null)], go => go());
+    await each([
+      () => at('setting up', page => openBox(page, {how: 'keys'}), null, undefined), () => at('it is their move', async page => { await openBox(page, {how: 'keys'}); await press(page, 'Carry on'); await settled(); }, null),
+      () => at('the computer thinks', async page => { await openBox(page, {how: 'keys'}); await press(page, 'Carry on'); await settled(); await move(page, 'f1c4', 'keys'); }, null), () => at('on the way out', async page => { await openBox(page, {how: 'keys'}); await press(page, 'Fold the box'); await reaches(page, 'leaving'); }, null)], go => go());
     check(59, 'Escape held at any stage, with a slow connection and another key tapped, never takes a visitor off the ship, and leaves the keyboard somewhere', Object.values(stages).every(v => v === true), stages);
   }
 
@@ -53,7 +53,7 @@ export function pages(kit: Kit) {
     check(64, 'They are all back once the box is folded, and nobody has been moved', dialogs === 0 && about.filter(id => id !== 'offer-go').every(id => after.includes(id)) && await pose(page) === before, {about, after}); await gone(page, 'bag and map');
 
     // A journey by one of the objects.
-    const goes = await come({...SIZES.laptop, tier: 'light', before: laden}); await goes.locator('#bag-button').waitFor(); await goes.click('#bag-button'); await settled(); await goes.click('#bag-acorn-does'); await goes.locator('#offer-go').waitFor({state: 'visible', timeout: 20_000}); await settled();
+    const goes = await come({...SIZES.laptop, tier: 'light', before: laden}); await goes.locator('#bag-button').waitFor(); await settled(); await goes.click('#bag-button'); await settled(); await goes.click('#bag-acorn-does'); await goes.locator('#offer-go').waitFor({state: 'visible', timeout: 20_000}); await settled();
     const slow = await trouble(goes, /oak-|great-fork|treehouse/, 4000); await goes.click('#offer-go'); await wait(120); const readying = await goes.evaluate(() => window.__space.travel?.state ?? null); await openBox(goes); const ended = await goes.evaluate(() => window.__space.travel?.state ?? null); slow.over(); await wait(4500);
     const still = await stage(goes) === 'inside' && await goes.evaluate(() => window.__space.state.place) === 'ship'; const refused = await goes.evaluate(() => { window.__space.tellMementos((visit: {go(id: 'acorn'): void}) => { visit.go('acorn'); }); return window.__space.travel?.state ?? null; }); await wait(700); const place = await goes.evaluate(() => window.__space.state.place);
     check(65, 'Opening the box ends a journey that is being made ready, and none can begin while it is open', readying === 'preparing' && ended === null && still && refused === null && place === 'ship' && await stage(goes) === 'inside', {readying, ended, still, refused, place}); await gone(goes, 'journeys');

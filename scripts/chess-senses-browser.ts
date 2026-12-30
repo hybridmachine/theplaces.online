@@ -1,7 +1,7 @@
 // What is heard, said and seen over the captain's chess board, for check-chess-browser.ts --page: the sounds, the words against the picture, the sandglasses and the anchors.
 import type {Page} from 'playwright';
 import {eyes, shot, type VisitPage} from './puzzle-visitor.ts';
-import {SIZES, answered, atBox, dive, fold, headed, heard, inside, move, openBox, press, pressBox, save, settled, sky, sounds, spot, tap, turn, wait, words, type Kit} from './chess-visitor.ts';
+import {SIZES, answered, atBox, dive, each, fold, headed, heard, inside, move, openBox, press, pressBox, save, settled, sky, sounds, spot, tap, turn, wait, words, type Kit} from './chess-visitor.ts';
 
 const timed = {moves: 'e2e4 e7e5 g1f3 b8c6', minutes: 10 as const, left: [600_000, 500_000] as [number, number]};
 const STORM = {cloud: .76, rain: .97};
@@ -49,19 +49,20 @@ export function senses(kit: Kit) {
 
   async function worded() {
     const rows: Record<string, unknown>[] = [], wrong: unknown[] = [];
-    await Promise.all(([['laptop', SIZES.laptop], ['portrait', SIZES.portrait], ['landscape', SIZES.landscape]] as const).map(async ([size, options]) => {
+    await each(([['laptop', SIZES.laptop], ['portrait', SIZES.portrait], ['landscape', SIZES.landscape]] as const), async ([size, options]) => {
       const page = await come({...options, still: true, game: timed}); await openBox(page); await press(page, 'Carry on'); await hold(page); await wait(400);
       const look = async (view: string) => {
-        await wait(800); const said = await page.evaluate(() => window.__space.chess?.world?.describe() ?? ''), seen = await drawn(page, PARTS), row: Record<string, unknown> = {size, view};
-        for (const [name, pattern, parts, least] of CLAIMS) { const count = Math.min(...parts.map(part => seen[part].count)), claimed = pattern.test(said); row[name] = `${count}${claimed ? ' said' : ''}`; if (claimed && count < least || !claimed && view.startsWith('whole') && count > 600 && name !== 'moon') wrong.push({size, view, name, count, claimed}); } rows.push(row);
+        await wait(800); const lit = await page.evaluate(() => { const burning = window.chessNumber?.('sea', 'lanterns')?.value; return typeof burning === 'number' ? burning : null; }), said = await page.evaluate(() => window.__space.chess?.world?.describe() ?? ''), seen = await drawn(page, PARTS), row: Record<string, unknown> = {size, view};
+        for (const [name, pattern, parts, least] of CLAIMS) { const count = Math.min(...parts.map(part => seen[part].count)), claimed = pattern.test(said); row[name] = `${count}${claimed ? ' said' : ''}`; // By day the lanterns hang there unlit, and nobody says they burn.
+          const burns = name !== 'lanterns' || (lit ?? 1) > .05; if (claimed && (count < least || !burns) || !claimed && burns && view.startsWith('whole') && count > 600 && name !== 'moon') wrong.push({size, view, name, count, claimed, lit}); } rows.push(row);
       };
       await look('whole board, as it is'); await page.evaluate(() => { const world = window.requireValue(window.__space.chess?.world, 'world'); window.chessDraw = world.draw; });
-      for (const [name, hour, weather, day] of [['a rainy night', 23, STORM, 135], ['a clear night', 23, {}, 135], ['a moonlit night', 22, {}, 256]] as const) {
+      for (const [name, hour, weather, day] of [['a clear day', 12, {}, 135], ['a rainy night', 23, STORM, 135], ['a clear night', 23, {}, 135], ['a moonlit night', 22, {}, 256]] as const) {
         await page.evaluate(() => { const world = window.__space.chess?.world; if (world && window.chessDraw) world.draw = window.chessDraw; }); await sky(page, hour, weather, day); await look(`whole board, ${name}`);
         for (const square of ['e4', 'h8']) { if (!await page.evaluate(square => { const {board} = window.requireValue(window.__space.chess?.world, 'world').play; return !!board.at(square.charCodeAt(0) - 97 + (Number(square[1]) - 1) * 8); }, square)) continue; await dive(page, square); await look(`beside ${square}, ${name}`); await page.focus('#chess-board'); for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowLeft'); await look(`beside ${square} and round, ${name}`); await press(page, 'Rise'); await wait(700); }
       }
       await gone(page, `words, ${size}`);
-    }));
+    });
     kit.measured.words = rows; const said = (name: string) => rows.filter(row => String(row[name]).endsWith('said')).length, most = CLAIMS.map(([name]) => name).filter(name => !said(name));
     check(75, 'Lanterns, rain, the swallow, the sandglasses, the stars and the moon are spoken of only where they can be seen, and always over the whole board', !wrong.length && !most.length, {wrong, neverSaid: most});
     const failed: Record<string, unknown> = {}; for (const [name, mark, lacks] of [['the sky', 'chess-sky', /The moon is up/], ['the stars', 'chess-stars', /Stars are out/], ['the sea', 'chess-sea', /Rain/]] as const) {
@@ -73,7 +74,7 @@ export function senses(kit: Kit) {
 
   async function glasses() {
     const covered: unknown[] = [], there: Record<string, unknown> = {}, board = [...'abcdefgh'].flatMap(file => [...'12345678'].map(rank => file + rank));
-    await Promise.all(Object.entries(SIZES).map(async ([size, options]) => {
+    await each(Object.entries(SIZES), async ([size, options]) => {
       const page = await come({...options, still: true, game: timed}); await openBox(page); await press(page, 'Carry on'); await hold(page); await page.focus('#chess-board');
       for (let turned = 0; turned < 4; turned++) {
         await wait(700); const points = await page.evaluate(async squares => {
@@ -86,7 +87,7 @@ export function senses(kit: Kit) {
       }
       await gone(page, `glasses, ${size}`);
       const plain = await come({...options, still: true, game: {moves: timed.moves}}); await openBox(plain); await press(plain, 'Carry on'); await hold(plain); await wait(400); const none = await drawn(plain, ['light-glass', 'dark-glass']); there[size] = none['light-glass'].count + none['dark-glass'].count; await gone(plain, `no glasses, ${size}`);
-    }));
+    });
     check(77, 'A timed game has two sandglasses, which stand clear of every square and every lost piece from all four sides. An untimed game has none', !covered.length && Object.values(there).every(count => count === 0), {covered, there});
     const page = await come({...SIZES.laptop, still: true, game: timed}); await openBox(page); await press(page, 'Carry on'); await settled(); await tap(page, 'd2'); const chosen = await page.evaluate(() => window.__space.chess?.world?.play.selected); await settled();
     const at = await page.evaluate(async () => { const {GLASS, BOX, onScreen} = await import('/space/chess/camera.js'), {eye} = window.requireValue(window.__space.chess?.world, 'world'), {left, top, width, height} = window.requireValue(document.querySelector('.chess-room'), 'room').getBoundingClientRect(), [a, b] = onScreen(eye, width / height, [-GLASS.aside, .5, -BOX.z - GLASS.out]); return {x: left + (a + 1) / 2 * width, y: top + (1 - b) / 2 * height}; }); await page.mouse.click(at.x, at.y); await wait(300); const let1 = await page.evaluate(() => window.__space.chess?.world?.play.selected); await gone(page, 'through a glass');
