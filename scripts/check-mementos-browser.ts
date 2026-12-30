@@ -113,7 +113,7 @@ async function firstVisit() {
   await page.locator('#map-dialog .close-panel').click();
   await page.locator('#notes-button').click();
   const line = await page.innerText('#visit-storage'), was = await kept(page); await page.locator('#forget-visits').click();
-  check(5, 'Field notes says the map is kept separately, and forgetting visits leaves it', /Puzzles and your map are kept separately\.$/.test(line) && await kept(page) === was, line);
+  check(5, 'Field notes says the map is kept separately, and forgetting visits leaves it', /Puzzles, your map and chess are kept separately\.$/.test(line) && await kept(page) === was, line);
   check(6, 'No errors on a first visit', !page.errors.length, page.errors); await leave(page);
 }
 
@@ -229,7 +229,7 @@ async function withoutIt() {
   }));
   check(16, '?map=0 has no button, asks for nothing of the map and leaves the record alone', !off.button && !off.asked.length && off.same && !off.errors.length, off);
   check(17, 'So does the painting', !painted.button && !painted.asked.length && painted.same && !painted.errors.length, painted);
-  check(107, 'Field notes speak of no map in either', [off, painted].every(({notes}) => / Puzzles are kept separately\.$/.test(notes)), [off.notes, painted.notes]);
+  check(107, 'Field notes speak of no map in either', / Puzzles and chess are kept separately\.$/.test(off.notes) && / Puzzles are kept separately\.$/.test(painted.notes), [off.notes, painted.notes]);
 }
 async function wontLoad() {
   const page = await visit(); await offered(page); let refusing = true;

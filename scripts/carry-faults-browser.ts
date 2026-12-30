@@ -148,7 +148,7 @@ export async function faultChecks(tools: TravelCheck) {
       },
       'its record never sent': async is => {
         const page = await begin({before: page => page.route('**/space/map/explorer.js', route => route.abort())}), was = await saved(page); await offered(page, `${GO}|${TAKE}|Bag`); for (let i = 0; i < 400 && times(page, '/map/explorer.js') < 5; i++) await wait(100); await wait(4000);
-        is('five requests, and no more', times(page, '/map/explorer.js') === 5, times(page, '/map/explorer.js')); is('no Map button', !await shown(page, 'map-button')); is('Field notes don\'t speak of a map', await notesSay(page) === 'Puzzles and your bag are kept separately.', await notesSay(page));
+        is('five requests, and no more', times(page, '/map/explorer.js') === 5, times(page, '/map/explorer.js')); is('no Map button', !await shown(page, 'map-button')); is('Field notes don\'t speak of a map', await notesSay(page) === 'Puzzles, your bag and chess are kept separately.', await notesSay(page));
         is('saved as it was', JSON.stringify(await saved(page)) === JSON.stringify(was)); await settled(); await press(page, button(page, 'offer-take')); await offered(page, 'Bag'); is('no errors', !page.errors.length, page.errors); await leave(page);
       },
       'an error while running': async is => {
