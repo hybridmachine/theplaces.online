@@ -16,7 +16,7 @@ import {toThree} from '../public/space/geometry.ts';
 import {createShipActions} from '../public/space/ship/actions.ts';
 import {buildChessBox, chessTarget, createChessBox, waitingGame} from '../public/space/ship/chess-box.ts';
 import {createDecks} from '../public/space/ship/decks.ts';
-import {PATIENCE, unlessLate} from '../public/space/ship/index.ts';
+import {PATIENCE, askForBox, unlessLate} from '../public/space/ship/index.ts';
 import {aboardShelf} from '../public/space/mementos/aboard.ts';
 import {bakeMemento} from '../public/space/mementos/models.ts';
 import {SPARKS, createSparks} from '../public/space/mementos/sparks.ts';
@@ -254,6 +254,16 @@ test('the panel names the chess set, before the seat it lies on',t=>{
   assert.deepEqual(on[at+1],['seat','Sit at the windows']);
   assert.deepEqual(on.filter(([id])=>id!=='chess'),off);
   t.diagnostic(on.map(([,text])=>text).join(', '));
+});
+
+test('a page from before there was a chess set boards without its box', async t => {
+  let asked = 0; const load = () => { asked++; return import('../public/space/ship/chess-box.ts'); };
+  // Such a page may be left open for days, and loads the ship from the newer files.
+  assert.equal(askForBox({}, load), null, 'an older view'); assert.equal(askForBox({hasChess: false}, load), null, 'switched off'); assert.equal(asked, 0);
+  assert.ok((await askForBox({hasChess: true}, load))?.chessTarget); assert.equal(asked, 1);
+  const warned = t.mock.method(console, 'warn', () => {}); assert.equal(await askForBox({hasChess: true}, () => Promise.reject(new Error('offline'))), null); assert.equal(warned.mock.callCount(), 1);
+  // Whatever the ship asked of it by name would have to be there in the older page's copy too.
+  const late = [...comesWith('public/space/ship/index.ts')]; assert.deepEqual(late.filter(path => /from\s*'[^']*\/view-settings\.ts'/.test(readFileSync(path, 'utf8'))), []);
 });
 
 test('a box whose file never comes keeps nobody off the ship', async t => {

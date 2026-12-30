@@ -6,7 +6,6 @@ import type {ShipHost, OpeningShip, ShipMetrics, ShipFrame} from '../ship-transi
 import {cabinEyeToShip} from '../../../shared/lakeside-ship.ts';
 import {validShipPose,restoreShipPose,shipEye} from '../../../shared/ship-walk.ts';
 import {toThree} from '../geometry.ts';
-import {chessSwitch} from '../view-settings.ts';
 import {buildShipPreview} from './room-view.ts';
 import {loadDecks} from './deck-archive.ts';
 import {loadStudy} from './study-archive.ts';
@@ -151,6 +150,15 @@ async function prepareRenderer(THREE: typeof import('three'),view: ShipHost,prev
   metrics.pipeline=performance.now()-compiling;
 }
 
+/**
+ * The chess box, or null where there is none. The view is asked, and nothing is imported to find out: a page left open since before the
+ * chess set existed loads this file with its own older copies of the rest, and one name they lack would keep it from boarding.
+ */
+export const askForBox=(view: {readonly hasChess?: boolean},load=()=>import('./chess-box.ts'))=>view.hasChess ? load().catch((error: unknown)=>{
+  console.warn('The chess box could not be loaded.',error);
+  return null;
+}) : null;
+
 // For how long, in ms, the chess box may still be on its way once all else is here. Without it the ship is as it was before it.
 export const PATIENCE=5000;
 export async function unlessLate<T>(coming: Promise<T> | null) {
@@ -167,10 +175,7 @@ export async function loadShip(THREE: typeof import('three'),view: ShipHost,requ
   // Reuse only immutable CPU data. The view clears it on downgrade or disposal.
   const template=view.tier==='full' && view.shipDeckTemplate;
   const decks=template || prepareDecks(request);
-  const box=chessSwitch() ? import('./chess-box.ts').catch(error=>{
-    console.warn('The chess box could not be loaded.',error);
-    return null;
-  }) : null;
+  const box=askForBox(view);
   const art=await loadShipArt(THREE,view.tier,metrics);
   metrics.art=performance.now()-start;
   // Upstairs reloads may still be decoding the real storm painting.
