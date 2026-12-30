@@ -57,7 +57,10 @@ const replay = (moves: string, over: unknown, by: unknown): Game | null => {
   return over === 'time' ? runOut(game, by) : null;
 };
 
-/** The saved game, or null if any part of it is not to be trusted. */
+/**
+ * The saved game, or null if any part of it is not to be trusted. An opponent that isn't in OPPONENTS makes it so, and so does a move after
+ * the end. To rename or add an opponent, or to have a rule end games sooner, therefore takes a new version: see test/chess-saved.test.ts.
+ */
 export const unpack = (value: unknown): {kept: Kept; rev: number} | null => {
   if (!isRecord(value) || value.version !== VERSION) return null;
   const {rev, warnings, moves, seed, intro, over, by} = value;
