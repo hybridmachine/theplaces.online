@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {PATIENCE} from '../public/space/chess/engine.ts';
 import {answer, type Question} from '../public/space/chess/engine-worker.ts';
 import {Board, type Move} from '../shared/chess/board.ts';
@@ -32,6 +33,8 @@ test('no question takes a slow phone more than half of the time it is given', ()
       for (const {id} of OPPONENTS) ask('move', {ask: 'move', fen: board.fen(), opponent: id, seed: ply, history: []});
     }
   }
-  assert.deepEqual([...worst.keys()].sort(), ['hint', 'lines', 'look', 'move', 'threat', 'warn']);
+  // Every kind the worker knows, read from where it says what a question is, so that a new one can't go unmeasured.
+  const type = /export type Question = (.*?);\n(?=\/\*\*|export)/s.exec(readFileSync(new URL('../public/space/chess/engine-worker.ts', import.meta.url), 'utf8'))?.[1] ?? '';
+  assert.deepEqual([...worst.keys()].sort(), [...type.matchAll(/\{ask: '(\w+)'/g)].map(([, kind]) => kind).sort());
   for (const [kind, seconds] of worst) assert.ok(seconds < PATIENCE / 2, `${kind}: ${seconds.toFixed(1)} s`);
 });
