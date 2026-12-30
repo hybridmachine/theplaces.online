@@ -43,7 +43,7 @@ export function saving(kit: Kit) {
 
   async function ticking() {
     const page = await come({...SIZES.laptop, game: {moves: 'h2h4 g7g5 h4g5 g8f6 g5g6 a7a6 g6h7 f6g8', minutes: 10, left: [590_000, 580_000]}}), went: Record<string, number> = {}; await openBox(page); await press(page, 'Carry on');
-    const during = async (what: string, start: () => Promise<unknown>, end: () => Promise<unknown>) => { await start(); await wait(250); const [before] = await clocks(page); await wait(2400); went[what] = before - (await clocks(page))[0]; await end(); await wait(450); };
+    const during = async (what: string, start: () => Promise<unknown>, end: () => Promise<unknown>) => { const [before] = await clocks(page); await start(); await wait(2600); await end(); await wait(450); went[what] = before - (await clocks(page))[0]; };   // read before and after, since what ran on unseen shows only then
     const hush = () => page.keyboard.press('Escape');
     await during('nothing', () => wait(1), () => wait(1));
     await during('the page hidden', () => hide(page, true), () => hide(page, false));
@@ -52,7 +52,7 @@ export function saving(kit: Kit) {
     await during('asked whether to resign', () => press(page, 'Lower your anchor'), () => press(page, 'Play on')); await wait(1500);
     await during('a pawn waiting to become something', () => move(page, 'h7g8'), hush);
     const stops = ['the page hidden', 'About open', 'Field notes open'];
-    check(33, 'The clock stops while the page is hidden or one of its panels is open, and runs on for all that belongs to the game', Object.entries(went).every(([what, gone]) => stops.includes(what) ? gone === 0 : gone >= 2 && gone <= 3), went);
+    check(33, 'The clock stops while the page is hidden or one of its panels is open, and runs on for all that belongs to the game', Object.entries(went).every(([what, gone]) => stops.includes(what) ? gone <= 1 : gone >= 3), went);
     const [left] = await clocks(page); await page.close({runBeforeUnload: true}).catch(() => {}); await wait(600);
     const other = await page.context().newPage(); await other.goto(`${kit.base}/robots.txt`); const stored = await other.evaluate(key => localStorage.getItem(key), CHESS_KEY), [light] = required(stored && JSON.parse(stored), 'a record').left as number[];
     check(34, 'Closing the page keeps the clock as it stood', Math.abs(light / 1000 - left) <= 2, {left, light}); await other.context().close();

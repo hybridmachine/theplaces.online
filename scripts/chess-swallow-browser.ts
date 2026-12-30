@@ -24,9 +24,11 @@ export function swallow(kit: Kit) {
 
   async function silent() {
     const page = await come({...SIZES.laptop, still: true}); await openBox(page); await press(page, 'Begin'); await headed(page, 'Your move'); await heard(page);
-    for (const way of ['a2a3', 'f2f3', 'g2g4']) { if ((await save(page)).ending) break; await turn(page, way); }
+    for (const way of ['a2a3', 'f2f3', 'g2g4']) { const {count, ending} = await save(page); if (ending) break; await move(page, way); if (!await answered(page, count + 2, 8000).then(() => true, () => false)) break; }
     const said = (await heard(page)).filter(({what}) => /swallow/.test(what)), {opponent, warnings} = await save(page);
-    check(46, 'In an ordinary game the swallow says nothing unless it is asked, however badly one plays', !said.length && !warnings && opponent === 'boy' && await page.innerText('.chess-swallow') === '', said); await gone(page, 'silent');
+    // This one it would warn of, if that had been asked for.
+    const gives = await come({...SIZES.laptop, still: true, game: {moves: 'e2e4 e7e5 g1f3 b8c6'}}); await openBox(gives); await press(gives, 'Carry on'); await settled(); await heard(gives); await move(gives, 'f3e5'); await wait(2500); const lost = (await heard(gives)).filter(({what}) => /swallow/.test(what)); await gone(gives, 'silent');
+    check(46, 'In an ordinary game the swallow says nothing unless it is asked, however badly one plays', !said.length && !lost.length && !warnings && opponent === 'boy' && await page.innerText('.chess-swallow') === '', [...said, ...lost]); await gone(page, 'silent');
   }
 
   async function hints() {

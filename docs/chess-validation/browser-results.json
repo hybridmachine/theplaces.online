@@ -1,0 +1,4026 @@
+{
+ "at": "2026-12-30T05:47:09.129Z",
+ "seconds": 1379,
+ "took": {
+  "games": 118,
+  "saving": 77,
+  "swallow": 75,
+  "page": 219,
+  "failures": 100,
+  "requests": 30,
+  "layouts": 153,
+  "motion": 18,
+  "captures": 76,
+  "budgets": 515
+ },
+ "browser": "159.0.8154.113",
+ "machine": "Apple M1, 8 cores",
+ "load": [
+  2.9,
+  3.4,
+  3.9
+ ],
+ "groups": [],
+ "passed": 111,
+ "failed": 1,
+ "stopped": [],
+ "wrong": {},
+ "measured": {
+  "replies": [
+   2977,
+   3115,
+   2397,
+   3181,
+   2714,
+   2818,
+   3128,
+   2348,
+   3031,
+   2562,
+   2399,
+   2227,
+   2619,
+   2047,
+   1361,
+   2018,
+   2114,
+   2317,
+   1700,
+   2698,
+   1996,
+   1667,
+   1219
+  ],
+  "words": [
+   {
+    "size": "portrait",
+    "view": "whole board, as it is",
+    "lanterns": "15220 said",
+    "rain": "0",
+    "swallow": "632 said",
+    "glasses": "1485 said",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "laptop",
+    "view": "whole board, as it is",
+    "lanterns": "31653 said",
+    "rain": "0",
+    "swallow": "1275 said",
+    "glasses": "3030 said",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "portrait",
+    "view": "whole board, a clear day",
+    "lanterns": "616",
+    "rain": "0",
+    "swallow": "633 said",
+    "glasses": "1487 said",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "laptop",
+    "view": "whole board, a clear day",
+    "lanterns": "1205",
+    "rain": "0",
+    "swallow": "1279 said",
+    "glasses": "3037 said",
+    "stars": "2",
+    "moon": "2"
+   },
+   {
+    "size": "portrait",
+    "view": "beside e4, a clear day",
+    "lanterns": "104",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "laptop",
+    "view": "beside e4, a clear day",
+    "lanterns": "252",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "portrait",
+    "view": "beside e4 and round, a clear day",
+    "lanterns": "51",
+    "rain": "0",
+    "swallow": "15",
+    "glasses": "0",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "laptop",
+    "view": "beside e4 and round, a clear day",
+    "lanterns": "120",
+    "rain": "0",
+    "swallow": "34",
+    "glasses": "0",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "laptop",
+    "view": "beside h8, a clear day",
+    "lanterns": "0",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "portrait",
+    "view": "beside h8, a clear day",
+    "lanterns": "0",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "laptop",
+    "view": "beside h8 and round, a clear day",
+    "lanterns": "82",
+    "rain": "0",
+    "swallow": "734",
+    "glasses": "0",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "portrait",
+    "view": "beside h8 and round, a clear day",
+    "lanterns": "37",
+    "rain": "0",
+    "swallow": "298",
+    "glasses": "1752 said",
+    "stars": "0",
+    "moon": "11"
+   },
+   {
+    "size": "laptop",
+    "view": "whole board, a rainy night",
+    "lanterns": "32111 said",
+    "rain": "10576 said",
+    "swallow": "1275 said",
+    "glasses": "3031 said",
+    "stars": "0",
+    "moon": "1"
+   },
+   {
+    "size": "portrait",
+    "view": "whole board, a rainy night",
+    "lanterns": "15446 said",
+    "rain": "5885 said",
+    "swallow": "632 said",
+    "glasses": "1484 said",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "laptop",
+    "view": "beside e4, a rainy night",
+    "lanterns": "8036 said",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "12",
+    "moon": "0"
+   },
+   {
+    "size": "portrait",
+    "view": "beside e4, a rainy night",
+    "lanterns": "4057 said",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "4",
+    "moon": "0"
+   },
+   {
+    "size": "laptop",
+    "view": "beside e4 and round, a rainy night",
+    "lanterns": "2769 said",
+    "rain": "0",
+    "swallow": "34",
+    "glasses": "0",
+    "stars": "6",
+    "moon": "85"
+   },
+   {
+    "size": "portrait",
+    "view": "beside e4 and round, a rainy night",
+    "lanterns": "2371 said",
+    "rain": "0",
+    "swallow": "15",
+    "glasses": "1",
+    "stars": "5",
+    "moon": "231"
+   },
+   {
+    "size": "laptop",
+    "view": "beside h8, a rainy night",
+    "lanterns": "6119",
+    "rain": "875 said",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "8",
+    "moon": "0"
+   },
+   {
+    "size": "portrait",
+    "view": "beside h8, a rainy night",
+    "lanterns": "2403",
+    "rain": "69 said",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "3",
+    "moon": "0"
+   },
+   {
+    "size": "laptop",
+    "view": "beside h8 and round, a rainy night",
+    "lanterns": "7569",
+    "rain": "148 said",
+    "swallow": "740",
+    "glasses": "4349 said",
+    "stars": "24",
+    "moon": "1218 said"
+   },
+   {
+    "size": "portrait",
+    "view": "beside h8 and round, a rainy night",
+    "lanterns": "2969",
+    "rain": "0",
+    "swallow": "299",
+    "glasses": "0",
+    "stars": "4",
+    "moon": "467 said"
+   },
+   {
+    "size": "laptop",
+    "view": "whole board, a clear night",
+    "lanterns": "32108 said",
+    "rain": "0",
+    "swallow": "1275 said",
+    "glasses": "3034 said",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "portrait",
+    "view": "whole board, a clear night",
+    "lanterns": "15445 said",
+    "rain": "0",
+    "swallow": "632 said",
+    "glasses": "1487 said",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "laptop",
+    "view": "beside e4, a clear night",
+    "lanterns": "8035 said",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "13 said",
+    "moon": "0"
+   },
+   {
+    "size": "portrait",
+    "view": "beside e4, a clear night",
+    "lanterns": "4056 said",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "7 said",
+    "moon": "0"
+   },
+   {
+    "size": "laptop",
+    "view": "beside e4 and round, a clear night",
+    "lanterns": "2770 said",
+    "rain": "0",
+    "swallow": "34",
+    "glasses": "0",
+    "stars": "7 said",
+    "moon": "589"
+   },
+   {
+    "size": "portrait",
+    "view": "beside e4 and round, a clear night",
+    "lanterns": "2371 said",
+    "rain": "0",
+    "swallow": "15",
+    "glasses": "0",
+    "stars": "13 said",
+    "moon": "233"
+   },
+   {
+    "size": "laptop",
+    "view": "beside h8, a clear night",
+    "lanterns": "6118",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "9 said",
+    "moon": "0"
+   },
+   {
+    "size": "portrait",
+    "view": "beside h8, a clear night",
+    "lanterns": "2403",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "6 said",
+    "moon": "0"
+   },
+   {
+    "size": "laptop",
+    "view": "beside h8 and round, a clear night",
+    "lanterns": "7567",
+    "rain": "0",
+    "swallow": "741",
+    "glasses": "0",
+    "stars": "7 said",
+    "moon": "1217 said"
+   },
+   {
+    "size": "portrait",
+    "view": "beside h8 and round, a clear night",
+    "lanterns": "2969",
+    "rain": "0",
+    "swallow": "302",
+    "glasses": "0",
+    "stars": "13 said",
+    "moon": "476 said"
+   },
+   {
+    "size": "laptop",
+    "view": "whole board, a moonlit night",
+    "lanterns": "32109 said",
+    "rain": "0",
+    "swallow": "1276 said",
+    "glasses": "3034 said",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "portrait",
+    "view": "whole board, a moonlit night",
+    "lanterns": "15446 said",
+    "rain": "0",
+    "swallow": "632 said",
+    "glasses": "1486 said",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "laptop",
+    "view": "beside e4, a moonlit night",
+    "lanterns": "8035 said",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "9 said",
+    "moon": "796 said"
+   },
+   {
+    "size": "portrait",
+    "view": "beside e4, a moonlit night",
+    "lanterns": "4057 said",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "11 said",
+    "moon": "312 said"
+   },
+   {
+    "size": "laptop",
+    "view": "beside e4 and round, a moonlit night",
+    "lanterns": "2769 said",
+    "rain": "0",
+    "swallow": "34",
+    "glasses": "0",
+    "stars": "15 said",
+    "moon": "0"
+   },
+   {
+    "size": "portrait",
+    "view": "beside e4 and round, a moonlit night",
+    "lanterns": "2372 said",
+    "rain": "0",
+    "swallow": "15",
+    "glasses": "0",
+    "stars": "11 said",
+    "moon": "0"
+   },
+   {
+    "size": "laptop",
+    "view": "beside h8, a moonlit night",
+    "lanterns": "6118",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "9 said",
+    "moon": "833 said"
+   },
+   {
+    "size": "portrait",
+    "view": "beside h8, a moonlit night",
+    "lanterns": "2403",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "11 said",
+    "moon": "320 said"
+   },
+   {
+    "size": "laptop",
+    "view": "beside h8 and round, a moonlit night",
+    "lanterns": "7569",
+    "rain": "0",
+    "swallow": "741",
+    "glasses": "0",
+    "stars": "16 said",
+    "moon": "0"
+   },
+   {
+    "size": "portrait",
+    "view": "beside h8 and round, a moonlit night",
+    "lanterns": "2969",
+    "rain": "0",
+    "swallow": "301",
+    "glasses": "0",
+    "stars": "11 said",
+    "moon": "0"
+   },
+   {
+    "size": "landscape",
+    "view": "whole board, as it is",
+    "lanterns": "22874 said",
+    "rain": "0",
+    "swallow": "1042 said",
+    "glasses": "2444 said",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "landscape",
+    "view": "whole board, a clear day",
+    "lanterns": "979",
+    "rain": "4",
+    "swallow": "1047 said",
+    "glasses": "2456 said",
+    "stars": "4",
+    "moon": "4"
+   },
+   {
+    "size": "landscape",
+    "view": "beside e4, a clear day",
+    "lanterns": "168",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "landscape",
+    "view": "beside e4 and round, a clear day",
+    "lanterns": "169",
+    "rain": "0",
+    "swallow": "26",
+    "glasses": "0",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "landscape",
+    "view": "beside h8, a clear day",
+    "lanterns": "0",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "landscape",
+    "view": "beside h8 and round, a clear day",
+    "lanterns": "57",
+    "rain": "0",
+    "swallow": "480",
+    "glasses": "0",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "landscape",
+    "view": "whole board, a rainy night",
+    "lanterns": "24094 said",
+    "rain": "6958 said",
+    "swallow": "1042 said",
+    "glasses": "2444 said",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "landscape",
+    "view": "beside e4, a rainy night",
+    "lanterns": "6881 said",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "11",
+    "moon": "0"
+   },
+   {
+    "size": "landscape",
+    "view": "beside e4 and round, a rainy night",
+    "lanterns": "6701 said",
+    "rain": "0",
+    "swallow": "26",
+    "glasses": "0",
+    "stars": "5",
+    "moon": "60"
+   },
+   {
+    "size": "landscape",
+    "view": "beside h8, a rainy night",
+    "lanterns": "3967",
+    "rain": "249 said",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "5",
+    "moon": "0"
+   },
+   {
+    "size": "landscape",
+    "view": "beside h8 and round, a rainy night",
+    "lanterns": "4899",
+    "rain": "146 said",
+    "swallow": "479",
+    "glasses": "0",
+    "stars": "5",
+    "moon": "774 said"
+   },
+   {
+    "size": "landscape",
+    "view": "whole board, a clear night",
+    "lanterns": "24092 said",
+    "rain": "0",
+    "swallow": "1042 said",
+    "glasses": "2451 said",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "landscape",
+    "view": "beside e4, a clear night",
+    "lanterns": "6880 said",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "16 said",
+    "moon": "0"
+   },
+   {
+    "size": "landscape",
+    "view": "beside e4 and round, a clear night",
+    "lanterns": "6701 said",
+    "rain": "0",
+    "swallow": "26",
+    "glasses": "0",
+    "stars": "5 said",
+    "moon": "63"
+   },
+   {
+    "size": "landscape",
+    "view": "beside h8, a clear night",
+    "lanterns": "3967",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "9 said",
+    "moon": "0"
+   },
+   {
+    "size": "landscape",
+    "view": "beside h8 and round, a clear night",
+    "lanterns": "4901",
+    "rain": "0",
+    "swallow": "482",
+    "glasses": "0",
+    "stars": "5 said",
+    "moon": "790 said"
+   },
+   {
+    "size": "landscape",
+    "view": "whole board, a moonlit night",
+    "lanterns": "24093 said",
+    "rain": "0",
+    "swallow": "1042 said",
+    "glasses": "2451 said",
+    "stars": "0",
+    "moon": "0"
+   },
+   {
+    "size": "landscape",
+    "view": "beside e4, a moonlit night",
+    "lanterns": "6880 said",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "7 said",
+    "moon": "514 said"
+   },
+   {
+    "size": "landscape",
+    "view": "beside e4 and round, a moonlit night",
+    "lanterns": "6701 said",
+    "rain": "0",
+    "swallow": "26",
+    "glasses": "0",
+    "stars": "14 said",
+    "moon": "0"
+   },
+   {
+    "size": "landscape",
+    "view": "beside h8, a moonlit night",
+    "lanterns": "3967",
+    "rain": "0",
+    "swallow": "0",
+    "glasses": "0",
+    "stars": "7 said",
+    "moon": "542 said"
+   },
+   {
+    "size": "landscape",
+    "view": "beside h8 and round, a moonlit night",
+    "lanterns": "4901",
+    "rain": "0",
+    "swallow": "481",
+    "glasses": "0",
+    "stars": "14 said",
+    "moon": "0"
+   }
+  ],
+  "reopenedOffline": "told",
+  "requests": {
+   "before": [
+    "/space/ship/chess-box.js",
+    "/shared/lakeside-chess.js"
+   ],
+   "opening": 76,
+   "sent": 943570,
+   "unpacked": 951506,
+   "playing": [],
+   "largest": [
+    [
+     "/space/chess/play.js",
+     35404
+    ],
+    [
+     "/shared/chess/facts.js",
+     28086
+    ],
+    [
+     "/shared/chess/facts.js",
+     28086
+    ],
+    [
+     "/shared/chess/facts.js",
+     28086
+    ],
+    [
+     "/shared/chess/board.js",
+     26500
+    ],
+    [
+     "/shared/chess/board.js",
+     26500
+    ]
+   ]
+  },
+  "squares": {
+   "laptop": {
+    "timed": {
+     "near": [
+      75,
+      60
+     ],
+     "far": [
+      60,
+      41
+     ]
+    },
+    "untimed": {
+     "near": [
+      75,
+      60
+     ],
+     "far": [
+      60,
+      41
+     ]
+    }
+   },
+   "portrait": {
+    "timed": {
+     "near": [
+      32,
+      26
+     ],
+     "far": [
+      26,
+      18
+     ]
+    },
+    "untimed": {
+     "near": [
+      32,
+      26
+     ],
+     "far": [
+      26,
+      18
+     ]
+    }
+   },
+   "landscape": {
+    "timed": {
+     "near": [
+      42,
+      34
+     ],
+     "far": [
+      33,
+      23
+     ]
+    },
+    "untimed": {
+     "near": [
+      45,
+      36
+     ],
+     "far": [
+      36,
+      25
+     ]
+    }
+   },
+   "wide laptop": {
+    "timed": {
+     "near": [
+      88,
+      71
+     ],
+     "far": [
+      70,
+      49
+     ]
+    },
+    "untimed": {
+     "near": [
+      88,
+      71
+     ],
+     "far": [
+      71,
+      49
+     ]
+    }
+   },
+   "large screen": {
+    "timed": {
+     "near": [
+      119,
+      96
+     ],
+     "far": [
+      95,
+      65
+     ]
+    },
+    "untimed": {
+     "near": [
+      129,
+      104
+     ],
+     "far": [
+      104,
+      72
+     ]
+    }
+   },
+   "tablet": {
+    "timed": {
+     "near": [
+      63,
+      51
+     ],
+     "far": [
+      51,
+      35
+     ]
+    },
+    "untimed": {
+     "near": [
+      64,
+      52
+     ],
+     "far": [
+      52,
+      36
+     ]
+    }
+   },
+   "small tablet": {
+    "timed": {
+     "near": [
+      50,
+      40
+     ],
+     "far": [
+      40,
+      28
+     ]
+    },
+    "untimed": {
+     "near": [
+      50,
+      40
+     ],
+     "far": [
+      40,
+      28
+     ]
+    }
+   },
+   "narrow phone on its side": {
+    "timed": {
+     "near": [
+      28,
+      22
+     ],
+     "far": [
+      22,
+      15
+     ]
+    },
+    "untimed": {
+     "near": [
+      28,
+      22
+     ],
+     "far": [
+      22,
+      15
+     ]
+    }
+   },
+   "short phone": {
+    "timed": {
+     "near": [
+      31,
+      25
+     ],
+     "far": [
+      25,
+      17
+     ]
+    },
+    "untimed": {
+     "near": [
+      31,
+      25
+     ],
+     "far": [
+      25,
+      17
+     ]
+    }
+   },
+   "small phone": {
+    "timed": {
+     "near": [
+      26,
+      21
+     ],
+     "far": [
+      21,
+      15
+     ]
+    },
+    "untimed": {
+     "near": [
+      26,
+      21
+     ],
+     "far": [
+      21,
+      15
+     ]
+    }
+   },
+   "small phone on its side": {
+    "timed": {
+     "near": [
+      22,
+      18
+     ],
+     "far": [
+      17,
+      12
+     ]
+    },
+    "untimed": {
+     "near": [
+      22,
+      17
+     ],
+     "far": [
+      17,
+      12
+     ]
+    }
+   }
+  },
+  "scrolls": {
+   "short phone, the moves": [
+    "New game"
+   ],
+   "small phone, their move": [
+    "Lower your anchor",
+    "New game"
+   ],
+   "small phone, the moves": [
+    "Ask the swallow",
+    "Lower your anchor",
+    "New game"
+   ],
+   "small phone, what to ask": [
+    "What does a piece do?",
+    "Never mind"
+   ],
+   "small phone, a hint": [
+    "Play it",
+    "I'll choose my own"
+   ],
+   "small phone on its side, their move": [
+    "Moves so far"
+   ],
+   "small phone on its side, what to ask": [
+    "Never mind"
+   ]
+  },
+  "arrival": {
+   "took": 4270,
+   "back": 1255,
+   "frames": 11
+  },
+  "readable": {
+   "light on dark, portrait, day, all colours": {
+    "outline": 2.62,
+    "worst": 2.16,
+    "at": "g1"
+   },
+   "light on dark, portrait, day, no red": {
+    "outline": 2.51,
+    "worst": 2.05,
+    "at": "g1"
+   },
+   "light on dark, portrait, day, no green": {
+    "outline": 2.72,
+    "worst": 2.2,
+    "at": "g1"
+   },
+   "light on dark, portrait, day, no blue": {
+    "outline": 2.57,
+    "worst": 2.15,
+    "at": "g1"
+   },
+   "light on light, portrait, day, all colours": {
+    "outline": 1.64,
+    "worst": 1.28,
+    "at": "d3"
+   },
+   "light on light, portrait, day, no red": {
+    "outline": 1.59,
+    "worst": 1.28,
+    "at": "d3"
+   },
+   "light on light, portrait, day, no green": {
+    "outline": 1.65,
+    "worst": 1.3,
+    "at": "d3"
+   },
+   "light on light, portrait, day, no blue": {
+    "outline": 1.64,
+    "worst": 1.28,
+    "at": "d3"
+   },
+   "dark on dark, portrait, day, all colours": {
+    "outline": 1.5,
+    "worst": 1.37,
+    "at": "d8"
+   },
+   "dark on dark, portrait, day, no red": {
+    "outline": 1.52,
+    "worst": 1.43,
+    "at": "d8"
+   },
+   "dark on dark, portrait, day, no green": {
+    "outline": 1.49,
+    "worst": 1.37,
+    "at": "d8"
+   },
+   "dark on dark, portrait, day, no blue": {
+    "outline": 1.48,
+    "worst": 1.39,
+    "at": "d8"
+   },
+   "dark on light, portrait, day, all colours": {
+    "outline": 3.76,
+    "worst": 1.97,
+    "at": "e8"
+   },
+   "dark on light, portrait, day, no red": {
+    "outline": 3.65,
+    "worst": 2.1,
+    "at": "e8"
+   },
+   "dark on light, portrait, day, no green": {
+    "outline": 3.8,
+    "worst": 1.86,
+    "at": "e8"
+   },
+   "dark on light, portrait, day, no blue": {
+    "outline": 3.7,
+    "worst": 1.99,
+    "at": "e8"
+   },
+   "light on dark, portrait, dusk, all colours": {
+    "outline": 2.95,
+    "worst": 2.21,
+    "at": "g1"
+   },
+   "light on dark, portrait, dusk, no red": {
+    "outline": 2.68,
+    "worst": 2.3,
+    "at": "g1"
+   },
+   "light on dark, portrait, dusk, no green": {
+    "outline": 3.17,
+    "worst": 2.19,
+    "at": "g1"
+   },
+   "light on dark, portrait, dusk, no blue": {
+    "outline": 2.82,
+    "worst": 2.21,
+    "at": "g1"
+   },
+   "light on light, portrait, dusk, all colours": {
+    "outline": 1.38,
+    "worst": 1.17,
+    "at": "e4"
+   },
+   "light on light, portrait, dusk, no red": {
+    "outline": 1.39,
+    "worst": 1.16,
+    "at": "e4"
+   },
+   "light on light, portrait, dusk, no green": {
+    "outline": 1.39,
+    "worst": 1.17,
+    "at": "e4"
+   },
+   "light on light, portrait, dusk, no blue": {
+    "outline": 1.38,
+    "worst": 1.17,
+    "at": "e4"
+   },
+   "dark on dark, portrait, dusk, all colours": {
+    "outline": 1.83,
+    "worst": 1.64,
+    "at": "f6"
+   },
+   "dark on dark, portrait, dusk, no red": {
+    "outline": 1.87,
+    "worst": 1.72,
+    "at": "d6"
+   },
+   "dark on dark, portrait, dusk, no green": {
+    "outline": 1.79,
+    "worst": 1.62,
+    "at": "f6"
+   },
+   "dark on dark, portrait, dusk, no blue": {
+    "outline": 1.8,
+    "worst": 1.63,
+    "at": "f6"
+   },
+   "dark on light, portrait, dusk, all colours": {
+    "outline": 4.8,
+    "worst": 2.82,
+    "at": "e8"
+   },
+   "dark on light, portrait, dusk, no red": {
+    "outline": 4.5,
+    "worst": 2.85,
+    "at": "a8"
+   },
+   "dark on light, portrait, dusk, no green": {
+    "outline": 4.89,
+    "worst": 2.81,
+    "at": "e8"
+   },
+   "dark on light, portrait, dusk, no blue": {
+    "outline": 4.72,
+    "worst": 2.78,
+    "at": "e8"
+   },
+   "light on dark, portrait, night, all colours": {
+    "outline": 3.14,
+    "worst": 2.59,
+    "at": "g1"
+   },
+   "light on dark, portrait, night, no red": {
+    "outline": 2.83,
+    "worst": 2.48,
+    "at": "g1"
+   },
+   "light on dark, portrait, night, no green": {
+    "outline": 3.35,
+    "worst": 2.6,
+    "at": "g1"
+   },
+   "light on dark, portrait, night, no blue": {
+    "outline": 2.99,
+    "worst": 2.57,
+    "at": "g1"
+   },
+   "light on light, portrait, night, all colours": {
+    "outline": 1.49,
+    "worst": 1.24,
+    "at": "d3"
+   },
+   "light on light, portrait, night, no red": {
+    "outline": 1.44,
+    "worst": 1.22,
+    "at": "d3"
+   },
+   "light on light, portrait, night, no green": {
+    "outline": 1.5,
+    "worst": 1.25,
+    "at": "e4"
+   },
+   "light on light, portrait, night, no blue": {
+    "outline": 1.49,
+    "worst": 1.24,
+    "at": "d3"
+   },
+   "dark on dark, portrait, night, all colours": {
+    "outline": 1.78,
+    "worst": 1.66,
+    "at": "d6"
+   },
+   "dark on dark, portrait, night, no red": {
+    "outline": 1.78,
+    "worst": 1.66,
+    "at": "d6"
+   },
+   "dark on dark, portrait, night, no green": {
+    "outline": 1.77,
+    "worst": 1.62,
+    "at": "d6"
+   },
+   "dark on dark, portrait, night, no blue": {
+    "outline": 1.78,
+    "worst": 1.61,
+    "at": "d6"
+   },
+   "dark on light, portrait, night, all colours": {
+    "outline": 4.3,
+    "worst": 2.35,
+    "at": "e8"
+   },
+   "dark on light, portrait, night, no red": {
+    "outline": 3.95,
+    "worst": 2.24,
+    "at": "e8"
+   },
+   "dark on light, portrait, night, no green": {
+    "outline": 4.5,
+    "worst": 2.39,
+    "at": "e8"
+   },
+   "dark on light, portrait, night, no blue": {
+    "outline": 4.22,
+    "worst": 2.33,
+    "at": "e8"
+   },
+   "light on dark, portrait, rain, all colours": {
+    "outline": 2.85,
+    "worst": 2,
+    "at": "g1"
+   },
+   "light on dark, portrait, rain, no red": {
+    "outline": 2.62,
+    "worst": 1.97,
+    "at": "g1"
+   },
+   "light on dark, portrait, rain, no green": {
+    "outline": 3.02,
+    "worst": 2.06,
+    "at": "g1"
+   },
+   "light on dark, portrait, rain, no blue": {
+    "outline": 2.83,
+    "worst": 2,
+    "at": "g1"
+   },
+   "light on light, portrait, rain, all colours": {
+    "outline": 1.52,
+    "worst": 1.22,
+    "at": "e4"
+   },
+   "light on light, portrait, rain, no red": {
+    "outline": 1.51,
+    "worst": 1.24,
+    "at": "e4"
+   },
+   "light on light, portrait, rain, no green": {
+    "outline": 1.52,
+    "worst": 1.22,
+    "at": "e4"
+   },
+   "light on light, portrait, rain, no blue": {
+    "outline": 1.53,
+    "worst": 1.22,
+    "at": "e4"
+   },
+   "dark on dark, portrait, rain, all colours": {
+    "outline": 1.67,
+    "worst": 1.56,
+    "at": "d8"
+   },
+   "dark on dark, portrait, rain, no red": {
+    "outline": 1.68,
+    "worst": 1.53,
+    "at": "d8"
+   },
+   "dark on dark, portrait, rain, no green": {
+    "outline": 1.65,
+    "worst": 1.54,
+    "at": "f6"
+   },
+   "dark on dark, portrait, rain, no blue": {
+    "outline": 1.63,
+    "worst": 1.54,
+    "at": "d8"
+   },
+   "dark on light, portrait, rain, all colours": {
+    "outline": 4.31,
+    "worst": 2.26,
+    "at": "e8"
+   },
+   "dark on light, portrait, rain, no red": {
+    "outline": 4,
+    "worst": 2.35,
+    "at": "e8"
+   },
+   "dark on light, portrait, rain, no green": {
+    "outline": 4.44,
+    "worst": 2.1,
+    "at": "e8"
+   },
+   "dark on light, portrait, rain, no blue": {
+    "outline": 4.19,
+    "worst": 2.29,
+    "at": "e8"
+   },
+   "light on dark, small phone, day, all colours": {
+    "outline": 2.75,
+    "worst": 2.01,
+    "at": "g1"
+   },
+   "light on dark, small phone, day, no red": {
+    "outline": 2.52,
+    "worst": 1.9,
+    "at": "g1"
+   },
+   "light on dark, small phone, day, no green": {
+    "outline": 2.88,
+    "worst": 2.02,
+    "at": "g1"
+   },
+   "light on dark, small phone, day, no blue": {
+    "outline": 2.73,
+    "worst": 2,
+    "at": "g1"
+   },
+   "light on light, small phone, day, all colours": {
+    "outline": 1.52,
+    "worst": 1.24,
+    "at": "e4"
+   },
+   "light on light, small phone, day, no red": {
+    "outline": 1.53,
+    "worst": 1.24,
+    "at": "e4"
+   },
+   "light on light, small phone, day, no green": {
+    "outline": 1.53,
+    "worst": 1.23,
+    "at": "e4"
+   },
+   "light on light, small phone, day, no blue": {
+    "outline": 1.52,
+    "worst": 1.24,
+    "at": "e4"
+   },
+   "dark on dark, small phone, day, all colours": {
+    "outline": 1.61,
+    "worst": 1.44,
+    "at": "d8"
+   },
+   "dark on dark, small phone, day, no red": {
+    "outline": 1.65,
+    "worst": 1.48,
+    "at": "d8"
+   },
+   "dark on dark, small phone, day, no green": {
+    "outline": 1.54,
+    "worst": 1.41,
+    "at": "d8"
+   },
+   "dark on dark, small phone, day, no blue": {
+    "outline": 1.6,
+    "worst": 1.43,
+    "at": "d8"
+   },
+   "dark on light, small phone, day, all colours": {
+    "outline": 4.28,
+    "worst": 2.04,
+    "at": "e8"
+   },
+   "dark on light, small phone, day, no red": {
+    "outline": 4.1,
+    "worst": 2.1,
+    "at": "e8"
+   },
+   "dark on light, small phone, day, no green": {
+    "outline": 4.42,
+    "worst": 1.99,
+    "at": "e8"
+   },
+   "dark on light, small phone, day, no blue": {
+    "outline": 4.24,
+    "worst": 2.03,
+    "at": "e8"
+   },
+   "light on dark, small phone, dusk, all colours": {
+    "outline": 2.8,
+    "worst": 2.18,
+    "at": "g1"
+   },
+   "light on dark, small phone, dusk, no red": {
+    "outline": 2.77,
+    "worst": 2.09,
+    "at": "g1"
+   },
+   "light on dark, small phone, dusk, no green": {
+    "outline": 2.98,
+    "worst": 2.24,
+    "at": "g1"
+   },
+   "light on dark, small phone, dusk, no blue": {
+    "outline": 2.7,
+    "worst": 2.16,
+    "at": "g1"
+   },
+   "light on light, small phone, dusk, all colours": {
+    "outline": 1.3,
+    "worst": 1.12,
+    "at": "e4"
+   },
+   "light on light, small phone, dusk, no red": {
+    "outline": 1.29,
+    "worst": 1.12,
+    "at": "e4"
+   },
+   "light on light, small phone, dusk, no green": {
+    "outline": 1.31,
+    "worst": 1.11,
+    "at": "e4"
+   },
+   "light on light, small phone, dusk, no blue": {
+    "outline": 1.3,
+    "worst": 1.12,
+    "at": "e4"
+   },
+   "dark on dark, small phone, dusk, all colours": {
+    "outline": 1.93,
+    "worst": 1.73,
+    "at": "f6"
+   },
+   "dark on dark, small phone, dusk, no red": {
+    "outline": 1.95,
+    "worst": 1.8,
+    "at": "d6"
+   },
+   "dark on dark, small phone, dusk, no green": {
+    "outline": 1.9,
+    "worst": 1.7,
+    "at": "f6"
+   },
+   "dark on dark, small phone, dusk, no blue": {
+    "outline": 1.91,
+    "worst": 1.72,
+    "at": "f6"
+   },
+   "dark on light, small phone, dusk, all colours": {
+    "outline": 4.99,
+    "worst": 2.93,
+    "at": "e8"
+   },
+   "dark on light, small phone, dusk, no red": {
+    "outline": 4.87,
+    "worst": 2.95,
+    "at": "e8"
+   },
+   "dark on light, small phone, dusk, no green": {
+    "outline": 5.06,
+    "worst": 2.71,
+    "at": "e8"
+   },
+   "dark on light, small phone, dusk, no blue": {
+    "outline": 4.94,
+    "worst": 2.93,
+    "at": "e8"
+   },
+   "light on dark, small phone, night, all colours": {
+    "outline": 2.88,
+    "worst": 2.36,
+    "at": "g1"
+   },
+   "light on dark, small phone, night, no red": {
+    "outline": 2.74,
+    "worst": 2.29,
+    "at": "g1"
+   },
+   "light on dark, small phone, night, no green": {
+    "outline": 3.17,
+    "worst": 2.41,
+    "at": "g1"
+   },
+   "light on dark, small phone, night, no blue": {
+    "outline": 2.78,
+    "worst": 2.34,
+    "at": "g1"
+   },
+   "light on light, small phone, night, all colours": {
+    "outline": 1.4,
+    "worst": 1.2,
+    "at": "e4"
+   },
+   "light on light, small phone, night, no red": {
+    "outline": 1.38,
+    "worst": 1.19,
+    "at": "e4"
+   },
+   "light on light, small phone, night, no green": {
+    "outline": 1.42,
+    "worst": 1.18,
+    "at": "e4"
+   },
+   "light on light, small phone, night, no blue": {
+    "outline": 1.4,
+    "worst": 1.2,
+    "at": "e4"
+   },
+   "dark on dark, small phone, night, all colours": {
+    "outline": 1.85,
+    "worst": 1.65,
+    "at": "d6"
+   },
+   "dark on dark, small phone, night, no red": {
+    "outline": 1.83,
+    "worst": 1.66,
+    "at": "d6"
+   },
+   "dark on dark, small phone, night, no green": {
+    "outline": 1.81,
+    "worst": 1.61,
+    "at": "d6"
+   },
+   "dark on dark, small phone, night, no blue": {
+    "outline": 1.8,
+    "worst": 1.61,
+    "at": "d6"
+   },
+   "dark on light, small phone, night, all colours": {
+    "outline": 4.64,
+    "worst": 2.25,
+    "at": "e8"
+   },
+   "dark on light, small phone, night, no red": {
+    "outline": 4.25,
+    "worst": 2.18,
+    "at": "e8"
+   },
+   "dark on light, small phone, night, no green": {
+    "outline": 4.89,
+    "worst": 2.26,
+    "at": "e8"
+   },
+   "dark on light, small phone, night, no blue": {
+    "outline": 4.51,
+    "worst": 2.24,
+    "at": "e8"
+   },
+   "light on dark, small phone, rain, all colours": {
+    "outline": 2.81,
+    "worst": 2.02,
+    "at": "g1"
+   },
+   "light on dark, small phone, rain, no red": {
+    "outline": 2.6,
+    "worst": 2,
+    "at": "g1"
+   },
+   "light on dark, small phone, rain, no green": {
+    "outline": 2.95,
+    "worst": 1.98,
+    "at": "g1"
+   },
+   "light on dark, small phone, rain, no blue": {
+    "outline": 2.78,
+    "worst": 2.02,
+    "at": "g1"
+   },
+   "light on light, small phone, rain, all colours": {
+    "outline": 1.39,
+    "worst": 1.21,
+    "at": "d3"
+   },
+   "light on light, small phone, rain, no red": {
+    "outline": 1.4,
+    "worst": 1.21,
+    "at": "d3"
+   },
+   "light on light, small phone, rain, no green": {
+    "outline": 1.39,
+    "worst": 1.21,
+    "at": "d3"
+   },
+   "light on light, small phone, rain, no blue": {
+    "outline": 1.39,
+    "worst": 1.21,
+    "at": "d3"
+   },
+   "dark on dark, small phone, rain, all colours": {
+    "outline": 1.79,
+    "worst": 1.64,
+    "at": "d8"
+   },
+   "dark on dark, small phone, rain, no red": {
+    "outline": 1.8,
+    "worst": 1.64,
+    "at": "d8"
+   },
+   "dark on dark, small phone, rain, no green": {
+    "outline": 1.74,
+    "worst": 1.64,
+    "at": "f6"
+   },
+   "dark on dark, small phone, rain, no blue": {
+    "outline": 1.75,
+    "worst": 1.6,
+    "at": "d8"
+   },
+   "dark on light, small phone, rain, all colours": {
+    "outline": 4.87,
+    "worst": 2.27,
+    "at": "e8"
+   },
+   "dark on light, small phone, rain, no red": {
+    "outline": 4.6,
+    "worst": 2.31,
+    "at": "e8"
+   },
+   "dark on light, small phone, rain, no green": {
+    "outline": 5.04,
+    "worst": 2.27,
+    "at": "e8"
+   },
+   "dark on light, small phone, rain, no blue": {
+    "outline": 4.79,
+    "worst": 2.33,
+    "at": "e8"
+   }
+  },
+  "sides": {
+   "portrait, day, all colours": 3.47,
+   "portrait, day, no red": 3.17,
+   "portrait, day, no green": 3.71,
+   "portrait, day, no blue": 3.4,
+   "portrait, dusk, all colours": 6.37,
+   "portrait, dusk, no red": 5.74,
+   "portrait, dusk, no green": 6.72,
+   "portrait, dusk, no blue": 6.16,
+   "portrait, night, all colours": 5.42,
+   "portrait, night, no red": 4.75,
+   "portrait, night, no green": 5.79,
+   "portrait, night, no blue": 5.26,
+   "portrait, rain, all colours": 4.37,
+   "portrait, rain, no red": 3.91,
+   "portrait, rain, no green": 4.59,
+   "portrait, rain, no blue": 4.19,
+   "small phone, day, all colours": 3.47,
+   "small phone, day, no red": 3.17,
+   "small phone, day, no green": 3.67,
+   "small phone, day, no blue": 3.41,
+   "small phone, dusk, all colours": 6.25,
+   "small phone, dusk, no red": 5.57,
+   "small phone, dusk, no green": 6.61,
+   "small phone, dusk, no blue": 6.04,
+   "small phone, night, all colours": 5.32,
+   "small phone, night, no red": 4.67,
+   "small phone, night, no green": 5.65,
+   "small phone, night, no blue": 5.16,
+   "small phone, rain, all colours": 4.19,
+   "small phone, rain, no red": 3.78,
+   "small phone, rain, no green": 4.41,
+   "small phone, rain, no blue": 4.04
+  },
+  "loadBefore": [
+   5,
+   4.5,
+   4.5
+  ],
+  "opening": {
+   "laptop, full": [
+    {
+     "ms": 697,
+     "gap": 43,
+     "over50": 0
+    },
+    {
+     "ms": 696,
+     "gap": 43,
+     "over50": 0
+    },
+    {
+     "ms": 695,
+     "gap": 42,
+     "over50": 0
+    },
+    {
+     "ms": 695,
+     "gap": 44,
+     "over50": 0
+    },
+    {
+     "ms": 728,
+     "gap": 45,
+     "over50": 0
+    }
+   ],
+   "laptop, full, shaders never seen": [
+    {
+     "ms": 1230,
+     "gap": 87,
+     "over50": 1
+    },
+    {
+     "ms": 1031,
+     "gap": 45,
+     "over50": 0
+    },
+    {
+     "ms": 996,
+     "gap": 48,
+     "over50": 0
+    },
+    {
+     "ms": 998,
+     "gap": 45,
+     "over50": 0
+    },
+    {
+     "ms": 996,
+     "gap": 46,
+     "over50": 0
+    }
+   ],
+   "phone, light": [
+    {
+     "ms": 673,
+     "gap": 27,
+     "over50": 0
+    },
+    {
+     "ms": 673,
+     "gap": 26,
+     "over50": 0
+    },
+    {
+     "ms": 673,
+     "gap": 27,
+     "over50": 0
+    },
+    {
+     "ms": 673,
+     "gap": 26,
+     "over50": 0
+    },
+    {
+     "ms": 673,
+     "gap": 26,
+     "over50": 0
+    }
+   ],
+   "phone, light, shaders never seen": [
+    {
+     "ms": 972,
+     "gap": 32,
+     "over50": 0
+    },
+    {
+     "ms": 939,
+     "gap": 31,
+     "over50": 0
+    },
+    {
+     "ms": 939,
+     "gap": 32,
+     "over50": 0
+    },
+    {
+     "ms": 940,
+     "gap": 31,
+     "over50": 0
+    },
+    {
+     "ms": 905,
+     "gap": 31,
+     "over50": 0
+    }
+   ]
+  },
+  "draws": {
+   "full": {
+    "pictures": 725,
+    "calls": 48,
+    "triangles": 193964
+   },
+   "light": {
+    "pictures": 675,
+    "calls": 32,
+    "triangles": 100456
+   },
+   "plain": {
+    "pictures": 747,
+    "calls": 32,
+    "triangles": 100456
+   }
+  },
+  "box": {
+   "full, facing it": {
+    "calls": 2,
+    "triangles": 2036
+   },
+   "full, turned away": {
+    "calls": 0,
+    "triangles": 0
+   },
+   "light, facing it": {
+    "calls": 2,
+    "triangles": 2036
+   },
+   "light, turned away": {
+    "calls": 0,
+    "triangles": 0
+   },
+   "plain, facing it": {
+    "calls": 2,
+    "triangles": 2036
+   },
+   "plain, turned away": {
+    "calls": 0,
+    "triangles": 0
+   }
+  },
+  "stalls": {
+   "laptop, full": {
+    "waiting": {
+     "frames": 61,
+     "longest": 21,
+     "over50": 0
+    },
+    "What should I play?": {
+     "frames": 44,
+     "longest": 19,
+     "over50": 0
+    },
+    "What is dark up to?": {
+     "frames": 45,
+     "longest": 20,
+     "over50": 0
+    },
+    "three moves and their answers": {
+     "frames": 674,
+     "longest": 21,
+     "over50": 0
+    }
+   },
+   "phone, light": {
+    "waiting": {
+     "frames": 60,
+     "longest": 20,
+     "over50": 0
+    },
+    "What should I play?": {
+     "frames": 46,
+     "longest": 19,
+     "over50": 0
+    },
+    "What is dark up to?": {
+     "frames": 47,
+     "longest": 20,
+     "over50": 0
+    },
+    "three moves and their answers": {
+     "frames": 841,
+     "longest": 21,
+     "over50": 0
+    }
+   }
+  },
+  "frames": {
+   "full": {
+    "ship": 1.63,
+    "nest": 1.96,
+    "dive": 1.57
+   },
+   "light": {
+    "ship": 1.81,
+    "nest": 1.38,
+    "dive": 1.1
+   },
+   "plain": {
+    "ship": 1.82,
+    "nest": 1.37,
+    "dive": 1.09
+   },
+   "light, phone": {
+    "ship": 1.44,
+    "nest": 1.17,
+    "dive": 0.97
+   },
+   "full, no things to carry": {
+    "ship": 1.63,
+    "nest": 1.97,
+    "dive": 1.56
+   }
+  },
+  "visits": {
+   "none": {
+    "textures": 24,
+    "buffers": 398,
+    "programs": 62,
+    "vertex arrays": 98,
+    "framebuffers": 1,
+    "renderbuffers": 1,
+    "known geometries": 62,
+    "known textures": 20,
+    "known programs": 62,
+    "workers": 0,
+    "MB": 21.5
+   },
+   "first": {
+    "textures": 24,
+    "buffers": 405,
+    "programs": 64,
+    "vertex arrays": 99,
+    "framebuffers": 1,
+    "renderbuffers": 1,
+    "known geometries": 63,
+    "known textures": 20,
+    "known programs": 64,
+    "workers": 0,
+    "MB": 25.4
+   },
+   "last": {
+    "textures": 24,
+    "buffers": 405,
+    "programs": 64,
+    "vertex arrays": 99,
+    "framebuffers": 1,
+    "renderbuffers": 1,
+    "known geometries": 63,
+    "known textures": 20,
+    "known programs": 64,
+    "workers": 0,
+    "MB": 26.8
+   },
+   "MB": [
+    24.9,
+    25.4,
+    25.8,
+    26.1,
+    26.2,
+    26.5,
+    26.7,
+    26.7,
+    26.8,
+    26.8,
+    26.8
+   ]
+  },
+  "answers": {
+   "laptop": {
+    "What should I play?": 425,
+    "What is dark up to?": 430,
+    "a warning": 797,
+    "the hardest move to look over": 168
+   },
+   "four times slower": {
+    "What should I play?": 1543,
+    "What is dark up to?": 1546,
+    "a warning": 1289,
+    "the hardest move to look over": 696
+   }
+  },
+  "lookBack": {
+   "moves": 40,
+   "seconds": {
+    "middling": 3.6,
+    "middling, four times slower": 15.1,
+    "longest": 6.7,
+    "longest, four times slower": 27.5
+   }
+  }
+ },
+ "results": [
+  {
+   "number": 1,
+   "name": "A visitor aboard finds a button that opens the chess set, beside those that were there, and is asked how they would like to play",
+   "passed": true,
+   "detail": {
+    "offered": [
+     "Open the chess set",
+     "Sit at the windows"
+    ],
+    "first": [
+     "The ship's boy",
+     "No clock",
+     "Only when I ask"
+    ]
+   }
+  },
+  {
+   "number": 2,
+   "name": "By mouse, tapping some moves and dragging others, a whole game ends in checkmate, which is explained in a sentence",
+   "passed": true,
+   "detail": {
+    "moves": "e2e4 g8f6 f1c4 f6e4 d1h5 e4f2 h5f7",
+    "told": "Against the ship's boy\n\nThe game is over\n\nCheckmate: light wins. The dark king is in check and has no way out.\n\nMoves so far\nLook back\nSet up again\nTake back\nAsk the swallow"
+   }
+  },
+  {
+   "number": 3,
+   "name": "The moves so far can be read in words, with the notation beside them",
+   "passed": true,
+   "detail": [
+    "Pawn to e4 | e4",
+    "Knight to f6 | Nf6",
+    "Bishop to c4 | Bc4",
+    "Knight takes e4 | Nxe4",
+    "Queen to h5 | Qh5",
+    "Knight takes f2 | Nxf2",
+    "Queen takes f7, checkmate | Qxf7#"
+   ]
+  },
+  {
+   "number": 4,
+   "name": "Looking back at it says something and leads back to the end of the game",
+   "passed": true,
+   "detail": "Looking back\n\nI didn't see anything go badly wrong.\nThank you"
+  },
+  {
+   "number": 5,
+   "name": "Folding the box leaves them where they stood, with its button in focus",
+   "passed": true,
+   "detail": {
+    "before": "[\"living\",[2.1,-0.2],4.783185307179586,-0.3]",
+    "now": "[\"living\",[2.1,-0.2],4.783185307179586,-0.3]",
+    "focus": "Open the chess set"
+   }
+  },
+  {
+   "number": 6,
+   "name": "Opened again, the game is still there as it ended, with the same choices",
+   "passed": true,
+   "detail": {
+    "choices": [
+     "Dive",
+     "Fold the box",
+     "Moves so far",
+     "Look back",
+     "Set up again",
+     "Take back",
+     "Ask the swallow"
+    ],
+    "again": [
+     "Dive",
+     "Fold the box",
+     "Moves so far",
+     "Look back",
+     "Set up again",
+     "Take back",
+     "Ask the swallow"
+    ]
+   }
+  },
+  {
+   "number": 7,
+   "name": "Setting up again suggests the last choices and begins at once, with nothing asked about the game that is over",
+   "passed": true,
+   "detail": [
+    "The ship's boy",
+    "No clock",
+    "Only when I ask"
+   ]
+  },
+  {
+   "number": 8,
+   "name": "By touch on a phone, a game against the ship's boy is played from the first move to checkmate",
+   "passed": true,
+   "detail": {
+    "moves": "e2e3 d7d6 b1c3 e7e5 g1f3 b8c6 d2d4 c8g4 f1c4 e5d4 e3d4 d8e7 c1e3 g4f3 d1f3 c6d4 f3b7 d4c2 e1d1 c2e3 f2e3 e7d8 b7c6 d8d7 c6a8 d7d8 c4b5 e8e7 c3d5 e7e6 a8d8 e6d5 d8f8 f7f6 f8g7 a7a5 g7h8 d5c5 b5d3 c5c6 a1c1 c6d7 d3f5 d7d8 h8g8 d8e7 c1c7",
+    "ending": "checkmate"
+   }
+  },
+  {
+   "number": 9,
+   "name": "Every move of it is listed as it was played",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "number": 10,
+   "name": "Every reply came after one to four seconds, and never at once",
+   "passed": true,
+   "detail": {
+    "least": 1219,
+    "most": 3181,
+    "replies": 23
+   }
+  },
+  {
+   "number": 11,
+   "name": "It can be looked back at by touch, step by step, and the box folded",
+   "passed": true,
+   "detail": [
+    "Looking back\n\nI didn't see anything go badly wrong.\nThank you"
+   ]
+  },
+  {
+   "number": 12,
+   "name": "By keyboard alone a whole game is played to checkmate, and the keyboard is never left nowhere",
+   "passed": true,
+   "detail": {
+    "lost": [],
+    "from": "Chess board",
+    "moves": "e2e4 g8f6 f1c4 f6e4 d1h5 e4f2 h5f7"
+   }
+  },
+  {
+   "number": 13,
+   "name": "Every move is read out once, whoever made it, and so is how the game ended",
+   "passed": true,
+   "detail": {
+    "wrong": [],
+    "said": [
+     "empty, e3",
+     "light pawn, e2",
+     "Pawn on e2 picked up. It can go to 2 squares.",
+     "empty, e3, you can move here",
+     "light pawn, e2, picked up",
+     "empty, e3, you can move here",
+     "empty, e4, you can move here",
+     "You: Pawn to e4",
+     "The ship's boy: Knight to f6",
+     "empty, e5",
+     "light pawn, e4",
+     "empty, f4",
+     "empty, f3",
+     "light pawn, f2",
+     "light bishop, f1",
+     "Bishop on f1 picked up. It can go to 5 squares.",
+     "light pawn, f2",
+     "light bishop, f1, picked up",
+     "light king, e1",
+     "light queen, d1",
+     "light bishop, c1",
+     "light pawn, c2",
+     "empty, c3",
+     "empty, c4, you can move here",
+     "You: Bishop to c4",
+     "The ship's boy: Knight takes e4",
+     "empty, c5",
+     "light bishop, c4",
+     "empty, d4",
+     "empty, d3",
+     "light pawn, d2",
+     "light queen, d1",
+     "Queen on d1 picked up. It can go to 4 squares.",
+     "light pawn, d2",
+     "light queen, d1, picked up",
+     "light king, e1",
+     "empty, f1",
+     "light knight, g1",
+     "light rook, h1",
+     "light pawn, h2",
+     "empty, h3",
+     "empty, h4",
+     "empty, h5, you can move here",
+     "You: Queen to h5",
+     "The ship's boy: Knight takes f2",
+     "empty, h6",
+     "light queen, h5",
+     "Queen on h5 picked up. It can go to 17 squares.",
+     "empty, h6, you can move here",
+     "light queen, h5, picked up",
+     "empty, g5, you can move here",
+     "empty, f5, you can move here",
+     "empty, f6",
+     "dark pawn, f7, you can move here",
+     "You: Queen takes f7. Checkmate: light wins. The dark king is in check and has no way out."
+    ]
+   }
+  },
+  {
+   "number": 14,
+   "name": "Each square says what stands there, and a piece that is taken up where it can go",
+   "passed": true,
+   "detail": [
+    "empty, e3",
+    "light pawn, e2",
+    "Pawn on e2 picked up. It can go to 2 squares.",
+    "empty, e3, you can move here",
+    "light pawn, e2, picked up",
+    "empty, e3, you can move here",
+    "empty, e4, you can move here",
+    "You: Pawn to e4",
+    "The ship's boy: Knight to f6",
+    "empty, e5",
+    "light pawn, e4",
+    "empty, f4"
+   ]
+  },
+  {
+   "number": 15,
+   "name": "Escape ends the look back, and pressed again folds the box, with the keyboard on its button",
+   "passed": true,
+   "detail": {
+    "back": "Look back",
+    "at": "The game is over",
+    "now": "Open the chess set"
+   }
+  },
+  {
+   "number": 16,
+   "name": "Castling either way, taking and taking en passant are made like any other move, and told in words",
+   "passed": true,
+   "detail": {
+    "castling": true,
+    "castling the long way": true,
+    "en passant": true,
+    "a capture": true
+   }
+  },
+  {
+   "number": 17,
+   "name": "A pawn on the far side offers four pieces, can be drawn back by a tap elsewhere, and becomes what is chosen",
+   "passed": true,
+   "detail": {
+    "offered": [
+     [
+      "Queen",
+      "Rook",
+      "Bishop",
+      "Knight"
+     ]
+    ],
+    "moves": "h2h4 g7g5 h4g5 g8f6 g5g6 a7a6 g6h7 f6g8 h7g8n h8h1"
+   }
+  },
+  {
+   "number": 18,
+   "name": "A king that is attacked is told of, and a move that leaves him so isn't made",
+   "passed": true,
+   "detail": {
+    "title": "Check",
+    "refused": 4,
+    "hint": "Against the cook\n\nCheck\n\nThe cook: Queen to h4, check\n\nIt can't go there.\n\nMoves so far\nWhy can't it go there?\nAsk the swallow\nTake back\nLower your anchor\nNew game"
+   }
+  },
+  {
+   "number": 19,
+   "name": "A piece taken up lights the squares it can go to, marks a capture otherwise, and lights no others",
+   "passed": true,
+   "detail": {
+    "changed": {
+     "e5": 0.263,
+     "d5": 0.1113,
+     "c5": 0,
+     "f5": 0,
+     "e6": 0,
+     "d3": 0
+    },
+    "dots": [
+     {
+      "mean": 31.5,
+      "far": 0.3214,
+      "gain": [
+       1,
+       1,
+       1
+      ]
+     },
+     {
+      "mean": 7.41,
+      "far": 0.1071,
+      "gain": [
+       1,
+       1,
+       1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "number": 20,
+   "name": "A third repetition, fifty moves each without progress and stalemate end the game as a draw, for a reason that is given, and both kings lower their anchors",
+   "passed": true,
+   "detail": {
+    "repetition": {
+     "ending": "repetition",
+     "winner": null,
+     "told": "Against the cook\n\nThe game is over\n\nThe game is a draw: the same position has come up three times, with the same side to move.\n\nMoves so far\nLook back\nSet up again\nTake back",
+     "anchors": true,
+     "right": true
+    },
+    "fifty": {
+     "ending": "fifty",
+     "winner": null,
+     "told": "Against the cook\n\nThe game is over\n\nThe game is a draw: each side has made fifty moves with no piece taken and no pawn moved.\n\nMoves so far\nLook back\nSet up again\nTake back\nAsk the swallow",
+     "anchors": true,
+     "right": true
+    },
+    "stalemate": {
+     "ending": "stalemate",
+     "winner": null,
+     "told": "Against the cook\n\nThe game is over\n\nStalemate, so the game is a draw. It is dark's turn and dark has no move to make, but the dark king is not in check.\n\nMoves so far\nLook back\nSet up again\nTake back\nAsk the swallow",
+     "anchors": true,
+     "right": true
+    }
+   }
+  },
+  {
+   "number": 21,
+   "name": "In an untimed game moves can be taken back with their replies, one after another, and the game goes on from there",
+   "passed": true,
+   "detail": {
+    "once": "e2e4 e7e5 g1f3 b8c6",
+    "twice": "e2e4 e7e5"
+   }
+  },
+  {
+   "number": 22,
+   "name": "Lowering your anchor asks once, can be thought better of, and then ends the game for good",
+   "passed": true,
+   "detail": {
+    "asks": "Against the cook\n\nLower your anchor?\n\nThat gives up the game, and can't be taken back.\n\nPlay on\nLower your anchor",
+    "left": [
+     "Dive",
+     "Fold the box",
+     "Moves so far",
+     "Set up again"
+    ]
+   }
+  },
+  {
+   "number": 23,
+   "name": "After an untimed game is lost by checkmate, the last move can still be taken back",
+   "passed": true,
+   "detail": "Against the cook\n\nThe game is over\n\nCheckmate: dark wins. The light king is in check and has no way out.\n\nMoves so far\nSet up again\nTake back\nAsk the swallow"
+  },
+  {
+   "number": 24,
+   "name": "Running out of time loses the game, or draws it where the other side could never win. A timed game has no taking back",
+   "passed": true,
+   "detail": {
+    "lost": {
+     "ending": "time",
+     "winner": 1,
+     "told": "Against the cook\n\nThe game is over\n\nLight ran out of time, so dark wins.\n\nMoves so far\nSet up again",
+     "left": [
+      0,
+      600000
+     ],
+     "right": true
+    },
+    "drawn": {
+     "ending": "time-draw",
+     "winner": null,
+     "told": "Against the cook\n\nThe game is over\n\nLight ran out of time, but dark could never have given checkmate with its pieces, so the game is a draw.\n\nMoves so far\nLook back\nSet up again",
+     "left": [
+      0,
+      597820.5
+     ],
+     "right": true
+    }
+   }
+  },
+  {
+   "number": 25,
+   "name": "Diving comes down beside a piece, dragging looks round from there, and rising brings back the same view",
+   "passed": true,
+   "detail": [
+    107.57,
+    84.46,
+    0
+   ]
+  },
+  {
+   "number": 26,
+   "name": "Two quick taps on a piece do the same, and Escape rises",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "number": 27,
+   "name": "The opponent moves meanwhile, and that is told",
+   "passed": true,
+   "detail": "Against the cook\n\nYour move\n\nThe cook: Pawn to d5\n\nRise to play.\n\nMoves so far\nAsk the swallow\nTake back\nLower your anchor\nNew game"
+  },
+  {
+   "number": 28,
+   "name": "The view tilts until it looks straight down, comes nearer, and goes back to the whole board at a press",
+   "passed": true,
+   "detail": {
+    "high": 89.89041114809281,
+    "far": [
+     83.78,
+     0
+    ]
+   }
+  },
+  {
+   "number": 29,
+   "name": "After a reload they stand in the great cabin again, and every piece, lost piece and clock is as it was",
+   "passed": true,
+   "detail": {
+    "picture": {
+     "mean": 0.02,
+     "far": 0,
+     "gain": [
+      1,
+      1,
+      1
+     ]
+    },
+    "figures": [
+     698,
+     797
+    ],
+    "after": [
+     697,
+     797
+    ],
+    "moves": "e2e4 d7d5 e4d5 d8d5 b1c3 d5a5 g1f3 g8f6 d2d4 c7c6 f1c4 c8f5 e1g1 b7b5",
+    "from": "[\"living\",[2.1,-0.2],4.783185307179586,-0.3]",
+    "stood": "[\"living\",[2.1,-0.2],4.783185307179586,-0.3]"
+   }
+  },
+  {
+   "number": 30,
+   "name": "A game that waits says so, against whom, and can be carried on or given up for a new one",
+   "passed": true,
+   "detail": [
+    "Against the carpenter",
+    "Your game is waiting\n\nAgainst the carpenter\n\nThe carpenter: Bishop to f5\n\nCarry on\nNew game"
+   ]
+  },
+  {
+   "number": 31,
+   "name": "In the cabin the box is shut, or ajar with something light showing while a game waits",
+   "passed": true,
+   "detail": {
+    "shut": {
+     "mean": 0,
+     "far": 0,
+     "gain": [
+      1,
+      1,
+      1
+     ]
+    },
+    "ajar": {
+     "mean": 16.85,
+     "far": 0.1773,
+     "gain": [
+      1,
+      1,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "number": 32,
+   "name": "Left while the computer was thinking, it thinks again when they return, and has lost no time by it",
+   "passed": true,
+   "detail": {
+    "was": [
+     499535.0999999996,
+     400000
+    ],
+    "now": [
+     499535.0999999996,
+     397202.80000000075
+    ],
+    "thinking": "The cook is thinking…"
+   }
+  },
+  {
+   "number": 33,
+   "name": "The clock stops while the page is hidden or one of its panels is open, and runs on for all that belongs to the game",
+   "passed": true,
+   "detail": {
+    "nothing": 3,
+    "the page hidden": 0,
+    "About open": 0,
+    "Field notes open": 1,
+    "beside a piece": 5,
+    "the swallow asked": 3,
+    "asked whether to resign": 3,
+    "a pawn waiting to become something": 3
+   }
+  },
+  {
+   "number": 34,
+   "name": "Closing the page keeps the clock as it stood",
+   "passed": true,
+   "detail": {
+    "left": 570,
+    "light": 569412.5
+   }
+  },
+  {
+   "number": 35,
+   "name": "A record that can't be read is set aside whole, and a new game can be begun and kept",
+   "passed": true,
+   "detail": {
+    "cut short": true,
+    "a move that isn't allowed": true,
+    "no record at all": true
+   }
+  },
+  {
+   "number": 36,
+   "name": "A record of a later version is left alone, and the chess set stays shut",
+   "passed": true,
+   "detail": {
+    "told": true
+   }
+  },
+  {
+   "number": 37,
+   "name": "Where the browser keeps nothing, the game works for this visit, and one quiet line says so",
+   "passed": true,
+   "detail": {
+    "nothing can be kept": true,
+    "nothing can be read": true
+   }
+  },
+  {
+   "number": 38,
+   "name": "With the game open in two tabs, each takes up what the other has played and says so. None writes over the newer game, even when both move at once",
+   "passed": true,
+   "detail": {
+    "told": "Against the cook\n\nYour move\n\nThe cook: Pawn to d6\n\nThis game has gone on in another tab. Here is how it stands.\n\nMoves so far\nAsk the swallow\nTake back\nLower your anchor\nNew game",
+    "moves": "e2e4 e7e5 g1f3 d7d6 d2d4 e5d4 c2c3 d4c3",
+    "boards": [
+     "e4 e5 Nf3 d6 d4 exd4 c3 dxc3",
+     "e4 e5 Nf3 d6 d4 exd4 c3 dxc3"
+    ]
+   }
+  },
+  {
+   "number": 39,
+   "name": "Folding the box in one tab leaves the other playing",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "number": 40,
+   "name": "A new game over one that isn't finished asks once, and the old one is kept until the new one begins",
+   "passed": true,
+   "detail": {
+    "asks": [
+     "Put this game away for good?",
+     "Fold the box",
+     "Keep it",
+     "Put it away"
+    ],
+    "kept1": "Against the naturalist",
+    "form": "Set up a game",
+    "still": 2,
+    "back": "Against the naturalist"
+   }
+  },
+  {
+   "number": 41,
+   "name": "It is played with the opponent, the clock and the warnings that were chosen",
+   "passed": true,
+   "detail": {
+    "opponent": "cook",
+    "minutes": 15,
+    "warnings": true,
+    "left": [
+     900000,
+     900000
+    ],
+    "seed": 530408681,
+    "intro": false,
+    "game": {
+     "moves": [],
+     "ending": null
+    },
+    "rev": 2,
+    "moves": "",
+    "count": 0,
+    "ending": null,
+    "winner": null
+   }
+  },
+  {
+   "number": 42,
+   "name": "Forget visit memory leaves the game alone, and says so",
+   "passed": true,
+   "detail": {
+    "says": "This browser remembers your visit and where you stopped. Puzzles, your map and chess are kept separately."
+   }
+  },
+  {
+   "number": 43,
+   "name": "I'm new to chess begins against the ship's boy without a clock and with warnings, and explains the aim in a few short steps",
+   "passed": true,
+   "detail": [
+    "New to chess, 1 of 4\n\nThe aim\n\nThe aim is to trap the other king: to attack it so that it has no way out. That is called checkmate, and it wins the game.\n\nNext\nSkip all this",
+    "New to chess, 2 of 4\n\nWho moves first\n\nYou play the light pieces, at the near side of the board, and light always moves first. Then you take turns.\n\nNext\nSkip all this",
+    "New to chess, 3 of 4\n\nHow to move\n\nTap one of your pieces, and the board shows you every square where it can go. Then tap one of those.\n\nNext\nSkip all this",
+    "New to chess, 4 of 4\n\nIf you wonder\n\nAsk me about anything, whenever it's your turn: what to play, what dark is up to, or what a piece does. If I see that a move would cost you dearly, I'll speak up first.\n\nLet's play"
+   ]
+  },
+  {
+   "number": 44,
+   "name": "It can be skipped at once or simply played through, and isn't brought up again",
+   "passed": true,
+   "detail": {
+    "after": "",
+    "quiet": true,
+    "gone2": "Your move",
+    "intro": false
+   }
+  },
+  {
+   "number": 45,
+   "name": "Its choices are suggested for the next game like any others",
+   "passed": true,
+   "detail": [
+    "The ship's boy",
+    "No clock",
+    "Also before a serious mistake"
+   ]
+  },
+  {
+   "number": 46,
+   "name": "In an ordinary game the swallow says nothing unless it is asked, however badly one plays",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "number": 47,
+   "name": "Asked what to play, the swallow gives an idea, then where to look, then the move with a reason, drawing more each time",
+   "passed": true,
+   "detail": {
+    "told": [
+     "First, an idea\n\nSomething to look for\n\nYour knight on b1, your bishop on c1 and your bishop on f1 are still on their starting squares. Which could do more elsewhere?\n\nShow me where to look\nThat's enough",
+     "Then, where to look\n\nYour bishop\n\nLook at your bishop on f1. It can go to 5 squares.\n\nShow me the move\nThat's enough",
+     "Then the move, and why\n\nBishop to b5.\n\nThis brings your bishop off its starting square, so it can reach more of the board.\n\nKeep in mind: Their knight on g8 can go to f6 and attack your pawn on e4.\n\nPlay it\nI'll choose my own"
+    ],
+    "pictures": [
+     0,
+     0.0196,
+     0.0167
+    ]
+   }
+  },
+  {
+   "number": 48,
+   "name": "Nothing is moved until Play it is pressed, and then that move is made",
+   "passed": true,
+   "detail": {
+    "moves": "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6",
+    "offered": [
+     [
+      "Dive",
+      "Fold the box",
+      "Show me where to look",
+      "That's enough"
+     ],
+     [
+      "Dive",
+      "Fold the box",
+      "Show me the move",
+      "That's enough"
+     ],
+     [
+      "Dive",
+      "Fold the box",
+      "Play it",
+      "I'll choose my own"
+     ]
+    ]
+   }
+  },
+  {
+   "number": 49,
+   "name": "It can be stopped after any step, and says what dark is up to when asked that",
+   "passed": true,
+   "detail": "The swallow\n\nWhat dark is up to\n\nTheir pawn on a6 could take your bishop on b5.\n\nAsk something else\nThank you"
+  },
+  {
+   "number": 50,
+   "name": "It explains any piece that is tapped, of either side",
+   "passed": true,
+   "detail": {
+    "f3": "The swallow\n\nYour knight\n\nA knight jumps two squares one way and one to the side, over anything in between. Yours can go to 5 squares just now.\n\nAsk something else\nThank you",
+    "c6": "The swallow\n\nTheir knight\n\nA knight jumps two squares one way and one to the side, over anything in between. This one is theirs. It attacks nothing of yours just now.\n\nAsk something else\nThank you"
+   }
+  },
+  {
+   "number": 51,
+   "name": "After a move that isn't allowed it can be asked why, and gives the actual cause",
+   "passed": true,
+   "detail": {
+    "blocked": "The swallow\n\nWhy it can't go there\n\nYour pawn on a2 is in the way. Only a knight can jump over others.",
+    "not how it moves": "The swallow\n\nWhy it can't go there\n\nThat isn't how it moves. A knight jumps two squares one way and one to the side, over anything in between.",
+    "the king exposed": "The swallow\n\nWhy it can't go there\n\nThat would leave your king open to their bishop on b4.",
+    "castling": "The swallow\n\nWhy it can't go there\n\nTo castle, the squares between the king and that rook must be empty. Your bishop on f1 is in the way.",
+    "castling lost": "The swallow\n\nWhy it can't go there\n\nTo castle, the king and that rook must have stayed on their starting squares all game. One of them hasn't.",
+    "in check": "The swallow\n\nWhy it can't go there\n\nYour king is attacked by their queen on h4, and this wouldn't stop it."
+   }
+  },
+  {
+   "number": 52,
+   "name": "It explains the words that have come up in the game, and no others",
+   "passed": true,
+   "detail": {
+    "terms": [
+     "What is check?"
+    ],
+    "meant": "The swallow\n\nCheck\n\nCheck means that a king is attacked. It has to be made safe at once: by moving it, by blocking the line, or by taking the attacker.\n\nAsk something else\nThank you",
+    "last": [
+     "What is checkmate?",
+     "What is check?"
+    ]
+   }
+  },
+  {
+   "number": 53,
+   "name": "With warnings on, a move that loses a piece is spoken of before it counts, and can be taken back or played all the same",
+   "passed": true,
+   "detail": {
+    "said": "Watching over you\n\nLook again before you take that pawn.\n\nIt's guarded by the knight on c6. You'd win a pawn and lose a knight.\n\nTake it back\nPlay it anyway\nHow much should it speak up?\nOnly when I ask\nAlso before a serious mistake",
+    "taken": "e2e4 e7e5 g1f3 b8c6",
+    "refused": "e2e4 e7e5 g1f3 b8c6 f3e5 c6e5"
+   }
+  },
+  {
+   "number": 54,
+   "name": "A sound move is made without a word",
+   "passed": true,
+   "detail": ""
+  },
+  {
+   "number": 55,
+   "name": "Warnings can be switched on during a game. One takes the keyboard to Take it back, and gives it back to the board",
+   "passed": true,
+   "detail": {
+    "on": true,
+    "at": "Take it back",
+    "then": "Chess board"
+   }
+  },
+  {
+   "number": 56,
+   "name": "Looking back shows up to three turning points, each with the board as it stood then, what was played, what it led to and what else there was",
+   "passed": true,
+   "detail": {
+    "told": [
+     "Looking back, at move 4\n\nYou moved a knight to c3.\n\nThat let a checkmate go by. Their knight on f6 took your queen on h5. You lost a queen.\n\nI'd have played: Queen takes f7, checkmate. This is checkmate. Their king is attacked and has no way out.\n\nThank you"
+    ],
+    "pictures": [
+     0.1355
+    ]
+   }
+  },
+  {
+   "number": 57,
+   "name": "One can step back and forth between them and leave at any time, and the game stands as it ended",
+   "passed": true,
+   "detail": {
+    "back": {
+     "mean": 0,
+     "far": 0,
+     "gain": [
+      1,
+      1,
+      1
+     ]
+    },
+    "first": ""
+   }
+  },
+  {
+   "number": 58,
+   "name": "It can be given up while the swallow is still looking, and isn't offered for a game of fewer than three moves",
+   "passed": true,
+   "detail": {
+    "none": true,
+    "shutAt": [
+     "Dive",
+     "Fold the box",
+     "Moves so far",
+     "Look back",
+     "Set up again"
+    ]
+   }
+  },
+  {
+   "number": 59,
+   "name": "Escape held at any stage, with a slow connection and another key tapped, never takes a visitor off the ship, and leaves the keyboard somewhere",
+   "passed": true,
+   "detail": {
+    "nothing has come yet": true,
+    "only the styles are missing": true,
+    "on the way in": true,
+    "a game waits": true,
+    "setting up": true,
+    "it is their move": true,
+    "on the way out": true,
+    "the computer thinks": true
+   }
+  },
+  {
+   "number": 60,
+   "name": "Two quick presses open the box once and press nothing inside it",
+   "passed": true,
+   "detail": {
+    "Enter twice": true,
+    "Enter twice, slowly": true,
+    "a double click": true,
+    "a double click, slowly": true
+   }
+  },
+  {
+   "number": 61,
+   "name": "While it is being fetched it can be cancelled. Nothing opens later by itself, and it can be opened again",
+   "passed": true,
+   "detail": {
+    "told": "Cancel",
+    "back": null,
+    "aboard": true,
+    "stays": true
+   }
+  },
+  {
+   "number": 62,
+   "name": "Folding it by two quick presses does nothing more aboard",
+   "passed": true,
+   "detail": {
+    "at": null,
+    "aboard": true,
+    "mode": "walking"
+   }
+  },
+  {
+   "number": 63,
+   "name": "Inside, the buttons that belong to the cabin are out of the way, and those of the page stay",
+   "passed": true,
+   "detail": {
+    "within": [
+     "about-button",
+     "notes-button",
+     "sound-button",
+     "pause-button",
+     "fullscreen-button"
+    ],
+    "gone": [
+     "map-button",
+     "Open the chess set",
+     "Sit at the windows",
+     "ship-button",
+     "walk-help-button",
+     "arrival-button",
+     "follow-button",
+     "bag-button",
+     "keep-button"
+    ]
+   }
+  },
+  {
+   "number": 64,
+   "name": "They are all back once the box is folded, and nobody has been moved",
+   "passed": true,
+   "detail": {
+    "about": [
+     "about-button",
+     "map-button",
+     "notes-button",
+     "Open the chess set",
+     "Sit at the windows",
+     "ship-button",
+     "walk-help-button",
+     "arrival-button",
+     "follow-button",
+     "bag-button",
+     "keep-button",
+     "sound-button",
+     "pause-button",
+     "fullscreen-button"
+    ],
+    "after": [
+     "about-button",
+     "map-button",
+     "notes-button",
+     "Open the chess set",
+     "Sit at the windows",
+     "ship-button",
+     "walk-help-button",
+     "arrival-button",
+     "follow-button",
+     "bag-button",
+     "keep-button",
+     "sound-button",
+     "pause-button",
+     "fullscreen-button"
+    ]
+   }
+  },
+  {
+   "number": 65,
+   "name": "Opening the box ends a journey that is being made ready, and none can begin while it is open",
+   "passed": true,
+   "detail": {
+    "readying": "preparing",
+    "ended": null,
+    "still": true,
+    "refused": null,
+    "place": "ship"
+   }
+  },
+  {
+   "number": 66,
+   "name": "The private light studies change the light over the board, and leave the game as it is",
+   "passed": true,
+   "detail": [
+    20.05,
+    28.01,
+    20.36,
+    14.04
+   ]
+  },
+  {
+   "number": 67,
+   "name": "Escape closes a panel of the page and not the box",
+   "passed": true,
+   "detail": {
+    "kept": "inside",
+    "at": "Field notes"
+   }
+  },
+  {
+   "number": 68,
+   "name": "The page's pause stills the sea, and one can go on playing",
+   "passed": true,
+   "detail": {
+    "alive": 0.0235,
+    "quiet": 0,
+    "plays": 6
+   }
+  },
+  {
+   "number": 69,
+   "name": "With ?chess=0 there is no chess set aboard, nothing is fetched for it, and the window seat works as before",
+   "passed": true,
+   "detail": {
+    "chess=0": true,
+    "chess=0 and ship=1": true
+   }
+  },
+  {
+   "number": 70,
+   "name": "It keeps to the page's other switches: gone with the ship, the cabin, the furniture or the 3D view, and there without the puzzles, the objects and the map, or by an older ?chess=1 link",
+   "passed": true,
+   "detail": {
+    "&ship=0": true,
+    "&interior=0": true,
+    "&space=0": true,
+    "&bare=1": true,
+    "&puzzle=0&mementos=0&map=0": true,
+    "&chess=1&puzzle=1": true
+   }
+  },
+  {
+   "number": 71,
+   "name": "Going in is announced once, and coming out once, and the description is of what is seen",
+   "passed": true,
+   "detail": {
+    "within": [
+     "Inside the captain's chess box."
+    ],
+    "out": [
+     "Aboard the Celestial. Great cabin."
+    ],
+    "described": "Inside the captain's chess box. You play light against the ship's boy. It is your move. The last move was the ship's boy's: Pawn to d5. The swallow sits on the rim of the box. Lanterns burn along the rim.",
+    "cabin": "Aboard the Celestial. Great cabin. Drag or use arrows to look around. Walk with WASD or tap a clear deck plank or stair tread. Choose a nearby action, or climb by the mainmast. Back or Escape leaves a close view. Return to Sky Room takes you to the pedestal."
+   }
+  },
+  {
+   "number": 72,
+   "name": "The box is offered only to somebody within reach of it",
+   "passed": true,
+   "detail": false
+  },
+  {
+   "number": 73,
+   "name": "With sound on a move knocks, the swallow chirps, and a mate by a capture knocks, thuds and rings in that order. With sound off nothing sounds",
+   "passed": true,
+   "detail": {
+    "silent": [],
+    "moved": [
+     "knock"
+    ],
+    "spoke": [
+     "chirp"
+    ],
+    "mate": [
+     "knock",
+     "velvet",
+     "bell"
+    ]
+   }
+  },
+  {
+   "number": 74,
+   "name": "Sand is heard falling only in the last minute, and stops at once with a panel open or the page hidden",
+   "passed": true,
+   "detail": {
+    "early": 0,
+    "falls": 12,
+    "read": 0,
+    "paused": 3,
+    "hidden": 0
+   }
+  },
+  {
+   "number": 75,
+   "name": "Lanterns, rain, the swallow, the sandglasses, the stars and the moon are spoken of only where they can be seen, and always over the whole board",
+   "passed": true,
+   "detail": {
+    "wrong": [],
+    "neverSaid": []
+   }
+  },
+  {
+   "number": 76,
+   "name": "If the sky, the stars or the sea can't be drawn, play goes on without, and neither the moon, the stars nor the rain is spoken of",
+   "passed": true,
+   "detail": {
+    "the sky": true,
+    "the stars": true,
+    "the sea": true
+   }
+  },
+  {
+   "number": 77,
+   "name": "A timed game has two sandglasses, which stand clear of every square and every lost piece from all four sides. An untimed game has none",
+   "passed": true,
+   "detail": {
+    "covered": [],
+    "there": {
+     "portrait": 0,
+     "laptop": 0,
+     "landscape": 0
+    }
+   }
+  },
+  {
+   "number": 78,
+   "name": "A tap goes through a glass. Without them the figures still tell the time, and nothing speaks of glasses",
+   "passed": true,
+   "detail": {
+    "chosen": 11,
+    "let1": null,
+    "figures": "You 10:00\nDark 8:20",
+    "told": "You play light against the cook. It is your move. The last move was the cook's: Knight to c6. The game is timed, and your clock is running. The swallow sits on the rim of the box. Lanterns burn along the rim.",
+    "played": 6,
+    "warned": true
+   }
+  },
+  {
+   "number": 79,
+   "name": "Whoever loses lowers the anchor on their king, both in a draw, after a mate, a resignation, a draw or running out of time. It is down at once when the game is opened again, and up in a look back, after taking back and in a new game",
+   "passed": true,
+   "detail": {
+    "given up": true,
+    "in a look back": true,
+    "after a reload": true,
+    "a new game": true,
+    "mate taken back": true,
+    "a draw": true,
+    "before their eyes": true,
+    "time": true
+   }
+  },
+  {
+   "number": 80,
+   "name": "If the code, the scene or the workers can't be had, a visitor stays in the cabin, reads that it won't open just now, and may try again. The game that waited is untouched",
+   "passed": true,
+   "detail": {
+    "worker": true,
+    "load": true,
+    "scene": true
+   }
+  },
+  {
+   "number": 81,
+   "name": "If any file of it can't be fetched the same is said, and once the connection is back the box opens and can be played",
+   "passed": true,
+   "detail": {
+    "the visit": true,
+    "the page's part": true,
+    "the world": true,
+    "a part of it": true,
+    "the rules": true,
+    "the styles": true,
+    "the worker": true
+   }
+  },
+  {
+   "number": 82,
+   "name": "If a file never comes, the wait can be cancelled, and is given up after half a minute with the same words",
+   "passed": true,
+   "detail": {
+    "a part of the world": true,
+    "the visit": true,
+    "the styles": true,
+    "the worker": true,
+    "the letters' fonts": true
+   }
+  },
+  {
+   "number": 83,
+   "name": "If the engine stops once it is started again without a word, and the reply comes",
+   "passed": true,
+   "detail": {
+    "quiet": true,
+    "count": 6,
+    "said": [
+     "You: Bishop to c4",
+     "The cook: Pawn to d5"
+    ]
+   }
+  },
+  {
+   "number": 84,
+   "name": "If it stops again the box is folded, a line says why, and the game waits with the move that was made",
+   "passed": true,
+   "detail": {
+    "told": true,
+    "back": true,
+    "moves": "e2e4 e7e5 g1f3 b8c6 f1c4",
+    "waits": "Your game is waiting\n\nAgainst the cook\n\nYou: Bishop to c4\n\nCarry on\nNew game"
+   }
+  },
+  {
+   "number": 85,
+   "name": "If the swallow's search fails it says so, a move isn't held up for a warning, and play goes on",
+   "passed": true,
+   "detail": {
+    "told": [
+     "The swallow\n\nI can't tell\n\nI can't see clearly just now. You can go on playing, or ask me again.",
+     "The swallow\n\nI can't tell\n\nI can't see clearly just now. You can go on playing, or ask me again."
+    ],
+    "count": 6,
+    "card1": "Which piece?"
+   }
+  },
+  {
+   "number": 86,
+   "name": "Without its pictures the set has plain colours, light and dark are easy to tell apart, and it can be played",
+   "passed": true,
+   "detail": {
+    "light": [
+     169,
+     180,
+     169
+    ],
+    "dark": [
+     66,
+     50,
+     91
+    ],
+    "count": 14,
+    "warned": 3
+   }
+  },
+  {
+   "number": 87,
+   "name": "If the 3D view is lost in a game, the painting appears in its place and the game has been kept",
+   "passed": true,
+   "detail": {
+    "moves": "e2e4 e7e5 g1f3 b8c6 f1c4",
+    "left": {
+     "board": false,
+     "painting": true,
+     "stage": null,
+     "inside": false
+    },
+    "told": "Year 1, day 138, 03:42. Spring. Dawn. Soft clouds. A completed nest rests in the oak. The cottage windows are dark. The bird is resting out of sight behind the oak."
+   }
+  },
+  {
+   "number": 88,
+   "name": "If the box itself can't be had or built, the ship is as it was without it",
+   "passed": true,
+   "detail": {
+    "its box can't be fetched": true,
+    "its box never comes": true,
+    "its box can't be built": true
+   }
+  },
+  {
+   "number": 89,
+   "name": "Once it is open, whole games can be played without a connection, with hints and the look back",
+   "passed": true,
+   "detail": {
+    "hint": "First, an idea\n\nSomething to look for\n\nYou can give checkmate right now. Which squares could their king still escape to?\n\nShow me where to look\nThat's enough",
+    "back": "Looking back\n\nI didn't see anything go badly wrong.\nThank you",
+    "count": 2
+   }
+  },
+  {
+   "number": 90,
+   "name": "Folded without a connection, it opens again or says that it won't just now, and opens with the game once there is one",
+   "passed": true,
+   "detail": {
+    "reopened": "told",
+    "goes": "Your game is waiting\n\nAgainst the cook\n\nThe cook: Knight to f6\n\nCarry on\nNew game"
+   }
+  },
+  {
+   "number": 91,
+   "name": "Before the box is opened nothing is asked for but the box itself and its measurements",
+   "passed": true,
+   "detail": [
+    "/space/ship/chess-box.js",
+    "/shared/lakeside-chess.js"
+   ]
+  },
+  {
+   "number": 92,
+   "name": "All that is fetched to open it comes to less than a megabyte, even unpacked, and nothing more is fetched while one plays",
+   "passed": true,
+   "detail": {
+    "before": [
+     "/space/ship/chess-box.js",
+     "/shared/lakeside-chess.js"
+    ],
+    "opening": 76,
+    "sent": 943570,
+    "unpacked": 951506,
+    "playing": [],
+    "largest": [
+     [
+      "/space/chess/play.js",
+      35404
+     ],
+     [
+      "/shared/chess/facts.js",
+      28086
+     ],
+     [
+      "/shared/chess/facts.js",
+      28086
+     ],
+     [
+      "/shared/chess/facts.js",
+      28086
+     ],
+     [
+      "/shared/chess/board.js",
+      26500
+     ],
+     [
+      "/shared/chess/board.js",
+      26500
+     ]
+    ]
+   }
+  },
+  {
+   "number": 93,
+   "name": "Nothing about the game is sent anywhere: every request is a plain one for a file, to this server",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "number": 94,
+   "name": "In the yard and the cottage nothing at all is asked for",
+   "passed": true,
+   "detail": []
+  },
+  {
+   "number": 95,
+   "name": "In eleven sizes of window and eleven states of the game, no button lies over another or off the page, none is cut or smaller than 40 px, and nothing covers a square",
+   "passed": true,
+   "detail": {}
+  },
+  {
+   "number": 96,
+   "name": "Begin is in sight without scrolling in every one of them",
+   "passed": true,
+   "detail": {
+    "short phone, the moves": [
+     "New game"
+    ],
+    "small phone, their move": [
+     "Lower your anchor",
+     "New game"
+    ],
+    "small phone, the moves": [
+     "Ask the swallow",
+     "Lower your anchor",
+     "New game"
+    ],
+    "small phone, what to ask": [
+     "What does a piece do?",
+     "Never mind"
+    ],
+    "small phone, a hint": [
+     "Play it",
+     "I'll choose my own"
+    ],
+    "small phone on its side, their move": [
+     "Moves so far"
+    ],
+    "small phone on its side, what to ask": [
+     "Never mind"
+    ]
+   }
+  },
+  {
+   "number": 97,
+   "name": "On a phone the near squares are at least 30 px wide held upright and 42 on its side, and the clocks don't make the upright ones smaller",
+   "passed": true,
+   "detail": {
+    "laptop": {
+     "timed": {
+      "near": [
+       75,
+       60
+      ],
+      "far": [
+       60,
+       41
+      ]
+     },
+     "untimed": {
+      "near": [
+       75,
+       60
+      ],
+      "far": [
+       60,
+       41
+      ]
+     }
+    },
+    "portrait": {
+     "timed": {
+      "near": [
+       32,
+       26
+      ],
+      "far": [
+       26,
+       18
+      ]
+     },
+     "untimed": {
+      "near": [
+       32,
+       26
+      ],
+      "far": [
+       26,
+       18
+      ]
+     }
+    },
+    "landscape": {
+     "timed": {
+      "near": [
+       42,
+       34
+      ],
+      "far": [
+       33,
+       23
+      ]
+     },
+     "untimed": {
+      "near": [
+       45,
+       36
+      ],
+      "far": [
+       36,
+       25
+      ]
+     }
+    },
+    "wide laptop": {
+     "timed": {
+      "near": [
+       88,
+       71
+      ],
+      "far": [
+       70,
+       49
+      ]
+     },
+     "untimed": {
+      "near": [
+       88,
+       71
+      ],
+      "far": [
+       71,
+       49
+      ]
+     }
+    },
+    "large screen": {
+     "timed": {
+      "near": [
+       119,
+       96
+      ],
+      "far": [
+       95,
+       65
+      ]
+     },
+     "untimed": {
+      "near": [
+       129,
+       104
+      ],
+      "far": [
+       104,
+       72
+      ]
+     }
+    },
+    "tablet": {
+     "timed": {
+      "near": [
+       63,
+       51
+      ],
+      "far": [
+       51,
+       35
+      ]
+     },
+     "untimed": {
+      "near": [
+       64,
+       52
+      ],
+      "far": [
+       52,
+       36
+      ]
+     }
+    },
+    "small tablet": {
+     "timed": {
+      "near": [
+       50,
+       40
+      ],
+      "far": [
+       40,
+       28
+      ]
+     },
+     "untimed": {
+      "near": [
+       50,
+       40
+      ],
+      "far": [
+       40,
+       28
+      ]
+     }
+    },
+    "narrow phone on its side": {
+     "timed": {
+      "near": [
+       28,
+       22
+      ],
+      "far": [
+       22,
+       15
+      ]
+     },
+     "untimed": {
+      "near": [
+       28,
+       22
+      ],
+      "far": [
+       22,
+       15
+      ]
+     }
+    },
+    "short phone": {
+     "timed": {
+      "near": [
+       31,
+       25
+      ],
+      "far": [
+       25,
+       17
+      ]
+     },
+     "untimed": {
+      "near": [
+       31,
+       25
+      ],
+      "far": [
+       25,
+       17
+      ]
+     }
+    },
+    "small phone": {
+     "timed": {
+      "near": [
+       26,
+       21
+      ],
+      "far": [
+       21,
+       15
+      ]
+     },
+     "untimed": {
+      "near": [
+       26,
+       21
+      ],
+      "far": [
+       21,
+       15
+      ]
+     }
+    },
+    "small phone on its side": {
+     "timed": {
+      "near": [
+       22,
+       18
+      ],
+      "far": [
+       17,
+       12
+      ]
+     },
+     "untimed": {
+      "near": [
+       22,
+       17
+      ],
+      "far": [
+       17,
+       12
+      ]
+     }
+    }
+   }
+  },
+  {
+   "number": 98,
+   "name": "When a phone is turned in the middle of a game the board fits itself to the window again, and can be played on",
+   "passed": true,
+   "detail": {
+    "lying": {
+     "wrong": [],
+     "below": [],
+     "small": []
+    },
+    "upright": {
+     "wrong": [],
+     "below": [],
+     "small": []
+    }
+   }
+  },
+  {
+   "number": 99,
+   "name": "Going in takes about four seconds and coming back about one, and the view is moving all the way in",
+   "passed": true,
+   "detail": {
+    "took": 4270,
+    "back": 1255,
+    "steps": [
+     91.42,
+     85.08,
+     83.03,
+     93.5,
+     60.86,
+     84.55,
+     98.14,
+     54.36,
+     68.35,
+     116.49
+    ]
+   }
+  },
+  {
+   "number": 100,
+   "name": "A tap skips the way in, and does nothing else",
+   "passed": true,
+   "detail": {
+    "hurried": 75,
+    "untouched": true
+   }
+  },
+  {
+   "number": 101,
+   "name": "With reduced motion the way in and out is a short cross-fade, the sea, the rain and the lights hold still, and a piece is at once where it was sent",
+   "passed": true,
+   "detail": {
+    "took": 546,
+    "out": 419,
+    "still": {
+     "mean": 0,
+     "far": 0,
+     "gain": [
+      1,
+      1,
+      1
+     ]
+    },
+    "settledAt": {
+     "mean": 0,
+     "far": 0,
+     "gain": [
+      1,
+      1,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "number": 102,
+   "name": "Otherwise a piece glides to its square",
+   "passed": true,
+   "detail": {
+    "glides": 3
+   }
+  },
+  {
+   "number": 103,
+   "name": "In every light, at the smallest sizes and with any colour blindness, the bodies of light and dark pieces are at least 3:1 apart",
+   "passed": true,
+   "detail": {
+    "portrait, day, all colours": 3.47,
+    "portrait, day, no red": 3.17,
+    "portrait, day, no green": 3.71,
+    "portrait, day, no blue": 3.4,
+    "portrait, dusk, all colours": 6.37,
+    "portrait, dusk, no red": 5.74,
+    "portrait, dusk, no green": 6.72,
+    "portrait, dusk, no blue": 6.16,
+    "portrait, night, all colours": 5.42,
+    "portrait, night, no red": 4.75,
+    "portrait, night, no green": 5.79,
+    "portrait, night, no blue": 5.26,
+    "portrait, rain, all colours": 4.37,
+    "portrait, rain, no red": 3.91,
+    "portrait, rain, no green": 4.59,
+    "portrait, rain, no blue": 4.19,
+    "small phone, day, all colours": 3.47,
+    "small phone, day, no red": 3.17,
+    "small phone, day, no green": 3.67,
+    "small phone, day, no blue": 3.41,
+    "small phone, dusk, all colours": 6.25,
+    "small phone, dusk, no red": 5.57,
+    "small phone, dusk, no green": 6.61,
+    "small phone, dusk, no blue": 6.04,
+    "small phone, night, all colours": 5.32,
+    "small phone, night, no red": 4.67,
+    "small phone, night, no green": 5.65,
+    "small phone, night, no blue": 5.16,
+    "small phone, rain, all colours": 4.19,
+    "small phone, rain, no red": 3.78,
+    "small phone, rain, no green": 4.41,
+    "small phone, rain, no blue": 4.04
+   }
+  },
+  {
+   "number": 104,
+   "name": "The outline of every kind of piece shows against either kind of square, by a quarter at least",
+   "passed": true,
+   "detail": {}
+  },
+  {
+   "number": 105,
+   "name": "From the press on the box to the first moving frame is under 1.5 seconds on a laptop, each of ten times, even with shaders the browser has never seen",
+   "passed": true,
+   "detail": {
+    "laptop, full": [
+     {
+      "ms": 697,
+      "gap": 43,
+      "over50": 0
+     },
+     {
+      "ms": 696,
+      "gap": 43,
+      "over50": 0
+     },
+     {
+      "ms": 695,
+      "gap": 42,
+      "over50": 0
+     },
+     {
+      "ms": 695,
+      "gap": 44,
+      "over50": 0
+     },
+     {
+      "ms": 728,
+      "gap": 45,
+      "over50": 0
+     }
+    ],
+    "laptop, full, shaders never seen": [
+     {
+      "ms": 1230,
+      "gap": 87,
+      "over50": 1
+     },
+     {
+      "ms": 1031,
+      "gap": 45,
+      "over50": 0
+     },
+     {
+      "ms": 996,
+      "gap": 48,
+      "over50": 0
+     },
+     {
+      "ms": 998,
+      "gap": 45,
+      "over50": 0
+     },
+     {
+      "ms": 996,
+      "gap": 46,
+      "over50": 0
+     }
+    ],
+    "phone, light": [
+     {
+      "ms": 673,
+      "gap": 27,
+      "over50": 0
+     },
+     {
+      "ms": 673,
+      "gap": 26,
+      "over50": 0
+     },
+     {
+      "ms": 673,
+      "gap": 27,
+      "over50": 0
+     },
+     {
+      "ms": 673,
+      "gap": 26,
+      "over50": 0
+     },
+     {
+      "ms": 673,
+      "gap": 26,
+      "over50": 0
+     }
+    ],
+    "phone, light, shaders never seen": [
+     {
+      "ms": 972,
+      "gap": 32,
+      "over50": 0
+     },
+     {
+      "ms": 939,
+      "gap": 31,
+      "over50": 0
+     },
+     {
+      "ms": 939,
+      "gap": 32,
+      "over50": 0
+     },
+     {
+      "ms": 940,
+      "gap": 31,
+      "over50": 0
+     },
+     {
+      "ms": 905,
+      "gap": 31,
+      "over50": 0
+     }
+    ]
+   }
+  },
+  {
+   "number": 106,
+   "name": "From the crow's nest with all 32 pieces, the glasses, the swallow, its arrow and an anchor, no picture takes more than 80 draws or 200,000 triangles, shadows and all",
+   "passed": true,
+   "detail": {
+    "full": {
+     "pictures": 725,
+     "calls": 48,
+     "triangles": 193964
+    },
+    "light": {
+     "pictures": 675,
+     "calls": 32,
+     "triangles": 100456
+    },
+    "plain": {
+     "pictures": 747,
+     "calls": 32,
+     "triangles": 100456
+    }
+   }
+  },
+  {
+   "number": 107,
+   "name": "The folded box adds one or two draws to the great cabin where it is seen, and none where it isn't",
+   "passed": true,
+   "detail": {
+    "full, facing it": {
+     "calls": 2,
+     "triangles": 2036
+    },
+    "full, turned away": {
+     "calls": 0,
+     "triangles": 0
+    },
+    "light, facing it": {
+     "calls": 2,
+     "triangles": 2036
+    },
+    "light, turned away": {
+     "calls": 0,
+     "triangles": 0
+    },
+    "plain, facing it": {
+     "calls": 2,
+     "triangles": 2036
+    },
+    "plain, turned away": {
+     "calls": 0,
+     "triangles": 0
+    }
+   }
+  },
+  {
+   "number": 108,
+   "name": "While a hint, a threat, a warning or an answer is thought about, the picture never stands still for more than 50 ms",
+   "passed": true,
+   "detail": {
+    "laptop, full": {
+     "waiting": {
+      "frames": 61,
+      "longest": 21,
+      "over50": 0
+     },
+     "What should I play?": {
+      "frames": 44,
+      "longest": 19,
+      "over50": 0
+     },
+     "What is dark up to?": {
+      "frames": 45,
+      "longest": 20,
+      "over50": 0
+     },
+     "three moves and their answers": {
+      "frames": 674,
+      "longest": 21,
+      "over50": 0
+     }
+    },
+    "phone, light": {
+     "waiting": {
+      "frames": 60,
+      "longest": 20,
+      "over50": 0
+     },
+     "What should I play?": {
+      "frames": 46,
+      "longest": 19,
+      "over50": 0
+     },
+     "What is dark up to?": {
+      "frames": 47,
+      "longest": 20,
+      "over50": 0
+     },
+     "three moves and their answers": {
+      "frames": 841,
+      "longest": 21,
+      "over50": 0
+     }
+    }
+   }
+  },
+  {
+   "number": 109,
+   "name": "A picture of the board, from above or below, takes no longer than one of the ship on the same tier, with things to carry aboard and without",
+   "passed": false,
+   "detail": {
+    "full": {
+     "ship": 1.63,
+     "nest": 1.96,
+     "dive": 1.57
+    },
+    "light": {
+     "ship": 1.81,
+     "nest": 1.38,
+     "dive": 1.1
+    },
+    "plain": {
+     "ship": 1.82,
+     "nest": 1.37,
+     "dive": 1.09
+    },
+    "light, phone": {
+     "ship": 1.44,
+     "nest": 1.17,
+     "dive": 0.97
+    },
+    "full, no things to carry": {
+     "ship": 1.63,
+     "nest": 1.97,
+     "dive": 1.56
+    }
+   }
+  },
+  {
+   "number": 110,
+   "name": "Nine more visits to the board leave nothing on the graphics card that the first two didn't, no worker, and less than a megabyte a visit of anything else",
+   "passed": true,
+   "detail": {
+    "grew": [],
+    "none": {
+     "textures": 24,
+     "buffers": 398,
+     "programs": 62,
+     "vertex arrays": 98,
+     "framebuffers": 1,
+     "renderbuffers": 1,
+     "known geometries": 62,
+     "known textures": 20,
+     "known programs": 62,
+     "workers": 0,
+     "MB": 21.5
+    },
+    "first": {
+     "textures": 24,
+     "buffers": 405,
+     "programs": 64,
+     "vertex arrays": 99,
+     "framebuffers": 1,
+     "renderbuffers": 1,
+     "known geometries": 63,
+     "known textures": 20,
+     "known programs": 64,
+     "workers": 0,
+     "MB": 25.4
+    },
+    "last": {
+     "textures": 24,
+     "buffers": 405,
+     "programs": 64,
+     "vertex arrays": 99,
+     "framebuffers": 1,
+     "renderbuffers": 1,
+     "known geometries": 63,
+     "known textures": 20,
+     "known programs": 64,
+     "workers": 0,
+     "MB": 26.8
+    }
+   }
+  },
+  {
+   "number": 111,
+   "name": "A hint, a threat and a warning come within a second on a laptop and within two on a phone four times slower, the hardest known too",
+   "passed": true,
+   "detail": {
+    "laptop": {
+     "What should I play?": 425,
+     "What is dark up to?": 430,
+     "a warning": 797,
+     "the hardest move to look over": 168
+    },
+    "four times slower": {
+     "What should I play?": 1543,
+     "What is dark up to?": 1546,
+     "a warning": 1289,
+     "the hardest move to look over": 696
+    }
+   }
+  },
+  {
+   "number": 112,
+   "name": "A look back on a middling game of forty moves comes within 10 seconds, and within 20 on a phone four times slower. The longest is measured only (ruling 74)",
+   "passed": true,
+   "detail": {
+    "middling": 3.6,
+    "middling, four times slower": 15.1,
+    "longest": 6.7,
+    "longest, four times slower": 27.5
+   }
+  }
+ ]
+}

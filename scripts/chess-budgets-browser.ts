@@ -53,11 +53,14 @@ const costed = (page: Page) => page.evaluate(() => window.chessCosts.splice(0));
 /** Every time from one frame of the page to the next, and how long its script ran without a break. */
 const watch = (page: Page) => page.evaluate(() => { const gaps = window.chessGaps = Array<{at: number; gap: number}>(); let last = performance.now(); const step = () => { const now = performance.now(); gaps.push({at: now, gap: now - last}); last = now; requestAnimationFrame(step); }; requestAnimationFrame(step); });
 const longest = (page: Page) => page.evaluate(() => { const gaps = window.chessGaps.splice(0).map(({gap}) => gap); return {frames: gaps.length, longest: Math.round(Math.max(...gaps)), over50: gaps.filter(gap => gap > 50).length}; });
-/** What a picture takes to draw, the graphics card's part and all, in ms: the middle one of a hundred, each over once a pixel of it can be read back. The page itself shows no more than thirty a second. */
+/**
+ * What a picture takes, the graphics card's part and all, in ms: twenty drawn one after another, over once a pixel of the last can be read back, and the
+ * middle one of a dozen such runs. One picture at a time would tell more of how the card saves power between them. The page shows no more than thirty a second.
+ */
 const pace = (page: Page) => page.evaluate(async () => {
   const s = window.__space, gl = window.requireValue(s.renderer, 'renderer').getContext(), {drawAboard} = s, pixel = new Uint8Array(4), took: number[] = [];
   const frame = await new Promise<Parameters<typeof drawAboard>[0]>(found => { s.drawAboard = frame => { found({...frame}); return drawAboard.call(s, frame); }; }); Reflect.deleteProperty(s, 'drawAboard');
-  for (let n = 0; n < 110; n++) { if (n % 10 === 0) await new Promise(requestAnimationFrame); const since = performance.now(); s.drawAboard(frame); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); if (n > 9) took.push(performance.now() - since); } return took.sort((a, b) => a - b)[took.length >> 1];
+  for (let n = 0; n < 16; n++) { await new Promise(requestAnimationFrame); const since = performance.now(); for (let i = 0; i < 20; i++) s.drawAboard(frame); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); if (n > 3) took.push((performance.now() - since) / 20); } return took.sort((a, b) => a - b)[took.length >> 1];
 });
 const middle = (list: number[]) => +[...list].sort((a, b) => a - b)[list.length >> 1].toFixed(2);
 const answeredNow = (page: Page, timeout = 60_000) => page.waitForFunction(() => { const play = window.__space.chess?.world?.play; return !!play?.saying && !play.wondering; }, null, {timeout, polling: 10});
