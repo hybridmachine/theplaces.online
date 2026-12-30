@@ -792,3 +792,13 @@ docs/mementos-validation/*.jpg
 !docs/mementos-validation/landscape-full-ship-living.jpg
 !docs/mementos-validation/homes-by-day-and-night.jpg
 !docs/mementos-validation/homes-full-away.jpg
+# Regenerable captures of the captain's chess set; retain a few to look at.
+docs/chess-validation/*.png
+docs/chess-validation/*.jpg
+!docs/chess-validation/laptop-day-box.jpg
+!docs/chess-validation/laptop-day-warning.jpg
+!docs/chess-validation/laptop-day-dive.jpg
+!docs/chess-validation/laptop-night-board.jpg
+!docs/chess-validation/portrait-dusk-board.jpg
+!docs/chess-validation/landscape-rain-board.jpg
+!docs/chess-validation/readable.jpg
