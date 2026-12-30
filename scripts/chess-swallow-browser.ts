@@ -1,6 +1,6 @@
 // The swallow, for check-chess-browser.ts --swallow: the gentle start, hints, questions, warnings and the look back.
 import {eyes, shot} from './puzzle-visitor.ts';
-import {SIZES, answered, buttons, card, choose, focus, headed, heading, heard, move, openBox, panel, press, save, settled, tapPiece, turn, usable, wait, words, type Kit} from './chess-visitor.ts';
+import {SIZES, answered, buttons, card, choose, focus, headed, heading, heard, move, openBox, panel, press, save, settled, tapPiece, turn, usable, tabTo, wait, words, type Kit} from './chess-visitor.ts';
 import {boardClip} from './chess-saving-browser.ts';
 
 /** Lost by a queen left where a pawn can take her, with a mate passed over before that. */
@@ -73,13 +73,29 @@ export function swallow(kit: Kit) {
   }
 
   async function looking() {
-    const page = await come({...SIZES.laptop, still: true, light: 'day', game: {moves: SLIPS, resigned: true}}), eye = await eyes(browser); await openBox(page); await page.mouse.move(640, 5); await wait(600); const clip = await boardClip(page), end = await shot(page, clip);
-    await press(page, 'Look back'); const working = await card(page); await answeredNow(page, 60_000); const told: string[] = [], pictures: number[] = [], stood: string[] = [];
-    for (;;) { await page.mouse.move(640, 5); await wait(1500); told.push(await card(page)); stood.push(await words(page)); pictures.push((await eye.compare(end, await shot(page, clip))).far); if (!await panel(page, 'Next').isVisible()) break; await press(page, 'Next'); await wait(300); }
-    const many = told.length; let first = ''; if (many > 1) { for (let i = 1; i < many; i++) { await press(page, 'Previous'); await wait(200); } first = await card(page); }
-    await press(page, many > 1 ? 'That\'s enough' : 'Thank you'); await headed(page, 'The game is over'); await page.mouse.move(640, 5); await wait(700); const back = await eye.compare(end, await shot(page, clip)), kept = await save(page);
-    check(56, 'Looking back shows up to three turning points, each with the board as it stood then, what was played, what it led to and what else there was', /Let me look…/.test(working) && many >= 1 && many <= 3 && told.every(text => /You played|I'd have played/.test(text)) && pictures.every(far => far > .01) && stood.every(text => /The board shows how it stood before that move was made\./.test(text)), {told, pictures});
-    check(57, 'One can step back and forth between them and leave at any time, and the game stands as it ended', (many < 2 || first.split('\n')[0] === told[0].split('\n')[0]) && back.far < .004 && kept.moves === SLIPS && kept.ending === 'resigned', {back, first}); await gone(page, 'looking back');
+    // Three pieces given away, and then two, so that there is something to step between.
+    const THREE = 'e2e4 e7e5 g1f3 b8c6 f3e5 c6e5 f1a6 b7a6 b1c3 g8f6 c3b5 a6b5', TWO = 'e2e4 e7e5 d1h5 g8f6 a2a3 a7a6 h5e5 f8e7 e5e7 d8e7', eye = await eyes(browser), tried: Record<string, unknown> = {}, apart: Record<string, number[]> = {}, nearest: Record<string, number[][]> = {}; let all: string[] = [], stood: string[] = [], working = '';
+    for (const [how, moves, plies] of [['by mouse', THREE, [4, 6, 10]], ['by keyboard', TWO, [4, 8]]] as const) {
+      const count = plies.length, keys = how === 'by keyboard', page = await come({...SIZES.laptop, still: true, light: 'day', game: {moves, resigned: true}}); await openBox(page); await page.mouse.move(640, 5); await wait(600);
+      const go = async (name: string) => { if (keys) { await settled(); await tabTo(page, new RegExp(`^${name}$`)); await page.keyboard.press('Enter'); } else { await press(page, name); await page.mouse.move(640, 5); } };
+      const clip = await boardClip(page), end = await shot(page, clip); await go('Look back'); if (!working) working = await card(page); await answeredNow(page, 60_000);
+      /** What is written, what is said of the picture, the picture itself, and which way one can go. */
+      const now = async () => { await wait(1500); const names = await usable(page); return {text: await panel(page, 'That\'s enough').or(panel(page, 'Thank you')).first().evaluate(node => node.closest('.chess-card')?.querySelector('.chess-swallow')?.textContent ?? ''), said: await words(page), picture: await shot(page, clip), on: names.includes('Next'), back: names.includes('Previous'), focus: await focus(page)}; };
+      const seen = [await now()]; while (seen.length < count) { await go('Next'); seen.push(await now()); }
+      const again = [seen[count - 1]]; while (again.length < count) { await go('Previous'); again.unshift(await now()); }
+      const differ: number[] = [], same: number[] = []; for (const [i, {picture}] of seen.entries()) { same.push((await eye.compare(picture, again[i].picture)).far); for (const other of [end, ...seen.slice(0, i).map(one => one.picture)]) differ.push((await eye.compare(picture, other)).far); } apart[how] = differ;
+      // The same game broken off before each of those moves. The marks differ, so a picture need only be nearest to its own.
+      const stops: Buffer[] = []; for (const ply of plies) { const stop = await come({...SIZES.laptop, still: true, light: 'day', game: {moves: moves.split(' ').slice(0, ply).join(' ')}}); await openBox(stop); await press(stop, 'Carry on'); await stop.mouse.move(640, 5); await wait(1500); stops.push(await shot(stop, clip)); await gone(stop, `broken off at ${ply}`); }
+      const near: number[][] = []; for (const {picture} of seen) { const row: number[] = []; for (const stop of stops) row.push((await eye.compare(picture, stop)).far); near.push(row); } nearest[how] = near;
+      const texts = seen.map(({text}) => text); await go('That\'s enough'); await headed(page, 'The game is over'); await page.mouse.move(640, 5); await wait(700); const back = (await eye.compare(end, await shot(page, clip))).far, kept = await save(page);
+      const rules = {
+        'each has words of its own': new Set(texts).size === count && texts.every(text => text.length > 40), 'one can go on but from the last, and back but from the first': [...seen, ...again].every(({on, back}, i) => on === (i % count < count - 1) && back === (i % count > 0)),
+        'going back shows the same again': again.every(({text}, i) => text === texts[i]) && same.every(far => far < .004), 'the board is another each time': differ.every(far => far > .003), 'and is the one before that move': near.every((row, i) => row.every((far, k) => k === i || far > row[i])), 'the keyboard is never left nowhere': !keys || [...seen, ...again].every(({focus}) => focus !== ''), 'the game stands as it ended': back < .004 && kept.moves === moves && kept.ending === 'resigned'
+      }, broken = Object.entries(rules).filter(([, holds]) => !holds).map(([rule]) => rule); tried[how] = !broken.length || {broken, texts, differ, same, near, ways: [...seen, ...again].map(({on, back, focus}) => ({on, back, focus}))};
+      all = [...all, ...texts]; stood = [...stood, ...seen.map(({said}) => said)]; await gone(page, `looking back ${how}`);
+    }
+    check(56, 'Looking back shows two or three turning points, each with the board as it stood then, what was played, what it led to and what else there was', /Let me look…/.test(working) && all.length === 5 && all.every(text => /You (moved|took)/.test(text) && /I'd have played/.test(text)) && stood.every(text => /The board shows how it stood before that move was made\./.test(text)), {all, stood});
+    check(57, 'Next and Previous step between them, by mouse and by keyboard, the words changing each time and the board standing as it did before that move. One can leave, and the game stands as it ended', Object.values(tried).every(v => v === true), tried); kit.measured.lookedBack = {texts: all, apart, nearest};
     const brief = await come({...SIZES.laptop, still: true, game: {moves: 'f2f3 e7e5 g2g4 d8h4'}}); await openBox(brief); const none = !(await buttons(brief)).includes('Look back'); await gone(brief, 'a short game');
     const goes = await come({...SIZES.portrait, still: true, game: {moves: SLIPS, resigned: true}}); await openBox(goes); await press(goes, 'Look back'); await press(goes, 'Never mind'); await headed(goes, 'The game is over'); const shutAt = await buttons(goes); await gone(goes, 'a look back given up');
     check(58, 'It can be given up while the swallow is still looking, and isn\'t offered for a game of fewer than three moves', none && shutAt.includes('Look back'), {none, shutAt}); await eye.close();

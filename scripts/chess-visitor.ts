@@ -248,9 +248,9 @@ export interface Kit {
   check(number: number, name: string, passed: unknown, detail?: unknown): void;
   /** Another visitor, in a browser of their own. */
   come(options?: ChessVisitOptions): Promise<VisitPage>;
-  /** They go, and anything that went wrong in their page is remembered under this name. */
-  gone(page: VisitPage, name: string): Promise<void>;
-  /** What went wrong in anybody's page, though nothing was to. */
+  /** They go, and anything that went wrong in their page is remembered under this name, and fails the run. `allowed` is what a failure planted in this very page causes. */
+  gone(page: VisitPage, name: string, allowed?: RegExp): Promise<void>;
+  /** What went wrong in anybody's page, though nothing was to: see check 113. */
   wrong: Record<string, string[]>;
   measured: Record<string, unknown>;
 }

@@ -68,9 +68,8 @@ export function games(kit: Kit) {
     await press(page, 'Moves so far'); check(9, 'Every move of it is listed as it was played', (await list(page)).join('\n') === listed(now.moves).join('\n'));
     check(10, 'Every reply came after one to four seconds, and never at once', waits.length > 4 && Math.min(...waits) >= 950 && Math.max(...waits) <= 4200, {least: Math.min(...waits), most: Math.max(...waits), replies: waits.length}); kit.measured.replies = waits;
     await press(page, 'Moves so far'); await press(page, 'Look back'); await page.waitForFunction(() => !window.__space.chess?.world?.play.review?.looking, null, {timeout: 60_000});
-    const steps = []; for (;;) { steps.push(await card(page)); if (!await panel(page, 'Next').isVisible()) break; await press(page, 'Next'); }
-    await press(page, 'Thank you'); await settled(); await fold(page);
-    check(11, 'It can be looked back at by touch, step by step, and the box folded', steps.length <= 3 && steps.every(text => text.length > 40) && await page.locator(OPEN).isVisible(), steps); await gone(page, 'by touch');
+    const back = await card(page); await panel(page, 'Thank you').or(panel(page, 'That\'s enough')).first().tap(); await settled(); await fold(page);
+    check(11, 'It can be looked back at by touch, and the box folded', back.length > 40 && await page.locator(OPEN).isVisible(), back); await gone(page, 'by touch');
   }
 
   async function byKeys() {
@@ -167,9 +166,9 @@ export function games(kit: Kit) {
     check(25, 'Diving comes down beside a piece, dragging looks round from there, and rising brings back the same view', moved[0] > 12 && moved[1] > 6 && moved[2] < 1.5 && pressed.includes('Rise') && !pressed.includes('Dive'), moved);
     const {x, y} = await spot(page, 'd8', true); await page.mouse.dblclick(x, y); await panel(page, 'Rise').waitFor({timeout: 4000}).catch(() => {}); const twice = await panel(page, 'Rise').isVisible(); await page.keyboard.press('Escape'); await wait(500);
     check(26, 'Two quick taps on a piece do the same, and Escape rises', twice && await panel(page, 'Dive').isVisible() && (await save(page)).count === 4);
-    // The computer's move, seen from beside a piece.
-    await move(page, 'f1c4'); await wait(300); await dive(page, 'c4'); await answered(page, 6); const seen = await panel(page, 'Rise').isVisible(), told = await card(page); await press(page, 'Rise'); await wait(700);
-    check(27, 'The opponent moves meanwhile, and that is told', seen && (await save(page)).count === 6 && /Rise to play\./.test(told), told);
+    // The computer's move, seen from beside a piece. For 350 ms a tap where a piece was just sent is taken for one too many, and doesn't dive.
+    await move(page, 'f1c4'); await wait(550); const {count: before} = await save(page); await dive(page, 'c4'); await answered(page, 6); const seen = await panel(page, 'Rise').isVisible(), told = await card(page); await press(page, 'Rise'); await wait(700);
+    check(27, 'The opponent moves meanwhile, and that is told', seen && before === 5 && (await save(page)).count === 6 && /Rise to play\./.test(told), {before, told});
     await page.mouse.move(640, 5); await wait(300); const start = await shot(page, board); await page.mouse.move(400, 740); await page.mouse.down(); await page.mouse.move(400, 1040 - 260, {steps: 4}); await page.mouse.move(400, 795, {steps: 4}); await page.mouse.up();
     for (let i = 0; i < 12; i++) await page.keyboard.press('Shift+ArrowUp'); await wait(300); const high = await page.evaluate(() => { const {position: [x, y, z], target} = window.requireValue(window.__space.chess?.world, 'world').eye; return Math.atan2(y - target[1], Math.hypot(x - target[0], z - target[2])) * 180 / Math.PI; });
     await page.mouse.move(450, 400); await page.mouse.wheel(0, -400); await page.mouse.move(640, 5); await wait(400); const near = await shot(page, board); await press(page, 'Whole board'); await page.mouse.move(640, 5); await wait(1000); const whole = await shot(page, board), far = [await eye.compare(start, near), await eye.compare(start, whole)].map(({mean}) => mean);

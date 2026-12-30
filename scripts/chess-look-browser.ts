@@ -30,10 +30,10 @@ const laid = async (page: VisitPage) => {
 const sizes = async (page: VisitPage) => { const [a1, h1, a8, h8, a2, a7] = await spots(page, ['a1', 'h1', 'a8', 'h8', 'a2', 'a7']); return {near: [(h1.x - a1.x) / 7, a1.y - a2.y].map(Math.round), far: [(h8.x - a8.x) / 7, a7.y - a8.y].map(Math.round)}; };
 
 export function layouts(kit: Kit) {
-  const {check, come, gone, measured} = kit, problems: Record<string, unknown> = {}, scrolls: Record<string, string[]> = {}, squares: Record<string, unknown> = {};
+  const {check, come, gone, measured} = kit, problems: Record<string, unknown> = {}, scrolls: Record<string, string[]> = {}, squares: Record<string, unknown> = {}, states = new Set<string>();
   async function everywhere() {
     const run = async (size: string, options: ChessVisitOptions) => {
-      const note = async (page: VisitPage, state: string) => { await wait(600); const {wrong, below, small} = await laid(page); if (wrong.length || small.length) problems[`${size}, ${state}`] = [...wrong, ...small]; if (below.length) scrolls[`${size}, ${state}`] = below; };
+      const note = async (page: VisitPage, state: string) => { states.add(state); await wait(600); const {wrong, below, small} = await laid(page); if (wrong.length || small.length) problems[`${size}, ${state}`] = [...wrong, ...small]; if (below.length) scrolls[`${size}, ${state}`] = below; };
       const base = {...options, still: true};
       const setup = await come(base); await openBox(setup); await note(setup, 'setting up'); const begin = await panel(setup, 'Begin').evaluate(node => { const {top, bottom} = node.getBoundingClientRect(), card = node.closest('.chess-card')?.getBoundingClientRect(); return top >= 0 && bottom <= Math.min(innerHeight, card?.bottom ?? innerHeight) + 1; }); if (!begin) scrolls[`${size}, Begin`] = ['Begin'];
       await press(setup, 'I\'m new to chess'); await note(setup, 'the gentle start'); await gone(setup, `layout ${size}`);
@@ -42,11 +42,14 @@ export function layouts(kit: Kit) {
       await press(plays, 'New game'); await note(plays, 'put away?'); await press(plays, 'Keep it'); await press(plays, 'Lower your anchor'); await note(plays, 'lower your anchor?'); await press(plays, 'Lower your anchor'); await note(plays, 'over'); await gone(plays, `layout ${size}`);
       const warns = await come({...base, game: {moves: timed.moves, warnings: true}}); await openBox(warns); await press(warns, 'Carry on'); await settled(); const without = await sizes(warns); await move(warns, 'f3e5'); await panel(warns, 'Take it back').waitFor(); await note(warns, 'a warning'); await gone(warns, `layout ${size}`);
       const pawn = await come({...base, game: {moves: PAWN}}); await openBox(pawn); await press(pawn, 'Carry on'); await settled(); await move(pawn, 'h7g8'); await headed(pawn, 'What will your pawn become?'); await note(pawn, 'a pawn become'); await gone(pawn, `layout ${size}`);
+      // A private light study has a button of its own for its way out, in the row with the page's.
+      const lit = await come({...base, light: 'day', game: timed}); await openBox(lit); await note(lit, 'a light study, a game waits'); await press(lit, 'Carry on'); await note(lit, 'a light study, their move'); await press(lit, 'Ask the swallow'); await note(lit, 'a light study, what to ask'); await press(lit, 'Never mind');
+      await press(lit, 'New game'); await press(lit, 'Put it away'); await headed(lit, 'Set up a game'); await note(lit, 'a light study, setting up'); const there = await lit.locator('#return-live').isVisible(); if (!there) problems[`${size}, a light study`] = ['Return to live isn\'t there']; await gone(lit, `layout ${size}`);
       squares[size] = {timed: withClock, untimed: without};
     };
     await each(Object.entries(WINDOWS), ([size, options]) => run(size, options));
     measured.squares = squares; measured.scrolls = scrolls;
-    check(95, 'In eleven sizes of window and eleven states of the game, no button lies over another or off the page, none is cut or smaller than 40 px, and nothing covers a square', !Object.keys(problems).length, problems);
+    check(95, `In ${Object.keys(squares).length} sizes of window and ${states.size} states of the game, ${[...states].filter(name => name.startsWith('a light study')).length} of them with a light study on, no button lies over another or off the page, none is cut or smaller than 40 px, and nothing covers a square`, !Object.keys(problems).length, problems);
     check(96, 'Begin is in sight without scrolling in every one of them', !Object.keys(scrolls).some(name => name.endsWith(', Begin')), scrolls);
     const of = (size: string) => squares[size] as Record<'timed' | 'untimed', Awaited<ReturnType<typeof sizes>>>, phone = of('portrait'), lying = of('landscape');
     check(97, 'On a phone the near squares are at least 30 px wide held upright and 42 on its side, and the clocks don\'t make the upright ones smaller', phone.timed.near[0] >= 30 && phone.timed.near[0] >= phone.untimed.near[0] && lying.timed.near[0] >= 42 && lying.untimed.near[0] >= 42, squares);

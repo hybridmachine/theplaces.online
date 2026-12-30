@@ -2,7 +2,7 @@
 import {boxToShip, BOX, CHESS_KEY} from '../shared/lakeside-chess.ts';
 import {required} from '../shared/guards.ts';
 import {eyes, shot, type VisitPage} from './puzzle-visitor.ts';
-import {OPEN, SIZES, answered, atBox, buttons, card, choose, dive, fold, headed, heading, heard, kept, leave, move, openBox, pose, press, pressBox, reaches, record, save, saved, spoken, spots, study, toasted, turn, wait, wise, words, type Kit} from './chess-visitor.ts';
+import {OPEN, SIZES, answered, atBox, buttons, card, choose, dive, fold, headed, heading, heard, kept, move, openBox, pose, press, pressBox, reaches, record, save, saved, spoken, spots, study, toasted, turn, wait, wise, words, type Kit} from './chess-visitor.ts';
 
 const CUT = 'e2e4 d7d5 e4d5 d8d5 b1c3 d5a5 g1f3 g8f6 d2d4 c7c6 f1c4 c8f5';   // each side has lost a pawn
 /** The part of the window that holds the squares and the slots beside them. */
@@ -55,7 +55,7 @@ export function saving(kit: Kit) {
     check(33, 'The clock stops while the page is hidden or one of its panels is open, and runs on for all that belongs to the game', Object.entries(went).every(([what, gone]) => stops.includes(what) ? gone <= 1 : gone >= 3), went);
     const [left] = await clocks(page); await page.close({runBeforeUnload: true}).catch(() => {}); await wait(600);
     const other = await page.context().newPage(); await other.goto(`${kit.base}/robots.txt`); const stored = await other.evaluate(key => localStorage.getItem(key), CHESS_KEY), [light] = required(stored && JSON.parse(stored), 'a record').left as number[];
-    check(34, 'Closing the page keeps the clock as it stood', Math.abs(light / 1000 - left) <= 2, {left, light}); await other.context().close();
+    check(34, 'Closing the page keeps the clock as it stood', Math.abs(light / 1000 - left) <= 2, {left, light}); await gone(page, 'closing the page');
   }
 
   async function records() {
@@ -65,7 +65,7 @@ export function saving(kit: Kit) {
     }
     check(35, 'A record that can\'t be read is set aside whole, and a new game can be begun and kept', Object.values(damaged).every(v => v === true), damaged);
     const text = JSON.stringify({...JSON.parse(record({moves: 'e2e4 e7e5'})) as object, version: 2, more: 'of a later kind'}), page = await come({...SIZES.laptop, game: text}); await pressBox(page); const told = await toasted(page, 'The chess set won\'t open just now.'); await reaches(page, null);
-    check(36, 'A record of a later version is left alone, and the chess set stays shut', told && await kept(page) === text && await page.locator(OPEN).isVisible(), {told}); await leave(page);
+    check(36, 'A record of a later version is left alone, and the chess set stays shut', told && await kept(page) === text && await page.locator(OPEN).isVisible(), {told}); await gone(page, 'a later record', /^The chess set is unavailable\. Error: The game kept here is from a later version/);
 
     const blocked: Record<string, unknown> = {}; for (const [name, breaks] of [['nothing can be kept', () => { Storage.prototype.setItem = () => { throw new DOMException('Full', 'QuotaExceededError'); }; }], ['nothing can be read', () => { Storage.prototype.getItem = Storage.prototype.setItem = () => { throw new DOMException('No', 'SecurityError'); }; }]] as const) {
       const page = await come({...SIZES.laptop, still: true}); await page.evaluate(breaks); await openBox(page); await press(page, 'Begin'); await wait(500); const said = await card(page); await move(page, 'e2e4'); await answered(page, 2); await move(page, 'd2d4'); await answered(page, 4);
@@ -80,7 +80,7 @@ export function saving(kit: Kit) {
     await turn(first, 'g1f3'); await wait(700); const now = await save(first), told = await card(second), shown = await second.evaluate(() => window.__space.chess?.world?.play.moves.length); await turn(second, 'd2d4'); await wait(700); const then = await save(second), back = await card(first);
     await Promise.all([move(first, 'b1c3'), move(second, 'c2c3')]); await wait(6500); const last = await save(first), boards = await Promise.all([first, second].map(page => page.evaluate(() => window.__space.chess?.world?.play.told.map(({notation}) => notation).join(' '))));
     check(38, 'With the game open in two tabs, each takes up what the other has played and says so. None writes over the newer game, even when both move at once', told.includes(NOTE) && shown === 4 && then.moves.startsWith(`${now.moves} d2d4 `) && back.includes(NOTE) && last.moves.startsWith(then.moves) && last.count === 8 && boards[0] === boards[1], {told, moves: last.moves, boards});
-    await fold(first); await wait(400); const folded = await saved(second); await turn(second, wise((await save(second)).game)); check(39, 'Folding the box in one tab leaves the other playing', folded?.count === 8 && (await save(second)).count === 10); if (first.errors.length || second.errors.length) kit.wrong['two tabs'] = [...first.errors, ...second.errors]; await leave(first);
+    await fold(first); await wait(400); const folded = await saved(second); await turn(second, wise((await save(second)).game)); check(39, 'Folding the box in one tab leaves the other playing', folded?.count === 8 && (await save(second)).count === 10); await gone(first, 'the first of two tabs'); await gone(second, 'the second of two tabs');
   }
 
   async function puttingAway() {
