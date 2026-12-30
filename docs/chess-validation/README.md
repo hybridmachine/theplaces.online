@@ -18,7 +18,7 @@ What to notice in a game: whether a tap ever took the wrong piece, whether light
 
 ## What a script has checked
 
-`scripts/check-chess-browser.ts` drives a real page with real pointer, touch and key events. It looks at what is written, drawn, said, heard and kept. It has 113 numbered checks. The last, 113, is asked of every run, whatever is chosen: nobody's page may have had an error or a warning of its own. What a planted failure causes is allowed by name, in the part that plants it.
+`scripts/check-chess-browser.ts` drives a real page with real pointer, touch and key events. It looks at what is written, drawn, said, heard and kept. It has 114 numbered checks. 113 is asked last in every run, whatever is chosen: nobody's page may have had an error or a warning of its own. What a planted failure causes is allowed by name, in the part that plants it.
 
 ```sh
 npm run build
@@ -29,12 +29,12 @@ CHESS_VALIDATION_DIR="$(mktemp -d)" node scripts/check-chess-browser.ts --saving
 
 `SKY_PREVIEW_URL` names another server, `BROWSER_EXECUTABLE` another browser, and `SKY_GPU=metal` has a Mac draw with its graphics card. `CHESS_ONLY=hints,warnings` runs only the parts of a group with these names, and a name that no chosen part has is refused before anything is written.
 
-The last complete run was on 30 December 2026, in Chrome 159 on an M1. **112 checks passed and one failed**: the board takes longer to draw than the ship on **full** (109, [below](#measured)). It took 24 minutes.
+The last complete run was on 30 December 2026, in Chrome 159 on an M1. **112 checks passed and one failed**: the board takes longer to draw than the ship on **full** (109, [below](#measured)). It took 24 minutes. 114 was written after it and has been run by itself and with its group, so it isn't in the results kept here.
 
 | Group | Checks | Seconds |
 | --- | --- | --- |
 | Whole games by mouse, touch and keyboard, castling, promotion, draws, time, take back | 1–28 | 107 |
-| Reloading, clocks, two tabs, damaged and later records, blocked storage | 29–42 | 77 |
+| Reloading, clocks, two tabs, damaged and later records, blocked storage, and a half-made puzzle kept beside the game | 29–42, 114 | 77 without 114 |
 | The gentle start, hints, questions, warnings and the look back | 43–58 | 121 |
 | The page around it: Escape, quick presses, journeys, panels, switches, words, sounds, sandglasses, anchors | 59–79 | 218 |
 | Everything that can fail, and playing without a connection | 80–90 | 101 |
@@ -53,6 +53,7 @@ To see that the groups can fail, each was run against a copy of the site with a 
 | --- | --- | --- |
 | Take back undoes only the visitor's own move | games | 21, and the part with the endings stopped |
 | The clock runs on while a panel of the page is open | saving | 33 |
+| Saving a game changes a kept puzzle, or saving a puzzle loses the game | saving | 114 |
 | The swallow warns without being asked to | swallow | 46 |
 | In the look back, the words and marks change but the board stays at the first turning point | swallow | 57 |
 | **Previous** does nothing, or only one turning point is told | swallow | the part with the look back stopped, waiting for a button that never came |
@@ -111,8 +112,6 @@ Slowing a processor doesn't slow the graphics card, so a real phone may do worse
 - On short phones some buttons have to be scrolled to. At 320x568 these are most of the card's during a game. At 568x320 they are **Moves so far**, and **Never mind** under what to ask the swallow. The choices of clock and of the swallow's warnings also start below the edge. **Begin** never does.
 - 97 asks for near squares of 30 px on an upright phone of 390x844. That is lower than the 40 first guessed, and is what the owner had seen and accepted. On smaller phones there is no limit: the near squares are 26 px at 320x568 and 22 at 568x320.
 - The page's pause holds the scenery, but not the game or its clock. The sand is therefore still heard in the last minute (74).
-
-**Not tried:** opening the box with a half-made puzzle kept in the same browser. The two suites each pass with the other feature on.
 
 ## Telling the pieces apart
 

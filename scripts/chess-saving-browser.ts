@@ -1,7 +1,7 @@
 // The game that waits, for check-chess-browser.ts --saving: a reload, the clocks, damaged and later records, two tabs and a browser that keeps nothing.
 import {boxToShip, BOX, CHESS_KEY} from '../shared/lakeside-chess.ts';
 import {required} from '../shared/guards.ts';
-import {eyes, shot, type VisitPage} from './puzzle-visitor.ts';
+import {AT_DESK, KEY as PUZZLES, PLACE, atDesk, changed, clearPieces, drag, eyes, mostly, record as puzzle, savedPuzzle, shot, sit, where, type VisitPage} from './puzzle-visitor.ts';
 import {OPEN, SIZES, answered, atBox, buttons, card, choose, dive, fold, headed, heading, heard, kept, move, openBox, pose, press, pressBox, reaches, record, save, saved, spoken, spots, study, toasted, turn, wait, wise, words, type Kit} from './chess-visitor.ts';
 
 const CUT = 'e2e4 d7d5 e4d5 d8d5 b1c3 d5a5 g1f3 g8f6 d2d4 c7c6 f1c4 c8f5';   // each side has lost a pawn
@@ -92,5 +92,17 @@ export function saving(kit: Kit) {
     await turn(page, 'e2e4'); const text = await kept(page); await page.click('#notes-button'); const says = await page.innerText('#visit-storage'), button = page.locator('#forget-visits'); await button.click(); await wait(300); const sure = page.locator('#notes-dialog button:visible').filter({hasText: /^(Yes|Forget)/}); if (await sure.count()) await sure.first().click(); await wait(500);
     check(42, 'Forget visit memory leaves the game alone, and says so', /chess/.test(says) && JSON.parse(await kept(page) ?? '{}').moves === JSON.parse(text ?? '{}').moves, {says}); await gone(page, 'putting away');
   }
-  return [reloading, midThought, ticking, records, twoTabs, puttingAway];
+
+  /** Three quarters of a jigsaw done, and left out on the desk. */
+  const halfMade = (page: VisitPage) => page.addInitScript(([open, key, text]) => { if (localStorage.getItem('check:puzzle')) return; localStorage.setItem('check:puzzle', '1'); localStorage.setItem(open, JSON.stringify({version: 1, open: 'cottage'})); localStorage.setItem(key, text); }, [PUZZLES, `${PUZZLES}:cottage`, puzzle('cottage', mostly())] as const);
+  async function withPuzzle() {
+    const page = await come({...SIZES.laptop, still: true, game: {moves: 'e2e4 e7e5'}, before: halfMade}), puzzles = () => page.evaluate(key => JSON.stringify(Object.entries(localStorage).filter(([name]) => name.startsWith(key)).sort()), PUZZLES), before = await puzzles();
+    await openBox(page); await press(page, 'Carry on'); await turn(page, 'g1f3'); await fold(page); const untouched = await puzzles() === before, game = await kept(page), count = (await saved(page))?.count; let moved: number[] = [], piece = -1;
+    if (untouched) {   // then to the desk, in the same browser
+      await page.addInitScript(([key, place]) => { localStorage.setItem(key, place); }, [PLACE, JSON.stringify(AT_DESK)] as const); await page.reload(); await atDesk(page); await sit(page); await wait(600);
+      const was = await savedPuzzle(page, 'cottage'); [piece] = await clearPieces(page); const [x, y] = await where(page, piece); await drag(page, [x, y], [x + 30, y - 20]); await wait(900); moved = changed(was.state, (await savedPuzzle(page, 'cottage')).state);
+    }
+    check(114, 'A half-made puzzle and a game of chess are kept side by side: playing leaves every piece where it lay, and going on with the puzzle leaves the game as it was', untouched && count === 4 && moved.length === 1 && moved[0] === piece && await kept(page) === game, {untouched, count, moved, piece, before: game, after: await kept(page)}); await gone(page, 'with a half-made puzzle');
+  }
+  return [reloading, midThought, ticking, records, twoTabs, puttingAway, withPuzzle];
 }
