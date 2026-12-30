@@ -46,7 +46,7 @@ export const LAST_MINUTE = 60_000;
 // How long whatever was read out last is given before the player hears that their last minute has begun, and how long that waits at most. In ms.
 const READ = 3000, PATIENCE = 9000;
 const FIRST: Setup = {opponent: 'boy', minutes: 0, warnings: false};
-const ELSEWHERE = 'This game has gone on in another tab. Here is how it stands.', UNKEPT = 'This browser isn\'t keeping the game, so it lasts only for this visit.';
+const ELSEWHERE = 'This game has gone on in another tab. Here is how it stands.', ANEW = 'A new game was begun in another tab. Here it is.', UNKEPT = 'This browser isn\'t keeping the game, so it lasts only for this visit.';
 const AIMS = ['The aim', 'Who moves first', 'How to move', 'If you wonder'];
 const UNCLEAR = {title: 'I can\'t tell', text: 'I can\'t see clearly just now. You can go on playing, or ask me again.'}, UNSEEN = 'I can\'t see clearly just now. The game is as you left it, and you can ask me again.';
 const WORDS: Record<Term, string> = {check: 'Check', checkmate: 'Checkmate', stalemate: 'Stalemate', castling: 'Castling', 'en-passant': 'En passant', promotion: 'Promotion', pin: 'A pin'};
@@ -150,7 +150,7 @@ export class ChessPlay {
   carryOn() {
     if (this.#closed || this.#phase !== 'setup' || !this.#kept) return;
     this.#charge(); const found = this.#options.memory.load();
-    if (found) { if (!sameGame(found, this.#kept)) this.#tell(ELSEWHERE); this.#take(found); }
+    if (found) { if (!sameGame(found, this.#kept)) this.#tellOf(found, this.#kept); this.#take(found); }
     const {ending} = this.#kept.game;
     this.#say(ending ? describeEnding(this.#kept.game) : this.#board.turn === DARK ? `${this.#rival} is thinking.` : this.#board.inCheck() ? 'Check. Your move.' : 'Your move.');
     // Nobody knows whether it had been said that this minute had begun, if it only just had. To hear it twice is better than never.
@@ -458,7 +458,7 @@ export class ChessPlay {
   /** Another tab's game, in place of this one. It goes on by itself only where one was going on. */
   #adopt(found: Kept) {
     const under = this.#under, had = this.#kept; this.#stop(); this.#take(found);
-    if (had) this.#tell(ELSEWHERE);
+    if (had) this.#tellOf(found, had);
     if (under || found.game.ending) this.#goOn(); else this.#to('setup');
   }
   /** Sets out a game as it was kept. */
@@ -477,6 +477,8 @@ export class ChessPlay {
 
   #say(text: string) { this.#words.push(text); }
   #tell(notice: string) { if (this.#notice !== notice) this.#say(notice); this.#notice = notice; }
+  /** That another tab's game takes the place of this one. Each game has a seed of its own, drawn as it is begun. */
+  #tellOf(found: Kept, had: Kept) { this.#tell(found.seed === had.seed ? ELSEWHERE : ANEW); }
   #isDue(now: number) { return this.#minute !== null && !this.#holds.size && (now >= this.#read + READ || now >= this.#minute + PATIENCE); }
   /** What was said on the way is read out together, or each would cut the last one short. */
   #done(frame: number | null = null) {

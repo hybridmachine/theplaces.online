@@ -172,6 +172,19 @@ test('a game begun in another tab waits here, and is not begun on', () => {
   late.play.begin(TIMED); assert.equal(late.play.phase, 'setup'); assert.equal(late.moves, 'e2e4 e7e5 g1f3 b8c6'); assert.match(late.play.notice ?? '', /another tab/);
 });
 
+test('a new game begun in another tab isn\'t told as the old one gone on', () => {
+  const NEW = 'A new game was begun in another tab. Here it is.', ON = 'This game has gone on in another tab. Here is how it stands.', newer = (moves: string, seed: number) => JSON.stringify(pack(kept(moves, {seed}), 9));
+  // Told by the browser, found on making a move, and found on carrying on. Whether the new one has been played on yet makes no difference.
+  for (const [name, act] of Object.entries<(t: ReturnType<typeof table>) => void>({
+    'it is told': t => t.play.lookAgain(), 'a move': t => t.move('g1f3'), 'folded and opened': t => { t.play.leave(); t.play.carryOn(); }
+  })) for (const [moves, seed, notice] of [['', 77, NEW], ['d2d4 d7d5', 77, NEW], ['e2e4 e7e5 b1c3 b8c6', 77, NEW], ['e2e4 e7e5 b1c3 b8c6', 1234, ON]] as const) {
+    const storage = browser(kept('e2e4 e7e5')), t = table({storage, slow: true}); t.play.carryOn(); storage.setItem(CHESS_KEY, newer(moves, seed)); act(t);
+    assert.equal(t.moves, moves, name); assert.equal(t.play.notice, notice, `${name}, ${moves}`); assert.equal(t.said.join(' ').split('another tab').length, 2, `${name}: said once`); assert.ok(t.said.some(line => line.includes(notice)));
+  }
+  // The new game goes on there in its turn.
+  const storage = browser(kept('e2e4 e7e5')), t = table({storage, slow: true}); t.play.carryOn(); storage.setItem(CHESS_KEY, newer('', 77)); t.play.lookAgain(); storage.setItem(CHESS_KEY, JSON.stringify(pack(kept('d2d4', {seed: 77}), 10))); t.play.lookAgain(); assert.equal(t.play.notice, ON);
+});
+
 test('a finished game stays', () => {
   const storage = browser(kept('e2e4 e7e5')), t = table({storage}); t.play.carryOn(); t.play.resign(); assert.equal(t.play.phase, 'over'); assert.match(t.said.at(-1) ?? '', /Light resigned/);
   t.play.leave(); t.play.carryOn(); assert.equal(t.play.phase, 'over'); assert.equal(t.moves, 'e2e4 e7e5'); const again = table({storage}); assert.equal(again.play.phase, 'over'); assert.equal(again.moves, 'e2e4 e7e5'); assert.deepEqual(again.said, []);
