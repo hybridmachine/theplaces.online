@@ -1,14 +1,14 @@
 {
- "at": "2026-12-30T05:47:09.129Z",
- "seconds": 1379,
+ "at": "2026-12-30T07:26:53.528Z",
+ "seconds": 1461,
  "took": {
-  "games": 118,
+  "games": 107,
   "saving": 77,
-  "swallow": 75,
-  "page": 219,
-  "failures": 100,
-  "requests": 30,
-  "layouts": 153,
+  "swallow": 121,
+  "page": 218,
+  "failures": 101,
+  "requests": 34,
+  "layouts": 193,
   "motion": 18,
   "captures": 76,
   "budgets": 515
@@ -16,68 +16,110 @@
  "browser": "159.0.8154.113",
  "machine": "Apple M1, 8 cores",
  "load": [
-  2.9,
-  3.4,
-  3.9
+  2.3,
+  2.8,
+  3.4
  ],
  "groups": [],
- "passed": 111,
+ "passed": 112,
  "failed": 1,
  "stopped": [],
  "wrong": {},
  "measured": {
   "replies": [
-   2977,
-   3115,
-   2397,
-   3181,
-   2714,
-   2818,
-   3128,
-   2348,
-   3031,
-   2562,
-   2399,
-   2227,
-   2619,
-   2047,
-   1361,
-   2018,
-   2114,
-   2317,
-   1700,
-   2698,
-   1996,
-   1667,
-   1219
+   2561,
+   2829,
+   2132,
+   2161,
+   2731,
+   2697,
+   2532,
+   2796,
+   2550,
+   2548,
+   1351,
+   1047,
+   1110,
+   2386,
+   1318,
+   2668,
+   1312,
+   1728,
+   1034,
+   1231,
+   1096,
+   1031
   ],
-  "words": [
-   {
-    "size": "portrait",
-    "view": "whole board, as it is",
-    "lanterns": "15220 said",
-    "rain": "0",
-    "swallow": "632 said",
-    "glasses": "1485 said",
-    "stars": "0",
-    "moon": "0"
+  "lookedBack": {
+   "texts": [
+    "One of three, at move 3You took on e5 with a knight.Their knight on c6 took the knight you moved. You won a pawn and lost a knight.I'd have played: Pawn to d4. This loses nothing. This puts your pawn in the middle of the board, where it guards c5 and e5.",
+    "Two of three, at move 4You moved a bishop to a6.Their pawn on b7 took it. You lost a bishop.I'd have played: Pawn to d4. This loses nothing. This puts your pawn in the middle of the board, where it guards c5 and e5.",
+    "Three of three, at move 6You moved your knight to b5.Their pawn on a6 took it. You lost a knight.I'd have played: Pawn to d4. This loses nothing. Your pawn attacks their knight on e5, and threatens to win it.",
+    "One of two, at move 3You moved a pawn to a3.Their knight on f6 could have taken your queen on h5. You'd have lost a queen. But dark played something else.I'd have played: Queen takes e5, check. They were threatening to win your queen on h5. This moves it to safety.",
+    "Two of two, at move 5You took on e7 with your queen, giving check.Their queen on d8 took your queen. You won a bishop and lost a queen.I'd have played: Queen to f4. This loses nothing."
+   ],
+   "apart": {
+    "by mouse": [
+     0.1089,
+     0.0757,
+     0.0578,
+     0.0509,
+     0.1161,
+     0.0835
+    ],
+    "by keyboard": [
+     0.1019,
+     0.0443,
+     0.0862
+    ]
    },
+   "nearest": {
+    "by mouse": [
+     [
+      0.0288,
+      0.0429,
+      0.108
+     ],
+     [
+      0.0546,
+      0.0245,
+      0.0752
+     ],
+     [
+      0.1132,
+      0.085,
+      0.0295
+     ]
+    ],
+    "by keyboard": [
+     [
+      0.0338,
+      0.0823
+     ],
+     [
+      0.0761,
+      0.0159
+     ]
+    ]
+   }
+  },
+  "words": [
    {
     "size": "laptop",
     "view": "whole board, as it is",
-    "lanterns": "31653 said",
+    "lanterns": "32105 said",
     "rain": "0",
-    "swallow": "1275 said",
-    "glasses": "3030 said",
+    "swallow": "1276 said",
+    "glasses": "3034 said",
     "stars": "0",
     "moon": "0"
    },
    {
     "size": "portrait",
-    "view": "whole board, a clear day",
-    "lanterns": "616",
+    "view": "whole board, as it is",
+    "lanterns": "15440 said",
     "rain": "0",
-    "swallow": "633 said",
+    "swallow": "632 said",
     "glasses": "1487 said",
     "stars": "0",
     "moon": "0"
@@ -88,17 +130,17 @@
     "lanterns": "1205",
     "rain": "0",
     "swallow": "1279 said",
-    "glasses": "3037 said",
-    "stars": "2",
+    "glasses": "3035 said",
+    "stars": "0",
     "moon": "2"
    },
    {
     "size": "portrait",
-    "view": "beside e4, a clear day",
-    "lanterns": "104",
+    "view": "whole board, a clear day",
+    "lanterns": "616",
     "rain": "0",
-    "swallow": "0",
-    "glasses": "0",
+    "swallow": "633 said",
+    "glasses": "1487 said",
     "stars": "0",
     "moon": "0"
    },
@@ -114,10 +156,10 @@
    },
    {
     "size": "portrait",
-    "view": "beside e4 and round, a clear day",
-    "lanterns": "51",
+    "view": "beside e4, a clear day",
+    "lanterns": "104",
     "rain": "0",
-    "swallow": "15",
+    "swallow": "0",
     "glasses": "0",
     "stars": "0",
     "moon": "0"
@@ -126,8 +168,18 @@
     "size": "laptop",
     "view": "beside e4 and round, a clear day",
     "lanterns": "120",
+    "rain": "2",
+    "swallow": "36",
+    "glasses": "2",
+    "stars": "2",
+    "moon": "2"
+   },
+   {
+    "size": "portrait",
+    "view": "beside e4 and round, a clear day",
+    "lanterns": "51",
     "rain": "0",
-    "swallow": "34",
+    "swallow": "15",
     "glasses": "0",
     "stars": "0",
     "moon": "0"
@@ -168,25 +220,25 @@
     "lanterns": "37",
     "rain": "0",
     "swallow": "298",
-    "glasses": "1752 said",
+    "glasses": "0",
     "stars": "0",
-    "moon": "11"
+    "moon": "0"
    },
    {
     "size": "laptop",
     "view": "whole board, a rainy night",
-    "lanterns": "32111 said",
-    "rain": "10576 said",
+    "lanterns": "32110 said",
+    "rain": "10592 said",
     "swallow": "1275 said",
     "glasses": "3031 said",
     "stars": "0",
-    "moon": "1"
+    "moon": "0"
    },
    {
     "size": "portrait",
     "view": "whole board, a rainy night",
     "lanterns": "15446 said",
-    "rain": "5885 said",
+    "rain": "5908 said",
     "swallow": "632 said",
     "glasses": "1484 said",
     "stars": "0",
@@ -199,7 +251,7 @@
     "rain": "0",
     "swallow": "0",
     "glasses": "0",
-    "stars": "12",
+    "stars": "9",
     "moon": "0"
    },
    {
@@ -209,7 +261,7 @@
     "rain": "0",
     "swallow": "0",
     "glasses": "0",
-    "stars": "4",
+    "stars": "3",
     "moon": "0"
    },
    {
@@ -219,8 +271,8 @@
     "rain": "0",
     "swallow": "34",
     "glasses": "0",
-    "stars": "6",
-    "moon": "85"
+    "stars": "0",
+    "moon": "559"
    },
    {
     "size": "portrait",
@@ -229,17 +281,17 @@
     "rain": "0",
     "swallow": "15",
     "glasses": "1",
-    "stars": "5",
-    "moon": "231"
+    "stars": "1",
+    "moon": "225"
    },
    {
     "size": "laptop",
     "view": "beside h8, a rainy night",
     "lanterns": "6119",
-    "rain": "875 said",
+    "rain": "878 said",
     "swallow": "0",
     "glasses": "0",
-    "stars": "8",
+    "stars": "5",
     "moon": "0"
    },
    {
@@ -249,18 +301,18 @@
     "rain": "69 said",
     "swallow": "0",
     "glasses": "0",
-    "stars": "3",
+    "stars": "2",
     "moon": "0"
    },
    {
     "size": "laptop",
     "view": "beside h8 and round, a rainy night",
     "lanterns": "7569",
-    "rain": "148 said",
-    "swallow": "740",
-    "glasses": "4349 said",
-    "stars": "24",
-    "moon": "1218 said"
+    "rain": "213 said",
+    "swallow": "739",
+    "glasses": "0",
+    "stars": "0",
+    "moon": "1178"
    },
    {
     "size": "portrait",
@@ -268,9 +320,9 @@
     "lanterns": "2969",
     "rain": "0",
     "swallow": "299",
-    "glasses": "0",
-    "stars": "4",
-    "moon": "467 said"
+    "glasses": "1726 said",
+    "stars": "0",
+    "moon": "457"
    },
    {
     "size": "laptop",
@@ -279,13 +331,13 @@
     "rain": "0",
     "swallow": "1275 said",
     "glasses": "3034 said",
-    "stars": "0",
-    "moon": "0"
+    "stars": "3",
+    "moon": "3"
    },
    {
     "size": "portrait",
     "view": "whole board, a clear night",
-    "lanterns": "15445 said",
+    "lanterns": "15446 said",
     "rain": "0",
     "swallow": "632 said",
     "glasses": "1487 said",
@@ -355,7 +407,7 @@
    {
     "size": "laptop",
     "view": "beside h8 and round, a clear night",
-    "lanterns": "7567",
+    "lanterns": "7568",
     "rain": "0",
     "swallow": "741",
     "glasses": "0",
@@ -366,26 +418,26 @@
     "size": "portrait",
     "view": "beside h8 and round, a clear night",
     "lanterns": "2969",
-    "rain": "0",
-    "swallow": "302",
-    "glasses": "0",
-    "stars": "13 said",
-    "moon": "476 said"
+    "rain": "6",
+    "swallow": "308",
+    "glasses": "1736 said",
+    "stars": "19 said",
+    "moon": "482 said"
    },
    {
     "size": "laptop",
     "view": "whole board, a moonlit night",
-    "lanterns": "32109 said",
+    "lanterns": "32107 said",
     "rain": "0",
     "swallow": "1276 said",
-    "glasses": "3034 said",
+    "glasses": "3033 said",
     "stars": "0",
     "moon": "0"
    },
    {
     "size": "portrait",
     "view": "whole board, a moonlit night",
-    "lanterns": "15446 said",
+    "lanterns": "15447 said",
     "rain": "0",
     "swallow": "632 said",
     "glasses": "1486 said",
@@ -415,22 +467,22 @@
    {
     "size": "laptop",
     "view": "beside e4 and round, a moonlit night",
-    "lanterns": "2769 said",
+    "lanterns": "2768 said",
     "rain": "0",
     "swallow": "34",
-    "glasses": "0",
-    "stars": "15 said",
-    "moon": "0"
+    "glasses": "6",
+    "stars": "21 said",
+    "moon": "6"
    },
    {
     "size": "portrait",
     "view": "beside e4 and round, a moonlit night",
     "lanterns": "2372 said",
-    "rain": "0",
-    "swallow": "15",
-    "glasses": "0",
-    "stars": "11 said",
-    "moon": "0"
+    "rain": "1",
+    "swallow": "16",
+    "glasses": "1",
+    "stars": "12 said",
+    "moon": "1"
    },
    {
     "size": "laptop",
@@ -455,7 +507,7 @@
    {
     "size": "laptop",
     "view": "beside h8 and round, a moonlit night",
-    "lanterns": "7569",
+    "lanterns": "7570",
     "rain": "0",
     "swallow": "741",
     "glasses": "0",
@@ -475,10 +527,10 @@
    {
     "size": "landscape",
     "view": "whole board, as it is",
-    "lanterns": "22874 said",
+    "lanterns": "24090 said",
     "rain": "0",
     "swallow": "1042 said",
-    "glasses": "2444 said",
+    "glasses": "2449 said",
     "stars": "0",
     "moon": "0"
    },
@@ -486,11 +538,11 @@
     "size": "landscape",
     "view": "whole board, a clear day",
     "lanterns": "979",
-    "rain": "4",
-    "swallow": "1047 said",
-    "glasses": "2456 said",
-    "stars": "4",
-    "moon": "4"
+    "rain": "0",
+    "swallow": "1043 said",
+    "glasses": "2453 said",
+    "stars": "0",
+    "moon": "0"
    },
    {
     "size": "landscape",
@@ -527,7 +579,7 @@
     "view": "beside h8 and round, a clear day",
     "lanterns": "57",
     "rain": "0",
-    "swallow": "480",
+    "swallow": "479",
     "glasses": "0",
     "stars": "0",
     "moon": "0"
@@ -535,10 +587,10 @@
    {
     "size": "landscape",
     "view": "whole board, a rainy night",
-    "lanterns": "24094 said",
-    "rain": "6958 said",
+    "lanterns": "24093 said",
+    "rain": "6968 said",
     "swallow": "1042 said",
-    "glasses": "2444 said",
+    "glasses": "2446 said",
     "stars": "0",
     "moon": "0"
    },
@@ -549,7 +601,7 @@
     "rain": "0",
     "swallow": "0",
     "glasses": "0",
-    "stars": "11",
+    "stars": "8",
     "moon": "0"
    },
    {
@@ -559,33 +611,33 @@
     "rain": "0",
     "swallow": "26",
     "glasses": "0",
-    "stars": "5",
-    "moon": "60"
+    "stars": "0",
+    "moon": "59"
    },
    {
     "size": "landscape",
     "view": "beside h8, a rainy night",
     "lanterns": "3967",
-    "rain": "249 said",
+    "rain": "263 said",
     "swallow": "0",
     "glasses": "0",
-    "stars": "5",
+    "stars": "6",
     "moon": "0"
    },
    {
     "size": "landscape",
     "view": "beside h8 and round, a rainy night",
     "lanterns": "4899",
-    "rain": "146 said",
+    "rain": "147 said",
     "swallow": "479",
     "glasses": "0",
-    "stars": "5",
-    "moon": "774 said"
+    "stars": "0",
+    "moon": "771"
    },
    {
     "size": "landscape",
     "view": "whole board, a clear night",
-    "lanterns": "24092 said",
+    "lanterns": "24089 said",
     "rain": "0",
     "swallow": "1042 said",
     "glasses": "2451 said",
@@ -607,10 +659,10 @@
     "view": "beside e4 and round, a clear night",
     "lanterns": "6701 said",
     "rain": "0",
-    "swallow": "26",
-    "glasses": "0",
-    "stars": "5 said",
-    "moon": "63"
+    "swallow": "29",
+    "glasses": "3",
+    "stars": "8 said",
+    "moon": "389"
    },
    {
     "size": "landscape",
@@ -625,7 +677,7 @@
    {
     "size": "landscape",
     "view": "beside h8 and round, a clear night",
-    "lanterns": "4901",
+    "lanterns": "4900",
     "rain": "0",
     "swallow": "482",
     "glasses": "0",
@@ -635,10 +687,10 @@
    {
     "size": "landscape",
     "view": "whole board, a moonlit night",
-    "lanterns": "24093 said",
+    "lanterns": "24092 said",
     "rain": "0",
     "swallow": "1042 said",
-    "glasses": "2451 said",
+    "glasses": "2450 said",
     "stars": "0",
     "moon": "0"
    },
@@ -678,7 +730,7 @@
     "lanterns": "4901",
     "rain": "0",
     "swallow": "481",
-    "glasses": "0",
+    "glasses": "2841 said",
     "stars": "14 said",
     "moon": "0"
    }
@@ -690,8 +742,8 @@
     "/shared/lakeside-chess.js"
    ],
    "opening": 76,
-   "sent": 943570,
-   "unpacked": 951506,
+   "sent": 943911,
+   "unpacked": 951847,
    "playing": [],
    "largest": [
     [
@@ -765,28 +817,6 @@
      ]
     }
    },
-   "landscape": {
-    "timed": {
-     "near": [
-      42,
-      34
-     ],
-     "far": [
-      33,
-      23
-     ]
-    },
-    "untimed": {
-     "near": [
-      45,
-      36
-     ],
-     "far": [
-      36,
-      25
-     ]
-    }
-   },
    "wide laptop": {
     "timed": {
      "near": [
@@ -806,6 +836,28 @@
      "far": [
       71,
       49
+     ]
+    }
+   },
+   "landscape": {
+    "timed": {
+     "near": [
+      42,
+      34
+     ],
+     "far": [
+      33,
+      23
+     ]
+    },
+    "untimed": {
+     "near": [
+      45,
+      36
+     ],
+     "far": [
+      36,
+      25
      ]
     }
    },
@@ -985,37 +1037,53 @@
     "Play it",
     "I'll choose my own"
    ],
+   "small phone, a light study, their move": [
+    "Ask the swallow",
+    "Lower your anchor",
+    "New game"
+   ],
+   "small phone, a light study, what to ask": [
+    "What is dark up to?",
+    "What does a piece do?",
+    "Never mind"
+   ],
    "small phone on its side, their move": [
     "Moves so far"
    ],
    "small phone on its side, what to ask": [
     "Never mind"
+   ],
+   "small phone on its side, a light study, their move": [
+    "Moves so far"
+   ],
+   "small phone on its side, a light study, what to ask": [
+    "Never mind"
    ]
   },
   "arrival": {
-   "took": 4270,
-   "back": 1255,
+   "took": 4187,
+   "back": 1261,
    "frames": 11
   },
   "readable": {
    "light on dark, portrait, day, all colours": {
-    "outline": 2.62,
-    "worst": 2.16,
+    "outline": 2.58,
+    "worst": 2.22,
     "at": "g1"
    },
    "light on dark, portrait, day, no red": {
     "outline": 2.51,
-    "worst": 2.05,
+    "worst": 2.09,
     "at": "g1"
    },
    "light on dark, portrait, day, no green": {
     "outline": 2.72,
-    "worst": 2.2,
+    "worst": 2.28,
     "at": "g1"
    },
    "light on dark, portrait, day, no blue": {
-    "outline": 2.57,
-    "worst": 2.15,
+    "outline": 2.55,
+    "worst": 2.2,
     "at": "g1"
    },
    "light on light, portrait, day, all colours": {
@@ -1024,7 +1092,7 @@
     "at": "d3"
    },
    "light on light, portrait, day, no red": {
-    "outline": 1.59,
+    "outline": 1.57,
     "worst": 1.28,
     "at": "d3"
    },
@@ -1034,7 +1102,7 @@
     "at": "d3"
    },
    "light on light, portrait, day, no blue": {
-    "outline": 1.64,
+    "outline": 1.62,
     "worst": 1.28,
     "at": "d3"
    },
@@ -1049,7 +1117,7 @@
     "at": "d8"
    },
    "dark on dark, portrait, day, no green": {
-    "outline": 1.49,
+    "outline": 1.5,
     "worst": 1.37,
     "at": "d8"
    },
@@ -1059,23 +1127,23 @@
     "at": "d8"
    },
    "dark on light, portrait, day, all colours": {
-    "outline": 3.76,
-    "worst": 1.97,
+    "outline": 3.75,
+    "worst": 1.93,
     "at": "e8"
    },
    "dark on light, portrait, day, no red": {
     "outline": 3.65,
-    "worst": 2.1,
+    "worst": 2.09,
     "at": "e8"
    },
    "dark on light, portrait, day, no green": {
     "outline": 3.8,
-    "worst": 1.86,
+    "worst": 1.84,
     "at": "e8"
    },
    "dark on light, portrait, day, no blue": {
     "outline": 3.7,
-    "worst": 1.99,
+    "worst": 1.94,
     "at": "e8"
    },
    "light on dark, portrait, dusk, all colours": {
@@ -1100,23 +1168,23 @@
    },
    "light on light, portrait, dusk, all colours": {
     "outline": 1.38,
-    "worst": 1.17,
-    "at": "e4"
+    "worst": 1.19,
+    "at": "d3"
    },
    "light on light, portrait, dusk, no red": {
     "outline": 1.39,
-    "worst": 1.16,
-    "at": "e4"
+    "worst": 1.18,
+    "at": "d3"
    },
    "light on light, portrait, dusk, no green": {
     "outline": 1.39,
-    "worst": 1.17,
+    "worst": 1.19,
     "at": "e4"
    },
    "light on light, portrait, dusk, no blue": {
     "outline": 1.38,
-    "worst": 1.17,
-    "at": "e4"
+    "worst": 1.19,
+    "at": "d3"
    },
    "dark on dark, portrait, dusk, all colours": {
     "outline": 1.83,
@@ -1139,8 +1207,8 @@
     "at": "f6"
    },
    "dark on light, portrait, dusk, all colours": {
-    "outline": 4.8,
-    "worst": 2.82,
+    "outline": 4.81,
+    "worst": 2.8,
     "at": "e8"
    },
    "dark on light, portrait, dusk, no red": {
@@ -1150,92 +1218,92 @@
    },
    "dark on light, portrait, dusk, no green": {
     "outline": 4.89,
-    "worst": 2.81,
+    "worst": 2.78,
     "at": "e8"
    },
    "dark on light, portrait, dusk, no blue": {
-    "outline": 4.72,
+    "outline": 4.73,
     "worst": 2.78,
     "at": "e8"
    },
    "light on dark, portrait, night, all colours": {
-    "outline": 3.14,
-    "worst": 2.59,
+    "outline": 3.16,
+    "worst": 2.56,
     "at": "g1"
    },
    "light on dark, portrait, night, no red": {
     "outline": 2.83,
-    "worst": 2.48,
+    "worst": 2.47,
     "at": "g1"
    },
    "light on dark, portrait, night, no green": {
-    "outline": 3.35,
-    "worst": 2.6,
+    "outline": 3.37,
+    "worst": 2.56,
     "at": "g1"
    },
    "light on dark, portrait, night, no blue": {
-    "outline": 2.99,
-    "worst": 2.57,
+    "outline": 3.01,
+    "worst": 2.56,
     "at": "g1"
    },
    "light on light, portrait, night, all colours": {
     "outline": 1.49,
-    "worst": 1.24,
-    "at": "d3"
+    "worst": 1.25,
+    "at": "e4"
    },
    "light on light, portrait, night, no red": {
-    "outline": 1.44,
-    "worst": 1.22,
-    "at": "d3"
+    "outline": 1.47,
+    "worst": 1.26,
+    "at": "e4"
    },
    "light on light, portrait, night, no green": {
-    "outline": 1.5,
+    "outline": 1.49,
     "worst": 1.25,
     "at": "e4"
    },
    "light on light, portrait, night, no blue": {
     "outline": 1.49,
     "worst": 1.24,
-    "at": "d3"
+    "at": "e4"
    },
    "dark on dark, portrait, night, all colours": {
-    "outline": 1.78,
-    "worst": 1.66,
+    "outline": 1.82,
+    "worst": 1.67,
     "at": "d6"
    },
    "dark on dark, portrait, night, no red": {
     "outline": 1.78,
-    "worst": 1.66,
+    "worst": 1.68,
     "at": "d6"
    },
    "dark on dark, portrait, night, no green": {
-    "outline": 1.77,
-    "worst": 1.62,
+    "outline": 1.79,
+    "worst": 1.64,
     "at": "d6"
    },
    "dark on dark, portrait, night, no blue": {
-    "outline": 1.78,
-    "worst": 1.61,
+    "outline": 1.79,
+    "worst": 1.65,
     "at": "d6"
    },
    "dark on light, portrait, night, all colours": {
-    "outline": 4.3,
-    "worst": 2.35,
+    "outline": 4.36,
+    "worst": 2.29,
     "at": "e8"
    },
    "dark on light, portrait, night, no red": {
-    "outline": 3.95,
-    "worst": 2.24,
+    "outline": 4.02,
+    "worst": 2.22,
     "at": "e8"
    },
    "dark on light, portrait, night, no green": {
-    "outline": 4.5,
-    "worst": 2.39,
+    "outline": 4.56,
+    "worst": 2.38,
     "at": "e8"
    },
    "dark on light, portrait, night, no blue": {
-    "outline": 4.22,
-    "worst": 2.33,
+    "outline": 4.28,
+    "worst": 2.3,
     "at": "e8"
    },
    "light on dark, portrait, rain, all colours": {
@@ -1285,7 +1353,7 @@
    },
    "dark on dark, portrait, rain, no red": {
     "outline": 1.68,
-    "worst": 1.53,
+    "worst": 1.55,
     "at": "d8"
    },
    "dark on dark, portrait, rain, no green": {
@@ -1300,12 +1368,12 @@
    },
    "dark on light, portrait, rain, all colours": {
     "outline": 4.31,
-    "worst": 2.26,
+    "worst": 2.27,
     "at": "e8"
    },
    "dark on light, portrait, rain, no red": {
     "outline": 4,
-    "worst": 2.35,
+    "worst": 2.33,
     "at": "e8"
    },
    "dark on light, portrait, rain, no green": {
@@ -1315,36 +1383,36 @@
    },
    "dark on light, portrait, rain, no blue": {
     "outline": 4.19,
-    "worst": 2.29,
+    "worst": 2.23,
     "at": "e8"
    },
    "light on dark, small phone, day, all colours": {
-    "outline": 2.75,
-    "worst": 2.01,
+    "outline": 2.7,
+    "worst": 2.02,
     "at": "g1"
    },
    "light on dark, small phone, day, no red": {
     "outline": 2.52,
-    "worst": 1.9,
+    "worst": 1.92,
     "at": "g1"
    },
    "light on dark, small phone, day, no green": {
-    "outline": 2.88,
-    "worst": 2.02,
+    "outline": 2.72,
+    "worst": 2.09,
     "at": "g1"
    },
    "light on dark, small phone, day, no blue": {
-    "outline": 2.73,
-    "worst": 2,
+    "outline": 2.7,
+    "worst": 2.01,
     "at": "g1"
    },
    "light on light, small phone, day, all colours": {
     "outline": 1.52,
-    "worst": 1.24,
+    "worst": 1.23,
     "at": "e4"
    },
    "light on light, small phone, day, no red": {
-    "outline": 1.53,
+    "outline": 1.52,
     "worst": 1.24,
     "at": "e4"
    },
@@ -1360,7 +1428,7 @@
    },
    "dark on dark, small phone, day, all colours": {
     "outline": 1.61,
-    "worst": 1.44,
+    "worst": 1.43,
     "at": "d8"
    },
    "dark on dark, small phone, day, no red": {
@@ -1385,17 +1453,17 @@
    },
    "dark on light, small phone, day, no red": {
     "outline": 4.1,
-    "worst": 2.1,
+    "worst": 2.04,
     "at": "e8"
    },
    "dark on light, small phone, day, no green": {
     "outline": 4.42,
-    "worst": 1.99,
+    "worst": 1.97,
     "at": "e8"
    },
    "dark on light, small phone, day, no blue": {
     "outline": 4.24,
-    "worst": 2.03,
+    "worst": 2.02,
     "at": "e8"
    },
    "light on dark, small phone, dusk, all colours": {
@@ -1425,12 +1493,12 @@
    },
    "light on light, small phone, dusk, no red": {
     "outline": 1.29,
-    "worst": 1.12,
+    "worst": 1.13,
     "at": "e4"
    },
    "light on light, small phone, dusk, no green": {
     "outline": 1.31,
-    "worst": 1.11,
+    "worst": 1.13,
     "at": "e4"
    },
    "light on light, small phone, dusk, no blue": {
@@ -1460,102 +1528,102 @@
    },
    "dark on light, small phone, dusk, all colours": {
     "outline": 4.99,
-    "worst": 2.93,
+    "worst": 2.89,
     "at": "e8"
    },
    "dark on light, small phone, dusk, no red": {
     "outline": 4.87,
-    "worst": 2.95,
+    "worst": 2.85,
     "at": "e8"
    },
    "dark on light, small phone, dusk, no green": {
     "outline": 5.06,
-    "worst": 2.71,
+    "worst": 2.57,
     "at": "e8"
    },
    "dark on light, small phone, dusk, no blue": {
     "outline": 4.94,
-    "worst": 2.93,
+    "worst": 2.89,
     "at": "e8"
    },
    "light on dark, small phone, night, all colours": {
-    "outline": 2.88,
-    "worst": 2.36,
+    "outline": 2.86,
+    "worst": 2.34,
     "at": "g1"
    },
    "light on dark, small phone, night, no red": {
-    "outline": 2.74,
-    "worst": 2.29,
+    "outline": 2.76,
+    "worst": 2.27,
     "at": "g1"
    },
    "light on dark, small phone, night, no green": {
-    "outline": 3.17,
-    "worst": 2.41,
+    "outline": 3.14,
+    "worst": 2.38,
     "at": "g1"
    },
    "light on dark, small phone, night, no blue": {
-    "outline": 2.78,
-    "worst": 2.34,
+    "outline": 2.81,
+    "worst": 2.32,
     "at": "g1"
    },
    "light on light, small phone, night, all colours": {
     "outline": 1.4,
-    "worst": 1.2,
+    "worst": 1.18,
     "at": "e4"
    },
    "light on light, small phone, night, no red": {
     "outline": 1.38,
-    "worst": 1.19,
+    "worst": 1.2,
     "at": "e4"
    },
    "light on light, small phone, night, no green": {
-    "outline": 1.42,
-    "worst": 1.18,
+    "outline": 1.41,
+    "worst": 1.2,
     "at": "e4"
    },
    "light on light, small phone, night, no blue": {
     "outline": 1.4,
-    "worst": 1.2,
+    "worst": 1.18,
     "at": "e4"
    },
    "dark on dark, small phone, night, all colours": {
-    "outline": 1.85,
-    "worst": 1.65,
+    "outline": 1.86,
+    "worst": 1.7,
     "at": "d6"
    },
    "dark on dark, small phone, night, no red": {
-    "outline": 1.83,
-    "worst": 1.66,
+    "outline": 1.84,
+    "worst": 1.71,
     "at": "d6"
    },
    "dark on dark, small phone, night, no green": {
-    "outline": 1.81,
-    "worst": 1.61,
+    "outline": 1.82,
+    "worst": 1.68,
     "at": "d6"
    },
    "dark on dark, small phone, night, no blue": {
-    "outline": 1.8,
-    "worst": 1.61,
+    "outline": 1.81,
+    "worst": 1.68,
     "at": "d6"
    },
    "dark on light, small phone, night, all colours": {
-    "outline": 4.64,
-    "worst": 2.25,
+    "outline": 4.7,
+    "worst": 2.26,
     "at": "e8"
    },
    "dark on light, small phone, night, no red": {
-    "outline": 4.25,
-    "worst": 2.18,
+    "outline": 4.27,
+    "worst": 2.17,
     "at": "e8"
    },
    "dark on light, small phone, night, no green": {
-    "outline": 4.89,
+    "outline": 4.94,
     "worst": 2.26,
     "at": "e8"
    },
    "dark on light, small phone, night, no blue": {
-    "outline": 4.51,
-    "worst": 2.24,
+    "outline": 4.59,
+    "worst": 2.25,
     "at": "e8"
    },
    "light on dark, small phone, rain, all colours": {
@@ -1589,7 +1657,7 @@
     "at": "d3"
    },
    "light on light, small phone, rain, no green": {
-    "outline": 1.39,
+    "outline": 1.4,
     "worst": 1.21,
     "at": "d3"
    },
@@ -1604,12 +1672,12 @@
     "at": "d8"
    },
    "dark on dark, small phone, rain, no red": {
-    "outline": 1.8,
+    "outline": 1.81,
     "worst": 1.64,
     "at": "d8"
    },
    "dark on dark, small phone, rain, no green": {
-    "outline": 1.74,
+    "outline": 1.76,
     "worst": 1.64,
     "at": "f6"
    },
@@ -1620,12 +1688,12 @@
    },
    "dark on light, small phone, rain, all colours": {
     "outline": 4.87,
-    "worst": 2.27,
+    "worst": 2.29,
     "at": "e8"
    },
    "dark on light, small phone, rain, no red": {
     "outline": 4.6,
-    "worst": 2.31,
+    "worst": 2.25,
     "at": "e8"
    },
    "dark on light, small phone, rain, no green": {
@@ -1635,64 +1703,90 @@
    },
    "dark on light, small phone, rain, no blue": {
     "outline": 4.79,
-    "worst": 2.33,
+    "worst": 2.35,
     "at": "e8"
    }
   },
   "sides": {
-   "portrait, day, all colours": 3.47,
-   "portrait, day, no red": 3.17,
-   "portrait, day, no green": 3.71,
-   "portrait, day, no blue": 3.4,
-   "portrait, dusk, all colours": 6.37,
-   "portrait, dusk, no red": 5.74,
-   "portrait, dusk, no green": 6.72,
-   "portrait, dusk, no blue": 6.16,
-   "portrait, night, all colours": 5.42,
-   "portrait, night, no red": 4.75,
-   "portrait, night, no green": 5.79,
-   "portrait, night, no blue": 5.26,
-   "portrait, rain, all colours": 4.37,
-   "portrait, rain, no red": 3.91,
-   "portrait, rain, no green": 4.59,
-   "portrait, rain, no blue": 4.19,
-   "small phone, day, all colours": 3.47,
-   "small phone, day, no red": 3.17,
-   "small phone, day, no green": 3.67,
-   "small phone, day, no blue": 3.41,
-   "small phone, dusk, all colours": 6.25,
-   "small phone, dusk, no red": 5.57,
-   "small phone, dusk, no green": 6.61,
-   "small phone, dusk, no blue": 6.04,
-   "small phone, night, all colours": 5.32,
-   "small phone, night, no red": 4.67,
-   "small phone, night, no green": 5.65,
-   "small phone, night, no blue": 5.16,
-   "small phone, rain, all colours": 4.19,
-   "small phone, rain, no red": 3.78,
-   "small phone, rain, no green": 4.41,
-   "small phone, rain, no blue": 4.04
+   "leaving out one of each": {
+    "portrait, day, all colours": 3.47,
+    "portrait, day, no red": 3.16,
+    "portrait, day, no green": 3.72,
+    "portrait, day, no blue": 3.41,
+    "portrait, dusk, all colours": 6.37,
+    "portrait, dusk, no red": 5.74,
+    "portrait, dusk, no green": 6.72,
+    "portrait, dusk, no blue": 6.16,
+    "portrait, night, all colours": 5.57,
+    "portrait, night, no red": 4.9,
+    "portrait, night, no green": 5.87,
+    "portrait, night, no blue": 5.38,
+    "portrait, rain, all colours": 4.36,
+    "portrait, rain, no red": 3.91,
+    "portrait, rain, no green": 4.59,
+    "portrait, rain, no blue": 4.19,
+    "small phone, day, all colours": 3.47,
+    "small phone, day, no red": 3.16,
+    "small phone, day, no green": 3.66,
+    "small phone, day, no blue": 3.41,
+    "small phone, dusk, all colours": 6.25,
+    "small phone, dusk, no red": 5.57,
+    "small phone, dusk, no green": 6.61,
+    "small phone, dusk, no blue": 6.04,
+    "small phone, night, all colours": 5.29,
+    "small phone, night, no red": 4.65,
+    "small phone, night, no green": 5.65,
+    "small phone, night, no blue": 5.14,
+    "small phone, rain, all colours": 4.19,
+    "small phone, rain, no red": 3.78,
+    "small phone, rain, no green": 4.4,
+    "small phone, rain, no blue": 4.04
+   },
+   "all of them": {
+    "portrait, day, all colours": 2.96,
+    "portrait, day, no red": 2.57,
+    "portrait, day, no green": 3.26,
+    "portrait, day, no blue": 2.91,
+    "portrait, dusk, all colours": 3.96,
+    "portrait, dusk, no red": 3.6,
+    "portrait, dusk, no green": 4.27,
+    "portrait, dusk, no blue": 3.9,
+    "portrait, night, all colours": 3.9,
+    "portrait, night, no red": 3.41,
+    "portrait, night, no green": 4.2,
+    "portrait, night, no blue": 3.8,
+    "portrait, rain, all colours": 3.88,
+    "portrait, rain, no red": 3.54,
+    "portrait, rain, no green": 4.13,
+    "portrait, rain, no blue": 3.75,
+    "small phone, day, all colours": 3,
+    "small phone, day, no red": 2.56,
+    "small phone, day, no green": 3.27,
+    "small phone, day, no blue": 2.93,
+    "small phone, dusk, all colours": 3.9,
+    "small phone, dusk, no red": 3.47,
+    "small phone, dusk, no green": 4.21,
+    "small phone, dusk, no blue": 3.78,
+    "small phone, night, all colours": 3.66,
+    "small phone, night, no red": 3.27,
+    "small phone, night, no green": 3.98,
+    "small phone, night, no blue": 3.59,
+    "small phone, rain, all colours": 3.65,
+    "small phone, rain, no red": 3.32,
+    "small phone, rain, no green": 3.9,
+    "small phone, rain, no blue": 3.57
+   }
   },
   "loadBefore": [
-   5,
    4.5,
-   4.5
+   3.7,
+   3.9
   ],
   "opening": {
    "laptop, full": [
     {
-     "ms": 697,
-     "gap": 43,
-     "over50": 0
-    },
-    {
-     "ms": 696,
-     "gap": 43,
-     "over50": 0
-    },
-    {
      "ms": 695,
-     "gap": 42,
+     "gap": 41,
      "over50": 0
     },
     {
@@ -1701,7 +1795,17 @@
      "over50": 0
     },
     {
-     "ms": 728,
+     "ms": 695,
+     "gap": 43,
+     "over50": 0
+    },
+    {
+     "ms": 695,
+     "gap": 43,
+     "over50": 0
+    },
+    {
+     "ms": 696,
      "gap": 45,
      "over50": 0
     }
@@ -1713,94 +1817,94 @@
      "over50": 1
     },
     {
-     "ms": 1031,
+     "ms": 996,
      "gap": 45,
      "over50": 0
     },
     {
-     "ms": 996,
-     "gap": 48,
-     "over50": 0
-    },
-    {
-     "ms": 998,
+     "ms": 995,
      "gap": 45,
      "over50": 0
     },
     {
-     "ms": 996,
-     "gap": 46,
+     "ms": 994,
+     "gap": 45,
      "over50": 0
+    },
+    {
+     "ms": 995,
+     "gap": 56,
+     "over50": 1
     }
    ],
    "phone, light": [
     {
+     "ms": 672,
+     "gap": 26,
+     "over50": 0
+    },
+    {
      "ms": 673,
+     "gap": 26,
+     "over50": 0
+    },
+    {
+     "ms": 674,
+     "gap": 27,
+     "over50": 0
+    },
+    {
+     "ms": 677,
      "gap": 27,
      "over50": 0
     },
     {
      "ms": 673,
-     "gap": 26,
-     "over50": 0
-    },
-    {
-     "ms": 673,
      "gap": 27,
-     "over50": 0
-    },
-    {
-     "ms": 673,
-     "gap": 26,
-     "over50": 0
-    },
-    {
-     "ms": 673,
-     "gap": 26,
      "over50": 0
     }
    ],
    "phone, light, shaders never seen": [
     {
-     "ms": 972,
-     "gap": 32,
-     "over50": 0
-    },
-    {
-     "ms": 939,
+     "ms": 908,
      "gap": 31,
      "over50": 0
     },
     {
-     "ms": 939,
-     "gap": 32,
+     "ms": 937,
+     "gap": 31,
+     "over50": 0
+    },
+    {
+     "ms": 941,
+     "gap": 31,
      "over50": 0
     },
     {
      "ms": 940,
-     "gap": 31,
+     "gap": 30,
      "over50": 0
     },
     {
-     "ms": 905,
-     "gap": 31,
+     "ms": 972,
+     "gap": 29,
      "over50": 0
     }
    ]
   },
   "draws": {
    "full": {
-    "pictures": 725,
+    "pictures": 731,
     "calls": 48,
     "triangles": 193964
    },
    "light": {
-    "pictures": 675,
+    "pictures": 680,
     "calls": 32,
     "triangles": 100456
    },
    "plain": {
-    "pictures": 747,
+    "pictures": 705,
     "calls": 32,
     "triangles": 100456
    }
@@ -1835,21 +1939,21 @@
    "laptop, full": {
     "waiting": {
      "frames": 61,
-     "longest": 21,
+     "longest": 20,
      "over50": 0
     },
     "What should I play?": {
      "frames": 44,
-     "longest": 19,
+     "longest": 20,
      "over50": 0
     },
     "What is dark up to?": {
      "frames": 45,
-     "longest": 20,
+     "longest": 19,
      "over50": 0
     },
     "three moves and their answers": {
-     "frames": 674,
+     "frames": 733,
      "longest": 21,
      "over50": 0
     }
@@ -1862,16 +1966,16 @@
     },
     "What should I play?": {
      "frames": 46,
-     "longest": 19,
+     "longest": 20,
      "over50": 0
     },
     "What is dark up to?": {
-     "frames": 47,
+     "frames": 46,
      "longest": 20,
      "over50": 0
     },
     "three moves and their answers": {
-     "frames": 841,
+     "frames": 818,
      "longest": 21,
      "over50": 0
     }
@@ -1879,104 +1983,104 @@
   },
   "frames": {
    "full": {
-    "ship": 1.63,
-    "nest": 1.96,
-    "dive": 1.57
+    "ship": 1.62,
+    "nest": 1.88,
+    "dive": 1.56
    },
    "light": {
-    "ship": 1.81,
-    "nest": 1.38,
+    "ship": 1.82,
+    "nest": 1.36,
     "dive": 1.1
    },
    "plain": {
-    "ship": 1.82,
-    "nest": 1.37,
+    "ship": 1.81,
+    "nest": 1.34,
     "dive": 1.09
    },
    "light, phone": {
-    "ship": 1.44,
-    "nest": 1.17,
+    "ship": 1.45,
+    "nest": 1.16,
     "dive": 0.97
    },
    "full, no things to carry": {
-    "ship": 1.63,
-    "nest": 1.97,
+    "ship": 1.62,
+    "nest": 1.9,
     "dive": 1.56
    }
   },
   "visits": {
    "none": {
     "textures": 24,
-    "buffers": 398,
-    "programs": 62,
-    "vertex arrays": 98,
+    "buffers": 403,
+    "programs": 63,
+    "vertex arrays": 100,
     "framebuffers": 1,
     "renderbuffers": 1,
-    "known geometries": 62,
+    "known geometries": 63,
     "known textures": 20,
-    "known programs": 62,
+    "known programs": 63,
     "workers": 0,
     "MB": 21.5
    },
    "first": {
     "textures": 24,
-    "buffers": 405,
-    "programs": 64,
-    "vertex arrays": 99,
+    "buffers": 410,
+    "programs": 65,
+    "vertex arrays": 101,
     "framebuffers": 1,
     "renderbuffers": 1,
-    "known geometries": 63,
+    "known geometries": 64,
     "known textures": 20,
-    "known programs": 64,
+    "known programs": 65,
     "workers": 0,
-    "MB": 25.4
+    "MB": 25.5
    },
    "last": {
     "textures": 24,
-    "buffers": 405,
-    "programs": 64,
-    "vertex arrays": 99,
+    "buffers": 410,
+    "programs": 65,
+    "vertex arrays": 101,
     "framebuffers": 1,
     "renderbuffers": 1,
-    "known geometries": 63,
+    "known geometries": 64,
     "known textures": 20,
-    "known programs": 64,
+    "known programs": 65,
     "workers": 0,
-    "MB": 26.8
+    "MB": 27
    },
    "MB": [
     24.9,
-    25.4,
-    25.8,
+    25.5,
+    25.7,
     26.1,
-    26.2,
-    26.5,
+    26.3,
+    26.4,
     26.7,
+    26.6,
     26.7,
-    26.8,
-    26.8,
-    26.8
+    26.9,
+    27
    ]
   },
   "answers": {
    "laptop": {
-    "What should I play?": 425,
-    "What is dark up to?": 430,
-    "a warning": 797,
-    "the hardest move to look over": 168
+    "What should I play?": 430,
+    "What is dark up to?": 428,
+    "a warning": 794,
+    "the hardest move to look over": 169
    },
    "four times slower": {
-    "What should I play?": 1543,
-    "What is dark up to?": 1546,
-    "a warning": 1289,
-    "the hardest move to look over": 696
+    "What should I play?": 1535,
+    "What is dark up to?": 1542,
+    "a warning": 1295,
+    "the hardest move to look over": 698
    }
   },
   "lookBack": {
    "moves": 40,
    "seconds": {
     "middling": 3.6,
-    "middling, four times slower": 15.1,
+    "middling, four times slower": 15.2,
     "longest": 6.7,
     "longest, four times slower": 27.5
    }
@@ -2078,7 +2182,7 @@
    "name": "By touch on a phone, a game against the ship's boy is played from the first move to checkmate",
    "passed": true,
    "detail": {
-    "moves": "e2e3 d7d6 b1c3 e7e5 g1f3 b8c6 d2d4 c8g4 f1c4 e5d4 e3d4 d8e7 c1e3 g4f3 d1f3 c6d4 f3b7 d4c2 e1d1 c2e3 f2e3 e7d8 b7c6 d8d7 c6a8 d7d8 c4b5 e8e7 c3d5 e7e6 a8d8 e6d5 d8f8 f7f6 f8g7 a7a5 g7h8 d5c5 b5d3 c5c6 a1c1 c6d7 d3f5 d7d8 h8g8 d8e7 c1c7",
+    "moves": "e2e3 b8c6 d2d4 c6d4 e3d4 g8f6 b1c3 d7d5 g1f3 c8d7 f3e5 a7a6 f1e2 e7e6 e1g1 f8e7 d1d3 h7h5 c1f4 g7g6 e5g6 f7g6 d3g6 e8f8 f4h6 h8h6 g6h6 f8f7 e2h5 f6h5 h6h5 f7f8 h5h8 f8f7 h8h7 f7e8 h7g8 e7f8 c3d5 e6d5 g8g6 e8e7 f1e1 d7e6 g6e6",
     "ending": "checkmate"
    }
   },
@@ -2093,18 +2197,16 @@
    "name": "Every reply came after one to four seconds, and never at once",
    "passed": true,
    "detail": {
-    "least": 1219,
-    "most": 3181,
-    "replies": 23
+    "least": 1031,
+    "most": 2829,
+    "replies": 22
    }
   },
   {
    "number": 11,
-   "name": "It can be looked back at by touch, step by step, and the box folded",
+   "name": "It can be looked back at by touch, and the box folded",
    "passed": true,
-   "detail": [
-    "Looking back\n\nI didn't see anything go badly wrong.\nThank you"
-   ]
+   "detail": "Looking back\n\nI didn't see anything go badly wrong.\nThank you"
   },
   {
    "number": 12,
@@ -2262,7 +2364,7 @@
     },
     "dots": [
      {
-      "mean": 31.5,
+      "mean": 31.51,
       "far": 0.3214,
       "gain": [
        1,
@@ -2287,17 +2389,17 @@
    "name": "A third repetition, fifty moves each without progress and stalemate end the game as a draw, for a reason that is given, and both kings lower their anchors",
    "passed": true,
    "detail": {
-    "repetition": {
-     "ending": "repetition",
-     "winner": null,
-     "told": "Against the cook\n\nThe game is over\n\nThe game is a draw: the same position has come up three times, with the same side to move.\n\nMoves so far\nLook back\nSet up again\nTake back",
-     "anchors": true,
-     "right": true
-    },
     "fifty": {
      "ending": "fifty",
      "winner": null,
      "told": "Against the cook\n\nThe game is over\n\nThe game is a draw: each side has made fifty moves with no piece taken and no pawn moved.\n\nMoves so far\nLook back\nSet up again\nTake back\nAsk the swallow",
+     "anchors": true,
+     "right": true
+    },
+    "repetition": {
+     "ending": "repetition",
+     "winner": null,
+     "told": "Against the cook\n\nThe game is over\n\nThe game is a draw: the same position has come up three times, with the same side to move.\n\nMoves so far\nLook back\nSet up again\nTake back",
      "anchors": true,
      "right": true
     },
@@ -2360,7 +2462,7 @@
      "told": "Against the cook\n\nThe game is over\n\nLight ran out of time, but dark could never have given checkmate with its pieces, so the game is a draw.\n\nMoves so far\nLook back\nSet up again",
      "left": [
       0,
-      597820.5
+      598220.3999999985
      ],
      "right": true
     }
@@ -2371,8 +2473,8 @@
    "name": "Diving comes down beside a piece, dragging looks round from there, and rising brings back the same view",
    "passed": true,
    "detail": [
-    107.57,
-    84.46,
+    107.34,
+    85.12,
     0
    ]
   },
@@ -2386,7 +2488,10 @@
    "number": 27,
    "name": "The opponent moves meanwhile, and that is told",
    "passed": true,
-   "detail": "Against the cook\n\nYour move\n\nThe cook: Pawn to d5\n\nRise to play.\n\nMoves so far\nAsk the swallow\nTake back\nLower your anchor\nNew game"
+   "detail": {
+    "before": 5,
+    "told": "Against the cook\n\nYour move\n\nThe cook: Pawn to d5\n\nRise to play.\n\nMoves so far\nAsk the swallow\nTake back\nLower your anchor\nNew game"
+   }
   },
   {
    "number": 28,
@@ -2395,7 +2500,7 @@
    "detail": {
     "high": 89.89041114809281,
     "far": [
-     83.78,
+     83.76,
      0
     ]
    }
@@ -2416,11 +2521,11 @@
     },
     "figures": [
      698,
-     797
+     798
     ],
     "after": [
      697,
-     797
+     798
     ],
     "moves": "e2e4 d7d5 e4d5 d8d5 b1c3 d5a5 g1f3 g8f6 d2d4 c7c6 f1c4 c8f5 e1g1 b7b5",
     "from": "[\"living\",[2.1,-0.2],4.783185307179586,-0.3]",
@@ -2467,12 +2572,12 @@
    "passed": true,
    "detail": {
     "was": [
-     499535.0999999996,
+     499533.59999999776,
      400000
     ],
     "now": [
-     499535.0999999996,
-     397202.80000000075
+     499533.59999999776,
+     397671.40000000224
     ],
     "thinking": "The cook is thinking…"
    }
@@ -2484,12 +2589,12 @@
    "detail": {
     "nothing": 3,
     "the page hidden": 0,
-    "About open": 0,
-    "Field notes open": 1,
+    "About open": 1,
+    "Field notes open": 0,
     "beside a piece": 5,
     "the swallow asked": 3,
     "asked whether to resign": 3,
-    "a pawn waiting to become something": 3
+    "a pawn waiting to become something": 4
    }
   },
   {
@@ -2498,7 +2603,7 @@
    "passed": true,
    "detail": {
     "left": 570,
-    "light": 569412.5
+    "light": 569506.5000000037
    }
   },
   {
@@ -2534,10 +2639,10 @@
    "passed": true,
    "detail": {
     "told": "Against the cook\n\nYour move\n\nThe cook: Pawn to d6\n\nThis game has gone on in another tab. Here is how it stands.\n\nMoves so far\nAsk the swallow\nTake back\nLower your anchor\nNew game",
-    "moves": "e2e4 e7e5 g1f3 d7d6 d2d4 e5d4 c2c3 d4c3",
+    "moves": "e2e4 e7e5 g1f3 d7d6 d2d4 e5d4 b1c3 d4c3",
     "boards": [
-     "e4 e5 Nf3 d6 d4 exd4 c3 dxc3",
-     "e4 e5 Nf3 d6 d4 exd4 c3 dxc3"
+     "e4 e5 Nf3 d6 d4 exd4 Nc3 dxc3",
+     "e4 e5 Nf3 d6 d4 exd4 Nc3 dxc3"
     ]
    }
   },
@@ -2576,7 +2681,7 @@
      900000,
      900000
     ],
-    "seed": 530408681,
+    "seed": 324500996,
     "intro": false,
     "game": {
      "moves": [],
@@ -2751,32 +2856,32 @@
   },
   {
    "number": 56,
-   "name": "Looking back shows up to three turning points, each with the board as it stood then, what was played, what it led to and what else there was",
+   "name": "Looking back shows two or three turning points, each with the board as it stood then, what was played, what it led to and what else there was",
    "passed": true,
    "detail": {
-    "told": [
-     "Looking back, at move 4\n\nYou moved a knight to c3.\n\nThat let a checkmate go by. Their knight on f6 took your queen on h5. You lost a queen.\n\nI'd have played: Queen takes f7, checkmate. This is checkmate. Their king is attacked and has no way out.\n\nThank you"
+    "all": [
+     "One of three, at move 3You took on e5 with a knight.Their knight on c6 took the knight you moved. You won a pawn and lost a knight.I'd have played: Pawn to d4. This loses nothing. This puts your pawn in the middle of the board, where it guards c5 and e5.",
+     "Two of three, at move 4You moved a bishop to a6.Their pawn on b7 took it. You lost a bishop.I'd have played: Pawn to d4. This loses nothing. This puts your pawn in the middle of the board, where it guards c5 and e5.",
+     "Three of three, at move 6You moved your knight to b5.Their pawn on a6 took it. You lost a knight.I'd have played: Pawn to d4. This loses nothing. Your pawn attacks their knight on e5, and threatens to win it.",
+     "One of two, at move 3You moved a pawn to a3.Their knight on f6 could have taken your queen on h5. You'd have lost a queen. But dark played something else.I'd have played: Queen takes e5, check. They were threatening to win your queen on h5. This moves it to safety.",
+     "Two of two, at move 5You took on e7 with your queen, giving check.Their queen on d8 took your queen. You won a bishop and lost a queen.I'd have played: Queen to f4. This loses nothing."
     ],
-    "pictures": [
-     0.1355
+    "stood": [
+     "Private light study. Inside the captain's chess box. Looking back at a game against the cook that has ended: One of three, at move 3. The board shows how it stood before that move was made. The swallow says: You took on e5 with a knight. The move before it was the cook's: Knight to c6. The swallow hovers by e5.",
+     "Private light study. Inside the captain's chess box. Looking back at a game against the cook that has ended: Two of three, at move 4. The board shows how it stood before that move was made. The swallow says: You moved a bishop to a6. The move before it was the cook's: Knight takes e5. The swallow hovers by a6.",
+     "Private light study. Inside the captain's chess box. Looking back at a game against the cook that has ended: Three of three, at move 6. The board shows how it stood before that move was made. The swallow says: You moved your knight to b5. The move before it was the cook's: Knight to f6. The swallow hovers by b5.",
+     "Private light study. Inside the captain's chess box. Looking back at a game against the cook that has ended: One of two, at move 3. The board shows how it stood before that move was made. The swallow says: You moved a pawn to a3. The move before it was the cook's: Knight to f6. The swallow hovers by h5.",
+     "Private light study. Inside the captain's chess box. Looking back at a game against the cook that has ended: Two of two, at move 5. The board shows how it stood before that move was made. The swallow says: You took on e7 with your queen, giving check. The move before it was the cook's: Bishop to e7. The swallow hovers by e7."
     ]
    }
   },
   {
    "number": 57,
-   "name": "One can step back and forth between them and leave at any time, and the game stands as it ended",
+   "name": "Next and Previous step between them, by mouse and by keyboard, the words changing each time and the board standing as it did before that move. One can leave, and the game stands as it ended",
    "passed": true,
    "detail": {
-    "back": {
-     "mean": 0,
-     "far": 0,
-     "gain": [
-      1,
-      1,
-      1
-     ]
-    },
-    "first": ""
+    "by mouse": true,
+    "by keyboard": true
    }
   },
   {
@@ -2805,8 +2910,8 @@
     "a game waits": true,
     "setting up": true,
     "it is their move": true,
-    "on the way out": true,
-    "the computer thinks": true
+    "the computer thinks": true,
+    "on the way out": true
    }
   },
   {
@@ -2923,9 +3028,9 @@
    "passed": true,
    "detail": [
     20.05,
-    28.01,
-    20.36,
-    14.04
+    26.92,
+    20.35,
+    13.5
    ]
   },
   {
@@ -2942,7 +3047,7 @@
    "name": "The page's pause stills the sea, and one can go on playing",
    "passed": true,
    "detail": {
-    "alive": 0.0235,
+    "alive": 0.024,
     "quiet": 0,
     "plays": 6
    }
@@ -2980,7 +3085,7 @@
     "out": [
      "Aboard the Celestial. Great cabin."
     ],
-    "described": "Inside the captain's chess box. You play light against the ship's boy. It is your move. The last move was the ship's boy's: Pawn to d5. The swallow sits on the rim of the box. Lanterns burn along the rim.",
+    "described": "Inside the captain's chess box. You play light against the ship's boy. It is your move. The last move was the ship's boy's: Pawn to d6. The swallow sits on the rim of the box. Lanterns burn along the rim.",
     "cabin": "Aboard the Celestial. Great cabin. Drag or use arrows to look around. Walk with WASD or tap a clear deck plank or stair tread. Choose a nearby action, or climb by the mainmast. Back or Escape leaves a close view. Return to Sky Room takes you to the pedestal."
    }
   },
@@ -3011,13 +3116,13 @@
   },
   {
    "number": 74,
-   "name": "Sand is heard falling only in the last minute, and stops at once with a panel open or the page hidden",
+   "name": "Sand is heard falling only in the last minute, and stops at once with a panel open or the page hidden, as the clock does. The page's pause stops neither",
    "passed": true,
    "detail": {
     "early": 0,
     "falls": 12,
     "read": 0,
-    "paused": 3,
+    "paused": 4,
     "hidden": 0
    }
   },
@@ -3047,8 +3152,8 @@
    "detail": {
     "covered": [],
     "there": {
-     "portrait": 0,
      "laptop": 0,
+     "portrait": 0,
      "landscape": 0
     }
    }
@@ -3100,8 +3205,8 @@
     "the page's part": true,
     "the world": true,
     "a part of it": true,
-    "the rules": true,
     "the styles": true,
+    "the rules": true,
     "the worker": true
    }
   },
@@ -3110,8 +3215,8 @@
    "name": "If a file never comes, the wait can be cancelled, and is given up after half a minute with the same words",
    "passed": true,
    "detail": {
-    "a part of the world": true,
     "the visit": true,
+    "a part of the world": true,
     "the styles": true,
     "the worker": true,
     "the letters' fonts": true
@@ -3185,7 +3290,7 @@
      "stage": null,
      "inside": false
     },
-    "told": "Year 1, day 138, 03:42. Spring. Dawn. Soft clouds. A completed nest rests in the oak. The cottage windows are dark. The bird is resting out of sight behind the oak."
+    "told": "Year 1, day 137, 01:14. Spring. Night. Clear skies. A completed nest rests in the oak. Water rests in a shallow hollow on the path. The cottage is shown as a static painting. Shared cottage state: The cottage windows are dark. The bird is resting out of sight behind the oak."
    }
   },
   {
@@ -3214,7 +3319,7 @@
    "passed": true,
    "detail": {
     "reopened": "told",
-    "goes": "Your game is waiting\n\nAgainst the cook\n\nThe cook: Knight to f6\n\nCarry on\nNew game"
+    "goes": "Your game is waiting\n\nAgainst the cook\n\nThe cook: Pawn to d5\n\nCarry on\nNew game"
    }
   },
   {
@@ -3236,8 +3341,8 @@
      "/shared/lakeside-chess.js"
     ],
     "opening": 76,
-    "sent": 943570,
-    "unpacked": 951506,
+    "sent": 943911,
+    "unpacked": 951847,
     "playing": [],
     "largest": [
      [
@@ -3269,7 +3374,7 @@
   },
   {
    "number": 93,
-   "name": "Nothing about the game is sent anywhere: every request is a plain one for a file, to this server",
+   "name": "Nothing about the game is sent anywhere, while one plays or on coming back: every request is a plain one for a file or for the world, to this server, with nothing added",
    "passed": true,
    "detail": []
   },
@@ -3281,7 +3386,7 @@
   },
   {
    "number": 95,
-   "name": "In eleven sizes of window and eleven states of the game, no button lies over another or off the page, none is cut or smaller than 40 px, and nothing covers a square",
+   "name": "In 11 sizes of window and 16 states of the game, 4 of them with a light study on, no button lies over another or off the page, none is cut or smaller than 40 px, and nothing covers a square",
    "passed": true,
    "detail": {}
   },
@@ -3310,10 +3415,26 @@
      "Play it",
      "I'll choose my own"
     ],
+    "small phone, a light study, their move": [
+     "Ask the swallow",
+     "Lower your anchor",
+     "New game"
+    ],
+    "small phone, a light study, what to ask": [
+     "What is dark up to?",
+     "What does a piece do?",
+     "Never mind"
+    ],
     "small phone on its side, their move": [
      "Moves so far"
     ],
     "small phone on its side, what to ask": [
+     "Never mind"
+    ],
+    "small phone on its side, a light study, their move": [
+     "Moves so far"
+    ],
+    "small phone on its side, a light study, what to ask": [
      "Never mind"
     ]
    }
@@ -3367,28 +3488,6 @@
       ]
      }
     },
-    "landscape": {
-     "timed": {
-      "near": [
-       42,
-       34
-      ],
-      "far": [
-       33,
-       23
-      ]
-     },
-     "untimed": {
-      "near": [
-       45,
-       36
-      ],
-      "far": [
-       36,
-       25
-      ]
-     }
-    },
     "wide laptop": {
      "timed": {
       "near": [
@@ -3408,6 +3507,28 @@
       "far": [
        71,
        49
+      ]
+     }
+    },
+    "landscape": {
+     "timed": {
+      "near": [
+       42,
+       34
+      ],
+      "far": [
+       33,
+       23
+      ]
+     },
+     "untimed": {
+      "near": [
+       45,
+       36
+      ],
+      "far": [
+       36,
+       25
       ]
      }
     },
@@ -3589,19 +3710,19 @@
    "name": "Going in takes about four seconds and coming back about one, and the view is moving all the way in",
    "passed": true,
    "detail": {
-    "took": 4270,
-    "back": 1255,
+    "took": 4187,
+    "back": 1261,
     "steps": [
-     91.42,
-     85.08,
-     83.03,
-     93.5,
-     60.86,
-     84.55,
-     98.14,
-     54.36,
-     68.35,
-     116.49
+     91.68,
+     85.05,
+     83.31,
+     93.44,
+     60.1,
+     86.48,
+     91.43,
+     66.65,
+     62.78,
+     116.51
     ]
    }
   },
@@ -3610,7 +3731,7 @@
    "name": "A tap skips the way in, and does nothing else",
    "passed": true,
    "detail": {
-    "hurried": 75,
+    "hurried": 86,
     "untouched": true
    }
   },
@@ -3619,8 +3740,8 @@
    "name": "With reduced motion the way in and out is a short cross-fade, the sea, the rain and the lights hold still, and a piece is at once where it was sent",
    "passed": true,
    "detail": {
-    "took": 546,
-    "out": 419,
+    "took": 392,
+    "out": 436,
     "still": {
      "mean": 0,
      "far": 0,
@@ -3651,46 +3772,46 @@
   },
   {
    "number": 103,
-   "name": "In every light, at the smallest sizes and with any colour blindness, the bodies of light and dark pieces are at least 3:1 apart",
+   "name": "Leaving out the darkest light piece and the lightest dark one, the bodies of the two sides are at least 3:1 apart, in every light, on both phones and with any colour blindness. With those two there is no limit",
    "passed": true,
    "detail": {
     "portrait, day, all colours": 3.47,
-    "portrait, day, no red": 3.17,
-    "portrait, day, no green": 3.71,
-    "portrait, day, no blue": 3.4,
+    "portrait, day, no red": 3.16,
+    "portrait, day, no green": 3.72,
+    "portrait, day, no blue": 3.41,
     "portrait, dusk, all colours": 6.37,
     "portrait, dusk, no red": 5.74,
     "portrait, dusk, no green": 6.72,
     "portrait, dusk, no blue": 6.16,
-    "portrait, night, all colours": 5.42,
-    "portrait, night, no red": 4.75,
-    "portrait, night, no green": 5.79,
-    "portrait, night, no blue": 5.26,
-    "portrait, rain, all colours": 4.37,
+    "portrait, night, all colours": 5.57,
+    "portrait, night, no red": 4.9,
+    "portrait, night, no green": 5.87,
+    "portrait, night, no blue": 5.38,
+    "portrait, rain, all colours": 4.36,
     "portrait, rain, no red": 3.91,
     "portrait, rain, no green": 4.59,
     "portrait, rain, no blue": 4.19,
     "small phone, day, all colours": 3.47,
-    "small phone, day, no red": 3.17,
-    "small phone, day, no green": 3.67,
+    "small phone, day, no red": 3.16,
+    "small phone, day, no green": 3.66,
     "small phone, day, no blue": 3.41,
     "small phone, dusk, all colours": 6.25,
     "small phone, dusk, no red": 5.57,
     "small phone, dusk, no green": 6.61,
     "small phone, dusk, no blue": 6.04,
-    "small phone, night, all colours": 5.32,
-    "small phone, night, no red": 4.67,
+    "small phone, night, all colours": 5.29,
+    "small phone, night, no red": 4.65,
     "small phone, night, no green": 5.65,
-    "small phone, night, no blue": 5.16,
+    "small phone, night, no blue": 5.14,
     "small phone, rain, all colours": 4.19,
     "small phone, rain, no red": 3.78,
-    "small phone, rain, no green": 4.41,
+    "small phone, rain, no green": 4.4,
     "small phone, rain, no blue": 4.04
    }
   },
   {
    "number": 104,
-   "name": "The outline of every kind of piece shows against either kind of square, by a quarter at least",
+   "name": "Of the light and of the dark pieces on either kind of square, the one in the middle shows by a quarter at least across its outline. For the worst there is no limit, and it is written down",
    "passed": true,
    "detail": {}
   },
@@ -3701,18 +3822,8 @@
    "detail": {
     "laptop, full": [
      {
-      "ms": 697,
-      "gap": 43,
-      "over50": 0
-     },
-     {
-      "ms": 696,
-      "gap": 43,
-      "over50": 0
-     },
-     {
       "ms": 695,
-      "gap": 42,
+      "gap": 41,
       "over50": 0
      },
      {
@@ -3721,7 +3832,17 @@
       "over50": 0
      },
      {
-      "ms": 728,
+      "ms": 695,
+      "gap": 43,
+      "over50": 0
+     },
+     {
+      "ms": 695,
+      "gap": 43,
+      "over50": 0
+     },
+     {
+      "ms": 696,
       "gap": 45,
       "over50": 0
      }
@@ -3733,77 +3854,77 @@
       "over50": 1
      },
      {
-      "ms": 1031,
+      "ms": 996,
       "gap": 45,
       "over50": 0
      },
      {
-      "ms": 996,
-      "gap": 48,
-      "over50": 0
-     },
-     {
-      "ms": 998,
+      "ms": 995,
       "gap": 45,
       "over50": 0
      },
      {
-      "ms": 996,
-      "gap": 46,
+      "ms": 994,
+      "gap": 45,
       "over50": 0
+     },
+     {
+      "ms": 995,
+      "gap": 56,
+      "over50": 1
      }
     ],
     "phone, light": [
      {
+      "ms": 672,
+      "gap": 26,
+      "over50": 0
+     },
+     {
       "ms": 673,
+      "gap": 26,
+      "over50": 0
+     },
+     {
+      "ms": 674,
+      "gap": 27,
+      "over50": 0
+     },
+     {
+      "ms": 677,
       "gap": 27,
       "over50": 0
      },
      {
       "ms": 673,
-      "gap": 26,
-      "over50": 0
-     },
-     {
-      "ms": 673,
       "gap": 27,
-      "over50": 0
-     },
-     {
-      "ms": 673,
-      "gap": 26,
-      "over50": 0
-     },
-     {
-      "ms": 673,
-      "gap": 26,
       "over50": 0
      }
     ],
     "phone, light, shaders never seen": [
      {
-      "ms": 972,
-      "gap": 32,
-      "over50": 0
-     },
-     {
-      "ms": 939,
+      "ms": 908,
       "gap": 31,
       "over50": 0
      },
      {
-      "ms": 939,
-      "gap": 32,
+      "ms": 937,
+      "gap": 31,
+      "over50": 0
+     },
+     {
+      "ms": 941,
+      "gap": 31,
       "over50": 0
      },
      {
       "ms": 940,
-      "gap": 31,
+      "gap": 30,
       "over50": 0
      },
      {
-      "ms": 905,
-      "gap": 31,
+      "ms": 972,
+      "gap": 29,
       "over50": 0
      }
     ]
@@ -3815,17 +3936,17 @@
    "passed": true,
    "detail": {
     "full": {
-     "pictures": 725,
+     "pictures": 731,
      "calls": 48,
      "triangles": 193964
     },
     "light": {
-     "pictures": 675,
+     "pictures": 680,
      "calls": 32,
      "triangles": 100456
     },
     "plain": {
-     "pictures": 747,
+     "pictures": 705,
      "calls": 32,
      "triangles": 100456
     }
@@ -3870,21 +3991,21 @@
     "laptop, full": {
      "waiting": {
       "frames": 61,
-      "longest": 21,
+      "longest": 20,
       "over50": 0
      },
      "What should I play?": {
       "frames": 44,
-      "longest": 19,
+      "longest": 20,
       "over50": 0
      },
      "What is dark up to?": {
       "frames": 45,
-      "longest": 20,
+      "longest": 19,
       "over50": 0
      },
      "three moves and their answers": {
-      "frames": 674,
+      "frames": 733,
       "longest": 21,
       "over50": 0
      }
@@ -3897,16 +4018,16 @@
      },
      "What should I play?": {
       "frames": 46,
-      "longest": 19,
+      "longest": 20,
       "over50": 0
      },
      "What is dark up to?": {
-      "frames": 47,
+      "frames": 46,
       "longest": 20,
       "over50": 0
      },
      "three moves and their answers": {
-      "frames": 841,
+      "frames": 818,
       "longest": 21,
       "over50": 0
      }
@@ -3919,28 +4040,28 @@
    "passed": false,
    "detail": {
     "full": {
-     "ship": 1.63,
-     "nest": 1.96,
-     "dive": 1.57
+     "ship": 1.62,
+     "nest": 1.88,
+     "dive": 1.56
     },
     "light": {
-     "ship": 1.81,
-     "nest": 1.38,
+     "ship": 1.82,
+     "nest": 1.36,
      "dive": 1.1
     },
     "plain": {
-     "ship": 1.82,
-     "nest": 1.37,
+     "ship": 1.81,
+     "nest": 1.34,
      "dive": 1.09
     },
     "light, phone": {
-     "ship": 1.44,
-     "nest": 1.17,
+     "ship": 1.45,
+     "nest": 1.16,
      "dive": 0.97
     },
     "full, no things to carry": {
-     "ship": 1.63,
-     "nest": 1.97,
+     "ship": 1.62,
+     "nest": 1.9,
      "dive": 1.56
     }
    }
@@ -3953,42 +4074,42 @@
     "grew": [],
     "none": {
      "textures": 24,
-     "buffers": 398,
-     "programs": 62,
-     "vertex arrays": 98,
+     "buffers": 403,
+     "programs": 63,
+     "vertex arrays": 100,
      "framebuffers": 1,
      "renderbuffers": 1,
-     "known geometries": 62,
+     "known geometries": 63,
      "known textures": 20,
-     "known programs": 62,
+     "known programs": 63,
      "workers": 0,
      "MB": 21.5
     },
     "first": {
      "textures": 24,
-     "buffers": 405,
-     "programs": 64,
-     "vertex arrays": 99,
+     "buffers": 410,
+     "programs": 65,
+     "vertex arrays": 101,
      "framebuffers": 1,
      "renderbuffers": 1,
-     "known geometries": 63,
+     "known geometries": 64,
      "known textures": 20,
-     "known programs": 64,
+     "known programs": 65,
      "workers": 0,
-     "MB": 25.4
+     "MB": 25.5
     },
     "last": {
      "textures": 24,
-     "buffers": 405,
-     "programs": 64,
-     "vertex arrays": 99,
+     "buffers": 410,
+     "programs": 65,
+     "vertex arrays": 101,
      "framebuffers": 1,
      "renderbuffers": 1,
-     "known geometries": 63,
+     "known geometries": 64,
      "known textures": 20,
-     "known programs": 64,
+     "known programs": 65,
      "workers": 0,
-     "MB": 26.8
+     "MB": 27
     }
    }
   },
@@ -3998,16 +4119,16 @@
    "passed": true,
    "detail": {
     "laptop": {
-     "What should I play?": 425,
-     "What is dark up to?": 430,
-     "a warning": 797,
-     "the hardest move to look over": 168
+     "What should I play?": 430,
+     "What is dark up to?": 428,
+     "a warning": 794,
+     "the hardest move to look over": 169
     },
     "four times slower": {
-     "What should I play?": 1543,
-     "What is dark up to?": 1546,
-     "a warning": 1289,
-     "the hardest move to look over": 696
+     "What should I play?": 1535,
+     "What is dark up to?": 1542,
+     "a warning": 1295,
+     "the hardest move to look over": 698
     }
    }
   },
@@ -4017,10 +4138,16 @@
    "passed": true,
    "detail": {
     "middling": 3.6,
-    "middling, four times slower": 15.1,
+    "middling, four times slower": 15.2,
     "longest": 6.7,
     "longest, four times slower": 27.5
    }
+  },
+  {
+   "number": 113,
+   "name": "No page had an error or a warning of its own, but for those that a failure planted there causes",
+   "passed": true,
+   "detail": {}
   }
  ]
 }
