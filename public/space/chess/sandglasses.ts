@@ -8,7 +8,7 @@ import {Carver, type Paint} from './finish.ts';
 import {toTheEnd} from './steps.ts';
 
 type Three = typeof import('three');
-type Profile = [radius: number, height: number][];
+export type Profile = [radius: number, height: number][];
 /** What is left to each side of what it had at first, in ms, and whose clock is running. */
 export interface Time {readonly left: readonly [number, number]; readonly whole: number; readonly running: Side | null}
 export interface GlassFrame {

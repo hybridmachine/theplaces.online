@@ -56,7 +56,7 @@ const bagSounds: Record<'take' | 'set', Strike[]> = {
 
 // The captain's chess set. A piece is turned wood on wood, and one that has been taken goes into velvet. The bell is the watch bell, two strokes
 // of it and quieter than the one on deck. Sand is a few grains at a time, asked for again and again while it runs.
-type ChessSound='move' | 'capture' | 'chirp' | 'bell' | 'sand';
+export type ChessSound='move' | 'capture' | 'chirp' | 'bell' | 'sand';
 const SAND_AT_ONCE=3;
 const chessSounds: Record<ChessSound, Strike[]> = {
   move:[[0,.095,268,212,.04,.002],[0,.05,731,668,.017,.0015],[0,.02,1650,.8,.05,.001,'noise']],

@@ -11,7 +11,7 @@ import {toTheEnd} from './steps.ts';
 import {createShine, type Shine} from './weather.ts';
 
 type Three = typeof import('three');
-type Spot = [number, number, number];
+export type Spot = [number, number, number];
 
 // ——— The bird ———
 

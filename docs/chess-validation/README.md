@@ -1,6 +1,8 @@
 # The captain's chess set: how it was checked
 
 > **Draft.** The work on this page was interrupted. The complete run hasn't been recorded, so the tables marked "Not filled in yet" are empty, and `browser-results.json` and the pictures linked below aren't here yet. The figures in the text come from partial runs and haven't been reviewed.
+>
+> On 29 December 2026, when the set was turned on by default, the page and request checks were run and passed, but for two that are still open. **75**: with the whole board in view, some lanterns that are drawn go unsaid in the description. **65**: the check of a journey with one of the objects stops in the bag, before the box is opened, so it proves nothing yet. The bag itself works, with the chess set and without.
 
 The [design](../superpowers/specs/2026-12-27-captains-chess-design.md) says what it should be. This page says what a script has tried, what was measured, what the pictures show and what nobody has done yet.
 
@@ -14,6 +16,7 @@ The [design](../superpowers/specs/2026-12-27-captains-chess-design.md) says what
 | A game with a screen reader | NOT DONE |
 | Listening to the sounds | NOT DONE |
 | Safari, Firefox and any real phone | NOT DONE |
+| A game each by a newcomer and a regular player | NOT DONE |
 
 What to notice in a game: whether a tap ever took the wrong piece, whether light pieces on light squares can be made out in the evening, whether the swallow's advice was understood, and whether anything hurried you.
 

@@ -214,9 +214,9 @@ test('it is lit as the cabin is, falls back whole, and is gone after a visit', t
   const map = new THREE.Texture(); let gone = 0; map.addEventListener('dispose', () => gone++); const again = createChessBox(THREE, {art: {surfaces: map}}); assert.equal(meshes(again.group).length, parts.length); again.fallBack(); again.dispose(); assert.equal(gone, 0);
 });
 
-test('chess is off unless it is asked for, and off with the ship', () => {
-  assert.equal(chessSwitch('?chess=1'), true); assert.equal(chessSwitch('?check&chess=1&ship=1'), true);
-  for (const search of ['', '?chess=0', '?chess', '?chess=true', '?ship=1', '?chess=1&ship=0']) assert.equal(chessSwitch(search), false, search);
+test('chess is there for everyone, and off with ?chess=0 or without the ship', () => {
+  for (const search of ['', '?chess=1', '?chess', '?ship=1', '?check&chess=1&ship=1']) assert.equal(chessSwitch(search), true, search);
+  for (const search of ['?chess=0', '?ship=0', '?chess=1&ship=0', '?check&chess=0&ship=1']) assert.equal(chessSwitch(search), false, search);
 });
 
 /** Every module that comes along when this one is asked for. Imports of types ask for nothing. */
@@ -225,7 +225,7 @@ function comesWith(entry: string, found = new Set<string>()) {
   for (const [, clause, from] of readFileSync(path, 'utf8').matchAll(/^(?:import|export)\s+(?!type\b)([^;]*?)from\s*'(\.[^']+)'/gms)) if (!/^\{(\s*type\s[^,}]+,?)+\s*\}\s*$/.test(clause)) comesWith(join(dirname(path), from), found);
   return found;
 }
-test('without the switch the ship asks for no chess, and the box asks for none of the game', () => {
+test('switched off the ship asks for no chess, and the box asks for none of the game', () => {
   const root = resolve(import.meta.dirname, '..'), chess = (entry: string) => [...comesWith(entry)].map(path => path.slice(root.length + 1)).filter(path => path.includes('chess')).sort();
   assert.ok(comesWith('public/space/ship/index.ts').size > 30, 'the ship was followed'); assert.ok(chess('public/space/chess/scene.ts').length > 3, 'and so would chess be');
   assert.deepEqual(chess('public/space/ship/index.ts'), []); assert.deepEqual(chess('public/app.ts'), []);

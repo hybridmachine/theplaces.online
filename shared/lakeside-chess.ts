@@ -3,7 +3,7 @@
 import type {Side} from './chess/board.ts';
 import {isRecord} from './guards.ts';
 
-type Span = readonly [number, number];
+export type Span = readonly [number, number];
 
 /** The opened box: half its width and length, its lip, its underside and the sea it floats in. Everything drawn of it is built to these. */
 export const BOX = {x: 5.52, z: 4.64, lip: .07, bottom: -.74, sea: -.5, velvet: -.2,

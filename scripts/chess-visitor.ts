@@ -29,7 +29,7 @@ export interface ChessVisitOptions extends Omit<VisitOptions, 'kept' | 'ready'> 
   game?: Ready | string;
   /** The part of the chess set that is to fail: see chessFault. */
   fail?: string;
-  /** Without ?chess=1. */
+  /** With ?chess=0, which leaves the set out. */
   without?: boolean;
   /** Whether to wait until the box can be opened. */
   ready?: boolean;
@@ -37,7 +37,7 @@ export interface ChessVisitOptions extends Omit<VisitOptions, 'kept' | 'ready'> 
 
 /** Comes aboard, or wherever `place` says, with nothing pressed yet. */
 export async function visit(browser: Browser, base: string, {game, fail, without = false, ready = true, query = '', before, light = null, place = BY_BOX, ...options}: ChessVisitOptions = {}) {
-  const page = await arrive(browser, base, {tier: 'plain', ...options, place, ready: false, query: `${without ? '' : '&chess=1'}${fail ? `&chessFail=${fail}` : ''}${query}`, before: async (page, context) => {
+  const page = await arrive(browser, base, {tier: 'plain', ...options, place, ready: false, query: `${without ? '&chess=0' : ''}${fail ? `&chessFail=${fail}` : ''}${query}`, before: async (page, context) => {
     await page.addInitScript(listen);
     if (game) await page.addInitScript(([key, text]) => { try { if (!localStorage.getItem('check:chess')) { localStorage.setItem('check:chess', '1'); localStorage.setItem(key, text); } } catch { /* storage is what is being tried */ } }, [CHESS_KEY, typeof game === 'string' ? game : record(game)] as const);
     await before?.(page, context);

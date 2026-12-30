@@ -32,7 +32,7 @@ const cues: Record<string,string>={model:'rope',cover:'shutter',star:'shutter',s
 
 // Bounds in ship metres, checked against the first visible surface. Buttons
 // use the same reach and deck rules, including when looking at an open pane.
-const targets=[
+export const targets=[
   {id:'home',surface:'weather',at:[17.8,-4.465,.98],half:[.46,.32,.49],reach:2.05},
   {id:'home',surface:'weather',at:[17.21,-4.42,1.34],half:[.27,.29,.34],reach:2.05},
   {id:'helm',surface:'weather',at:[3.1,0,1.09],half:[.13,.70,.70],reach:1.82},
@@ -84,7 +84,7 @@ const portraitViews: Record<string, readonly number[]>={
   windlass:[33.04,.55,1.94,1.51,-.64],
   trim:[20.27,-2.64,1.6,Math.PI,-.49]
 };
-type Target=typeof targets[number];
+export type Target=typeof targets[number];
 // The box lies on the window seat, so it is asked about first.
 const withChess=(chess: ChessTarget)=>targets.flatMap(t=>t.id==='seat'?[{id:'chess',...chess},t]:[t]);
 function reachable(pose: ShipPose,t: Target) {

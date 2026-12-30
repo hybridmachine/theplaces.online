@@ -1,6 +1,6 @@
 # The captain's chess set
 
-**Status: approved by the owner, 27 December 2026. Nothing is built.** · [Implementation plan](../plans/2026-12-27-captains-chess.md)
+**Status: approved by the owner, 27 December 2026. Built, and on by default since 29 December 2026. What is still to be checked is under [As built](#as-built).** · [Implementation plan](../plans/2026-12-27-captains-chess.md)
 
 A folding chess box lies on the window seat in the Celestial's great cabin. Open it and you are drawn inside, where the box has become an
 island in a turquoise sea and the captain's carved pieces stand as tall as you. You play real chess against the unseen crew.
@@ -350,7 +350,7 @@ Facts to respect, checked in the code:
 - **Sound** is synthesised and silent unless sound is on: a wooden knock for a move, a softer one for a capture laid in velvet, a chirp from the swallow,
   the watch bell at the end, and trickling sand in the last minute of a timed game.
 
-`?chess=0` turns the feature off: no box and no requests. While it is being built the box appears only with `?chess=1`.
+`?chess=0` turns the feature off: no box and no requests. Older `?chess=1` links still work.
 
 **When things fail**
 
@@ -446,3 +446,31 @@ These weren't discussed, or were proposed without a reply. Say so if any is wron
 The engine's design and how each opponent's mistakes are made. Exact shapes, sizes, camera angles, easing and colours within the cast above. The wording
 of the swallow's sentences. The saved record's shape. The threshold for a warning and for a turning point, tuned by trying games. Panel layout, following
 the mockups. How textures are made, and which are shared with the ship. Change the behaviour described above only with the owner's agreement.
+
+## As built
+
+The owner tried the board and the swallow on 27 and 28 December 2026, and had the set turned on for everyone on the 29th.
+
+**Not done yet.** The trial with [two people](#proof-that-it-works), a real phone, Safari and Firefox, a real screen reader, and the sounds by ear. The browser suite is written, but has had no complete run and no review, and the last four small fixes made with it have not been reviewed either. [What was checked](../../chess-validation/README.md) keeps the list.
+
+**Where it differs from the text above**
+
+- *The box is asked for on boarding*, with two small files, since it can't be drawn otherwise. Nothing of the game is requested until it is opened.
+- *The look back* says "I'd have played:" where the design has what would have been better, and "I didn't see anything go badly wrong." where it says so plainly. No search of this size can prove either.
+- *A warning* needs a loss that is proved on the board. Many costly moves therefore pass without a word. Ask the swallow for more.
+- *The opponents' steps are uneven*, as told under [how strong they are](#how-they-choose-and-how-strong-they-are).
+- *Chess opens from standing only.* A visitor seated at the windows stands up first.
+- *The gentle start* begins again at its first step after a reload.
+- *A broken shader* for the pieces or the marks keeps the box shut with the ordinary message. Smaller parts are left out, and the sea and sky turn plain.
+- *Two workers* come with the opening, so that a game goes on without a connection. One that doesn't answer is given up after 30 seconds awake, and a question after 60.
+
+**Measured** on an M1 in Chrome, a processor slowed four times standing in for a phone:
+
+| | Limit | Measured |
+| --- | --- | --- |
+| Button to first moving frame | 1.5 s | 0.65 s, or 0.95 to 1.2 s with shaders the browser has never seen |
+| The board with 32 pieces, both anchors down | 80 draws, 200,000 triangles | under 60 draws, 198,990 triangles by the test's count |
+| A look back at 40 moves | 10 s, 20 s slowed | 3.3 s and 13.1 s in the middle, 5.7 s and **22.6 s** at the longest of 47 games |
+| Longest gap between frames while it opens | | about 30 ms, or 45 to 125 ms on the very first opening |
+
+**Known limits.** If a file of the set hangs, the box can't be opened again until that request ends or the page is reloaded. Folded without a connection, it stays shut until there is one. Light pieces on light squares are about 1.3 to 1.6 to 1 in lightness, and are told apart by shape and shadow.

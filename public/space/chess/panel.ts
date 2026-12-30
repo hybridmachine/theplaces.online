@@ -24,7 +24,7 @@ export interface PanelActions {
 }
 /** What can be put in beside another, and taken out alone. */
 export interface Part extends TableElement {readonly disabled?: boolean; before(...nodes: (TableElement | Node | string)[]): void; remove(): void}
-type PanelRoot = Omit<TableElement, 'ownerDocument'> & {readonly ownerDocument: Omit<TableDocument, 'createElement'> & {createElement(tag: string): Part}};
+export type PanelRoot = Omit<TableElement, 'ownerDocument'> & {readonly ownerDocument: Omit<TableDocument, 'createElement'> & {createElement(tag: string): Part}};
 type View = 'form' | 'waiting' | 'playing' | 'swallow' | 'promoting' | 'over' | 'putAway' | 'anchor';
 /** What the panel has been asked for, over whatever the game is doing. */
 type Asking = 'form' | 'putAway' | 'anchor' | null;

@@ -69,7 +69,7 @@ const passing = (t: number, from: Eye, aspect: number, nest = nestEye(HOME, aspe
  */
 export const arrivalEye = (t: number, from: Eye, aspect: number, nest?: Eye): Passing => passing(clamp01(t), from, aspect, nest);
 
-type Module = Pick<typeof import('./chess/index.ts'), 'openChess'>;
+export type Module = Pick<typeof import('./chess/index.ts'), 'openChess'>;
 export interface VisitOptions {
   /** The stage has changed. When it is null the visit is over, for the reason in `failure` if there is one. */
   changed(): void;

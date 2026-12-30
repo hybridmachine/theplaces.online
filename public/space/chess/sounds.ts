@@ -7,7 +7,7 @@ import {LAST_MINUTE, type ChessCue} from './play.ts';
 /** 'move' is a piece set down on wood and 'capture' one laid in the velvet. 'still' ends the sand at once. */
 export type ChessSound = 'move' | 'capture' | 'chirp' | 'bell' | 'sand' | 'still';
 export type Hear = (sound: ChessSound) => void;
-interface Moment {readonly now: number; readonly moving: Moving | null; readonly left: readonly [number, number] | null; readonly running: Side | null}
+export interface Moment {readonly now: number; readonly moving: Moving | null; readonly left: readonly [number, number] | null; readonly running: Side | null}
 
 // In ms: how long after the last piece the bell is, how often a few more grains are heard, and how late a sound may be before it is left out.
 const REST = 150, GRAINS = 250, LATE = 500;

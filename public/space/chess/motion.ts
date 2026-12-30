@@ -4,13 +4,13 @@ import {taken} from '../../../shared/chess/game.ts';
 import {centreOf, slotOf} from './camera.ts';
 import type {PieceAt} from './pieces.ts';
 
-type Point = readonly [number, number, number];
+export type Point = readonly [number, number, number];
 /** A piece with a number that stays its own while it stands or moves: its square's, or after those its slot's. */
 export interface Placed extends PieceAt {id: number}
 /** Where a hand let go of a piece. */
 export interface Held {readonly at: Point; readonly lift: number}
 
-interface Track {readonly square: Square; readonly from: Point; readonly lift: number; readonly hop: number; readonly ms: number; readonly was: Kind | null}
+export interface Track {readonly square: Square; readonly from: Point; readonly lift: number; readonly hop: number; readonly ms: number; readonly was: Kind | null}
 /** Pieces on their way. Nothing else may be moved before `until`. */
 export interface Moving {
   readonly until: number; readonly since: number; readonly reduced: boolean;

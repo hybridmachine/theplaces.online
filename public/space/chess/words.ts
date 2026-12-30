@@ -11,7 +11,7 @@ export interface Seen {
   readonly anchors: boolean;
   readonly swallow: boolean; readonly lanterns: boolean; readonly rain: boolean; readonly stars: boolean; readonly moon: boolean;
 }
-type Told = Pick<ChessPlay, 'phase' | 'kept' | 'board' | 'told' | 'running' | 'promoting' | 'trying' | 'saying' | 'review' | 'waiting'>;
+export type Told = Pick<ChessPlay, 'phase' | 'kept' | 'board' | 'told' | 'running' | 'promoting' | 'trying' | 'saying' | 'review' | 'waiting'>;
 
 export function chessWords(play: Told, seen: Seen): string {
   const {phase, kept, board, told, saying} = play, rival = kept ? inPassing(nameOfOpponent(kept.opponent)) : '', Rival = rival.slice(0, 1).toUpperCase() + rival.slice(1), said: string[] = [];

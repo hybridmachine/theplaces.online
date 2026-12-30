@@ -8,7 +8,7 @@ import {HEIGHTS, anchorAt, type PieceAt} from './pieces.ts';
 import {RINGS} from './weather.ts';
 
 type Three = typeof import('three');
-type Point = readonly [number, number, number];
+export type Point = readonly [number, number, number];
 export interface Room {left: number; top: number; right: number; bottom: number}
 
 /** What there is to be seen, wherever the camera looks. */

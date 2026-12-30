@@ -74,16 +74,16 @@ export function pages(kit: Kit) {
 
   async function without() {
     const asked: Record<string, unknown> = {};
-    for (const [name, options] of [['not asked for', {without: true}], ['chess=0', {without: true, query: '&chess=0'}]] as const) {
+    for (const [name, options] of [['chess=0', {without: true}], ['chess=0 and ship=1', {without: true, query: '&ship=1'}]] as const) {
       const requests: string[] = [], page = await come({...SIZES.laptop, ...options, ready: false, before: page => { page.on('request', r => { if (/chess/i.test(new URL(r.url()).pathname)) requests.push(new URL(r.url()).pathname); }); return Promise.resolve(); }}); await page.locator('#ship-actions button').first().waitFor({state: 'visible', timeout: 60_000}); await wait(1500);
       const offered = await page.locator('#ship-actions button:visible').allTextContents(); await page.click('#notes-button'); const says = await page.innerText('#visit-storage'); await page.keyboard.press('Escape'); await page.locator('#ship-actions button', {hasText: 'Sit at the windows'}).click(); await wait(900);
       asked[name] = !requests.length && !offered.some(text => /chess/i.test(text)) && offered.includes('Sit at the windows') && !/chess/i.test(says + await words(page)) && await page.evaluate(() => window.__space.shipPreview?.controls.state.mode) !== 'walking' || {requests, offered, says}; await gone(page, name);
     }
-    check(69, 'Without its switch, or with ?chess=0, there is no chess set aboard, nothing is fetched for it, and the window seat works as before', Object.values(asked).every(v => v === true), asked);
-    const others: Record<string, unknown> = {}; for (const query of ['&ship=0', '&interior=0', '&space=0', '&bare=1', '&puzzle=0&mementos=0&map=0']) {
+    check(69, 'With ?chess=0 there is no chess set aboard, nothing is fetched for it, and the window seat works as before', Object.values(asked).every(v => v === true), asked);
+    const others: Record<string, unknown> = {}; for (const query of ['&ship=0', '&interior=0', '&space=0', '&bare=1', '&puzzle=0&mementos=0&map=0', '&chess=1&puzzle=1']) {
       const page = await come({...SIZES.laptop, query, ready: false}); await wait(5000); const {errors} = page, usable = await page.locator(OPEN).isVisible(); others[query] = !errors.length && usable === /puzzle/.test(query) || {errors, usable}; if (usable) { await openBox(page); if (await heading(page) !== 'Set up a game') others[query] = 'did not open'; } await gone(page, query);
     }
-    check(70, 'It keeps to the page\'s other switches: gone with the ship, the cabin, the furniture or the 3D view, and there without the puzzles, the objects and the map', Object.values(others).every(v => v === true), others);
+    check(70, 'It keeps to the page\'s other switches: gone with the ship, the cabin, the furniture or the 3D view, and there without the puzzles, the objects and the map, or by an older ?chess=1 link', Object.values(others).every(v => v === true), others);
   }
 
   async function announced() {

@@ -4,7 +4,7 @@ import {KING, type Board, type Kind, type Square} from '../../../shared/chess/bo
 import {BOX, slotOf} from '../../../shared/lakeside-chess.ts';
 import {HEIGHTS} from './pieces.ts';
 
-type Point = [number, number, number];
+export type Point = [number, number, number];
 export interface Eye {position: Point; target: Point; fov: number}
 /** tilt is the eye's height as an angle, up to straight down. `at` is how far, as [x, z], the view has slid from the board's centre. A `timed` game has sandglasses to fit in as well. */
 export interface Nest {turn: number; tilt: number; zoom: number; at?: readonly [number, number]; timed?: boolean}
@@ -82,7 +82,7 @@ export const clampNest = ({turn, tilt, zoom, at = [0, 0], timed}: Nest): Nest =>
 
 // ——— Between the screen and the board. Points on the screen are [across, up], from -1 to 1. ———
 
-type Spot = readonly [number, number];
+export type Spot = readonly [number, number];
 const lens = ({position, target, fov}: Eye) => {
   const to = add(target, position, -1), far = Math.hypot(...to), forward: Point = [to[0] / far, to[1] / far, to[2] / far], wide = Math.hypot(forward[0], forward[2]);
   const right: Point = [-forward[2] / wide, 0, forward[0] / wide];

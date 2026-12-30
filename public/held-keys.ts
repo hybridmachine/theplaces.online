@@ -1,6 +1,6 @@
 // The keys that were pressed while the chess box was there, or on the button that opens it. Held on after it has gone, they ask the ship for
 // nothing, whatever other keys are pressed meanwhile. Each is known by where it is on the keyboard, since Shift changes what it is called.
-type Key = Pick<KeyboardEvent, 'type' | 'code' | 'key' | 'repeat'>;
+export type Key = Pick<KeyboardEvent, 'type' | 'code' | 'key' | 'repeat'>;
 
 export class HeldKeys {
   readonly #held = new Set<string>();

@@ -84,10 +84,10 @@ export function hidingSwitch(search = typeof location !== 'undefined' ? location
 }
 // ?puzzle=0 leaves the study desk an ordinary desk: no button and nothing asked for.
 export const puzzleSwitch = (search = typeof location !== 'undefined' ? location.search : '') => new URLSearchParams(search).get('puzzle') !== '0';
-// The captain's chess set is still being made, so it is aboard only with ?chess=1. It goes with the ship, which ?ship=0 turns off.
+// ?chess=0 leaves the captain's chess set out: no box and nothing asked for. It goes with the ship, which ?ship=0 turns off.
 export function chessSwitch(search = typeof location !== 'undefined' ? location.search : '') {
   const params = new URLSearchParams(search);
-  return params.get('chess') === '1' && params.get('ship') !== '0';
+  return params.get('chess') !== '0' && params.get('ship') !== '0';
 }
 // With ?check, &mementoFail=load|model|draw|map has that part of the objects or the map fail, to see what is left; ignored without ?check.
 export function mementoFault(search = typeof location !== 'undefined' ? location.search : '') {

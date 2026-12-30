@@ -174,9 +174,9 @@ export function fadingShadow(THREE: Three): MeshDepthMaterial {
 
 // ——— Carving ———
 
-type Shade = (vertex: number, x: number, y: number, z: number) => number;
-type Grain = (x: number, y: number, z: number) => readonly [number, number];
-interface Placing {matrix?: Matrix4; shade?: Shade; grain?: Grain}
+export type Shade = (vertex: number, x: number, y: number, z: number) => number;
+export type Grain = (x: number, y: number, z: number) => readonly [number, number];
+export interface Placing {matrix?: Matrix4; shade?: Shade; grain?: Grain}
 interface Part {geometry: BufferGeometry; paint: Paint; placing: Placing}
 
 // Pieces are cut from one block, with the rings of the tree lying almost level through it. There are no seams, and the bands follow the turning.
