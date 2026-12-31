@@ -83,7 +83,9 @@ export class ChessHand {
     for (const type of ['pointercancel', 'lostpointercapture']) listen(type, () => { if (this.#waiting?.due === null) this.#forget(); });
     const page = element.ownerDocument; page.defaultView?.addEventListener('blur', () => this.#forget(), {signal}); page.addEventListener('visibilitychange', () => { if (page.hidden) this.#forget(); }, {signal});
     listen('focus', () => { if (element.matches(':focus-visible')) { this.#marker = true; changed(); } });
-    listen('blur', () => { this.#marker = false; changed(); });
+    listen('blur', () => { this.#marker = false; this.#forget(); changed(); });
+    // Whoever presses something else has turned to that, and a move that still waits would be made behind their back.
+    page.addEventListener('pointerdown', event => { if (event.target !== element) this.#forget(); }, {signal, capture: true});
   }
   dispose() { this.#listening.abort(); this.#input.dispose(); this.#keys.dispose(); }
 
@@ -276,7 +278,7 @@ export class ChessHand {
   #speak(at: Square) { const {play, speak} = this.#options; speak(describeSquare(play.board, at) + (play.selected === at ? ', picked up' : this.#legal(play.selected, at) ? ', you can move here' : '')); }
 
   #press(event: Event) {
-    const {changed, now} = this.#options; if (!isPointer(event)) return;
+    const {changed, now} = this.#options; if (!isPointer(event) || event.button) return;
     this.#marker = this.#early = false; this.#touch = event.pointerType !== 'mouse'; this.#pressed = now();
     const {left, top} = this.#element.getBoundingClientRect(), point = {x: event.clientX - left, y: event.clientY - top}, seen = this.#pick(point), to = this.#onMark(point, seen), at = to ?? seen; if (at !== null) this.#keys.square = at;
     this.#marked = to === null ? null : {to, seen};
@@ -307,5 +309,5 @@ export class ChessHand {
   }
 }
 const same = (a: Move, b: Move | undefined) => a.from === b?.from && a.to === b.to && a.promotion === b.promotion;
-const isPointer = (event: Event): event is Event & Pick<PointerEvent, 'clientX' | 'clientY'> & Partial<Pick<PointerEvent, 'pointerType' | 'buttons'>> =>
+const isPointer = (event: Event): event is Event & Pick<PointerEvent, 'clientX' | 'clientY'> & Partial<Pick<PointerEvent, 'pointerType' | 'button' | 'buttons'>> =>
   'clientX' in event && typeof event.clientX === 'number' && 'clientY' in event && typeof event.clientY === 'number';

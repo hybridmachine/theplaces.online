@@ -181,7 +181,9 @@ export class ChessVisit {
       if (this.#covers && !this.#shot) this.#land(); else if (whole) this.#swap(HURRY, () => { this.#covers = true; this.#land(); });
       return;
     }
-    if (!this.#from || !this.#cut && !this.#host.motion || this.#covers && !this.#cut) return;
+    if (!this.#from || this.#covers && !this.#cut) return;
+    // The visitor may ask for less motion on the way. Then the rest of it is one fade, as if they had asked before.
+    if (!this.#host.motion) { if (whole) this.#swap(REDUCED, () => { this.#covers = true; this.#cut = false; this.#shot = undefined; }, () => this.#land()); return; }
     const t = clamp01((now - this.#since) / ARRIVAL), at = passing(this.#cut ? Math.max(CUT, t) : Math.min(t, CUT - 1e-9), this.#from, this.#host.camera.aspect, this.#world?.eye);
     if (this.#cut) { this.#shot = {...at.eye, framed: at.framed, risen: at.risen}; if (t === 1) this.#land(); return; }
     this.#cabin = at.eye; this.#lid(at.lid);

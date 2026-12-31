@@ -117,7 +117,7 @@
   .at-chess .wordmark{display:flex;justify-content:center;align-items:center;gap:0;width:44px;padding:0;font-size:0;letter-spacing:0}.at-chess .wordmark>span{margin:0}
   .at-chess .notes-trigger{width:44px;padding:0;justify-content:center;gap:0;font-size:0}
   /* On a short phone the rest of the form goes behind Begin, which stays in sight. */
-  .chess-card:has(.form){scroll-padding-bottom:70px}
+  .chess-card.form{scroll-padding-bottom:70px}
   #chess-panel .form .chess-buttons{position:sticky;z-index:1;bottom:-14px;margin-bottom:-14px;padding-bottom:14px;background:#f7efdc}
   /* There is no room in the row. The card makes some, under the box. */
   .at-chess .live-status{inset:calc(max(10px,env(safe-area-inset-top)) + 101px + var(--box)) auto auto 10px}

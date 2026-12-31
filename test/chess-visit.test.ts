@@ -143,6 +143,14 @@ test('with reduced motion there is one short fade each way', async t => {
   view.foldChess(); await tick(50); assert.equal(ghosts.length, 2); await tick(FADE + 100); assert.equal(view.chessStage, null); assert.equal(view.ghost, null); assert.equal(drawn.at(-1)?.way, 'cabin');
 });
 
+test('whoever asks for less motion on the way is there after one fade', async t => {
+  for (const when of [300, 1500, ARRIVAL * CUT + 100, 3000]) {
+    const {view, drawn, tick, press} = aboard(t); await press(); await tick(when); assert.equal(view.chessStage, 'arriving'); view.motion = false; await tick(50); const {length} = drawn;
+    await tick(FADE + 100); assert.equal(view.chessStage, 'inside', `at ${when}`); assert.equal(view.ghost, null); assert.ok(drawn.slice(length).every(({way, eye}) => way === 'deck' && eye === undefined), 'nothing flies');
+    t.mock.restoreAll();
+  }
+});
+
 test('any key or tap skips the arrival', async t => {
   const starts: [string, object][] = [['keydown', {key: ' '}], ['keydown', {key: 'Escape'}], ['pointerdown', {pointerId: 1}]];
   for (const when of [300, 1500, 2100, 3900]) for (const [type, props] of starts) {
@@ -153,6 +161,11 @@ test('any key or tap skips the arrival', async t => {
     else assert.equal(send('keydown', {...props, repeat: true}), false);
     await tick(600, () => chessPage.sync()); assert.equal(view.chessStage, 'inside'); assert.equal(view.chess.world.play.moves.length, 0); assert.equal(send(type, props), true, 'and then the board has them back');
     t.mock.restoreAll();
+  }
+  // Safari's click doesn't say which finger it was. One made by the keyboard counts no presses, and is meant.
+  for (const detail of [1, 0]) {
+    const {view, tick, press} = aboard(t), {chessPage, send} = page(view); await press(); await tick(300, () => chessPage.sync()); send('pointerdown', {pointerId: 1}); await tick(50, () => chessPage.sync()); assert.equal(view.chessStage, 'inside');
+    send('pointerup', {pointerId: 1}); assert.equal(send('click', {detail}), detail === 0); t.mock.restoreAll();
   }
   // Holding down the key that opened the box is no wish to skip, and the page's own buttons still work.
   const {view, tick, press} = aboard(t), {chessPage, send} = page(view); await press(); await tick(300, () => chessPage.sync()); assert.equal(send('keydown', {key: 'Enter', repeat: true}), false); assert.equal(send('keydown', {key: 'Shift'}), true); assert.equal(send('pointerdown', {pointerId: 1}, {control: true}), true);

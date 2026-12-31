@@ -10,7 +10,7 @@ export interface ChessPageOptions {
   cue: Hear;
   window?: EventTarget; document?: Document;
 }
-type Press = Event & Partial<Pick<PointerEvent, 'pointerId'>> & Partial<Pick<KeyboardEvent, 'key' | 'code' | 'repeat' | 'ctrlKey' | 'altKey' | 'metaKey'>>;
+type Press = Event & Partial<Pick<PointerEvent, 'pointerId' | 'detail'>> & Partial<Pick<KeyboardEvent, 'key' | 'code' | 'repeat' | 'ctrlKey' | 'altKey' | 'metaKey'>>;
 
 const PRESSED_TWICE = 400;   // ms in which a second press is taken for part of the first
 // These do something of their own, or nothing until another key is pressed too.
@@ -66,7 +66,8 @@ export class ChessPage {
       this.#kept.add(id); skip();
     } else if (type === 'keyup') { this.#had.delete(id); if (this.#kept.delete(id)) stop(event); }
     else if (type === 'pointerdown') { this.#finger = null; if ((under || again) && !onControl(event)) { this.#finger = pointerId; skip(); } }
-    // The click comes after the finger has gone, and to whatever has appeared under it since.
-    else if (this.#finger !== null && pointerId === this.#finger) { stop(event); if (type !== 'pointerup') this.#finger = null; }
+    // The click comes after the finger has gone, and to whatever has appeared under it since. Safari's says nothing of the finger, but it isn't one made
+    // by the keyboard, which counts no presses.
+    else if (this.#finger !== null && (pointerId === this.#finger || type === 'click' && pointerId === null && event.detail !== 0)) { stop(event); if (type !== 'pointerup') this.#finger = null; }
   }
 }

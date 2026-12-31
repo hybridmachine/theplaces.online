@@ -23,8 +23,8 @@ function board(t: TestContext, {moves = '', minutes = 0, reduced = false, touch 
   const it = table({slow: true, replies, storage: browser(kept(moves, {warnings, ...minutes ? {minutes, left: [600_000, 600_000]} : {}})), changed: () => hand.follow()}), {play} = it, view = new BoardView({reduced}); view.resize(...size, 0);
   const hand: ChessHand = new ChessHand(element, {play, view, meets: carvings.meets, now: () => it.time, changed() {}, speak: text => { spoken.push(text); }, escape: () => { if (!hand.back()) escapes++; }}); t.after(() => hand.dispose());
   let pieces: Placed[] = [];
-  const send = (type: string, [clientX, clientY]: Spot, pointerId = 1) => element.dispatchEvent(Object.defineProperty(Object.assign(new Event(type, {cancelable: true}), {
-    pointerId, pointerType: touch ? 'touch' : 'mouse', clientX, clientY, button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerup' ? 0 : 1
+  const send = (type: string, [clientX, clientY]: Spot, pointerId = 1, button = 0) => element.dispatchEvent(Object.defineProperty(Object.assign(new Event(type, {cancelable: true}), {
+    pointerId, pointerType: touch ? 'touch' : 'mouse', clientX, clientY, button: type === 'pointermove' ? -1 : button, buttons: type === 'pointerup' ? 0 : 1
   }), 'timeStamp', {value: it.time}));
   const up = (at: Spot, id = 1) => { send('pointerup', at, id); send('lostpointercapture', at, id); };
   /** The middle of a square, or as high as the head of what stands there. */
@@ -33,7 +33,7 @@ function board(t: TestContext, {moves = '', minutes = 0, reduced = false, touch 
   const wait = async (ms: number) => { await it.wait(ms, time => { mock.timers.tick(50); pieces = hand.frame(time); }); };
   const tap = async (where: Spot | string, id = 1) => { const spot = typeof where === 'string' ? head(where) : where; send('pointerdown', spot, id); await wait(50); up(spot, id); };
   return {
-    it, play, view, hand, size, send, up, at, head, wait, tap, spoken, page, doc, get escapes() { return escapes; }, get pieces() { return pieces; },
+    it, play, view, hand, element, size, send, up, at, head, wait, tap, spoken, page, doc, get escapes() { return escapes; }, get pieces() { return pieces; },
     down: (where: Spot, id?: number) => send('pointerdown', where, id), drag: (where: Spot, id?: number) => send('pointermove', where, id),
     key: (key: string, more: object = {}) => element.dispatchEvent(Object.assign(new Event('keydown', {cancelable: true}), {key, ...more})),
     async start() { play.carryOn(); await wait(50); }, piece: (name: string) => pieces.find(({id}) => id === square(name))
@@ -68,6 +68,18 @@ test('a capture waits to see whether the tap is one of two', async t => {
   const c = board(t, {moves: 'e2e4 d7d5'}); await c.start(); await c.tap('e4'); await c.tap('d5'); await c.wait(100); await c.tap('d5'); await c.wait(3000); assert.equal(c.play.moves.length, 2); assert.ok(c.view.diving); assert.equal(c.play.selected, null);
   // A second press held too long to be a tap was no wish to dive.
   const d = board(t, {moves: 'e2e4 d7d5'}); await d.start(); await d.tap('e4'); await d.tap('d5'); d.down(d.head('d5')); await d.wait(900); assert.equal(d.play.moves.length, 2); d.up(d.head('d5')); assert.equal(d.play.moves.length, 3);
+});
+
+test('a capture that waits is not played once the player has turned to something else', async t => {
+  for (const turn of ['press', 'focus'] as const) {
+    const b = board(t, {moves: 'e2e4 d7d5'}); await b.start(); await b.tap('e4'); await b.tap('d5'); assert.equal(b.hand.marks().cursor, square('d5'));
+    if (turn === 'press') b.doc.dispatchEvent(new Event('pointerdown')); else b.element.dispatchEvent(new Event('blur'));
+    await b.wait(1000); assert.equal(b.play.moves.length, 2, turn); assert.equal(b.hand.marks().cursor, null); assert.equal(b.play.selected, square('e4'), 'and it is still chosen');
+  }
+});
+
+test('the other buttons of a mouse mean nothing', async t => {
+  const b = board(t, {moves: 'e2e4 d7d5'}); await b.start(); await b.tap('e4'); await b.tap('d5'); b.send('pointerdown', b.at('b5'), 2, 2); await b.wait(500); assert.equal(b.it.moves, 'e2e4 d7d5 e4d5', 'what waits goes on when it is due');
 });
 
 test('a capture that was interrupted is not played later', async t => {
