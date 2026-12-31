@@ -243,7 +243,7 @@ export function* islandInSteps(THREE: Three, {tier, textures, shine = createShin
       if (lost.has(part.customDepthMaterial)) { casting = false; part.customDepthMaterial = undefined; }
       if (lost.has(part.material)) if (part.material instanceof THREE.MeshStandardMaterial || part === marks.mesh) throw new Error('The chess board cannot be drawn.'); else gone.push(part);
     });
-    for (const part of gone) if (part === weather.sky) flatten(weather.sky, horizon, false); else if (part === weather.sea) flatten(weather.sea, open, true); else part.removeFromParent();
+    for (const part of gone) if (part === weather.sky) { flatten(weather.sky, horizon, false); weather.sky.renderOrder = -1; } else if (part === weather.sea) flatten(weather.sea, open, true); else part.removeFromParent();
     resize(drawnAs);
   };
 

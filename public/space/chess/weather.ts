@@ -62,16 +62,14 @@ vec3 skyTowards( vec3 d ) {
 const CLOUD = `uniform sampler2D water; uniform vec4 clouds, cloudDrift; uniform vec3 cloudLit, cloudShade; uniform vec2 shadeWay;
 #ifdef CHESS_WATER
 vec2 cloudSpot( vec3 d ) { return d.xz / ( max( d.y, 0. ) + .16 ) * .085; }
-float cloudAhead( vec3 d ) {
-  vec2 q = cloudSpot( d ); float thick = texture2D( water, q + cloudDrift.xy ).a * .7 + texture2D( water, q * 2.7 + cloudDrift.zw ).a * .3;
-  return smoothstep( clouds.x - clouds.y, clouds.x + clouds.y, thick ) * clouds.z;
-}
-// They melt into the haze low down, all but a cover that hides the whole sky.
-float cloudTowards( vec3 d ) { return max( cloudAhead( d ) * smoothstep( .015, .12, d.y ), clouds.w ); }
-// Bright on the side towards the light and dull on the other, and duller the thicker it is.
-vec3 cloudColour( vec3 d ) {
+float cloudThick( float here, float fine ) { return smoothstep( clouds.x - clouds.y, clouds.x + clouds.y, here * .7 + fine * .3 ) * clouds.z; }
+float cloudAhead( vec3 d ) { vec2 q = cloudSpot( d ); return cloudThick( texture2D( water, q + cloudDrift.xy ).a, texture2D( water, q * 2.7 + cloudDrift.zw ).a ); }
+// Its colour, and how much of it there is. It is bright on the side towards the light and dull on the other, and duller the thicker it is. It melts into
+// the haze low down, all but a cover that hides the whole sky.
+vec4 cloudTowards( vec3 d ) {
   vec2 q = cloudSpot( d ); float here = texture2D( water, q + cloudDrift.xy ).a, fine = texture2D( water, q * 2.7 + cloudDrift.zw ).a, beyond = texture2D( water, q + cloudDrift.xy + shadeWay * .02 ).a;
-  return mix( cloudLit, cloudShade, clamp( .3 + ( here - .52 ) * 2.4 + ( beyond - here ) * 5. - ( fine - .5 ) * 1.6, 0., 1. ) );
+  return vec4( mix( cloudLit, cloudShade, clamp( .3 + ( here - .52 ) * 2.4 + ( beyond - here ) * 5. - ( fine - .5 ) * 1.6, 0., 1. ) ),
+    max( cloudThick( here, fine ) * smoothstep( .015, .12, d.y ), clouds.w ) );
 }
 #endif`;
 
@@ -82,12 +80,12 @@ const SUN = [.9991, .9995], MOON_WIDE = .021;
 function buildSky(THREE: Three, water: Texture | null, {uniforms}: Shine) {
   const material = new THREE.ShaderMaterial({
     name: 'chess-sky', side: THREE.BackSide, depthWrite: false, defines: water ? {CHESS_WATER: ''} : {}, uniforms: {...uniforms, water: {value: water}},
-    vertexShader: 'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }',
+    vertexShader: 'varying vec3 way; void main() { way = position; gl_Position = ( projectionMatrix * modelViewMatrix * vec4( position, 1. ) ).xyww; }',
     fragmentShader: `varying vec3 way; uniform vec3 sunFrom; uniform float moonShown;
 ${SKY}
 ${CLOUD}
 void main() {
-  vec3 d = normalize( way ), colour = skyTowards( d ); float cloud = 0.;
+  vec3 d = normalize( way ), colour = skyTowards( d );
   // The moon hides the sky behind it only at night. By day its dark side is as blue as the rest.
   float ahead = dot( d, moonAt ); vec3 aside = ( d - moonAt * ahead ) / ${MOON_WIDE}; float out2 = dot( aside, aside );
   if ( moonShown > 0. && ahead > 0. && out2 < 1.2 ) {
@@ -98,7 +96,7 @@ void main() {
     colour += MOON * ( 1.5 * edge * day * moonShown );
   }
 #ifdef CHESS_WATER
-  cloud = cloudTowards( d ); colour = mix( colour, cloudColour( d ), cloud );
+  vec4 cloud = cloudTowards( d ); colour = mix( colour, cloud.rgb, cloud.a );
 #endif
   colour += sunColour * sunColour * smoothstep( ${SUN.join(', ')}, dot( d, sunAt ) ) * 3. * sunShown;
   gl_FragColor = vec4( colour, 1. );
@@ -106,8 +104,9 @@ void main() {
   #include <colorspace_fragment>
 }`
   });
-  // Each point of it only says which way it lies, so a plain box is as good as a ball.
-  return Object.assign(new THREE.Mesh(new THREE.BoxGeometry(400, 400, 400), material), {name: 'sky', renderOrder: -1});
+  // Each point of it only says which way it lies, so a plain box is as good as a ball. It lies as far off as anything can, and is drawn after whatever is
+  // solid, so nothing is painted that would be covered.
+  return Object.assign(new THREE.Mesh(new THREE.BoxGeometry(400, 400, 400), material), {name: 'sky', renderOrder: 1});
 }
 
 // The same stars as over the cottage. They are laid out once and turned all together.
@@ -186,11 +185,11 @@ void main() {
   // The box darkens the water beside it, most on the side away from the light, and the sea breaks along it in a thin line.
   float beside = fromBox( p ), shaded = fromBox( p + shadeWay * 1.1 );
   colour *= mix( .5, 1., smoothstep( 0., .9, shaded ) ) * mix( .72, 1., smoothstep( 0., 1.5, beside ) );
-  vec3 mirrored = reflect( ray, up ); mirrored.y = abs( mirrored.y ) + .015;
+  vec3 mirrored = reflect( ray, up ); mirrored.y = abs( mirrored.y ) + .015; mirrored = normalize( mirrored );
   float fresnel = clamp( .025 + .975 * pow( 1. - max( dot( - ray, up ), 0. ), 5. ), 0., 1. );
   vec3 above = skyTowards( mirrored );
 #if defined( CHESS_WATER ) && DETAIL > 1
-  above = mix( above, cloudColour( mirrored ), cloudTowards( normalize( mirrored ) ) );
+  vec4 cloud = cloudTowards( mirrored ); above = mix( above, cloud.rgb, cloud.a );
 #endif
   colour = mix( colour, above, fresnel );
   // The sun glitters on what lies ahead. Straight down one looks into the water, or the noon would burn a white hole in it.
