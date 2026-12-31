@@ -168,7 +168,7 @@ Skill levels are members of the unseen crew. Nobody appears. The dark pieces sim
 
 #### How they choose, and how strong they are
 
-Measured on 27 December 2026. The settings are in `shared/chess/opponents.ts`.
+Measured on 30 December 2026. The settings are in `shared/chess/opponents.ts`.
 
 Each looks a fixed distance, compares its six best moves, and picks one that seems nearly as good as the best. The captain does so only for the
 first eight half-moves, so his openings vary, and then always plays his best. A capture seems worth a little more than it is to the lower three.
@@ -178,13 +178,13 @@ notice. That is how it takes a guarded pawn, leaves a piece hanging or misses a 
 | Opponent | Looks | Glances | Extra for a capture | Settles for within | Takes from the one below | Rating |
 | --- | --- | --- | --- | --- | --- | --- |
 | The ship's boy | 1 move deep | 30% | 0.4 pawns | 0.6 pawns | | about 550, from the ladder |
-| The cook | 2 deep | 10% | 0.4 | 0.4 | 97.1% ±1.5 | about 1150, from the ladder |
+| The cook | 2 deep | 10% | 0.4 | 0.4 | 97.3% ±1.5 | about 1150, from the ladder |
 | The carpenter | 3 deep | 5% | 0.1 | 0.3 | 81.1% ±3.7 | about 1400, from the ladder |
 | The naturalist | 4,000 positions | 0.5% | none | 0.1 | 85.8% ±3.2 | about 1700 |
 | The captain | 4,000 positions | never | none | 0.1, in the opening | 84.1% ±3.2 | about 1900 |
 
 The naturalist looks at as many positions as the captain but shares them among six moves all game, so sees less far. "Deep" counts one side's move
-as one, and every line is followed on until no capture is pending. The ladder was 400 games a pair, played with commit 7b2e745. Margins are 95%.
+as one, and every line is followed on until no capture is pending. The ladder was 400 games a pair. Margins are 95%.
 
 **The spread is not even.** The aim was equal steps, at about 800, 1050, 1300, 1550 and 1800. The boy comes out easier than that, and the step from
 him to the cook is about twice the others. This is accepted because it suits a newcomer. The owner's trial will judge it.
@@ -193,17 +193,18 @@ him to the cook is about twice the others. This is accepted because it suits a n
 
 | | 1400 | 1600 | 1800 | 2000 |
 | --- | --- | --- | --- | --- |
-| The captain | | 77.5% ±5.6 | 62.3% ±6.5 | 49.5% ±6.7 |
-| The naturalist | 89.5% ±4.2 | 62.5% ±6.6 | | |
+| The captain | | 73.8% ±6.0 | 58.0% ±6.6 | 44.0% ±6.7 |
+| The naturalist | 87.5% ±4.5 | 57.8% ±6.7 | | |
 
 What these ratings are worth:
 
 - Stockfish's scale was set by games between programs at a longer time control. It isn't a club player's rating, and nobody has yet measured the crew
   against people.
-- Pooled over its levels, the captain is 1913 ±33 and the naturalist 1715 ±39. Those margins cover chance only. Taken one level at a time, the
-  captain comes out at about 1815, 1885 and 2000, so the scale doesn't quite fit him, and "about 1900" is as much as can be said.
-- These games were played with commit 8bb461c, before opponents were made to mate as soon as they saw how. They stand: the captain never passed up a
-  mate in one in them, and the naturalist won all 31 games in which it did. The ladder, played again after the change, gave the same points.
+- Pooled over its levels, the captain is 1873 ±32 and the naturalist 1683 ±37. Those margins cover chance only. Taken one level at a time, the
+  captain comes out at about 1780, 1855 and 1960, so the scale doesn't quite fit him, and "about 1900" is as much as can be said.
+- All of these games were played again after the review of the pull request, which put two faults of the search right: it priced a pawn taken in passing
+  at nothing, and one move deep it didn't see a stalemate. Before that the captain had 1913 ±33 and the naturalist 1715 ±39, and the
+  differences are within the margins.
 - Stockfish had one thread, 16 MB and 50,000 positions a move, about 0.1 s on this M1. A fixed count makes the result independent of what else the
   machine is doing. With 200,000 it held the captain to 55.0% ±9.6 at 1800 in 100 games, which is no clear difference.
 - Stockfish can't be set below 1320. The lower three are worked out by adding up the ladder's gaps, which tends to exaggerate them. The carpenter took
@@ -478,5 +479,8 @@ The owner tried the board and the swallow on 27 and 28 December 2026, and had th
 | Longest gap between frames while it opens | | 45 ms, or with shaders the browser has never seen 87 ms on the very first opening and 56 ms on one other. An earlier run had 125 |
 
 **Over budget.** On the full tier the board takes about a quarter of a millisecond longer to draw than the ship, mostly for its sea. A frame has 33 ms.
+What could be saved without a change to the picture has been: the sky is drawn last, and a cloud is looked up once and not twice. It made no
+difference that could be measured here. Leaving out the fine ripples altogether would save about 0.06 ms, and leaving the clouds out of the water
+about 0.07, so neither would bring it under.
 
 **Known limits.** If a file of the set hangs, the box can't be opened again until that request ends or the page is reloaded. Folded without a connection, it stays shut until there is one. Light pieces on light squares are about 1.3 to 1.7 to 1 in lightness, and 1.12 for the worst pawn at dusk. They are told apart by shape and shadow.

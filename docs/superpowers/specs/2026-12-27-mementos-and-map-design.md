@@ -547,7 +547,7 @@ What changed from the design, each time with the reason:
 
 ### With the captain's chess set
 
-The chess set was merged second, and is aboard only with `?chess=1` until it is finished. What had to be joined by hand:
+The chess set was merged second. It is aboard by default, and `?chess=0` leaves it out. What had to be joined by hand:
 
 - **No journey while the box is opening, open or closing.** `Travel` asks the view for `chessStage` with everything else that has the visitor.
   Opening the box ends a journey still being made ready, and the box doesn't open under a fade that is carrying someone off.

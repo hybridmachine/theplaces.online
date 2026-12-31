@@ -31,6 +31,8 @@ CHESS_VALIDATION_DIR="$(mktemp -d)" node scripts/check-chess-browser.ts --saving
 
 The last complete run was on 30 December 2026, in Chrome 159 on an M1. **112 checks passed and one failed**: the board takes longer to draw than the ship on **full** (109, [below](#measured)). It took 24 minutes. 114 was written after it and has been run by itself and with its group, so it isn't in the results kept here.
 
+All of them were run again on the same day after the review of the pull request, which changed the sea, the sky, the search and what is kept. **113 passed and 109 failed again**, with 1.85 ms against the ship's 1.63. Its pictures looked right, from the board and from beside a piece. The figures and pictures here are still those of the run before.
+
 | Group | Checks | Seconds |
 | --- | --- | --- |
 | Whole games by mouse, touch and keyboard, castling, promotion, draws, time, take back | 1–28 | 107 |
