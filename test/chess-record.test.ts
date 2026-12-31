@@ -41,15 +41,15 @@ test('the record holds what it says it does', () => {
     version: 1, rev: 3, opponent: 'cook', minutes: 10, warnings: true, moves: 'e2e4 e7e5', left: [1, 2], seed: 1234, intro: false,
     over: 'resigned', by: 1, waiting: false,
   });
-  const picked = (game: Game) => {
-    const record = pack(kept(game), 1);
+  const picked = (game: Game, left: [number, number] | null = null) => {
+    const record = pack(left ? timed(game, left) : kept(game), 1);
     assert.ok(isRecord(record));
     return [record.over, record.by, record.waiting];
   };
   assert.deepEqual(picked(newGame()), [null, null, false]);
   assert.deepEqual(picked(played('e2e4')), [null, null, true]);
   assert.deepEqual(picked(played('f2f3 e7e5 g2g4 d8h4')), [null, null, false]);
-  assert.deepEqual(picked(runOut(played('e2e4'), LIGHT)), ['time', 0, false]);
+  assert.deepEqual(picked(runOut(played('e2e4'), LIGHT), [0, 1000]), ['time', 0, false]);
 });
 
 test('a game that could not be read back is not packed', () => {
@@ -60,8 +60,13 @@ test('a game that could not be read back is not packed', () => {
     'negative time': timed(game, [1, -1]),
     'no number': timed(game, [NaN, 1]),
     'a fractional seed': kept(game, {seed: 1.5}),
+    'a clock that ran out in a game that goes on': timed(game, [0, 1]),
+    'time left to the side that ran out': timed(runOut(game, DARK), [1, 1]),
+    'more time than there was': timed(game, [600001, 1]),
+    'time run out with no clock': kept(runOut(game, LIGHT)),
   };
   for (const [name, value] of Object.entries(wrong)) assert.throws(() => pack(value, 1), RangeError, name);
+  for (const rev of [0, -1, 1.5, NaN]) assert.throws(() => pack(kept(game), rev), RangeError, `revision ${rev}`);
 });
 
 test('an untimed game is packed whatever clock it is handed', () => {
@@ -128,6 +133,11 @@ test('a damaged record is refused', () => {
     'a side with no ending': {...good, by: 0},
     'resigned after mate': {...good, moves: 'f2f3 e7e5 g2g4 d8h4', over: 'resigned', by: 0},
     'timed out with no clock': {...good, over: 'time', by: 0},
+    'timed out with time left': {...clocked, over: 'time', by: 0},
+    'timed out by the other clock': {...clocked, over: 'time', by: 0, left: [1000, 0]},
+    'both clocks run out': {...clocked, over: 'time', by: 0, left: [0, 0]},
+    'no time left in a game that goes on': {...clocked, left: [1000, 0]},
+    'more time than there was': {...clocked, left: [1000, 600000.5]},
     'a list': [good], 'nothing': null, 'text': 'e2e4',
   };
   for (const [name, value] of Object.entries(bad)) assert.equal(unpack(value), null, name);
@@ -136,5 +146,5 @@ test('a damaged record is refused', () => {
 test('only a greater version is from a later one', () => {
   assert.equal(VERSION, 1);
   assert.equal(isAhead({version: 2}), true);
-  for (const value of [{version: 1}, {version: '2'}, {}, null, 'text']) assert.equal(isAhead(value), false);
+  for (const value of [{version: 1}, {version: 1.5}, {version: 2.5}, {version: Infinity}, {version: '2'}, {}, null, 'text']) assert.equal(isAhead(value), false);
 });

@@ -166,6 +166,7 @@ test('only a game that waits leaves it ajar', () => {
   const record = (game: Kept) => JSON.stringify(pack(game, 3)), waiting = record(kept('e2e4 e7e5'));
   assert.equal(VERSION, CHESS_VERSION); assert.equal(gameWaits(waiting), true); assert.equal(gameWaits(record(kept(''))), false); assert.equal(gameWaits(record(kept('e2e4 e7e5', true))), false);
   const with_ = (over: object) => JSON.stringify({...JSON.parse(waiting), ...over});
+  assert.equal(gameWaits(with_({version: 0})), false); assert.equal(gameWaits(with_({version: .5})), false);
   for (const text of [null, undefined, '', '{', 'null', '[]', '7', '"waiting"', with_({waiting: 'true'}), with_({waiting: 1}), with_({waiting: undefined}), with_({version: VERSION + 1}), with_({version: '1'}), with_({version: undefined}), with_({version: 0})]) assert.equal(gameWaits(text), false, String(text));
   const asked: string[] = []; assert.equal(waitingGame({getItem: key => { asked.push(key); return waiting; }}), true); assert.deepEqual(asked, [CHESS_KEY]); assert.equal(CHESS_KEY, 'a-view:chess:celestial');
   assert.equal(waitingGame(null), false); assert.equal(waitingGame({getItem() { throw new Error('blocked'); }}), false);

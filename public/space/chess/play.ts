@@ -349,7 +349,8 @@ export class ChessPlay {
   /** Another tab has written to the browser's storage. If it went further with the game, so does this one. */
   lookAgain() {
     if (this.#closed) return;
-    const found = this.#options.memory.load(); if (!found || this.#kept && sameGame(found, this.#kept)) return;
+    const found = this.#options.memory.load(); if (!found) return;
+    if (this.#kept && sameGame(found, this.#kept)) { if (this.#match(found, this.#kept)) this.#done(); return; }
     // Nothing is charged first. If that ended this tab's game, it would be saved over the one just read.
     this.#adopt(found); this.#done();
   }
@@ -404,7 +405,7 @@ export class ChessPlay {
   /** Ends the game some other way than by a move. */
   #finish(game: Game) {
     this.#stop(); if (!this.#kept || !this.#keep({...this.#kept, game, left: this.#left()})) return;
-    this.#ended(game); this.#goOn();
+    this.#ended(game); this.#goOn(); this.#stale = true;
   }
   #ended(game: Game) { this.#options.cue('bell'); this.#say(describeEnding(game)); }
   #think(last: Move | null) {
@@ -432,7 +433,7 @@ export class ChessPlay {
   /** Charges whoever is to move, and ends the game if that was the last of their time. */
   #charge(now = this.#options.now()) {
     const was = this.#clock, {side} = was; if (this.#trial && !this.#holds.size) this.#trial.waited += Math.max(0, now - was.at);
-    let clock = tick(was, Math.max(now, was.at));
+    let clock = tick(was, now);
     if (side === DARK) {
       // Never more than LONGEST, even for a moment: a game saved just then would keep the overcharge.
       const thought = this.#thought + was.left[DARK] - clock.left[DARK]; if (thought > LONGEST) clock = give(clock, DARK, thought - LONGEST);
@@ -454,6 +455,13 @@ export class ChessPlay {
     // One failed read isn't that: the next move may well be kept.
     if (saved === 'unavailable' && !this.#unkept && (!memory.available || memory.locked)) { this.#unkept = true; this.#tell(UNKEPT); }
     this.#kept = next; return true;
+  }
+  /** The same game as another tab has left it: its settings, and the clocks of whichever has gone further. False if that changes nothing. */
+  #match({warnings, intro, left}: Kept, kept: Kept): boolean {
+    const {left: [light, dark]} = this.#clock, least: Clock['left'] = left ? [Math.min(light, left[0]), Math.min(dark, left[1])] : [light, dark];
+    if (warnings === kept.warnings && intro === kept.intro && least[0] === light && least[1] === dark) return false;
+    this.#kept = {...kept, warnings, intro}; this.#clock = {...this.#clock, left: least}; if (left) this.#had = Math.min(this.#had, left[1]);
+    return true;
   }
   /** Another tab's game, in place of this one. It goes on by itself only where one was going on. */
   #adopt(found: Kept) {

@@ -19,10 +19,10 @@ const adjusted = (left: Clock['left'], side: Side, change: number): Clock['left'
   return side === LIGHT ? [time, left[DARK]] : [left[LIGHT], time];
 };
 
-/** Charges the running side for the time since the last charge, at most `MAX_GAP`. */
+/** Charges the running side for the time since the last charge, at most `MAX_GAP`. A moment before that one charges nothing, then or later. */
 export const tick = ({left, side, at}: Clock, now: number): Clock => {
   const gap = Math.min(Math.max(now - at, 0), MAX_GAP);
-  return {left: side === null ? left : adjusted(left, side, -gap), side, at: now};
+  return {left: side === null ? left : adjusted(left, side, -gap), side, at: Math.max(at, now)};
 };
 
 /** Charges up to `now`, then runs `side`'s clock, or neither for null. */

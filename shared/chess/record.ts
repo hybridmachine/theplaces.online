@@ -15,7 +15,7 @@ export interface Kept extends Setup {game: Game; left: [number, number] | null; 
 export const VERSION = CHESS_VERSION;
 
 /** Whether something saved comes from a later version of this code. It isn't damaged, only not for us to read or touch. */
-export const isAhead = (value: unknown) => isRecord(value) && typeof value.version === 'number' && value.version > VERSION;
+export const isAhead = (value: unknown) => isRecord(value) && safeInteger(value.version) && value.version > VERSION;
 
 // What the moves can't show: a resignation or a clock running out, and `by` which side, the one that resigned or ran out
 // (so the one that didn't win). Mate and the draws are worked out again by replaying.
@@ -27,24 +27,25 @@ const stopped = (game: Game): {over: 'resigned' | 'time' | null; by: Side | null
   return {over: null, by: null};
 };
 
-const time = (ms: unknown): ms is number => typeof ms === 'number' && Number.isFinite(ms) && ms >= 0;
-const clocksOf = (left: unknown, minutes: number): {left: [number, number] | null} | null => {
-  if (!minutes) return left === null ? {left: null} : null;
+// `out` is the side whose time ran out, or null. It has none left, and until then neither side is without.
+const clocksOf = (left: unknown, minutes: number, out: unknown): {left: [number, number] | null} | null => {
+  if (!minutes) return left === null && out === null ? {left: null} : null;
   if (!Array.isArray(left) || left.length !== 2) return null;
-  const [light, dark]: unknown[] = left;
-  return time(light) && time(dark) ? {left: [light, dark]} : null;
+  const [light, dark]: unknown[] = left, isTime = (ms: unknown, side: Side): ms is number =>
+    typeof ms === 'number' && (side === out ? ms === 0 : ms > 0 && ms <= minutes * 60_000);
+  return isTime(light, LIGHT) && isTime(dark, DARK) ? {left: [light, dark]} : null;
 };
 
 /**
  * What the browser keeps: the moves as text, such as 'e2e4 e7e5'. `waiting` is only for the cabin: begun and not over.
- * @throws RangeError for clocks or a seed that `unpack` would refuse, which only a mistake here could hand it.
+ * @throws RangeError for clocks, a seed or a revision that `unpack` would refuse, which only a mistake here could hand it.
  */
 export const pack = ({opponent, minutes, warnings, game, left, seed, intro}: Kept, rev: number): unknown => {
-  const clocks = clocksOf(minutes ? left : null, minutes);
-  if (!clocks || !safeInteger(seed)) throw new RangeError('not a game that could be read back');
+  const end = stopped(game), clocks = clocksOf(minutes ? left : null, minutes, end.over === 'time' ? end.by : null);
+  if (!clocks || !safeInteger(seed) || !safeInteger(rev) || rev < 1) throw new RangeError('not a game that could be read back');
   return {
     version: VERSION, rev, opponent, minutes, warnings, moves: game.moves.map(moveText).join(' '),
-    left: clocks.left, seed, intro, ...stopped(game), waiting: game.moves.length > 0 && !game.ending,
+    left: clocks.left, seed, intro, ...end, waiting: game.moves.length > 0 && !game.ending,
   };
 };
 
@@ -68,8 +69,8 @@ export const unpack = (value: unknown): {kept: Kept; rev: number} | null => {
   const minutes = MINUTES.find(each => each === value.minutes);
   if (!safeInteger(rev) || rev < 1 || !opponent || minutes === undefined || !safeInteger(seed)) return null;
   if (typeof warnings !== 'boolean' || typeof intro !== 'boolean' || typeof moves !== 'string') return null;
-  const clocks = clocksOf(value.left, minutes);
-  if (!clocks || (!minutes && over === 'time')) return null;
+  const clocks = clocksOf(value.left, minutes, over === 'time' ? by : null);
+  if (!clocks) return null;
   let game;
   try { game = replay(moves, over, by); } catch { return null; }
   return game ? {kept: {opponent, minutes, warnings, game, left: clocks.left, seed, intro}, rev} : null;

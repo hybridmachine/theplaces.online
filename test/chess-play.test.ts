@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {square} from '../shared/chess/board.ts';
-import {pack} from '../shared/chess/record.ts';
+import {pack, type Kept} from '../shared/chess/record.ts';
 import {createEngine, type EngineWorker} from '../public/space/chess/engine.ts';
 import {CHESS_KEY} from '../public/space/chess/memory.ts';
 import {browser, kept, settled, stored, table, text} from './chess-table.ts';
@@ -142,6 +142,18 @@ test('another tab\'s game is taken up', async () => {
   const changes = here.changes; here.play.lookAgain(); assert.equal(here.changes, changes, 'the same game is no news');
   // A read that fails, or storage that has been cleared, takes nothing away.
   storage.removeItem(CHESS_KEY); here.play.lookAgain(); assert.equal(here.moves, there.moves); here.move('b5a4'); assert.equal(here.play.moves.length, 7); assert.equal(here.play.notice, null);
+});
+
+test('what another tab changed in the same game holds here too', async () => {
+  const start: Partial<Kept> = {minutes: 10, left: [TEN, TEN]}, two = (over = {}) => { const storage = browser(kept('e2e4 e7e5', {...start, ...over})), here = table({storage, slow: true}), there = table({storage, slow: true}); here.play.carryOn(); there.play.carryOn(); return {storage, here, there}; };
+  for (const on of [true, false]) {
+    const {storage, here, there} = two({warnings: !on}); here.play.setWarnings(on); const {changes} = there; there.play.lookAgain(); assert.equal(there.play.kept?.warnings, on); assert.equal(there.changes, changes + 1, 'it is shown');
+    there.play.hold('hidden', true); there.play.leave(); assert.equal(stored(storage).warnings, on); here.play.lookAgain(); assert.equal(here.play.kept?.warnings, on);
+  }
+  const {storage, here, there} = two(); there.play.hold('hidden', true); await here.wait(180_000); here.play.hold('hidden', true); assert.deepEqual(stored(storage).left, [TEN - 180_000, TEN]);
+  there.play.lookAgain(); assert.deepEqual(left(there), [TEN - 180_000, TEN]); there.play.hold('hidden', false); there.move('g1f3'); assert.deepEqual(stored(storage).left, [TEN - 180_000, TEN], 'time that was spent is not given back');
+  // Nor is what this one has spent, by a tab that has spent less.
+  await here.wait(50); storage.setItem(CHESS_KEY, JSON.stringify(pack(kept('e2e4 e7e5 g1f3', {...start, intro: false}), 2))); there.play.lookAgain(); assert.deepEqual(left(there), [TEN - 180_000, TEN]); assert.equal(there.play.phase, 'thinking');
 });
 
 test('time that has run out here ends no game that went further elsewhere', async () => {

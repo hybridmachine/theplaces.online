@@ -25,7 +25,7 @@ const stands = ({play}: Table) => ({fen: play.board.fen(), moves: text(play.move
 
 test('only a finished game of three moves or more can be looked back at', async () => {
   const may = (game: Game) => begun(kept('', {game, minutes: 10, left: [1000, 1000]})).play.canLookBack, short = 'e2e4 e7e5 g1f3 b8c6', three = `${short} f1b5`;
-  assert.equal(may(resign(played(short), 0)), false); assert.equal(may(resign(played(three), 0)), true); assert.equal(may(runOut(played(three), 0)), true); assert.equal(may(played('f2f3 e7e5 g2g4 d8h4')), false); assert.equal(may(played(three)), false, 'it is not over');
+  assert.equal(may(resign(played(short), 0)), false); assert.equal(may(resign(played(three), 0)), true); assert.equal(begun(kept('', {game: runOut(played(three), 0), minutes: 10, left: [0, 1000]})).play.canLookBack, true); assert.equal(may(played('f2f3 e7e5 g2g4 d8h4')), false); assert.equal(may(played(three)), false, 'it is not over');
   const it = begun(kept(three)); it.play.carryOn(); await it.play.lookBack(); assert.equal(it.play.review, null); assert.equal(it.crew.searched.length, 0);
 });
 

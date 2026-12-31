@@ -1,7 +1,7 @@
 // The captain's chess box, as the great cabin and the world inside it both need to know it. The cabin loads only this, never the game.
 // In the box's own units one square is 1. The board's centre is the origin, y is up and light sits at +z. The hinge is z = 0.
 import type {Side} from './chess/board.ts';
-import {isRecord} from './guards.ts';
+import {isRecord, safeInteger} from './guards.ts';
 
 export type Span = readonly [number, number];
 
@@ -71,11 +71,11 @@ export const boxToShip = ([x, y, z]: readonly [number, number, number]): [number
 export const CHESS_KEY = 'a-view:chess:celestial';
 /** The version of the record under that key. chess/record.ts, which the cabin doesn't load, writes and reads it by this number. */
 export const CHESS_VERSION = 1;
-/** Whether what is kept under `CHESS_KEY` is a game still to be finished. Anything missing, broken or from a later version is not. */
+/** Whether what is kept under `CHESS_KEY` is a game still to be finished, in this version's record or an earlier one's. Anything missing, broken or from a later version is not. */
 export function gameWaits(text: string | null | undefined) {
   if (!text) return false;
   try {
     const kept: unknown = JSON.parse(text);
-    return isRecord(kept) && kept.version === CHESS_VERSION && kept.waiting === true;
+    return isRecord(kept) && safeInteger(kept.version) && kept.version >= 1 && kept.version <= CHESS_VERSION && kept.waiting === true;
   } catch { return false; }
 }

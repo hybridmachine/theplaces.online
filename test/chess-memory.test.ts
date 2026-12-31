@@ -47,7 +47,7 @@ test('the same game seen another way is no new revision', () => {
 
 test('a damaged record is set aside under a second key, and never over an earlier one', () => {
   const illegal = text(kept('e2e4'), 1).replace('e2e4', 'e2e5');
-  for (const spoilt of [illegal, '{"version":1,', 'null', '']) {
+  for (const spoilt of [illegal, text(kept('e2e4'), 1).replace('"version":1', '"version":1.5'), '{"version":1,', 'null', '']) {
     const storage = browser({[CHESS_KEY]: spoilt}), memory = new ChessMemory({storage});
     assert.equal(memory.load(), null);
     assert.deepEqual(Object.fromEntries(storage.texts), {[`${CHESS_KEY}:unreadable`]: spoilt});

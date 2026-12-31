@@ -28,6 +28,11 @@ test('sleep isn\'t charged', () => {
   assert.equal(tick(woken, woken.at + 100).left[LIGHT], 600000 - MAX_GAP - 100);
 });
 
+test('a moment out of order is charged once', () => {
+  const clock = tick(run(startClock(10, 0), LIGHT, 0), 500), early = tick(clock, 200);
+  assert.deepEqual(early, clock); assert.equal(tick(early, 600).left[LIGHT], 600000 - 600);
+});
+
 test('the clock hands over', () => {
   const start = startClock(10, 0), light = ticks(run(start, LIGHT, 0), 0, 5000);
   assert.deepEqual(light.left, [595000, 600000]);
