@@ -122,6 +122,13 @@ test('no word could mean another piece', () => {
   assert.match(says('2k5/1pb2p1Q/p5p1/8/8/2Nn4/PP1r1PPP/5K2 w - - 1 29', 'h7f7').text, /attack your king, your queen and your pawn on b2 at once/);
 });
 
+test('the rook that castles is named without a square, and shown where it still stands', () => {
+  const board = from('5nk1/5pp1/5r1p/3n4/2Q2P2/4B2P/1P6/R3K2R w KQ - 0 1');
+  for (const [move, home, goes] of [['e1g1', 'h1', 'e3f1'], ['e1c1', 'a1', 'e3d1']]) {
+    const found = required(judged(board, move), move); assert.match(found.text, /attack your queen on c4 and your castled rook at once/); assert.deepEqual(found.squares.map(nameOf), ['c4', home]); assert.ok(strikes(found).includes(goes)); assert.ok(isTrueWarning(board, parseMove(move), found));
+  }
+});
+
 test('it tells the reply that is expected, if that is enough', () => {
   // Here nothing the likely reply does can be proved. The pawn could take the knight, but would lose by it, so that is no danger.
   assert.equal(judged(from('r1bqkb1r/pp1n1ppp/2p5/3p4/2BQN2P/5N2/PPP2PP1/R1B1K2R w KQkq - 0 9'), 'c2c3'), null);

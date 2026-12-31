@@ -50,7 +50,7 @@ export const aimsAt = (before: Board, after: Board, {from, to}: Move, kind: Kind
   if (now === PAWN && isPassed(after, to, me) && (me ? to >> 3 : 7 - (to >> 3)) <= NEARING) facts.push({kind: 'passed-pawn', square: to});
   if (isHome(from, kind, me) && reachOf(after, to) > reachOf(before, from)) facts.push({kind: 'develops', piece: kind, from});
   if (now === PAWN && [27, 28, 35, 36].includes(to) && men >= CROWDED) facts.push({kind: 'centre', square: to});
-  if (now === ROOK && isClear(after, to & 7, me) && !isClear(before, from & 7, me)) facts.push({kind: 'open-file', file: to & 7});
+  if (kind === ROOK && isClear(after, to & 7, me) && !isClear(before, from & 7, me)) facts.push({kind: 'open-file', file: to & 7});
   if (kind === PAWN) {
     for (let at = 0; at < 64; at++) {
       const own = after.at(at);

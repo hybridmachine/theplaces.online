@@ -91,9 +91,10 @@ export const dangerOf = (board: Board, move: Move, before: Line, after: Line, lo
   const begun = isEnough && mayBe(first) ? begins(say, after) : null; if (begun && isMore(begun)) return begun;
   if (plain) return {kind: 'takes', reply: plain, end: outcome(say, plain) ?? 'vague'};
   if (!greatest && isEnough && !won && taken(made, first) === PAWN && !first.promotion) return {kind: 'opens', reply: first};
-  // Then another that attacks two things at once, or gives check on the way to something.
+  // Then another that gives check on the way to something. What a quieter one begins isn't looked for: a search would be needed to show that it comes to
+  // anything, and in some 1,900 moves tried there was never one that had more to tell.
   if (least < POINTS[QUEEN]) for (const reply of made.moves()) {
-    if (taken(made, reply) || reply.promotion || !once(made, reply, () => made.inCheck() || aimsOf(made, reply.to).length > 1) || !lasts(made, reply, won + LEAST)) continue;
+    if (taken(made, reply) || reply.promotion || !once(made, reply, () => made.inCheck()) || !lasts(made, reply, won + LEAST)) continue;
     const other = begins(say, {...after, mate: null, moves: [reply]}); if (other && isMore(other) && hurts(reply)) return other;
   }
   // What is only swapped may be named if no more is said of it than that worse follows.
@@ -130,10 +131,12 @@ const mateIn = (say: Scene, reply: Move, within: number): Warning => {
   };
 };
 
+// Where what stands on a square after the move is before it. The rook comes along when light castles.
+const cameFrom = ({board, move}: Scene, at: Square): Square => at === move.to ? move.from : !isCastling(board, move) || at !== (move.from + move.to) / 2 ? at : move.to > move.from ? move.to + 1 : move.to - 2;
 // Light's piece on a square, by the time dark replies. The one that is about to move doesn't stand there yet, so its square would mislead.
-export const mine = ({made, move}: Scene, at: Square) => {
-  const kind = kindOn(made, at), name = PIECE_NAMES[kind]; if (at !== move.to || kind === KING) return named(made, at, 'your');
-  if (move.promotion) return `your new ${name}`;
+export const mine = (scene: Scene, at: Square) => {
+  const {made, move} = scene, kind = kindOn(made, at), name = PIECE_NAMES[kind]; if (cameFrom(scene, at) === at || kind === KING) return named(made, at, 'your');
+  if (move.promotion) return `your new ${name}`; if (at !== move.to) return `your castled ${name}`;
   let count = 0; for (let on = 0; on < 64; on++) if (made.codes[on] === made.codes[at]) count++;
   return count > 1 ? `the ${name} you moved` : `your ${name}`;
 };
@@ -149,16 +152,16 @@ const takes = (say: Scene, take: Move, end: 'whole' | 'back' | 'vague'): Warning
     : `${who(made, take.from)} could then take ${itOr(say, at)}${crowned(take, ' and become')}.`;
   return {
     kind: 'loses', piece, reply: take, title: titleFor(say), text: `${how} ${costs(say, take, end)}`,
-    at, squares: [], strikes: (guards.length ? guards.slice(0, MOST_ATTACKS) : [take.from]).map(from => ({from, on: at}))
+    at, squares: isMover || cameFrom(say, at) === at ? [] : [cameFrom(say, at)], strikes: (guards.length ? guards.slice(0, MOST_ATTACKS) : [take.from]).map(from => ({from, on: at}))
   };
 };
 
 // What to say and draw for a reply that leads to more than it takes itself.
 const start = (say: Scene, reply: Move, piece: Kind, end: string, on: readonly Square[]): Warning => {
-  const {made, move} = say, prey = victimOf(made, reply);
+  const {made} = say, prey = victimOf(made, reply);
   return {
     kind: 'loses', piece, reply, title: titleFor(say), text: `${who(made, reply.from)} could then ${prey >= 0 ? `take ${itOr(say, prey)}` : `go to ${nameOf(reply.to)}`}${end}`,
-    at: reply.to, squares: on.map(at => at === move.to ? move.from : at), strikes: [{from: reply.from, on: reply.to}, ...on.map(at => ({from: reply.to, on: at}))].slice(0, MOST_ATTACKS)
+    at: reply.to, squares: on.map(at => cameFrom(say, at)), strikes: [{from: reply.from, on: reply.to}, ...on.map(at => ({from: reply.to, on: at}))].slice(0, MOST_ATTACKS)
   };
 };
 // Of several pieces attacked at once the best can be saved, unless it is the king that must be.

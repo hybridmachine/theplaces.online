@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {moveText, parseMove, square} from '../shared/chess/board.ts';
 import {resign, type Game} from '../shared/chess/game.ts';
-import {turningPoints, type TurningPoint} from '../shared/chess/look-back.ts';
+import {closingOf, turningPoints, type TurningPoint} from '../shared/chess/look-back.ts';
 import {required} from '../shared/guards.ts';
 import {faultOf, faultsOf, isTrueEnd} from './chess-look-back-oracle.ts';
 import {looked, searched} from './chess-looked.ts';
@@ -25,6 +25,10 @@ test('the move offered is the best there was, and not one that only goes round a
   const wrong = {...last, better: parseMove('d2c1'), kind: 'mistake' as const, ledTo: 'Their queen on a4 could have taken it. You\'d have lost a bishop. But dark played something else.'};
   assert.match(faultOf(game, {...wrong, instead: 'Bishop to c1. This loses nothing.'}) ?? '', /goes back to where it was/); assert.match(faultOf(game, {...wrong, instead: 'Bishop to c1. This loses nothing. The same position would have come round again, towards a draw.'}) ?? '', /far better/);
   assert.match(faultOf(game, {...last, instead: `${last.instead} The same position would have come round again, towards a draw.`}) ?? '', /goes back to nothing/);
+});
+
+test('a game given up where the same position could have come round for the third time is not called lost', () => {
+  const game = resign(played(AROUND.split(' ').slice(0, 30).join(' ')), 0), {before, after} = searched(game, 20_000); assert.doesNotMatch(closingOf(game, before, after).title, /lost/, 'bishop to c1 would have drawn it');
 });
 
 test('what wasn\'t taken back is told before anything smaller', () => {

@@ -165,9 +165,11 @@ const TAKES: Danger[] = [
   ['Their king could then take your {piece} on {square}.', (tried, [prey, at]) => tried.reply.from === tried.made.kingOf(1) && victim(tried.made, tried.reply) === square(at) && isThere(tried.made, square(at), LIGHT, NAMES[prey])],
   ['Their pawn on {square} could then take your {piece} on {square} and become a {piece}.', (tried, [on, prey, at, kind]) => from(tried, 'pawn', on) && victim(tried.made, tried.reply) === square(at) && isThere(tried.made, square(at), LIGHT, NAMES[prey]) && tried.reply.promotion === NAMES[kind]]
 ];
+// Where the rook stands that came along with the king, or -1.
+const besideKing = ({made, move: {from, to}}: Try): Square => made.kingOf(LIGHT) === to && Math.abs(to - from) === 2 && isThere(made, (from + to) / 2, LIGHT, ROOK) ? (from + to) / 2 : -1;
 // By what the reply attacks from there, or by what it takes first. None of these says what it comes to, so that is only judged by `isBig`.
-const aimedAt = (tried: Try, list: string) => [...list.matchAll(/(your king)|(?:your (\w+) on (\w\d))|(?:your new (\w+))|(?:the (\w+) you moved)|(?:your (\w+))/g)].map(([, king, piece, on, fresh, moved, mover]) => king ? tried.made.kingOf(LIGHT)
-  : fresh ? isNew(tried, fresh) ? tried.move.to : -1 : moved ? isMoved(tried, moved) ? tried.move.to : -1 : mover ? isMover(tried, mover) ? tried.move.to : -1 : isThere(tried.made, square(on), LIGHT, NAMES[piece]) ? square(on) : -1);
+const aimedAt = (tried: Try, list: string) => [...list.matchAll(/(your king)|(?:your (\w+) on (\w\d))|(?:your new (\w+))|(?:the (\w+) you moved)|(your castled rook)|(?:your (\w+))/g)].map(([, king, piece, on, fresh, moved, castled, mover]) => king ? tried.made.kingOf(LIGHT)
+  : fresh ? isNew(tried, fresh) ? tried.move.to : -1 : moved ? isMoved(tried, moved) ? tried.move.to : -1 : castled ? besideKing(tried) : mover ? isMover(tried, mover) ? tried.move.to : -1 : isThere(tried.made, square(on), LIGHT, NAMES[piece]) ? square(on) : -1);
 const isFork = (tried: Try, list: string) => {
   const {made, reply} = tried, scene = sceneOf(made, [reply], 2), on = aimedAt(tried, list); return on.length > 1 && on.every(at => at >= 0 && bears(scene.after, reply.to, at)) && cannotSaveAll(scene, on);
 };

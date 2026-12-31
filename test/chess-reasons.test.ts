@@ -387,3 +387,12 @@ test('the oracle knows what a last move took, what the next can take, and what w
     assert.ok(!isTrue(position, lineOf(moves), says), `${position.fen()} ${moves}: ${says}`);
   }
 });
+
+test('a fork is made by the piece that is said to make it', () => {
+  // The knight stands between its king and the queen on e8, so it may take neither rook.
+  const held = kinds('4q2k/8/5r2/2r5/2P5/2NP4/1B3P2/4K3 w - - 0 1', lineOf('c3e4 h8g7 b2f6 g7f6')); assert.ok(!held.includes('fork')); assert.ok(!held.includes('threatens'), JSON.stringify(held));
+  // The rook could take the bishop on g3, but only by leaving its own to be taken.
+  assert.ok(!kinds('8/B7/8/k2K4/q7/1R4b1/1Q3N2/8 w - - 0 1', lineOf('b3a3 g3f2 b2c3 a5a6 a3a4 a6b5')).includes('fork'));
+  // And a pawn that becomes a rook has opened no file.
+  assert.ok(!kinds('4k3/P7/8/8/8/8/8/4K3 w - - 0 1', lineOf('a7a8r e8e7')).includes('open-file'));
+});

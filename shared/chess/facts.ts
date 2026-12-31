@@ -63,7 +63,7 @@ const ifPassed = <T>(board: Board, otherwise: T, ask: () => T): T => {
 };
 
 // The captures and promotions `settle` is weighing, each call's after its caller's.
-const weighed = new Int32Array(4096);
+const weighed = new Int32Array(4096), MOST_MOVES = 220;
 // Positions looked at so far, for whoever wants to stop after so many, and the number at which `settle` gives up.
 let looked = 0, limit = Infinity;
 const gainOf = ({codes}: Board, move: Packed) => {
@@ -90,6 +90,8 @@ const settle = (board: Board, lead: number, plies: number, low: number, high: nu
     if (isBare(board) && !board.moves().length) return stuck;
     if (lead >= high) return lead;
   }
+  // Only checks answered by checks could go on so long. It is left there, as where it has looked at enough.
+  if (start > weighed.length - MOST_MOVES) return lead;
   const loud = board.captures(weighed, start), end = isFull ? board.quiets(weighed, loud, checked) : loud;
   let best = isFull ? -BEYOND : lead, isStuck = isFull;
   for (let next = start; next < end && best < high; next++) {
@@ -122,8 +124,8 @@ export const nets = (board: Board, move: Move, gain: number) => PLIES.every(plie
 export const mayNet = (board: Board, move: Move, gain: number) => PLIES.some(plies => netsAt(board, move, gain, plies));
 
 // Whether something asked at `LONGER` is so. If finding out takes too long, it isn't said.
-const surely = (ask: () => boolean) => {
-  limit = looked + ENOUGH;
+const surely = (ask: () => boolean, most = ENOUGH) => {
+  limit = looked + most;
   const isSo = ask() && looked < limit;
   limit = Infinity;
   return isSo;
@@ -263,15 +265,15 @@ const isPrize = (board: Board, move: Move, gain: number) => {
   return all >= least && nets(board, move, least) && (!worth || isMore(board, move) || winsThere(board, move, worth) && nets(board, move, worth));
 };
 // What is asked about each of the replies: whether the piece that stood on `at` before it can be won now, or the pawn
-// there queened. `wanted` is the lead it has to leave.
-const canGet = (board: Board, reply: Move, at: Square, wanted: number) => {
+// there queened. `wanted` is the lead it has to leave, and `by` the only piece that may take it, if that matters.
+const canGet = (board: Board, reply: Move, at: Square, wanted: number, by?: Square) => {
   const isPawn = board.at(at)?.side !== board.turn;
-  return once(board, reply, () => gets(board, reply.from === at ? reply.to : at, wanted, isPawn));
+  return once(board, reply, () => gets(board, reply.from === at ? reply.to : at, wanted, isPawn, by));
 };
-const gets = (board: Board, now: Square, wanted: number, isPawn: boolean) => {
+const gets = (board: Board, now: Square, wanted: number, isPawn: boolean, by?: Square) => {
   const gain = wanted - leadOf(board);
   if (isPawn) return board.moves().some(move => move.from === now && move.promotion === QUEEN && isPrize(board, move, gain));
-  return takersOf(board, now).some(take => isPrize(board, take, gain));
+  return takersOf(board, now).some(take => (by === undefined || take.from === by) && isPrize(board, take, gain));
 };
 // Whether each reply leaves at least one of the pieces on these squares to be got by the very next move.
 const cantSave = (board: Board, targets: readonly Square[], wanted: number) => {
@@ -360,9 +362,13 @@ export const factsOf = (board: Board, line: Line): Fact[] => {
     ...rescues.filter(({worth}) => worth <= prize).map(({fact}) => fact));
 
   // What the piece does where it lands is beside the point if the line has it taken there at once.
-  const isTaken = answer !== undefined && victimOf(after, answer) === to, aims = aimsOf(after, to);
-  const targets = aims.slice(0, 3);
-  if (targets.length > 1 && comesOut(1) && cantSave(after, targets, lead + 1) && !ifPassed(before, false, () => cantSave(before, targets, lead + 1))) {
+  const isTaken = answer !== undefined && victimOf(after, answer) === to, king = after.kingOf(them);
+  // Held in front of its own king, it only seems to attack what it may not take.
+  const mayTake = (at: Square) => { after.pass(); const may = takersOf(after, at).some(take => take.from === to); after.unmake(); return may; };
+  const aims = aimsOf(after, to).filter(at => at === king || mayTake(at)), targets = aims.slice(0, 3);
+  // It is a fork only if two of them are worth this piece's while.
+  const isPrey = (at: Square) => at === king || (after.inCheck() ? after.moves().some(reply => canGet(after, reply, at, lead + 1, to)) : ifPassed(after, false, () => gets(after, at, lead + 1, false, to)));
+  if (targets.length > 1 && comesOut(1) && cantSave(after, targets, lead + 1) && !ifPassed(before, false, () => cantSave(before, targets, lead + 1)) && targets.filter(isPrey).length > 1) {
     facts.push({kind: 'fork', by: to, targets});
   }
   const seen = isTaken ? [] : linesUp(before, after, move, () => comesOut(1) && owes());
@@ -377,13 +383,10 @@ export const factsOf = (board: Board, line: Line): Fact[] => {
   }
   const choices = before.moves(), others = choices.filter(other => other.from !== from || other.to !== to || other.promotion !== move.promotion);
   // To speak for every other move takes a longer look at each. If that takes too long, the claim is dropped.
-  const noneNets = (gain: number) => {
-    const stop = looked + THOROUGH;
-    return [...PLIES, LONGER].every(plies => others.every(other => looked < stop && !netsAt(before, other, gain, plies)));
-  };
+  const noneNets = (gain: number) => surely(() => [...PLIES, LONGER].every(plies => others.every(other => looked < limit && !netsAt(before, other, gain, plies))), THOROUGH);
   if (!others.length) facts.push({kind: 'only', why: 'legal'});
-  else if (comesOut(0)) { if (noneNets(0) && netsAt(before, move, 0, LONGER)) facts.push({kind: 'only', why: 'safe'}); }
-  else if (kept > -BEYOND && !mayNet(before, move, 0) && noneNets(0) && !netsAt(before, move, 0, LONGER)) facts.push({kind: 'loses-anyway'});
+  else if (comesOut(0)) { if (noneNets(0) && surely(() => netsAt(before, move, 0, LONGER))) facts.push({kind: 'only', why: 'safe'}); }
+  else if (kept > -BEYOND && !mayNet(before, move, 0) && noneNets(0) && surely(() => !netsAt(before, move, 0, LONGER))) facts.push({kind: 'loses-anyway'});
   if (line.mate !== null && line.mate < 0 && -line.mate <= FARTHEST && falls(before, -line.mate, {count: PATIENCE})) {
     facts.push({kind: 'falls', in: -line.mate});
   }

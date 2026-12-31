@@ -41,7 +41,7 @@ const isNamed = (board: Board, move: Move, words: string) => {
     && (kind ? NAMES[kind] : 0) === move.promotion && check === (!made.inCheck() ? undefined : made.moves().length ? ', check' : ', checkmate');
 };
 
-const LISTED = '(?:it|your new \\w+|the \\w+ you moved|your \\w+(?: on \\w\\d)?)';
+const LISTED = '(?:it|your new \\w+|your castled rook|the \\w+ you moved|your \\w+(?: on \\w\\d)?)';
 // What happened, or could have, and the same as a warning would put it.
 const DONE: [RegExp, string][] = [
   [new RegExp(`^(Their .+?) took (${LISTED})( and became a \\w+)?\\. `), '$1 could then take $2$3. '], [new RegExp(`^(Their .+?) took (${LISTED}) and attacked `), '$1 could then take $2 and attack '], [new RegExp(`^(Their .+?) took (${LISTED}), and `), '$1 could then take $2, and '],
@@ -141,7 +141,7 @@ const toldOf = (board: Board, played: Move, text: string) => {
   if (/checkmate/.test(text)) return Infinity; if (/more than a pawn/.test(text)) return 2;
   const said = /(?:lost|have given) a (\w+)/.exec(text)?.[1]; if (said) return WORTH[said];
   const named = (/attacked (.*) at once/.exec(text) ?? /n't (?:have saved|save) (.*?)\./.exec(text) ?? /(?:took|taken) (.*?)(?: and became.*| and become.*)?\. /.exec(text))?.[1] ?? '';
-  return Math.max(0, ...named.split(/, | and /).map(words => /^(?:it|the \w+ you moved)$/.test(words) ? worthAt(board, played.from) : WORTH[/^your (?:new )?(\w+)/.exec(words)?.[1] ?? ''] ?? 0));
+  return Math.max(0, ...named.split(/, | and /).map(words => /^(?:it|the \w+ you moved)$/.test(words) ? worthAt(board, played.from) : WORTH[/^your (?:new |castled )?(\w+)/.exec(words)?.[1] ?? ''] ?? 0));
 };
 /** How light stands at best, by a longer look, counting nothing beyond thirty pawns. */
 const atBest = (board: Board, move: Move) => Math.max(-3000, Math.min(3000, standing(after(board, move), 300_000)));
