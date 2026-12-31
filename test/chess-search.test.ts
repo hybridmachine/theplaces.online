@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, readdirSync} from 'node:fs';
-import {Board, START, moveText} from '../shared/chess/board.ts';
+import {Board, START, moveText, parseMove} from '../shared/chess/board.ts';
 import {evaluate} from '../shared/chess/evaluate.ts';
 import {search} from '../shared/chess/search.ts';
 import type {Limits} from '../shared/chess/search.ts';
@@ -82,6 +82,14 @@ test('it minds the fifty-move rule', () => {
   assert.match(move, /^a2/);
   assert.ok(score > 300);
   assert.equal(best('k7/8/8/8/8/5R2/8/K7 w - - 99 80').score, 0);
+});
+
+test('one move deep it knows a stalemate, and what a pawn taken in passing is worth', () => {
+  const scoreOf = (fen: string, text: string) => search(Board.fromFen(fen), {nodes: NODES, depth: 1, lines: 256}).lines.find(({moves: [move]}) => moveText(move) === text)?.score;
+  assert.equal(scoreOf('7k/5K2/8/6Q1/8/8/8/8 w - - 0 1', 'g5g6'), 0); assert.ok((scoreOf('7k/5K2/8/6Q1/8/8/8/8 w - - 0 1', 'g5g4') ?? 0) > 500);
+  // Dark's best answer is to take the pawn in passing, so this is worth no more than what that leaves light with. No capture of light's changes it.
+  const before = 'r4k2/1b5p/4p3/qNP1npb1/1P1p1P1P/3P4/2R1PK2/5BNr w - - 2 45', after = Board.fromFen(before); for (const way of ['e2e4', 'd4e3']) after.make(parseMove(way));
+  assert.ok((scoreOf(before, 'e2e4') ?? 0) <= evaluate(after), `${scoreOf(before, 'e2e4')} against ${evaluate(after)}`);
 });
 
 test('the first glance knows a draw', () => {

@@ -36,17 +36,19 @@ export const attacks = (board: Board, by: Square, on: Square) => {
 
 /** Whether any run of legal moves could leave `side` giving checkmate with the pieces on the board. */
 export const canEverWin = (board: Board, side: Side): boolean => {
-  const own: Kind[] = [], theirs: Kind[] = [], bishopColours = new Set<number>();
+  const own: Kind[] = [], theirs: Kind[] = [], ownColours = new Set<number>(), theirColours = new Set<number>();
   for (let at = 0; at < 64; at++) {
     const piece = board.at(at);
     if (!piece || piece.kind === KING) continue;
     (piece.side === side ? own : theirs).push(piece.kind);
-    if (piece.kind === BISHOP) bishopColours.add(((at & 7) + (at >> 3)) & 1);
+    if (piece.kind === BISHOP) (piece.side === side ? ownColours : theirColours).add(((at & 7) + (at >> 3)) & 1);
   }
   if (!own.length) return false;
-  if (own.length === 1 && own[0] === BISHOP && !theirs.length) return false;
   if (own.length === 1 && own[0] === KNIGHT && theirs.every(kind => kind === QUEEN)) return false;
-  return !([...own, ...theirs].every(kind => kind === BISHOP) && bishopColours.size === 1);
+  // Bishops of one colour can't attack the squares straight beside the king. Two of those lie next to each square by which a check can come, and the
+  // other king can't reach both. So one has to be blocked, and a rook or queen that blocks it can also take or stop whatever gives the check.
+  if (own.some(kind => kind !== BISHOP) || ownColours.size > 1) return true;
+  return theirs.some(kind => kind === PAWN || kind === KNIGHT) || [...theirColours].some(colour => !ownColours.has(colour));
 };
 
 // `times` is how often the position has now stood. Mate comes first: it beats both counting draws.

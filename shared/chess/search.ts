@@ -303,6 +303,8 @@ class Search {
     this.nodes++;
     if (this.drawn(ply, checked)) return 0;
     const {board, moves, ranks} = this;
+    // Only at a search one move deep is this reached by the move being weighed. Farther down a stalemate is left to the moves above it.
+    if (ply === 1 && !checked && !board.moves().length) return 0;
     if (ply >= PLIES - 2) return evaluate(board);
     const slot = board.hash & this.mask, seen = this.keys[slot] === this.path[ply] && this.known[slot * 2 + 1] !== 0;
     const packed = seen ? this.known[slot * 2] : 0, facts = seen ? this.known[slot * 2 + 1] : 0, open = beta - alpha > 1;
@@ -326,7 +328,8 @@ class Search {
       if (!checked) {
         if (ranks[index] < 0) break;
         // Even winning this piece outright would leave the score short.
-        const gain = WORTHS[board.codes[move >> 6 & 63] & 7] + (move >> 12 ? PROMOTION_GAIN : 0);
+        // A capture or promotion onto an empty square without a promotion is a pawn taken in passing.
+        const prey = board.codes[move >> 6 & 63] & 7, gain = move >> 12 ? WORTHS[prey] + PROMOTION_GAIN : WORTHS[prey || PAWN];
         if (standing + gain + CAPTURE_GAIN <= alpha && gain < WORTH[QUEEN]) { best = Math.max(best, standing + gain + CAPTURE_GAIN); continue; }
       }
       if (!board.legal(move, checked)) continue;

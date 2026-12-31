@@ -103,8 +103,31 @@ test('some pieces can never give mate', () => {
   assert.equal(can('2b1k3/8/8/8/8/8/8/2B1K3', LIGHT), true);
   assert.equal(can('4k3/8/8/8/8/B7/8/2B1K3', LIGHT), false);
   assert.equal(can('4k3/8/8/8/8/8/8/2BBK3', LIGHT), true);
+  // Whatever blocks a way out for the king, if it is a rook or a queen, can also stop the bishop's check.
+  assert.equal(can('3qk3/8/8/8/8/8/8/2B1K3', LIGHT), false); assert.equal(can('3qk3/8/8/8/8/8/8/2B1K3', DARK), true);
+  assert.equal(can('3rk3/8/8/8/8/8/8/2B1K3', LIGHT), false); assert.equal(can('rrqkb3/8/8/8/8/B7/8/2B1K3', LIGHT), true);
+  assert.equal(can('rrqk1b2/8/8/8/8/B7/8/2B1K3', LIGHT), false); assert.equal(can('3rk3/3n4/8/8/8/8/8/2B1K3', LIGHT), true); assert.equal(can('3rk3/3p4/8/8/8/8/8/2B1K3', LIGHT), true);
+  assert.equal(can('3qk3/8/8/8/8/8/8/2BBK3', LIGHT), true);
   assert.equal(can('4k3/8/8/8/8/8/8/1NN1K3', LIGHT), true);
   assert.equal(can('4k3/8/8/8/8/8/4P3/4K3', LIGHT), true);
+});
+
+test('no mate by bishops of one colour is there to be found against rooks, queens and bishops of that colour', () => {
+  // Every square for both kings, and every place beside dark's king for what blocks it: with the bishops wherever they like, no mate.
+  const pieces = ['r', 'q', 'b'], at = (square: number) => [square & 7, square >> 3], near = (a: number, b: number) => { const [x, y] = at(a), [u, v] = at(b); return Math.max(Math.abs(x - u), Math.abs(y - v)) <= 1; };
+  const fen = (men: Record<number, string>) => { let text = ''; for (let rank = 7; rank >= 0; rank--) { let gap = 0; for (let file = 0; file < 8; file++) { const man = men[rank * 8 + file]; if (man) { text += (gap || '') + man; gap = 0; } else gap++; } text += (gap || '') + (rank ? '/' : ''); } return `${text} b - - 0 1`; };
+  let looked = 0; const mates = {barred: 0, open: 0};
+  for (const dark of [56, 57, 59, 49, 35]) for (let light = 0; light < 64; light++) if (!near(dark, light)) {
+    const beside = [-1, 1, -8, 8].map(step => dark + step).filter(to => to >= 0 && to < 64 && near(dark, to) && to !== light && !near(light, to));
+    for (const kind of [...pieces, 'n']) for (let bishop = 0; bishop < 64; bishop++) {
+      const [x, y] = at(bishop), [u, v] = at(dark); if (Math.abs(x - u) !== Math.abs(y - v) || bishop === dark || bishop === light || beside.includes(bishop)) continue;
+      const men: Record<number, string> = {[dark]: 'k', [light]: 'K', [bishop]: 'B'}; for (const to of beside) men[to] = kind;
+      let board; try { board = Board.fromFen(fen(men)); } catch { continue; }   // light's king would be in check too
+      looked++; if (!board.inCheck() || board.moves().length) continue;
+      if (canEverWin(board, LIGHT)) mates.open++; else mates.barred++;
+    }
+  }
+  assert.ok(looked > 3000, `${looked}`); assert.ok(mates.open > 0, 'a knight, or a bishop of the other colour, is no help'); assert.equal(mates.barred, 0);
 });
 
 test('running out of time against a lone king is a draw', () => {
