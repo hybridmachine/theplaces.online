@@ -62,6 +62,7 @@ const pace = (page: Page) => page.evaluate(async () => {
   const frame = await new Promise<Parameters<typeof drawAboard>[0]>(found => { s.drawAboard = frame => { found({...frame}); return drawAboard.call(s, frame); }; }); Reflect.deleteProperty(s, 'drawAboard');
   for (let n = 0; n < 16; n++) { await new Promise(requestAnimationFrame); const since = performance.now(); for (let i = 0; i < 20; i++) s.drawAboard(frame); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); if (n > 3) took.push((performance.now() - since) / 20); } return took.sort((a, b) => a - b)[took.length >> 1];
 });
+const FULL_MS = 2.1;   // for a picture of the board on full. The ship takes about 1.63, and the owner accepted the difference, which is the sea
 const middle = (list: number[]) => +[...list].sort((a, b) => a - b)[list.length >> 1].toFixed(2);
 const answeredNow = (page: Page, timeout = 60_000) => page.waitForFunction(() => { const play = window.__space.chess?.world?.play; return !!play?.saying && !play.wondering; }, null, {timeout, polling: 10});
 
@@ -111,7 +112,7 @@ export function budgets(kit: Kit) {
       const page = await come({...options, game: FULL}), ship: number[] = [], nest: number[] = [], low: number[] = []; await wait(2500); for (let n = 0; n < 3; n++) { ship.push(await pace(page)); await openBox(page); await press(page, 'Carry on'); await wait(900); nest.push(await pace(page)); await dive(page, 'f3'); low.push(await pace(page)); await press(page, 'Rise'); await settled(); await fold(page); await wait(900); }
       rows[name] = {ship: middle(ship), nest: middle(nest), dive: middle(low)}; await gone(page, `frames ${name}`);
     }
-    measured.frames = rows; check(109, 'A picture of the board, from above or below, takes no longer than one of the ship on the same tier, with things to carry aboard and without', Object.values(rows).every(({ship, nest, dive}) => nest > 0 && nest <= ship && dive <= ship), rows);
+    measured.frames = rows; check(109, `A picture of the board, from above or below, takes no more than ${FULL_MS} ms on full, and on the other tiers no longer than one of the ship, with things to carry aboard and without`, Object.entries(rows).every(([name, {ship, nest, dive}]) => { const most = name.startsWith('full') ? FULL_MS : ship; return nest > 0 && dive > 0 && nest <= most && dive <= most; }), rows);
   }
 
   async function visits() {

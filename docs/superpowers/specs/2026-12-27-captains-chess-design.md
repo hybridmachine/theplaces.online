@@ -376,7 +376,7 @@ Targets to measure and record, not measurements.
 - From pressing the button to the first moving frame inside: under 1.5 seconds on the reference laptop.
 - Everything downloaded for chess: under 1 MB.
 - From the crow's nest with all 32 pieces: at most 80 draw calls and 200,000 triangles.
-- Frame times no worse than the ship's own on the same device and tier.
+- Frame times no worse than the ship's own on the same device and tier. (On full, up to 2.1 ms has since been [accepted](#as-built).)
 - The page never stalls for more than 50 ms while the engine thinks.
 - A nudge within one second on the laptop and two on an emulated phone. A look back within 10 and 20 seconds.
 - Opening and folding the box ten times leaves no growth in GPU memory.
@@ -472,15 +472,16 @@ The owner tried the board and the swallow on 27 and 28 December 2026, and had th
 | Button to first moving frame | 1.5 s | 0.7 s, or 1.0 to 1.23 s with shaders the browser has never seen |
 | Download on opening | 1 MB | 943,911 bytes |
 | The board with 32 pieces, both anchors down | 80 draws, 200,000 triangles | under 60 draws, 198,990 triangles by the test's count |
-| A picture of the board on full | the ship's, 1.62 ms | **1.88 ms**. Under the ship's on the lighter tiers |
+| A picture of the board on full | 2.1 ms, first the ship's own 1.62 | 1.88 ms. Under the ship's on the lighter tiers, where that is still the limit |
 | A hint, a threat, a warning | 1 s, 2 s slowed | at most 0.8 s and 1.6 s |
 | Longest gap between frames while the engine thinks | 50 ms | 21 ms |
 | A look back at 40 moves | 10 s, 20 s slowed | 3.6 s and 15.2 s in the middle, 6.7 s and **27.5 s** at the longest known |
 | Longest gap between frames while it opens | | 45 ms, or with shaders the browser has never seen 87 ms on the very first opening and 56 ms on one other. An earlier run had 125 |
 
-**Over budget.** On the full tier the board takes about a quarter of a millisecond longer to draw than the ship, mostly for its sea. A frame has 33 ms.
+**Slower than the ship on full.** There the board takes about a quarter of a millisecond longer to draw than the ship, mostly for its sea. A frame has 33 ms.
 What could be saved without a change to the picture has been: the sky is drawn last, and a cloud is looked up once and not twice. It made no
 difference that could be measured here. Leaving out the fine ripples altogether would save about 0.06 ms, and leaving the clouds out of the water
-about 0.07, so neither would bring it under.
+about 0.07, so neither would bring it under the ship's. On 30 December 2026 the owner accepted the difference and kept the sea as it is. The full tier now
+has a limit of its own, 2.1 ms on the M1 that everything here was measured on, and check 109 holds it to that.
 
 **Known limits.** If a file of the set hangs, the box can't be opened again until that request ends or the page is reloaded. Folded without a connection, it stays shut until there is one. Light pieces on light squares are about 1.3 to 1.7 to 1 in lightness, and 1.12 for the worst pawn at dusk. They are told apart by shape and shadow.

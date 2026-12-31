@@ -33,6 +33,8 @@ The last complete run was on 30 December 2026, in Chrome 159 on an M1. **112 che
 
 All of them were run again on the same day after the review of the pull request, which changed the sea, the sky, the search and what is kept. **113 passed and 109 failed again**, with 1.85 ms against the ship's 1.63. Its pictures looked right, from the board and from beside a piece. The figures and pictures here are still those of the run before.
 
+The owner then accepted the board's time on full, and 109 now allows 2.1 ms there. The other tiers are still held to the ship's time. **109 has passed since**, run by itself: 1.88 ms on full, or 1.85 with nothing to carry aboard. The page itself hadn't changed.
+
 | Group | Checks | Seconds |
 | --- | --- | --- |
 | Whole games by mouse, touch and keyboard, castling, promotion, draws, time, take back | 1–28 | 107 |
@@ -71,7 +73,7 @@ To see that the groups can fail, each was run against a copy of the site with a 
 | **Return to live** lies over **Field notes** at 568x320, as it did until this check was made | layouts | 95 |
 | Reduced motion isn't passed on to the board | motion | 101 |
 | The dark pieces are painted in a light colour | captures | 103 |
-| Six at once: a second's delay on opening, the board drawn four times, the box drawn twice, the page held for 90 ms at each question, slow answers, an engine not thrown away | budgets | 105–109 (109 fails on full without any fault, but here light, plain and the phone went over too), and the parts with the answers and the look back stopped. The engine was missed, since the game throws it away as well |
+| Six at once: a second's delay on opening, the board drawn four times, the box drawn twice, the page held for 90 ms at each question, slow answers, an engine not thrown away | budgets | 105–109 (109 then failed on full without any fault, but here light, plain and the phone went over too), and the parts with the answers and the look back stopped. The engine was missed, since the game throws it away as well |
 | The board's scenery isn't thrown away on leaving | budgets | 110 |
 
 Four others went through at first. One showed that 46 was too weak, so it now also gives a knight away. The other three hardly change what a visitor gets: after castling the rook is in its place at once instead of gliding there (a unit test holds that), the clock of a hidden page stops even without being told to, since no frames are drawn, and a paused sea trembles by a thirtieth of a second. They were replaced by plainer ones.
@@ -94,14 +96,14 @@ All from the last complete run. The load of the machine, as an average over 1, 5
 | The board with 32 pieces, glasses, swallow, arrow and one anchor | 80 draws, 200,000 triangles | 48 and 193,964 on full, 32 and 100,456 on light and plain |
 | The folded box in the cabin | 2 draws | 2, with 2,036 triangles. None when it is out of sight |
 | Longest gap between frames while the engine thinks | 50 ms | 21 ms |
-| **A picture of the board, on full** | the ship's, 1.62 ms | **1.88 ms, over the limit**, or 1.90 with nothing to carry aboard. Beside a piece 1.56 |
+| A picture of the board, on full | 2.1 ms, first the ship's own 1.62 | 1.88 ms, or 1.90 with nothing to carry aboard. Beside a piece 1.56 |
 | The same on light, plain and a phone's size | 1.82, 1.81, 1.45 ms | 1.36, 1.34, 1.16 ms |
 | Left on the graphics card after nine more visits | nothing | nothing. The page's memory grew by 1.5 MB in all |
 | A hint, a threat, a warning | 1 s, 2 s slowed four times | 0.43, 0.43, 0.79 s, or 1.54, 1.54, 1.30 s |
 | A look back at a middling game of 40 moves | 10 s, 20 s slowed | 3.6 s, or 15.2 s |
 | The longest look back known | | 6.7 s, or **27.5 s** |
 
-**The board on full** misses its budget by about a quarter of a millisecond. The complete run before this one had 1.96 against 1.63. The processor's part is no more than the ship's. Most of the rest is the sea, with its fine waves and mirrored clouds: with a flat sea the board costs the same as the ship. Both are far below the 33 ms that a frame has. An earlier measurement drew one picture at a time and passed in one run and failed in another, because the card slows down between pictures to save power.
+**The board on full** takes about a quarter of a millisecond longer than the ship, which was its first limit. The owner has accepted that, so it now has 2.1 ms, on this machine. The complete run before this one had 1.96 against 1.63. The processor's part is no more than the ship's. Most of the rest is the sea, with its fine waves and mirrored clouds: with a flat sea the board costs the same as the ship. Both are far below the 33 ms that a frame has. An earlier measurement drew one picture at a time and passed in one run and failed in another, because the card slows down between pictures to save power.
 
 Slowing a processor doesn't slow the graphics card, so a real phone may do worse. A page has no way to slow a worker either, so its answers were held back until four times as long had gone by.
 
