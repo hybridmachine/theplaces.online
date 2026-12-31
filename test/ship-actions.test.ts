@@ -451,3 +451,55 @@ test('living deck stations pick the frontmost fitting, respect partitions and re
     assert.equal(c.update(pose),pose);
   }
 });
+
+test('the chess set opens from the great cabin and leaves the watch as it was',async t=>{
+  const {chessTarget}=await import('../public/space/ship/chess-box.ts');
+  let opened=0,cancelled=0,changed=0;
+  const cues: string[]=[], options={saved:{},chess:chessTarget,openChess:()=>{opened++;},cancel:()=>{cancelled++;},
+    changed:()=>{changed++;},cue:(name: string)=>{cues.push(name);}};
+  const c=create(seat,options), before=c.state;
+  t.after(()=>c.dispose());
+  assert.equal(c.activate('chess'),true);
+  assert.deepEqual([opened,cancelled,changed],[1,1,0]);
+  assert.equal(c.state,before);
+  assert.equal(c.state.mode,'walking');
+  assert.equal(cues.length,1);
+  // Everything else on the window seat still works, and has the visitor's hands full meanwhile.
+  for(const [actions,mode] of [[['seat'],'seated'],[['lantern'],'operating'],[['seat','aim'],'aiming']] as const) {
+    for(const action of actions) assert.ok(c.activate(action));
+    assert.equal(c.state.mode,mode);
+    assert.equal(c.activate('chess'),false,mode);
+    while(c.back());
+  }
+  assert.equal(opened,1);
+  // Within reach, in this room and on this deck only.
+  for(const pose of [...DESTINATIONS.filter(d=>d.id!=='05'),...ACTIONS.filter(a=>a.id!=='signal'),{...seat,position:[2.8,0]}]) {
+    c.sync(pose);
+    assert.equal(c.activate('chess'),false,pose.id);
+  }
+  c.sync({...seat,position:[2.6,0]});
+  assert.ok(c.activate('chess'));
+  c.sync(seat,false);
+  assert.equal(c.activate('chess'),false,'nor while the page is elsewhere');
+  c.sync(seat);
+  // Paused, it opens without a sound.
+  c.update(seat,{paused:true});
+  const heard=cues.length;
+  assert.ok(c.activate('chess'));
+  assert.equal(cues.length,heard);
+  // Until something is there to open, it is harmless.
+  const early=create(seat,{chess:chessTarget});
+  assert.ok(early.activate('chess'));
+  assert.equal(early.state.mode,'walking');
+  early.dispose();
+});
+
+test('with the switch off there is no chess set to open',()=>{
+  let opened=0;
+  const c=create(seat,{openChess:()=>{opened++;}});
+  assert.equal(c.activate('chess'),false);
+  assert.equal(opened,0);
+  assert.ok(c.activate('seat'));
+  assert.equal(c.state.mode,'seated');
+  c.dispose();
+});

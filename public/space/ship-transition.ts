@@ -1,6 +1,8 @@
-// The crossing between the Sky Room and the ship in the bottle: boarding, coming back, and taking up a saved visit.
+// The crossing between the Sky Room and the ship in the bottle: boarding, coming back, and taking up a saved visit. The captain's chess set is
+// opened from here too, since it is reached only from aboard and none of its own files may be asked for before that.
 import type {Object3D} from 'three';
 import type {Calendar, Weather} from '../../shared/world.ts';
+import type {ShipPose} from '../../shared/ship-walk.ts';
 import type {ViewPose} from './place-memory.ts';
 import type {SpaceView} from './space-view.ts';
 import type {loadShip} from './ship/index.ts';
@@ -43,6 +45,8 @@ export interface ShipFrame {
   reducedMotion: boolean;
   variant: string;
   crossing?: number | null;
+  /** Another eye than the visitor's, on the way to the chess box and back. */
+  eye?: {display: ShipPose & {eyeHeight?: number}; zoom: number};
   timing?: ShipMetrics;
 }
 
@@ -116,6 +120,7 @@ export async function boardShip(view: SpaceView,saved: ViewPose | null) {
 export function leaveShip(view: SpaceView,error?: unknown) {
   // A fade that is carrying them off the ship, or about it, is finished first.
   if(!view.aboard || !error && view.passage?.busy) return;
+  view.closeChess();
   if(error || view.openingShip || !view.motion || !view.shipPreview || view.shipPreview.path.cut)
     return view.finishShip(error);
   view.clearMotion();
@@ -129,6 +134,7 @@ export function leaveShip(view: SpaceView,error?: unknown) {
 export function finishShip(view: SpaceView,error?: unknown) {
   const request=view.openingShip, preview=view.shipPreview ?? request?.preview;
   if(!request && !preview) return;
+  view.closeChess();
   const home=view.state.place==='ship'?view.state.home:request?.stage !== 'returning' ? request?.home : undefined;
   if (request?.stage !== 'returning') request?.cancelDecks?.();
   view.openingShip=null;view.shipPreview=null;view.shipGlint=0;
@@ -183,6 +189,32 @@ export function drawShip(view: SpaceView,frame: ShipFrame) {
     view.shipCue?.('rope');
   }
   return ids;
+}
+
+// For how long, in ms, to wait for each part of the chess set that is on its way. At 150 kbit/s all of them come in time. A slower connection may take
+// a second press, for which whatever has come by then is kept.
+export const LATEST = 30_000;
+/** What is coming, or an error if it hasn't come by the latest, or as soon as nobody wants it any more. A request that is neither answered nor refused would otherwise be waited for for ever. */
+export const inTime = <T>(coming: Promise<T>, what: string, signal?: AbortSignal) => new Promise<T>((resolve, reject) => {
+  const closed = () => reject(new Error('The box was closed before it had opened.')), bell = setTimeout(() => reject(new Error(`${what} never came.`)), LATEST);
+  if (signal?.aborted) closed(); else signal?.addEventListener('abort', closed, {once: true});
+  coming.then(resolve, reject).finally(() => { clearTimeout(bell); signal?.removeEventListener('abort', closed); });
+});
+// The chess set is asked for when its box is pressed. Not in a fade, which may be taking the visitor somewhere else.
+export async function openChess(view: SpaceView) {
+  if (view.chessStage || view.passage?.busy || !view.shipPreview || view.openingShip || !canHostShip(view)) return;
+  const request = view.openingChess = {};
+  view.chessError = false; view.clearMotion();
+  try {
+    const [{ChessVisit}] = await inTime(Promise.all([view.loadChess(), view.readyChess?.()]), 'The way into the chess set');
+    if (request !== view.openingChess) return;
+    const chess = view.chess = new ChessVisit(view, {changed: () => {
+      if (chess.stage === null && chess === view.chess) { view.chess = null; if (chess.failure) view.chessFailed(chess.failure, chess.reason); }
+      view.shipChanged?.();
+    }});
+    view.openingChess = null;
+    await chess.open();
+  } catch (error) { if (request === view.openingChess) { view.openingChess = null; view.chessFailed(error); } }
 }
 
 // A saved visit waits for the cabin's rooms, or a clear view of the bottle if that comes first, and for a journey being made

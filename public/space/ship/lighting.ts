@@ -132,6 +132,11 @@ if(treatment<.5){
 }
 `;
 
+/** How much daylight there is, 0 to 1. */
+export const daylight=({calendar,weather}: Pick<DeckFrame,'calendar' | 'weather'>)=>(calendar?.light??1)*(1-.35*(weather?.cloud??0));
+/** What the painted light aboard is set to for that much of it. */
+export const cabinDials=(day: number)=>({day:[day,day*.94,day*.86],fill:[.075+.088*day,.092+.11*day,.19+.14*day],lamps:[1-.55*day],fire:1});
+
 export function shipLighting() {
   const dials={sunlight:{value:1},lantern:{value:0},weatherTime:{value:0},yardAngle:{value:.62},
     treatment:{value:3},mirrorLamp:{value:0},panes:{value:new Float32Array(5).fill(1)}};

@@ -545,23 +545,17 @@ What changed from the design, each time with the reason:
   (1.3). The Old Oak brings `oak-lighting.js` (1.8). The objects share the first two and the last with the rooms. Most of what they hold was in
   larger files before. The map asks for `ship-plan.js` (5.3) after the first view, on every visit that has a map.
 
-### Merging with the captain's chess set
+### With the captain's chess set
 
-For whoever merges second. The reviewer read both branches. Nothing has been built or tried with the two together. What is said of the code here has
-been checked, and what is said of the chess branch is the reviewer's.
+The chess set was merged second. It is aboard by default, and `?chess=0` leaves it out. What had to be joined by hand:
 
-- **A journey being made ready can set out under the game.** `Travel.#engaged()` in `public/space/travel.ts` says whether the visitor is in the middle
-  of something. It must also ask for chess's `chessStage`, and `TravelHost` there must name it. Git won't show a conflict.
-- **The chess set may stay open when the visitor leaves the ship.** The bodies of `leaveShip` and `finishShip` have moved from `space-view.ts` to
-  `public/space/ship-transition.ts`, and what is left calls them. Taking this branch's side in `space-view.ts` drops chess's `closeChess()` calls, so
-  put them in the moved functions.
-- **`this.drawShip` is gone.** It is the function `drawShip(view, frame)` in `ship-transition.ts` now. Chess's `drawAboard` calls the old method.
-- **Three files are near their line limits,** and both branches add to them: `space-view.ts` has 1,323 lines of 1,340, `ship/decks.ts` 738 of 740 and
-  `app.ts` 487 of 500.
-- **Two tests to add:** opening the chess box ends a journey still being made ready, and leaving the ship by a journey closes the chess set. A journey
-  leaves her through `SpaceView.arriveAt`, which calls `finishShip`.
-- **Look at `SpaceView.atLarge` too.** It says when the **Map** and **Bag** buttons and what lies near are offered, and knows a station aboard only by
-  `controls.state.mode`. If the game leaves that at `walking`, they stay up over it.
+- **No journey while the box is opening, open or closing.** `Travel` asks the view for `chessStage` with everything else that has the visitor.
+  Opening the box ends a journey still being made ready, and the box doesn't open under a fade that is carrying someone off.
+- **Whoever leaves the ship leaves the game first, with it saved.** `leaveShip` and `finishShip` in `ship-transition.ts` both call `closeChess()`.
+  A journey leaves her through `SpaceView.arriveAt`, which calls `finishShip`.
+- **Map, Bag and what lies near are away meanwhile.** `SpaceView.atLarge` is false because `captureKind` is null for every `chessStage`. The mode
+  of the ship's controls stays at `walking` and doesn't tell. The Bag button gives up its room in the row of tools, as at the desk.
+- **Field notes** name chess among what is kept separately only where the chess set is aboard.
 
 ### Not done yet
 

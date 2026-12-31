@@ -482,21 +482,21 @@ dialog.map-panel{--map-gutter:clamp(12px,4vw,28px);width:780px;margin:auto;paddi
   .scene-caption:has(#walk-help-button:not([hidden])):has(#offer button:not([hidden])):not(:has(#walking-instructions:not([hidden]))){max-width:100%}
 }
 
-/* Out of sight at a doorway it keeps its room, and at the telescope and the desk it doesn't. */
+/* Out of sight at a doorway it keeps its room, and at the telescope, the desk and the chess set it doesn't. */
 #bag-button.away{visibility:hidden}
-:is(.observing,.puzzling) #bag-button{display:none}
+:is(.observing,.puzzling,.at-chess) #bag-button{display:none}
 /* The words beside the tools give way first. */
 .tools:has(#bag-button:not([hidden])){flex:none}
 /* One more tool in the same row of a phone. */
 @media(max-width:440px){
-  body:not(.observing,.puzzling) .tools:has(#bag-button:not([hidden])){width:auto;margin-inline:-12px;gap:3px}
+  body:not(.observing,.puzzling,.at-chess) .tools:has(#bag-button:not([hidden])){width:auto;margin-inline:-12px;gap:3px}
   .tools:has(#bag-button:not([hidden])) :is(#arrival-button,#follow-button){padding-inline:6px}
 }
 @media(max-width:389px){
   #world.walkable ~ .scene-footer .tools:has(#bag-button:not([hidden])) .phone-return-label{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}
   #world.walkable ~ .scene-footer .tools:has(#bag-button:not([hidden])) #arrival-button .icon{display:inline-flex}
 }
-@media(max-width:350px){body:not(.observing,.puzzling) .tools:has(#bag-button:not([hidden])){margin-inline:-16px;gap:0}}
+@media(max-width:350px){body:not(.observing,.puzzling,.at-chess) .tools:has(#bag-button:not([hidden])){margin-inline:-16px;gap:0}}
 
 /* The bag, on the map's paper. Its header stays while a long list scrolls. */
 dialog.bag-panel{--map-gutter:clamp(16px,5vw,28px);width:460px;margin-block:auto;padding:0;overflow:hidden}

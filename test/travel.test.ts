@@ -24,7 +24,7 @@ function setOut(changes: Partial<Host> = {}, motion = true) {
   const input = {forward: 0, strafe: 0};
   const view: Host = {
     state: START, space: S, passage, keys: {input: () => input}, route: null, glideFrom: null, sitting: null, observing: false, openingScope: null,
-    openingShip: null, shipPreview: null, shipEnabled: true, treehouse: true, walkPlan: I, inside: {pending: [], buildNext() { calls.push('buildNext'); }},
+    openingShip: null, chessStage: null, shipPreview: null, shipEnabled: true, treehouse: true, walkPlan: I, inside: {pending: [], buildNext() { calls.push('buildNext'); }},
     insideFailed: false, interiorArtLoading: null, oakInside: {}, oakFailed: false, resumeShip: null,
     clearMotion() { calls.push('clearMotion'); view.glideFrom = null; }, prefetchInteriorArt() { calls.push('art'); }, prefetchExplorerAtlas() { calls.push('atlas'); },
     buildInside() { calls.push('buildInside'); }, loadOak() { calls.push('loadOak'); }, leaveShip() { calls.push('leaveShip'); view.openingShip = null; }, flushPlace() { calls.push('flushPlace'); },

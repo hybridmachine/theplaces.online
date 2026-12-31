@@ -820,12 +820,12 @@ test('the Celestial, the map and the objects are each on by default and switched
   }
   for (const [search, enabled, hasHome] of [
     ['', true, true], ['?ship=1', true, true], ['?ship=0', false, true],
-    ['?interior=0&ship=1', false, false], ['?check&bare=1', true, false], ['?mementos=1', true, true], ['?mementos=0', true, true], ['?map=0', true, true],
+    ['?interior=0&ship=1', false, false], ['?check&bare=1', true, false], ['?mementos=1', true, true], ['?mementos=0', true, true], ['?map=0', true, true], ['?chess=0', true, true], ['?chess=1', true, true],
   ] as const) {
     browser.location.search = search;
     const view = new SpaceView({getContext: () => null});
     assert.equal(view.shipEnabled, enabled, search);
-    assert.deepEqual([view.mementosOn, view.mapped], [search !== '?mementos=0', search !== '?map=0'], search);
+    assert.deepEqual([view.mementosOn, view.mapped, view.hasChess], [search !== '?mementos=0', search !== '?map=0', enabled && search !== '?chess=0'], search);
     assert.equal(await view.init(), false, 'no WebGL');
     if (hasHome) assert.deepEqual(view.state, home, search);
     else assert.equal(view.state.place, 'yard', search);

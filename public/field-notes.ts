@@ -82,6 +82,8 @@ export class FieldNotes {
   hasMap: boolean;
   /** Once something has been found, as for the Bag button. Before that the page doesn't speak of a bag. */
   hasBag: boolean;
+  /** Whether the captain's chess set is aboard. */
+  hasChess: boolean;
   declare $;
   forgetPlace: typeof forgetStoredPlace;
   undo: Undo | null;
@@ -108,7 +110,7 @@ export class FieldNotes {
     }
     this.memory=memory;this.serial=0;this.summary=null;this.error=false;this.forgot=false;this.resetNotice=false;this.readHistory=null;
     // Set by the page while the 3D view is the painter; only the storage sentence reads it.
-    this.inYard=false;this.hasMap=false;this.hasBag=false;
+    this.inYard=false;this.hasMap=false;this.hasBag=false;this.hasChess=false;
     this.$=(selector: string)=>required(root.querySelector(selector), selector);
     this.forgetPlace=forgetPlace;
     this.undo=null;this.feedback='';
@@ -251,8 +253,9 @@ export class FieldNotes {
   }
   render() {
     let storageMessage=this.feedback||(this.memory.available?this.inYard?'This browser remembers your visit and where you stopped.':'This browser remembers your visit for your next field notes.':'Visits cannot be remembered on this browser. These notes are available for this visit.');
-    // Forgetting visits leaves jigsaws, the map and what is carried alone: they can be hours of work, and each has its own way to start again.
-    if(this.memory.available)storageMessage+=` Puzzles${this.hasMap?this.hasBag?', your map and your bag':' and your map':this.hasBag?' and your bag':''} are kept separately.`;
+    // Forgetting visits leaves jigsaws, the map, what is carried and the chess game alone: they can be hours of work, and each has its own way to start again.
+    const kept=['Puzzles',...this.hasMap?['your map']:[],...this.hasBag?['your bag']:[],...this.hasChess?['chess']:[]],last=kept.pop();
+    if(this.memory.available)storageMessage+=` ${kept.length?`${kept.join(', ')} and `:''}${last} are kept separately.`;
     const status=this.$('#visit-storage');
     if(status.textContent!==storageMessage)status.textContent=storageMessage;
     const button=this.$('#forget-visits'),label=this.undo?'Undo':'Forget visit memory';

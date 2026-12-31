@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Chess study · A View</title>
+<link rel="stylesheet" href="../space/chess/chess.css">
+<style>
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;overflow:hidden;background:#17455a;color:#f4f1e7;font:15px/1.35 system-ui;-webkit-text-size-adjust:100%}[hidden]{display:none!important}
+#world{position:fixed;inset:0;width:100%;height:100%;display:block}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#look{position:fixed;left:22px;top:18px;display:flex;gap:8px;align-items:flex-start;z-index:1}
+#look button,#look select{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #ffffff4d;background:#14284fee;color:inherit;font:inherit;cursor:pointer}
+#look :focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
+#more{max-width:300px;padding:0 14px;border-radius:22px;background:#101f3ee0;font-size:13px}#more[open]{padding-bottom:12px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer}#more p{margin:8px 0}
+body.bare :is(#look,#chess-panel),body.study #chess-panel{display:none}
+@media(max-width:800px) and (min-height:520px){#look{left:10px;top:calc(66px + 62vw)}}
+@media(max-height:519px){#look{left:8px;top:auto;bottom:8px}}
+</style>
+<canvas id="world" aria-hidden="true"></canvas>
+<div id="chess-board" tabindex="0" role="application" aria-label="Chess board" aria-describedby="keys"></div>
+<section id="chess-panel" aria-label="Chess" hidden></section>
+<p id="spoken" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+<div id="look"><details id="more"><summary>Help</summary>
+<p>Tap a piece, then a marked square, or drag it there. Drag anywhere else to turn the board. Pinch or scroll to come closer. Double-tap a piece to dive down beside it.</p>
+<p id="keys">Keys: arrows move the marker, Enter picks up and puts down, Escape lets go or rises, D dives, Shift and arrows turn, plus and minus zoom, 0 shows the whole board.</p>
+<p><label>Hour <input id="hour" type="range" min="0" max="24" step="any"></label> <output id="clock"></output> <select id="sky" aria-label="Weather"><option value="asked">as asked</option><option>clear</option><option>cloudy</option><option>rain</option></select></p>
+<button id="down">Look straight down</button> <select id="tier" aria-label="Detail"><option>full</option><option>light</option><option>plain</option></select><p id="figures"></p></details></div>
+<script type="module" src="./chess-study.js"></script>
+</html>

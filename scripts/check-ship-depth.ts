@@ -3,6 +3,7 @@ import type {SurfaceFace} from './mesh-overlap.ts';
 // Report the two triangles and a walking eye from which to inspect each seam.
 import * as THREE from '../public/assets/vendor/three-0.170.0.module.js';
 import {createDecks,hullHalfWidth} from '../public/space/ship/decks.ts';
+import {createChessBox} from '../public/space/ship/chess-box.ts';
 import {createShipStudy} from '../public/space/ship/study.ts';
 import {toThree} from '../public/space/geometry.ts';
 import {FLIGHTS} from '../shared/ship-plan.ts';
@@ -86,12 +87,16 @@ const poses={
     pour:.5,chart:'depth',specimen:'thread',modelHelm:-1,cover:.55,star:.5,crates:[.6,.6,.6],depth:19,watch}
 };
 const decks=createDecks(THREE), study=createShipStudy(THREE,hullHalfWidth);
-const root=new THREE.Group().add(decks.scene,study.scene);
+// Shut, open and resting on a pawn, as it is with a game waiting.
+const chess=createChessBox(THREE,{art:null}), boxes={resting:{open:0,waiting:false},open:{open:1,waiting:false},moving:{open:0,waiting:true}};
+const root=new THREE.Group().add(decks.scene,study.scene,chess.group);
 try {
-  for(const [name,actions] of Object.entries(poses)) {
+  for(const name of ['resting','open','moving'] as const) {
+    const actions=poses[name];
     const frame={allVisible:true,actions,motionSeconds:name==='moving'?7.3:0};
     decks.update(frame);
     study.update(frame);
+    chess.set(boxes[name]);
     const result=inspect(root);
     console.log(JSON.stringify({name,eyes:eyes.length,...result}));
     if(result.exposed.length) process.exitCode=1;
@@ -99,4 +104,5 @@ try {
 } finally {
   decks.dispose();
   study.dispose();
+  chess.dispose();
 }

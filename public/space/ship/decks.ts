@@ -12,7 +12,7 @@ import {createInteriorLight} from '../interior/light.ts';
 import type {Finish} from '../interior/construction.ts';
 import {boards} from './study.ts';
 import {mainTop} from './lookout.ts';
-import {shipLighting} from './lighting.ts';
+import {cabinDials,daylight,shipLighting} from './lighting.ts';
 import {batches,litBy} from './deck-batches.ts';
 import {fitOut, setHardware} from './joinery.ts';
 import {forecastle, netWalk, setBowHardware} from './forecastle.ts';
@@ -617,13 +617,13 @@ function* installDecks(THREE: typeof import('three'),{scene,light,map,masks,art,
     // For what lies here that is a visitor's own. The guest is null unless there is any.
     guest:null as DeckGuest | null,metal,litBy,material:(finish: Finish={})=>receivers.shade(light.material(finish)),
     update(frame: DeckFrame) {
-      const {pose,camera,calendar,weather,allVisible=false,actions={},variant='final'}=frame;
-      const day=(calendar?.light??1)*(1-.35*(weather?.cloud??0));
+      const {pose,camera,allVisible=false,actions={},variant='final'}=frame;
+      const day=daylight(frame);
       receivers.set(day,frame);
       setHardware(moving,actions);
       setBowHardware(moving,frame);
       for(const update of stations) update(frame);
-      light.set({day:[day,day*.94,day*.86],fill:[.075+.088*day,.092+.11*day,.19+.14*day],lamps:[1-.55*day],fire:1});
+      light.set(cabinDials(day));
       const spans=allVisible||!pose||!camera?null:
         visibleCells(pose,vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements,camera.position);
       visible=[...(spans??edges).keys()];

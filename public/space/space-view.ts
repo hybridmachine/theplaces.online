@@ -11,7 +11,7 @@ import type {LifeFixture, LifeSample} from './life/types.ts';
 import type {SkyColours} from './scene/types.ts';
 import type {ViewPose} from './place-memory.ts';
 import type {InteriorArt} from './interior-art-loader.ts';
-import {boardShip, leaveShip, finishShip, drawShip, resumeVisit, type Preview, type OpeningShip, type ReturningShip, type ShipMetrics, type BottleCheck} from './ship-transition.ts';
+import {boardShip, leaveShip, finishShip, drawShip, openChess, resumeVisit, type Preview, type OpeningShip, type ReturningShip, type ShipFrame, type ShipMetrics, type BottleCheck} from './ship-transition.ts';
 
 import {PICTURES} from '../../shared/lakeside-pictures.ts';
 import * as THREE from '../assets/vendor/three-0.170.0.module.js';
@@ -56,7 +56,7 @@ type OakInterior = ReturnType<typeof import('./oak-rooms.ts').buildOakRooms>;
 type Desk = typeof import('../../shared/lakeside-puzzles.ts');
 /** What is asked for once the view is up. */
 export type LatePart = 'explorer' | 'travel' | 'mementos';
-import {interiorSwitch, hidingSwitch, puzzleSwitch, PUZZLE_KEY, verticalFov, arrivalForAspect, lightLevels, sunshine,
+import {interiorSwitch, hidingSwitch, puzzleSwitch, chessSwitch, PUZZLE_KEY, verticalFov, arrivalForAspect, lightLevels, sunshine,
   PASS_SCALE, TIER_PASS, MAX_VERTICAL_FOV, FOG_DENSITY, LOOK_PER_PIXEL, STAIR_FLUSH_RADIUS, INTERIOR_PREFETCH_RADIUS,
   LIGHT, clamp01, LAMP_SEEN, FIRE_SEEN, EMBERS_SEEN, PHONE_CANVAS, askAgainAfter,
   type CanvasProbe, type ViewOptions, type IndoorFrame, type WindowDraw, type Overlay} from './view-settings.ts';
@@ -82,6 +82,10 @@ export class SpaceView {
   shipPreview: Preview | null;
   openingShip: OpeningShip | ReturningShip | null;
   shipError: boolean;
+  chess: import('./chess-visit.ts').ChessVisit | null = null;
+  openingChess: object | null = null;
+  chessError = false;
+  chessReason = '';
   treehouse: boolean;
   oakFailure: string | null;
   oakBare: boolean;
@@ -208,6 +212,8 @@ export class SpaceView {
   declare shipControls: ReturnType<typeof import('../../shared/ship-actions.ts').mooredControls> | undefined;
   declare shipMetrics: ShipMetrics;
   declare shipChanged?: () => void;
+  /** Whatever the page has to load before the chess set can open. */
+  declare readyChess: (() => Promise<unknown>) | undefined;
   declare shipCue: ((name:string)=>void) | undefined;
   declare cancelGesture: (() => void) | undefined;
   declare keptPuzzles: boolean;
@@ -228,7 +234,7 @@ export class SpaceView {
     this.arrival = arrivalForAspect(space, innerWidth / innerHeight);
     this.state = pose(this.arrival);
     // Walking: held keys, drag deltas gathered since the last frame, an optional glide home, and the remembered place.
-    this.keys = new WalkKeys(window, {blocked: () => !!this.sitting || [...document.querySelectorAll('dialog')].some(d => d.open)});
+    this.keys = new WalkKeys(window, {blocked: () => !!this.sitting || !!this.chessStage || [...document.querySelectorAll('dialog')].some(d => d.open)});
     let storage = null; try { storage = localStorage; } catch {}
     const flags = new URLSearchParams(location.search);
     this.shipEnabled = !!interior && flags.get('ship') !== '0';
@@ -303,12 +309,12 @@ export class SpaceView {
   loseContext(event: Event) {
     event.preventDefault();
     if (this.failed || this.disposed) return;
-    this.failed = true; this.unseat(); this.onFailure?.();
+    this.failed = true; this.closeChess(); this.unseat(); this.onFailure?.();
   }
   get tier() { return this.meter.tier; }
   // Only offer a picture once the canvas contains a complete, unobscured view.
   get captureKind() {
-    if (!this.shown || this.failed || this.disposed || this.passage?.busy || this.openingScope || this.openingShip || this.sitting) return null;
+    if (!this.shown || this.failed || this.disposed || this.passage?.busy || this.openingScope || this.openingShip || this.sitting || this.chessStage) return null;
     if (this.state.place==='ship') return this.shipPreview ? 'ship' : null;
     if (this.observing) return this.scope?.shaded ? null : 'telescope';
     if (this.state.place === 'treehouse') return this.oakInside ? 'treehouse' : null;
@@ -918,6 +924,20 @@ export class SpaceView {
   previewShip(saved: ViewPose | null=null) { return boardShip(this,saved); }
   leaveShip(error?: unknown) { leaveShip(this,error); }
   finishShip(error?: unknown) { finishShip(this,error); }
+  /** Whether the captain's chess set is aboard. */
+  get hasChess() { return this.shipEnabled && chessSwitch(); }
+  // The captain's chess set. 'preparing' from the press on the box until the first frame of the way in, and null while it is shut.
+  get chessStage() { return this.chess?.stage ?? (this.openingChess ? 'preparing' : null); }
+  loadChess() { return import('./chess-visit.ts'); }
+  openChess() { return openChess(this); }
+  chessFailed(error: unknown, reason = 'The chess set won\'t open just now.') { this.chessError = true; this.chessReason = reason; console.warn('The chess set is unavailable.', error); }
+  // Escape steps back from whatever is open or held there first.
+  foldChess() { if (this.chess?.stage !== 'inside' || !this.chess.world?.back()) this.leaveChess(); }
+  leaveChess(error?: unknown) { this.openingChess = null; this.chess?.leave(error); }
+  // At once, the game saved: the ship or the whole view is going.
+  closeChess() { const {chess} = this; this.openingChess = this.chess = null; chess?.dispose(); }
+  // If the chess set fails, the ship is drawn after all.
+  drawAboard(frame: ShipFrame) { this.chess?.draw(frame); return this.chess?.covers ? [] : drawShip(this,{...frame, ...this.chess?.cabin}); }
   get canObserve() {
     if (this.aboard) return false;
     if (!this.shown || this.disposed || this.scopeFailed || this.passage?.busy || this.state.floor !== 1 ||
@@ -1160,13 +1180,14 @@ export class SpaceView {
   // For whoever owns the frame loop, once a frame. It costs nothing while nothing on the table changes. The light is the room's own,
   // so a private light study and a paused view hold here as they do there.
   drawTable() {
+    this.chess?.refresh();
     if (!this.seat || !this.jigsawTable) return;
     try { this.jigsawTable.render(this.lightOnTable()); } catch (error) { this.jigsawFailure(error); }
   }
   // Grab-style: dragging right turns the view left, dragging down tilts it up.
   lookBy(dx: number, dy: number) {
     if (!this.shown) return; // a drag before the view is shown is dropped
-    if (this.openingScope || this.openingShip || this.sitting) return;
+    if (this.openingScope || this.openingShip || this.sitting || this.chessStage) return;
     if (this.observing && this.scope) {
       const scale = this.scope.dragScale;
       this.scope.move(-dx * scale, dy * scale);
@@ -1196,6 +1217,7 @@ export class SpaceView {
     return {...target, image: this.oakTreeArt.image};
   }
   walkToScreen(x: number, y: number) {
+    if (this.chessStage) return false;
     if (this.shipPreview && !this.openingShip) return !!this.passage?.busy || this.shipPreview.pick(x,y);
     if (!this.shown || this.aboard || this.observing || this.openingScope || this.sitting || this.passage?.busy) return false;
     this.glideFrom = this.turning = null;
@@ -1255,7 +1277,7 @@ export class SpaceView {
     }
     // A fade aboard goes on below, as any other does.
     if (this.aboard && !this.passage?.busy) {
-      if(this.shipPreview && !this.openingShip) {
+      if(this.shipPreview && !this.openingShip && !this.chessStage) {
         this.shipPreview.step({...keys,look},dt);
         this.state={place:'ship',...this.shipPreview.pose,home:this.state.home};
         this.memory.note(this.state,walking||this.looked||this.shipPreview.nav.walking);
@@ -1427,7 +1449,7 @@ export class SpaceView {
     let previewIds;
     if (this.aboard) {
       try {
-        previewIds=drawShip(this,{tier:this.tier, calendar:c, weather:w, motionSeconds, realSeconds, study, stale:!!this.shipStale,
+        previewIds=this.drawAboard({tier:this.tier, calendar:c, weather:w, motionSeconds, realSeconds, study, stale:!!this.shipStale,
           paused:!!this.shipPaused, motion:this.motion, reducedMotion:!this.motion,
           variant:this.check ? this.shipVariant ?? 'final':'final'});
       } catch(error) { this.finishShip(error); }
@@ -1443,7 +1465,7 @@ export class SpaceView {
     if (this.shown && !this.passage?.busy) {
       const t = performance.now(), tier = this.meter.tier;
       this.budget.frame(t, {indoors:indoors || tree, live: ids.length});
-      const next = this.meter.frame(t, {indoors:indoors || tree, hold: !!seated || (indoors || tree) && ids.length > 1});
+      const next = this.meter.frame(t, {indoors:indoors || tree, hold: !!seated || !!this.chessStage && this.chessStage !== 'inside' || (indoors || tree) && ids.length > 1});
       if (next !== tier) { this.shipDeckTemplate = null; this.setPass(TIER_PASS[next]); this.releasePass(); }
     }
     return conditions;

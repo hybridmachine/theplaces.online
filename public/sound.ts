@@ -54,7 +54,21 @@ const bagSounds: Record<'take' | 'set', Strike[]> = {
   set:[[0,.11,172,104,.04,.004],[0,.03,820,.8,.026,.002,'noise']]
 };
 
-// Even noise, two seconds of it, for the envelopes of both to shape.
+// The captain's chess set. A piece is turned wood on wood, and one that has been taken goes into velvet. The bell is the watch bell, two strokes
+// of it and quieter than the one on deck. Sand is a few grains at a time, asked for again and again while it runs.
+export type ChessSound='move' | 'capture' | 'chirp' | 'bell' | 'sand';
+const SAND_AT_ONCE=3;
+const chessSounds: Record<ChessSound, Strike[]> = {
+  move:[[0,.095,268,212,.04,.002],[0,.05,731,668,.017,.0015],[0,.02,1650,.8,.05,.001,'noise']],
+  capture:[[0,.15,142,94,.034,.007],[0,.09,287,214,.013,.008],[0,.07,520,.6,.034,.009,'noise']],
+  // Three quick notes, the last one falling.
+  chirp:[[0,.075,2150,2780,.012,.014],[.095,.065,2350,3050,.011,.012],[.185,.13,2900,2050,.012,.014]],
+  bell:[[0,844,.029],[.36,842,.025]].flatMap(([delay,hz,gain]): Strike[] =>[[delay,1.5,hz,hz*.997,gain,.003],[delay,.62,hz*2.346,hz*2.34,gain*.45,.002],[delay,.2,hz*3.28,hz*3.27,gain*.22,.002]]),
+  // As one fades the next has come, so that it never quite stops.
+  sand:[[0,.5,4300,.7,.0115,.12,'noise'],[.125,.5,3400,.8,.011,.12,'noise']]
+};
+
+// Even noise, two seconds of it, for the envelopes of all of them to shape.
 function plainNoise(ctx: SoundContext){
   const buffer=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),data=buffer.getChannelData(0);let seed=2711;
   for(let i=0;i<data.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data[i]=seed/2147483648-1;}
@@ -90,6 +104,7 @@ export class Ambience {
   ship: string | false;
   lastShipCue: Map<string, number>;
   puzzleNodes: Set<Voice>;
+  sand: Voice[];
   lastPiece: {name: string; voices: Voice[]; time: number} | null;
   puzzleNoise: Sample | null;
   lastRustleAt: number;
@@ -119,7 +134,7 @@ export class Ambience {
     this.phraseNodes=new Set();this.lastPhraseId=null;
     this.replyNodes=new Set();this.cottageNodes=new Set();this.pendingReply=null;this.lastCottageId=null;
     this.shipNodes=new Set();this.ship=false;this.lastShipCue=new Map();
-    this.puzzleNodes=new Set();this.lastPiece=null;this.puzzleNoise=null;
+    this.puzzleNodes=new Set();this.sand=[];this.lastPiece=null;this.puzzleNoise=null;
     this.lastRustleAt=-Infinity;this.rustleTarget=0;
     this.lastGainAt=-Infinity;this.gainTarget=null;
     this.background=background;this.waterTarget=null;this.rainTarget=0;this.lastRainAt=-Infinity;
@@ -242,8 +257,19 @@ export class Ambience {
     try{for(const sound of sounds)voices.push(this.strike(this.context.currentTime,sound,1));}
     catch{for(const voice of voices)this.releaseVoice(this.puzzleNodes,voice,true);}
   }
+  // The chess set is in their hands too. 'still' ends the sand at once.
+  chessCue(name: ChessSound | 'still'){
+    this.sand=this.sand.filter(voice=>this.puzzleNodes.has(voice));
+    if(name==='still'){for(const voice of this.sand.splice(0))this.hush(voice);return;}
+    const sounds=chessSounds[name],voices: Voice[]=[],isSand=name==='sand';
+    if(!this.canStrike||!this.context||this.puzzleNodes.size+sounds.length>24||isSand&&this.sand.length>=SAND_AT_ONCE*sounds.length)return;
+    const time=this.context.currentTime,pitch=name==='move'||name==='capture'?.97+Math.random()*.06:1;
+    try{for(const sound of sounds)voices.push(this.strike(time,sound,pitch,isSand?Math.random()*1.5:undefined));if(isSand)this.sand.push(...voices);}
+    catch{for(const voice of voices)this.releaseVoice(this.puzzleNodes,voice,true);}
+  }
   // One sound that rises quickly and dies away, from nothing and back to nothing, so that neither end clicks.
-  strike(start: number,[delay,length,...sound]: Strike,pitch: number){
+  // `begin` is where in the noise it begins, or two alike would sound the same.
+  strike(start: number,[delay,length,...sound]: Strike,pitch: number,begin=delay%1){
     const ctx=required(this.context,'audio context'),time=start+delay,noise=sound[4]==='noise',[from,to,peak,rise]=sound;
     const osc=noise?ctx.createBufferSource():ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
     if(!('frequency' in osc)){osc.buffer=this.puzzleNoise??=plainNoise(ctx);filter.type='bandpass';filter.frequency.value=from;filter.Q.value=to;}
@@ -255,7 +281,7 @@ export class Ambience {
     gain.gain.setValueAtTime(0,time);gain.gain.linearRampToValueAtTime(peak,time+rise);
     gain.gain.exponentialRampToValueAtTime(.0001,time+length*.96);gain.gain.linearRampToValueAtTime(0,time+length);
     osc.connect(filter);filter.connect(gain);gain.connect(required(this.master,'master gain'));
-    if(!('frequency' in osc))osc.start(time,delay%1,length);else{osc.start(time);osc.stop(time+length);}
+    if(!('frequency' in osc))osc.start(time,begin,length);else{osc.start(time);osc.stop(time+length);}
     const voice={osc,gain,filter};
     this.puzzleNodes.add(voice);osc.onended=()=>this.releaseVoice(this.puzzleNodes,voice);
     return voice;

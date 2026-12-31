@@ -115,8 +115,8 @@ async function open({browser,base}: ShipCheck, query: string, pose: Pose | undef
   return {page, shipRequests, async close() {
     await page.close();
     assert.deepEqual(errors,[]);
-    // The existing cottage furniture recipe consumes the shared bottle dimensions.
-    assert.deepEqual(shipRequests.filter(path => path !== '/shared/lakeside-ship.js'),[],
+    // The existing cottage furniture recipe consumes the shared bottle dimensions, the view itself the rules of the crossing, and the map and the objects the ship's plan.
+    assert.deepEqual(shipRequests.filter(path => !['/shared/lakeside-ship.js','/space/ship-transition.js','/shared/ship-plan.js','/shared/ship-walk.js'].includes(path)),[],
       'no ship preview code or assets before entry');
   }};
 }

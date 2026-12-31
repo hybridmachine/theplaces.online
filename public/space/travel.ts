@@ -29,6 +29,8 @@ export interface TravelHost {
   readonly observing: boolean;
   readonly openingScope: object | null;
   readonly openingShip: object | null;
+  /** Not null while the captain's chess set is opening, open or closing. */
+  readonly chessStage: string | null;
   readonly shipPreview: {readonly nav: {readonly walking: boolean}; readonly controls: {readonly state: {readonly mode: string}}} | null;
   readonly shipEnabled: boolean;
   readonly treehouse: boolean;
@@ -150,8 +152,8 @@ export class Travel {
   }
   // In the middle of something that has the visitor or the view.
   #engaged() {
-    const {passage, sitting, observing, openingScope, openingShip, shipPreview} = this.#view;
-    return !!(passage?.busy || sitting || observing || openingScope || openingShip) || !!shipPreview && shipPreview.controls.state.mode !== 'walking';
+    const {passage, sitting, observing, openingScope, openingShip, chessStage, shipPreview} = this.#view;
+    return !!(passage?.busy || sitting || observing || openingScope || openingShip || chessStage) || !!shipPreview && shipPreview.controls.state.mode !== 'walking';
   }
   #walkedOff({from}: Trip) {
     const {state, keys, route, glideFrom, shipPreview} = this.#view, {forward, strafe} = keys.input();

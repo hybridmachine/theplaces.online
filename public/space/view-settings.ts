@@ -84,10 +84,24 @@ export function hidingSwitch(search = typeof location !== 'undefined' ? location
 }
 // ?puzzle=0 leaves the study desk an ordinary desk: no button and nothing asked for.
 export const puzzleSwitch = (search = typeof location !== 'undefined' ? location.search : '') => new URLSearchParams(search).get('puzzle') !== '0';
+// ?chess=0 leaves the captain's chess set out: no box and nothing asked for. It goes with the ship, which ?ship=0 turns off.
+export function chessSwitch(search = typeof location !== 'undefined' ? location.search : '') {
+  const params = new URLSearchParams(search);
+  return params.get('chess') !== '0' && params.get('ship') !== '0';
+}
 // With ?check, &mementoFail=load|model|draw|map has that part of the objects or the map fail, to see what is left; ignored without ?check.
 export function mementoFault(search = typeof location !== 'undefined' ? location.search : '') {
   const params = new URLSearchParams(search);
   return params.has('check') ? params.get('mementoFail') : null;
+}
+// With ?check, &chessFail= has that part of the captain's chess set fail, each time the box is opened, to see what is left; ignored without ?check.
+//   load: its style sheet can't be fetched          worker: the browser has no Worker
+//   engine: whoever is asked first stops over it     engine-twice: so does everybody asked after that
+//   search: whatever the swallow asks fails         scene: the island can't be finished
+//   texture: none of its textures can be painted    context: the 3D view is lost as soon as dark has a move to think about
+export function chessFault(search = typeof location !== 'undefined' ? location.search : '') {
+  const params = new URLSearchParams(search);
+  return params.has('check') ? params.get('chessFail') : null;
 }
 /** How long to wait, in ms, before asking again for a part whose request has failed this many times: 2, 4, 8 and 16 s, and then for ever. */
 export const askAgainAfter = (failures: number) => failures > 4 ? Infinity : 1000 * 2 ** failures;

@@ -40,6 +40,22 @@ interface Window {
   __lose: WEBGL_lose_context;
   pointed: boolean;
   heard: string[];
+  /** Kept by scripts/chess-visitor.ts: what was read out and sounded, and the number that chance is to come up with. */
+  chessLog: {at: number; what: string; text: string}[];
+  chessLot?: number;
+  /** Kept by scripts/chess-senses-browser.ts, which draws the chess scene again with parts of it left out. */
+  chessScene?: import('three').Object3D;
+  chessDraw?: import('../public/space/chess/index.ts').ChessWorld['draw'];
+  chessAgain?: () => void;
+  chessNumber?: (part: string, name: string) => {value: unknown} | null;
+  chessDry?: boolean;
+  /** Kept by scripts/chess-budgets-browser.ts, from the first line of the page on: what the graphics card was asked to draw, and what it holds. */
+  chessCard: {calls: number; triangles: number; holds: Record<string, number>};
+  chessCosts: {calls: number; triangles: number}[];
+  chessGaps: {at: number; gap: number}[];
+  chessPressed?: number;
+  /** Has the shaders made from now on be new to the browser. */
+  chessCold?: boolean;
   struck: (number | 'noise')[];
   gaps: number[];
   pressed: string[];

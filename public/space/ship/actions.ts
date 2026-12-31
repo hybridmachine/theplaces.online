@@ -27,12 +27,12 @@ const cues: Record<string,string>={model:'rope',cover:'shutter',star:'shutter',s
   cast:'rope',heave:'rope',notch:'rope',brake:'lantern',trace:'page',sheet:'page',lift:'page',sample:'glass',mirror:'lantern',card:'page',
   leaf:'shutter',cup:'glass',drawer:'shutter',serve:'glass',rest:'seat',still:'rope',mess:'seat',
   wake:'seat',port:'rope',starboard:'rope',center:'rope',mark:'rope',lower:'rope',haul:'rope',
-  bell:'bell',seat:'seat',glass:'glass',log:'page',page:'page',shutter:'shutter',
+  bell:'bell',chess:'shutter',seat:'seat',glass:'glass',log:'page',page:'page',shutter:'shutter',
   closed:'lantern',steady:'lantern',pair:'lantern'};
 
 // Bounds in ship metres, checked against the first visible surface. Buttons
 // use the same reach and deck rules, including when looking at an open pane.
-const targets=[
+export const targets=[
   {id:'home',surface:'weather',at:[17.8,-4.465,.98],half:[.46,.32,.49],reach:2.05},
   {id:'home',surface:'weather',at:[17.21,-4.42,1.34],half:[.27,.29,.34],reach:2.05},
   {id:'helm',surface:'weather',at:[3.1,0,1.09],half:[.13,.70,.70],reach:1.82},
@@ -84,16 +84,19 @@ const portraitViews: Record<string, readonly number[]>={
   windlass:[33.04,.55,1.94,1.51,-.64],
   trim:[20.27,-2.64,1.6,Math.PI,-.49]
 };
-function reachable(pose: ShipPose,t: typeof targets[number]) {
+export type Target=typeof targets[number];
+// The box lies on the window seat, so it is asked about first.
+const withChess=(chess: ChessTarget)=>targets.flatMap(t=>t.id==='seat'?[{id:'chess',...chess},t]:[t]);
+function reachable(pose: ShipPose,t: Target) {
   if(pose.surface!==t.surface) return false;
   const [s,p]=pose.position;
   if((t.surface==='living'||t.surface==='hold') && roomAt(t.surface,pose.position)!==roomAt(t.surface,t.at)) return false;
   return Math.hypot(s-t.at[0],p-t.at[1])<=t.reach;
 }
-function nearby(pose: ShipPose) {
+function within(targets: readonly Target[],pose: ShipPose) {
   return [...new Set(targets.filter(t=>reachable(pose,t)).map(t=>t.id))];
 }
-function pick(THREE: typeof import('three'),scene: THREE.Object3D,camera: THREE.PerspectiveCamera,canvas: CanvasBounds,x: number,y: number) {
+function pick(THREE: typeof import('three'),targets: readonly Target[],scene: THREE.Object3D,camera: THREE.PerspectiveCamera,canvas: CanvasBounds,x: number,y: number) {
   const r=canvas.getBoundingClientRect();
   const ray=new THREE.Raycaster();
   ray.setFromCamera(new THREE.Vector2(2*(x-r.left)/r.width-1,1-2*(y-r.top)/r.height),camera);
@@ -113,7 +116,12 @@ function readControls(): unknown {
   } catch { /* A blocked tab starts a fresh watch. */ }
 }
 
+/** Where the captain's chess box is, from chess-box.ts, which is loaded only with the chess set switched on. */
+export type ChessTarget=Omit<Target,'id'>;
 export interface ActionOptions {
+  /** Without it there is no chess set to reach for. */
+  chess?: ChessTarget | null;
+  openChess?(): void;
   cancel?(): void;
   home?(): void;
   cue?(name: string): void;
@@ -127,12 +135,13 @@ export interface CanvasBounds {getBoundingClientRect(): Pick<DOMRect,'top' | 'le
 
 export function createShipActions(THREE: typeof import('three') | null,scene: THREE.Object3D | null,
   camera: THREE.PerspectiveCamera | null, canvas: CanvasBounds | null,
-  {cancel,home,cue,changed,saved,studyLamp,storm=true,skipped=[]}: ActionOptions={}) {
+  {chess,openChess,cancel,home,cue,changed,saved,studyLamp,storm=true,skipped=[]}: ActionOptions={}) {
   let state=shipActions(saved??readControls()), active=false, standing: ShipPose | undefined, paused=false, reduced=false;
   let live: ShipState | null=null, study: string | null=null, aimFrom='walking';
   // A failed Sky Room recipe has no landmark to centre or announce.
   const sights=['globe','eye','wave'].filter(id=>id==='wave'?storm:
     !skipped.includes(id==='eye'?'telescope':'sky-floor-globe'));
+  const offered=chess?withChess(chess):targets, nearby=(pose: ShipPose)=>within(offered,pose);
   const panel=shipPanel(activate,sights);
   const watch=THREE && camera ? createWatch(THREE,cue):null;
 
@@ -168,6 +177,14 @@ export function createShipActions(THREE: typeof import('three') | null,scene: TH
       if(state.mode!=='walking') return false;
       cancel?.();
       home?.();
+      return true;
+    }
+    // Opening the box is no part of the ship's watch, which stays as it is.
+    if(name==='chess') {
+      if(state.mode!=='walking') return false;
+      cancel?.();
+      if(!paused) cue?.(cues.chess);
+      openChess?.();
       return true;
     }
     cancel?.();
@@ -236,9 +253,9 @@ export function createShipActions(THREE: typeof import('three') | null,scene: TH
     },
     tap(pose: ShipPose,x: number,y: number) {
       if(!active || state.mode!=='walking') return true;
-      if(!targets.some(t=>reachable(pose,t))) return false;
+      if(!offered.some(t=>reachable(pose,t))) return false;
       if(!THREE || !scene || !camera || !canvas) return false;
-      const name=pick(THREE,scene,camera,canvas,x,y);
+      const name=pick(THREE,offered,scene,camera,canvas,x,y);
       return !!name && activate(name);
     },
     update(pose: ShipPose,frame: {motionSeconds?: number; reducedMotion?: boolean; paused?: boolean; study?: string | null}={}) {

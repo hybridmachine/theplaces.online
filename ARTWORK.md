@@ -350,3 +350,7 @@ To replace a picture:
 2. Raise `?v=` in `pictureUrl` in `shared/lakeside-puzzles.ts`, or browsers that have the old picture will keep it.
 3. Leave the puzzle's `seed` alone. It fixes the shape of the pieces, and people have half-made puzzles saved.
 4. Record the new prompt, date, hash and sizes here. `test/puzzles.test.ts` fails if an export was made from anything but its present original.
+
+## The captain's chess set
+
+No pictures were made or bought for it. The box, the pieces, the swallow, the sandglasses and the island are shaped in code, and their wood, letters and sea are painted in code from fixed seeds when the box is opened (`public/space/chess/`). The four pictures in [its design](docs/superpowers/specs/2026-12-27-captains-chess-design.md) are mockups and are not shown in the game.

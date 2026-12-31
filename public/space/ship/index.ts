@@ -57,7 +57,8 @@ type DeckData = Partial<NonNullable<Awaited<ReturnType<typeof loadDecks>>>> & {
   study?: Awaited<ReturnType<typeof loadStudy>>;
 };
 
-export async function assemble<T>(steps: Iterator<void, T>,live: () => boolean,metrics: ShipMetrics) {
+/** `rest` lets everything else have a turn between two stretches of the work. */
+export async function assemble<T>(steps: Iterator<void, T>,live: () => boolean,metrics: ShipMetrics,rest: () => Promise<unknown>=pause) {
   metrics.build=metrics.maxSlice=metrics.slices=0;
   while(live()) {
     const start=performance.now();
@@ -70,7 +71,7 @@ export async function assemble<T>(steps: Iterator<void, T>,live: () => boolean,m
     metrics.build+=elapsed;
     metrics.maxSlice=Math.max(metrics.maxSlice,elapsed);
     if(result.done) return result.value;
-    await pause();
+    await rest();
   }
   steps.return?.();
   return null;
@@ -149,6 +150,23 @@ async function prepareRenderer(THREE: typeof import('three'),view: ShipHost,prev
   metrics.pipeline=performance.now()-compiling;
 }
 
+/**
+ * The chess box, or null where there is none. The view is asked, and nothing is imported to find out: a page left open since before the
+ * chess set existed loads this file with its own older copies of the rest, and one name they lack would keep it from boarding.
+ */
+export const askForBox=(view: {readonly hasChess?: boolean},load=()=>import('./chess-box.ts'))=>view.hasChess ? load().catch((error: unknown)=>{
+  console.warn('The chess box could not be loaded.',error);
+  return null;
+}) : null;
+
+// For how long, in ms, the chess box may still be on its way once all else is here. Without it the ship is as it was before it.
+export const PATIENCE=5000;
+export async function unlessLate<T>(coming: Promise<T> | null) {
+  let bell: ReturnType<typeof setTimeout> | undefined;
+  const late=new Promise<null>(resolve=>{ bell=setTimeout(()=>{ console.warn('The chess box never came.'); resolve(null); },PATIENCE); });
+  try { return await Promise.race([coming,late]); } finally { clearTimeout(bell); }
+}
+
 export async function loadShip(THREE: typeof import('three'),view: ShipHost,request: OpeningShip) {
   const live=()=>view.openingShip===request && !view.failed && !view.disposed;
   if(!live() || (request.saved && !validShipPose(request.saved))) return null;
@@ -157,6 +175,7 @@ export async function loadShip(THREE: typeof import('three'),view: ShipHost,requ
   // Reuse only immutable CPU data. The view clears it on downgrade or disposal.
   const template=view.tier==='full' && view.shipDeckTemplate;
   const decks=template || prepareDecks(request);
+  const box=askForBox(view);
   const art=await loadShipArt(THREE,view.tier,metrics);
   metrics.art=performance.now()-start;
   // Upstairs reloads may still be decoding the real storm painting.
@@ -176,6 +195,7 @@ export async function loadShip(THREE: typeof import('three'),view: ShipHost,requ
   if(!template) metrics.archives=[data,study].map(item=>({
     ...item?.timing,bytes:item?.bytes??0,fetch:item?.fetchMs??0,inflate:item?.inflateMs??0,decode:item?.ms??0
   }));
+  const chess=await unlessLate(box);
   metrics.prepared=performance.now()-start;
   if(!live()) { art.dispose(); return null; }
   let partial: BasePreview | undefined;
@@ -187,9 +207,10 @@ export async function loadShip(THREE: typeof import('three'),view: ShipHost,requ
   function* build() {
     const path=passage(THREE,view,request);
     const landmarks=guides=createLandmarks(THREE,request.group);
-    const preview=partial=yield* buildShipPreview(THREE,view,request.saved,{art,landmarks,buffers,studyBuffers:study?.buffers});
+    const preview=partial=yield* buildShipPreview(THREE,view,request.saved,{art,landmarks,chess,buffers,studyBuffers:study?.buffers});
     yield;
     const controls=panel=createShipActions(THREE,preview.scene,preview.camera,view.canvas,{
+      chess:preview.chessBox && chess?.chessTarget,openChess:()=>void view.openChess(),
       storm:landmarks.storm, skipped:view.skippedPieces, saved:view.shipControls,
       studyLamp:view.shipStudy ? request.group.userData.celestial.lamp>0 : undefined,
       cancel:()=>view.clearMotion(),home:()=>{view.shipCue?.('home');view.leaveShip();},cue:name=>view.shipCue?.(name),
@@ -244,7 +265,7 @@ export async function loadShip(THREE: typeof import('three'),view: ShipHost,requ
       draw(frame: ShipFrame){
         if(frame.tier!=='full') void art.reduce();
         const display=controls.update(preview.pose,frame);
-        const lens=frame.crossing==null ? {display,zoom:controls.state.zoom} : path.deck(frame.crossing,landing);
+        const lens=frame.eye ?? (frame.crossing==null ? {display,zoom:controls.state.zoom} : path.deck(frame.crossing,landing));
         return draw.call(this,{...frame,...lens,actions:controls.state,observe:controls.observe});
       },
       warm(frame: ShipFrame) {

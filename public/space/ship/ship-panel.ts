@@ -98,7 +98,7 @@ const labels: Record<string,string>={
   trace:'Lay a tracing',lens:'Inspect specimens',mess:'Take the empty place',tea:'Brew watch tea',rest:'Rest in the hammock',
   helm:'Take the helm',wake:'Sit at the stern',port:'Port',starboard:'Starboard',center:'Center rudder',
   trim:'Trim the mainsail',windlass:'Work the windlass',lower:'Pay out',haul:'Haul home',
-  globe:'Globe',eye:'Eye',wave:'Wave',home:'Ring twice and return',bell:'Ring the watch bell',log:'Read the log',seat:'Sit at the windows',
+  globe:'Globe',eye:'Eye',wave:'Wave',home:'Ring twice and return',bell:'Ring the watch bell',log:'Read the log',chess:'Open the chess set',seat:'Sit at the windows',
   lantern:'Signal lantern',aim:'View storm painting',closed:'Closed',steady:'Steady',pair:'Two short flashes',back:'Back'};
 const button=(id: string,text=labels[id])=>`<button type="button" data-ship-action="${id}">${text}</button>`;
 const row=(names: readonly string[])=>names.map(name=>button(name)).join('');

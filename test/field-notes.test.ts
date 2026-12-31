@@ -9,6 +9,7 @@ import {cursorOf,identityOf,recapText,validSummary} from '../shared/field-notes.
 import {VisitMemory,MEMORY_KEY,SESSION_KEY,PLACE_KEY,VISIT_GAP_MS} from '../public/visit-memory.ts';
 import {FieldNotes} from '../public/field-notes.ts';
 import {JIGSAW_KEY} from '../public/space/jigsaw/memory.ts';
+import {CHESS_KEY} from '../public/space/chess/memory.ts';
 import {WorldClient} from '../public/world-client.ts';
 
 const epoch=1_800_000_000_000;
@@ -358,20 +359,27 @@ test('the storage sentence includes the remembered position only in the walkable
   panel.inYard=false;panel.render();assert.equal(says(),`${next} Puzzles and your map are kept separately.`);
   panel.hasBag=true;panel.render();assert.equal(says(),`${next} Puzzles, your map and your bag are kept separately.`);
   panel.hasMap=false;panel.render();assert.equal(says(),`${next} Puzzles and your bag are kept separately.`);
+  // With the captain's chess set aboard. Until then nobody reads of chess.
+  panel.hasChess=true;panel.render();assert.equal(says(),`${next} Puzzles, your bag and chess are kept separately.`);
+  panel.hasMap=true;panel.render();assert.equal(says(),`${next} Puzzles, your map, your bag and chess are kept separately.`);
+  panel.hasBag=false;panel.render();assert.equal(says(),`${next} Puzzles, your map and chess are kept separately.`);
+  panel.hasMap=false;panel.render();assert.equal(says(),`${next} Puzzles and chess are kept separately.`);
   const unavailable=new FieldNotes({root:fakeRoot(),memory:new VisitMemory({})});unavailable.inYard=true;unavailable.update(a,{live:true,valid:true});
   assert.equal(required(unavailable.root.querySelector('#visit-storage'), 'element').textContent,'Visits cannot be remembered on this browser. These notes are available for this visit.');
 });
 
-test('forgetting a visit leaves the jigsaws, and says so',()=>{
+test('forgetting a visit leaves the jigsaws and the chess game, and says so',()=>{
   const {a}=snapshots(),local=storage(),root=fakeRoot();
   const panel=new FieldNotes({root,memory:new VisitMemory({local,session:storage()})});
   panel.update(a,{live:true,valid:true});
   local.setItem(JIGSAW_KEY,'open box');local.setItem(`${JIGSAW_KEY}:first`,'hours of work');local.setItem(PLACE_KEY,'spot');
-  const dialog=root.querySelector('#notes-dialog');dialog.open=true;
+  local.setItem(CHESS_KEY,'a game');local.setItem(`${CHESS_KEY}:unreadable`,'an older one');
+  const dialog=root.querySelector('#notes-dialog');dialog.open=true;panel.hasChess=true;
   root.querySelector('#forget-visits').onclick();
   assert.equal(local.getItem(MEMORY_KEY),null);assert.equal(local.getItem(PLACE_KEY),null);
   assert.equal(local.getItem(JIGSAW_KEY),'open box');assert.equal(local.getItem(`${JIGSAW_KEY}:first`),'hours of work');
-  assert.match(root.querySelector('#visit-storage').textContent,/^Visit memory cleared\..* Puzzles are kept separately\.$/);
+  assert.equal(local.getItem(CHESS_KEY),'a game');assert.equal(local.getItem(`${CHESS_KEY}:unreadable`),'an older one');
+  assert.match(root.querySelector('#visit-storage').textContent,/^Visit memory cleared\..* Puzzles and chess are kept separately\.$/);
 });
 
 test('client accepts a newer replacement world but rejects malformed notes identity',()=>{
